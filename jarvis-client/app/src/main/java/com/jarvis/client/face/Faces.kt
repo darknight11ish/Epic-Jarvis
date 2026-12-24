@@ -134,7 +134,7 @@ object Faces {
         Membrane, RedPanda, PygmyOwl, SeaOtter, Monkey, Robot,
         Cat, Penguin, Axolotl, Dragon,
         Steward, Archivist, Navigator, Oracle, Prism, Knight, Breakwater, Keystone,
-        Diver, Whiz, MoonHerald, Rainmaker, Headliner, Olympian, Vanguard,
+        Diver, Whiz, MoonHerald, Rainmaker, Headliner, Olympian, Vanguard, Made,
     )
     val default: Face = Arc
     fun byId(id: String): Face = all.firstOrNull { it.id == id } ?: default

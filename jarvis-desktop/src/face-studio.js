@@ -91,7 +91,8 @@ async function change(body, { back = null } = {}) {
   }
   paint();
 }
-const set = (o, value) => change({ [o.id]: value }, { back: { [o.id]: o.value } });
+// (One part can change others with it - a hood takes the hair off - so in the builder Undo is the PC's own step back.)
+const set = (o, value) => change({ [o.id]: value }, { back: o.id.startsWith("made") ? { made: "back" } : { [o.id]: o.value } });
 
 function lock() {
   for (const e of document.querySelectorAll("#studio-panels [data-change]")) e.disabled = busy;

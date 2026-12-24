@@ -80,18 +80,21 @@ abstract class CritterFace(
     /** How long each of its tricks lasts, in seconds (a tap, or "do a trick": the next one in turn). */
     open val trickLens: FloatArray = FloatArray(0)
 
+    /** How many of them come round in turn; the rest are played only when asked for by name. */
+    open val trickTurns: Int get() = trickLens.size
+
     /** Where a point of its head is in this frame's picture, 0..1 across and down; null: it does not say. */
     protected open fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float): FloatArray? = null
 
     /**
      * How close the picture is, drawn [dp] wide: [zoom, how far up its middle
-     * moves]. Only the fifteen characters come closer, when they are small
+     * moves]. Only the characters come closer, when they are small
      * ([CouncilPose.frame]).
      */
     open fun framing(dp: Float): FloatArray = PLAIN_FRAME
 
-    /** Uniforms of its own that are not the pose's (the seven people's skin). */
-    protected open fun ownUniforms(x: ExtraFrame): Map<String, FloatArray> = emptyMap()
+    /** Uniforms of its own that are not the pose's (the seven people's skin, everything about [Made]). */
+    protected open fun ownUniforms(x: ExtraFrame, u: Map<String, FloatArray>): Map<String, FloatArray> = emptyMap()
 
     /** What the host remembered at the last state changes (see [CritterPose.Hist]). */
     protected fun hist(f: FaceFrame) =
@@ -129,8 +132,19 @@ abstract class CritterFace(
     // [warm] - the default lazy is synchronized, so a draw that arrives while
     // a background thread is still compiling simply waits for that one
     // compile rather than starting a second.
-    private val shader by lazy { android.graphics.RuntimeShader(source) }
-    private val paint by lazy { android.graphics.Paint().apply { shader = this@CritterFace.shader } }
+    private val own by lazy { Drawing(source) }
+
+    /** One drawing, and the paint that runs it. */
+    protected class Drawing(source: String) {
+        val shader = android.graphics.RuntimeShader(source)
+        val paint = android.graphics.Paint().apply { shader = this@Drawing.shader }
+    }
+
+    /** What this frame is drawn with: always the same one, but for [Made], whose parts can change. */
+    protected open fun drawing(): Drawing = own
+
+    /** What it wears in this frame, or null while there is nothing (yet) to draw. */
+    internal open fun wearing(x: ExtraFrame): CritterWear? = CritterWear.ready(id, x)
 
     /**
      * Compiles this animal's shader now, on the calling thread, if it is not
@@ -139,8 +153,8 @@ abstract class CritterFace(
      * uniform is still set on the main thread at draw time. A shader that
      * fails to compile is left for the draw to fail on, as before.
      */
-    fun warm() {
-        runCatching { shader }
+    open fun warm() {
+        runCatching { drawing() }
     }
 
     // The colour filter that dims the whole animal (DimRule), rebuilt only
@@ -300,14 +314,17 @@ abstract class CritterFace(
     ) = with(scope) {
         val posed = posed(f)
         val p = posed.pose
+        val drawn = drawing()
+        val shader = drawn.shader
+        val paint = drawn.paint
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
         paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
-        val uniforms = uniformsOf(p, f.mouth) + ownUniforms(f.extra)
+        val uniforms = uniformsOf(p, f.mouth).let { it + ownUniforms(f.extra, it) }
         val frame = framing(4f * r / density)
         val (near, up) = frame
         // What it wears: a second picture over the first, posed, turned and
         // lit the same (CritterWear). Null while there is none.
-        val worn = CritterWear.ready(id, f.extra)
+        val worn = wearing(f.extra)
         worn?.dress(id, f.extra, uniforms, paint.colorFilter)
         // No soft shadow on a small face or at Lower (AnimalPace.noShadow):
         // the animal's square, 4r, is the desktop's canvas, in device pixels.
@@ -618,7 +635,7 @@ sealed class CouncilFace(
     override val trickLens get() = pose.lens
     override fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) = pose.point(p, x, y, z, yaw, pitch)
     override fun framing(dp: Float) = CouncilPose.frame(dp)
-    override fun ownUniforms(x: ExtraFrame) = if (skin == null || lip == null) emptyMap() else SkinTone.uniforms(skin, lip, x.skin)
+    override fun ownUniforms(x: ExtraFrame, u: Map<String, FloatArray>) = if (skin == null || lip == null) emptyMap() else SkinTone.uniforms(skin, lip, x.skin)
 }
 
 /** Steward: keeps the house and the hours. */
@@ -684,5 +701,5 @@ fun warmCritterShaders() {
     Penguin.warm()
     Axolotl.warm()
     Dragon.warm()
-    Faces.all.forEach { if (it is CouncilFace) it.warm() }
+    Faces.all.forEach { if (it is CouncilFace || it is Made) (it as CritterFace).warm() }
 }

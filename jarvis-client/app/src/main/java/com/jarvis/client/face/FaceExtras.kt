@@ -39,6 +39,8 @@ data class FaceExtras(
     val ask: String? = null,
     /** The trick asked for by name ("take a bow"), counted from 0; -1: the next in turn. */
     val trickMove: Int = -1,
+    /** The owner's own character ([Made]); null from an older PC. */
+    val made: MadeMix? = null,
 ) {
     fun on(id: String): Boolean = v[id] == true
     fun pick(id: String): String = v[id] as? String ?: ""
@@ -62,6 +64,7 @@ data class FaceExtras(
                 trickN = trick?.num("n")?.toLong() ?: 0L, trickAt = trick?.num("at") ?: 0.0,
                 ask = (now["ask"] as? JsonObject)?.text("question")?.takeIf { it.isNotBlank() },
                 trickMove = if (trick?.get("move") == null) -1 else trick.num("move").toInt(),
+                made = MadeMix.of(o["made"]),
             )
         }
     }
@@ -105,6 +108,14 @@ val SERIOUS = setOf(
 fun lookFor(x: FaceExtras?, id: String, today: String, facts: SceneFacts?): Look {
     if (x == null || facts == null) return Look()
     val hol = x.coming[today]?.takeIf { it in facts.wear } ?: ""
+    // The owner's own character wears what is part of it; the PC has already set
+    // aside what its hood or helmet has no room for ([MadeMix.cannot]).
+    if (id == "made") {
+        val d = x.made
+        val place = if (x.place == "home") d?.home ?: "" else x.place
+        val day = facts.wear[hol]?.takeIf { d != null && it !in d.cannot } ?: ""
+        return Look(place.takeIf { it in facts.places } ?: "", if (d == null) "" else if (d.wear != "none") d.wear else day, hol)
+    }
     val place = if (x.place == "home") facts.home[id] ?: "" else x.place
     var item = if (x.item == "own") OWN_ITEM[id] ?: "" else x.item
     if (hol.isNotEmpty() && x.pick("item").let { it == "none" || it == "atlas" }) item = facts.wear[hol] ?: ""
@@ -278,7 +289,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     /** The finger touched it: awake again. */
     fun touched() { idleFrom = real; hangAt = real }
 
-    fun step(dt: Float, face: String, state: FaceState, calm: Boolean, still: Boolean, serious: Boolean, today: String, trickLens: FloatArray, nowNs: Long = System.nanoTime()) {
+    fun step(dt: Float, face: String, state: FaceState, calm: Boolean, still: Boolean, serious: Boolean, today: String, trickLens: FloatArray, nowNs: Long = System.nanoTime(), turns: Int = trickLens.size) {
         val d = min(0.25f, max(0f, dt))
         real += d
         val x = now.doc
@@ -330,7 +341,8 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
 
         val ago = if (now.trickAt == 0L) CritterPose.NEVER else (nowNs - now.trickAt) / 1e9f
         val nth = if (now.trickMove >= 0) now.trickMove.toLong() else (now.trickN - 1).coerceAtLeast(0)
-        val k = if (trickLens.isEmpty()) -1 else (nth % trickLens.size).toInt()
+        // In turn, only its own ([turns]); by name, any it has.
+        val k = if (trickLens.isEmpty()) -1 else (nth % (if (now.trickMove >= 0) trickLens.size else turns)).toInt()
         val play = k >= 0 && ago >= 0f && ago < trickLens[k] && !still && !serious
         f = ExtraFrame(
             place, placeR, clock, moving, hol, holR, item, itemR, itemHol,

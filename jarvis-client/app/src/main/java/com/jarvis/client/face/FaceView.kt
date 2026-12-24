@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -666,7 +667,11 @@ fun FaceThumbnail(
     /** The same ground FaceView takes - pass `Chrome.well` to match Home. */
     background: Color = Spec.BACKGROUND,
 ) {
-    val still = remember(face, bindings) { stillFrameOf(face, bindings) }
+    // (The owner's own character: again for a new mix, and once more while its drawing is being built.)
+    val mix = if (face === Made) ExtrasNow.doc?.made else null
+    var again by remember(mix) { mutableIntStateOf(0) }
+    if (mix != null) LaunchedEffect(mix) { for (ms in longArrayOf(400, 1_600, 6_000)) { delay(ms); again++ } }
+    val still = remember(face, bindings, mix, again) { stillFrameOf(face, bindings) }
     val mesh = remember(face.id) { MeshFaces.isMesh(face.id) }
     Canvas(modifier) {
         if (mesh) {
@@ -1673,7 +1678,7 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
                 todayAt = onScreen
                 today = java.time.LocalDate.now().toString()
             }
-            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens)
+            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens, turns = face.trickTurns)
         }
 
         // Envelopes, in seconds, so the feel does not change with refresh rate.

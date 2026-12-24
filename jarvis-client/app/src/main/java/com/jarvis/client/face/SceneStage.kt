@@ -36,6 +36,7 @@ object SceneStage {
         asked = true
         val assets = context.applicationContext.assets
         fun text(name: String) = assets.open(name).bufferedReader().use { it.readText() }
+        Made.read = { text("critter-made.json") }
         FaceWork.post("The face's places") {
             val s = SceneScript.read(text("face-scene.json"))
             CritterWear.load(text("critter-wear.json"))
@@ -81,7 +82,11 @@ object SceneStage {
     val ready: Boolean get() = scene != null
 
     /** Whether there is a flat copy of this face to curl round Send. */
-    fun knowsPet(face: String): Boolean = (scene?.value("FUR") as? Map<*, *>)?.containsKey(face) == true
+    fun knowsPet(face: String): Boolean = (scene?.value("FUR") as? Map<*, *>)?.let { fur ->
+        // (The owner's own character: whatever it looks like now.)
+        if (face == "made") Made.now?.let { @Suppress("UNCHECKED_CAST") (fur as MutableMap<String, Any?>).put("made", LinkedHashMap<String, Any?>(it.flat)) }
+        fur.containsKey(face)
+    } == true
 
     /** That pet, as the scene's own small picture (SvgDraw draws it). Sizes in dp. */
     fun pet(face: String, w: Double, h: Double, corner: Double, pose: Map<String, Any>): String? =

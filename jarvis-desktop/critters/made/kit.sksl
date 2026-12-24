@@ -750,4 +750,11 @@ const float W_SIDE = 0.500; const float W_EARY = 0.34; const float W_BANDZ = 0.0
 const float3 W_EYE = float3(0.170, 0.390, 0.140);
 float wHat(float3 c) { return wBox(c - float3(0.0, 0.0, 0.010), float3(0.194, 0.174, 0.174), 0.075); }
 float wFace(float3 c) { return wBox(c - float3(0.0, 0.0, 0.010), float3(0.188, 0.168, 0.168), 0.070); }
+//@part wear helm
+// (Only what goes round the neck: jarvis_face_made.cannot_wear.)
+const float W_S = 0.42; const float W_TOP = 0.92; const float W_BRIM = 0.70; const float W_TILT = 0.22; const float W_LOFT = 0.06; const float W_STAR = 0.455;
+const float W_SIDE = 0.470; const float W_EARY = 0.31; const float W_BANDZ = 0.0; const float W_OFF = 0.055; const float W_NY = 2.77;
+const float3 W_EYE = float3(0.176, 0.366, 0.124);
+float wHat(float3 c) { return sdEllipsoid(c - float3(0.0, 0.004, 0.004), float3(0.193, 0.233, 0.217)); }
+float wFace(float3 c) { return sdEllipsoid(c - float3(0.0, 0.004, 0.004), float3(0.193, 0.233, 0.217)); }
 //@done

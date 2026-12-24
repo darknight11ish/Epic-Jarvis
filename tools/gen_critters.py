@@ -1048,7 +1048,7 @@ def build():
     )
     made_gold = subprocess.run(["node", "-e", MADE_NODE, *pose_files, str(MADE_JS)], input=json.dumps({"parts": m, "drawings": drawings, "items": w["item"]}),
                                capture_output=True, text=True, check=True)
-    return {OUT_MADE_JS: js_made, OUT_MADE_PHONE: json.dumps(m, indent=1) + "\n", OUT_MADE_GOLDEN: made_gold.stdout, OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
+    return {OUT_MADE_JS: js_made, OUT_MADE_PHONE: json.dumps({**m, "main": AGSL_MAIN}, indent=1) + "\n", OUT_MADE_GOLDEN: made_gold.stdout, OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
 
 
 def main():

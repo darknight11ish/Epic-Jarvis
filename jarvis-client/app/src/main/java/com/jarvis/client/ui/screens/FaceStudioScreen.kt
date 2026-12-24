@@ -70,6 +70,7 @@ import com.jarvis.client.face.FaceStill
 import com.jarvis.client.face.FaceView
 import com.jarvis.client.face.Faces
 import com.jarvis.client.face.Look
+import com.jarvis.client.face.Made
 import com.jarvis.client.face.OWN_ITEM
 import com.jarvis.client.face.RedPanda
 import com.jarvis.client.face.SceneStage
@@ -92,7 +93,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Face studio (the owner, 2026-12-22: "a reworked easy to navigate UI
- * screen on both"): the face as it is now stays at the top, and eight tabs
+ * screen on both"): the face as it is now stays at the top, and nine tabs
  * under it - the desktop's own ([FaceStudio.TABS]), with the PC's words.
  *
  * A change shows on the picture at once, because the picture is the same face
@@ -125,6 +126,7 @@ fun FaceStudioScreen(
     var said by remember { mutableStateOf<String?>(null) }
     var undo by remember { mutableStateOf<Pair<String, Any>?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var part by rememberSaveable { mutableStateOf("") }
 
     // Again whenever something changed it from outside: the desktop, or asking Atlas.
     LaunchedEffect(shared?.extras, canAct) {
@@ -138,17 +140,17 @@ fun FaceStudioScreen(
     }
 
     // "Orb and skin" is the fifteen characters' alone; until the PC has answered, only they are offered it.
-    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id != "person" || face is CouncilFace }
+    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id != FaceStudio.MAKE && (it.id != "person" || face is CouncilFace || face === Made) }
     LaunchedEffect(tabs, tab) { if (tabs.none { it.id == tab }) tab = "face" }
 
-    fun send(id: String, value: Any, back: Any? = null) {
+    fun send(id: String, value: Any, back: Any? = null, with: String = id) {
         if (busy) return
         busy = true
         scope.launch {
             try {
                 val (line, now) = JarvisRuntime.setFaceStudio(id, value)
                 said = line
-                undo = if (now != null && back != null) id to back else null
+                undo = if (now != null && back != null) with to back else null
                 if (now != null) view = now
             } finally {
                 busy = false
@@ -158,28 +160,32 @@ fun FaceStudioScreen(
 
     fun set(o: FaceStudio.Option, value: Any) = send(o.id, value, o.value)
 
+    // While the builder is open the picture is the one being built, and a little bigger, so that its shoes show.
+    val making = tab == FaceStudio.MAKE
+    val shown = if (making) Made else face
+
     Column(modifier.fillMaxSize()) {
         TopBar(title = FaceStudio.TITLE, onBack = onBack, subtitle = "The same on your phone and PC")
 
         // ---- the face, as it is now ----
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(164.dp).clip(LocalRadii.current.shellShape).background(chrome.well)) {
+                Box(Modifier.size(if (making) 208.dp else 164.dp).clip(LocalRadii.current.shellShape).background(chrome.well)) {
                     FaceView(
-                        state = state, face = face, bindings = bindings, notches = 0, modifier = Modifier.fillMaxSize(),
+                        state = state, face = shown, bindings = bindings, notches = 0, modifier = Modifier.fillMaxSize(),
                         background = chrome.well, glow = glow, calmMotion = calmMotion, stillMotion = stillMotion,
                     )
                 }
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(face.name, style = MaterialTheme.typography.titleMedium, color = chrome.textHi)
+                    Text(view?.maker?.name?.takeIf { shown === Made && it.isNotBlank() } ?: shown.name, style = MaterialTheme.typography.titleMedium, color = chrome.textHi)
                     val why = view?.let(FaceStudio::whyLine).orEmpty()
-                    if (why.isNotEmpty() && face is CritterFace) Text(why, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    if (why.isNotEmpty() && !making && face is CritterFace) Text(why, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                     Gap(6)
                     Quiet("See it: ${STATES.first { it.first == state }.second}", onClick = {
                         state = STATES[(STATES.indexOfFirst { it.first == state } + 1) % STATES.size].first
                     })
-                    if (face is CritterFace) Quiet("Do a trick", onClick = { state = FaceState.IDLE; ExtrasNow.trick() })
+                    if (shown is CritterFace) Quiet("Do a trick", onClick = { state = FaceState.IDLE; ExtrasNow.trick() })
                 }
             }
             val ask = ExtrasNow.doc?.ask
@@ -221,6 +227,12 @@ fun FaceStudioScreen(
                 when {
                     t.id == "face" -> FaceTab(face, bindings, onPickFace, onOpenColours, faceVoiceOffer)
                     v == null -> Text(trouble ?: "Asking your PC...", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
+                    t.id == FaceStudio.MAKE && v.maker != null -> Builder(
+                        v, v.maker, worn = face === Made, part = part, ready = canAct && !busy, onPart = { part = it; said = null },
+                        // (One part can change others with it - a hood takes the hair off - so Undo here is the PC's own step back.)
+                        set = { o, x -> send(o.id, x, back = "back", with = "made") },
+                        send = { id, x -> send(id, x) }, onUse = { onPickFace(Made) }, say = { said = it; undo = null },
+                    )
                     else -> {
                         val rows = Rows(v, canAct, busy, ::set)
                         t.pictures?.let { id -> v.option(id)?.let { Pictures(v, it, face, bindings, rows) } }
@@ -254,7 +266,7 @@ private val STATES = listOf(
 )
 
 @Composable
-private fun Heading(title: String, detail: String) {
+internal fun Heading(title: String, detail: String) {
     val chrome = LocalChrome.current
     Column(Modifier.padding(top = 8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = chrome.textHi, modifier = Modifier.semantics { heading() })
@@ -264,7 +276,7 @@ private fun Heading(title: String, detail: String) {
 
 /** A chip as wide as its words: a tab, or one choice. The touch area is 48 dp whatever the words. */
 @Composable
-private fun Chip(label: String, on: Boolean, role: Role, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun Chip(label: String, on: Boolean, role: Role, enabled: Boolean = true, onClick: () -> Unit) {
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
     Box(
@@ -285,7 +297,7 @@ private fun Chip(label: String, on: Boolean, role: Role, enabled: Boolean = true
 
 /** One colour to pick, as itself; its name is for TalkBack. */
 @Composable
-private fun Swatch(c: FaceStudio.Choice, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun Swatch(c: FaceStudio.Choice, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colour = remember(c.swatch) { Color(0xFF000000 or (c.swatch!!.drop(1).toLong(16))) }
     Box(
         Modifier.size(52.dp).semantics { selected = on; contentDescription = c.label }
@@ -308,7 +320,7 @@ private fun FaceTab(face: Face, bindings: Bindings, onPickFace: (Face) -> Unit, 
     val shown = Faces.shown(face.id, more)
     // The characters and the animals first: only they wear things and have places.
     val (critters, others) = shown.partition { it is CritterFace }
-    val (people, animals) = critters.partition { it is CouncilFace }
+    val (people, animals) = critters.partition { it is CouncilFace || it === Made }
     listOf(
         Triple("Animals and the robot", "They wear things, have places of their own, and know tricks.", animals),
         Triple("Characters", "Keepers, heroes and legends. They can do all that too, and hold an orb if you like.", people),
@@ -324,12 +336,12 @@ private fun FaceTab(face: Face, bindings: Bindings, onPickFace: (Face) -> Unit, 
 }
 
 @Composable
-private fun <T> Grid(list: List<T>, cell: @Composable (T) -> Unit) {
+internal fun <T> Grid(list: List<T>, columns: Int = 3, cell: @Composable (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        list.chunked(3).forEach { row ->
+        list.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { Box(Modifier.weight(1f)) { cell(it) } }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -339,7 +351,7 @@ private fun <T> Grid(list: List<T>, cell: @Composable (T) -> Unit) {
 
 /** One tile: a picture, its name, and whether it is the one in use. */
 @Composable
-private fun Tile(label: String, on: Boolean, enabled: Boolean, switch: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+internal fun Tile(label: String, on: Boolean, enabled: Boolean, switch: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
     val chrome = LocalChrome.current
     val radii = LocalRadii.current
     val accent = LocalAccent.current
@@ -408,7 +420,7 @@ private fun Pictures(v: FaceStudio.View, o: FaceStudio.Option, face: Face, bindi
     }
     val animal = face as? CritterFace ?: RedPanda
     val now = ExtrasNow.doc
-    val home = ExtrasNow.facts?.home?.get(animal.id) ?: ""
+    val home = (if (animal === Made) Made.now?.home else ExtrasNow.facts?.home?.get(animal.id)) ?: ""
     Grid(o.choices) { c ->
         Tile(FaceStudio.choiceLabel(v, o, c, animal.id), o.picked == c.id, rows.ready(o.id, c.id), false, { rows.set(o, c.id) }) {
             if (o.id == "place") {
@@ -437,7 +449,9 @@ private fun Holidays(v: FaceStudio.View, face: Face, bindings: Bindings, rows: R
         val id = o.id.removePrefix("hol_")
         val date = if (all.on) FaceStudio.nextDay(v, id)?.let { runCatching { LocalDate.parse(it).format(day) }.getOrNull() } else null
         Tile(o.label + (date?.let { ", $it" } ?: ""), o.on, rows.ready(o.id, !o.on), true, { rows.set(o, !o.on) }) {
-            Dressed(animal, bindings, Look(hol = id, item = ExtrasNow.facts?.wear?.get(id) ?: ""))
+            // (Not where a hood or a helmet has no room for it.)
+            val wear = ExtrasNow.facts?.wear?.get(id)?.takeIf { animal !== Made || Made.now?.cannot?.contains(it) != true } ?: ""
+            Dressed(animal, bindings, Look(hol = id, item = wear))
         }
     }
 }

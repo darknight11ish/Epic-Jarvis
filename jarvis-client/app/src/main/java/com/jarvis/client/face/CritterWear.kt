@@ -89,8 +89,14 @@ internal class CritterWear private constructor(source: String) {
             return two[0].jsonPrimitive.content to two[1].jsonPrimitive.content
         }
 
-        /** The shader for what [animal] wears in this frame, or null while there is nothing (yet) to draw. */
-        fun ready(animal: String, x: ExtraFrame): CritterWear? {
+        internal fun item(w: JsonObject, id: String): String? = (w["item"] as JsonObject)[id]?.jsonPrimitive?.content
+        internal fun main(w: JsonObject): String = w.getValue("main").jsonPrimitive.content
+
+        /**
+         * The shader for what [animal] wears in this frame, or null while there
+         * is nothing (yet) to draw. [join]: how its text is put together.
+         */
+        fun ready(animal: String, x: ExtraFrame, join: (JsonObject) -> String? = { source(it, animal, x.item) }): CritterWear? {
             if (x.item.isEmpty() || x.itemR <= 0.01f) return null
             val w = parts ?: return null
             val key = "$animal:${x.item}"
@@ -99,7 +105,7 @@ internal class CritterWear private constructor(source: String) {
                 if (!asked.add(key)) return null
             }
             FaceWork.post("Wearing ${x.item}") {
-                val s = source(w, animal, x.item)?.let { CritterWear(it) }
+                val s = join(w)?.let { CritterWear(it) }
                 synchronized(made) { made[key] = s; if (s != null) asked.remove(key) }
             }
             return null

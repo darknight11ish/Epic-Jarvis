@@ -39,6 +39,7 @@ import com.jarvis.client.face.CritterPose.settleAt
 import com.jarvis.client.face.CritterPose.smooth
 import com.jarvis.client.face.CritterPose.wave
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
@@ -1247,5 +1248,165 @@ object VanguardPose : CouncilPose(
             }
         }
         for (i in q.indices step 4) go(q[i].toInt(), q[i + 1], q[i + 2], q[i + 3])
+    }
+}
+
+/**
+ * The owner's own character ([Made]), standing and moving: a line-for-line
+ * copy of the desktop's critter-made.js, on the same frame as the fifteen.
+ * One of these is made for each mix ([MadeMix]); `CritterMadeTest` checks
+ * every number against the desktop's.
+ *
+ * Its moves are its own three, which it does by itself, then every one there
+ * is, so any can be asked for by name.
+ */
+internal class MadePose(private val d: MadeMix, private val names: List<String> = d.moves + MOVES.keys) : CouncilPose(
+    off = 4099f, sh = floatArrayOf(0.198f * d.build[0], 1.072f, 0f), arm = floatArrayOf(0.255f, 0.245f), neck = 1.165f, hands = 1.2f,
+    orbR = 0.054f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.5f, wave = 1,
+    lens = FloatArray(names.size) { MOVES.getValue(names[it]).sec }, live = floatArrayOf(1f, 1f, 0f, 1f, 1f), hang = 0.008f,
+) {
+    private val moves = names.map(MOVES::getValue)
+    private val stance = STANCES.getValue(d.stance)
+    private val free = if (d.stance == "easy" || d.stance == "proud") 1f else 0f
+
+    override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
+        val out = d.out
+        val z = -out * 0.6f
+        val B = d.build
+        fun W(k: Float) = sw * wave(t, k, 0f)
+        p[PY] += 0.6f * (B[2] - 1f)
+        stance(p, out)
+        // With the orb: over one open hand.
+        R3(p, 0.255f + out, 0.865f, -0.270f, o); GR(p, -0.50f, 0.22f, -0.84f, 0.10f, 0.96f, 0.25f, 0.30f, o)
+        O3(p, 0.255f + out, 1.005f + 0.010f * W(196f), -0.285f)
+        if (st == FaceState.LISTENING) p[S_ROLL] += 0.02f
+        if (st == FaceState.THINKING) MOVES.getValue("think").play(p, 0f, 1f - o, 1f, B)
+        if (st == FaceState.SPEAKING) {
+            val g = W(212f)
+            R3(p, 0.285f + out, 0.905f + 0.05f * g, -0.265f, 1f - o); GR(p, 0.05f, 0.45f, -0.89f, -0.35f, 0.85f, 0.35f, 0.14f, 1f - o)
+            L3(p, -0.285f - out, 0.890f - 0.05f * g, -0.255f, o + (1f - o) * 0.85f * free)
+            GL(p, -0.05f, 0.45f, -0.89f, 0.35f, 0.85f, 0.35f, 0.14f, if (free > 0f) 1f else o)
+            p[HAND_RY] += 0.02f * g * o
+        }
+        if (st == FaceState.APPROVAL) {
+            L3(p, -0.205f - out * 0.5f, 0.930f, -0.330f); R3(p, 0.205f + out * 0.5f, 0.930f, -0.330f)
+            GG(p, -0.25f, 0.28f, -0.93f, 0f, 0.96f, 0.28f, 0.10f); O3(p, 0f, 1.030f, -0.385f)
+        }
+        if (st == FaceState.ERROR) { L3(p, -0.245f - out, 0.715f, -0.110f); R3(p, 0.245f + out, 0.715f, -0.110f, 1f - o) }
+        if (st == FaceState.STANDBY || st == FaceState.BANKED) {
+            L3(p, -0.050f, 0.765f, -0.215f + z * 1.6f); R3(p, 0.050f, 0.750f, -0.245f + z * 1.6f)
+            GL(p, 0.95f, -0.25f, -0.1f, 0f, 0.1f, 1f, 0.30f); GR(p, -0.95f, -0.25f, -0.1f, 0f, 0.1f, 1f, 0.30f); O3(p, 0f, 0.915f, -0.280f + z)
+        }
+        for (i in q.indices step 4) {
+            moves[q[i].toInt()].play(p, q[i + 1], q[i + 2], q[i + 3], B)
+            O3(p, p[HAND_RX], p[HAND_RY] + 0.14f, p[HAND_RZ] - 0.015f, q[i + 2] * o)
+        }
+    }
+
+    /** [sec] long. [play]: x seconds in, w how much of it, W how much it may be, B the build (chest, middle, legs, head). */
+    class Move(val sec: Float, val play: (p: FloatArray, x: Float, w: Float, W: Float, B: FloatArray) -> Unit)
+
+    companion object {
+        /** Every move there is, in jarvis_face_made.MOVES' order. */
+        val MOVES: Map<String, Move> = linkedMapOf(
+            "wave" to Move(3.2f) { p, x, w, _, _ ->
+                val s = 0.06f * sin(x * 8.5f); R3(p, 0.33f + s, 1.27f, -0.22f, w)
+                GR(p, 1.6f * s, 0.98f, -0.16f, 0f, -0.16f, -0.98f, 0.05f, w); p[S_ROLL] += 0.09f * w; p[S_YAW] += 0.10f * w
+                p[S_BROW] += 0.35f * w
+            },
+            "bow" to Move(3.2f) { p, _, w, _, _ ->
+                p[S_LEAN] -= 0.32f * w; p[S_PITCH] -= 0.18f * w; p[S_EYE_L] *= 1f - 0.5f * w; p[S_EYE_R] *= 1f - 0.5f * w
+                R3(p, 0.03f, 0.95f, -0.225f, w); GR(p, -1f, 0.15f, 0f, 0f, 0f, 1f, 0.08f, w); L3(p, -0.36f, 0.82f, 0.06f, w)
+                GL(p, -0.45f, -0.80f, -0.2f, 0.5f, -0.2f, -0.9f, 0.10f, w)
+            },
+            "salute" to Move(3f) { p, _, w, _, B ->
+                R3(p, 0.185f * (0.6f + 0.4f * B[3]), 1.21f + 0.235f * B[3], -0.205f, w)
+                GR(p, -0.80f, 0.58f, -0.05f, -0.40f, -0.55f, 0.72f, 0.04f, w); p[S_PITCH] += 0.05f * w; p[S_YAW] *= 1f - w
+                p[S_ROLL] *= 1f - w
+            },
+            "stretch" to Move(4.2f) { p, x, w, _, _ ->
+                L3(p, -0.20f, 1.60f, -0.02f, w); R3(p, 0.20f, 1.62f, -0.02f, w); GG(p, -0.25f, 0.95f, 0f, 0.1f, 0.1f, -1f, 0.30f, w)
+                p[S_PITCH] += 0.16f * w; p[S_LEAN] += 0.05f * w; p[S_ROLL] += 0.10f * sin(x * 1.5f) * w
+                p[S_TIP] += 0.05f * sin(x * 1.5f) * w; p[S_EYE_L] *= 1f - 0.75f * w; p[S_EYE_R] *= 1f - 0.75f * w; p[PY] += 0.010f * w
+            },
+            "look" to Move(4.6f) { p, x, w, _, B ->
+                val q = sin(x * 1.6f - 0.3f); p[S_YAW] += (0.52f * q - p[S_YAW]) * w
+                p[S_LOOK_X] += (0.9f * sin(x * 1.6f) - p[S_LOOK_X]) * w; p[YAW] += 0.16f * q * w; p[S_BROW] += 0.3f * w
+                R3(p, 0.178f, 1.225f + 0.235f * B[3], -0.215f - 0.02f * (B[3] - 1f), w)
+                GR(p, -0.90f, 0.30f, -0.12f, -0.10f, -0.80f, 0.55f, 0.06f, w)
+            },
+            "shrug" to Move(2.8f) { p, _, w, _, _ ->
+                L3(p, -0.36f, 0.98f, -0.20f, w); R3(p, 0.36f, 0.98f, -0.20f, w); GG(p, 0.55f, 0.30f, -0.75f, 0f, 0.95f, 0.25f, 0.10f, w)
+                p[S_ROLL] += 0.16f * w; p[S_BROW] += 0.7f * w; p[PY] += 0.012f * w; p[S_PITCH] -= 0.02f * w
+            },
+            "dance" to Move(5.6f) { p, x, w, _, _ ->
+                val a = sin(x * 5.6f); val b = abs(a); p[PX] += 0.035f * a * w; p[PY] += (0.018f * b - 0.008f) * w
+                p[S_TIP] += 0.055f * a * w; p[S_ROLL] -= 0.10f * a * w; p[YAW] += 0.14f * sin(x * 2.8f) * w
+                L3(p, -0.27f, 0.98f + 0.09f * a, -0.24f, w); R3(p, 0.27f, 0.98f - 0.09f * a, -0.24f, w)
+                GG(p, -0.25f, 0.70f, -0.66f, -0.9f, 0f, 0.3f, 0.75f, w); p[WIDE] += 0.6f * w; p[S_BROW] += 0.3f * w
+            },
+            "hop" to Move(2.4f) { p, x, w, W, _ ->
+                val k = W * (bump((x - 0.35f) / 0.62f) + 0.7f * bump((x - 1.02f) / 0.54f)); p[PY] += 0.10f * k; p[S_LEAN] -= 0.03f * k
+                L3(p, -0.30f, 0.92f + 0.22f * k, -0.16f, w); R3(p, 0.30f, 0.92f + 0.22f * k, -0.16f, w)
+                GG(p, 0.25f, 0.30f - k, -0.85f, -0.6f, 0.5f, 0.3f, 0.30f, w); p[S_EYE_L] += 0.15f * k; p[S_EYE_R] += 0.15f * k
+                p[WIDE] += 0.6f * w; p[S_BROW] += 0.6f * w
+            },
+            "spin" to Move(3f) { p, x, w, W, _ ->
+                p[YAW] += fullTurn(x, 0.35f, 2.3f, 3f, W); p[PY] += 0.012f * w; L3(p, -0.36f, 0.80f, -0.08f, w)
+                R3(p, 0.36f, 0.80f, -0.08f, w); GG(p, 0.55f, -0.70f, -0.35f, 0.2f, -0.4f, -0.9f, 0.10f, w)
+            },
+            "heart" to Move(3.6f) { p, _, w, _, _ ->
+                R3(p, -0.035f, 1.015f, -0.232f, w); GR(p, -0.96f, 0.22f, 0.05f, -0.05f, -0.05f, 1f, 0.08f, w); p[S_PITCH] -= 0.09f * w
+                p[S_ROLL] += 0.10f * w; p[S_EYE_L] *= 1f - 0.35f * w; p[S_EYE_R] *= 1f - 0.35f * w; p[WIDE] += 0.3f * w
+            },
+            "think" to Move(4f) { p, _, w, _, B ->
+                R3(p, 0.075f, 1.205f - 0.03f * (B[3] - 1f), -0.245f * (0.5f + 0.5f * B[3]), w)
+                GR(p, -0.45f, 0.85f, 0.30f, -0.15f, -0.35f, 1f, 0.72f, w); L3(p, 0.045f, 0.925f, -0.235f, w)
+                GL(p, 1f, 0.12f, 0f, 0f, 0f, 1f, 0.25f, w); p[S_YAW] += (0.18f - p[S_YAW]) * w; p[S_PITCH] += 0.06f * w
+                p[S_LOOK_X] += (0.6f - p[S_LOOK_X]) * w; p[S_LOOK_Y] += (0.8f - p[S_LOOK_Y]) * w; p[S_BROW] += 0.2f * w
+            },
+            "clap" to Move(3f) { p, x, w, _, _ ->
+                val k = 0.5f + 0.5f * cos(x * 13f); L3(p, -0.040f - 0.075f * k, 1.03f, -0.330f, w)
+                R3(p, 0.040f + 0.075f * k, 1.03f, -0.330f, w); GG(p, -0.10f, 0.80f, -0.55f, -0.98f, 0f, 0.1f, 0.08f, w)
+                p[WIDE] += 0.7f * w; p[S_BROW] += 0.4f * w; p[S_PITCH] += 0.02f * sin(x * 13f) * w
+            },
+            "flex" to Move(3.6f) { p, x, w, _, _ ->
+                L3(p, -0.36f, 1.38f, -0.10f, w); R3(p, 0.36f, 1.38f, -0.10f, w); GG(p, -0.35f, 0.90f, 0f, -0.9f, -0.3f, 0.2f, 0.95f, w)
+                p[S_YAW] += 0.30f * sin(x * 1.7f) * w; p[WIDE] += 0.5f * w; p[S_BROW] += 0.3f * w; p[S_LEAN] += 0.02f * w
+            },
+            "nod" to Move(2.4f) { p, x, w, _, _ ->
+                p[S_PITCH] -= 0.13f * bump(((x - 0.2f) % 0.8f) / 0.8f) * w; p[S_BROW] += 0.3f * w; p[WIDE] += 0.4f * w
+            },
+        )
+
+        /** How it stands when nothing else is going on. `out`: how far wide sleeves and middles push the arms. */
+        val STANCES: Map<String, (FloatArray, Float) -> Unit> = linkedMapOf(
+            "easy" to { p, out ->
+                L3(p, -0.265f - out, 0.700f, -0.075f); R3(p, 0.265f + out, 0.700f, -0.075f)
+                GL(p, 0.10f, -0.97f, -0.20f, 0.96f, 0f, -0.2f, 0.30f); GR(p, -0.10f, -0.97f, -0.20f, -0.96f, 0f, -0.2f, 0.30f)
+            },
+            "calm" to { p, out ->
+                val z = -out * 0.6f; L3(p, -0.050f, 0.770f, -0.215f + z * 1.6f); R3(p, 0.050f, 0.755f, -0.245f + z * 1.6f)
+                GL(p, 0.95f, -0.25f, -0.1f, 0f, 0.1f, 1f, 0.30f); GR(p, -0.95f, -0.25f, -0.1f, 0f, 0.1f, 1f, 0.30f)
+            },
+            "proud" to { p, out ->
+                L3(p, -0.205f - out * 0.8f, 0.800f, -0.100f); R3(p, 0.205f + out * 0.8f, 0.800f, -0.100f)
+                GL(p, 0.80f, -0.25f, -0.45f, 0.45f, 0f, 0.88f, 0.55f); GR(p, -0.80f, -0.25f, -0.45f, -0.45f, 0f, 0.88f, 0.55f)
+                p[S_PITCH] += 0.03f
+            },
+            "formal" to { p, out ->
+                L3(p, -0.070f - out * 0.3f, 0.760f, 0.190f + out); R3(p, 0.070f + out * 0.3f, 0.745f, 0.205f + out)
+                GL(p, 0.90f, -0.35f, 0.1f, 0f, 0f, -1f, 0.40f); GR(p, -0.90f, -0.35f, 0.1f, 0f, 0f, -1f, 0.40f)
+            },
+            "crossed" to { p, out ->
+                val z = -out * 0.6f; L3(p, 0.125f, 0.955f, -0.200f + z); R3(p, -0.130f, 0.985f, -0.232f + z)
+                GL(p, 0.93f, 0.22f, 0.30f, -0.2f, -0.1f, 0.97f, 0.20f); GR(p, -0.93f, 0.22f, 0.30f, 0.2f, -0.1f, 0.97f, 0.20f)
+            },
+            "shy" to { p, out ->
+                val z = -out * 0.6f; L3(p, -0.030f, 0.800f, -0.240f + z * 1.5f); R3(p, 0.035f, 0.835f, -0.262f + z * 1.5f)
+                GL(p, 0.75f, 0.50f, -0.2f, 0.2f, -0.1f, 0.97f, 0.60f); GR(p, -0.75f, 0.30f, -0.2f, -0.2f, -0.1f, 0.97f, 0.55f)
+                p[S_PITCH] -= 0.07f; p[S_ROLL] += 0.07f; p[S_LOOK_Y] -= 0.2f
+            },
+        )
     }
 }
