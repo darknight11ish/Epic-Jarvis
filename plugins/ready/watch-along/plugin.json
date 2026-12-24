@@ -1,0 +1,7 @@
+{
+  "name": "watch-along",
+  "summary": "watch a YouTube video together: GET/POST /api/watch-along. After the caption reader's own card for the link, Atlas keeps pace with the video (Windows' media controls, the phone's, or your own words), answers questions about it, sends the kind of each big moment to the face, and hands any part to the quiz, the lesson or the study notes. Captions stay in memory.",
+  "module": "jarvis_watch_along",
+  "install": "handler",
+  "stack_order": 205
+}
