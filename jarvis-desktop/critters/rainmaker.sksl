@@ -73,7 +73,7 @@ float partRain(float3 p) {
     p -= uNeck + float3(0.0, 0.070, 0.0);
     float i = clamp(floor(p.x * 11.364 + 0.5), -3.0, 3.0);
     float s = p.z < 0.0 ? -1.0 : 1.0;
-    float k = fract(uTime * 0.5897 + fract(sin(i * 12.7 + s * 3.1) * 43.7));
+    float k = fract(uTime * 0.6207043 + fract(sin(i * 12.7 + s * 3.1) * 43.7));
     p -= float3(i * 0.088, -0.02 - 0.55 * k, s * 0.150 + 0.02 * sin(i * 2.0));
     return (pole(p, 0.0, 0.026) - 0.0105 * uFx.y * smoothstep(1.0, 0.85, k) * smoothstep(0.0, 0.05, k)) * 0.75 + 0.05 * step(uFx.y, 0.03);
 }

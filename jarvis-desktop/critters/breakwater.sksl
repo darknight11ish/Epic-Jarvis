@@ -86,7 +86,7 @@ float partArc(float3 b) {
     b -= uHandL.xyz;
     float k = clamp(dot(b, uMid.xyz) / dot(uMid.xyz, uMid.xyz), 0.0, 1.0);
     float w = 0.050 * sin(3.14159 * k);
-    float2 o = w * float2(sin(k * 17.0 + uTime * 23.7) + 0.6 * sin(k * 39.0 - uTime * 31.2), 0.7 * sin(k * 23.0 - uTime * 27.3));
+    float2 o = w * float2(sin(k * 17.0 + uTime * 23.4) + 0.6 * sin(k * 39.0 - uTime * 31.2), 0.7 * sin(k * 23.0 - uTime * 27.3));
     return (length(b - uMid.xyz * k - float3(0.0, o)) - 0.0070 * uFx.y) * 0.5;
 }
 float map(float3 p) {
@@ -175,7 +175,7 @@ float3 sparkle(float id, float3 pos) {
         float r = length(b - e - ax * k);
         if (k < 0.05 || k > 1.35 || r > 0.115) return float3(0.0);
         float an = atan(dot(b - e, cross(normalize(ax), float3(0.0, 0.0, 1.0))), dot(b - e, float3(0.0, 0.0, 1.0)));
-        float v = sin(an * 3.0 + 9.0 * k + 2.2 * sin(k * 21.0 + uTime * 5.2) + uTime * 2.6) + 0.55 * sin(k * 47.0 - uTime * 11.0 + an * 2.0);
+        float v = sin(an * 3.0 + 9.0 * k + 2.2 * sin(k * 21.0 + uTime * 5.2) + uTime * 2.6) + 0.55 * sin(k * 47.0 - uTime * 11.7 + an * 2.0);
         float l = 1.0 - smoothstep(0.02, 0.16, abs(v));
         float fl = 0.55 + 0.45 * sin(uTime * 13.0 + k * 8.0);
         return mix(hot, float3(1.0), 0.45) * l * uFx.x * fl;
