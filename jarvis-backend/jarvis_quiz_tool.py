@@ -58,6 +58,8 @@ THE RULES IT KEEPS
 """
 from __future__ import annotations
 
+import contextvars
+
 import threading
 import time
 from typing import Any, Optional
@@ -644,6 +646,124 @@ def _teach_step(args: dict, op: str) -> dict:
                      error=str(getattr(exc, "code", "") or "teach_failed"))
 
 
+# ---------------------------------------------------- study cards from chat ----
+# The owner's choice of 2026-12-24: chat may make study cards, after ONE approval
+# card that shows every card in full. The words are the model's; the request has
+# to be the owner's own (the agent sets `owner_asked`, never the model).
+
+CARDS_DECK = "From chat"
+CARDS_MAX = 20
+CARDS_CHARS_MAX = 6000
+CARD_ACTION = "change_own_config"
+#: Stand-ins for the gate (a test's). None = jarvis_gate.
+CARD_GATE: Optional[Callable] = None
+CARD_TIER: Optional[Callable] = None
+_CARDS_LOCK = threading.Lock()
+_CARDS_THREAD: dict = {"t": None}
+
+
+def _card_tier(action: str) -> str:
+    if CARD_TIER is not None:
+        return CARD_TIER(action)
+    try:
+        import jarvis_gate
+        return str(jarvis_gate.tier_of(action))
+    except Exception:  # noqa: BLE001 - unreadable tier: no card, nothing saved
+        return "unknown"
+
+
+def _card_gate(action: str, detail: dict, prompt: str):
+    if CARD_GATE is not None:
+        return CARD_GATE(action, detail, prompt)
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def wait_for_cards(seconds: float) -> None:
+    t = _CARDS_THREAD["t"]
+    if t is not None:
+        t.join(seconds)
+
+
+def _clean_cards(raw) -> Optional[list]:
+    import jarvis_decks as D
+    if not isinstance(raw, list) or not 1 <= len(raw) <= CARDS_MAX:
+        return None
+    out = []
+    for c in raw:
+        if not isinstance(c, dict):
+            return None
+        front, back = str(c.get("front") or "").strip(), str(c.get("back") or "").strip()
+        if not front or not back or len(front) > D.FRONT_MAX or len(back) > D.BACK_MAX:
+            return None
+        out.append({"front": front, "back": back, "passage": "", "key_source": "model"})
+    if sum(len(c["front"]) + len(c["back"]) for c in out) > CARDS_CHARS_MAX:
+        return None
+    return out
+
+
+def _save_cards(name: str, cards: list) -> None:
+    import jarvis_decks as D
+    decks = D.get().list_decks()["decks"]
+    did = next((d["id"] for d in decks if d["name"].strip().lower() == name.lower()), None)
+    D.get().keep({"deck": did} if did else {"new_deck": name}, cards)
+
+
+def make_cards(args: dict) -> dict:
+    if args.get("owner_asked") is not True:
+        return _fail("I only make study cards when you ask for them in your own words. "
+                     "Nothing was saved.", error="not_asked")
+    try:
+        import jarvis_private_chat
+        if jarvis_private_chat.in_private_turn() or jarvis_private_chat.in_incognito_turn():
+            return _fail("This chat keeps nothing, so no study cards were saved.", error="private")
+    except ImportError:
+        pass
+    cards = _clean_cards(args.get("cards"))
+    if cards is None:
+        return _fail(f"Study cards need a front and a back each, 1 to {CARDS_MAX} of them, "
+                     "and short enough to read on one approval card. Nothing was saved.",
+                     error="bad_cards")
+    name = " ".join(str(args.get("deck") or "").split())[:60] or CARDS_DECK
+    try:
+        if _card_tier(CARD_ACTION) != "ask":
+            return _fail("Study cards are saved only after an approval card, and this PC is "
+                         "not set to show one. Nothing was saved.", error="no_card")
+    except Exception:  # noqa: BLE001 - no gate, no card, no save
+        return _fail("I could not put the study cards on an approval card, so nothing was "
+                     "saved.", error="no_card")
+    with _CARDS_LOCK:
+        running = _CARDS_THREAD["t"]
+        if running is not None and running.is_alive():
+            return _fail("A card with study cards is already waiting. Answer that one first.",
+                         error="waiting")
+        lines = [f"Save these {len(cards)} study cards in your \"{name}\" deck?"]
+        if args.get("outside"):
+            lines.append("Atlas read outside text in this conversation, so check them.")
+        lines += [f"{i}. {c['front']}\n   Answer: {c['back']}" for i, c in enumerate(cards, 1)]
+        lines.append("Nothing is saved until you approve it.")
+        prompt = "\n".join(lines)
+        detail = {"text": prompt, "what": "study cards", "cards": len(cards),
+                  "asked_in_chat": True, "leaves_this_pc": False}
+
+        def ask() -> None:
+            try:
+                verdict = _card_gate(CARD_ACTION, detail, prompt)
+                import jarvis_limits
+                if jarvis_limits._person_said_yes(verdict):
+                    _save_cards(name, cards)
+            except Exception as exc:  # noqa: BLE001 - nothing kept, and said on the PC
+                print(f"  quiz       study cards were not saved ({type(exc).__name__})")
+
+        t = threading.Thread(target=contextvars.copy_context().run, args=(ask,),
+                             daemon=True, name="jarvis-study-cards")
+        _CARDS_THREAD["t"] = t
+        t.start()
+    return {"ok": True, "waiting": True,
+            "say": f"I've put {len(cards)} study cards on an approval card. Nothing is saved "
+                   "until you approve it."}
+
+
 def run(args: dict) -> dict:
     """The one entry the tool will call: `op` picks the step (default: start when a
     source is given, else answer when an answer is given, else status)."""
@@ -656,6 +776,8 @@ def run(args: dict) -> dict:
             op = "answer"
         else:
             op = "status"
+    if op == "cards":
+        return make_cards(args)
     if op not in OPS:
         return _fail("The quiz step must be one of: " + ", ".join(OPS) + ".")
     # Teaching (2026-12-09): `mode: "teach"` starts a lesson; once one is open, answer,

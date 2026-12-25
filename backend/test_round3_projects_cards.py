@@ -90,8 +90,8 @@ def main() -> int:
               R.chat_change_needs_card(setting, True)[0] is False)
     setting = next(b for b in R.BOOL_SETTINGS if b.key == "forms_after_search")
     R.current_value = lambda s: "on"
-    check("turning it off by chat still cards (owner, 2026-12-15)",
-          R.chat_change_needs_card(setting, False)[0] is True)
+    check("turning it off by chat is at once (owner, 2026-12-24)",
+          R.chat_change_needs_card(setting, False)[0] is False)
 
     cards = []
 
