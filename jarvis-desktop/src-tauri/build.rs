@@ -1265,6 +1265,9 @@ fn main() {
             "promise_not_now",
             "promise_status",
             "set_promise_offers",
+            // Loose ends (2026-12-24; jarvis_loose_ends.py, GET/POST /api/loose-ends).
+            "get_loose_ends",
+            "change_loose_ends",
             // "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek"
             // (history-import.patch, 2026-09-28): where a run is (a read),
             // the Windows "Open" dialog then start (held on a stale link;

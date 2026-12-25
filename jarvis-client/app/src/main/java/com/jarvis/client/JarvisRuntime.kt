@@ -9502,6 +9502,17 @@ object JarvisRuntime {
         }
     }
 
+    /** Loose ends, for Coming up: the PC's list. A read. */
+    suspend fun looseEnds(): ApiResult<kotlinx.serialization.json.JsonObject> = api.looseEnds()
+
+    /** One change to that list only. Held on a stale link (rule 4). */
+    suspend fun changeLooseEnds(
+        body: kotlinx.serialization.json.JsonObject,
+    ): ApiResult<kotlinx.serialization.json.JsonObject> {
+        actionBlocker()?.let { return ApiResult.Failed(ApiError.Unreachable(it)) }
+        return api.changeLooseEnds(body.toString())
+    }
+
     /** The switch, for Coming up: null when the PC has no such route or cannot be read. */
     suspend fun promiseStatus(): com.jarvis.client.net.PromiseOffer.Status? =
         (api.promiseStatus() as? ApiResult.Ok)?.let { com.jarvis.client.net.PromiseOffer.parseStatus(it.value) }

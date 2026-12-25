@@ -4468,6 +4468,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _overnight_phrase(text)
     if got is not None:
         return got
+    # Loose ends (2026-12-24): "what are my loose ends", "include guesses on loose ends",
+    # "keep loose ends for a year"; jarvis_loose_ends changes only its own list, so no card.
+    got = _loose_ends_phrase(text)
+    if got is not None:
+        return got
     # Place reminders (2026-12-12) live on the phone; the PC says where, and sets nothing.
     got = _place_reminder_phrase(text)
     if got is not None:
@@ -50674,6 +50679,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_phone_updates(intent.f)
     if n in ("overnight", "overnight_read"):
         return _run_overnight(intent.name, intent.f)
+    if n in ("loose_ends", "loose_ends_read"):
+        return _run_loose_ends(intent.name, intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
     if n == "helpers":
@@ -52403,6 +52410,8 @@ READ_ONLY_INTENTS = frozenset({
     # Reading overnight research by chat (2026-12-15): the queue and the answers, read from this
     # PC; queueing and cancelling are the separate "overnight" intent, which is not read-only.
     "overnight_read",
+    # Loose ends by chat (2026-12-24): reading the list only; changing its settings is "loose_ends".
+    "loose_ends_read",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -57901,6 +57910,28 @@ def _run_overnight(name: str, f: dict) -> Result:
         return Result("Overnight research is not on this backend yet, so nothing was queued.", name,
                       private=True)
     return Result(said, name, private=True, read=["web_search"] if outside else [])
+
+
+def _loose_ends_phrase(text) -> Optional[Intent]:
+    """jarvis_loose_ends.parse, or None when the module is missing."""
+    try:
+        import jarvis_loose_ends as LE
+        act = LE.parse(text)
+    except Exception:                                        # noqa: BLE001 - not on this PC
+        return None
+    if not act:
+        return None
+    return Intent("loose_ends_read" if act.get("do") == "list" else "loose_ends", {"act": act})
+
+
+def _run_loose_ends(name: str, f: dict) -> Result:
+    """Loose ends: read the list, or change one of its settings. No card."""
+    try:
+        import jarvis_loose_ends as LE
+        said = LE.handle((f or {}).get("act") or {})
+    except Exception:                                        # noqa: BLE001 - older PC
+        said = "Loose ends could not be read just now, so nothing was changed."
+    return Result(said, name, private=True)
 
 
 def _deep_research_phrase(text) -> Optional[Intent]:

@@ -4431,3 +4431,9 @@ mark.find-current {
 .board-lane { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text); font-size: var(--text-xs); }
 .board-lane[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .board-lane-needs { color: var(--warn); }
+
+/* Loose ends (loose-ends.js): plain rows, no badge, no colour of alarm. */
+.loose-end { margin: 0.6rem 0; }
+.loose-end-title { margin: 0; }
+.loose-end-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.loose-end-settings, .loose-end-group { margin-top: 0.6rem; }

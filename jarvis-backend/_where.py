@@ -460,6 +460,9 @@ SHIPPED = (
     # When Atlas speaks up by itself (2026-12-24): GET/POST /api/offers from its own install(), called by
     # plugins/ready/offers - no patch. One offer a day for everything; a button only types words for the owner.
     "jarvis_offers.py",
+    # Loose ends (2026-12-24): GET/POST /api/loose-ends from its own install(), called by
+    # plugins/ready/loose-ends - no patch. One quiet list; nothing on it runs or approves anything.
+    "jarvis_loose_ends.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",

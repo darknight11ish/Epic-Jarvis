@@ -47007,3 +47007,22 @@ changes it, at once, with no card. It is one change per request.
 **Where it does not show:** the main window's own chat and answers from a cloud model, on purpose: the bar and the phone are where the owner talks to Atlas, and a cloud answer passes no conversation to the PC's own brain.
 
 **Desktop:** the card above the chat box (`src/offers.js`, `brain/offers.rs`: `offers_pause`, `offers_claim`) and Settings, How Jarvis talks (`offers_status`, `set_offers`). **Phone:** the card above the box on Home and the same place in Settings (`OffersPlate.kt`, `net/Offers.kt`, `JarvisRuntime.offerAfterAnswer`). **Tests:** `backend/test_offers.py`, `jarvis-desktop/tests/offers.mjs`, `OffersTest.kt`.
+
+## 267. Loose ends (added 2026-12-24)
+
+`backend/jarvis_loose_ends.py`, routes from the drop-in `plugins/ready/loose-ends` (no patch). One quiet list of things that stopped half way. **Built, not yet run against a real PC or phone.** Nothing on it runs, approves or pushes anything; changes only ever write this module's own `loose_ends.json` (keys and flags, never a title or a word of a chat). No approval card.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/loose-ends` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | the list below |
+| `POST /api/loose-ends` | `{"set": {...}, "confirm"?}` or `{"do": ..., "key"}` or `{"do": "clear", "confirm"}` | `{"ok", "said", "message", "ask_off"?}`; 409 `{"needs_confirm": true, "count", "message"}` |
+
+**List:** `{"ok", "on", "show": "sure"|"guesses", "fade_days", "delete_days", "count", "items", "hidden", "shown": 5, "guess_warning", "types": [{"id","label","guess","on"}], "show_choices", "fade_choices", "delete_choices", "why"}`. An item: `{"key", "type", "title", "why", "at", "guess", "older", "pinned", "say", "where", "remind_say"}`. `say` and `remind_say` are sentences the owner can copy and send; the apps never send them. `count` is the sure items not yet faded. Hidden private lists: `items` is empty, `hidden` true.
+
+**Types:** `cards` (timed-out approval cards: title and time only), `jobs` (failed jobs), `setups` (setup questions started, not finished), `goals` (no movement, the briefing's own rule), and the guess `asked` (a saved chat that stops on a question from Atlas; only with `show: "guesses"`; chats the sensitive-topic rules match are left out). Not yet: project steps, cut-off replies, promises, quiet email threads, offers, a briefing line.
+
+**`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines answers 409 until `confirm` is true. Deleting removes the list line only.
+
+**`do`:** `done`, `drop`, `not_unfinished` (all remove the line for good), `keep`, `unkeep` (a kept line never fades or is deleted), `clear`. Two drops in a row of one type answer `ask_off: {"type", "question"}`.
+
+**In chat and Atlas Live:** "what are my loose ends", "include guesses on loose ends", "sure things only on loose ends", "turn loose ends off", "keep loose ends for a year", "fade loose ends after a month", "never fade loose ends".
