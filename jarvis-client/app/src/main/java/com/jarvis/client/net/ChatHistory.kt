@@ -534,6 +534,19 @@ object ChatHistory {
     /** Jarvis Live started here, and the chat Home was in was kept (phone worst-three #1). */
     const val LIVE_STARTED_NOTE = "Atlas Live started a new conversation. The one before it is in History."
 
+    /** Live started in the middle of a chat carries it on (the owner's decision, 2026-12-24).
+     *  The desktop's `liveCarriedLine` (chat-history.js) says the same. */
+    fun liveCarriedLine(question: String?): String {
+        val q = question.orEmpty().replace(Regex("\\s+"), " ").trim()
+        val short = if (q.length > 60) q.take(59).trimEnd() + "…" else q
+        return if (short.isEmpty()) "Carrying on this chat in Live." else "Carrying on \"$short\" in Live."
+    }
+
+    const val LIVE_START_NEW = "Start new instead"
+
+    /** A temporary chat is never carried into Live, and the owner is told. */
+    const val LIVE_TEMPORARY_NOTE = "The temporary chat was not carried into Live."
+
     /** Jarvis Live ended: its session is its own chat in History. */
     const val LIVE_ENDED_NOTE = "Live ended. If chat history is on, this session is in History."
 

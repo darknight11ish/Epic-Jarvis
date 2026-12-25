@@ -272,14 +272,14 @@ def t_the_lane_is_the_one_big_coder_owns():
           (inspect.signature(BC.load_coder), inspect.signature(BC.start)))
     check("the Coding preset's own context IS the lane's measured rung, so the "
           "contract and the load cannot disagree",
-          P.by_id("coding").context == L.POOLED_CTX == 49152,
+          P.by_id("coding").context == P.pooled_modes()[-1]["num_ctx"] == 32768
+          and L.POOLED_CTX == 49152,
           (P.by_id("coding").context, L.POOLED_CTX))
     cod = P.by_id("coding")
     check("the preset records the measured zero-spill window and its zero spill, "
           "and the old two-card spill is kept only in the measured document",
-          cod.measured.get("context_measured") == 49152
-          and cod.measured.get("context_zero_spill") == 49152
-          and cod.measured.get("spill_gib") == 0.0, cod.measured)
+          cod.measured.get("context_measured") == 32768
+          and cod.measured.get("spill_gib") == 0.68, cod.measured)
     check("the contract row says all three cards, never a single card",
           L.POOLED["card"] == "all three cards" and L.POOLED["port"] == L.POOLED_PORT)
     check("the preset contract's pooled lane is this lane's own port and words",
@@ -819,7 +819,7 @@ def t_coding_applies_through_the_pooled_lane():
           and [c[0] for c in d.calls] == ["start", "switch", "set_url", "choice"],
           (code, out, d.calls))
     check("... the lane it starts is 'pooled', never a single-card lane",
-          d.calls[0] == ("start", "pooled"), d.calls)
+          d.calls[0] == ("start", "pooled", "coding-gemma4"), d.calls)
     check("... chat is pointed at the pooled lane's own port, not :11436",
           d.calls[2] == ("set_url", "http://127.0.0.1:11450"), d.calls)
     check("... and the Coding preset is what is remembered", d.choice == "coding")
@@ -893,7 +893,7 @@ def t_a_pooled_start_that_fails_says_the_lane_words():
     d = Apply()
     real_default = P._default_start_lane
     try:
-        P._default_start_lane = lambda key: (503, {
+        P._default_start_lane = lambda key, mode=None: (503, {
             "ok": False, "changed": False,
             "error": (f"{MODEL} loaded with spill (1024 B not in video memory) - it "
                       "needs all three cards and this machine could not give it all"),
@@ -978,7 +978,7 @@ def t_the_heavy_path_uses_adopt_and_the_others_use_the_model_switch():
         P._default_adopt, P._default_switch = real_adopt, real_switch
     check("Coding records the model the pooled lane loaded, never switch_to's "
           "single-card smoke test",
-          code == 200 and coding == [("adopt", MODEL)], (code, coding))
+          code == 200 and coding == [("adopt", P.by_id("coding").model)], (code, coding))
     check("a preset that is not heavy still goes through the model switch",
           code2 == 200 and general == [("switch", P.by_id("documents").model)],
           (code2, general))

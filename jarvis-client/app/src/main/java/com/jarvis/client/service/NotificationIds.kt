@@ -98,6 +98,9 @@ object NotificationIds {
     // "Atlas has a question for you" (2026-12-22, ChoiceNotifier): one notice.
     const val CHOICE = 0x320B
 
+    // "Watch a video together" (2026-12-25, WatchSteps): the video to tap, or "it has ended".
+    const val WATCH_VIDEO = 0x320C
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -129,6 +132,7 @@ object NotificationIds {
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
         "CHOICE" to CHOICE,
+        "WATCH_VIDEO" to WATCH_VIDEO,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,

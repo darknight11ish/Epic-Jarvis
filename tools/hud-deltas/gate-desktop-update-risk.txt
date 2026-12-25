@@ -1,0 +1,5 @@
+    # The update card's own rating (copied from jarvis-backend/jarvis_gate.py;
+    # tools/repair_live_backend_gaps.py `unrated-actions` carries the same row).
+    # Without it the gate calls the card "Unclassified action" and asks Windows
+    # Hello, although the owner ruled that the card alone is enough at this PC.
+    "desktop_update": ("no", "outbound", "downloads the new version of Atlas and replaces the program and the backend folder on this PC; there is no button to put the old program back"),

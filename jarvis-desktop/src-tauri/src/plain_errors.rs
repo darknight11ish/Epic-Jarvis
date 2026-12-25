@@ -71,7 +71,7 @@ pub(crate) const PC_UNREACHABLE_FIX: &str = "It may be asleep or switched off, o
 /// `timeout`: connected, then no answer in time.
 pub(crate) const TIMEOUT_SAYS: &str = "Atlas took too long to answer.";
 pub(crate) const TIMEOUT_FIX: &str =
-    "Try again in a moment. If it keeps happening, restart Ollama on the PC.";
+    "Try in a moment: a card may be waiting in Approvals, or the model may still be loading. If it keeps happening, restart Atlas on the PC.";
 /// `connection_dropped`: the request broke on the way.
 pub(crate) const DROPPED_SAYS: &str = "The connection to your PC dropped.";
 pub(crate) const DROPPED_FIX: &str =

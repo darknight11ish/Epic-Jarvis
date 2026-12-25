@@ -796,6 +796,62 @@ object JarvisRuntime {
         com.jarvis.client.service.PhoneUpdateNotifier.post(context)
     }
 
+    /** The one screen task this phone is running, for the Settings row. */
+    private val _screenTask = MutableStateFlow(com.jarvis.client.data.AppControl.AskState())
+    val screenTask: StateFlow<com.jarvis.client.data.AppControl.AskState> = _screenTask
+
+    /**
+     * Screen control's way in (2026-12-25): the owner's OWN typed or spoken
+     * words name an app on their list and say what to do in it ([text] only
+     * ever comes from the composer or the microphone). The line to show, or
+     * null for an ordinary message. Nothing goes to the chat model; the PC's
+     * planner proposes ONE step and its card comes first, as always.
+     */
+    fun startScreenTask(text: String?): String? {
+        val app = appContext ?: return null
+        val store = com.jarvis.client.data.AppControlStore(app)
+        if (!store.optionOn()) return null
+        val hit = com.jarvis.client.data.AppControlCommand.match(text, store.entries()) ?: return null
+        val c = com.jarvis.client.data.AppControlCommand
+        if (hit.want.length > com.jarvis.client.data.AppControl.WANT_MAX) return c.TOO_LONG
+        if (_screenTask.value.busy) return c.ALREADY_RUNNING
+        val first = c.opening(hit.app.label)
+        _screenTask.value = _screenTask.value.copy(
+            phase = com.jarvis.client.data.AppControl.AskPhase.ASKING,
+            sentence = first,
+        )
+        scope.launch {
+            var shown = first
+            fun say(phase: com.jarvis.client.data.AppControl.AskPhase, next: String) {
+                chat.settleAnswer(hit.want, shown, next)
+                shown = next
+                _screenTask.value = _screenTask.value.copy(phase = phase, sentence = next)
+            }
+            chat.showPhoneAnswer(hit.want, first)
+            try {
+                val reply = com.jarvis.client.service.AppControlExecutor.askInApp(app, hit.app, hit.want) {
+                    say(com.jarvis.client.data.AppControl.AskPhase.WAITING, it)
+                }
+                when (reply) {
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Done -> {
+                        _screenTask.value = _screenTask.value.copy(everPerformed = true)
+                        say(com.jarvis.client.data.AppControl.AskPhase.DONE, reply.sentence)
+                    }
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Stopped ->
+                        say(com.jarvis.client.data.AppControl.AskPhase.IDLE, reply.sentence)
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Refused ->
+                        say(com.jarvis.client.data.AppControl.AskPhase.REFUSED, reply.sentence)
+                }
+            } finally {
+                // Never left "busy": a failed run must not block the next one.
+                if (_screenTask.value.busy) {
+                    say(com.jarvis.client.data.AppControl.AskPhase.IDLE, "The screen task ended early. Nothing more will run.")
+                }
+            }
+        }
+        return first
+    }
+
     /**
      * Every sentence about one of THIS PHONE's own switches, read from the
      * owner's own words in the typed box: the line to show, or null when the
@@ -1878,6 +1934,7 @@ object JarvisRuntime {
             // Quick phrase "Stop" for a ringing alarm (2026-12-15): this phone's own switch.
             onQuickStopCommand = { change -> quickStopCommand(change) },
             onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
+            onScreenTaskCommand = { words -> startScreenTask(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
@@ -2038,6 +2095,11 @@ object JarvisRuntime {
         scope.launch {
             _watchAlong.map { it?.wantsClock == true }.distinctUntilChanged()
                 .collectLatest { if (it) sayWhereTheVideoIs() }
+        }
+        // ...and, after a one-sentence request's yes, takes its own steps once.
+        scope.launch {
+            _watchAlong.map { it?.phoneSteps == true }.distinctUntilChanged()
+                .collect { if (it) takeWatchSteps() }
         }
 
         // "Watch with me" on the face too (FaceExtras.kt): the PC's or this
@@ -2922,7 +2984,12 @@ object JarvisRuntime {
         // A command may have been left while the phone was away.
         scope.launch { applyUiCommands() }
 
-        if (hello?.stale == true) {
+        // The PC's program restarted since the last hello: its event numbers
+        // start again, so the old resume point means nothing (and changes made
+        // around the restart would be missed quietly).
+        val pcRestarted = com.jarvis.client.net.PcRestart.restarted(settings.lastPcBoot, hello?.boot)
+        hello?.boot?.let { settings.lastPcBoot = it }
+        if (hello?.stale == true || pcRestarted) {
             // We fell off the back of the 512-event ring buffer. Not caught up:
             // re-fetch everything and do NOT replay. Dropping the resume point
             // is deliberate — keeping it would invite a later attempt to
@@ -2953,6 +3020,7 @@ object JarvisRuntime {
         openRefreshDone = true
 
         refreshAll()
+        scope.launch { rereadAfterReconnect() }
         scope.launch { sayIfPcOutOfStep() }
         // Only open the gate if the queue was actually re-read: refreshPending
         // clears this flag when the fetch failed, and approving against a queue
@@ -3217,6 +3285,11 @@ object JarvisRuntime {
             // moment is a small move of the face; anything else is a doorbell.
             com.jarvis.client.net.WatchAlong.EVENT -> {
                 val data = event.data as? JsonObject
+                if (!replayed && com.jarvis.client.net.WatchAlong.finished(data) &&
+                    _watchAlong.value?.where == "phone"
+                ) {
+                    appContext?.let { com.jarvis.client.service.WatchSteps.sayFinished(it) }
+                }
                 // While you watch together the face watches too, instead of moving to music.
                 (data?.get("on") as? JsonPrimitive)?.booleanOrNull?.let { com.jarvis.client.face.MusicNow.video = it }
                 val react = com.jarvis.client.net.WatchAlong.reaction(data).takeUnless { replayed }
@@ -3379,6 +3452,29 @@ object JarvisRuntime {
         // ...and a video being watched together, so its sign is never missed.
         runCatching { refreshWatchAlong() }
     }
+
+    /**
+     * Everything else this phone shows that may have changed while it was away
+     * (sync design 2026-12-25). Only READS: the ticks make open screens and
+     * widgets fetch their own lists again. Nothing is sent, replayed or run.
+     * A new list on a screen adds its tick here.
+     */
+    private suspend fun rereadAfterReconnect() {
+        listOf(
+            _scheduleTick, _calendarTick, _goalsTick, _lifeLogTick, _projectsTick,
+            _workoutTick, _decksTick, _focusTick, _briefingTick, _chatbotTick,
+            _supportTick, _widgetsTick, _historyTick, _autoTick, _profileTick,
+            _sharedTick, _aboutTick, _topicsTick, _mannerTick, _antislopTick,
+            _smartMemoryTick, _backupTick, _watchTick,
+        ).forEach { tick -> tick.update { it + 1 } }
+        runCatching { refreshModels() }
+        runCatching { refreshMemoryQueue() }
+    }
+
+    private val _historyTick = MutableStateFlow(0)
+
+    /** Goes up on every reconnect, so History reads its list again. */
+    val historyTick: StateFlow<Int> = _historyTick.asStateFlow()
 
     /** Reads whether the PC is watching its screen. A PC without the route changes nothing. */
     suspend fun refreshScreenWatch() {
@@ -11326,6 +11422,23 @@ object JarvisRuntime {
     }
 
     /**
+     * The steps of a one-sentence request that only this phone can take. Taken from
+     * the PC once, and what really happened is told back. Held on a stale link
+     * (rule 4): the PC then says this phone did not answer.
+     */
+    private suspend fun takeWatchSteps() {
+        val context = appContext ?: return
+        if (actionBlocker() != null) return
+        val path = com.jarvis.client.net.WatchAlong.PATH
+        val got = api.quizCall(path, com.jarvis.client.net.WatchAlong.takeStepsBody())
+        if (got !is ApiResult.Ok || got.value.code !in 200..299) return
+        val steps = com.jarvis.client.net.WatchAlong.steps(got.value.body) ?: return
+        val (open, icon) = com.jarvis.client.service.WatchSteps.run(context, steps)
+        api.quizCall(path, com.jarvis.client.net.WatchAlong.didBody(open, icon))
+        refreshWatchAlong()
+    }
+
+    /**
      * While the PC follows a video on THIS phone, tells it where the video is: on a
      * pause, a play or a skip, and every 15 seconds. Ends with the caller's
      * coroutine, so nothing is read when no video is followed here.
@@ -12142,6 +12255,8 @@ object JarvisRuntime {
          * the headset as a trusted device), so the voice check always runs.
          */
         lockedPress: Boolean = false,
+        /** "Start new instead": do not carry on the chat on screen. */
+        fresh: Boolean = false,
     ): String? {
         actionBlocker()?.let { return it }
         // BEFORE anything is sent or started (LM-3A): the microphone is read
@@ -12169,9 +12284,13 @@ object JarvisRuntime {
         } else {
             null
         }
+        // A new session in the middle of a chat carries it on (the owner's
+        // decision, 2026-12-24); "Start new instead" is beside the line saying so.
+        val carry = !fresh && !resume && !move && chat.canCarryIntoLive()
+        val temporaryLeft = !resume && !move && chat.temporary.value && chat.history.value.isNotEmpty()
         val cid = when {
             theirs != null -> theirs
-            resume && !move -> chat.conversationIdNow()
+            (resume && !move) || carry -> chat.conversationIdNow()
             else -> com.jarvis.client.net.ChatHistory.newConversationId()
         }
         return when (val r = api.liveWrite(rules.startBody(cid, if (lockedPress) true else phoneLockedForVoiceCheck()))) {
@@ -12183,10 +12302,15 @@ object JarvisRuntime {
                     when {
                         theirs != null -> carryOnMoved(theirs)
                         // Home's chat goes when a new Live session starts: say where it went.
+                        carry -> chat.noteCarriedIntoLive()
                         !(resume && !move) -> chat.continueFrom(
                             cid,
                             emptyList(),
-                            if (chat.hasKeptChat()) com.jarvis.client.net.ChatHistory.LIVE_STARTED_NOTE else null,
+                            when {
+                                temporaryLeft -> com.jarvis.client.net.ChatHistory.LIVE_TEMPORARY_NOTE
+                                chat.hasKeptChat() -> com.jarvis.client.net.ChatHistory.LIVE_STARTED_NOTE
+                                else -> null
+                            },
                         )
                     }
                     (body["status"] as? JsonObject)?.let { takeLiveStatus(it) }
@@ -12235,6 +12359,13 @@ object JarvisRuntime {
                 }
             }
         }
+    }
+
+    /** "Start new instead" while Live carries on a chat: that session ends and
+     *  a new one starts in a new chat. Why not, in words, or null. */
+    suspend fun liveStartNew(): String? {
+        liveStop()
+        return liveStart(fresh = true)
     }
 
     /** "Hide memory lists and chat history" is hiding them now - set by MainActivity, read here. */
@@ -12565,9 +12696,9 @@ object JarvisRuntime {
                     return
                 }
                 scope.launch {
-                    chat.startLiveConversation()
+                    if (chat.canCarryIntoLive()) chat.noteCarriedIntoLive() else chat.startLiveConversation()
                     // Started by voice: the session has no chat yet - this
-                    // phone names its fresh one, once, so "Move it here" on
+                    // phone names its chat, once, so "Move it here" on
                     // the PC carries it on (the chat audit, 2026-09-28).
                     val active = api.liveWrite(rules.activeBody(chat.conversationIdNow()))
                     // The PC answers that write with the session's status, so a

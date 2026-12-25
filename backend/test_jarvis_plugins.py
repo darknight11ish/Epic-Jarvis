@@ -473,27 +473,41 @@ def t_no_core_change_beyond_the_one_call():
     # jarvis_private_addons (2026-12-15) is the one sibling it asks: where the
     # owner's private plug-ins folder is. Read-only, standard library only, and
     # imported lazily - with it absent, no private folder is read at all.
-    allowed = {"__future__", "importlib", "json", "os", "sys", "pathlib",
+    # hashlib (2026-12-25): the fingerprint of the owner's approved files.
+    allowed = {"__future__", "hashlib", "importlib", "json", "os", "sys", "pathlib",
                "jarvis_private_addons"}
     check("loader: imports only the standard library modules it needs",
           imported <= allowed, str(sorted(imported - allowed)))
 
     banned_calls = {"system", "popen", "Popen", "run", "call", "check_output",
                     "urlopen", "socket", "connect", "exec", "eval", "compile"}
-    called = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            f = node.func
-            name = getattr(f, "id", None) or getattr(f, "attr", None)
-            if name:
-                called.add(name)
+    # 2026-12-25, two narrow exceptions, each in ONE function: _load_private
+    # compiles and runs the exact bytes the owner approved, and
+    # approve_private writes the approvals list.
+    def calls_outside(owner, names):
+        found = set()
+
+        def walk(node, inside):
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, ast.Call):
+                    f = child.func
+                    name = getattr(f, "id", None) or getattr(f, "attr", None)
+                    if name and not (inside and name in names):
+                        found.add(name)
+                walk(child, inside or (isinstance(child, ast.FunctionDef)
+                                       and child.name == owner))
+
+        walk(tree, False)
+        return found
+
+    called = calls_outside("_load_private", {"exec", "compile"})
     hits = sorted(banned_calls & called)
     check("loader: no network, no child process, no eval", not hits, str(hits))
 
-    writes = [n.func.attr for n in ast.walk(tree)
-              if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-              and n.func.attr in {"write_text", "write_bytes", "mkdir", "unlink",
-                                  "rename", "replace", "remove", "rmtree"}]
+    writes = sorted(calls_outside("approve_private",
+                                  {"mkdir", "write_text", "replace"})
+                    & {"write_text", "write_bytes", "mkdir", "unlink",
+                       "rename", "replace", "remove", "rmtree"})
     check("loader: it creates, writes and deletes nothing", not writes, str(writes))
 
 

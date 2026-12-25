@@ -10,12 +10,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.AppControl
+import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
 import com.jarvis.client.service.AppControlExecutor
 import kotlinx.serialization.json.contentOrNull
@@ -38,7 +39,6 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -199,10 +199,10 @@ private fun AppControlAskRow(stale: Boolean, refresh: Int) {
     val chrome = LocalChrome.current
     val context = LocalContext.current
     val store = remember { AppControlStore(context) }
-    val scope = rememberCoroutineScope()
     var optionOn by remember { mutableStateOf(store.optionOn()) }
     var want by remember { mutableStateOf("") }
-    var ask by remember { mutableStateOf(AppControl.AskState()) }
+    val ask by JarvisRuntime.screenTask.collectAsState()
+    var note by remember { mutableStateOf("") }
     val capability by produceState(
         initialValue = AppControl.PlanCapability.UNREACHABLE,
         refresh, stale, optionOn,
@@ -246,22 +246,10 @@ private fun AppControlAskRow(stale: Boolean, refresh: Int) {
                     busy = ask.busy,
                     onClick = {
                         if (allowedNow && want.isNotBlank()) {
-                            ask = ask.copy(phase = AppControl.AskPhase.ASKING, sentence = "")
-                            val said = want
-                            scope.launch {
-                                val reply = AppControlExecutor.ask(context, said) { waiting ->
-                                    ask = ask.copy(phase = AppControl.AskPhase.WAITING, sentence = waiting)
-                                }
-                                ask = when (reply) {
-                                    is AppControlExecutor.Reply.Done ->
-                                        AppControl.afterStep(ask.everPerformed, reply.sentence)
-                                    is AppControlExecutor.Reply.Stopped ->
-                                        ask.copy(phase = AppControl.AskPhase.IDLE, sentence = reply.sentence)
-                                    is AppControlExecutor.Reply.Refused ->
-                                        ask.copy(phase = AppControl.AskPhase.REFUSED, sentence = reply.sentence)
-                                }
-                                if (reply is AppControlExecutor.Reply.Done) want = ""
-                            }
+                            // The same way in as chat: the words name the app.
+                            val line = JarvisRuntime.startScreenTask(want)
+                            note = if (line == null) AppControlCommand.NAME_AN_APP else ""
+                            if (line != null) want = ""
                         }
                     },
                 )
@@ -271,10 +259,11 @@ private fun AppControlAskRow(stale: Boolean, refresh: Int) {
                     }, onClick = { AppControlExecutor.stop() })
                 }
             }
-            if (ask.sentence.isNotBlank()) {
+            val sentence = note.ifBlank { ask.sentence }
+            if (sentence.isNotBlank()) {
                 Gap(6)
                 Text(
-                    ask.sentence,
+                    sentence,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (ask.phase == AppControl.AskPhase.REFUSED) chrome.warnInk else chrome.textMid,
                 )

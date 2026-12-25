@@ -571,7 +571,7 @@ def test_wake_word_activation_answer_is_the_catalogues_own():
     for need in ("Settings, Voice", "Listen on the phone", "approval card",
                  "two switches", "never on by default or after a restart"):
         assert need.lower() in low, (need, words)
-    assert 'saying "hey jarvis" out loud does not switch it on' in low, words
+    assert "out loud does not switch it on" in low, words
     # "hey Jarvis" is the switch's NAME, not an address: the tail normaliser
     # used to strip "jarvis", turning the owner's own sentence into "turn on
     # hey" and missing the switch entirely. This pins the one-line fix.
@@ -690,6 +690,95 @@ def test_skills_digest_is_one_line_in_every_copy():
         assert "turnsoneoff/on" not in flat, f"{path.name} still over-claims"
 
 
+def _fake_wake(Q, on, phrase="hey_atlas"):
+    """Stand in for this PC's two reads and its one setter; returns (calls, undo)."""
+    import jarvis_settings_registry as R
+    calls = []
+    saved = (Q._read_voice_source, Q._wake_word_now, R.set_wake_word)
+
+    def setter(want, **_kw):
+        calls.append(want)
+        return R.Outcome(True, "Approve the card on your PC or phone to turn it on.",
+                         waiting=True)
+    Q._read_voice_source = lambda: {"phrase": phrase, "wake_enabled": on,
+                                    "enabled": True, "why": ""}
+    Q._wake_word_now = lambda: on
+    R.set_wake_word = setter
+
+    def undo():
+        Q._read_voice_source, Q._wake_word_now, R.set_wake_word = saved
+    return calls, undo
+
+
+def test_wake_questions_answer_from_the_real_switches():
+    Q = _quick()
+    calls, undo = _fake_wake(Q, False)
+    try:
+        words = str(Q.answer("is hey Atlas on?").reply)
+        assert "Hey Atlas" in words and "off" in words and "Jarvis\"" not in words, words
+        assert calls == [], "a question changed the switch"
+        words = str(Q.answer("is hey Atlas on? can you turn it on").reply)
+        assert "Approve the card" in words and calls == [True], (words, calls)
+        for ask in ("does hey Atlas work on Android app too?",
+                    "if I say hey atlas on my phone with that setting enabled, what "
+                    "happens, with atlas in the background on android"):
+            got = Q.answer(ask)
+            assert got is not None and got.intent.startswith("wake_"), (ask, got)
+            assert "Listen" in str(got.reply) and "Hey Atlas" in str(got.reply), got.reply
+        words = str(Q.answer("what happens when I say hey atlas on my phone").reply)
+        assert "notification" in words and "background" in words, words
+        assert calls == [True], calls
+    finally:
+        undo()
+    _calls, undo = _fake_wake(Q, True, "hey_jarvis")
+    try:
+        words = str(Q.answer("does hey Atlas work on Android app too?").reply)
+        assert "refuse" in words and "hey_atlas" in words, words
+    finally:
+        undo()
+
+
+def test_turn_it_on_after_a_wake_answer():
+    Q = _quick()
+    for said in ('I only know the wake phrase "Hey Jarvis".',
+                 'This PC\'s wake word is "Hey Atlas". Say "turn on the wake word".'):
+        got = Q.match("turn it on for me", said=said)
+        assert got is not None and got.name == "settings_wake_word", (said, got)
+        assert got.f.get("on") is True, got.f
+    got = Q.match("turn it on for me", said="The lamp is in the hall.")
+    assert got is None or got.name != "settings_wake_word", got
+
+
+def test_sub_agent_means_helpers():
+    Q = _quick()
+    import jarvis_helpers as HL
+    saved = HL.stop
+    HL.stop = lambda by="": None
+    try:
+        out = Q.answer("Get rid of the sub-agent that you have underneath you")
+        assert out is not None and out.intent == "subagent", out
+        low = str(out.reply).lower()
+        assert "helpers" in low and "tell me which" in low, out.reply
+        HL.stop = lambda by="": "Stopped the helpers."
+        assert "Stopped the helpers." in str(Q.answer("remove your mini agents").reply)
+    finally:
+        HL.stop = saved
+
+
+def test_feature_facts_name_the_configured_phrase():
+    import jarvis_feature_guide as G
+    saved = G.wake_phrase_now
+    try:
+        G.wake_phrase_now = lambda: ("hey_atlas", "")
+        for key in ("wake-word", "live"):
+            facts = G._feature_facts(G.row_by_id(key))
+            assert "Hey Jarvis" not in str(facts), facts
+        G.wake_phrase_now = lambda: ("hey_jarvis", "")
+        assert "Hey Jarvis" in G._feature_facts(G.row_by_id("wake-word"))["title"]
+    finally:
+        G.wake_phrase_now = saved
+
+
 def main():
     checks = [
         ("approval policy is deterministic", test_approval_policy_is_deterministic),
@@ -715,6 +804,13 @@ def main():
         ("chat storage writes nothing and raises no card", test_chat_storage_writes_nothing_and_raises_no_card),
         ("wake word activation answers from the catalogue",
          test_wake_word_activation_answer_is_the_catalogues_own),
+        ("the owner's wake word questions answer from the real switches",
+         test_wake_questions_answer_from_the_real_switches),
+        ("'turn it on' after a wake answer raises the wake card",
+         test_turn_it_on_after_a_wake_answer),
+        ("'get rid of the sub-agent' is about helpers", test_sub_agent_means_helpers),
+        ("the feature facts the model reads name the configured phrase",
+         test_feature_facts_name_the_configured_phrase),
     ]
     for name, fn in checks:
         check(name, fn)

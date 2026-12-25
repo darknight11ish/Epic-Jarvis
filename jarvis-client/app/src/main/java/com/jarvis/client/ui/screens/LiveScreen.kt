@@ -257,6 +257,7 @@ fun LiveScreen(
     val timingLine by JarvisRuntime.voice.liveTiming.collectAsState()
     val phase by JarvisRuntime.voice.phase.collectAsState()
     val question by JarvisRuntime.chat.question.collectAsState()
+    val carried by JarvisRuntime.chat.liveCarried.collectAsState()
     val reply by JarvisRuntime.chat.reply.collectAsState()
     // The buttons chat draws under an answer (2026-12-23); Live draws the same.
     val choices by JarvisRuntime.chat.choices.collectAsState()
@@ -442,6 +443,23 @@ fun LiveScreen(
         // the classic layout is drawn whatever is chosen, so no state of the
         // screen is ever missing from either layout.
         val full = on && !sign.move && move.isEmpty() && look == LiveLook.FULL
+        // Live carried on the chat it started in: say so, with the other choice.
+        carried?.takeIf { on }?.let { line ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    line,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                Quiet(
+                    com.jarvis.client.net.ChatHistory.LIVE_START_NEW,
+                    color = chrome.textHi,
+                    onClick = { act { JarvisRuntime.liveStartNew() } },
+                )
+            }
+        }
         if (full) {
             LiveFullStage(
                 face = face,

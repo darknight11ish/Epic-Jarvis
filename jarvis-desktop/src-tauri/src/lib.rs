@@ -534,9 +534,9 @@ pub mod events {
     /// Payload: `{ count, items }` — the approval queue, re-read once by the
     /// backend after the doorbell rang, not once per window.
     pub const APPROVALS_CHANGED: &str = "approvals-changed";
-    /// Payload: none. `hello.stale` said the resume point fell off the back of
-    /// the server's 512-event ring: everything on screen is suspect and must be
-    /// re-read rather than patched up.
+    /// Payload: none. The event stream (re)connected: what a window read before
+    /// may be old (the server's `hello` arrived), so it reads it again rather
+    /// than patching it up. Reads only; nothing is replayed.
     pub const JARVIS_RESYNC: &str = "jarvis-resync";
     /// Payload: none. "Stop everything" (the hotkey): every window that
     /// speaks stops its speech now, before the backend is even asked. See

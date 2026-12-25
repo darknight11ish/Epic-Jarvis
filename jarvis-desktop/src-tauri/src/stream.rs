@@ -80,6 +80,9 @@ const QUEUE_BEAT: Duration = Duration::from_secs(30);
 /// Store key holding the resume point across restarts.
 const RESUME_KEY: &str = "events.last_id";
 
+/// Store key holding the PC program's "start number" from its last hello.
+const BOOT_KEY: &str = "events.boot";
+
 /// What every surface — and the tray — is told about the one stream.
 ///
 /// `stale` is the field with teeth: DESKTOP-BUILD's checklist says "disable
@@ -96,6 +99,10 @@ pub struct LinkState {
     pub base: String,
     /// Last event id seen, which is also the resume point.
     pub last_id: u64,
+    /// The PC program's "start number" from the last hello (`hello.boot`),
+    /// new after every restart. "" until one is heard, or from an older PC.
+    #[serde(default)]
+    pub boot: String,
     /// Power mode: `active`, `quiet` or `standby`. Whether Jarvis is available.
     pub power: String,
     /// What put Jarvis in that mode — `override` for a hand-set one, or
@@ -149,6 +156,7 @@ impl Default for LinkState {
             stale: true,
             base: String::new(),
             last_id: 0,
+            boot: String::new(),
             power: "active".to_string(),
             power_set_by: None,
             activity: "idle".to_string(),
@@ -305,6 +313,7 @@ pub fn kick(app: &AppHandle) {
 pub fn spawn(app: AppHandle) {
     // Resume where the last run left off, so a restart is not a re-read.
     let resume = load_resume(&app);
+    app.state::<StreamState>().lock_link().boot = load_boot(&app);
     if resume > 0 {
         app.state::<StreamState>().lock_link().last_id = resume;
         println!("[jarvis] event stream resuming from id {resume}");
@@ -699,8 +708,9 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             // resume point, so without this a routine restart killed the stream
             // permanently and only clearing the settings store brought it back.
             let latest = event.data["latest"].as_u64();
-            let renumbered = matches!((latest, app.state::<StreamState>().link().last_id),
-                                      (Some(latest), last) if last > 0 && latest < last);
+            let boot = event.data["boot"].as_str().unwrap_or("").to_string();
+            let before = app.state::<StreamState>().link();
+            let renumbered = bus_restarted(&before.boot, &boot, latest, before.last_id);
             if renumbered {
                 println!("[jarvis] the event bus restarted; resetting the resume point");
             }
@@ -725,8 +735,11 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
                 if renumbered {
                     link.last_id = latest.unwrap_or(0);
                 }
+                if !boot.is_empty() {
+                    link.boot = boot.clone();
+                }
             });
-            if renumbered {
+            if renumbered || before.boot != boot {
                 save_resume(app, true);
             }
 
@@ -755,7 +768,6 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
                 if reread {
                     publish_link(app, |link| link.stale = false);
                 }
-                crate::emit_all(app, crate::events::JARVIS_RESYNC, ());
             } else {
                 // A clean hello, but the queue read just before it failed.
                 // Try once more now; `stale` stays set unless it lands.
@@ -768,6 +780,10 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
                 // "waiting: unknown" — until the budget happened to move.
                 crate::attention::refresh(app, base).await;
             }
+            // Every (re)connection, not only a stale one: most kinds of
+            // information send no signal that survives a gap, so every window
+            // reads what it is showing again. Reads only.
+            crate::emit_all(app, crate::events::JARVIS_RESYNC, ());
         }
 
         // The one event kind that carries its own state rather than ringing a
@@ -1861,6 +1877,14 @@ fn mark_queue_unread(app: &AppHandle) {
     publish_link(app, queue_read_failed);
 }
 
+/// Whether the PC's event list started again since the last `hello`: its
+/// numbers are now behind ours, or its start number changed (which also
+/// catches a restarted PC that has already counted past our resume point).
+fn bus_restarted(last_boot: &str, boot: &str, latest: Option<u64>, last_id: u64) -> bool {
+    let new_start = !last_boot.is_empty() && !boot.is_empty() && last_boot != boot;
+    new_start || matches!(latest, Some(latest) if last_id > 0 && latest < last_id)
+}
+
 /// Whether a `hello` frame may clear `stale` on its own.
 ///
 /// Only when the server says we are caught up (`hello_stale` false), the bus
@@ -1900,6 +1924,15 @@ fn load_resume(app: &AppHandle) -> u64 {
         .unwrap_or(0)
 }
 
+fn load_boot(app: &AppHandle) -> String {
+    use tauri_plugin_store::StoreExt;
+    app.store(commands::SETTINGS_STORE)
+        .ok()
+        .and_then(|store| store.get(BOOT_KEY))
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
 /// Writes the resume point, at most every [`RESUME_SAVE_INTERVAL`] unless
 /// `force` (which the disconnect path passes, because the next thing that
 /// happens may be the process going away).
@@ -1914,7 +1947,8 @@ fn save_resume(app: &AppHandle, force: bool) {
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 
     let id = app.state::<StreamState>().link().last_id;
-    if id == 0 {
+    let boot = app.state::<StreamState>().link().boot;
+    if id == 0 && boot.is_empty() {
         return;
     }
     {
@@ -1927,6 +1961,7 @@ fn save_resume(app: &AppHandle, force: bool) {
     }
     if let Ok(store) = app.store(commands::SETTINGS_STORE) {
         store.set(RESUME_KEY, serde_json::json!(id));
+        store.set(BOOT_KEY, serde_json::json!(boot));
         if let Err(err) = store.save() {
             eprintln!("[jarvis] unable to persist the event resume point: {err}");
         }
@@ -2135,6 +2170,15 @@ mod tests {
     /// The reconnect case from the audit: the queue read made just before the
     /// hello frame failed (backend restarting, 503), then `hello {stale:
     /// false}` arrived. Approve and Deny must stay disabled.
+    #[test]
+    fn a_new_start_number_or_lower_ids_mean_the_pc_restarted() {
+        assert!(bus_restarted("aa", "bb", Some(900), 40));
+        assert!(bus_restarted("aa", "aa", Some(3), 40));
+        assert!(!bus_restarted("aa", "aa", Some(41), 40));
+        assert!(!bus_restarted("", "bb", Some(41), 40));
+        assert!(!bus_restarted("aa", "", None, 40));
+    }
+
     #[test]
     fn a_clean_hello_after_a_failed_queue_read_stays_stale() {
         assert!(!hello_may_clear_stale(false, false, false));

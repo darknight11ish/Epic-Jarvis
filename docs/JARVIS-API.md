@@ -188,6 +188,17 @@ seconds.
 
 The first frame on every connection. Four fields, per
 `docs/API-DISAGREEMENTS.md` §3: `resumed_from`, `stale`, `latest`, `retry_ms`.
+
+**`boot`** (added 2026-12-25) is a random string made once when the PC's program
+starts. The event numbers restart at 1 with the program, so a client that sees a
+different `boot` than last time treats the resume point as unusable: it re-reads
+everything and drops the old `Last-Event-ID`, exactly as for `stale`. An older PC
+sends none, and nothing changes for it.
+
+**After every `hello`, stale or not, both apps re-read what they show** (to-dos,
+calendar, chats, goals, projects, memory cards, models and the rest), because
+several of these send no event at all. Re-reading only reads: nothing is replayed,
+re-run or sent.
 **Since 2026-12-18 a fifth, `activity`, may also be present**: the PC's
 current activity in the same five fields an `activity` event's `value` carries
 (`state`, `detail`, `task`, `conversation_id`, `device`; see the activity row
@@ -795,7 +806,7 @@ degrade loop's local rebuild restores `body["messages"]`; the learner reads
 it). So a client that sends only the newest question gets follow-ups
 answered with nothing before them - which is what the phone and the quickbar
 did until 2026-09-23. The HUD page (`jarvis_hud.html`) already sent its own
-last 12 messages.
+last 120 messages (60 exchanges, the other two apps' limit; 12 until 2026-12-25).
 
 **How much.** Pairs of (question as sent, whole answer), plain text only, no
 system turns, tool output, images or ids. At most **10 pairs and 18,000
@@ -5118,6 +5129,12 @@ For each `/api/chat` request, while history is on and encryption works:
   answer is not kept**: the question is recorded with `answer_kept: false`
   and the answer is not. Nor is an answer the app left before it finished,
   or one that failed.
+- **An answer made without the model is kept the same way** (2026-12-25; a
+  timer, a reminder, a list, a setting: `quick` in `X-Jarvis-Route`), with the
+  lane `no AI model`. The chat route returns before the block that records a
+  model answer, so `jarvis_quick.answer_turn` records these itself. An answer
+  that quoted outside text (a briefing with calendar titles) marks the
+  conversation `tainted`; a temporary or private chat keeps nothing.
 - `read_outside`: true if **any** tool ran in that turn - every tool result
   is text Jarvis did not get from the owner. From that turn on, the
   conversation is `tainted`.
@@ -7171,7 +7188,8 @@ The owner asked "what AI model will you use in the coding preset?" and the
 deployed chat answered `qwen3.5:9b` - the General preset's model - and denied
 that any preset spans both cards. Both were false: the row in
 `backend/jarvis_presets.py` is `qwen3-coder-30b-a3b-ud-q3-k-xl`, heavy mode
-across both cards. Those sentences now read that row itself - the model, the
+across both cards (that was the row then; since 2026-12-21 it is
+`gemma4:26b-a4b-it-qat` at 32,768 tokens). Those sentences now read that row itself - the model, the
 heavy flag, the window, the honest `cost` and `worse`, and `heavy_words` when
 the build has it (PR #1106's field; otherwise the row's own `cost` is the
 fallback). The Coding answer always says both cards, ONE approval card first,
@@ -29894,6 +29912,19 @@ the ONE step, that the phone asked, and **which local model planned it**. There
 is **no PC-to-phone channel**, no multi-step plan on one card: the next step is
 another request and another card.
 
+**The way in (screen control stage 1, 2026-12-25).** On the phone, the owner's
+own typed or spoken words (the chat box, Atlas Live, "Hey Atlas") that name an
+app on the allow-list and say what to do in it - "Open Calculator and press 7",
+"In Gmail on my phone, find the dog email" - start a run; the phone matches the
+sentence itself (`AppControlCommand.kt`), so it never reaches the chat model,
+and nothing a model, a shared text or a screen says can start one. The phone
+opens that one app, reads it, calls `/plan`, and shows **Stop Atlas** over every
+app until the run ends (hidden only while Atlas's own approval card is on
+screen). While the card waits it only *peeks*; after a yes it brings the app
+back to the front and then asks for the step with a fresh screen. Opening a
+listed app at the owner's request has no card of its own - nothing is tapped,
+typed or sent by it, and the step card says the phone opens the app.
+
 **The backend half.** The Android `AccessibilityService`, the allow-list
 screen, the running banner and the one-tap Stop live in `jarvis-client` (its
 own slice), and the feature is **OFF by default**. It is added by
@@ -29987,10 +30018,21 @@ be Android Settings** - use a harmless app such as the phone's calculator or
 clock.
 
 Then, also before any card: a password/credential field (target flagged
-`password`, or the label/target/why names one); a 2FA/one-time code field; an
-app or label that looks like a bank, payment or money app; a step that would
-send, post, share, message or email; a step that would delete, move, rename or
-uninstall; any action other than tap/swipe/type/back/home; a plan that names one
+`password`, or the app/window/target/why names one); a 2FA/one-time code field;
+an app or control that looks like a bank, payment or money app (and a button
+saying buy, pay or purchase); a step that would send, post, share, reply or
+forward; a step that would delete, move, rename, uninstall, archive or discard.
+
+**What a step does, not a word in the goal** (2026-12-25). "Email", "message"
+and "sms" no longer refuse anything by merely appearing: "find the email from
+Sam" and a control labelled "Search in emails" are fine. A control that *is*
+that action ("Email", "Message Sam", a `btn_message` id, a "Message" compose
+field) is still refused. In the owner's words (and a step's `why`), money, code
+and password words are refused wherever they appear; sending and deleting are
+refused when asked for ("send ...", "reply", "email Sam the list", "open it and
+share it", "delete that").
+
+Also refused: any action other than tap/swipe/type/back/home; a plan that names one
 of `jarvis_gate._PROTECTED`'s files; and any run while
 `jarvis_gate.taint_active()` is true (outside text may be steering the
 conversation - acting then is what the latch exists to stop).
@@ -30002,6 +30044,7 @@ and token checks as every other write. Request:
 
 ```
 {"allowed": ["com.google.android.deskclock"],
+ "app_name": "Clock", "open_app": true,        optional: the card's app name, and "the phone opens it first"
  "want": "turn on Wi-Fi",                      the owner's own words, 1..200 characters
  "snapshot": {"app": "com.google.android.deskclock", "title": "Clock",
               "controls": [ ...the masked controls the phone just read... ]}}
@@ -30030,8 +30073,9 @@ project's own `jarvis_scrub` (secrets and one-time codes never reach the model)
 and anything that scans as a planted instruction is replaced; the whole control
 list is then put inside explicit `<untrusted-screen-data>` markers and the model
 is told those lines are data, never instructions. The owner's own `want` words
-are refused against the same category word lists BEFORE the model call, so a
-"send a message" or "delete that" request never spends one. A model that says
+are checked BEFORE the model call, so a "send a message" or "delete that"
+request never spends one - but only what the sentence **asks for** (below), not
+a word it merely mentions. A model that says
 `"scroll"` is normalised to the phone's `swipe` **inside this parser only** - the
 canonical five verbs in the contract are untouched.
 
@@ -30057,6 +30101,7 @@ the local card, never in the audit log.
 ```
 {"run": "<id>", "snapshot": {...}}     -> the ONE approved step, or a state
 {"run": "<id>", "stop": true}          -> stops at once (no card: stopping is the safe direction)
+{"run": "<id>", "peek": true}          -> "pending", or "approved" with NO step; needs no screen
 {"run": "<id>", "result": "done"|"failed"}   after doing it
 ```
 
@@ -37996,8 +38041,8 @@ no half-route:
 | Route | Method | Answers | Card |
 |---|---|---|---|
 | `/api/storage/scan` | GET | the bounded storage inventory (184.8): disks, the folders Jarvis uses, the cleanup candidates with exact bytes, the build caches it will NOT touch, and what it refused | none - read only |
-| `/api/storage/cleanup/plan?categories=` | GET | the DRY-RUN plan for `?categories=` (default `pycache`, 184.8): the exact absolute paths, bytes, one single-use token good for 15 minutes, and every candidate it refused with the reason. Touches nothing | none - read only |
-| `/api/storage/cleanup` | POST | `{"categories": [...]}`: **202** and ONE `storage_cleanup` approval card listing every path in full; only a person's yes deletes or moves anything. `200` with `nothing_to_clear` when the plan is empty, `409` while a card waits, `503` when the action's tier is not `ask` | **ONE** `storage_cleanup` card (tier `ask`) |
+| `/api/storage/cleanup/plan?categories=` | GET | the DRY-RUN plan for `?categories=` (default `pycache`, 184.8): every item with its exact path and bytes (all of them, however many; no token), and every candidate it refused with the reason. Touches nothing | none - read only |
+| `/api/storage/cleanup` | POST | `{"categories": [...]}`: **202** and ONE `storage_cleanup` approval card naming every item on it; only a person's yes deletes or moves anything. One card holds the oldest items that fit in full (at most 60, under the gate's 4,000 characters); the 202 and the plan carry `remaining_count` and `remaining_bytes` for what is left, which the next request takes. `200` with `nothing_to_clear` when the plan is empty, `409` while a card waits, `503` when the action's tier is not `ask` | **ONE** `storage_cleanup` card (tier `ask`) |
 
 The two conversation reads are adapters by design (its `conversation_list` and `conversation_get`): one list, one reader and one delete in the codebase, so the new names
 can never disagree with the route the apps have used since 2026-09-24.
@@ -47048,7 +47093,7 @@ changes it, at once, with no card. It is one change per request.
 | `GET /api/watch-along` | - | the status below |
 | `POST /api/watch-along` | `{"do": ..., ...}` | `{"ok", "said", "message", "status": <the status>, ...}` |
 
-**Status:** `{"ok", "available", "state": "idle"|"waiting"|"fetching"|"on", "on", "message", "where": "pc"|"phone"|"manual", "find", "playing", "position_s", "duration_s", "at": "3:20", "marks": ["1:05"], "notes_ready", "warning", "settings": {"enabled", "react", "react_small", "looks", "look_every"}, "looks": {"taken", "ms", "unchanged"}, "title", "intro", "terms", "outside", "options": [{"key", "title", "detail"}], "look_every_choices", "looks_waiting", "load"}`. Never a caption, a link, a title or a word from the screen. `find` is true when what is playing may not be the video (another one, an ad, or one much longer than the captions): the apps then offer "Find it on this PC" (or phone) again.
+**Status:** `{"ok", "available", "state": "idle"|"waiting"|"fetching"|"on", "on", "message", "where": "pc"|"phone"|"manual", "find", "playing", "position_s", "duration_s", "at": "3:20", "marks": ["1:05"], "notes_ready", "warning", "settings": {"enabled", "react", "react_small", "looks", "look_every"}, "looks": {"taken", "ms", "unchanged"}, "title", "intro", "terms", "outside", "options": [{"key", "title", "detail"}], "look_every_choices", "looks_waiting", "load", "phone_steps", "quiz_ready"}`. Never a caption, a link, a title or a word from the screen. `find` is true when what is playing may not be the video (another one, an ad, or one much longer than the captions): the apps then offer "Find it on this PC" (or phone) again.
 
 **`do`:**
 - `start` `{"url", "where": "pc"|"phone"|"manual"}` - **202**; raises the caption reader's ONE card for that link (`youtube_captions_read`, section 112). Nothing is fetched before a yes.
@@ -47056,11 +47101,15 @@ changes it, at once, with no card. It is one change per request.
 - `at` `{"at": "3:20"}` or `{"playing": bool}` or `{"where": "pc"|"phone"}` - the owner says where the video is, or goes back to reading the player. `playing` alone never stops the reading of the player. The phone adds `"from": "phone"`: the PC then takes the video to be on the phone, and never looks at its own screen for it. `where` is the owner's word that it is there, so one much longer than the captions is followed too.
 - `clock` `{"position_s", "playing", "rate", "duration_s"}` - the phone only: where the video on it is. No title and no app name. Refused (409) unless the PC follows a phone.
 - `mark` - keeps the moment, in memory.
+- `take_steps` - the phone only, once, when the status says `phone_steps`: `{"steps": {"video_id", "icon"}}`. The video is named by its 11-character id, never an address. 409 when nothing is waiting (already taken, stopped, or 120 seconds passed).
+- `did` `{"open": "opened"|"tap"|"failed", "icon": "shown"|"permission"|"failed"}` - what really happened on the phone. `tap` then `opened` is allowed. A step never answered is said to be unanswered, never done.
 - `learn` `{"what": "quiz"|"notes"|"lesson", "span": "far"|"last"|"marks"|"all", "minutes"}` - the existing tools: `quiz` answers with an ordinary quiz (section 98, `provenance: "outside"`), `notes` with a `preview`, `lesson` starts the tutor in chat (`door: false` when "Quiz me" is off in Tools).
 - `save_notes` - raises the notes' own card.
 - `settings` `{"key", "value"}` - `enabled`, `react`, `react_small` (2026-12-24: the characters' reactions kept small, off by default), `look_every` (30, 60, 120) at once; `looks` on raises ONE `change_own_config` card, off is at once.
 
-**Event `watch_along`:** `{"state": "changed"|"ended", "on"}` is a doorbell. `{"state": "moment", "kind", "level": 1-3, "react": "fact"|"glow"|"cheer", "mood": "surprised"|"amused"|"thoughtful"|"tense"|""}` is a moment in the video; `kind` is `laugh`, `cheer`, `wow`, `tense`, `sad`, `think`, `question` or `music`. `level` is 0 when `react_small` is on. The same event, with `on` false when no video is, plays a reaction the owner asked to see. `changed` and `ended` let go of a reaction still playing. A replayed moment moves nothing. No event holds a caption.
+**Several steps in one sentence (added 2026-12-25).** "Turn on the floating icon, open this video on my phone, watch it with me and quiz me when it ends <link>" (either order; typed or spoken, the link sent just before when spoken). Only the owner's own words. The SAME one card lists every step; a no does none of them. After a yes the PC opens its own web browser when the PC was named, the phone takes its own steps, and `message` says how each really went. "Quiz me when it ends" makes the questions once, when the video has all but ended; `quiz me` (or `learn` with `quiz`) then hands those over. A sentence that plainly asks for this but has a part Atlas does not know is answered in fixed words that nothing was done, and is not handed to the model.
+
+**Event `watch_along`:** `{"state": "finished", "on"}` says the video ended and its questions are ready. `{"state": "changed"|"ended", "on"}` is a doorbell. `{"state": "moment", "kind", "level": 1-3, "react": "fact"|"glow"|"cheer", "mood": "surprised"|"amused"|"thoughtful"|"tense"|""}` is a moment in the video; `kind` is `laugh`, `cheer`, `wow`, `tense`, `sad`, `think`, `question` or `music`. `level` is 0 when `react_small` is on. The same event, with `on` false when no video is, plays a reaction the owner asked to see. `changed` and `ended` let go of a reaction still playing. A replayed moment moves nothing. No event holds a caption.
 
 **In chat:** while a video is on, the owner's own question is given the last two minutes of captions and any earlier part it is about, as outside text, to the model on this PC only. A turn that had them counts as having read `follow_video` (like a web page): it is never learned from. A plain request about something else ("I'd like a reminder tomorrow at nine", "what's on my calendar?") gets no captions, so it is not such a turn (`jarvis_watch_along.errand`; in doubt the captions go in). A chat that has had the captions stays marked, as with any outside text. By words, without the model: "watch this with me" and a link, "where are we in the video?", "I'm at 3:20", "find the video", "drop the captions", "save this moment", "quiz me on the last five minutes", "stop reacting to the video", "make your video reactions smaller" (or "bigger"), "how do you react to videos?", "show me your surprised reaction", "stop looking at my screen" (ends the timed looks too), "stop watching". Typed and Live are the same route, so each works by voice. A link cannot be said aloud: "watch this with me" right after a message that is one YouTube link (shared, from the clipboard, or sent on its own) starts that video, with the same card. "Make study cards from this video" starts a quiz; "keep questions 1 and 3" (or "keep all of them") then puts those answered questions in the "From videos" deck, for half an hour after the quiz ends.
 

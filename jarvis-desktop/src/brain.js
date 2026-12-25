@@ -36,6 +36,7 @@ import {
   currentQueue,
   onEvent,
   onLink,
+  onResync,
   onQueue,
   start as startLink,
   openCardInBar,
@@ -18660,6 +18661,18 @@ dom.reconnectLink.addEventListener("click", () => {
   reconnect();
   dom.linkText.textContent = "Reconnecting…";
   announce("Reconnecting.");
+});
+
+// The stream (re)connected: what was read before may be old, and most kinds of
+// information send no signal for what changed in between. Forget how fresh
+// each card's own read was and read the open tab again. Reads only.
+onResync(() => {
+  for (const cache of [chats, deep, notes, wiki, fx, cb, sp, upL, brief, quietL,
+    wid, hb, md, tk, wk, wl, wp, wi, gl, tp]) {
+    cache.at = 0;
+  }
+  if (state.view === "galaxy") return;
+  load(sectionsFor(state.view), { quiet: true }).then(() => render(state.view));
 });
 
 onEvent((frame) => {

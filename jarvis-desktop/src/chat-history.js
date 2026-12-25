@@ -376,6 +376,17 @@ export const ENDED_SAVED = "Chat ended. Kept chats are in Brain > History.";
 export const ENDED_TEMPORARY = "Chat ended. It was an incognito chat, so nothing was kept.";
 export const NEW_CONVERSATION = "New conversation.";
 
+/** Live started in the middle of a chat carries it on (the owner's decision,
+ *  2026-12-24). The phone's `ChatHistory.liveCarriedLine` says the same. */
+export function liveCarriedLine(question) {
+  const q = String(question ?? "").replace(/\s+/g, " ").trim();
+  const short = q.length > 60 ? `${q.slice(0, 59).trimEnd()}…` : q;
+  return short ? `Carrying on "${short}" in Live.` : "Carrying on this chat in Live.";
+}
+export const LIVE_START_NEW = "Start new instead";
+/** A temporary chat is never carried into Live, and the owner is told. */
+export const LIVE_TEMPORARY_NOTE = "The temporary chat was not carried into Live.";
+
 /** "Carrying on "<title>"." */
 export function continuedLine(title) {
   return `Carrying on "${String(title || "").trim() || "(no title)"}".`;

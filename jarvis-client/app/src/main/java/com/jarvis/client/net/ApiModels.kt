@@ -925,6 +925,8 @@ data class HelloPayload(
     val stale: Boolean = false,
     val latest: Long? = null,
     @SerialName("retry_ms") val retryMs: Long? = null,
+    /** The PC program's "start number": new after every restart. Null from an older PC. */
+    val boot: String? = null,
     /**
      * The current activity, because a client that connects mid-turn has no
      * other way to learn it. After a reconnect take the state from here rather

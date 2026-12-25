@@ -2142,6 +2142,11 @@ import {
       isOpen: function () {
         return state.open;
       },
+      /** Carry on one kept chat by its id: the SAME open routine a row's
+       *  click uses, so every refusal (hidden, archived, gone) is the same. */
+      carryOn: function (id) {
+        openChat({ id: id, archived: false });
+      },
       /** Re-read the PC's list. Called when the window opens and after a
        *  write; also on the page's own beat if it asks. */
       refresh: refresh,
@@ -2223,6 +2228,13 @@ import {
     open: function () {
       if (!mounted || typeof mounted.open !== "function") return false;
       mounted.open();
+      return true;
+    },
+    /** Carry on one kept chat (the page's "Carry on the last chat"). False
+     *  when the panel is not mounted. */
+    carryOn: function (id) {
+      if (!mounted || typeof mounted.carryOn !== "function" || !text(id)) return false;
+      mounted.carryOn(text(id));
       return true;
     },
     /** Is the sidebar on screen? The page's Space push-to-talk asks this: while

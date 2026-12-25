@@ -83,7 +83,7 @@ class FocusPresetsTest {
                     put("recommendations", fixture["recommendations"]!!)
                     put("chosen", "coding")
                     put("chosen_preset", "coding")
-                    put("chosen_model", "qwen3-coder-30b-a3b-ud-q3-k-xl")
+                    put("chosen_model", "gemma4:26b-a4b-it-qat")
                     put("active_lane", buildJsonObject {
                         put("key", "main")
                         put("base_url", "http://127.0.0.1:11436")
@@ -508,10 +508,10 @@ class FocusPresetsTest {
         assertFalse(tasks.heavyMode)
 
         val coding = requireNotNull(view.preset("coding"))
-        assertEquals("qwen3-coder-30b-a3b-ud-q3-k-xl", coding.model)
+        assertEquals("gemma4:26b-a4b-it-qat", coding.model)
         assertEquals("all three cards", coding.lane.card)
         assertEquals("pooled", coding.lane.key)
-        assertEquals(49152, coding.context)
+        assertEquals(32768, coding.context)
         assertTrue("Coding needs all three cards while it runs", coding.heavyMode)
         assertNull("no second worker is planned in this contract", coding.helper)
         // Heavy mode IS offered (2026-11-02): the PC's pooled both-card lane
@@ -609,8 +609,8 @@ class FocusPresetsTest {
         assertNull(FocusPresets.blocker(view, general, stale = false, linkUp = true))
     }
 
-    /** The chip/box words for Coding: its title and the size the PC sends (49,152 = 48K). */
-    private fun coding(): String = "Coding \u00b7 48K memory"
+    /** The chip/box words for Coding: its title and the size the PC sends (32,768 = 32K). */
+    private fun coding(): String = "Coding \u00b7 32K memory"
 
     @Test
     fun `the selected preset is shown with its memory size - chip and box agree`() {
@@ -618,8 +618,8 @@ class FocusPresetsTest {
         val general = FocusPresets.View(view.presets, chosen = "general", found = null, switchPath = null)
         // General has a slider: the PC's saved choice (64K) wins over its 32,768 default.
         assertEquals("General \u00b7 64K memory", FocusPresets.chipLabel(general))
-        // Coding has none: its own `context` is the size.
-        assertEquals("48K memory", FocusPresets.memoryWords(view.preset("coding")!!))
+        // Coding says its own size.
+        assertEquals("32K memory", FocusPresets.memoryWords(view.preset("coding")!!))
         // The box above the list says the same words when the lane agrees.
         val agrees = general.copy(activeLane = FocusPresets.ActiveLane("pooled", null))
         assertEquals(

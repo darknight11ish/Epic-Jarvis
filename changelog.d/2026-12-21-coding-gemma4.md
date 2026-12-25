@@ -1,0 +1,1 @@
+- **Coding now runs Gemma 4 26B.** It passed 15 of 24 small coding tasks whose code we ran (one attempt each), against 8 for the Qwen3 Coder 30B it replaces. It writes about 40 tokens a second after a pause (the old one about 60), with a 32K window instead of 48K, and about 4% sits in system memory. The old coder stays installed for the Big coding model feature.

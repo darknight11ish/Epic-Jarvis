@@ -143,8 +143,8 @@ def t_pooled_num_ctx_follows_the_applied_preset():
         check("pooled_num_ctx follows the applied Medical preset (32,768)",
               P.pooled_num_ctx() == 32768, P.pooled_num_ctx())
         P._write_choice("coding")
-        check("... and returns to Coding's 49,152",
-              P.pooled_num_ctx() == 49152, P.pooled_num_ctx())
+        check("... and returns to Coding's 32,768",
+              P.pooled_num_ctx() == 32768, P.pooled_num_ctx())
         P.choice = lambda: "medical"
         check("... reading presets-choice.json, not a second table",
               P.pooled_num_ctx() == 32768, P.pooled_num_ctx())
@@ -188,14 +188,14 @@ def t_refusals_change_nothing():
     code, out = apply({"preset": "coding"}, d)
     check("Coding no longer refuses before trying: its pooled lane is asked, and "
           "this fake one starts it",
-          code == 200 and d.calls[0] == ("start", "pooled")
+          code == 200 and d.calls[0] == ("start", "pooled", "coding-gemma4")
           and d.calls[-1] == ("choice", "coding"), (code, d.calls, out))
 
     # A card the owner DENIES on the pooled lane: the lane start answers a 200
     # refusal (nothing was touched, because the card comes before the first
     # unload), and the apply turns that into a 409 that says nothing changed.
     class Denied(Deps):
-        def start(self, key):
+        def start(self, key, mode=None):
             self.calls.append(("start", key))
             return 200, {"ok": False, "changed": False, "outcome": "denied",
                          "message": "Not started - nothing was paused and nothing was loaded."}

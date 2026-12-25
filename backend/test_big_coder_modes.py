@@ -149,10 +149,12 @@ def t_the_coding_card_text_and_load_are_unchanged():
 def t_no_preset_default_is_changed():
     import jarvis_presets as P  # noqa: E402
     presets = {p.id: p for p in P.PRESETS}
-    check("the Coding preset still runs the shipped q3 coder",
-          presets["coding"].model == "qwen3-coder-30b-a3b-ud-q3-k-xl")
-    check("the Coding preset's window is still 49,152",
-          int(presets["coding"].context) == 49152)
+    check("the big coder's own coding mode still runs the shipped q3 coder at 49,152; "
+          "the Coding PRESET runs Gemma 4 26B at 32,768 since 2026-12-21",
+          B.mode_profile("coding").model == "qwen3-coder-30b-a3b-ud-q3-k-xl"
+          and B.mode_profile("coding").num_ctx == 49152
+          and presets["coding"].model == "gemma4:26b-a4b-it-qat"
+          and int(presets["coding"].context) == 32768)
     check("the General preset runs the 26B the owner chose on 2026-11-18",
           presets["general"].model == "gemma4:26b-a4b-it-qat")
     check("deep_think is still not offered as a preset row",

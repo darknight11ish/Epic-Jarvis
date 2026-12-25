@@ -48,7 +48,7 @@ object AppControl {
 
     /** The owner's own words are the planning request: 1..200 characters. */
     const val WANT_MAX = 200
-    const val ASK_PLACEHOLDER = "What should Atlas do in this app?"
+    const val ASK_PLACEHOLDER = "Open Calculator and press 7"
     const val ASK_LABEL = "Ask Atlas"
     /** After one step has run, the next step needs a fresh tap and a fresh card. */
     const val ASK_AGAIN_LABEL = "Ask Atlas for the next step"
@@ -137,9 +137,10 @@ object AppControl {
             "to act - its chat tool - is the next slice, so no step is sent today."
 
     const val PLAN_LINE =
-        "One step at a time. Atlas reads the screen, proposes ONE step, and your PC " +
-            "asks you to approve that exact step. A screen that changes after you " +
-            "approve stops the run rather than guessing."
+        "One step at a time. In chat or Atlas Live, say the app and the job: \"Open " +
+            "Calculator and press 7\". Atlas opens that app, proposes ONE step, and asks " +
+            "you to approve that exact step. Stop stays on screen, and a screen that " +
+            "changed after you approve stops the run rather than guessing."
 
     const val ALLOW_TITLE = "Apps Atlas may act in"
 
@@ -462,9 +463,17 @@ object AppControl {
 
     // ------------------------------------------------------ planning wire --
 
-    /** `POST /api/app-control/plan`s body: the owner's words + the masked screen. */
-    fun planBody(allowed: List<AppEntry>, want: String, snapshot: Snapshot): String =
+    /**
+     * `POST /api/app-control/plan`s body: the owner's words + the masked screen.
+     * [appName] is the app's own name for the card; this phone opens the app
+     * again before the step if it is not in front, and the card says so.
+     */
+    fun planBody(allowed: List<AppEntry>, want: String, snapshot: Snapshot, appName: String = ""): String =
         buildJsonObject {
+            if (appName.isNotBlank()) {
+                put("app_name", appName)
+                put("open_app", true)
+            }
             put("allowed", buildJsonArray { allowed.forEach { add(JsonPrimitive(it.packageName)) } })
             put("want", want.trim().take(WANT_MAX))
             put("snapshot", snapshotJson(snapshot))
@@ -646,6 +655,12 @@ object AppControl {
         put("snapshot", snapshotJson(snapshot))
     }.toString()
 
+    /** `{"run": id, "peek": true}` - "has the card been answered?", with no screen sent. */
+    fun peekBody(run: String): String = buildJsonObject {
+        put("run", run)
+        put("peek", true)
+    }.toString()
+
     /** `{"run": id, "stop": true}` - stop is the safe direction and needs no card. */
     fun stopBody(run: String): String = buildJsonObject {
         put("run", run)
@@ -720,6 +735,8 @@ object AppControl {
     /** The PC's answer to `step`. */
     sealed interface StepReply {
         data object Pending : StepReply
+        /** The answer to a peek: the card was approved; no step yet. */
+        data object Approved : StepReply
         data class Step(val step: AppControl.Step) : StepReply
         data class Stopped(val sentence: String) : StepReply
         data class Ended(val status: String, val sentence: String) : StepReply
@@ -760,6 +777,7 @@ object AppControl {
         val statusWord = bodyText(body, "status") ?: return StepReply.Unknown
         return when (statusWord) {
             "pending" -> StepReply.Pending
+            "approved" -> StepReply.Approved
             "step" -> {
                 val obj = body["step"] as? JsonObject ?: return StepReply.Unknown
                 val action = bodyText(obj, "action") ?: return StepReply.Unknown

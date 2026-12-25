@@ -1,0 +1,1 @@
+- **Quick answers are kept in History (2026-12-25).** Timers, reminders, lists, settings and the other answers made without the AI model were missing from saved chats, and a chat made only of them did not appear at all. They are now kept like any other answer (same switch, same encryption); temporary and private chats still keep nothing. Not tried on a real PC yet.

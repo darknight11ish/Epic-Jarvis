@@ -1101,7 +1101,7 @@ PROFILES: dict = {
         "title": "Open one issue on your own GitHub",
         "what": "Opens ONE new issue on a repository, with a title and an "
                 "optional body, in your name. The title and body are shown on "
-                "one card first, and it cannot close or edit the issue later.",
+                "one card first. Closing or editing it later takes its own card.",
         "gives": [
             "File a bug or a task as a GitHub issue",
             "See the whole title and body on the card first",
@@ -1110,7 +1110,7 @@ PROFILES: dict = {
         "touches": "network service",
         "limits": [
             "One issue per call, with a 2,000-character body cap",
-            "It cannot close, edit or delete the issue afterwards",
+            "It cannot close, edit or delete the issue (other tools close or edit it)",
             "Never merges, pushes, commits, closes or deletes anything",
         ],
         "combines": {

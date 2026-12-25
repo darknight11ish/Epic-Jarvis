@@ -208,7 +208,7 @@ def t_three_gpu_rows_name_the_cards_by_role_not_by_index():
           and "pauses the everyday model" in plan["layout"], plan["layout"])
     check("... the pooled exception is spelled out beside it, because a rule that "
           "leaves it unsaid is the one that went stale",
-          "qwen3-coder-30b-a3b-ud-q3-k-xl" in plan["heavy_pooled"]
+          "Coding (gemma4:26b-a4b-it-qat at 32,768" in plan["heavy_pooled"]
           and str(P.POOLED_PLAN_PORT) in plan["heavy_pooled"]
           and "too big for one" in plan["heavy_pooled"], plan["heavy_pooled"])
     check("... and the plan's cards are the two real lanes: the one-card "
@@ -342,11 +342,11 @@ def t_every_pooled_preset_carries_a_measured_dict():
           [(p.id, p.measured.get("source")) for p in pooled])
     modes = {m["key"]: m for m in P.pooled_modes()}
     named = [p for p in pooled if p.mode]
-    check("four of the five name their own pooled mode, and Coding keeps the lane's "
-          "own default",
-          [p.id for p in named] == ["general", "general_uncensored",
+    check("all five name their own pooled mode (Coding since 2026-12-21, when it "
+          "moved to Gemma 4 26B; the big coder's own coding mode is not a preset row)",
+          [p.id for p in named] == ["general", "general_uncensored", "coding",
                                     "pictures", "medical"]
-          and P.by_id("coding").mode == "", [p.id for p in named])
+          and P.by_id("coding").mode == "coding-gemma4", [p.id for p in named])
     check("... every named mode is a row pooled_modes() publishes, at the SAME model "
           "and window the preset row states",
           all(p.mode in modes and modes[p.mode]["model"] == p.model
@@ -640,19 +640,20 @@ def main() -> int:
           "NOT measured" in gen.worse and "picture quality" in gen.worse
           and "rubric" in gen.worse, gen.worse)
     cod = P.by_id("coding")
-    check("Coding is heavy, on the pooled all-three-card lane",
-          cod.model == "qwen3-coder-30b-a3b-ud-q3-k-xl" and cod.heavy_mode is True
-          and cod.lane == "pooled"
-          and cod.measured["tok_s"] == 40.3 and cod.measured["rubric"] == "6/6 coding rubric"
-          and cod.measured["size_gib"] == 16.2 and cod.measured["cold_load_s"] == 31.6
+    check("Coding is heavy, on the pooled all-three-card lane, running Gemma 4 26B "
+          "since 2026-12-21 (the same model General runs)",
+          cod.model == "gemma4:26b-a4b-it-qat" and cod.heavy_mode is True
+          and cod.lane == "pooled" and cod.mode == "coding-gemma4"
+          and cod.measured["tok_s"] == 40 and "15 passed" in cod.measured["rubric"]
           and "ALL THREE GPUs" in cod.cost, cod.model)
-    check("Coding asks for the 49,152-token window measured on all three cards, "
-          "with zero spill recorded against it",
-          cod.context == 49152
-          and cod.measured["context_measured"] == 49152
-          and cod.measured["context_zero_spill"] == 49152
-          and cod.measured["spill_gib"] == 0.0
-          and "49,152" in cod.cost and "zero CPU spill" in cod.cost,
+    check("Coding asks for 32,768 tokens, says about 4% sits in system memory and "
+          "that the coding test was one attempt at small tasks, and names the 30B "
+          "coder it replaces as the kept alternative",
+          cod.context == 32768 and cod.measured["context_measured"] == 32768
+          and "4%" in cod.cost and "system memory" in cod.cost
+          and "single-attempt" in cod.worse and "small" in cod.worse
+          and "15 passed" in cod.worse and "8 for Qwen3 Coder" in cod.worse
+          and "qwen3-coder-30b" in cod.measured["alternative"],
           (cod.context, cod.measured))
     check("... its words say the everyday model is PAUSED and name the honest cost, "
           "never that a lane is still arriving",
@@ -742,7 +743,7 @@ def main() -> int:
           "Pictures & Screens was "
           "measured once on 2026-11-18, when its whole model changed, so it is not "
           "one of the ranged rows and says so in its note)",
-          set(ranged) == {"general", "coding"}
+          set(ranged) == {"general"}
           and all(re.search(r"read " + re.escape(str(m["tok_s"])) + r"-",
                             m["tok_s_note"]) for m in ranged.values())
           and "one run" in P.by_id("pictures").measured["tok_s_note"],
@@ -835,17 +836,17 @@ def main() -> int:
     check("... and it is appended LAST, so the other rows keep their order",
           P.PRESET_IDS[-1] == "medical" and len(P.PRESETS) == 6, P.PRESET_IDS)
     modes = P.pooled_modes()
-    check("pooled_modes(): FOUR named rows - Medical from its Preset row, the "
+    check("pooled_modes(): FIVE named rows - Medical from its Preset row, the "
           "uncensored 30B MoE from the General Uncensored row (both derived so "
           "model and window are typed once), and the two measured candidates "
           "General and Pictures & Screens apply",
           [m["key"] for m in modes] == ["medical", "gemma4-26b-a4b", "gemma4-12b",
-                                        "general-uncensored"]
+                                        "general-uncensored", "coding-gemma4"]
           and modes[0]["model"] == med.model and modes[0]["num_ctx"] == med.context
           and modes[3]["model"] == P.by_id("general_uncensored").model
           and modes[3]["num_ctx"] == P.by_id("general_uncensored").context
           and [m["num_ctx"] for m in modes] == [32768, P.chosen_window("general"),
-                                                49152, 32768]
+                                                49152, 32768, 32768]
           and P.chosen_window("general") == 65536
           and all(m["needs_cards"] == 3 for m in modes), modes)
     check("... the candidates are exactly the models the moved presets run, and the "
@@ -961,9 +962,9 @@ def main() -> int:
           "so is the 'qwen3.5:4b helper' Coding was never since 2026-11-02",
           "never one model split" not in json.dumps(rec)
           and "qwen3.5:4b helper" not in json.dumps(rec), rec["three_gpu_plan"]["layout"])
-    check("the Coding preset is described as the 30B pooled model in BOTH the 2- and "
+    check("the Coding preset is described as the pooled Gemma 4 26B in BOTH the 2- and "
           "3-GPU rows, because it is one preset with one behaviour",
-          "qwen3-coder-30b-a3b-ud-q3-k-xl" in rec["by_gpu_count"]["3"]["coding"]["note"]
+          "gemma4:26b-a4b-it-qat" in rec["by_gpu_count"]["3"]["coding"]["note"]
           and str(P.POOLED_PLAN_PORT) in rec["by_gpu_count"]["2"]["coding"]["note"]
           and "main model on the 2060" not in rec["by_gpu_count"]["2"]["coding"]["note"],
           rec["by_gpu_count"]["2"]["coding"]["note"])
@@ -1000,8 +1001,8 @@ def main() -> int:
           {p["id"]: p["why_model"] for p in fixture["presets"]} == why
           and all(p.view()["why_model"] == p.why_model for p in P.PRESETS))
     check("... and the quoted deciding numbers are the measured ones (quiz 16 of 16 "
-          "for Qwen4, 15 of 16 for Coder and MedGemma, 14 of 16 for the 4B)",
-          "16 of 16" in why["general_uncensored"] and "15 of 16" in why["coding"]
+          "for Qwen4, 15 of 24 coding tasks for Gemma 4, 146 of 200 for MedGemma2)",
+          "16 of 16" in why["general_uncensored"] and "15 of 24" in why["coding"]
           and "146 of 200" in why["medical"] and "wider" in why["medical"] and "16 of 16" in why["tasks_documents"], why)
     t_every_pooled_preset_carries_a_measured_dict()
     t_three_gpu_rows_name_the_cards_by_role_not_by_index()

@@ -191,6 +191,18 @@ def wake_phrase_title(phrase: str) -> str:
     return " ".join(str(phrase or "").replace("_", " ").split()).title()
 
 
+def live_words(text: str) -> str:
+    """The list's "Hey Jarvis" as this PC's own phrase, when that is Hey Atlas.
+
+    The catalogue still carries the old phrase in two rows, and a model that
+    read them told the owner it only knew "Hey Jarvis" (2026-12-24). A PC left
+    on hey_jarvis, or one that cannot be read, keeps the list's own words.
+    """
+    if wake_phrase_now()[0].strip().lower() != "hey_atlas":
+        return text
+    return text.replace("Hey Jarvis", "Hey Atlas")
+
+
 def display_title(row: dict) -> str:
     """A row's title as an ANSWER says it - the catalogue's own words FIRST.
 
@@ -1726,6 +1738,7 @@ def _group_words(group: str, rows: list) -> str:
 def _feature_facts(row: dict) -> dict:
     out = {k: row.get(k) for k in ("id", "group", "title", "what", "where",
                                    "asks", "limit", "surface")}
+    out = {k: live_words(v) if isinstance(v, str) else v for k, v in out.items()}
     # The settings places this feature covers, as the list itself records them
     # (`settings.prompt-coach` and the Features-page areas). Facts only - the
     # answer's words use `where`; this is for a caller that wants the list.

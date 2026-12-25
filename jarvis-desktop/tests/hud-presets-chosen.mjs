@@ -91,8 +91,8 @@ check("the menu says the chosen preset AND its memory size (2026-12-11), as the 
   const body = (id) => ({ ...fixture, chosen_preset: id });
   // General has a slider: the saved choice (64K) wins over its 32,768 default.
   assert.equal(chosenPresetWords(body("general")), "In use now: General \u00b7 64K memory");
-  // Coding has none: its own `context` (49,152) is the size.
-  assert.equal(chosenPresetWords(body("coding")), "In use now: Coding \u00b7 48K memory");
+  // Coding has none: its own `context` (32,768) is the size.
+  assert.equal(chosenPresetWords(body("coding")), "In use now: Coding \u00b7 32K memory");
   assert.equal(chosenPresetWords(body("")), "");
   assert.equal(chosenPresetWords(null), "");
   // A PC that sends no size says nothing about one.

@@ -475,7 +475,8 @@ fun HistoryScreen(
 
     // The tags, read with the list. Nothing is asked and no name is held
     // while the private lists are hidden (tag names hide with titles).
-    LaunchedEffect(reads, tagReads, privateHidden) {
+    val reconnects by JarvisRuntime.historyTick.collectAsState()
+    LaunchedEffect(reads, tagReads, privateHidden, reconnects) {
         if (privateHidden) {
             tagView = null
             return@LaunchedEffect
@@ -543,7 +544,7 @@ fun HistoryScreen(
             tagReads += 1
         }
     }
-    LaunchedEffect(reads, kind, tagFilter, archivedView) {
+    LaunchedEffect(reads, kind, tagFilter, archivedView, reconnects) {
         when (val r = JarvisRuntime.history(
             kind = kind.ifEmpty { null },
             tag = tagFilter.ifEmpty { null },

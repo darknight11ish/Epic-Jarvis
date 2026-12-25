@@ -1142,6 +1142,14 @@ RECORD_CALL_FILE = "gate-record-call.txt"
 RECORD_CALL_ANCHOR = (
     '    # The instant stop, under its own action and tier line "auto": no card, and')
 
+#: `desktop_update`'s `_RISK` row (field test 2026-12-25). The row is in the
+#: published base and in the repair tool's `unrated-actions`, but the repair tool
+#: only runs from `scripts/apply-patches.ps1`, which a deploy-managed install never
+#: runs. So the owner's gate had no rating, the update card read "Unclassified
+#: action" and Windows Hello was asked. This carries THIS ONE ROW and nothing else:
+#: the other missing ratings still go through their own approval card.
+DESKTOP_UPDATE_RISK_FILE = "gate-desktop-update-risk.txt"
+
 #: PR 2 (2026-11-06, the owner's next-sprint approval-card work): four pieces
 #: landed in the PUBLISHED BASE files and in NO `.patch` of their own, so the
 #: deploy's stack walk cannot see them at all - every patch is reported already
@@ -2079,6 +2087,16 @@ DELTA_TABLE = {
         "jarvis_gate.py": {
             "probes": ('    "record_call": ("yes", "local",',),
             "file": RECORD_CALL_FILE,
+            "anchor": RECORD_CALL_ANCHOR,
+        },
+    },
+    # The update card's rating - see DESKTOP_UPDATE_RISK_FILE above. Same anchor as
+    # the entry before it (inside the gate's end-of-file `_RISK.update` block). The
+    # probe matches the row wherever it already is (the base, or a repaired gate).
+    "desktop-update-risk.patch": {
+        "jarvis_gate.py": {
+            "probes": ('    "desktop_update": ("no", "outbound",',),
+            "file": DESKTOP_UPDATE_RISK_FILE,
             "anchor": RECORD_CALL_ANCHOR,
         },
     },

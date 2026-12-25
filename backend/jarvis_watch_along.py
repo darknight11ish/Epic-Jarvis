@@ -22,6 +22,11 @@ IN PLAIN WORDS
   4. When the video reaches a moment (laughter, applause, a surprise, a key
      point) one event goes out with the KIND of moment and nothing else, and the face
      on each app reacts.
+  *  ONE SENTENCE CAN ASK FOR SEVERAL THINGS (2026-12-25, `compound`): "turn on
+     the floating icon and load this video on my phone, watch it with me and
+     quiz me at the end <link>". The SAME one card lists them; nothing happens
+     before the yes. Each step is then reported as done or not done. The PC opens
+     its own browser; the phone takes its steps itself (`take_steps`, `did`).
   5. A moment, the last few minutes or the whole video can become a quiz
      (jarvis_quiz), a lesson (jarvis_tutor) or checked study notes
      (jarvis_study_notes). Nothing here is a second copy of any of them.
@@ -75,7 +80,8 @@ READ_TOOL = "follow_video"
 FILE_NAME = "watch-along.json"
 
 WHERES = ("pc", "phone", "manual")
-DOS = ("start", "stop", "clock", "at", "mark", "learn", "save_notes", "settings")
+DOS = ("start", "stop", "clock", "at", "mark", "learn", "save_notes", "settings",
+       "take_steps", "did")
 
 MAX_HOURS = 4                 # one session at most
 IDLE_END_S = 30 * 60          # paused this long: it ends
@@ -94,6 +100,8 @@ LEARN_MAX = 20000             # the quiz's own limit (jarvis_quiz.TEXT_MAX)
 LEARN_MIN = 200
 MARKS_MAX = 30
 MARK_BEFORE_S, MARK_AFTER_S = 45, 15
+PHONE_STEPS_S = 120           # the phone has this long to take its steps, then to say how they went
+END_S = 8                     # this close to the end counts as the video having ended
 
 LOOK_EVERY = (30, 60, 120)
 LOOKS_KEPT = 3
@@ -164,6 +172,49 @@ WORDS = {
     "no_model": "The model on this PC did not answer. Try again in a moment.",
     "failed": "That did not work, and nothing was changed.",
 }
+
+#: What became of each step of a one-sentence request. Only what really happened is said.
+STEP_WORDS = {
+    ("open", "pc_done"): "I opened the video in this PC's web browser.",
+    ("open", "pc_failed"): "I couldn't open the video on this PC. Open it yourself and I'll follow.",
+    ("open", "waiting"): "Waiting for your phone to open the video.",
+    ("open", "opened"): "Your phone opened the video.",
+    ("open", "tap"): "Your phone couldn't open the video by itself. Tap its notification there to open it.",
+    ("open", "failed"): "Your phone couldn't open the video. Open it yourself and I'll follow.",
+    ("open", "no_answer"): ("Your phone didn't answer, so I can't say the video opened there. Open Atlas on "
+                            "the phone, or play it yourself."),
+    ("icon", "waiting"): "Waiting for your phone to show the floating icon.",
+    ("icon", "shown"): "The floating icon is on, on your phone.",
+    ("icon", "permission"): ("The floating icon is not showing: Android needs your permission first. On the "
+                             "phone, open Atlas's Settings, Floating Jarvis, and allow \"draw over other apps\"."),
+    ("icon", "failed"): "The floating icon did not come up on your phone.",
+    ("icon", "no_answer"): "Your phone didn't answer, so I can't say the floating icon is on.",
+    ("quiz", "ready"): "The video has finished and your questions are ready. Say \"quiz me\".",
+    ("quiz", "failed"): "The video has finished, but I couldn't make the questions. Say \"quiz me\" to try again.",
+}
+#: What the phone may report back about each of its steps.
+PHONE_SAYS = {"open": ("opened", "tap", "failed"), "icon": ("shown", "permission", "failed")}
+
+
+def _open_on_pc(url: str) -> bool:
+    """The canonical YouTube address, in this PC's own web browser. Only ever after the yes."""
+    import webbrowser
+    return bool(webbrowser.open(url))
+
+
+def plan_words(plan: dict) -> list:
+    """The steps the owner asked for, in plain words, for the answer and for the card."""
+    out = []
+    if plan.get("open"):
+        out.append("open the video on your phone" if plan["open"] == "phone"
+                   else "open the video in this PC's web browser")
+    if plan.get("icon"):
+        out.append("show the floating icon on your phone (Android's \"draw over other apps\" permission "
+                   "is needed, and only you can give it)")
+    out.append("read its captions and follow along while you watch")
+    if plan.get("quiz"):
+        out.append("when it ends, make questions about it with the model on this PC (the quiz)")
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -607,12 +658,14 @@ class Together:
     """One video at a time. Every door is injected for the tests."""
 
     def __init__(self, *, mono: Callable[[], float] = time.monotonic, youtube=None, players=None,
-                 publish=None, screen=None, run_loop: bool = True):
+                 publish=None, screen=None, run_loop: bool = True, opener=None, spawn=None):
         self.mono = mono
         self.youtube = youtube or _youtube
         self.players = players or _players
         self.publish = publish or _publish_default
         self.screen = screen or _screen
+        self.opener = opener or _open_on_pc
+        self.spawn = spawn or (lambda fn: _spawn(fn))
         self.run_loop = run_loop
         self.lock = threading.RLock()
         self.gen = 0
@@ -645,14 +698,22 @@ class Together:
         self.title = ""
         self.warning = ""
         self.failed_at = None
+        self.plan: dict = {}              # {"open": "pc"|"phone"|"", "icon": bool, "quiz": bool}
+        self.results: dict = {}           # step -> a key of STEP_WORDS
+        self.phone_steps: dict = {}       # {"open": bool, "icon": bool} not yet taken by the phone
+        self.phone_until = 0.0            # 0: nothing is owed by the phone
+        self.quiz_due = False             # asked for, and the video has not ended yet
+        self.quiz_out: Optional[dict] = None
 
     # -- starting and stopping -------------------------------------------------
-    def start(self, link, where: str = "pc", *, tainted: bool = False) -> dict:
+    def start(self, link, where: str = "pc", *, tainted: bool = False,
+              plan: Optional[dict] = None) -> dict:
         if not settings()["enabled"]:
             return {"ok": False, "error": "off", "said": WORDS["off"]}
         where = where if where in WHERES else "pc"
         try:
-            code, body = self.youtube().start({"url": link, "purpose": "watch"}, tainted=tainted)
+            more = {"also": plan_words(plan)} if plan else {}
+            code, body = self.youtube().start({"url": link, "purpose": "watch"}, tainted=tainted, **more)
         except ImportError:
             return {"ok": False, "error": "missing", "said": WORDS["missing"]}
         if not isinstance(body, dict) or not body.get("ok"):
@@ -668,6 +729,7 @@ class Together:
             req = body.get("request") or {}
             self.rid, self.link, self.where = str(req.get("id") or ""), str(req.get("link") or ""), where
             self.device = where if where in ("pc", "phone") else ""
+            self.plan = dict(plan or {})
         self._emit("changed")
         if self.run_loop:
             threading.Thread(target=self._loop, args=(gen,), name="jarvis-watch-along",
@@ -729,6 +791,7 @@ class Together:
             return
         if state != "on":
             return
+        self._expire_phone_steps()
         self._read_clock(gen)
         fire = None
         with self.lock:
@@ -756,6 +819,7 @@ class Together:
             return
         if changed:
             self._emit("changed")
+        self._maybe_finish(gen)
         on = settings() if fire else {}
         if fire and on["react"]:
             # The KIND and how strong, and nothing else: no word, time or title.
@@ -791,6 +855,8 @@ class Together:
                 return
             if not lines:
                 said = str(req.get("message") or (body or {}).get("message") or WORDS["failed"])
+                if self.plan:
+                    said += " None of the steps you asked for were done."
                 self._clear()
                 self.gen += 1
                 self.said = said
@@ -799,8 +865,104 @@ class Together:
                 self.lines, self.beats, self.warning = lines, moments(lines), warning
                 self.state = "on"
                 self.started = self.active = self.mono()
+                self.quiz_due = bool(self.plan.get("quiz"))
+                plan, link = dict(self.plan), self.link
         _audit("watch_along", {"did": "start" if lines else "no_captions"})
+        if lines and plan:
+            self._do_steps(gen, plan, link)
         self._emit("changed")
+
+    # -- the other steps of a one-sentence request -------------------------------------
+    def _do_steps(self, gen: int, plan: dict, link: str) -> None:
+        """Only reached after the card's yes. The PC does its own step; the phone's are
+        left for it to take (`take_steps`), and are not called done until it says so."""
+        pc = None
+        if plan.get("open") == "pc":
+            try:
+                pc = "pc_done" if self.opener(link) else "pc_failed"
+            except Exception:
+                pc = "pc_failed"
+            _audit("watch_along", {"did": "open_pc", "ok": pc == "pc_done"})
+        with self.lock:
+            if gen != self.gen:
+                return
+            if pc:
+                self.results["open"] = pc
+            owed = {"open": plan.get("open") == "phone", "icon": bool(plan.get("icon"))}
+            if any(owed.values()):
+                self.phone_steps = owed
+                self.phone_until = self.mono() + PHONE_STEPS_S
+                self.results.update({k: "waiting" for k, v in owed.items() if v})
+
+    def _expire_phone_steps(self) -> None:
+        """A step the phone never answered is said to be unanswered, never done. It is also
+        withdrawn, so a phone that wakes up later does not open a video out of nowhere."""
+        with self.lock:
+            if not self.phone_until or self.mono() < self.phone_until:
+                return
+            self.phone_until, self.phone_steps = 0.0, {}
+            for k, v in list(self.results.items()):
+                if v == "waiting":
+                    self.results[k] = "no_answer"
+        self._emit("changed")
+
+    def take_steps(self) -> dict:
+        """The phone asks, once, what it was to do. The video is named by its 11-character
+        id, never an address, so the phone can only ever open a YouTube video."""
+        self._expire_phone_steps()
+        with self.lock:
+            owed, self.phone_steps = self.phone_steps, {}
+            if self.state != "on" or not any(owed.values()):
+                return {"ok": False, "error": "no_steps", "said": "Nothing is waiting for the phone."}
+            self.phone_until = self.mono() + PHONE_STEPS_S
+            link = self.link
+        video = ""
+        if owed.get("open"):
+            m = re.search(r"[?&]v=([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])", link)
+            video = m.group(1) if m else ""
+        return {"ok": True, "said": "", "steps": {"video_id": video, "icon": bool(owed.get("icon"))}}
+
+    def did(self, body: dict) -> dict:
+        """What the phone says became of its steps. Only a step it owed, only a known word."""
+        with self.lock:
+            got = False
+            for step, words in PHONE_SAYS.items():
+                said = body.get(step)
+                # "tap" then "opened" is the owner tapping the notification later.
+                if said in words and self.results.get(step) in ("waiting", "tap"):
+                    self.results[step] = said
+                    got = True
+            if not {"waiting"} & set(self.results.values()):
+                self.phone_until = 0.0
+        if got:
+            self._emit("changed")
+        return {"ok": got, "said": "" if got else "Nothing was waiting for that."}
+
+    def _maybe_finish(self, gen: int) -> None:
+        """"Quiz me when it ends": once, when the video (by its own length, else the last
+        caption) has all but run out."""
+        with self.lock:
+            if (gen != self.gen or self.state != "on" or not self.quiz_due or self.why
+                    or self.clock.heard is None or not self.lines):
+                return
+            end = self.clock.duration or (self.lines[-1][0] + END_S)
+            if self.clock.now() < end - END_S:
+                return
+            self.quiz_due = False
+        self.spawn(lambda: self._make_quiz(gen))
+
+    def _make_quiz(self, gen: int) -> None:
+        try:
+            out = self.learn("quiz", "all")
+        except Exception:
+            out = {"ok": False}
+        with self.lock:
+            if gen != self.gen:
+                return
+            ok = bool(out.get("ok"))
+            self.quiz_out = out if ok else None
+            self.results["quiz"] = "ready" if ok else "failed"
+        self._emit("finished")
 
     def _read_clock(self, gen: int) -> None:
         """Asks Windows where the video is, every PC_READ_S. The phone and the
@@ -958,6 +1120,11 @@ class Together:
         with self.lock:
             if self.state != "on":
                 return {"ok": False, "error": "no_video", "said": self._not_on()}
+            # The questions made when the video ended are handed over, not made twice.
+            if what == "quiz" and span in ("", "all", "far") and self.quiz_out:
+                out, self.quiz_out = self.quiz_out, None
+                self.results.pop("quiz", None)
+                return out
             if span == "marks" and not self.marks:
                 return {"ok": False, "error": "no_marks", "said": WORDS["no_marks"]}
         text, words = self.part(span, minutes)
@@ -1130,7 +1297,19 @@ class Together:
         return WORDS["waiting"] if self.state == "waiting" else \
             WORDS["fetching"] if self.state == "fetching" else WORDS["none"]
 
+    def report(self) -> str:
+        """What became of each asked-for step, in plain words; "" when none was asked."""
+        with self.lock:
+            got = [STEP_WORDS.get((k, self.results.get(k))) for k in ("open", "icon", "quiz")]
+        return " ".join(w for w in got if w)
+
     def _message(self) -> str:
+        if self.state == "on":
+            said = self.report()
+            return f"{self._state_message()} {said}" if said else self._state_message()
+        return self._state_message()
+
+    def _state_message(self) -> str:
         if self.state == "idle":
             # Worked out each time, so it stops being said when it stops being true.
             return (self.said or WORDS["idle"]) + (
@@ -1164,6 +1343,9 @@ class Together:
                 "at": clock_words(self.clock.now()) if known else "",
                 "marks": [clock_words(m) for m in self.marks], "notes_ready": bool(self.notes_id),
                 "warning": self.warning, "settings": s,
+                # The phone's cue to take its steps; and whether a quiz came with the ending.
+                "phone_steps": bool(on and any(self.phone_steps.values()) and self.mono() < self.phone_until),
+                "quiz_ready": bool(on and self.quiz_out),
                 "looks": {"taken": len(self.looks), "ms": round(ms[len(ms) // 2]) if ms else None,
                           "unchanged": self.look_same},
             }
@@ -1276,6 +1458,15 @@ def active() -> bool:
     return ENGINE.state == "on"
 
 
+#: Before the video's place is known there are no captions to hand over, and the model,
+#: knowing nothing, asked the owner to approve the card they had already approved (the field
+#: test of 2026-12-25). Atlas's own fixed words, never outside text.
+NO_PLACE_YET = ("[Note from Atlas: you are watching a video together with the owner. They have ALREADY approved "
+                "the card and the captions are loaded. Do not ask them to approve anything or to send the link "
+                "again. You do not know yet where in the video they are, so you cannot quote it: tell them to "
+                "press play, or to say where they are, like \"I'm at 3:20\".]")
+
+
 def with_video(messages: list, question: str) -> tuple:
     """(messages, info) for jarvis_agent.run_local_turn: the newest user message with the
     captions as a text part of its OWN, after the owner's words, or `messages`
@@ -1285,7 +1476,7 @@ def with_video(messages: list, question: str) -> tuple:
         if ENGINE.state == "on" and (errand(question) or _still_the_errand(messages, question)):
             return messages, {"read": False}
         got = ENGINE.for_question(question)
-        if not got:
+        if not got and ENGINE.state != "on":
             return messages, {"read": False}
         msgs = list(messages or [])
         idx = next((i for i in range(len(msgs) - 1, -1, -1)
@@ -1295,7 +1486,10 @@ def with_video(messages: list, question: str) -> tuple:
         content = msgs[idx].get("content")
         parts = ([{"type": "text", "text": content}] if isinstance(content, str)
                  else list(content) if isinstance(content, list) else [])
-        msgs[idx] = dict(msgs[idx], content=parts + [{"type": "text", "text": got["text"]}])
+        msgs[idx] = dict(msgs[idx], content=parts + [{"type": "text",
+                                                      "text": got["text"] if got else NO_PLACE_YET}])
+        if not got:
+            return msgs, {"read": False}
         return msgs, {"read": True, "text": got["text"], "screen": got["screen"]}
     except Exception:
         return messages, {"read": False}
@@ -1532,6 +1726,98 @@ _KEEP = re.compile(rf"(?:keep|save)\s+(?:(?P<all>all(?:\s+of)?(?:\s+(?:them|the\
 _NUM = {"few": 3, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30}
 
 
+# -- one sentence, several steps (2026-12-25) -------------------------------------------
+# "turn on the floating icon and load this YouTube video on my phone and watch it with me
+# and help me comprehend it and create a questionnaire <link>". The sentence is cut into
+# parts, and EVERY part must be one of the few things below; otherwise it is not ours and
+# the model reads it, so "don't turn on the icon" or anything unexpected is never guessed.
+
+_LINK_MARK = "\x01"
+_PARTS = re.compile(r"\s*(?:[,;]|(?<=\s)[-\u2013\u2014](?=\s)|\.(?=\s|$)|\band\s+then\b|\bthen\b|\band\s+also\b|\balso\b|\bplus\b|\band\b)\s*", re.I)
+_DEVICE = re.compile(r"\s*\b(?:(?:on|onto|to)\s+(?:my|the|this)\s+(?P<d>phone|pc|computer|desktop|laptop)|(?:on|onto)\s+(?P<h>here))\b", re.I)
+_AT_END = re.compile(r"\s*\b(?:(?:when|once|after|as\s+soon\s+as)\s+(?:it|the\s+video|we(?:'re|\s+are)?|you(?:'re|\s+are)?|i(?:'m|\s+am)?)"
+                     r"(?:'s|\s+is)?\s*(?:ends?|over|finish(?:es|ed)?|done)(?:\s+watching)?|(?:at|by)\s+the\s+end(?:\s+of\s+(?:it|the\s+video))?"
+                     r"|after(?:wards?)?(?:\s+that)?(?=\s|$))", re.I)
+_LEAD = re.compile(r"^(?:(?:hey|ok|okay|atlas|uh+|um+|kinda|kind\s+of|please|now|so|can\s+you|could\s+you|would\s+you|will\s+you|i\s+(?:want|need)(?:\s+you)?\s+to|"
+                   r"i'?d\s+like(?:\s+you)?\s+to|let'?s|help\s+me(?=\s+(?:watch|load|open|play|turn))|also)[,\s]+)+", re.I)
+_TAIL = re.compile(r"(?:\s+(?:please|for\s+me|too|as\s+well|thanks|thank\s+you|with\s+me\s+please))+$", re.I)
+_IT = rf"(?:it|this|that|{_V}|(?:this|that|the)\s+(?:youtube\s+)?link)"
+_OBJ = rf"(?:\s*(?:{_IT}|{_LINK_MARK}))*"
+_PART_ICON = re.compile(r"(?:turn\s+on|switch\s+on|turn|switch|show|bring\s+up|put\s+up|enable|open|start)\s+(?:on\s+)?(?:(?:the|your|my|a)\s+)?"
+                        r"(?:(?:small|little)\s+)?floating\s+(?:atlas\s+)?(?:icon|face|atlas|button)(?:\s+(?:of\s+atlas|on))?"
+                        r"|(?:turn|switch|put)\s+(?:(?:the|your)\s+)?(?:small\s+)?floating\s+(?:atlas\s+)?(?:icon|face)\s+on"
+                        r"|with\s+(?:(?:the|your)\s+)?floating\s+(?:atlas\s+)?(?:icon|face)(?:\s+on)?", re.I)
+_PART_OPEN = re.compile(rf"(?:put{_OBJ}\s+up|load(?:\s+up)?|open(?:\s+up)?|play|put\s+on|pull\s+up|bring\s+up|start(?:\s+playing)?){_OBJ}", re.I)
+_PART_WATCH = re.compile(rf"(?:(?:kinda\s+|kind\s+of\s+)?go\s+through{_OBJ}\s+with\s+me|watch|follow(?:\s+along)?|discuss|analy[sz]e|talk\s+about){_OBJ}"
+                         rf"(?:\s+(?:along\s+)?with\s+me|\s+together|\s+along)?", re.I)
+_PART_GRASP = re.compile(rf"explain{_OBJ}(?:\s+to\s+me)?|(?:help\s+me\s+(?:to\s+)?)?(?:comprehend|understand|make\s+sense\s+of|learn\s+from|digest|learn){_OBJ}", re.I)
+_PART_QUIZ = re.compile(rf"(?:(?:create|make|give|build|write|prepare|generate|do)\s+(?:me\s+)?(?:(?:a|some|the)\s+)?(?:short\s+|little\s+)?"
+                        rf"(?:questionnaire|quiz|test|questions)(?:\s+(?:about|on|for|from|of){_OBJ})?"
+                        rf"|(?:quiz|test)\s+me(?:\s+(?:about|on){_OBJ})?|ask\s+me\s+(?:some\s+)?questions(?:\s+(?:about|on){_OBJ})?"
+                        r"|(?:a\s+)?(?:questionnaire|quiz))", re.I)
+
+
+# A sentence that plainly asks for this but has a part the grammar above does not know
+# went to the model, which said watching was "only on the PC" (the phone field test,
+# 2026-12-25). That is false, so such a sentence is answered here, in fixed words, and
+# nothing is done.
+_TOGETHER = re.compile(r"\b(?:watch|follow)(?:ing)?\b.{0,60}\b(?:with\s+me|together)\b|\bfloating\s+(?:atlas\s+)?(?:icon|face)\b", re.I)
+_MORE = re.compile(r"\b(?:phone|pc|computer|quiz|questionnaire|floating)\b", re.I)
+_NOT = re.compile(r"\b(?:don'?t|do\s+not|never|no\s+need|without|stop)\b", re.I)
+UNSURE = ("I haven't done anything yet, because I couldn't follow every part of that. I can watch a YouTube "
+          "video with you on your phone or your PC. With the link, in one message, you can ask me to open it "
+          "there, turn on the floating icon on your phone, watch it with you and quiz you when it ends. For "
+          "example: \"open this on my phone, watch it with me and quiz me when it ends\".")
+
+
+def compound(text) -> Optional[dict]:
+    """{"url", "device": "phone"|"pc"|"", "open", "icon", "quiz"} for one sentence that asks
+    to watch a linked video AND something more; None for anything else. Words only: who said
+    them is the caller's business (jarvis_quick reads the owner's own words and nothing else)."""
+    raw = " ".join(str(text or "").split()).replace("\u2019", "'")
+    if not raw or len(raw) > 400 or "\x01" in raw:
+        return None
+    links = _URL.findall(raw)
+    if len(links) != 1:
+        return None
+    url = links[0].rstrip(".,!?)")
+    try:
+        _youtube().parse_link(url)
+    except Exception:
+        return None
+    s = _AWAKE.sub("", raw).replace(url, f" {_LINK_MARK} ").strip(" .!?")
+    s = re.sub(r"\s+(?=with\s+(?:(?:the|your)\s+)?floating\b)", ", ", s, flags=re.I)
+    devices, kinds = set(), set()
+    for part in _PARTS.split(" ".join(s.split())):
+        part = part.strip(" .!?:-")
+        for m in _DEVICE.finditer(part):
+            d = (m.group("d") or "").lower()
+            if d:
+                devices.add("phone" if d == "phone" else "pc")
+        part = _AT_END.sub("", _DEVICE.sub("", part))
+        part = _TAIL.sub("", _LEAD.sub("", " ".join(part.split()).strip(" .!?:-"))).strip(" .!?:-")
+        part = " ".join(part.split())
+        if part.lower() in ("", _LINK_MARK, "this " + _LINK_MARK, "here " + _LINK_MARK, "this", "here"):
+            continue
+        # The link may sit anywhere in a part; what is left must be one known request.
+        part = " ".join(part.replace(f": {_LINK_MARK}", f" {_LINK_MARK}").split())
+        bare = " ".join(part.replace(_LINK_MARK, " ").split())
+        for kind, rx in (("icon", _PART_ICON), ("open", _PART_OPEN), ("watch", _PART_WATCH),
+                         ("grasp", _PART_GRASP), ("quiz", _PART_QUIZ)):
+            if rx.fullmatch(part) or rx.fullmatch(bare):
+                kinds.add(kind)
+                break
+        else:
+            return None
+    if len(devices) > 1 or not kinds & {"watch", "grasp", "open"}:
+        return None
+    if len(kinds) < 2 and not devices:
+        return None
+    device = devices.pop() if devices else ""
+    return {"url": url, "device": device, "open": "open" in kinds, "icon": "icon" in kinds,
+            "quiz": "quiz" in kinds}
+
+
 def _span_of(m) -> dict:
     g = m.groupdict()
     if g.get("all"):
@@ -1555,7 +1841,9 @@ def with_link(text, messages) -> str:
     if _URL.search(said) or not isinstance(messages, list) or len(messages) < 2:
         return said
     s = _POLITE_END.sub("", _POLITE_FRONT.sub("", _AWAKE.sub("", said.strip(" .!?,"))))
-    if not (_START_LINK.fullmatch(s) or _START_BARE.fullmatch(s)):
+    # Several steps said aloud: would it be one with a link in it?
+    several = bool(compound(said.strip(" .!?") + " https://youtu.be/AAAAAAAAAAA"))
+    if not (_START_LINK.fullmatch(s) or _START_BARE.fullmatch(s) or several):
         return said
     for m in reversed(messages[:-1]):
         if not isinstance(m, dict) or m.get("role") == "assistant":
@@ -1572,7 +1860,7 @@ def with_link(text, messages) -> str:
                 _youtube().parse_link(links[0])
             except Exception:
                 break
-            return f"watch this with me {links[0]}"
+            return f"{said.strip(' .!?')} {links[0]}" if several else f"watch this with me {links[0]}"
         break
     return said
 
@@ -1629,8 +1917,16 @@ def hear(text) -> Optional[dict]:
             _youtube().parse_link(url.group(0).rstrip(".,!?)"))
         except Exception:
             return None
-        return {"do": "start", "url": url.group(0).rstrip(".,!?)")} if _START_LINK.fullmatch(s) else None
-    if _START_BARE.fullmatch(s):
+        if _START_LINK.fullmatch(s):
+            return {"do": "start", "url": url.group(0).rstrip(".,!?)")}
+        several = compound(raw)
+        if several:
+            return {"do": "start", **several}
+        plain = s.replace("\u2019", "'")
+        if _TOGETHER.search(plain) and _MORE.search(plain) and not _NOT.search(plain):
+            return {"do": "unsure"}
+        return None
+    if _START_BARE.fullmatch(s) or (_TOGETHER.search(s) and compound(s + " https://youtu.be/AAAAAAAAAAA")):
         return {"do": "how"}
     plain = _POLITE_END.sub("", _POLITE_FRONT.sub("", s.replace("\u2019", "'"), count=1))
     for rx, key, val in ((_ALL_OFF, "enabled", False), (_ALL_ON, "enabled", True), (_REACT_OFF, "react", False), (_REACT_ON, "react", True),
@@ -1814,11 +2110,23 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
     do = f.get("do")
     gate, tier_of = gate or _gate, tier_of or _tier
     if do == "how":
-        return {"said": "Send me the YouTube link with \"watch this with me\", and I'll follow along. In "
+        return {"said": "I can watch a video with you on your phone or your PC. Send me the YouTube link with "
+                        "\"watch this with me\", in the same message as anything else you want done, and I'll follow along. In "
                         "Atlas Live, share the video to Atlas first, then say \"watch this with me\". I ask "
                         "with a card first, because it reads the captions from YouTube."}
+    if do == "unsure":
+        return {"said": UNSURE}
     if do == "start":
-        out = ENGINE.start(f.get("url"), "phone" if phone else "pc")
+        where = f.get("device") or ("phone" if phone else "pc")
+        plan = {"open": where if f.get("open") else "", "icon": bool(f.get("icon")),
+                "quiz": bool(f.get("quiz"))}
+        plan = plan if any(plan.values()) else None
+        out = ENGINE.start(f.get("url"), where, plan=plan)
+        if out["ok"] and plan:
+            steps = "".join(f"\n{n}. {w[0].upper()}{w[1:]}." for n, w in enumerate(plan_words(plan), 1))
+            return {"said": "I need your yes on the approval card first. Nothing happens before that. "
+                            "If you say yes, I will:" + steps + "\nI'll say which steps worked. "
+                            "Say \"stop watching\" to stop."}
         return {"said": out["said"] if not out["ok"] else
                 "I need your yes on the approval card first. Then press play, and talk to me about the "
                 "video whenever you like. Say \"stop watching\" when you're done."}
@@ -1921,6 +2229,10 @@ def handle_post(body) -> tuple:
         code = 202 if out["ok"] else int(out.pop("code", 0) or 409)
     elif do == "stop":
         out = {"ok": True, "said": ENGINE.status()["message"] if ENGINE.stop("owner") else WORDS["idle"]}
+    elif do == "take_steps":
+        out = ENGINE.take_steps()
+    elif do == "did":
+        out = ENGINE.did(body)
     elif do == "clock":
         out = ENGINE.heard(body)
         return (200 if out["ok"] else 409), out         # often, so kept small

@@ -4552,6 +4552,8 @@ html.jarvis-asleep *::after {
              accept=".pdf,.docx,.xlsx,.pptx,.md,.markdown,.txt,.csv">
       <div class="attach-bar" id="attach-bar">
         <button type="button" class="attach-pick" id="attach-pick">Attach a file</button>
+        <button type="button" class="attach-pick" id="new-chat"
+                title="Start a new conversation (Esc in an empty box). The old one stays in History.">New conversation</button>
         <span class="attach-chip" id="attach-chip" hidden></span>
         <button type="button" class="attach-clear" id="attach-clear" hidden>Remove</button>
         <!-- Chat about a project (2026-12-11), the phone's "Chat about this
@@ -5351,9 +5353,9 @@ const S = {
   // boundary only moves when the conversation outgrows KEEP_MESSAGES - see
   // windowForPrompt. Reset to 0 with `messages` on a new conversation.
   dropped: 0,
-  // Chat history on the PC (JARVIS-API.md section 18). One conversation per
-  // time this page is opened: this page has no "New conversation", and its
-  // messages live only as long as the page does.
+  // Chat history on the PC (JARVIS-API.md section 18). A new one each time
+  // this page is opened, on "New conversation" (or Esc in an empty box), and
+  // on the first message after a long quiet (chatStarts below).
   conversationId: newConversationId(),
   // Where the words in the box came from: "typed", "pasted" (a paste or a
   // drop since the box was last empty) or "voice". Rides on each user
@@ -5415,8 +5417,11 @@ function newConversationId(){
  * is one (the caller adds its own system turns, and one here would be the
  * conversation's opening instruction).
  */
-const KEEP_MESSAGES = 12;   // the window that is always sent
-const DROP_TO_MESSAGES = 8; // once past the window, fall back to this
+// The bar's and the phone's own limits, counted here in messages (60 and 40
+// exchanges). It was 12 and 8 until 2026-12-25, so this window alone forgot a
+// chat after four to six questions; the PC trims to fit the model anyway.
+const KEEP_MESSAGES = 120;   // the window that is always sent
+const DROP_TO_MESSAGES = 80; // once past the window, fall back to this
 
 /**
  * `{ window, drop }` for a conversation, given how many messages the last call
@@ -9137,6 +9142,9 @@ async function send(){
   // A new message drops Atlas's open question, so its buttons go too.
   document.querySelectorAll("#log .answer-choices").forEach(el => el.remove());
   document.querySelectorAll("#log .answer-cloud-offer").forEach(el => el.remove());
+  // After a long quiet this message starts a new conversation, as in the
+  // Atlas bar and on the phone - with the old one a button away.
+  if(window.chatStarts) window.chatStarts.ifQuiet();
   // One turn at a time. Sending while a stream is still open pushed the
   // second user turn into history ahead of the first assistant turn, and
   // the next request carried an out-of-order transcript upstream.
@@ -9456,6 +9464,7 @@ async function send(){
       if(last && last.role === "user" && last.content === text) S.messages.pop();
     } else {
       S.messages.push({role:"assistant", content:full});
+      if(window.chatStarts) window.chatStarts.answered();
       // A note change left on its approval card: follow it, so this answer
       // says what really happened instead of "Waiting…" for ever.
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
@@ -17620,6 +17629,60 @@ window.hudHistoryHost = {
     projectChat.resetOffer();
   },
 };
+
+/* ── A new conversation, and the last one back (2026-12-25) ────────────
+ * "New conversation", Esc in an empty box, and - as the Atlas bar and the
+ * phone already do - a new chat on the first message after a long quiet, with
+ * "Carry on the last chat" beside the line that says so. The wait is the
+ * owner's own choice, read from the same key and with the same five values as
+ * chat-history.js (tests/hud-new-chat.mjs holds the two together). Only the
+ * chat's id and the time of its last answer are held, in memory. */
+const chatStarts = (function(){
+  const WAITS = {"10m": 600000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "never": Infinity};
+  const LINE = "It's been a while, so this is a new conversation. The last one is in History.";
+  // The last answer's time, and which chat it was in: a chat opened from
+  // History since then has not been quiet.
+  let lastAnswerAt = 0, lastAnswerChat = "";
+  function wait(){
+    let id = "";
+    try{ id = localStorage.getItem("jarvis.chat.idleNew"); }catch(e){}
+    return Object.prototype.hasOwnProperty.call(WAITS, id) ? WAITS[id] : WAITS["30m"];
+  }
+  function start(){
+    // Never in the middle of an answer: its words would land in the new chat.
+    if(SEND_INFLIGHT || !S.messages.length) return false;
+    window.hudHistoryHost.newChat();
+    return true;
+  }
+  function ifQuiet(){
+    if(lastAnswerChat !== S.conversationId || Date.now() - lastAnswerAt <= wait()) return false;
+    const ended = S.conversationId;
+    if(!start()) return false;
+    const said = addMessage("system", LINE);
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "ghost";
+    back.textContent = "Carry on the last chat";
+    back.addEventListener("click", function(){
+      if(SEND_INFLIGHT) return;
+      if(window.hudHistory) window.hudHistory.carryOn(ended);
+    });
+    said.appendChild(document.createTextNode(" "));
+    said.appendChild(back);
+    return true;
+  }
+  const button = document.getElementById("new-chat");
+  if(button) button.addEventListener("click", function(){ start(); $("input").focus(); });
+  $("input").addEventListener("keydown", function(event){
+    if(event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if($("input").value !== "" || document.querySelector("dialog[open]")) return;
+    if(start()) event.preventDefault();
+  });
+  return { ifQuiet: ifQuiet, answered: function(){ lastAnswerAt = Date.now(); lastAnswerChat = S.conversationId; } };
+})();
+// The send code is in the page's classic script, which cannot see this
+// module's names.
+window.chatStarts = chatStarts;
 
 /* ── Chat about a project (2026-12-11) ───────────────────────────────────
  * The phone's choice (ChatProject.kt), here. The list is read from
