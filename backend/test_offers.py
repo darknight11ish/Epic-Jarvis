@@ -70,6 +70,9 @@ def fresh(per_day=1, on=("face",)):
     O.path().unlink(missing_ok=True)
     O._reset_for_tests()
     O._in_the_middle = lambda: ""
+    # Not a holiday today: the clock must not change what these tests expect (it
+    # failed every test on 25 December).
+    O._holiday_today = lambda: False
     Q._CHOICES.clear()
     fresh.on = list(on)
 
