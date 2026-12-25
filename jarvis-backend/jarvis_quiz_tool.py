@@ -413,6 +413,22 @@ def _current(args: dict) -> Optional[str]:
     return str(args.get("quiz_id") or _STATE.get("qid") or "") or None
 
 
+def open_prompt() -> str:
+    """The question the open quiz is waiting on, or "". Reads only."""
+    qid = _STATE.get("qid")
+    if not qid:
+        return ""
+    try:
+        view = _quiz().show(qid)
+    except Exception:  # noqa: BLE001 - closed: no question
+        return ""
+    skipped = _SKIPPED.get(qid, set())
+    for q in view.get("questions") or []:
+        if not q.get("mark") and q.get("n") not in skipped:
+            return str(q.get("prompt") or "")
+    return ""
+
+
 def status(args: Optional[dict] = None) -> dict:
     args = args or {}
     # A video quiz waiting on its card: pick it up when it is ready.

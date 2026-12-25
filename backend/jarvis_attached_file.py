@@ -90,6 +90,8 @@ from __future__ import annotations
 
 import base64
 import binascii
+import collections
+import csv
 import io
 import re
 import sys
@@ -319,6 +321,49 @@ def cap_chars(room_tokens: Optional[int] = None, *, reserve_chars: int = 0) -> i
         return MAX_CHARS
     chars = room * CHARS_PER_TOKEN - max(0, int(reserve_chars))
     return max(MIN_CHARS, min(MAX_CHARS, chars))
+
+
+#: Most values one column is counted by, and the fewest rows worth counting.
+COUNT_VALUES_MAX = 25
+COUNT_MIN_ROWS = 8
+COUNT_HEAD = ("[Counted by this PC in plain code over the whole file, so these numbers are "
+              "exact. For any count or trend use them, never your own count of the rows.")
+
+
+def table_counts(text: str) -> str:
+    """The counts of a comma, semicolon or tab separated table, or "".
+
+    A small model cannot count a hundred rows: the field test of 2026-12-24 got
+    34 for 60. Only a plain table is counted (a header and rows of the same
+    width), and only columns whose values repeat."""
+    lines = [ln for ln in str(text or "").splitlines() if ln.strip()]
+    if len(lines) <= COUNT_MIN_ROWS:
+        return ""
+    for sep in (",", ";", "\t"):
+        if sep not in lines[0]:
+            continue
+        try:
+            rows = list(csv.reader(lines, delimiter=sep))
+        except csv.Error:
+            return ""
+        head, body = rows[0], rows[1:]
+        width = len(head)
+        if width < 2 or len(body) < COUNT_MIN_ROWS \
+                or sum(len(r) == width for r in body) < len(body):
+            continue
+        said = []
+        for i, name in enumerate(head):
+            values = [r[i].strip() for r in body]
+            label = name.strip()[:40] or f"column {i + 1}"
+            if all(re.match(r"\d{4}-\d{2}-\d{2}", v) for v in values):
+                values, label = [v[:7] for v in values], label + " by month"
+            got = collections.Counter(values)
+            if not 1 < len(got) <= COUNT_VALUES_MAX or len(got) * 2 > len(values):
+                continue
+            order = sorted(got.items()) if label.endswith(" by month") else got.most_common()
+            said.append(f"{label}: " + ", ".join(f"{(v or '(empty)')[:40]} {n}" for v, n in order))
+        return f"{COUNT_HEAD}\n{len(body)} rows. " + ". ".join(said) + ".]"
+    return ""
 
 
 def block(name: str, words: str, *, shown: int, total: int, left_out: int) -> str:
@@ -636,13 +681,18 @@ def read(attachment, *, limit: int = MAX_CHARS,
     # The words themselves: the one stripper, then the cap. `left_out` is what
     # the owner is told was not shown - the honest number, not an estimate.
     text = _stripped(text)
+    # Counted over the whole file, before the cap cuts anything off.
+    counts = table_counts(text) if ext in (".csv", ".txt") else ""
     total = len(text)
     left_out = max(0, total - int(limit))
     if left_out:
         text = text[:int(limit)].rstrip()
     if not text.strip():
         return refuse(WHY_EMPTY)
-    out.update(ok=True, words=text, chars=len(text), left_out=left_out,
+    if counts:
+        text = counts + "\n" + text
+    out.update(ok=True, words=text, chars=len(text) - (len(counts) + 1 if counts else 0),
+               left_out=left_out,
                total=total, why="", refusal="")
     return out
 

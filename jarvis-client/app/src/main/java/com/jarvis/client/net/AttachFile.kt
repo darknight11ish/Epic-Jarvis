@@ -92,7 +92,14 @@ object AttachFile {
         Kind("md", "text/markdown", "Markdown"),
         Kind("markdown", "text/markdown", "Markdown"),
         Kind("txt", "text/plain", "text"),
-        Kind("csv", "text/csv", "CSV"),
+        // Providers name a .csv many ways; the Downloads app's is the second.
+        Kind(
+            "csv", "text/csv", "CSV",
+            listOf(
+                "text/comma-separated-values", "text/x-csv", "application/csv",
+                "application/x-csv", "application/vnd.ms-excel",
+            ),
+        ),
     )
 
     /**

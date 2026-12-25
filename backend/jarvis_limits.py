@@ -1726,7 +1726,7 @@ def _loosening_card(limit: Limit, old, new) -> tuple:
     entry's own when it names one, so the card cannot promise "Jarvis does more"
     about a lower bar, which lets more CLIPS through instead."""
     action = limit.asked_action
-    if limit.always_asks:
+    if limit.always_asks or limit.kind == "bool":
         prompt = (f"{limit.title}: change it from {_change_words(limit, old)} to "
                   f"{_change_words(limit, new)}? {limit.card_more or RAISE_MORE}")
     else:

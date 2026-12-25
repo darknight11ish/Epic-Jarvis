@@ -9612,6 +9612,19 @@ _CARDS_ITSELF_ON = frozenset({
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })
 
+def _limit_cards_itself(setting) -> bool:
+    """A web switch whose Limits row raises its own card when turned ON (field
+    test 2026-12-24 round 3: one switch, two cards)."""
+    key = _WEB_LIMIT.get(getattr(setting, "key", ""))
+    if not key:
+        return False
+    try:
+        import jarvis_limits as JL
+        return JL.find(key).loosening == "up"
+    except Exception:                       # noqa: BLE001 - keep the chat card
+        return False
+
+
 #: The gate action and the words used when it cannot ask or is refused.
 CHAT_CHANGE_ACTION = "change_own_config"
 _CHAT_CARD_FAILED = ("I could not put that change to you on a card just now, so "
@@ -9671,7 +9684,7 @@ def chat_change_needs_card(setting, value) -> tuple:
         want = (setting.on_word if value else setting.off_word)
         if now == want:
             return False, "", ""
-        if value and setting.key in _CARDS_ITSELF_ON:
+        if value and (setting.key in _CARDS_ITSELF_ON or _limit_cards_itself(setting)):
             return False, "", ""
         return True, str(now or "unknown"), want
     if isinstance(setting, ChoiceSetting):

@@ -6323,6 +6323,13 @@ private fun Composer(
     val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
     cloudAsk?.let { CloudAskCard(it) }
     VoiceStrips(state, actions)
+    // With the keyboard up the staged strips are one short line (field test
+    // 2026-12-24 round 3: they hid the typing box and Send).
+    val stripIme = WindowInsets.ime
+    val stripDensity = LocalDensity.current
+    val typing by remember(stripIme, stripDensity) {
+        derivedStateOf { stripIme.getBottom(stripDensity) > 0 }
+    }
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
         VoiceStrip("Preparing the picture…", tone = chrome.textMid)
@@ -6330,7 +6337,7 @@ private fun Composer(
         // The owner's own photo, waiting for the next question - so its action
         // is Remove, not the Dismiss a notice gets (2026-11-02).
         VoiceStrip(
-            state.pictureLine,
+            com.jarvis.client.net.StagedLine.shown(state.pictureLine, typing),
             tone = chrome.textMid,
             onDismiss = actions.onRemovePicture,
             dismissLabel = com.jarvis.client.net.StagedLine.REMOVE,
@@ -6354,7 +6361,7 @@ private fun Composer(
         // The owner's own file, waiting for the next question: Remove, not
         // Dismiss (2026-11-02).
         VoiceStrip(
-            state.attachLine,
+            com.jarvis.client.net.StagedLine.shown(state.attachLine, typing),
             tone = chrome.textMid,
             onDismiss = actions.onRemoveAttach,
             dismissLabel = com.jarvis.client.net.StagedLine.REMOVE,
