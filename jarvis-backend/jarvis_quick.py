@@ -41702,6 +41702,12 @@ def _open(s: str) -> Optional[Intent]:
     if got is None:
         return None
     what, is_jarvis = got
+    # "OPEN APPROVALS" IS NOT A PROGRAM (2026-12-25): it was answered "I have
+    # asked this PC to open approvals". There is no window to open from here;
+    # say where a decision is made.
+    if re.fullmatch(r"(?:(?:the|my)\s+)?(?:approvals?|approval\s+cards?)",
+                    str(what or "").strip(), re.I):
+        return Intent("approval_where", {"asked_to_open": True})
     # "OPEN THE CALCULATOR ON MY PHONE" IS NOT A PC PROGRAM (2026-12-03,
     # measured on the spare phone): it was answered "I have asked this PC to
     # open calculator on my phone" and nothing happened. With phone control on
@@ -51241,7 +51247,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "or that none is" half is unreachable from this file: an owner who
         # types "yes" with nothing pending now gets an ordinary answer instead.
         return Result(
-            "Approvals are decided on the card itself - the Jarvis approval "
+            ("I did not open anything. " if intent.f.get("asked_to_open") else "")
+            + "Approvals are decided on the card itself - the Jarvis approval "
             "window on this PC, with your fingerprint for a risky one. "
             "Typing or saying a decision here cannot approve anything, and "
             "that is on purpose.", n)
