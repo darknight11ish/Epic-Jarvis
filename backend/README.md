@@ -17340,7 +17340,7 @@ already be set up for Jarvis (the same device the morning briefing reads).
 - Home Assistant: the morning briefing's own rules (`jarvis_briefing.
   _weather_source`) and weather device (`jarvis_home.weather_entity`), one
   GET of its state through the gate as `home_read`, at tier auto only.
-- Open-Meteo: one fixed address, the rounded position and four value names,
+- Open-Meteo: one fixed address, the rounded position and five value names,
   no proxy, no redirect, 10 s, 64 KB; ON is a `change_own_config` card that
   names the exact numbers, good for that position only.
 - `jarvis_reach.py`: a row, "Weather behind the face".
@@ -18377,7 +18377,7 @@ The words and real answers both apps are tested against:
   cover them when it lands.
 - **Not run on the owner's PC, and Open-Meteo was never actually called**:
   every read in the tests is injected (no network in the container's tests).
-  The address and the four value names follow Open-Meteo's published API
+  The address and the five value names follow Open-Meteo's published API
   (`/v1/forecast`, `current=`, `wind_speed_unit=ms`); if Open-Meteo changes
   it, the status line says it could not read the answer and no weather is
   drawn.

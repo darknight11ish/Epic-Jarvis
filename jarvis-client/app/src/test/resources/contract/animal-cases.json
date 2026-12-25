@@ -6,7 +6,7 @@
   "focus_buddy": true,
   "nods": true,
   "petting": true,
-  "seasonal": false,
+  "seasonal": true,
   "sleepy": true,
   "still": false
  },
@@ -42,6 +42,8 @@
   "glow:less": "Done - the face glows a step less, on this device only.",
   "glow:more": "Done - the face glows a step more, on this device only.",
   "less_smooth": "Done - a lower frame rate, on this device only.",
+  "lively:off": "Done - the face rests again when you leave it alone, when the battery is low or the phone is warm, on this device only.",
+  "lively:on": "Done - the face keeps its full movement now, even when the battery is low, on this device only. Say \"let the face rest\" to have it save battery again.",
   "sharper": "Done - one step sharper, on this device only.",
   "sharpness:high": "Done - sharpness High, on this device only.",
   "sharpness:low": "Done - sharpness Lower, on this device only.",
@@ -3160,6 +3162,8 @@
  "phone_changes": [
   "battery_saver:on",
   "battery_saver:off",
+  "lively:on",
+  "lively:off",
   "glow:less",
   "glow:more",
   "size:hidden",
@@ -4687,11 +4691,11 @@
    },
    {
     "built": true,
-    "default": false,
-    "detail": "Small touches for the time of year, from the date on your device. Off by default.",
+    "default": true,
+    "detail": "Small touches for the time of year, from the date on your device.",
     "id": "seasonal",
     "label": "Seasonal touches",
-    "on": false
+    "on": true
    }
   ],
   "title": "Animal options",
@@ -4701,6 +4705,24 @@
    "dozing": false,
    "extras": {
     "away_until": 0.0,
+    "clock": {
+     "day": [
+      "home",
+      "none"
+     ],
+     "evening": [
+      "beach",
+      "none"
+     ],
+     "morning": [
+      "meadow",
+      "none"
+     ],
+     "night": [
+      "oldtree",
+      "none"
+     ]
+    },
     "coming": {
      "2026-12-25": "christmas",
      "2026-12-31": "new_years_eve",
@@ -4718,7 +4740,7 @@
     "now": {
      "holiday": "",
      "item": "none",
-     "place": "none",
+     "place": "home",
      "why": ""
     },
     "trick": {
@@ -4726,14 +4748,20 @@
      "n": 0
     },
     "v": {
+     "agents": "full",
      "ask_first": false,
      "birthday": "",
      "by_day": true,
      "by_hour": true,
      "by_weather": true,
      "by_work": true,
+     "chat_react": true,
+     "chat_small": false,
      "choice_ready": true,
      "first": "work",
+     "follow": true,
+     "follow_item": "unless",
+     "follow_place": "unless",
      "hang": false,
      "hang_corner": "br",
      "hang_idle": "small",
@@ -4754,11 +4782,16 @@
      "hol_thanksgiving": true,
      "hol_valentines": true,
      "holidays": true,
-     "item": "none",
+     "item": "atlas",
      "move_ui": true,
      "movement": "full",
+     "music_do": "atlas",
+     "music_late": "none",
+     "music_pc": true,
+     "music_phone": true,
      "orb": false,
-     "place": "none",
+     "orb_animals": true,
+     "place": "atlas",
      "place_moves": true,
      "roam": "helps",
      "say_why": true,
@@ -4777,7 +4810,7 @@
    "focus_buddy": true,
    "nods": true,
    "petting": true,
-   "seasonal": false,
+   "seasonal": true,
    "sleepy": true,
    "still": false
   }

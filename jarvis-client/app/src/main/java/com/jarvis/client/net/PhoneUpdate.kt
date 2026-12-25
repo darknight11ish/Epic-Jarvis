@@ -27,6 +27,20 @@ import kotlinx.serialization.json.intOrNull
 object PhoneUpdate {
     const val STATUS_PATH = "/api/update/status"
     const val REQUEST_PATH = "/api/update/request"
+    const val SETTING_PATH = "/api/update/setting"
+
+    /** The choice for a failed extra check, in the words both apps use. */
+    const val CHOICE_TITLE = "If an extra check fails after an update"
+    const val CHOICE_KEEP = "Keep the update and tell me"
+    const val CHOICE_UNDO = "Undo the update"
+    const val CHOICE_NOTE = "A failed safety check always undoes the update."
+    const val STOP_TRIMMING = "Stop trimming old update copies"
+
+    /** The two bodies this phone may send. Trimming can only be switched off here. */
+    fun choiceBody(undo: Boolean): String =
+        if (undo) """{"on_failed_check":"undo"}""" else """{"on_failed_check":"warn"}"""
+
+    const val STOP_TRIMMING_BODY = """{"trim_backups":false}"""
 
     /** How often the screen reads the PC while an update is waiting or running. */
     const val POLL_MS = 3_000L
@@ -68,6 +82,12 @@ object PhoneUpdate {
         val ending: String,
         val reason: String,
         val last: String?,
+        /** "warn" or "undo"; null from a PC too old to say. */
+        val onFailedCheck: String? = null,
+        val trimming: Boolean = false,
+        /** What failed last time in plain words, and a report to copy. */
+        val problem: String? = null,
+        val report: String? = null,
     ) {
         /** An update is being applied right now (not merely asked for). */
         val busy: Boolean get() = running || phase in BUSY
@@ -84,6 +104,7 @@ object PhoneUpdate {
     /** Reads `GET /api/update/status`. Missing keys read as "unknown", never as "fine". */
     fun view(answer: JsonObject): View {
         val last = (answer["last"] as? JsonObject)?.str("outcome")
+        val problem = answer["problem"] as? JsonObject
         return View(
             installed = answer.str("installed"),
             published = answer.str("published"),
@@ -100,6 +121,10 @@ object PhoneUpdate {
             ending = answer.str("ending").orEmpty(),
             reason = answer.str("reason").orEmpty(),
             last = last,
+            onFailedCheck = answer.str("on_failed_check"),
+            trimming = answer.flag("trim_backups") == true,
+            problem = problem?.str("plain"),
+            report = problem?.str("report"),
         )
     }
 

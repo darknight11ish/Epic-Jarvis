@@ -318,7 +318,7 @@ SUBSYSTEMS = (
             "jarvis_tool_router", "jarvis_vault_tools",
             "jarvis_personality_creator", "jarvis_plan", "jarvis_task_control",
             "jarvis_task_lease", "jarvis_jobs", "jarvis_tasks", "jarvis_stop_all",
-            "jarvis_backoff", "jarvis_decision_lab",
+            "jarvis_backoff", "jarvis_offers", "jarvis_decision_lab",
         ),
         "paths": ("backend/rebuilt/jarvis_router.py",
                   "backend/rebuilt/jarvis_initiative.py"),
@@ -545,7 +545,7 @@ SUBSYSTEMS = (
                    "talks to the backend, the HUD page - cards, Brain, History and "
                    "the animal faces - it shows, and the phone's road to asking for "
                    "the same update that shell installs.",
-        "modules": ("jarvis_update", "jarvis_animal", "jarvis_face_extras", "jarvis_face_ask", "jarvis_sky",
+        "modules": ("jarvis_update", "jarvis_animal", "jarvis_face_extras", "jarvis_face_ask", "jarvis_chat_react", "jarvis_sky",
                     "jarvis_sky_places"),
         "paths": ("jarvis-desktop/*", "backend/static/*", "backend/jarvis_hud.html",
                   "tokens/*"),
@@ -776,6 +776,7 @@ SUBSYSTEMS = (
         ),
         "paths": ("backend/test_*.py", "backend/test_*.json",
                   "backend/test_rows_manifest.txt",
+                  "backend/offers-ordinary-sentences.txt",
                   "backend/fixtures/*", "backend/tests/*",
                   "backend/test_files/*", "backend/sensitive_cases/*",
                   "backend/topic_cases/*", "backend/eval/*",

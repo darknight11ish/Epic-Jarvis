@@ -1,6 +1,7 @@
 package com.jarvis.client.face
 
 import android.opengl.GLSurfaceView
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -162,6 +163,11 @@ fun FaceView(
      * sleeping animal. Only TalkBack's words differ ([FaceWords.spoken]).
      */
     focusQuiet: Boolean = false,
+    /**
+     * A new [face] is shown at once, with its hello and no goodbye from the
+     * old one: the Face studio's preview, which sits beside the new name.
+     */
+    switchAtOnce: Boolean = false,
 ) {
     val host = remember { FaceHost() }
     var frame by remember { mutableStateOf(host.snapshot()) }
@@ -250,7 +256,7 @@ fun FaceView(
         // A face that has hardly been seen yet (the app opening on the
         // default face, and the owner's arriving a moment later) is not a
         // switch the owner made: it is worn at once.
-        if (host.onScreenS() < SWITCH_SETTLE_S) {
+        if (switchesAtOnce(switchAtOnce, host.onScreenS())) {
             shownFace = face
             host.wear(face)
             frame = host.snapshot()
@@ -412,12 +418,14 @@ fun FaceView(
             }
 
             while (true) {
+                // How far to ease off to save battery, before the pace is read.
+                FaceQuality.easeNow(SystemClock.uptimeMillis(), liveState, talks = mouthOf(voiceNow))
                 // The resting rate for what the face shows now (FaceHost.restFps):
                 // 0 for every frame; an animal's by its own rule (AnimalPace),
                 // every other face's by the spec's state_fps.
                 val rest = host.restFps(shown, FaceQuality.pace)
                 if (rest in 1..DELAY_MAX_FPS) {
-                    // STANDBY (15) and BANKED (2) only. They sleep on `delay`
+                    // STANDBY (15), BANKED (2) and dozing (10) only. They sleep on `delay`
                     // rather than `withFrameNanos` because these are the states
                     // a phone sits in while pocketed, and `delay` asks nothing
                     // of the display between frames; `repeatOnLifecycle` stops
@@ -541,6 +549,7 @@ fun FaceView(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
+                        FaceQuality.used(SystemClock.uptimeMillis())
                         host.onTap(it, size.width.toFloat())
                         wake.trySend(Unit)
                     },
@@ -1195,6 +1204,9 @@ private const val SWITCH_POLL_MS = 16L
 /** A face on screen for less than this has not really been seen: a change then is worn at once. */
 private const val SWITCH_SETTLE_S = 1f
 
+/** Whether a new face is worn with no goodbye: asked for, or the old one was hardly seen. */
+internal fun switchesAtOnce(asked: Boolean, onScreenS: Float): Boolean = asked || onScreenS < SWITCH_SETTLE_S
+
 /**
  * How early a resting frame may arrive and still be drawn - the desktop's
  * dueFrame's 0.002. Without it, a frame a hair short of its step (vsync or
@@ -1673,7 +1685,7 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
                 todayAt = onScreen
                 today = java.time.LocalDate.now().toString()
             }
-            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens)
+            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens, petted = feed.petted(), focus = AnimalNow.focusOn)
         }
 
         // Envelopes, in seconds, so the feel does not change with refresh rate.
@@ -1782,17 +1794,20 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
      * busy while one of its idle happenings plays, unless "Still" or calm
      * motion has taken those away - and every other face [Spec.fpsFor]. Also
      * 0 during the full-rate window after a change or a tap, so the frame
-     * loop draws those at the display's rate too.
+     * loop draws those at the display's rate too. Left alone, on a low battery
+     * or a warm phone it is lower ([FaceEase.cap]); a state that is being used
+     * is never eased, so its 0 stays 0 ([FaceEase.busy]).
      */
     fun restFps(face: Face, pace: RestPace?): Int {
         if (!settled()) return 0
-        if (pace == null || face !is CritterFace) return Spec.fpsFor(state)
+        val ease = pace?.ease ?: Ease.FULL
+        if (pace == null || face !is CritterFace) return FaceEase.cap(Spec.fpsFor(state), ease)
         // Still, or a serious moment, fully on: nothing extra plays.
         val quiet = stillRamp >= 0.99f || seriousRamp >= 0.99f
         // A fact's nod, a long answer's glow, the focus stretch and being
         // stroked are drawn at the full rate while they play (calm makes them
         // smaller, not still).
-        val moment = !quiet && (feed.momentPlaying() || extras?.lively() == true)
+        val moment = !quiet && playing()
         // An idle happening, or a cute moment: the pose finds it from how
         // long the face has been idle and its switches (only idle has any,
         // so the opts are made only then - this runs on every vsync). Not
@@ -1806,8 +1821,11 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
         } else {
             face.busyAt(state, motionT.toFloat())
         }
-        return AnimalPace.restFps(state, pace.target, pace.headroom, moment || happening)
+        return FaceEase.cap(AnimalPace.restFps(state, pace.target, pace.headroom, moment || happening), ease, moment)
     }
+
+    /** Something short is on: a nod, a glow, being stroked, a trick or a change of clothes. Drawn smoothly even while it rests ([FaceEase.cap]). */
+    fun playing(): Boolean = feed.momentPlaying() || extras?.lively() == true
 
     /** Whether approval's clock ticks, from the bindings advance() was last given. */
     private var approvalTicks = true
@@ -2118,7 +2136,7 @@ internal fun DrawScope.drawFace(
         // A place has a sky of its own, so the plain one gives way to it.
         if (!floating && scenery?.covers(f.extra) != true) {
             drawSkyBehind(face, f, background)
-            // And the seasonal touches (off by default; SeasonDraw.kt), right
+            // And the seasonal touches (SeasonDraw.kt), right
             // after the sky, before the animal.
             drawSeasonBehind(face, f, background)
         }

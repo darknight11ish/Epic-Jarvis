@@ -151,7 +151,7 @@ class World:
                                  publish=lambda k, d: None)
         self.goals = G.Goals(_TMP / f"g{_N}.db", clock=self.clock, scheduler=self.sched,
                              bench_reader=self.read)
-        self.bo = BO.Backoff(_TMP / f"b{_N}.json", clock=self.clock, mode=lambda: mode)
+        self.bo = BO.Backoff(_TMP / f"b{_N}.json", clock=self.clock, mode=lambda: mode, cap=lambda: 3)
         self.mode = mode
         self.held = []           # cards whose answer has not come back yet
         os.environ["JARVIS_REFEREE_FILE"] = str(_TMP / f"r{_N}.json")

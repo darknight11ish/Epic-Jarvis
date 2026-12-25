@@ -3,7 +3,7 @@
 // does as it is told near these hands: broken stone hangs round them, and the
 // plumb bob at the chest does not always hang down. The orb floats among the stones.
 // uFx: x the stones' turn, y how far out they stand, z the plumb bob's rise (0 hangs, 1 stands up), w the hair's height (0 under a hat).
-const int MARCH_STEPS = 29;
+const int MARCH_STEPS = 27;
 const float ID_COAT = 1.0;
 const float ID_SKIN = 2.0;
 const float ID_HAIR = 3.0;

@@ -721,6 +721,7 @@ object MonkeyPose {
     ).also { h ->
         // (banRoll is an angle: twirled right round, it settles the short way.)
         h.cut[BAN_ROLL] = PI.toFloat()
+        h.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, BOB, EYE_L, EYE_R, BROW, EAR_L, EAR_R, ORB_GLOW, -1, -1)
     }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the mouth by. */

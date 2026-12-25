@@ -61,6 +61,8 @@ export const PC_KEYS = Object.freeze({
   answer_usage: ["on", "off"],
   task_board: ["on", "off"],
   job_card: ["on", "off"],
+  // The glass look and job cards together (2026-12-24).
+  visual_extras: ["on", "off"],
 });
 
 /** Settings' own Text size buttons, smallest first (settings.js TEXT_SIZES). */
@@ -245,6 +247,12 @@ export async function applyAppSetting(change, deps) {
       case "job_card": {
         const save = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "visual_extras": {
+        const glass = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
+        const job = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
+        const kept = [glass(change.value), job(change.value)];
+        return kept.every(Boolean) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "answer_steps": {
         const save = typeof deps.saveSteps === "function" ? deps.saveSteps : saveSteps;

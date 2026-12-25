@@ -6,7 +6,7 @@
 The owner said "build all of it but make sure it doesn't become annoying". Every
 offer Atlas makes by itself goes through jarvis_backoff; this proves the two
 rules added on top of it, against the real module:
-  * the daily cap - `[nudges].per_day`, 0, 1 or 3 (the default), the
+  * the daily cap - `[nudges].per_day`, 0, 1 (the default) or 3, the
     `nudges_per_day` row of the limits table - holds an offer back once today's
     are used, lets it through the next day, never counts one offer twice, and
     0 turns Atlas's own suggestions off;
@@ -18,6 +18,7 @@ rules added on top of it, against the real module:
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -102,11 +103,15 @@ def t_the_daily_cap():
     check("one a day: a second offer the same day waits", (ok, why) == (False, "daily_cap"),
           (ok, why))
     check("... and says why in plain words", "today" in BO.REASONS["daily_cap"])
-    check("held back by the cap is NOT a no: nothing is written",
-          not bo.path.exists())
+    # Only the day's count is kept since 2026-12-24 (a restart must not hand out a second one).
+    check("held back by the cap is NOT a no: only the day's count is kept",
+          not (json.loads(bo.path.read_text()).get("offers") if bo.path.exists() else None))
     c.t = _local(2026, 12, 13, 9)
     ok, why = bo.may_offer("b", kind="tidy_cards")
-    check("the next day it may be made", ok, why)
+    check("one a day: the day after a card is left for chat", (ok, why) == (False, "card_turn"), (ok, why))
+    c.t = _local(2026, 12, 14, 9)
+    ok, why = bo.may_offer("b", kind="tidy_cards")
+    check("the day after that it may be made", ok, why)
 
     bo, c = backoff(3, noon)
     bo.opened("x")
@@ -128,16 +133,16 @@ def t_the_daily_cap():
 
 def t_the_cap_is_read_from_the_settings_file():
     write_toml("")
-    check("nothing set: the default is a few (3)", BO.daily_cap() == 3, BO.daily_cap())
+    check("nothing set: the default is one (the owner's pick, 2026-12-24)", BO.daily_cap() == 1, BO.daily_cap())
     write_toml("[nudges]\nper_day = 1\n")
     check("[nudges] per_day = 1 is read", BO.daily_cap() == 1, BO.daily_cap())
     write_toml("[nudges]\nper_day = 0\n")
     check("[nudges] per_day = 0 is read", BO.daily_cap() == 0, BO.daily_cap())
     write_toml("[nudges]\nper_day = 50\n")
     check("a value that is not a choice reads as the default, never as more",
-          BO.daily_cap() == 3, BO.daily_cap())
+          BO.daily_cap() == 1, BO.daily_cap())
     write_toml("[nudges]\nper_day = \"lots\"\n")
-    check("nonsense reads as the default", BO.daily_cap() == 3, BO.daily_cap())
+    check("nonsense reads as the default", BO.daily_cap() == 1, BO.daily_cap())
     write_toml("")
 
 
@@ -173,8 +178,8 @@ def t_the_settings_row():
     check("it lives in [nudges].per_day", (row.section, row.name) == ("nudges", "per_day"))
     check("both apps draw it", row.app == "both")
     check("three choices: none, one, a few", tuple(row.choices) == (0, 1, 3))
-    check("the default is a few (3), matching jarvis_backoff",
-          row.default == BO.NUDGES_DEFAULT == 3 and tuple(row.choices) == BO.NUDGES_CHOICES)
+    check("the default is one, matching jarvis_backoff",
+          row.default == BO.NUDGES_DEFAULT == 1 and tuple(row.choices) == BO.NUDGES_CHOICES)
     check("neither direction asks for a card", row.loosening == "none"
           and not row.always_asks)
     check("each choice reads in plain words",
@@ -208,7 +213,7 @@ def t_chat_and_live_reach_it():
         check(f"chat and Live: {words!r} sets it to {want}",
               got is not None and got.name == "settings_choice"
               and got.f == {"key": "nudges_per_day", "value": want}, repr(got))
-    check("with nothing set it reads as up to three a day", s.now() == "up to three a day",
+    check("with nothing set it reads as one a day", s.now() == "one a day",
           repr(s.now()))
 
 

@@ -3,7 +3,7 @@
  * glass widgets on ios. Can we integrate the full glass widgets as an option
  * into atlas").
  *
- * WHAT IT IS. An optional style, OFF by default, for the two things that float
+ * WHAT IT IS. An optional style for the two things that float
  * over other windows: the Atlas bar and the widget window. How see-through they
  * are is Low, Medium (the default) or High. Their panels go
  * see-through with a soft blur and a light catch along the top edge. Settings,
@@ -13,6 +13,10 @@
  *
  * High Contrast ignores it on purpose: that theme exists to be flat and
  * strong, and see-through panels would spend exactly the contrast it is for.
+ *
+ * ON BY DEFAULT since 2026-12-24 (the owner: "integrate them being default as
+ * on (especially the visual)"). A computer where Off or On was ever picked
+ * keeps that; storage that cannot be read shows solid panels.
  *
  * WHERE IT IS KEPT. This computer's own choice, in localStorage under
  * `jarvis.glass`, like the "I heard you" sound - not on the PC's Atlas, and not
@@ -33,14 +37,14 @@
 /** The localStorage key every window reads. */
 export const GLASS_KEY = "jarvis.glass";
 
-/** The two choices, the default first. */
+/** The two choices. */
 export const GLASS_MODES = Object.freeze(["off", "on"]);
 
-export const GLASS_DEFAULT = "off";
+export const GLASS_DEFAULT = "on";
 
 /** What the Settings buttons say. */
 export const GLASS_INFO = Object.freeze({
-  off: Object.freeze({ label: "Off", line: "Solid panels, as Atlas has always looked." }),
+  off: Object.freeze({ label: "Off", line: "Solid panels." }),
   on: Object.freeze({
     label: "On",
     line: "The bar and the widget are see-through, with a soft blur and a light edge.",
@@ -110,12 +114,12 @@ export function normaliseGlass(value) {
   return GLASS_MODES.includes(value) ? value : GLASS_DEFAULT;
 }
 
-/** This computer's choice. Unreadable storage is the default. */
+/** This computer's choice. Unreadable storage is solid panels. */
 export function readGlass(storage = globalThis.localStorage) {
   try {
-    return normaliseGlass(storage ? storage.getItem(GLASS_KEY) : null);
+    return storage ? normaliseGlass(storage.getItem(GLASS_KEY)) : "off";
   } catch {
-    return GLASS_DEFAULT;
+    return "off";
   }
 }
 
@@ -144,7 +148,7 @@ export function saveGlass(mode, storage = globalThis.localStorage, root = global
 export function paintGlass(mode, root = globalThis.document?.documentElement) {
   const m = normaliseGlass(mode);
   if (!root) return m;
-  if (m === GLASS_DEFAULT) {
+  if (m === "off") {
     if (root.hasAttribute && root.hasAttribute("data-glass")) root.removeAttribute("data-glass");
   } else if (!root.getAttribute || root.getAttribute("data-glass") !== m) {
     root.setAttribute("data-glass", m);

@@ -4604,6 +4604,17 @@ _RISK.update({
 _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "helpers_start",  # jarvis_helpers.py: a denial answers that one job (2026-12-19)
 }
+# Two questions per job (the owner's pick, 2026-12-24). `helpers_start_web` is question one when a
+# piece uses the web: its yes also sends the search words printed on it, so it cannot be taken
+# back ("no"). `helpers_read` is question two: every page address, before any is read.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_start_web",  # jarvis_helpers.py: a denial answers that one job (2026-12-24)
+    "helpers_read",  # jarvis_helpers.py: a denial answers that one page list (2026-12-24)
+}
+_RISK.update({
+    "helpers_start_web": ("no", "outbound", "starts the mini agents listed on the card and sends the search words printed on it to your chosen web search provider; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and that cannot be taken back; a second card lists the web pages before any is read, and each mini agent only reads - nothing is sent, changed, merged or deleted"),
+    "helpers_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, for your mini agents to read; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),
+})
 _RISK.update({
     "helpers_start": ("yes", "outbound", "starts the helpers listed on the card, one after another on the model already loaded on this PC; each sees only its own piece and only reads - a web search or a page read still asks on its own card, and GitHub and file reads need no card, as in chat; nothing is sent, changed, merged or deleted"),
 })
@@ -4866,7 +4877,7 @@ _RISK.update({
     "import_notion_export": ("hard", "local", "writes a new folder of notes into your vault from a Notion export on this PC; the export itself is not changed"),
     "organize_obsidian_vault": ("hard", "local", "tidies the notes in your vault as the plan shows, keeping a copy of each original so one Undo puts them back; no note is deleted"),
     "conversation_clear": ("no", "local", "deletes one saved chat from this PC and it cannot be brought back; the facts learned from it are kept"),
-    "desktop_update": ("hard", "outbound", "downloads the new version of Atlas and replaces the program and the backend folder on this PC"),
+    "desktop_update": ("no", "outbound", "downloads the new version of Atlas and replaces the program and the backend folder on this PC; there is no button to put the old program back"),
     "sandbox_file_run": ("hard", "local", "runs the script shown on the card with read access to the files it names; the files are not changed"),
     "check_tool_updates": ("yes", "outbound", "asks PyPI, crates.io and GitHub over the internet whether newer versions of your tools exist; nothing is installed"),
 })

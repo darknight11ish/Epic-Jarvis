@@ -248,7 +248,7 @@ export const PROJECT_OFFER_NO = "Not now";
  * `blocked()` is true while a project is chosen or Incognito is on; `accept`
  * is called with the project when the owner taps the yes button.
  */
-export function createProjectOffer({ box, line, yes, no, load, blocked, accept, onChange }) {
+export function createProjectOffer({ box, line, yes, no, load, blocked, accept, onChange, may = async () => true }) {
   const o = {
     pending: null,
     dismissed: new Set(),
@@ -267,6 +267,9 @@ export function createProjectOffer({ box, line, yes, no, load, blocked, accept, 
       if (blocked()) return;
       const hit = matchProjectOffer(text, o.cache.filter((p) => !o.dismissed.has(p.id)));
       if (!hit) return;
+      // One of the day's offers, like everything else Atlas brings up by itself
+      // (jarvis_offers.py). Asked last, so a chat with no match counts nothing.
+      if (!(await may()) || blocked()) return;
       o.pending = hit;
       line.textContent = projectOfferLine(hit.name);
       box.hidden = false;

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.ChatProject
+import com.jarvis.client.net.MemoryUsed
 import com.jarvis.client.net.ProjectExport
 import com.jarvis.client.net.ProjectPlan
 import com.jarvis.client.net.Projects
@@ -250,6 +251,9 @@ internal fun ProjectsSection(
                 open != null && openId == open.id -> ProjectView(
                     p = open,
                     charts = charts,
+                    others = shownList?.projects.orEmpty().filter { it.id != open.id },
+                    fileFacts = shownList?.fileFacts,
+                    factsOutside = shownList?.factsOutside,
                     canAct = canAct,
                     busy = busy,
                     onBack = {
@@ -502,6 +506,9 @@ internal typealias Change = (
 private fun ProjectView(
     p: Projects.Project,
     charts: Map<String, Projects.Bench>,
+    others: List<Projects.Project>,
+    fileFacts: Boolean?,
+    factsOutside: Boolean?,
     canAct: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
@@ -604,6 +611,8 @@ private fun ProjectView(
             style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
 
+    FactsView(p, others, fileFacts, factsOutside, canAct, busy, change)
+
     Gap(10)
     Label(Projects.w("benchmarks"))
     if (p.benchList.isEmpty()) {
@@ -643,6 +652,115 @@ private fun ProjectView(
                 }
             })
             Quiet(Projects.w("delete_no"), onClick = { confirmDelete = false })
+        }
+    }
+}
+
+/** One of the two project memory switches; left out while the PC has not said
+ *  how it is set (an older PC). */
+@Composable
+private fun FactsSwitch(action: String, words: String, on: Boolean?, enabled: Boolean, change: Change) {
+    if (on == null) return
+    val chrome = LocalChrome.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(Projects.w(words), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi,
+            modifier = Modifier.weight(1f))
+        Toggle(
+            checked = on,
+            onCheckedChange = { want ->
+                change(action, Projects.writePath(action), Projects.filingBody(want), "Done.", false, null) {}
+            },
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = Projects.w(words) },
+        )
+    }
+    Text(Projects.w("${words}_under"), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+}
+
+/**
+ * The facts filed under this project: the ids from the project, the words from
+ * memory (the same read as "Used in this answer"). Each can be moved, taken
+ * out of the project, or forgotten; above them, the two project memory switches.
+ */
+@Composable
+private fun FactsView(
+    p: Projects.Project,
+    others: List<Projects.Project>,
+    fileFacts: Boolean?,
+    factsOutside: Boolean?,
+    canAct: Boolean,
+    busy: Boolean,
+    change: Change,
+) {
+    val chrome = LocalChrome.current
+    val tick by JarvisRuntime.projectsTick.collectAsState()
+    var facts by remember(p.id) { mutableStateOf<List<MemoryUsed.Fact>?>(null) }
+    var moving by remember(p.id) { mutableStateOf<Long?>(null) }
+    var forgetting by remember(p.id) { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(p.id, tick) {
+        val path = Projects.factsPath(p.id) ?: return@LaunchedEffect
+        val ids = (JarvisRuntime.projectsRead(path) as? ApiResult.Ok)?.value?.let { Projects.factIds(it) }
+        facts = when {
+            ids == null -> null
+            ids.isEmpty() -> emptyList()
+            else -> (JarvisRuntime.memoryUsed(ids) as? MemoryUsed.Read.Shown)?.view?.facts
+                // A fact whose words were erased has nothing to show.
+                ?.filter { it.text.isNotEmpty() || it.leftOut }
+        }
+    }
+
+    Gap(10)
+    Label(Projects.w("facts"))
+    Text(Projects.w("facts_under"), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    FactsSwitch("filing", "facts_auto", fileFacts, canAct && !busy, change)
+    FactsSwitch("outside", "facts_outside", factsOutside, canAct && !busy, change)
+    val shown = facts ?: return
+    if (shown.isEmpty()) {
+        Text(Projects.w("facts_empty"), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+    shown.forEach { f ->
+        Gap(8)
+        Text(if (f.leftOut) Projects.w("facts_hidden_words") else f.text,
+            style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        if (!f.current) {
+            Text(Projects.w("facts_forgotten"), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (others.isNotEmpty()) {
+                Quiet(Projects.w("fact_move"), enabled = canAct && !busy, onClick = {
+                    moving = if (moving == f.id) null else f.id
+                })
+            }
+            Quiet(Projects.w("fact_unlabel"), enabled = canAct && !busy, onClick = {
+                change("fact_unlabel", Projects.writePath("fact_unlabel", p.id, fact = f.id), "{}", "Done.",
+                    false, null) {}
+            })
+            if (f.current) {
+                Quiet(Projects.w("fact_forget"), color = chrome.badInk, enabled = canAct && !busy, onClick = {
+                    forgetting = if (forgetting == f.id) null else f.id
+                })
+            }
+        }
+        if (moving == f.id) {
+            others.forEach { o ->
+                Quiet(o.name, enabled = canAct && !busy, onClick = {
+                    moving = null
+                    change("fact_move", Projects.writePath("fact_move", p.id, fact = f.id), Projects.moveBody(o.id),
+                        "Done.", false, null) {}
+                })
+            }
+        }
+        if (forgetting == f.id) {
+            Text(Projects.w("fact_forget_q"), style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Quiet(Projects.w("fact_forget"), color = chrome.badInk, enabled = canAct && !busy, onClick = {
+                    forgetting = null
+                    change("fact_forget", Projects.writePath("fact_forget", p.id, fact = f.id), "{}", "Done.",
+                        false, null) {}
+                })
+                Quiet(Projects.w("delete_no"), onClick = { forgetting = null })
+            }
         }
     }
 }

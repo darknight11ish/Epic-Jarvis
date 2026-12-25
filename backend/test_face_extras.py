@@ -33,6 +33,13 @@ RINGS: list = []
 NOW = [dt.datetime(2026, 12, 22, 12, 0).timestamp()]
 
 
+#: The sky's last reading by a word: the five numbers and the temperature.
+_AIR = {"rain": 0.0, "snow": 0.0, "wind": 0.0, "cloud": 0.8, "fog": 0.0, "temp_c": 16.0}
+SKY = {"mild": _AIR, "rain": {**_AIR, "rain": .5}, "storm": {**_AIR, "rain": .9}, "snow": {**_AIR, "snow": .6, "temp_c": -1.0}, "fog": {**_AIR, "fog": .7},
+       "clear": {**_AIR, "cloud": .1}, "cold": {**_AIR, "temp_c": 4.0}, "freezing": {**_AIR, "temp_c": -5.0}, "hot": {**_AIR, "temp_c": 33.0},
+       "windy": {**_AIR, "wind": .7}, "no temperature": {**_AIR, "temp_c": None}, "cold rain": {**_AIR, "rain": .5, "temp_c": -2.0}}
+
+
 def fresh(when=dt.datetime(2026, 12, 22, 12, 0), weather=""):
     AN._config_dir = lambda: Path(TMP.name)
     for f in ("face_extras.json", "animal.json"):
@@ -40,9 +47,10 @@ def fresh(when=dt.datetime(2026, 12, 22, 12, 0), weather=""):
     NOW[0] = when.timestamp()
     FE.clock = lambda: NOW[0]
     FE.ring = lambda: RINGS.append(1)
-    FE._weather = lambda: weather
+    FE._outside = lambda: dict(SKY.get(weather, {}))
+    FE._weather_on = lambda: bool(weather)
     FE._focus_on = lambda: False
-    FE._NOW.update(work="", work_at=0.0, trick=0, trick_at=0.0, move=-1, shown=None, asked=None, no=None)
+    FE._NOW.update(work="", work_at=0.0, trick=0, trick_at=0.0, move=-1, shown=None, asked=None, no=None, look={})
     FE._WATCH["last"] = None
     RINGS.clear()
 
@@ -99,6 +107,9 @@ SAID = {
     "move more gently": ("movement", "gentle"), "make the axolotl move less": ("movement", "gentle"),
     "don't move so much": ("movement", "gentle"), "set your movement to gentle": ("movement", "gentle"),
     "show two helpers": ("helpers", "2"), "no helpers": ("helpers", "0"), "make the helpers foxes": ("helper_kind", "fox"),
+    "hide the mini agents": ("agents", "off"), "I don't want to see the mini agents": ("agents", "off"),
+    "stop showing the mini agents on my screen": ("agents", "off"), "calm down the mini agents": ("agents", "gentle"),
+    "make the mini agents calmer": ("agents", "gentle"), "make the mini agents move more": ("agents", "full"),
     "no more christmas decorations": ("hol_christmas", False), "turn off the halloween theme": ("hol_halloween", False),
     "turn off holiday themes": ("holidays", False), "you choose the background": ("place", "atlas"),
     "pick what to wear": ("item", "atlas"), "remove the pet round the send button": ("send_pet", False),
@@ -136,6 +147,14 @@ for s in ("put on some music", "change the background of my slides", "go to the 
     check(f'not ours: "{s}"', FE.hear(s) is None, FE.hear(s))
 
 # ---- what POST refuses ----
+fresh()
+go("hide the mini agents")
+go("bring back the mini agents")
+check("the mini agents come back", FE.options()["agents"] == "full")
+check("they start on, and 'turn off all the extras' hides them too", (FE.DEFAULTS["agents"], FE.EXTRAS_OFF["agents"]) == ("full", "off"))
+for s in ("stop the mini agents", "how are the mini agents doing?", "use mini agents to compare three quiet keyboards"):
+    got = Q.match(s)
+    check(f'the work, not the picture: "{s}"', FE.hear(s) is None and got is not None and got.name == "helpers", got)
 fresh()
 for bad in ({}, [], {"item": "sword"}, {"item": True}, {"holidays": "yes"}, {"nothing": 1}, {"item": "beanie", "place": "beach"},
             {"birthday": "02-30"}, {"birthday": "4 May"}, {"away_minutes": -1}, {"away_minutes": True}, {"trick": False}, {"reset": "all"}):
@@ -198,7 +217,7 @@ check("yes: it changes", FE.now()["place"] == "snow" and "ask" not in FE.now(), 
 
 # ---- the document both apps read ----
 fresh()
-check("it rides in the animal options", AN.values()["extras"]["v"] == FE.DEFAULTS)
+check("it rides in the animal options", AN.values()["extras"]["v"] == {**FE.DEFAULTS, "item": "atlas", "place": "atlas"})
 check("one change rings once", FE.set_option("item", "beanie")[0] == 200 and len(RINGS) == 1)
 check("the same again rings nothing", FE.set_option("item", "beanie")[1]["changed"] is False and len(RINGS) == 1)
 scene = (ROOT / "jarvis-desktop/src/face-scene.js").read_text(encoding="utf-8")
@@ -220,6 +239,97 @@ fresh(dt.datetime(2026, 12, 25, 12, 0))
 FE.set_option("item", "beanie")
 go("take off the hat")
 check("... but what you put on yourself is all that goes", FE.options()["item"] == "none" and FE.options()["hol_christmas"] is True)
+
+# ---- follow the day and weather (the owner, 2026-12-24: "All of them", and on by default) ----
+def look():
+    n = FE.now()
+    return n["place"], n["item"], n["why"]
+
+
+fresh()
+check("following starts on, and with no weather it goes by the hour alone", FE.DEFAULTS["follow"] is True and look() == ("home", "none", ""), look())
+for hour, want in ((6, "meadow"), (10, "meadow"), (11, "home"), (16, "home"), (17, "beach"), (20, "beach"), (21, "oldtree"), (3, "oldtree")):
+    fresh(dt.datetime(2026, 12, 22, hour))
+    check(f"{hour}:00 is {want}, wearing nothing", look()[:2] == (want, "none"), look())
+for sky, noon, night in (("mild", ("home", "none"), ("oldtree", "none")), ("clear", ("meadow", "none"), ("oldtree", "none")), ("rain", ("rain", "scarf"), ("rain", "scarf")),
+                         ("storm", ("seawall", "scarf"), ("seawall", "scarf")), ("snow", ("snow", "beanie"), ("snow", "beanie")), ("fog", ("bamboo", "none"), ("bamboo", "none")),
+                         ("cold", ("home", "scarf"), ("oldtree", "scarf")), ("freezing", ("home", "beanie"), ("oldtree", "beanie")), ("hot", ("waterfall", "none"), ("oldtree", "none")),
+                         ("windy", ("home", "scarf"), ("oldtree", "scarf")), ("cold rain", ("rain", "beanie"), ("rain", "beanie")), ("no temperature", ("home", "none"), ("oldtree", "none"))):
+    for hour, want in ((12, noon), (23, night)):
+        fresh(dt.datetime(2026, 12, 22, hour), sky)
+        check(f"{sky} at {hour}:00", look()[:2] == want, look())
+check("every place and thing it uses exists", all((r[0] in FE.PLACES or not r[0]) and (r[1] in FE.WEAR or not r[1]) for t in FE.FOLLOW.values() for r in t.values()))
+
+# A thing the owner picked is never replaced, and is back when they switch it off.
+fresh(weather="snow")
+FE.set_option("item", "party"), FE.set_option("place", "library")
+check("what the owner picked stays, whatever the weather", look() == ("library", "party", ""), look())
+FE.set_option("follow_item", "over")
+check("... until they hand that part over", look()[:2] == ("library", "beanie") and FE.options()["item"] == "party", look())
+FE.set_option("follow", False)
+check("switched off: their own look is back", look() == ("library", "party", ""), look())
+FE.set_option("follow", True)
+go("put on the headphones")
+check("a new pick wins over a part handed over", look()[1] == "phones" and FE.options()["follow_item"] == "unless", look())
+go("take them off"), go("take off the headphones")
+check("taking it off, said, is off and not a scarf instead", look()[1] == "none" and FE.options()["follow_item"] == "no", (look(), FE.options()["follow_item"]))
+go("let your outfit follow the weather")
+check("... and back again by asking", look()[1] == "beanie", look())
+FE.set_option("item", "none")
+check("pressing Nothing while nothing is picked leaves the outfit alone", look()[1] == "none" and FE.options()["follow_item"] == "no", look())
+
+# Calm: once it changed it stays, however the weather flickers.
+fresh(weather="rain")
+check("rain", look()[:2] == ("rain", "scarf"))
+FE._outside, NOW[0] = lambda: dict(SKY["mild"]), NOW[0] + 20 * 60
+check("the rain stops: nothing changes yet, and it no longer says it is raining", look() == ("rain", "scarf", ""), look())
+r = go("why are you wearing that?")
+check("... and asked, it says why it kept it", r is not None and "hour and a half" in r.reply and "raining" not in r.reply, r and r.reply)
+NOW[0] += FE.FOLLOW_KEEP_S
+check("later it changes", look()[:2] == ("home", "none"), look())
+fresh()
+look()                                          # the PC just started: no weather yet
+FE._outside, NOW[0] = lambda: dict(SKY["cold"]), NOW[0] + 60
+check("the first weather to arrive shows at once", look()[1] == "scarf", look())
+changes, last = 0, look()[:2]
+for k in range(24 * 3):                         # a day of showers, a reading every 20 minutes
+    NOW[0] += 20 * 60
+    FE._outside = lambda k=k: dict(SKY["rain" if k % 2 else "mild"])
+    changes, last = changes + (look()[:2] != last), look()[:2]
+check("a day of showers changes the look a handful of times, not 72", 0 < changes <= 18, changes)
+FE._outside = lambda: {}
+NOW[0] += FE.FOLLOW_KEEP_S
+check("the weather cannot be read: the hour alone, no fault", look()[1] == "none", look())
+
+# With "Let Atlas choose", "Ask first", holidays, "the weather" and "the time of day" options.
+fresh(weather="cold")
+FE.set_option("item", "atlas")
+FE.note_tool("file_read")
+check("chosen by Atlas: the work first, then the weather", look()[1] == "glasses", look())
+FE.set_option("first", "weather")
+check("... or the weather first", look()[1] == "scarf", look())
+fresh(weather="cold")
+FE.set_option("by_weather", False)
+check("the weather not counted", look() == ("home", "none", ""), look())
+fresh(dt.datetime(2026, 12, 22, 23), "cold")
+FE.set_option("by_hour", False)
+check("the hour not counted", look()[:2] == ("none", "scarf"), look())
+fresh(weather="snow")
+FE.set_option("ask_first", True)
+n = FE.now()
+check("ask first: it asks before it dresses for the weather", (n["place"], n["item"]) == ("none", "none") and n["ask"]["item"] == "beanie", n)
+FE.answer(True)
+check("... and does it on a yes", look()[:2] == ("snow", "beanie"), look())
+fresh(dt.datetime(2026, 12, 25, 12), "rain")
+check("on a holiday the faces are told nobody picked the scarf, so the day dresses it", FE.public()["v"]["item"] == "atlas" and FE.now()["holiday"] == "christmas")
+go("take off the hat")
+check("... and taking that off is not a scarf instead", look()[1] == "none" and FE.now()["holiday"] == "", (look(), FE.now()))
+fresh(weather="cold")
+check("a phone out of reach is given the hours, without the weather", FE.public()["clock"] == {"morning": ["meadow", "none"], "day": ["home", "none"], "evening": ["beach", "none"], "night": ["oldtree", "none"]}, FE.public().get("clock"))
+FE.set_option("follow", False)
+check("... and nothing when it does not follow", "clock" not in FE.public() and FE.public()["v"] == FE.options())
+go("turn off all the extras")
+check("taking the extras off stops it", FE.options()["follow"] is False and look() == ("none", "none", ""))
 
 # The sentences both studios offer as examples all work.
 for said, want in (("go to your home", ("place", "home")), ("wear your own thing", ("item", "own")),
@@ -320,6 +430,46 @@ for live in (False, True):
         r = door(text, live)
         check(f"{how}: {text}", r is not None and r.intent == "face_extra" and FE.options()[key] == want, (r and r.reply, FE.options()[key]))
 
+#: Following the day and weather, by asking: (said, the options that differ, from what).
+FOLLOWING = (
+    ("follow the weather", {"follow": True}, {"follow": False}), ("follow the day and weather", {"follow": True}, {"follow": False}),
+    ("dress for the weather", {"follow": True}, {"follow": False}), ("can you dress for the weather?", {"follow": True}, {"follow": False}),
+    ("change with the time of day", {"follow": True}, {"follow": False}), ("wear a scarf when it's cold", {"follow": True}, {"follow": False}),
+    ("put a beanie on when it snows", {"follow": True}, {"follow": False}), ("follow the weather", {"follow_item": "unless", "follow_place": "unless"}, {"follow_item": "no", "follow_place": "no"}),
+    ("stop following the weather", {"follow": False}, {}), ("don't follow the weather", {"follow": False}, {}), ("stop dressing for the weather", {"follow": False}, {}),
+    ("go back to my own look", {"follow": False}, {}), ("turn off following the day and weather", {"follow": False}, {}),
+    ("let your outfit follow the weather too", {"item": "party", "follow_item": "over", "follow_place": "unless"}, {"item": "party"}),
+    ("I'd like your outfit to change with the weather", {"follow": True, "follow_item": "unless", "follow_place": "no"}, {"follow": False}),
+    ("only change your background with the time of day", {"follow": True, "follow_item": "no", "follow_place": "unless"}, {}),
+    ("don't change your outfit with the weather", {"follow": True, "follow_item": "no"}, {}), ("leave your background alone", {"follow_place": "no"}, {}),
+    ("stop changing your clothes", {"follow_item": "no", "follow": True}, {}),
+)
+for live in (False, True):
+    for text, want, start in FOLLOWING:
+        fresh(weather="cold")
+        FE.shown_face = lambda: "steward"
+        for k, x in start.items():
+            FE.set_option(k, x)
+        r = door(text, live)
+        check(f"{'Live' if live else 'typed'}: {text}", r is not None and r.intent == "face_extra" and all(FE.options()[k] == x for k, x in want.items()), (r and r.reply, FE.options()["follow"]))
+    for text in ("are you following the weather?", "does your outfit follow the weather?", "is follow the day and weather on?"):
+        fresh(weather="cold")
+        r = door(text, live)
+        check(f"{'Live' if live else 'typed'}: {text}", r is not None and r.intent == "face_tell" and "follow the day and weather" in r.reply and FE.options() == FE.DEFAULTS, r and (r.intent, r.reply))
+for text in ("follow the weather news", "wear a party hat when it's cold", "what's the weather", "turn off the weather", "dress for the meeting", "follow the recipe",
+             "remind me to wear a scarf when it's cold", "stop the day", "match the colors", "change the time of day", "let the dog out"):
+    fresh()
+    check(f'not about following: "{text}"', not {"follow", "follows"} & set(FE.hear(text) or {}), FE.hear(text))
+fresh()
+check("with the weather off it says so, and how to add it", "turn on the weather" in FE.follow_said(FE.options()))
+FE.set_option("item", "party"), FE.set_option("place", "beach")
+check("with both parts picked it says nothing changes, and how to hand one over", "nothing changes" in FE.follow_said(FE.options()), FE.follow_said(FE.options()))
+for (name, value), want in {("follow the weather", "on"): {"follow": True}, ("follow the day and weather", "off"): {"follow": False}, ("outfit follows the weather", "off"): {"follows": ["item", "no"]},
+                            ("background follows the weather", "on"): {"follows": ["place", "yes"]}, ("outfit", "scarf"): {"item": "scarf"}}.items():
+    check(f"the model's own way in: {name} = {value}", FE.from_setting(name, value) == want, FE.from_setting(name, value))
+FE.shown_face = lambda: "aurora"
+check("a face that wears nothing says so", "neither" in FE.act({"follow": True})[1]["said"], FE.act({"follow": True})[1]["said"])
+
 #: Moves by name: only the face on show has them, and the apps are told which.
 for live in (False, True):
     for text, face, k in (("take a bow", "steward", 1), ("check your watch", "steward", 0), ("salute", "knight", 1), ("do the knight's salute", "knight", 1),
@@ -343,7 +493,7 @@ for text, face, words in (
     FE.shown_face = lambda f=face: f
     r = door(text, True)
     check(f"said plainly: {text}", r is not None and words in r.reply and FE.options() == FE.DEFAULTS and FE.public()["trick"]["n"] == 0, r and r.reply)
-for text, face, words in (("lose the orb", "cat", "The cat always has its own"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
+for text, face, words in (("lose the orb", "cat", "The animals' orb is put away"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
                           ("make the whiz a bit darker", "knight", "The whiz is not the face right now")):
     fresh()
     FE.shown_face = lambda f=face: f
@@ -365,7 +515,7 @@ for face, name in {**FE.CHARACTERS, **FE.ANIMALS}.items():
     check(f"what the {name} offers: its own thing, its home, its moves, and a skin tone only if it has one",
           FE.OWN[face][1] in said and FE.PLACES[FE.HOME[face]][0].lower().removeprefix("the ") in said
           and all(label[1:] in said for label, _w in FE.MOVES[face])
-          and ("its skin tone" in said) == (face in FE.PEOPLE) and ("glowing orb" in said) == (face in FE.CHARACTERS), said)
+          and ("its skin tone" in said) == (face in FE.PEOPLE) and ("glowing orb" in said) == (face in FE.CHARACTERS or face in FE.ORB_ANIMALS), said)
 for text, words in (("what can the oracle wear", "ivy garland"), ("where can the knight go", "castle hall"), ("what moves does the diver have", "taps the glass"),
                     ("what skin tones does the whiz have", "ten steps"), ("who has a skin tone", "headliner"), ("does the knight have an orb", "off now"),
                     ("what can I change on you", "skin tone"), ("who can you be", "vanguard"), ("what characters are there", "moon herald"),
@@ -465,6 +615,27 @@ for s in ("show me the dragon", "show me the cat", "i want a cat", "be a good li
           "make it lighter", "give me a lighter version", "no orbs in the garden", "wash the car", "open the record for alice", "salute the flag",
           "tap the glass"):
     check(f'not ours: "{s}"', FE.hear(s) is None, FE.hear(s))
+
+
+# ---- its row for Atlas's check-ins ----
+row = next(r for r in FE.CHECK_INS if r["id"] == "face-weather")
+check("the question is 14 words at most", len(row["ask"].split()) <= 14, row["ask"])
+check("it owns settings that exist", set(row["keys"]) <= set(FE.DEFAULTS))
+fresh(weather="cold")
+r = go(row["off"])
+check("its off sentence turns it off", r is not None and FE.options()["follow"] is False, r and r.reply)
+for (_, _, sentence), left, gone in zip(row["tweaks"], ("item", "place"), ("place", "item")):
+    fresh(weather="cold")
+    r, v = go(sentence), FE.options()
+    check(f'"{sentence}" leaves the other part following', r is not None and FE.follows(v, left) and not FE.follows(v, gone), r and r.reply)
+for face, sky, change, want in (("redpanda", "cold", {}, True), ("redpanda", "mild", {}, False), ("reactor", "cold", {}, False),
+                                ("redpanda", "cold", {"follow": False}, False), ("redpanda", "cold", {"item": "party", "place": "library"}, False)):
+    fresh(weather=sky)
+    FE.shown_face = lambda face=face: face
+    for k, x in change.items():
+        FE.set_option(k, x)
+    FE.now()
+    check(f"in use: {face}, {sky}, {change or 'nothing picked'} is {want}", row["in_use"]() is want)
 
 
 print(f"\n{len(FAILS)} failed: {FAILS}" if FAILS else "\nall passed")

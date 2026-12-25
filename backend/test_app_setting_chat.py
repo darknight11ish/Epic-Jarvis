@@ -105,6 +105,9 @@ for said, key, value in (
     ("turn off the kanban board", "task_board", False),
     ("turn on job cards", "job_card", True),
     ("turn the progress cards off", "job_card", False),
+    # The small visual extras together (2026-12-24).
+    ("turn on the visual extras", "visual_extras", True),
+    ("turn the visual extras off", "visual_extras", False),
     ("turn on keep reading aloud", "keep_reading", True),
     ("turn off keep reading aloud", "keep_reading", False),
 ):
@@ -194,14 +197,14 @@ def sent(app):
 
 js = (REPO / "jarvis-desktop/src/app-settings-route.js").read_text(encoding="utf-8")
 block = js[js.index("export const PC_KEYS"):js.index("});", js.index("export const PC_KEYS"))]
-pc = {k: sorted(re.findall(r'"([a-z0-9]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
+pc = {k: sorted(re.findall(r'"([a-z0-9_]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
 check("the PC app reads exactly the PC's keys and values", pc == sent(R.APP_PC))
 
 kt = (REPO / "jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt").read_text(encoding="utf-8")
 body = kt[kt.index("val PHONE_KEYS"):kt.index(")\n\n", kt.index("val PHONE_KEYS"))]
 phone = {}
 for k, v in re.findall(r'"(\w+)" to (ON_OFF|listOf\([^)]*\))', body):
-    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z0-9]+)"', v))
+    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z0-9_]+)"', v))
 check("the phone reads exactly the phone's keys and values", phone == sent(R.APP_PHONE))
 
 print(f"{passed} passed, 0 skipped, {failed} failed")

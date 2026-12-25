@@ -1216,6 +1216,8 @@
   "list_adopted": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
+   "file_facts": true,
    "max": 30,
    "ok": true,
    "projects": [
@@ -1288,6 +1290,8 @@
   "list_after_delete": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
+   "file_facts": true,
    "max": 30,
    "ok": true,
    "projects": [
@@ -1361,6 +1365,8 @@
   "list_app": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
+   "file_facts": true,
    "max": 30,
    "ok": true,
    "projects": [
@@ -1408,6 +1414,8 @@
   "list_empty": {
    "available": true,
    "empty": "No projects yet.",
+   "facts_outside": true,
+   "file_facts": true,
    "max": 30,
    "ok": true,
    "projects": [],
@@ -1417,6 +1425,8 @@
   "list_two": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
+   "file_facts": true,
    "max": 30,
    "ok": true,
    "projects": [
@@ -5078,6 +5088,19 @@
   "delete_project": "Delete project",
   "delete_project_q": "Delete the project \"{name}\"? Its benchmarks and every number logged go with it. This cannot be undone.",
   "delete_yes": "Delete",
+  "fact_forget": "Forget",
+  "fact_forget_q": "Forget this fact? Atlas stops using it in every chat. You cannot undo this.",
+  "fact_move": "Move to",
+  "fact_unlabel": "Remove from project",
+  "facts": "Facts in this project",
+  "facts_auto": "File facts from project chats",
+  "facts_auto_under": "When you tell Atlas something about yourself in a project chat, the saved fact is listed under that project. Health, money and other private things still wait for your yes first.",
+  "facts_empty": "No facts here yet.",
+  "facts_forgotten": "No longer in use.",
+  "facts_hidden_words": "Hidden - this fact's topic is switched off.",
+  "facts_outside": "Use project facts in ordinary chats",
+  "facts_outside_under": "On: ordinary chats can use facts from every project. Off: a project's facts are only used in that project's chats. This switch covers all projects.",
+  "facts_under": "Saved facts filed under this project. Chats in other projects do not use them.",
   "folder": "Folder",
   "folder_choose": "Choose a folder…",
   "folder_clear": "Clear",

@@ -173,10 +173,14 @@ deep_research_read         = "ask"
 # and that yes is the one capability frozen onto the night's job. Must stay
 # "ask": anything else and nothing is queued.
 overnight_research         = "ask"
-# HELPERS (jarvis_helpers.py, 2026-12-19): ONE card per job. It prints every
-# piece and what each helper may read before any helper starts. Must stay
-# "ask". The switch and the numbers are `[helpers]` below.
+# MINI AGENTS (jarvis_helpers.py, 2026-12-19 and 2026-12-24): at most two cards
+# per job. The first prints every piece before any starts: helpers_start, or
+# helpers_start_web when a piece uses the web, with the exact search words.
+# helpers_read lists every web page before any is read. All must stay "ask".
+# The switch and the numbers are `[helpers]` below.
 helpers_start              = "ask"
+helpers_start_web          = "ask"
+helpers_read               = "ask"
 # BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning
 # on a way of paying (phone pay, one-time cards, a saved card) or raising the
 # spending cap. purchase_page_read: reading the ONE shop page the owner typed.
@@ -3085,20 +3089,20 @@ pay_saved_card = false
 enabled = "on"
 
 # ------------------------------------------------------------------------
-# HELPERS (jarvis_helpers.py, 2026-12-19)
+# MINI AGENTS (jarvis_helpers.py, 2026-12-19 and 2026-12-24)
 #
-# "use helpers: <job>" has your local model split one long job into a few
-# pieces. ONE approval card lists every piece and what each helper may read
-# before any starts. Each helper sees only its own piece (not your chats,
-# memory or email) and only reads: web searches and page reads still ask on
-# their own cards, GitHub and file reads need no card, as today. Helpers run
-# one after another on the model you already have loaded - no second model is
-# ever loaded. It stops while Lockdown is on or a chat is private. ON by
-# default (every job waits on its card); set enabled to "off" to turn it off.
+# "use mini agents: <job>" (or "use helpers: <job>") has your local model
+# split one long job into a few pieces. The first card lists every piece and
+# any search words before any starts; the second lists the web pages before
+# any is read. Each sees only its own piece (not your chats, memory or email)
+# and only reads; GitHub and file reads need no card, as today. They run one
+# after another on the model you already have loaded - no second model is ever
+# loaded. It stops while Lockdown is on or a chat is private. ON by default
+# (every job waits on its card); set enabled to "off" to turn it off.
 #
 #   max_helpers     how many pieces one job may be split into (2 to 5)
-#   helper_minutes  how long one helper may work (1 to 15)
-#   helper_rounds   how many tool rounds one helper may take (2 to 8)
+#   helper_minutes  how long one may work, not counting time it waits for you (1 to 15)
+#   helper_rounds   how many tool rounds one may take (2 to 8)
 # ------------------------------------------------------------------------
 [helpers]
 enabled = "on"
@@ -3176,12 +3180,12 @@ enabled = false
 max_actions = 20
 
 # How many suggestions Atlas makes ON ITS OWN in a day (2026-12-12, the owner's
-# "make sure it doesn't become annoying"): 0 = none, 1 = one a day, 3 = a few
-# (the default). Only what Atlas offers by itself, like tidying memory - your
+# "make sure it doesn't become annoying"): 0 = none, 1 = one a day (the default since
+# 2026-12-24, the owner's pick), 3 = a few. Everything Atlas offers by itself - your
 # own reminders, alarms and timers always go off. jarvis_backoff reads it;
 # change it in Settings, by chat ("set suggestions to one a day") or in Live.
 [nudges]
-per_day = 3
+per_day = 1
 
 [learning]
 # Owner ruling 2026-12-11: new installs keep wrong answers saved as tests in a

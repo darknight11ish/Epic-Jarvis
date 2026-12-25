@@ -1,5 +1,5 @@
 //! Loose ends (2026-12-24; backend `jarvis_loose_ends.py`, the ready plug-in
-//! `loose-ends`; JARVIS-API.md section 266): the list under Brain -> Work ->
+//! `loose-ends`; JARVIS-API.md section 267): the list under Brain -> Work ->
 //! Coming up.
 //!
 //! * [`get_loose_ends`] - `GET /api/loose-ends`. A read. While App lock or

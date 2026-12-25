@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **78 drop-in modules**, in [`ready/`](ready/) -
+- **29 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **49** replace no patch: they were born as folders, and
+  - **0** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **151 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 49 were never patches. There is nothing in the core
+These 0 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -66,55 +66,6 @@ it is one `apply-patches.ps1` copies in.
 
 | Loader order | Drop-in module | What it does |
 |---|---|---|
-| 144 | `skill-hub` | the skill library's other doors: a reference manual read only when it is asked for, leading /skill and /bundle chains, a project's own skills, and /learn. |
-| 145 | `voiceprint` | Write Like Me: Jarvis drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it reaches a model. |
-| 146 | `receipts` | action receipts and one-click undo: every action that CHANGES something leaves a receipt saying what changed, with one button to put it back. |
-| 147 | `auto-router` | estimate what a turn will cost on this PC, and advise when a cloud lane would be quicker - advice only: jarvis_router.choose() still decides, and all four safety gates must pass first. |
-| 148 | `vault` | a secret is kept in Windows Credential Manager and everything else carries its NAME - a handle, {{vault:github}} - never the value. |
-| 149 | `notion-obsidian` | bring a Notion export into an Obsidian vault: ids off the names, properties as frontmatter, databases as a note and a .base, links rewritten, attachments moved, with one-click Undo. |
-| 151 | `self-improve` | two read-only diagnostic GETs: a file:line-cited answer to a question about Jarvis's own source, and the three-outcome check that Ollama is telling Jarvis the truth about what the local model can do. |
-| 153 | `media-index` | searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (on asks once), and Delete the stored words. |
-| 155 | `vault-organizer` | plan a tidy-up of an Obsidian vault without changing anything: tags merged, Map-of-Content hubs, a Vault Home - a read-only plan, OFF until the owner turns it on, with the one-card writer in a follow-up slice. |
-| 156 | `sandbox` | the data and maths sandbox's own switch: GET/POST /api/sandbox, so both apps can read it and ask to turn it on (one approval card) or off (at once). |
-| 157 | `antislop` | the Anti-Slop filter: miqdadbadjuber/anti-slop's rules, distilled, so Jarvis writes and builds without the AI tells - no em dashes in prose, no buzzwords or generic CTAs, no decorative code comments, and an audit that checks contrast, dead controls and focus rings. |
-| 158 | `google-calendar` | Google Calendar, both ways: the private iCal link (read-only) or a real Google sign-in over a loopback redirect (read/write), one active at a time - and every change to an event waits on its own approval card. |
-| 159 | `jarvis-calendar` | Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch turns every surface off while keeping every event. |
-| 160 | `habits` | habit check-ins: a repeating thing the owner wants to do - walk, stretch, practise - with one tap recording that it happened that day, and no score, streak, percentage or chart of judgement anywhere in it. |
-| 161 | `mood` | the owner's own mood log: one 1-5 tap a day with optional words, kept on this PC, never learned, never sent anywhere, and never turned into a score or a judgement. |
-| 162 | `self-portrait` | what Jarvis is made of on this PC: every place it can open (imported from the Settings and menu registries), every setting with its live on/off value, what asks first, its abilities, its drop-in plugins, its stores' counts and the installer's recorded identity - fixed registry data and live state only, never a secret, a path or a word of chat. |
-| 163 | `read-aloud` | the automatic read-aloud switch: GET/POST /api/read-aloud, so the Settings switch, the HUD page and chat/Live read and change the one value - ON by default, OFF at once, and a model answer can never toggle it. |
-| 164 | `mic-press` | what the mic button does while Atlas is busy: GET/POST /api/mic-press (queue, stop or wait), one value for both apps; a chat change raises one card either way. |
-| 165 | `android-builder` | Build the Android app in one of your app tasks with Gradle, and put it on your phone over the cable: one approval card for the build and one for the install. The task's own files pick the kind - your index.html/app.js/app.css inside a fixed WebView project, or an app.json that a fixed Android activity draws as up to eight screens of your own (text, list and form). The card for the build names the exact command and says that a first build downloads Gradle and the Android Gradle plugin. |
-| 166 | `notes-edit` | browse, open and edit any note in your Obsidian vault, from the desktop or the phone: one approval card per save, a File Guardian copy first, and the sha256 the edit started from so two editors cannot clobber each other. |
-| 168 | `protected-items` | a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card for a chat add and one for every removal, and a Settings add that is the owner's own direct act. |
-| 169 | `send-file` | send ONE file from the owner's listed folders to the phone: one card showing the exact filename, folder and size, up to 2 GB, fetched in 1 MiB pieces while the link stays alive; one completed transfer uses it up, and the route never takes a path. |
-| 171 | `call-notes` | record a phone call from the Android app: POST /api/call/recording/start\|chunk\|finish and GET /api/call/recording, so the phone uploads 16 kHz mono PCM, the PC transcribes and labels who spoke, and ONE new Obsidian note is created named for the date and time. |
-| 172 | `handsfree` | hands-free mode: every waiting approval card is read out to the phone, and one word from a closed list answers it - only after the PC has checked that the voice is the owner's; plus one approved text message to a contact, sent by the phone. OFF by default, and turning it on is one approval card. |
-| 173 | `product-check` | check ONE Amazon product page for sponsored-review and incentive patterns: one PC-only card, a read-only read in the owner's own signed-in browser, and the offline engine's reasons report - sample caveat first, counts and examples, every set-aside review with its reasons, never a trust score and never a per-review fake/real verdict. |
-| 174 | `skill-menu` | the skills menu's PC doors: install a skill from a folder or a .zip, import one from %USERPROFILE%\.hermes\skills, turn an installed skill off and back on, and edit its SKILL.md - every install, turn-on and edit behind ONE modify_own_code card, and a skill the scanner refuses never becomes a card at all. |
-| 175 | `watch-decisions` | what the GitHub watcher WOULD have told you: one structured decision row per event, written in observe mode instead of interrupting, and readable before you let the watcher speak. |
-| 185 | `upload` | a document from your phone: three routes put one file into a folder Jarvis already looks in, after ONE approval card per file, and then it is processed exactly as a file you dropped there yourself. |
-| 186 | `wifi-reconnect` | the auto Wi-Fi reconnect: GET/POST /api/wifi-reconnect, ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Jarvis is answering, and every attempt is reported in one calm line. |
-| 187 | `creator-mode` | Creator mode: ONE waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card is opened, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in the pack manager's own words in this slice. |
-| 188 | `update` | ask for a desktop update from the phone, and ONE card decides: the same `desktop_update` card the chat already raises, the phone's own fingerprint or PIN to approve it, and the PC's own updater runs only after that yes. |
-| 189 | `answer-style` | how a TYPED answer is laid out: GET/POST /api/answer-style, so the Settings picker and chat read and change the one value - bullet points when an answer has several parts, always bullets, or plain paragraphs. Never a spoken answer, and no card either way. |
-| 190 | `ui-layout` | rearrange the screens by chat: a queue of layout commands that each app applies through its own protected-card rules and answers, so chat only says what really happened. |
-| 191 | `google-tasks` | Google Tasks: its own Google sign-in, a card-free read of your open tasks, and adding or ticking off one task at a time behind an approval card. Off until you switch it on. |
-| 192 | `tutor-settings` | the teaching choices for "teach me": GET/POST /api/tutor-settings, so the Settings line reads and changes piece size, hints before the answer and depth. Cardless; marking is as strict at every setting. |
-| 193 | `lock-settings` | lock private files: GET/POST /api/lock, so both apps' Settings can show which of Atlas's private files are locked and ask to lock or unlock one - one approval card each; the change is made when Atlas next starts. |
-| 194 | `workout` | the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, a log of what the owner did, by voice or chat, and their bests from that log, kept on this PC and never learned. |
-| 195 | `quotes` | quote notifications: your own list of quotes (pasted, a text or CSV file, or said in chat), sent to your phone as a notification at the times you choose, never repeating until the whole list has been sent once. Off until you turn it on. |
-| 196 | `trash` | Atlas's trash bin: GET/POST /api/trash, so both apps can list what Atlas deleted, restore it, delete it for good (one card listing every item) and set how long things are kept - a default, per type and per item; the hourly look on the scheduler deletes what is due after a heads-up the day before. |
-| 197 | `trackers` | the owner's own trackers (gas money, sleep, anything with a number): GET/POST /api/trackers, so both apps can show each tracker's newest entries and this month's plain total, log or remove an entry, rename a tracker, or delete one after an "are you sure?". Kept in schedule.db beside the named lists, never learned, never sent anywhere, and no card. |
-| 198 | `smart-memory` | the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice - GET/POST /api/memory/smart, so Settings on both apps, chat and Atlas Live change the same five yes/no values. No card either way, and no switch removes anything by itself. |
-| 199 | `promise-offer` | Offer a reminder when the owner promises something on a day in chat ("I'll send Sam the file Friday"): GET/POST /api/promise reads that one typed line by plain code and proposes a reminder. Only the owner's tap sets it up. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns the offers off. |
-| 200 | `day-counters` | day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone. |
-| 201 | `coaching` | the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way. |
-| 202 | `checkin-list` | check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). |
-| 203 | `self-review` | Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and "run a self-review" in chat. It changes nothing by itself. |
-| 204 | `transcripts` | recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route. |
-| 205 | `watch-along` | watch a YouTube video together: GET/POST /api/watch-along. After the caption reader's own card for the link, Atlas keeps pace with the video (Windows' media controls, the phone's, or your own words), answers questions about it, sends the kind of each big moment to the face, and hands any part to the quiz, the lesson or the study notes. Captions stay in memory. |
-| 207 | `loose-ends` | one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything. |
 
 ## What stays in the core
 

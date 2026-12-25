@@ -201,6 +201,8 @@ NO_PATCH = {
 
     # Promise reminders (2026-12-13, jarvis_promise.py): GET/POST
     # /api/promise from its own install(), no patch, the same shape.
+    # When Atlas speaks up by itself (2026-12-24): jarvis_offers.py wraps the handler itself.
+    "offers",
     "promise-offer",
     # Day counters (2026-12-12, jarvis_day_counters.py): GET/POST /api/counters
     # from its own install(), no patch, the same shape.

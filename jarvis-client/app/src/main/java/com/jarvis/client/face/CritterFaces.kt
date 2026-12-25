@@ -105,7 +105,7 @@ abstract class CritterFace(
      */
     protected fun opts(f: FaceFrame): CritterPose.Opts {
         val x = f.extra
-        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW, orb = x.orb, worn = x.item, life = x.life)
+        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW, orb = x.orb, worn = x.item, life = x.life, music = x.music?.moves?.most ?: 0f)
         // A trick asked for by hand plays even with the cute moments switched off.
         return if (x.trick < 0) o else o.copy(trick = x.trick, trickAgo = x.trickAgo, cute = 1f)
     }
@@ -272,7 +272,7 @@ abstract class CritterFace(
      * a place beside its head. For the watching lens. [frame]: [framing].
      */
     fun orbAt(f: FaceFrame, scene: SceneScript, frame: FloatArray = PLAIN_FRAME): List<Double>? {
-        val orb = if (id == "robot") floatArrayOf(0f, -0.42f, -0.3f) else uniformsOf(posed(f).pose, null)["uOrb"] ?: return null
+        val orb = if (id == "robot") floatArrayOf(0f, -0.42f, -0.3f) else OrbAway.apply(id, uniformsOf(posed(f).pose, null), f.extra.animalOrb)["uOrb"] ?: return null
         if (orb.size > 3 && orb[3] < 0f) return listOf(0.84, 0.20)
         val at = scene.call("project", id, listOf(orb[0], orb[1], orb[2]), f.yaw, f.pitch, 1) as? List<*> ?: return null
         val (z, up) = frame
@@ -302,13 +302,15 @@ abstract class CritterFace(
         val p = posed.pose
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
         paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
-        val uniforms = uniformsOf(p, f.mouth) + ownUniforms(f.extra)
+        val uniforms = OrbAway.apply(id, uniformsOf(p, f.mouth), f.extra.animalOrb) + ownUniforms(f.extra)
         val frame = framing(4f * r / density)
         val (near, up) = frame
         // What it wears: a second picture over the first, posed, turned and
         // lit the same (CritterWear). Null while there is none.
         val worn = CritterWear.ready(id, f.extra)
         worn?.dress(id, f.extra, uniforms, paint.colorFilter)
+        // What it plays, over all of it the same way; it takes its place from the hands.
+        val band = f.extra.music?.shown?.takeIf { it > 0f }?.let { k -> CritterWear.band(id)?.also { it.play(k, paint.colorFilter) } }
         // No soft shadow on a small face or at Lower (AnimalPace.noShadow):
         // the animal's square, 4r, is the desktop's canvas, in device pixels.
         val noShadow = if (AnimalPace.noShadow(4f * r, FaceQuality.current.tier)) 1f else 0f
@@ -356,6 +358,10 @@ abstract class CritterFace(
                 aim(worn.shader, cx, cy, 2f * r)
                 canvas.drawRect(cx - 2f * r, cy - 2f * r, cx + 2f * r, cy + 2f * r, worn.paint)
             }
+            if (band != null) {
+                aim(band.shader, cx, cy, 2f * r)
+                canvas.drawRect(cx - 2f * r, cy - 2f * r, cx + 2f * r, cy + 2f * r, band.paint)
+            }
             drawZs(this, cx, cy, r, f, p, frame)
             return@with
         }
@@ -369,6 +375,7 @@ abstract class CritterFace(
         val k = px / side
         aim(shader, px / 2f, px / 2f, 2f * r * k)
         if (worn != null) aim(worn.shader, px / 2f, px / 2f, 2f * r * k)
+        if (band != null) aim(band.shader, px / 2f, px / 2f, 2f * r * k)
 
         // For the Face editor's readout: traced / drawn, the live face only.
         if (!f.still) FaceQuality.noteTrace(px, kotlin.math.round(side).toInt())
@@ -378,6 +385,7 @@ abstract class CritterFace(
         try {
             rec.drawRect(0f, 0f, px.toFloat(), px.toFloat(), paint)
             if (worn != null) rec.drawRect(0f, 0f, px.toFloat(), px.toFloat(), worn.paint)
+            if (band != null) rec.drawRect(0f, 0f, px.toFloat(), px.toFloat(), band.paint)
         } finally {
             node.endRecording()
         }
@@ -608,8 +616,10 @@ sealed class CouncilFace(
     private val skin: FloatArray? = null,
     private val lip: FloatArray? = null,
 ) : CritterFace(id, name, source) {
-    override fun pose(f: FaceFrame) =
-        pose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun pose(f: FaceFrame): FloatArray {
+        val p = pose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+        return f.extra.music?.let { MusicMoves.groove(id, p, it.moves, it.beat, it.size) } ?: p
+    }
     override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = pose.uniforms(p, mouth)
     override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = pose.overlay(p, yaw, pitch, 1f)
     override fun busyAt(state: FaceState, t: Float) = pose.busy(state, t)

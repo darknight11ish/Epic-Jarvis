@@ -114,7 +114,7 @@ def t_the_rule_is_the_readme_s_rule():
                      "history-actions.js", "invoke-budget.js", "galaxy-presets.js",
                      "galaxy-cosmos.js",
                      "private-speech.js",
-                     "face-voice.js", "face-moments.js",
+                     "face-voice.js", "face-moments.js", "face-music.js",
                      # the face out of its box (2026-12-22)
                      "face-life.js", "face-life.css", "face-tuning.js",
                      "animal-shared.js", "hud-layout.js", "hud-layout-store.js",
@@ -132,7 +132,7 @@ def t_the_rule_is_the_readme_s_rule():
                      "critter-monkey.js", "critter-robot.js",
                      # the new animals, their places and clothes, and the Face
                      # studio (2026-12-22)
-                     "critter-cubs.js", "critter-council.js", "face-scene.js", "critters-wear-gen.js",
+                     "critter-cubs.js", "critter-council.js", "critter-music.js", "face-scene.js", "critters-wear-gen.js",
                      "face-studio.js", "face-studio.css", "critters-gen.js", "critters-council-gen.js",
                      "lipsync.js", "sky.js", "season.js",
                      "face-words.js", "jarvis-link.js",

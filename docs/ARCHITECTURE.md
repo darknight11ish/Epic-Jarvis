@@ -3313,23 +3313,27 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
-- **Helpers are a chat phrase with one approval card, and have no screen in either app yet**
-  (2026-12-19). "Use helpers: <job>" (or "helpers: <job>", "split this job into helpers: <job>")
-  has the loaded local model split the job into 2 to `max_helpers` pieces, each with one kind -
-  `web`, `github` or `files` - and raises ONE `helpers_start` card (tier "ask") that prints every
-  piece and what each kind may read before any helper starts. `jarvis_helpers.py` then runs one
-  `jarvis_agent.run_local_turn` per piece, ONE AFTER ANOTHER on the model the applied preset is
-  already serving (the "one preset's model at a time" rule; two at once would need the lane's
-  parallel slots, which are unmeasured on the owner's cards). Each helper's brief is only its own
-  piece - never the conversation, memory or email - and its own gate lets through only its kind's
-  reads: a web search or a page read still raises its own card through the real gate, GitHub and
-  file reads stay card-free as in chat, and anything else (a send, a change, a merge, another
-  helper) is refused before the real gate is asked. Each helper is bounded by `helper_rounds` and
-  `helper_minutes`. The local model then puts the reports together with no tools. "Stop the
-  helpers" and Stop everything (a registered stopper) both stop it. It refuses while Lockdown is
-  on or a chat is private, and nothing is written to disk. The phone and the desktop reach it the
-  same way, by the chat phrase, and both apps already show every approval card, so there is
-  nothing one-sided. On unless `[helpers] enabled` is "off".
+- **Mini agents (called helpers until 2026-12-24) are a chat phrase with two approval cards for the
+  whole job, shown the same way in both apps** (2026-12-19; steady and on screen 2026-12-24). "Use
+  mini agents to <job>" has the loaded local model split the job into 2 to `max_helpers` pieces, each
+  with one kind - `web`, `github` or `files`. Question one (`helpers_start`, or `helpers_start_web`
+  with a web piece) prints every piece, what its kind may read and the exact searches; question two
+  (`helpers_read`) prints every page they want to read. Nothing else asks: `jarvis_helpers.py` does
+  the approved searches and page reads itself and hands the text to a model turn with NO tools, so a
+  page can steer nothing. GitHub and file pieces run one `jarvis_agent.run_local_turn` behind a gate
+  of their own that lets through only that kind's card-free reads and refuses everything else before
+  the real gate is asked. ONE mini agent is on the model at a time (`_Baton`; two at once would need
+  the lane's parallel slots, unmeasured on the owner's cards), on the model the applied preset is
+  already serving. Each has `helper_rounds` and `helper_minutes`, and the minutes count its own work
+  only (`Clock`), never a waiting card. A piece that fails is tried once more, then the job goes on
+  without it and the answer says so. Each brief is only its own piece - never the conversation,
+  memory or email. "Stop the mini agents" and Stop everything end the job; "stop Moth" or that row's
+  Stop ends one. Lockdown, a private chat or offline mode ends it and withdraws its cards; nothing is
+  written to disk. What a screen is told (`snapshot`, the `mini_agents` event and `agents` in
+  `GET /api/task`) is names, states and fixed phrases only. The desktop draws them on the bar's face,
+  the HUD's reactor and the Tasks panel; the phone on its face and its Task progress card. The
+  visuals are the Face studio's `agents` option, changed there, by chat or in Atlas Live. On unless
+  `[helpers] enabled` is "off".
 - **Photo search is a chat phrase, and has no screen in either app yet** (2026-12-12). "Find
   photos of <words>", "index my photos", "how is the photo index going?" and "forget the photo
   index" reach `jarvis_photo_search.py` the same way from the phone and the desktop. It is off
@@ -5103,6 +5107,8 @@ are deliberate and recorded rather than left to be discovered:
 
 | what | why |
 |---|---|
+| Update undo and change-picked checks (2026-12-24, JARVIS-API section 158.5) | **The work is the PC's; both apps show the result** in the update status they already have. The phone has no undo button: undoing runs on the PC, `tools/update_backend.py --rollback`. Neither app lists the individual checks; the PC's update log does. |
+| Failed-check choice, report and update cards (2026-12-24, JARVIS-API section 158.6) | **Both apps** show the choice, the failed check in plain words with a report to copy, and switching the backup trim off; chat can change the choice. The cards are ordinary approval cards. |
 | Live voice-to-setting adjustment proof (2026-10-23) | **NOT-TESTABLE in this repository, one-sided by ownership:** the Live clip/answer path lives in the owner's HUD file, outside this repo. The repository proves the typed adjustment path and a hermetic rule that a card raised during Live pauses the Live engine before a transcript is answered; it cannot prove a Live voice sentence reaches a setting. Cards are tap-only by design. |
 | The memory graph (`/api/graph`) | Out of scope on the phone (`CLAUDE.md`). Since 2026-09-28 only the desktop's HUD window reads it (the Brain's Galaxy is drawn from people and things instead, privacy finding B1, docs/JARVIS-API.md §71.3), and the HUD's copy loses its fact and person dots while the memory lists are hidden. |
 | Galaxy, made of people and things (Brain -> Advanced, 2026-09-28) | Editing the memory graph stays off the phone (`CLAUDE.md`); since 2026-10-26 the phone also draws a **read-only picture** of the same Galaxy - the desktop's zen-ring layout, at most 48 names, no labels on the canvas (a picture of one name names its dot in one line below it, 2026-11-02), a tap opens the existing facts view, no write and no new route (`net/GalaxyPicture.kt`). It reads `/api/memory/entities` (the row below), so no route of its own. |

@@ -50,6 +50,21 @@ off. Four rules, the same for every offer:
      never hides one for good. None of this touches what the owner set up:
      their own reminders, alarms and timers are not offers and never ask here.
 
+  6. ONE count for everything Atlas offers by itself (2026-12-24, the owner:
+     "Make sure it's not annoying", then "One a day"). Until then only the
+     five kinds of card above obeyed the daily cap; ten kinds of LINE (first-use
+     questions, habit offers, preset offers, "continue your old chat?", ...) did
+     not. Now every kind is declared in OFFERS and every one goes through this
+     module: a card through may_offer(), a line in chat or Live through
+     may_line() and then said(). The count is kept in backoff.json, so a
+     restart no longer lets an extra one through. With one a day, a card may
+     not take the slot two days running (CARD_TURN), so an overnight check
+     cannot keep Atlas from ever suggesting anything in chat.
+     A line that answers something the owner just said (a reminder for a
+     promise, "how did your interview go?") may still come after the day's
+     one, and counts as it (`follow=True`); "no suggestions" silences it too.
+     jarvis_offers.py decides WHICH line, and at what moment.
+
 WHAT IT MUST NEVER DO
   * Approve, act, or change a tier. Nothing here calls the gate. It is
     consulted only by the code that would raise an OFFER, before it asks.
@@ -65,7 +80,8 @@ WHAT IS KEPT, AND WHERE
 `backoff.json` in the Jarvis settings folder (JARVIS_BACKOFF_FILE overrides
 it, for the tests): for each offer that has been declined, its fingerprint
 (a hash - no words), how many times it was declined, and until when it is
-quiet. Nothing else. Which offers are waiting right now, and when the owner
+quiet; and the day's count (a date, a number, and the last day a card took
+the slot). Nothing else. Which offers are waiting right now, and when the owner
 last chatted, are kept in memory only: a restart forgets them, which can
 only let one offer through a little early, never hide one for good.
 
@@ -136,6 +152,7 @@ REASONS = {
     "daily_cap": "Atlas has already made today's suggestions, as many as you allowed, "
                  "so this waits for another day.",
     "quiet_hours": "It is inside your quiet hours, so this waits until they end.",
+    "card_turn": "A card took yesterday's one suggestion, so today's is left for chat.",
 }
 
 #: Where the owner's daily cap lives: `[nudges].per_day` in the settings file,
@@ -145,12 +162,13 @@ REASONS = {
 NUDGES_SECTION = "nudges"
 NUDGES_KEY = "per_day"
 NUDGES_CHOICES = (0, 1, 3)
-NUDGES_DEFAULT = 3
+#: One a day (the owner's pick, 2026-12-24; it was "up to 3" before that).
+NUDGES_DEFAULT = 1
 
 
 def daily_cap() -> int:
-    """How many offers Atlas may hand out today: 0, 1 or 3. A missing or
-    nonsense value reads as the default, never as "more"."""
+    """How many offers Atlas may make today, cards and lines together: 0, 1 or
+    3. A missing or nonsense value reads as the default, never as "more"."""
     try:
         cfg = dict(fw.load_framework() or {}) if fw is not None else {}
         node = cfg.get(NUDGES_SECTION)
@@ -244,6 +262,15 @@ MAY_ASK = {
     # trusted more.
     "tick_a_step": ("to ask whether one goal step is done, when its number has reached "
                     "your target - the step is ticked only if you say yes on that card"),
+    # The lines (2026-12-24). None of them does anything by itself: each names
+    # words the owner may say, and whatever those words lead to keeps its own
+    # card and its own rule.
+    "keep_change_or_stop": ("to ask whether you like something Atlas already does, so you can "
+                            "keep it, change it or turn it off"),
+    "how_you_want_it": ("to ask how you want a tool you just used to behave - your answer goes "
+                        "through that setting's own rules and card"),
+    "use_a_tool_you_have": ("to point out one thing Atlas can already do that fits what you are "
+                            "doing - it starts only if you say so"),
 }
 
 #: Every kind of offer Jarvis makes on its own, and what it asks for. A new
@@ -265,7 +292,31 @@ OFFERS = {
     "second_card_combined_offer": ("suggest_bigger_model",),
     # jarvis_referee.py: "This looks done - tick it?", at most three a day.
     "referee_tick_offer": ("tick_a_step",),
+    # --- lines in chat and Live (2026-12-24), through may_line() -------------
+    # jarvis_offers.py's own two: a question about a feature the owner has
+    # been using, and a tool that fits what they are doing.
+    "feature_question": ("keep_change_or_stop",),
+    "tool_idea": ("use_a_tool_you_have",),
+    # jarvis_first_use.py, jarvis_habit_offers.py, jarvis_preset_advisor.py and
+    # jarvis_agent's Coding-preset line, jarvis_chat_tidy.py.
+    "first_use_question": ("how_you_want_it",),
+    "habit_offer": ("how_you_want_it",),
+    "preset_offer": ("use_a_tool_you_have",),
+    "coding_preset_hint": ("use_a_tool_you_have",),
+    "old_chat": ("use_a_tool_you_have",),
+    "chat_tidy": ("use_a_tool_you_have",),
+    # The apps' own "chat about this in your project?" (chat-project.js,
+    # ProjectOffer.kt).
+    "project_offer": ("use_a_tool_you_have",),
+    # jarvis_promise.py and jarvis_manner.due_follow_up: both answer something
+    # the owner said (follow=True).
+    "promise_offer": ("use_a_tool_you_have",),
+    "follow_up": ("use_a_tool_you_have",),
 }
+
+#: The kinds that are cards, handed out by may_offer() and opened().
+CARD_KINDS = ("sleep_time_offer", "tidy_cards", "skill_offer",
+              "second_card_combined_offer", "referee_tick_offer")
 
 
 def _norm_kind(kind) -> str:
@@ -340,8 +391,8 @@ class Backoff:
         self.mode = mode if mode is not None else power_mode
         self.cap = cap if cap is not None else daily_cap
         self.quiet = quiet if quiet is not None else in_quiet_hours
-        self._day = ""                    # the local date `_today` counts
-        self._today = 0                   # offers handed out on that date
+        self._day = {"date": "", "n": 0, "card": ""}   # the day's count (rule 6)
+        self._day_read = False            # read from the file once, then kept
         self._lock = threading.RLock()
         self._last_chat: Optional[float] = None
         self._waiting: dict = {}          # fingerprint -> when it was handed out
@@ -376,6 +427,32 @@ class Backoff:
                     continue
         return out
 
+    def _read_day(self) -> dict:
+        """The day's count, from the file the first time. Anything odd reads as
+        nothing counted yet: the count is a courtesy, the "no"s are not."""
+        if not self._day_read:
+            self._day_read = True
+            try:
+                d = json.loads(self.path.read_text(encoding="utf-8")).get("day")
+                self._day = {"date": str(d["date"])[:10], "n": max(0, int(d["n"])),
+                             "card": str(d.get("card") or "")[:10]}
+            except Exception:
+                pass
+        return self._day
+
+    def _count(self, at: float, card: bool) -> None:
+        """One more offer handed out today, kept in the file. Never raises."""
+        d, day = self._read_day(), self._date(at)
+        if d["date"] != day:
+            d["date"], d["n"] = day, 0
+        d["n"] += 1
+        if card:
+            d["card"] = day
+        try:
+            self._save(self._load())
+        except Exception:
+            pass        # an unreadable file already holds every offer back
+
     def _save(self, offers: dict) -> None:
         now = self.now()
         if len(offers) > MAX_KEPT:
@@ -387,7 +464,8 @@ class Backoff:
         p = self.path
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(p.suffix + ".tmp")
-        tmp.write_text(json.dumps({"version": 1, "offers": offers}, indent=1), encoding="utf-8")
+        tmp.write_text(json.dumps({"version": 1, "offers": offers,
+                                   "day": dict(self._read_day())}, indent=1), encoding="utf-8")
         os.replace(tmp, p)
 
     # ---- the conversation ------------------------------------------------------
@@ -468,14 +546,66 @@ class Backoff:
                 return False, "too_many"
             if self._count_today(now) >= cap:
                 return False, "daily_cap"
+            if cap == 1 and self._read_day()["card"] == self._date(now - 86400.0):
+                return False, "card_turn"
             return True, ""
+
+    def may_line(self, kind, now: Optional[float] = None, *, follow: bool = False,
+                 fp: str = "") -> tuple:
+        """(True, "") when one LINE of this kind may be said in chat or Live
+        now; (False, reason) when not. The same rules as may_offer() - what a
+        kind may ask for, Quiet and Standby, "no suggestions", quiet hours, a
+        "no" to the same thing, the day's count - except the two minutes after
+        a chat message, because a line belongs to the chat; jarvis_offers
+        waits for the pause instead. `follow`: it answers something the owner
+        just said, so the day's count does not hold it back. Changes nothing."""
+        now = self.now() if now is None else now
+        ok, why = vet(kind)
+        if not ok:
+            with self._lock:
+                self._refused += 1
+                self._last_refused = {"kind": _norm_kind(kind)[:60], "why": why}
+            _log_refusal(kind, why)
+            return False, why
+        try:
+            if str(self.mode()).strip().lower() in HOLDING_MODES:
+                return False, "quiet"
+        except Exception:
+            return False, "mode_unknown"
+        try:
+            cap = int(self.cap())
+        except Exception:
+            cap = NUDGES_DEFAULT
+        if cap <= 0:
+            return False, "nudges_off"
+        try:
+            if self.quiet(now):
+                return False, "quiet_hours"
+        except Exception:
+            pass
+        with self._lock:
+            try:
+                row = self._load().get(fp) if fp else None
+            except Unreadable:
+                return False, "unreadable"
+            if row is not None and row["until"] > now:
+                return False, "silenced"
+            if not follow and self._count_today(now) >= cap:
+                return False, "daily_cap"
+        return True, ""
+
+    def said(self, kind, now: Optional[float] = None) -> None:
+        """A line of this kind was said: it is one of today's."""
+        with self._lock:
+            self._count(self.now() if now is None else now, _norm_kind(kind) in CARD_KINDS)
 
     @staticmethod
     def _date(at: float) -> str:
         return time.strftime("%Y-%m-%d", time.localtime(at))
 
     def _count_today(self, now: float) -> int:
-        return self._today if self._day == self._date(now) else 0
+        d = self._read_day()
+        return d["n"] if d["date"] == self._date(now) else 0
 
     def opened(self, fp: str, now: Optional[float] = None) -> None:
         """The offer was handed to the owner and now waits for an answer. It
@@ -484,10 +614,7 @@ class Backoff:
         with self._lock:
             at = self.now() if now is None else now
             if fp not in self._waiting:
-                day = self._date(at)
-                if day != self._day:
-                    self._day, self._today = day, 0
-                self._today += 1
+                self._count(at, True)
             self._waiting[fp] = at
 
     def closed(self, fp: str) -> None:
@@ -568,6 +695,23 @@ def get() -> Backoff:
         if _ONE is None:
             _ONE = Backoff()
         return _ONE
+
+
+def may_line(kind, now: Optional[float] = None, *, follow: bool = False, fp: str = "") -> bool:
+    """May ONE line of this kind be said now? A record that cannot be read, or
+    any trouble here, means no. Never raises."""
+    try:
+        return bool(get().may_line(kind, now, follow=follow, fp=fp)[0])
+    except Exception:
+        return False
+
+
+def said(kind, now: Optional[float] = None) -> None:
+    """One line of this kind was said. Never raises."""
+    try:
+        get().said(kind, now)
+    except Exception:
+        pass
 
 
 def note_conversation() -> None:

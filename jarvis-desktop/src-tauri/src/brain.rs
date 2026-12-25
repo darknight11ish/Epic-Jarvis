@@ -56,6 +56,7 @@ pub mod history_import;
 pub mod inbox_tidy;
 pub mod life_log;
 pub mod loose_ends;
+pub mod offers;
 pub mod people;
 pub mod photo_reminder;
 pub mod pictures;

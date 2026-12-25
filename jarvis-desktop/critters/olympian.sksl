@@ -3,7 +3,7 @@
 // one shoulder, and a tall bronze fire-bowl. Their own god, not one from the
 // myths: the keeper of the flame. The orb is the fire's heart.
 // uFx: x the flame's height, y how brightly the gold runs, z the lift of the staff, w 0 when its own wreath is off.
-const int MARCH_STEPS = 30;
+const int MARCH_STEPS = 29;
 const float ID_CLOTH = 1.0;
 const float ID_STONE = 2.0;
 const float ID_HAIR = 3.0;
@@ -87,7 +87,7 @@ float map(float3 p) {
     d = min(min(d, partCloth(b, d)), partArms(b));
     d = min(d, min(min(headShape(c), partHair(c)), partWreath(c)));
     b = staffAt(b);
-    return min(min(d, min(partStaff(b), partFire(b))), orbDist(p));
+    return min(min(d, min(partStaff(b), partFire(b)) + 0.10 * uAway), orbDist(p));
 }
 float partAt(float3 p) {
     float3 b = toBody(p);
@@ -99,9 +99,9 @@ float partAt(float3 p) {
     if (d < best) { best = d; id = ID_STONE; }
     d = partHair(c);
     if (d < best) { best = d; id = ID_HAIR; }
-    d = min(partStaff(staffAt(b)), partWreath(c));
+    d = min(partStaff(staffAt(b)) + 0.10 * uAway, partWreath(c));
     if (d < best) { best = d; id = ID_GOLD; }
-    d = partFire(staffAt(b));
+    d = partFire(staffAt(b)) + 0.10 * uAway;
     if (d < best) { best = d; id = ID_FIRE; }
     if (orbDist(p) < best) id = ID_ORB;
     return id;

@@ -1806,6 +1806,7 @@ class MainActivity : FragmentActivity() {
         var phoneSaver by remember { mutableStateOf(false) }
         var phoneHeat by remember { mutableIntStateOf(0) }
         DisposableEffect(Unit) {
+            FaceQuality.battery = { PowerWatch.battery(applicationContext) }
             val stop = PowerWatch.watch(this@MainActivity) { saver, heat ->
                 phoneSaver = saver
                 phoneHeat = heat
@@ -2535,6 +2536,16 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.jobCard == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(jobCard = on))
                 }
+                "visual_extras" -> {
+                    val nowLook = appearance.look.value
+                    val wantLook = nowLook.copy(
+                        glass = com.jarvis.client.data.GlassPref.byId(change.value),
+                        tabDots = on,
+                        jobCard = on,
+                    )
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
+                }
                 "task_board" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.taskBoard == on) JarvisRuntime.setNotice(already)
@@ -2554,6 +2565,14 @@ class MainActivity : FragmentActivity() {
                     val nowLook = appearance.look.value
                     if (nowLook.needsYouCard == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(needsYouCard = on))
+                }
+                // A Quick Settings tile's job (2026-12-24): the same save the
+                // Quick Settings tiles screen makes. "none" empties the slot.
+                "quick_tile_1", "quick_tile_2", "quick_tile_3" -> {
+                    val slot = change.key.removePrefix("quick_tile_").toInt() - 1
+                    val want = com.jarvis.client.data.TileAction.fromWire(change.value)
+                    if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
+                    else settings.setQuickTile(slot, want)
                 }
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
@@ -2742,44 +2761,7 @@ class MainActivity : FragmentActivity() {
         val faceTuningTarget by chat.faceTuningChange.collectAsState()
         LaunchedEffect(faceTuningTarget) {
             val change = faceTuningTarget ?: return@LaunchedEffect
-            // "Make the face smaller", "slow the face down" (owner,
-            // 2026-12-12): this phone's Appearance size and its "All speeds".
-            if (change in com.jarvis.client.net.AnimalOptions.LOOK_CHANGES) {
-                val tuning = appearance.faceTuning.value
-                val size = appearance.faceSize.value.id
-                val look = com.jarvis.client.net.AnimalOptions.offLadder(size, change)
-                    ?.copy(speed = tuning.speed)
-                    ?: com.jarvis.client.net.AnimalOptions.stepLook(size, tuning.speed, change)
-                if (look.size != size) {
-                    appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(look.size))
-                }
-                if (look.speed != tuning.speed) appearance.setFaceTuning(tuning.copy(speed = look.speed))
-                if (!look.changed && look.line.isNotBlank()) {
-                    JarvisRuntime.setNotice(look.line.replace("{device}", "this phone"))
-                }
-                chat.consumeFaceTuningChange()
-                return@LaunchedEffect
-            }
-            // What only this phone's face has: battery saver, glow, hidden, full screen.
-            if (change in com.jarvis.client.net.AnimalOptions.PHONE_CHANGES) {
-                val was = com.jarvis.client.net.AnimalOptions.PhoneFace(
-                    appearance.faceTuning.value.batterySaver, appearance.look.value.glow, appearance.faceSize.value.id,
-                )
-                val (now, line) = com.jarvis.client.net.AnimalOptions.stepPhone(was, change)
-                if (now.saver != was.saver) appearance.setFaceTuning(appearance.faceTuning.value.copy(batterySaver = now.saver))
-                if (now.glow != was.glow) appearance.setLook(appearance.look.value.copy(glow = now.glow))
-                if (now.size != was.size) appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(now.size))
-                if (line.isNotBlank()) JarvisRuntime.setNotice(line.replace("{device}", "this phone"))
-                chat.consumeFaceTuningChange()
-                return@LaunchedEffect
-            }
-            val step = com.jarvis.client.net.AnimalOptions.step(appearance.faceTuning.value, change)
-            if (step.changed) {
-                appearance.setFaceTuning(step.tuning)
-            } else if (step.line.isNotBlank()) {
-                JarvisRuntime.setNotice(step.line.replace("{device}", "this phone"))
-            }
-            chat.consumeFaceTuningChange()
+            com.jarvis.client.face.FaceTuningAsked.apply(change)
         }
         // "Label my chat about the boiler as Home" (X-Jarvis-Route
         // `open_brain: "history"` with `file_under` and `history_q`,
@@ -6589,10 +6571,17 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         com.jarvis.client.ui.Haptics.appVisible = true
         JarvisRuntime.setInSight(true)
+        FaceQuality.used(SystemClock.uptimeMillis())
         if (JarvisRuntime.isInitialized) {
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
         }
+    }
+
+    /** Any touch or key anywhere in Atlas: the face is not alone ([com.jarvis.client.face.FaceEase]). */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        FaceQuality.used(SystemClock.uptimeMillis())
     }
 
     override fun onStop() {

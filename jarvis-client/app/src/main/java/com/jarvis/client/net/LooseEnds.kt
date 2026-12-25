@@ -12,7 +12,7 @@ import kotlinx.serialization.json.put
 
 /**
  * Loose ends (2026-12-24; the PC's `jarvis_loose_ends.py`, `/api/loose-ends`;
- * docs/JARVIS-API.md section 266): the PC's one quiet list of things that
+ * docs/JARVIS-API.md section 267): the PC's one quiet list of things that
  * stopped half way. The phone shows the PC's list and stores none of its own.
  * Nothing on it runs or approves anything. Plain Kotlin, unit-tested; the
  * desktop's twin is `jarvis-desktop/src/loose-ends.js`.

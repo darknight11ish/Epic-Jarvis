@@ -1,9 +1,13 @@
 package com.jarvis.client
 
+import com.jarvis.client.data.FLOATING_FPS
 import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.FloatingMotion
+import com.jarvis.client.data.floatingInSight
 import com.jarvis.client.data.floatingMotion
+import com.jarvis.client.data.floatingScale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,5 +62,31 @@ class FloatingIconTest {
             assertTrue(m.low >= 0.8f)
         }
         assertEquals(1f, FloatingMotion.STILL.low)
+    }
+
+    @Test
+    fun `its size follows the same eased curve, from full size down to low and back`() {
+        for (m in listOf(FloatingMotion.BREATHE, FloatingMotion.PULSE)) {
+            assertEquals(1f, floatingScale(m, 0), 1e-6f)
+            assertEquals(m.low, floatingScale(m, m.periodMs / 2), 1e-5f)
+            assertEquals(1f, floatingScale(m, m.periodMs), 1e-5f)
+            // Android's own AccelerateDecelerateInterpolator, which drew it before.
+            for (ms in 0..m.periodMs / 2 step 50) {
+                val x = ms.toDouble() / (m.periodMs / 2)
+                val eased = Math.cos((x + 1) * Math.PI) / 2 + 0.5
+                assertEquals((1 - (1 - m.low) * eased).toFloat(), floatingScale(m, ms), 1e-5f)
+            }
+            for (ms in 0..20_000L step 33) assertTrue(floatingScale(m, ms) in (m.low - 1e-4f)..1.0001f)
+        }
+        assertEquals(1f, floatingScale(FloatingMotion.STILL, 1234), 0f)
+    }
+
+    @Test
+    fun `it is in sight only on a phone that is awake and unlocked`() {
+        assertTrue(floatingInSight(interactive = true, locked = false))
+        assertFalse(floatingInSight(interactive = true, locked = true))
+        assertFalse(floatingInSight(interactive = false, locked = false))
+        assertFalse(floatingInSight(interactive = false, locked = true))
+        assertEquals(30, FLOATING_FPS)
     }
 }

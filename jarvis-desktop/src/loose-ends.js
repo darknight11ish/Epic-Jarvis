@@ -1,4 +1,4 @@
-/* Loose ends (JARVIS-API.md section 266; jarvis_loose_ends.py): one quiet list
+/* Loose ends (JARVIS-API.md section 267; jarvis_loose_ends.py): one quiet list
    of things that stopped half way, under Coming up. The PC gathers it; this
    only draws it. Nothing here runs or approves anything: "Copy what to say"
    puts a sentence on the clipboard for the owner to send themselves. Words from
