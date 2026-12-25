@@ -54213,7 +54213,52 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                 peer=None, local=None, private: Optional[bool] = None,
                 client_surface: Optional[str] = None,
                 project=None) -> Optional[Result]:
-    """For /api/chat: the fast path's answer to this turn, or None. (The whole
+    """For /api/chat: `_answer_turn_shown`'s answer (or None), and, when the
+    PC's chat route asked, a record of it in chat history (`_keep_in_history`).
+
+    The route answers a fast-path turn and returns BEFORE the block that
+    records model answers (jarvis_hud.py), so until 2026-12-25 none of these
+    turns reached History: "Continue this chat", "what did we talk about" and
+    the PC's own record of the conversation all missed them. It is done here
+    because this module is copied to the owner's PC whole. The route is told
+    apart from a direct caller by what only it passes: no scheduler of its
+    own, the request's address, and the app's conversation id."""
+    res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
+                             private=private, client_surface=client_surface,
+                             project=project)
+    if (res is not None and sched is None and peer is not None
+            and isinstance(body, dict)
+            and isinstance(body.get("conversation_id"), str)):
+        _keep_in_history(body, res, now, private)
+    return res
+
+
+def _keep_in_history(body: dict, res, now: Optional[float], private: Optional[bool]) -> None:
+    """One fast-path turn, handed to jarvis_chat_log exactly as a model turn is.
+
+    Every rule about what is kept stays in record_turn: the switch, encryption,
+    the paste guard, and a temporary (or private, or game) chat keeping
+    nothing. What the answer quoted from outside (`res.read`) marks the
+    conversation as having read outside text, as a tool run would; nothing
+    here goes to the learner. Never raises: history never breaks a reply."""
+    try:
+        import jarvis_chat_log as CL
+        if private or _private_body(body) or _temporary_body(body):
+            if not getattr(CL, "TEMPORARY_CHAT", False):
+                return
+            body = dict(body, temporary=True)
+        CL.record_turn(body, lane=LANE, at=now, turn={
+            "answer": res.reply, "finish_reason": "stop", "client_gone": False,
+            "rounds": 0, "tools_ran": list(getattr(res, "read", None) or [])})
+    except Exception:                       # noqa: BLE001 - never breaks a turn
+        pass
+
+
+def _answer_turn_shown(body, *, sched=None, now: Optional[float] = None,
+                       peer=None, local=None, private: Optional[bool] = None,
+                       client_surface: Optional[str] = None,
+                       project=None) -> Optional[Result]:
+    """The fast path's answer as it is shown. (The whole
     story is in `_answer_turn`. This wrapper adds ONE thing, 2026-12-08: when the
     owner has mode rules ("from 11pm to 7am use evening mode") and a rule changed
     the mode on this turn, the reply starts with one line saying which rule did

@@ -161,17 +161,20 @@ class World:
         if temporary:
             body["temporary"] = True
 
-        quick = self.Q.answer_turn(json.loads(json.dumps(body)))
+        # As the chat route calls it: a fixed answer is recorded by
+        # answer_turn itself, never here (the route returns before its own
+        # record), so a lost History turn is not hidden by this harness.
+        quick = self.Q.answer_turn(json.loads(json.dumps(body)),
+                                   peer="127.0.0.1", local="127.0.0.1")
         if quick is not None:
             turn = Turn("fixed", quick.reply, quick.intent)
-            record = {"answer": quick.reply, "finish_reason": "stop", "client_gone": False,
-                      "rounds": 0, "tools_ran": list(getattr(quick, "read", None) or [])}
         else:
             turn, record = self._ask_model(body, list(model) or ["Okay."], deny, tools)
         # The bytes of an attached file are not part of the chat that is re-sent.
         message.pop("attachment", None)
         history.append({"role": "assistant", "content": turn.reply})
-        self.H.record_turn(body, lane="local", turn=record)
+        if quick is None:
+            self.H.record_turn(body, lane="local", turn=record)
         return turn
 
     def _ask_model(self, body, script, deny, tools):
