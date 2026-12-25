@@ -1582,6 +1582,12 @@ object Schedule {
     /** The kinds a Snooze moves (jarvis_schedule.SNOOZABLE). */
     val SNOOZABLE = setOf("timer", "alarm", "reminder")
 
+    /**
+     * Status notices ("the preset is ready", the trash heads-up): a plain
+     * notification the owner swipes away - no Snooze, no Stop.
+     */
+    val NOTICES = setOf("notice", "trash_notice")
+
     // ---- a reminder that ASKS (2026-11-02) ---------------------------------
 
     /**
