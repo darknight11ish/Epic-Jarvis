@@ -213,7 +213,7 @@ def main():
     check("owner phrase: it is the deterministic preset answer, not the model",
           owner is not None and owner.intent == "preset_model", owner)
     check("owner phrase: the Coding model is named",
-          "qwen3-coder-30b-a3b-ud-q3-k-xl" in reply, reply)
+          "gemma4:26b-a4b-it-qat" in reply, reply)
     check("owner phrase: it does NOT answer qwen3.5:9b (the wrong answer)",
           "qwen3.5:9b" not in reply, reply)
     check("owner phrase: it says both cards",
@@ -237,7 +237,7 @@ def main():
         check(f"shape: {text!r} answers the preset lane",
               got is not None and got.intent == "preset_model", got)
         check(f"shape: {text!r} names the Coding model",
-              "qwen3-coder-30b-a3b-ud-q3-k-xl" in said, said)
+              "gemma4:26b-a4b-it-qat" in said, said)
 
     # ------------------------------------------------------------------
     #  2. Every preset title, from the real rows
@@ -300,7 +300,7 @@ def main():
     check("both cards: answered deterministically",
           both is not None and both.intent == "both_cards", both)
     check("both cards: names the Coding model",
-          "qwen3-coder-30b-a3b-ud-q3-k-xl" in said, said)
+          "gemma4:26b-a4b-it-qat" in said, said)
     check("both cards: says Coding is the both-card preset",
           "Coding is the one that uses both cards" in said, said)
     check("both cards: says ONE approval card",

@@ -271,17 +271,9 @@ def mode_profile(key: Optional[str] = None) -> Mode:
     want = str(key or DEFAULT_MODE).strip().lower()
     for m in tuple(MODES) + _preset_modes():
         if m.key == want:
-            if want == "coding":
-                # The owner's chosen Coding window (2026-12-02 slider). It is
-                # the default (49,152) until he moves it, and only a measured
-                # stop is ever returned.
-                try:
-                    import jarvis_presets as P
-                    w = P.chosen_window("coding")
-                    if w and int(w) != int(m.num_ctx):
-                        return m._replace(num_ctx=int(w))
-                except Exception:
-                    pass
+            # Since 2026-12-21 the Coding PRESET runs Gemma 4 26B (mode
+            # `coding-gemma4`) and its slider belongs to that row, so this
+            # coder mode keeps its own measured window.
             return m
     raise ValueError(f"{key!r} is not one of the pooled modes: "
                      + ", ".join(m.key for m in tuple(MODES) + _preset_modes()))

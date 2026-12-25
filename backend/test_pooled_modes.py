@@ -312,12 +312,15 @@ def t_stopping_the_coding_lane_keeps_the_shipped_message():
 def t_no_preset_default_is_changed():
     import jarvis_presets as P  # noqa: E402
     presets = {p.id: p for p in P.PRESETS}
-    check("the Coding preset still runs the shipped q3 coder",
-          presets["coding"].model == "qwen3-coder-30b-a3b-ud-q3-k-xl")
+    check("the Coding preset runs Gemma 4 26B since 2026-12-21; the big coder's own "
+          "coding mode keeps the shipped q3 coder",
+          presets["coding"].model == "gemma4:26b-a4b-it-qat"
+          and B.mode_profile("coding").model == "qwen3-coder-30b-a3b-ud-q3-k-xl")
     check("the Coding preset still uses the pooled lane",
           presets["coding"].lane == "pooled")
-    check("the Coding preset's window is unchanged",
-          int(presets["coding"].context) == 49152)
+    check("the Coding preset's window is 32,768, and the coder mode's stays 49,152",
+          int(presets["coding"].context) == 32768
+          and B.mode_profile("coding").num_ctx == 49152)
     check("deep_think is not offered as a preset yet",
           all(m.model not in {p.model for p in P.PRESETS}
               for m in B.MODES if m.key == "deep_think"))
