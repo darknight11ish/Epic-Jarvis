@@ -97,7 +97,7 @@ changed by asking:
   mail, files or notes, and only on a website your words or the search named.
 - **Logins for websites** ("turn on website logins"): say "save a login for
   example.com" and type it on the card on your PC. Atlas types it only on
-  that website, never sees it, and asks once before it first uses it. If a
+  that website, and only on a secure (https) page, never sees it, and asks once before it first uses it. If a
   website needs a login you have not saved, the same card appears and Atlas
   waits. "What website logins have you saved" and "forget my login for
   example.com" work from either app.
