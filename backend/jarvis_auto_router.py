@@ -449,9 +449,12 @@ def _router_allows(text: str, lane: str, budget=None, tainted: bool = False) -> 
         return False, "router_unavailable", (
             "the router is not on this PC, so nothing may be suggested")
     try:
-        decision = router.choose(
-            text, local_model="", lanes=[lane], conversation_tainted=bool(tainted),
-            budget=budget, owner_said_yes=True)
+        # Advice only: the egress gate must not record this as the turn's yes.
+        import jarvis_egress_gate
+        with jarvis_egress_gate.keep_router_yes():
+            decision = router.choose(
+                text, local_model="", lanes=[lane], conversation_tainted=bool(tainted),
+                budget=budget, owner_said_yes=True)
     except Exception:
         return False, "router_error", "the router would not answer, so nothing is suggested"
     gate = str(getattr(decision, "gate", "") or "")

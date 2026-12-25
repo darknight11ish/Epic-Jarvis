@@ -17,6 +17,10 @@ import kotlinx.serialization.json.put
  *
  * The rules, all of which this file and `PhoneCloudTest` hold:
  *
+ *  - ONE CHECK: every send needs a [CloudPermit], and only [CloudPermit.check]
+ *    makes one. It refuses when the switch is off, when the PC's Lockdown was
+ *    on the last time the phone heard from it, in an Incognito chat, for a
+ *    private-looking question, or without the owner's tap.
  *  - OFF until the owner turns it on ([PhoneCloudSettings]), and each question
  *    asks first on a card: "Send once", "Yes for this session" or "No"
  *    ([CloudGrant]). Nothing is ever sent without one of those taps.
@@ -154,24 +158,72 @@ class CloudGrant(private val clock: () -> Long = System::currentTimeMillis) {
     enum class Answer { ONCE, SESSION, NO }
 
     private var until = 0L
+    private var once: String? = null
 
     /** True while a "Yes for this session" still holds. Never true by itself. */
     val active: Boolean get() = clock() < until
 
-    fun answer(a: Answer) {
+    /** True when the owner's tap covers [question]: a session yes, or "Send once" for these words. */
+    fun allows(question: String): Boolean = active || once == question
+
+    /** "Send once" is used up by the one send it was tapped for. */
+    fun spend() { once = null }
+
+    fun answer(a: Answer, question: String? = null) {
         when (a) {
             Answer.SESSION -> until = clock() + SESSION_MILLIS
-            Answer.NO -> until = 0L
-            Answer.ONCE -> Unit
+            Answer.NO -> { until = 0L; once = null }
+            Answer.ONCE -> once = question
         }
     }
 
     /** Turning the backup off, or a new day of the app, ends the session. */
-    fun end() { until = 0L }
+    fun end() { until = 0L; once = null }
 
     companion object {
         /** Two hours, the same as Atlas Live's "this session" (PR #2208's SESSION_MINUTES). */
         const val SESSION_MILLIS = 120L * 60 * 1000
+    }
+}
+
+/** What the one check reads, asked fresh before every send. */
+data class CloudState(
+    /** The owner's "free cloud" switch. */
+    val enabled: Boolean,
+    /** The PC's Lockdown, as the phone last heard it. */
+    val pcLockdown: Boolean,
+    /** The chat is Incognito (temporary). */
+    val incognito: Boolean,
+    /** The owner's tap covers this question ([CloudGrant.allows]). */
+    val granted: Boolean,
+)
+
+/**
+ * THE ONE CHECK for the phone's own cloud send. The PC's egress gate cannot be
+ * asked (this runs only when the PC is off), so this is the phone's. The
+ * constructor is private: [PhoneCloudClient.send] takes a permit, so code that
+ * skips [check] does not compile. Anything not clearly allowed is refused.
+ */
+class CloudPermit private constructor(val route: CloudRoute, val question: String) {
+
+    sealed interface Verdict {
+        data class Allowed(val permit: CloudPermit) : Verdict
+        data class Refused(val line: String) : Verdict
+    }
+
+    companion object {
+        fun check(route: CloudRoute, question: String, state: CloudState): Verdict {
+            CloudPrivacy.reason(question)?.let { return Verdict.Refused(CloudWords.stays(it)) }
+            return when {
+                !state.enabled -> Verdict.Refused(CloudWords.SAID_OFF)
+                state.pcLockdown -> Verdict.Refused(CloudWords.LOCKDOWN)
+                state.incognito -> Verdict.Refused(CloudWords.INCOGNITO)
+                !state.granted -> Verdict.Refused(CloudWords.DECLINED)
+                !CloudNever.allowed(route) || CloudRoutes.byId(route.id) != route ->
+                    Verdict.Refused(CloudWords.NONE_READY)
+                else -> Verdict.Allowed(CloudPermit(route, question))
+            }
+        }
     }
 }
 
@@ -251,13 +303,14 @@ sealed interface CloudOutcome {
 }
 
 /**
- * Tries the usable services in order for ONE question the owner already
- * approved, and says which answered. [send] is the network; tests pass a fake.
+ * Tries the usable services in order for ONE question, asking [CloudPermit]
+ * before each, and says which answered. [send] is the network; tests pass a fake.
  */
 class PhoneCloudBackup(
     private val roster: CloudRoster,
     private val hasKey: (CloudRoute) -> Boolean,
-    private val send: suspend (CloudRoute, String) -> CloudOutcome,
+    private val state: (String) -> CloudState,
+    private val send: suspend (CloudPermit) -> CloudOutcome,
 ) {
     sealed interface Result {
         data class Answered(val route: CloudRoute, val text: String) : Result
@@ -269,7 +322,11 @@ class PhoneCloudBackup(
         val routes = roster.usable(hasKey)
         if (routes.isEmpty()) return Result.NoAnswer(CloudWords.NONE_READY)
         for (route in routes) {
-            when (val out = send(route, question)) {
+            val permit = when (val v = CloudPermit.check(route, question, state(question))) {
+                is CloudPermit.Verdict.Refused -> return Result.NoAnswer(v.line)
+                is CloudPermit.Verdict.Allowed -> v.permit
+            }
+            when (val out = send(permit)) {
                 is CloudOutcome.Answered -> return Result.Answered(route, out.text)
                 CloudOutcome.TooMany -> roster.rest(route)
                 CloudOutcome.KeyRefused -> roster.refuse(route)
@@ -293,6 +350,11 @@ class PhoneCloudSettings(private val store: com.jarvis.client.localai.LocalAiFla
 
     fun setEnabled(on: Boolean) { store.writeBoolean(KEY_ENABLED, on); bump() }
 
+    /** The PC's Lockdown as last heard, kept so it still holds with the PC off. */
+    val pcLockdown: Boolean get() = store.readBoolean(KEY_PC_LOCKDOWN, false)
+
+    fun notePcLockdown(on: Boolean) { store.writeBoolean(KEY_PC_LOCKDOWN, on) }
+
     fun setCloudFirst(first: Boolean) {
         store.writeBoolean(KEY_CLOUD_FIRST, first)
         store.writeBoolean(KEY_FIRST_ASKED, true)
@@ -303,6 +365,7 @@ class PhoneCloudSettings(private val store: com.jarvis.client.localai.LocalAiFla
         const val KEY_ENABLED = "cloud_backup"
         const val KEY_CLOUD_FIRST = "cloud_backup_first"
         const val KEY_FIRST_ASKED = "cloud_backup_first_asked"
+        const val KEY_PC_LOCKDOWN = "cloud_backup_pc_lockdown"
 
         private val writes = kotlinx.coroutines.flow.MutableStateFlow(0L)
         val changes: kotlinx.coroutines.flow.StateFlow<Long> = writes
@@ -326,8 +389,10 @@ object PhoneCloudPolicy {
         hasFile: Boolean,
         question: String,
         anyUsable: Boolean,
+        pcLockdown: Boolean,
+        incognito: Boolean,
     ): Boolean = on && pcUnreachable && !hasPicture && !hasFile && question.isNotBlank() &&
-        CloudPrivacy.reason(question) == null && anyUsable
+        CloudPrivacy.reason(question) == null && anyUsable && !pcLockdown && !incognito
 }
 
 object CloudWords {
@@ -378,6 +443,8 @@ object CloudWords {
         "Your PC can't be reached. The card above the chat box asks whether to send this " +
             "question to the free cloud."
     const val DECLINED = "Not sent. This question waits for your PC."
+    const val LOCKDOWN = "Not sent: Lockdown was on the last time this phone heard from your PC."
+    const val INCOGNITO = "Not sent: an Incognito chat never uses the cloud."
     const val NONE_READY = "No free cloud service is ready: add a key in Home, More, Local AI."
     const val ALL_FAILED =
         "The free cloud services didn't answer just now (busy or out of free questions). Try again in a minute."

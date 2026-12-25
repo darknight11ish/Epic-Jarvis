@@ -124,6 +124,11 @@ HOSTS = (
     "openrouter.ai",
     "api.groq.com",
     "api.x.ai",
+    # AI services the 2026-12-25 audit found missing: Google's model API
+    # (Gemini Live voice), Cerebras (the phone's free cloud) and Anthropic
+    "generativelanguage.googleapis.com",
+    "api.cerebras.ai",
+    "api.anthropic.com",
     # the nine browser chatbot sites (jarvis_chatbot_<site>.py) and the sign-in
     # page their site files name
     "chat.deepseek.com",
@@ -387,6 +392,8 @@ ALLOWED = {
     # Suites. A suite is not a sender Jarvis runs; the host is fixture
     # data, an expected value, or a URL whose transport is replaced.
     # ------------------------------------------------------------------
+    "backend/test_live_gemini.py":
+        "a suite; the host is an expected value and Google is a fake socket",
     "backend/test_account_addresses.py":
         "a suite; the host is fixture data and this file opens no socket",
     "backend/test_account_secrets.py":
@@ -542,6 +549,55 @@ ALLOWED = {
 }
 
 SKIP_DIRS = {"__pycache__", ".git"}
+
+# ---------------------------------------------------------------------------
+# THE APPS (2026-12-25). The phone and the desktop send from Kotlin, Rust and
+# JavaScript, which the walk above never read. Here only AI-SERVICE hosts are
+# looked for, in lines that are not comments; a file naming one must be on
+# APP_ALLOWED with its reason. This is a text check, not a parse.
+# ---------------------------------------------------------------------------
+APP_ROOTS = ("jarvis-client/app/src/main", "jarvis-desktop/src",
+             "jarvis-desktop/src-tauri/src")
+APP_SUFFIXES = (".kt", ".java", ".rs", ".js", ".ts", ".html")
+AI_HOSTS = ("api.openai.com", "api.deepseek.com", "api.mistral.ai", "openrouter.ai",
+            "api.groq.com", "api.x.ai", "generativelanguage.googleapis.com",
+            "api.cerebras.ai", "api.anthropic.com")
+APP_ALLOWED: dict[str, str] = {
+    # The phone's own sender. The PC's gate cannot be asked with the PC off, so
+    # it has its own one check (CloudPermit), which PhoneCloudTest holds.
+    "jarvis-client/app/src/main/java/com/jarvis/client/cloud/PhoneCloud.kt":
+        "the phone's free-cloud routes; PhoneCloudClient.send takes a CloudPermit,"
+        " which only the phone's one check makes",
+    "jarvis-desktop/src/chatbot-api-keys.js":
+        "words shown on the API-keys settings card; it sends nothing to the service",
+}
+
+
+def app_files_naming_ai_hosts(root: Path) -> dict[str, list[tuple[int, str]]]:
+    """path -> [(line, host)] for every app source that names an AI host."""
+    out: dict[str, list[tuple[int, str]]] = {}
+    for name in APP_ROOTS:
+        for path in sorted((root / name).rglob("*")):
+            if path.suffix not in APP_SUFFIXES or not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for number, line in enumerate(text.splitlines(), 1):
+                if line.lstrip().startswith(("//", "*", "/*", "<!--")):
+                    continue
+                for host in AI_HOSTS:
+                    if host in line.lower():
+                        out.setdefault(path.relative_to(root).as_posix(), []).append((number, host))
+    return out
+
+
+def check_apps(root: Path, allowed: dict[str, str]) -> tuple[list, list]:
+    """(violations, stale allow-list problems) for the app sources."""
+    hits = app_files_naming_ai_hosts(root)
+    violations = [(rel, line, host) for rel, rows in hits.items() if rel not in allowed
+                  for line, host in rows]
+    problems = [f"{rel} is on the app allow-list but names no AI service host - remove "
+                f"the entry" for rel in allowed if rel not in hits]
+    return violations, problems
 
 
 def python_files(root: Path) -> list[Path]:
@@ -728,7 +784,8 @@ def _allowed_reason(rel: str, path: Path, root: Path,
 
 
 def main(argv: list[str] | None = None, repo: Path | None = None,
-         allowed: dict[str, str] | None = None, say=print) -> int:
+         allowed: dict[str, str] | None = None, say=print,
+         app_allowed: dict[str, str] | None = None) -> int:
     """Run the walk and return the exit code; arguments exist for the suite.
 
     `argv`, `repo` and `allowed` default to the real ones, so the command line
@@ -782,6 +839,13 @@ def main(argv: list[str] | None = None, repo: Path | None = None,
             problems.append(f"{rel} is on the allow-list but no longer names a "
                             f"cloud host in code - remove the entry, it is no "
                             f"longer true")
+
+    # The apps are checked on the real repository, or when a suite says what
+    # its own fixture allows.
+    if repo is None or app_allowed is not None:
+        app_bad, app_stale = check_apps(root, APP_ALLOWED if app_allowed is None else app_allowed)
+        violations.extend(app_bad)
+        problems.extend(app_stale)
 
     if violations:
         say("::error::an outbound host is named in real code by a file that "

@@ -1986,7 +1986,12 @@ def t_a_private_turn_cannot_get_a_cloud_url_from_an_unknown_name():
     real = API.PRESETS["deepseek_api"]
     try:
         API.point_at("deepseek_api", DEEPSEEK_URL)
-        control = API.lane_state("jarvis-escalate")
+        # The egress gate wants the router's own decision for the turn
+        # (2026-12-25); here the control stands in for it.
+        import jarvis_egress_gate as G
+        with G.keep_router_yes():
+            G.note_router_yes("jarvis-escalate")
+            control = API.lane_state("jarvis-escalate")
     finally:
         API.PRESETS["deepseek_api"] = real
     check("control: a real cloud lane DOES resolve an address and a key",
@@ -2231,8 +2236,10 @@ def t_the_browser_exception_is_one_named_caller_and_nothing_more():
                               no_money_cap=claim)
 
     try:
-        check("exactly one caller may claim it",
-              G.NO_MONEY_CAP_CALLERS == frozenset({driver}), G.NO_MONEY_CAP_CALLERS)
+        check("exactly two callers may claim it: the website drivers and Gemini's "
+              "free voice (2026-12-25)",
+              G.NO_MONEY_CAP_CALLERS == frozenset({driver, "jarvis_live_gemini"}),
+              G.NO_MONEY_CAP_CALLERS)
 
         # The claim skips nothing, and the switch is asked first.
         got = ask(driver, driver)

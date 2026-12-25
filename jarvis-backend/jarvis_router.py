@@ -1708,6 +1708,10 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # module docstring promises cannot happen. Computed from the lane now.
     local_is_local = is_local_lane(local, local_model)
 
+    # The egress gate's record of "this turn may use this cloud lane" starts
+    # empty on every decision; only the three "go" returns below write it.
+    _router_yes(None)
+
     # Did the message itself ask for the cloud? If it is kept here, say so in
     # code's own words (`take_held_ask_reply`); any older note is dropped.
     asked = explicit_escalation(query)
@@ -1891,9 +1895,13 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             # show an offer only under an answer that failed its quick check.
             d.show_words = True
             return d
+        if str(r.get("gate") or "") == "live_cloud_tools":
+            # Answered by this PC's tool loop, which asks the cloud itself.
+            _router_yes(lanes[0])
         if not r.get("go"):
             return local_decision(str(r.get("gate") or "live_local"),
                                   str(r.get("why") or "it stays on this PC"))
+        _router_yes(lanes[0])
         return Decision(lanes[0], str(r.get("why") or ""), "escalate", c,
                         inject_memory=False, tainted=conversation_tainted,
                         auto=owner_said_yes is not True)
@@ -2062,9 +2070,23 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     else:
         why = (f"{lead}, budget available, and cloud escalation is on for this PC "
                f"in the Presets menu")
+    _router_yes(lane)
     return Decision(lane, why, "escalate", c,
                     inject_memory=False, tainted=conversation_tainted, auto=auto,
                     kind=kind)
+
+
+def _router_yes(lane) -> None:
+    """Tell the egress gate what this decision allowed (None: nothing yet).
+    A gate that cannot be told refuses the send, which is the safe side."""
+    try:
+        import jarvis_egress_gate as gate
+        if lane is None:
+            gate.clear_router_yes()
+        else:
+            gate.note_router_yes(lane)
+    except Exception:
+        pass
 
 
 def _coding_for_kind(query: str, local_model: str, coding) -> bool:

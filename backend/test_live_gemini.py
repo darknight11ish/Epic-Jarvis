@@ -72,6 +72,8 @@ def clean(**settings):
     rows = dict(LC.DEFAULTS)
     rows.update(settings)
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(rows), encoding="utf-8")
+    # The egress gate (2026-12-25) needs the standing cloud switch on.
+    (SCRATCH / "escalate-cloud.json").write_text('{"on": true}', encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------

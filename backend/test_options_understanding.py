@@ -231,7 +231,12 @@ def t_the_cloud_lane_follows_the_chosen_provider():
                   and how["host"] == preset.host
                   and how["url"] == preset.base_url.rstrip("/") + "/chat/completions",
                   how)
-            state = API.lane_state("jarvis-escalate")
+            # The egress gate wants the router's decision for the turn
+            # (2026-12-25); here it is stood in for.
+            import jarvis_egress_gate as G
+            with G.keep_router_yes():
+                G.note_router_yes("jarvis-escalate")
+                state = API.lane_state("jarvis-escalate")
             check(f"{pid}: lane_state carries that service's address and key",
                   state["pid"] == pid and state["key"] == KEY
                   and state["url"] == preset.base_url.rstrip("/") + "/chat/completions",

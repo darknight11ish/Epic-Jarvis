@@ -2807,6 +2807,21 @@ LANE_UNKNOWN = ('The lane "{lane}" is not one this PC knows, so nothing is sent 
                 'service; this answer stays on this PC.')
 
 
+def _lane_egress_refusal(lane: str, url: str) -> str:
+    """The egress gate's sentence when the main chat may not send to this lane,
+    else "". The only place the main chat's cloud address is handed out asks
+    here first: Offline mode, a private chat, Lockdown, the router's own
+    decision for this turn, and the month's money limit. A gate that cannot be
+    loaded or asked is a refusal."""
+    try:
+        import jarvis_egress_gate as gate
+        d = gate.check_egress("jarvis_chatbot_api", url, "", "chat_relay", chat_lane=lane)
+    except Exception:
+        return ("Nothing was sent: Jarvis could not check whether this may leave this "
+                "PC, so it kept it on this PC.")
+    return "" if d.allowed else d.words
+
+
 def lane_state(lane: str) -> dict:
     """Everything `jarvis_hud.py` needs to send ONE lane, resolved here.
 
@@ -2816,6 +2831,9 @@ def lane_state(lane: str) -> dict:
     service's own key, or ""), `cap` (the answer-length cap to send, 0 for
     none) and `problem` - this module's own plain sentence for why the lane
     cannot be used right now, "" when it can.
+
+    THE ONE CHECK (2026-12-25): an address and a key come back only when the
+    egress gate (`jarvis_egress_gate.check_egress`) allows this lane right now.
 
     `url` is "" and `problem` is set whenever the lane must NOT be sent to a
     cloud service at all: no key is saved for the service behind it, the model
@@ -2847,7 +2865,12 @@ def lane_state(lane: str) -> dict:
             state["problem"] = LANE_UNKNOWN.format(lane=state["lane"])
         else:
             how = cloud_lane(state["lane"])
-            if how:
+            no = _lane_egress_refusal(state["lane"], how["url"]) if how else ""
+            if no:
+                # THE ONE CHECK (2026-12-25): no address and no key, so nothing
+                # can be sent for this lane.
+                state["problem"] = no
+            elif how:
                 state.update(model=how["model"], host=how["host"], url=how["url"],
                              cap=int(how.get("cap") or 0), key=lane_key(state["lane"]) or "")
             else:

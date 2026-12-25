@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
  * The key reaches no other host (CLAUDE.md rule 3): the address is a constant
  * of the route, redirects are never followed, and a network interceptor drops
  * any request whose host or scheme is not the route's own before it is sent.
+ * It takes a [CloudPermit], which only the one check can make.
+ *
  * No cookies, no cache, no retries, nothing logged, and none of Atlas's own
  * headers: the pairing token and the client header are for the PC alone.
  */
@@ -47,7 +49,9 @@ class PhoneCloudClient(private val keys: CloudKeyStore) {
         chain.proceed(chain.request())
     }
 
-    suspend fun send(route: CloudRoute, question: String): CloudOutcome = withContext(Dispatchers.IO) {
+    suspend fun send(permit: CloudPermit): CloudOutcome = withContext(Dispatchers.IO) {
+        val route = permit.route
+        val question = permit.question
         if (!CloudNever.allowed(route)) return@withContext CloudOutcome.Failed("not allowed")
         val key = keys.key(route.id) ?: return@withContext CloudOutcome.KeyRefused
         val request = Request.Builder()
