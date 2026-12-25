@@ -47060,6 +47060,8 @@ changes it, at once, with no card. It is one change per request.
 
 **Study cards (the owner's choice of 2026-12-23):** the questions ticked after a video's quiz can be kept (section 102's `keep`); each card carries `source_label`. Other outside quizzes still answer 400 `outside_keep_refused`.
 
+**Study cards from chat (the owner's choice of 2026-12-24):** with "Quiz me" on, `quiz_me` with `op: "cards"` takes up to 20 `cards` (`front`, `back`) and raises one `change_own_config` approval card showing every one. Nothing is saved until it is approved; then they go to the "From chat" deck. Only the owner's own typed or said request opens it, and never in a private or temporary chat.
+
 **Limits:** four hours at most; ends by itself after 30 minutes paused; "Stop everything" ends it.
 
 ## 266. When Atlas speaks up (added 2026-12-24)
