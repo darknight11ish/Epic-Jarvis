@@ -3690,7 +3690,8 @@ def t_the_app_path_runs_the_bounded_proof_and_never_the_full_sweep():
     check("... every in-process check ran exactly once, with its fake",
           calls == list(BOUNDED_INPROCESS_CHECKS), calls)
     check("... the invariant checks are the floor and standing suites",
-          fake.state.get("suite_names") == list(U.BOUNDED_INVARIANT_SUITES),
+          # (run beside each other, so the order they start in is not fixed)
+          sorted(fake.state.get("suite_names")) == sorted(U.BOUNDED_INVARIANT_SUITES),
           fake.state.get("suite_names"))
     check("... the import-all child ran once, with the shipped module names",
           fake.state.get("import_calls") == 1, fake.state.get("import_calls"))
@@ -3742,6 +3743,61 @@ def t_the_full_sweep_runs_only_with_the_developer_flag():
     check("... and it is OFF on the app path unless a developer asks",
           U.parse_args(["--repo", "r", "--backend", "b"])["full_proof"] is False)
     check("... and the usage line names it", "--full-proof" in U._usage())
+
+
+def t_suite_checks_run_beside_each_other_and_report_in_plan_order():
+    import threading as _threading
+    root = _make_root()
+    repo, backend = _make_repo(root)
+    inner = _bounded_handler(repo, backend)
+    together = _threading.Barrier(2, timeout=20)
+
+    def handler(cmd, cwd, on_line, state):
+        if any(str(part).endswith("run_suites.py") for part in cmd):
+            with state.setdefault("lock", _threading.Lock()):
+                state["asked"] = state.get("asked", 0) + 1
+                first_two = state["asked"] <= 2
+            if first_two:
+                together.wait()     # breaks unless two are running at once
+        return inner(cmd, cwd, on_line, state)
+
+    plan = U.bounded_proof_plan(repo, backend)
+    with _fake_proof_checks():
+        result = U.bounded_proof(repo, backend, say=lambda line: None,
+                                 run=FakeRun(handler), clock=lambda: 0.0,
+                                 plan=plan, workers=14)
+    check("two suite checks ran at the same time, and all passed",
+          result["ok"] is True, result["failed"])
+    check("... and the report keeps the plan's order",
+          [row["id"] for row in result["checks"]] == [row["id"] for row in plan])
+
+
+def t_the_safe_second_pass_runs_only_what_failed():
+    root = _make_root()
+    repo, backend = _make_repo(root)
+    _mark_deploy_managed(backend)
+    inner = _bounded_handler(repo, backend, patch=False)
+    bad = U.BOUNDED_INVARIANT_SUITES[0]
+
+    def handler(cmd, cwd, on_line, state):
+        code = inner(cmd, cwd, on_line, state)
+        if str(cmd[-1]) == bad and state["suite_names"].count(bad) == 1:
+            on_line(f"FAIL  {bad}  (exit 1)")
+            return 1
+        return code
+
+    fake = FakeRun(handler)
+    said = []
+    with _fake_proof_checks():
+        code = U.update(repo, backend, "responsive", run=fake, say=said.append,
+                        clock=lambda: 0.0, timings_path=root / "timings.json",
+                        deploy=_deploy_ok(backend, calls=[]), pin=_no_pin)
+    ran = fake.state.get("suite_names", [])
+    check("a check that passes on the safe pass finishes the update",
+          code == 0 and "ALL DONE" in "\n".join(said), (code, said[-6:]))
+    check("... running the failed check twice and every other check once",
+          sorted(ran) == sorted(list(U.BOUNDED_INVARIANT_SUITES) + [bad])
+          and fake.state.get("import_calls") == 1, ran)
 
 
 def t_the_bounded_proof_prints_the_card_s_step_lines_per_phase():
