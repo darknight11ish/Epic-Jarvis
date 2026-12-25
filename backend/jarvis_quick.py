@@ -8600,6 +8600,10 @@ def _run_storage_cleanup(intent: Intent) -> Result:
         reply = ("I put an approval card on your screen. It lists all {0} item(s), "
                  "{1}, with their exact paths. Nothing is deleted or moved unless "
                  "you tap approve on it.".format(n, SH._size(out.get("bytes") or 0)))
+        left = int(out.get("remaining_count") or 0)
+        if left:
+            reply += (" That is the oldest ones; {0} more stay for now, because one "
+                      "card can only show so many. Ask again for the next lot.".format(left))
         if out.get("quarantine_dir"):
             reply += (" Logs and old backups are set aside, not deleted, so you can put "
                       "them back. That frees no space yet: say \"empty the set-aside "

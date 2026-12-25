@@ -1004,6 +1004,66 @@ def t_a_path_the_owner_should_hear_about_is_named_not_silently_dropped():
     check("... and the refused path is not in the plan", refused_path not in plan_paths(plan))
 
 
+def t_many_old_copies_are_cleared_oldest_first_one_full_card_at_a_time():
+    # 2026-12-25: a PC with 166 update backups got "too many to show on one
+    # card" and could clear none of them.
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        names = []
+        for n in range(150):
+            name = "_jarvis-deploy-backup-tool-2026%04d-101010" % (1000 + n)
+            write(world["live"] / name / "jarvis_hud.py.before", b"x" * 10)
+            stamp = 1_600_000_000 + n * 1000
+            os.utime(world["live"] / name / "jarvis_hud.py.before", (stamp, stamp))
+            names.append(name)
+        owners = [world["userdata"] / "memory.db", world["userdata"] / "history.db"]
+        user_before = [p.read_bytes() for p in owners]
+        code, preview = H.handle_get(H.PLAN_PATH, "categories=old_deploy_snapshots",
+                                     roots=world["roots"], now=NOW)
+        check("the preview lists every old copy, however many",
+              code == 200 and preview["count"] == 154 and preview["remaining_count"] == 0,
+              (code, preview.get("count")))
+        gate = Gate("approved", "ask")
+        code, out = H.request_apply({"categories": ["old_deploy_snapshots"]}, gate=gate,
+                                    tier_of=lambda a: "ask", spawn=sync_spawn,
+                                    roots=world["roots"], now=NOW)
+        detail = gate.calls[0]["detail"] if gate.calls else {}
+        card = detail.get("text") or ""
+        took = out.get("count") or 0
+        check("more than one card's worth raises a card instead of refusing",
+              code == 202 and 0 < took <= H.MAX_PLAN_ITEMS
+              and out["remaining_count"] == 154 - took, (code, out))
+        check("the card fits the gate's 4,000 characters, so none of it is cut",
+              len(json.dumps(detail)) <= 4000, len(json.dumps(detail)))
+        moved = H.status(now=NOW + 1)["last"]["quarantined"]
+        check("every item moved is named on the card",
+              len(moved) == took and all(os.path.basename(q["path"]) in card for q in moved),
+              len(moved))
+        check("the card says how many are left and gives exact totals",
+              "oldest {0} of 154".format(took) in card
+              and "The other {0}".format(154 - took) in card, card[:300])
+        left = sorted(n for n in names if (world["live"] / n).exists())
+        gone = sorted(n for n in names if not (world["live"] / n).exists())
+        check("the oldest went first; the newer ones are untouched",
+              gone and left and max(gone) < min(left), (gone[-1:], left[:1]))
+        check("... and the owner's data is untouched",
+              user_before == [p.read_bytes() for p in owners])
+
+
+def t_a_card_of_long_paths_is_never_cut():
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        for n in range(40):
+            write(world["live"] / ("jarvis_hud.py.before-repair-%03d-" % n + "a" * 40), b"x")
+        gate = Gate("denied", "ask")
+        H.request_apply({"categories": ["old_deploy_snapshots"]}, gate=gate,
+                        tier_of=lambda a: "ask", spawn=sync_spawn,
+                        roots=world["roots"], now=NOW)
+        check("40 long names still make a card under the gate's limit",
+              gate.calls and len(json.dumps(gate.calls[0]["detail"])) <= 4000,
+              gate.calls and len(json.dumps(gate.calls[0]["detail"])))
+
+
 # ---------------------------------------------------------------------------
 
 def main():
@@ -1028,7 +1088,9 @@ def main():
                t_an_empty_plan_raises_no_card,
                t_scan_never_touches_the_real_folders,
                t_the_wiring_exports_are_in_the_shape_expected,
-               t_a_path_the_owner_should_hear_about_is_named_not_silently_dropped):
+               t_a_path_the_owner_should_hear_about_is_named_not_silently_dropped,
+               t_many_old_copies_are_cleared_oldest_first_one_full_card_at_a_time,
+               t_a_card_of_long_paths_is_never_cut):
         print(f"\n--- {fn.__name__} ---")
         H._reset_for_tests()
         try:
