@@ -276,7 +276,7 @@ abstract class CritterFace(
      * a place beside its head. For the watching lens. [frame]: [framing].
      */
     fun orbAt(f: FaceFrame, scene: SceneScript, frame: FloatArray = PLAIN_FRAME): List<Double>? {
-        val orb = if (id == "robot") floatArrayOf(0f, -0.42f, -0.3f) else uniformsOf(posed(f).pose, null)["uOrb"] ?: return null
+        val orb = if (id == "robot") floatArrayOf(0f, -0.42f, -0.3f) else OrbAway.apply(id, uniformsOf(posed(f).pose, null), f.extra.animalOrb)["uOrb"] ?: return null
         if (orb.size > 3 && orb[3] < 0f) return listOf(0.84, 0.20)
         val at = scene.call("project", id, listOf(orb[0], orb[1], orb[2]), f.yaw, f.pitch, 1) as? List<*> ?: return null
         val (z, up) = frame
@@ -306,7 +306,7 @@ abstract class CritterFace(
         val p = posed.pose
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
         paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
-        val uniforms = uniformsOf(p, f.mouth) + ownUniforms(f.extra)
+        val uniforms = OrbAway.apply(id, uniformsOf(p, f.mouth), f.extra.animalOrb) + ownUniforms(f.extra)
         val frame = framingFor(f, 4f * r / density)
         val (near, up) = frame
         // What it wears: a second picture over the first, posed, turned and

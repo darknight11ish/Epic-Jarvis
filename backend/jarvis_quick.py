@@ -3897,6 +3897,12 @@ def match(text, now: Optional[float] = None,
     history keeps the old refusal.
     """
     now = time.time() if now is None else now
+    # "How do I end Atlas Live?" and the other whole-sentence questions about
+    # newer features, and a typed goodbye while Live is on (2026-12-24). Exact
+    # sentences only, so no other reader loses one. See `_howto_intent`.
+    howto = _howto_intent(text)
+    if howto is not None:
+        return howto
     got = _match(text, now, conversation, said)
     if got is None:
         # A trailing META-INSTRUCTION ("... One sentence.", "... in one
@@ -40391,7 +40397,7 @@ def _run_model_current() -> Result:
 
 
 def _run_model_answerer() -> Result:
-    model = _model_record()
+    model = _loaded_chat_model() or _model_record()
     try:
         import jarvis_model_knowledge as K
         preset = K.current_preset()
@@ -40462,6 +40468,24 @@ def _chat_ollama_read() -> dict:
         out["why"] = ("this PC does not name the Ollama address the chat uses")
         return out
     url = url.rstrip("/")
+    # A preset may run on another lane than the configured one (Medical and
+    # Coding use the pooled lane): read the lane a chat turn really uses, or
+    # "which model are you" names the model of an idle lane (2026-12-24).
+    try:
+        import jarvis_presets as P
+        used = str(P.active_chat_url(url) or "").rstrip("/")
+    except Exception:                       # noqa: BLE001 - the address above stands
+        used = ""
+    if used and used != url:
+        url = used
+        lane = None
+        if L is not None:
+            try:
+                lane = L.lane_for_port(L.port_of(url))
+            except Exception:               # noqa: BLE001 - said as unknown
+                lane = None
+        out["lane"] = str(lane.key) if lane is not None else ""
+        out["why"] = "the lane the chosen preset chats on"
     try:
         import jarvis_bench as B
         local = bool(B.is_loopback(url))
@@ -50368,6 +50392,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
         return _run_app_setting(f, peer, local, client_surface)
+    if n == "howto":
+        return _run_howto(f)
+    if n == "live_end_typed":
+        return _run_live_end_typed()
     if n == "face_look_ask":
         return _run_face_look_ask(f)
     if n == "volume_change":
@@ -52265,6 +52293,9 @@ READ_ONLY_INTENTS = frozenset({
     # An app's own setting (2026-12-12): the app changes it, the PC changes
     # nothing, so "cancel that" keeps its record for the PC's own changes.
     "app_setting",
+    # 2026-12-24: fixed answers about newer features (read only), and a typed
+    # goodbye that ends Atlas Live (it only makes Atlas do less).
+    "howto", "live_end_typed",
     # Everyday sentences (2026-12-22): "cancel that" undoes none of these, and
     # each says its own way back.
     "volume_change", "quiet_time_start", "quiet_time_end", "quiet_time_status",
@@ -52904,7 +52935,8 @@ def _run_briefing(intent: Intent, sched, now: float) -> Result:
 _MULTI_LEADS = (
     r"remind|set|add|turn|switch|what|what's|whats|show|tell|cancel|delete|remove|"
     r"start|stop|open|check|read|play|how\s+much|how\s+many|when|where|who|"
-    r"create|make|put|pause|resume|mute|unmute|snooze|clear|list|find|search|enable|disable")
+    r"create|make|put|pause|resume|mute|unmute|snooze|clear|list|find|search|enable|disable|"
+    r"hang|end")
 _MULTI_SPLIT_RX = re.compile(
     r"\s*(?:[;]|\.\s+|\s+\d{1,2}[.)]\s+|,?\s+(?:and\s+)?(?:also|after\s+that|afterwards|next|finally)[,\s]+"
     r"|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,\s+and\s+|,\s*|\s+and\s+)"
@@ -53058,6 +53090,13 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
                 and any(_MULTI_ASKS.match(c) for c in uniq[1:])):
             return _MULTI_TO_MODEL
         return None
+    if len(matched) != len(uniq) and any(
+            it is not None and it.name in _MULTI_APP_ONLY for it in intents):
+        # A setting the APP keeps (or Live's own goodbye) can only be changed
+        # by an answer made here: the model cannot, and said it had (field test
+        # of 2026-12-23). So do the parts that are understood, and say plainly
+        # which ones were NOT done (2026-12-24).
+        return _multi_partial(uniq, intents, kw)
     if len(matched) != len(uniq):
         # Some part is not the fast path's. Hand the whole message to the model
         # so nothing is dropped; a single swallowing match is the old bug.
@@ -53090,6 +53129,39 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
             elif v and not cur:
                 setattr(out, f.name, v)
     out.reply = ("That was %d requests. Here is each one:\n" % len(results)) + "\n".join(lines)
+    return out
+
+
+#: Parts only an answer made here can do (the model's turn comes after the
+#: route that carries the change, so it cannot make it).
+_MULTI_APP_ONLY = frozenset({"app_setting", "live_end_typed", "howto"})
+
+
+def _multi_partial(uniq: list, intents: list, kw: dict) -> "Result":
+    """Run the understood parts; list the others as not done."""
+    import dataclasses as _dc
+    out = Result("", "multi_request")
+    done, left = [], []
+    for c, it in zip(uniq, intents):
+        r = None if it is None else _answer_one(c, **kw)
+        if r is None:
+            left.append(c)
+            continue
+        done.append(str(r.reply or "").strip())
+        for f in _dc.fields(Result):
+            if f.name in ("reply", "intent"):
+                continue
+            v, cur = getattr(r, f.name), getattr(out, f.name)
+            if isinstance(v, (list, tuple)):
+                setattr(out, f.name, type(v)(list(cur or ()) + list(v)))
+            elif v and not cur:
+                setattr(out, f.name, v)
+    lines = ["%d. %s" % (n, line) for n, line in enumerate(done, 1)]
+    if left:
+        lines.append("Not done: " + "; ".join('"%s"' % c for c in left)
+                     + ". Send %s on %s own and I will answer."
+                     % (("it", "its") if len(left) == 1 else ("each", "its")))
+    out.reply = "\n".join(lines)
     return out
 
 
@@ -58615,3 +58687,209 @@ def _rp_not_a_program(got) -> bool:
     opened = (got.f or {}).get("opened")
     target = str(getattr(opened, "target", "") or "")
     return bool(target and _RP_TIME_TAIL.search(target.lower()))
+
+
+# --------------------------------------------------------------------------
+#   Questions about newer features, answered without the model (2026-12-24)
+# --------------------------------------------------------------------------
+# Field test of 2026-12-23: the model did not know what Atlas Live is, its End
+# Live button or its goodbye words, invented plug-ins when asked about helpers,
+# and said a Quick Settings tile had been set on the PC. These are whole
+# sentences only, and every answer is written from what the code does.
+
+_HOWTO_LEAD = re.compile(
+    r"^(?:(?:hey|hi|ok|okay|so|um|please|atlas|jarvis)\b[\s,]*)+"
+    r"(?:(?:can|could) you (?:tell me|explain)\s+|tell me\s+)?")
+_HL = r"(?:atlas |jarvis )?live"
+#: For "what is it" and "how do I use it": "Jarvis Live" is still the feature
+#: list row's own title, and that row answers it.
+_HLA = r"(?:atlas )?live"
+_HOWTO = (
+    ("live_state", r"(?:are we|am i|are you|is this) (?:in|on|using|running) " + _HLA
+                   + r"(?: (?:right )?now)?|is " + _HLA + r" (?:on|running)(?: (?:right )?now)?"),
+    ("live_end", r"(?:how (?:do|can) (?:i|we|you) |how to )(?:end|stop|leave|exit|quit|close|"
+                 r"get out of|turn off|switch off) " + _HL + r"(?: conversation)?"),
+    ("live_start", r"(?:how (?:do|can) (?:i|we|you) |how to )(?:start|open|begin|use|turn on|"
+                   r"switch on|get into|go into) " + _HLA + r"(?: conversation)?"),
+    ("live_new", r"(?:what(?:'s| is) new (?:in|with)|what(?: has|'s)? changed (?:in|with)) " + _HL),
+    # A typed "start Atlas Live" was read as a program to open, and answered
+    # "I have asked this PC to open atlas live".
+    ("live_start_typed", r"(?:(?:can|could|will) you )?(?:please )?(?:(?:start|open|begin|"
+                         r"go into|go to) " + _HL + r"|(?:turn on|switch on) " + _HLA
+                         + r")(?: (?:for me|please|now))?"),
+    # A bare "what is live?" is left to the feature list's own row.
+    ("live_what", r"(?:what(?:'s| is)|explain|describe|do you know(?: what)?) "
+                  r"(?:atlas live(?: is| mode)?|live mode)"),
+    ("helpers", r"(?:what are|what is|explain|describe|tell me about|how do (?:i|you) use|"
+                r"do you have|can you use|have you got) (?:your |the |a |any )?"
+                r"(?:helpers?|mini[- ]?agents?|sub[- ]?agents?)(?: work)?"),
+    ("tiles", r"(?:what(?:'s| is| are) (?:on )?(?:my|the) (?:quick (?:settings )?)?tiles?"
+              r"|(?:change|set|edit|choose|customi[sz]e) (?:my |the )?quick (?:settings )?tiles?"
+              r"|how (?:do|can) i (?:change|set|edit|add|choose) (?:a |my |the )?"
+              r"quick (?:settings )?tiles?)"),
+    ("steps", r"(?:can|could) you show (?:me )?(?:the )?steps(?: you (?:took|did))?"
+              r"|(?:how (?:do|can) i |can i )see (?:the )?steps you (?:took|take)"),
+    ("update_button", r"where(?: is|'s) the update button|where (?:do|can) i update"
+                      r"(?: atlas| the app)?|how (?:do|can) i update (?:atlas|the app)"),
+    ("video_voice", r"(?:can|could) (?:you|i) (?:start|play|watch|run|open|control) "
+                    r"(?:a |the )?(?:youtube )?videos? (?:by|with) (?:my )?voice(?: for me)?"),
+    ("hang_out", r"(?:can|could|will) (?:your |the |my )?(?:face|character|animal|you) "
+                 r"(?:hang out|sit|stay|float) on (?:my |the )?(?:screen|home ?screen|desktop)"),
+)
+# Newer features that have no row in the feature list yet, from their own
+# changelog entries.
+_WHAT = r"(?:what(?:'s| is| are)|explain|describe|tell me about) (?:the |a )?"
+_HOWTO = _HOWTO + (
+    ("confidence", _WHAT + r"(?:answer )?confidence (?:label|line|note|indicator)s?"
+                   r"|what does (?:\"?not sure\"?|\"?unsure\"?) mean"),
+    ("tap_to_fix", _WHAT + r"tap[- ]to[- ]fix|how (?:do|can) i (?:fix|correct) a (?:wrong|"
+                   r"misheard) word"),
+    ("floating_icon", _WHAT + r"floating icon|how (?:do|can) i (?:close|turn off|remove|"
+                      r"resize) the floating icon"),
+    ("usage", _WHAT + r"tokens and speed(?: under answers)?"),
+)
+_HOWTO_RX = tuple((key, re.compile(rx)) for key, rx in _HOWTO)
+
+#: The goodbye words that are plainly about ending, typed. A bare "bye" in the
+#: chat box is left to the model.
+_TYPED_GOODBYE = re.compile(r"that'?s|that is|that'll|that will|for now|\blive\b|"
+                            r"end (?:the|this) conversation")
+
+_HOWTO_LIVE_START = (
+    "To start it on the PC, press Live in the Atlas bar, or say \"Hey Atlas, let's "
+    "talk\" if the wake word is on. On the phone, press Live on Home, or use the Atlas "
+    "Live tile (add it from Android's Quick Settings editor).")
+_HOWTO_LIVE_END = (
+    "To end it, press End Live, or say or type \"Okay Atlas, that's all for now\". "
+    "Stop everything ends it too.")
+
+
+def _howto_intent(text) -> Optional[Intent]:
+    t = " ".join(str(text or "").replace("\u2019", "'").lower().split())
+    t = t.strip(" .?!")
+    if not t or len(t) > 120:
+        return None
+    short = _HOWTO_LEAD.sub("", t).strip(" ,.?!")
+    for key, rx in _HOWTO_RX:
+        if rx.fullmatch(short):
+            return Intent("howto", {"topic": key})
+    try:
+        import jarvis_live as L
+        got = L.phrase(t)
+        if (got is not None and got[0] == "end" and _TYPED_GOODBYE.search(t)
+                and L.ENGINE.status().get("on")):
+            return Intent("live_end_typed", {})
+    except Exception:                       # noqa: BLE001 - not ours then
+        pass
+    return None
+
+
+def _run_live_end_typed() -> Result:
+    """Typed goodbye while Live is on: end it, and say so only if it ended."""
+    try:
+        import jarvis_live as L
+        got = L.ENGINE.stop("owner")
+        stopped = bool(got.get("stopped"))
+    except Exception:                       # noqa: BLE001 - said, never claimed
+        return Result("I could not end Atlas Live from here. Press End Live.",
+                      "live_end_typed")
+    if not stopped:
+        return Result("Atlas Live was not on, so nothing changed.", "live_end_typed")
+    return Result("Atlas Live has ended.", "live_end_typed")
+
+
+def _howto_live_state() -> str:
+    try:
+        import jarvis_live as L
+        st = L.ENGINE.status()
+    except Exception:                       # noqa: BLE001 - said as unknown
+        return "I cannot tell from here whether Atlas Live is on."
+    if not st.get("on"):
+        return "No, Atlas Live is off right now. " + _HOWTO_LIVE_START
+    where = {"phone": "your phone", "desktop": "your PC"}.get(st.get("device"), "one of your devices")
+    left = st.get("minutes_left")
+    time_left = f", with about {left} minute{'' if left == 1 else 's'} left" if left else ""
+    return f"Yes, Atlas Live is on, on {where}{time_left}. " + _HOWTO_LIVE_END
+
+
+def _howto_live_new() -> str:
+    try:
+        import jarvis_recent_changes as RC
+        found = [t for _d, t, detail in RC.ENTRIES
+                 if re.search(r"\bLive\b", f"{t} {detail}")][:4]
+    except Exception:                       # noqa: BLE001 - said as unknown
+        found = []
+    if not found:
+        return "My record of recent changes lists nothing new for Atlas Live."
+    return "The newest changes on my record that mention Live: " + "; ".join(found) + "."
+
+
+def _run_howto(f: dict) -> Result:
+    topic = f.get("topic")
+    if topic == "live_what":
+        said = ("Atlas Live is a back-and-forth voice conversation you start and stop, "
+                "with no wake word between turns. " + _HOWTO_LIVE_START + " "
+                + _HOWTO_LIVE_END + " Approval cards are still answered by tapping, "
+                "never by voice.")
+    elif topic == "live_start_typed":
+        said = ("I have not started Atlas Live: a typed message cannot open the microphone. "
+                + _HOWTO_LIVE_START)
+    elif topic == "live_start":
+        said = _HOWTO_LIVE_START + " " + _HOWTO_LIVE_END
+    elif topic == "live_end":
+        said = _HOWTO_LIVE_END
+    elif topic == "live_state":
+        said = _howto_live_state()
+    elif topic == "live_new":
+        said = _howto_live_new()
+    elif topic == "helpers":
+        said = ("Helpers (mini agents) split one long job into a few small pieces that run "
+                "one after another on this PC's own model. Say \"use helpers: \" and then "
+                "the job. One approval card lists every piece and what each may read before "
+                "any of them starts, and web searches inside still ask. They can read the "
+                "web, GitHub or allowed files; they cannot send, change or delete anything.")
+    elif topic == "tiles":
+        said = ("Quick Settings tiles are on the phone only. Atlas has three you can give a "
+                "job: focus session, 10-minute timer, open briefing, stop everything, or "
+                "play/pause the PC. In the phone app, say for example \"set quick tile 1 to "
+                "10 minute timer\", or use Settings, Quick Settings tiles. You still add the "
+                "tile to the panel yourself in Android's editor. I cannot see from here what "
+                "your tiles are set to now, and nothing has been changed.")
+    elif topic == "steps":
+        said = ("Yes. Turn on \"Steps under answers\" (say \"turn on steps under "
+                "answers\") and each answer then lists the steps Atlas took. It is off "
+                "until you turn it on.")
+    elif topic == "update_button":
+        said = ("On the PC: Settings, Updates. On the phone: Checks, under This app, "
+                "\"Check for new versions\". You can also type \"update atlas\". Nothing "
+                "installs by itself.")
+    elif topic == "video_voice":
+        said = ("Yes. Share a YouTube video to Atlas, or send its link, and say \"watch this "
+                "with me\", typed or in Atlas Live. It asks on one approval card for each "
+                "video, because it reads the captions from YouTube.")
+    elif topic == "confidence":
+        said = ("When an answer is shaky, or touches health, money or code, Atlas adds one "
+                "line saying how sure it is, for example \"Not sure: from memory, I didn't "
+                "look it up.\" Ask \"how sure are you?\" at any time, or say \"set "
+                "confidence to never\" (auto, unsure, matters and asked are the other "
+                "choices).")
+    elif topic == "tap_to_fix":
+        said = ("After Dictate or a voice draft, the words Atlas heard appear under the box: "
+                "tap one to pick or type the right word. Fixing the same word twice makes "
+                "Atlas fix it by itself, marked, with undo. \"My words\" (PC: Settings, "
+                "Voice; phone: the Voices screen) lists the fixes.")
+    elif topic == "floating_icon":
+        said = ("The floating icon is on the phone. Drag it onto the Close circle at the "
+                "bottom to turn it off, or hold your finger on it for a menu: size, "
+                "movement, open Atlas, turn off. By asking on the phone: \"make the "
+                "floating icon bigger\" or \"turn off the floating icon\".")
+    elif topic == "usage":
+        said = ("\"Tokens and speed under answers\" shows, under the latest answer, the "
+                "tokens read and written and the tokens per second. It is off until you say "
+                "\"turn on tokens and speed under answers\". Quick answers made without "
+                "the model show nothing.")
+    else:                                   # hang_out
+        said = ("Yes. Say \"turn on hang out on my screen\", or use Face studio, Moving "
+                "about. On the phone Android asks for permission to show over other apps, "
+                "and the face can be seen in a screen recording.")
+    return Result(said, "howto")

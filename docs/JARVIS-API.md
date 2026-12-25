@@ -1039,6 +1039,15 @@ both apps read `idle_new` (`"30m"`, `"10m"`, `"1h"`, `"4h"`, `"never"`). None of
 touches security. The model's `change_setting` tool cannot apply an app-kept setting
 (the route is sent before a model turn runs); it answers with the sentence that does.
 
+**`quick_tile_1`** to **`quick_tile_3`** (2026-12-24, phone only): `"none"`, `"focus"`,
+`"timer"`, `"brief_me"`, `"stop_everything"` or `"pc_play_pause"` - "set quick tile 1 to 10
+minute timer". The phone saves it like its Quick Settings tiles screen; the owner still
+adds the tile to Android's panel by hand. The PC cannot read what a tile is set to.
+
+**Passed on by the desktop (2026-12-24):** `commands.rs` `route_line_from_header` now
+carries `app_setting`, `menu_visibility`, `wellbeing` and `show_words` to the page;
+before, it dropped them.
+
 **`tab_dots`** (2026-12-19, phone only) and **`answer_thumbs`** (2026-12-19, both
 apps): `"on"` or `"off"`. Dots on the phone's tabs row (Jobs while a card or digest
 item waits, Live while Live is on), and the Right/Wrong marks drawn as thumbs (phone:
@@ -46753,6 +46762,8 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   Since 2026-12-24 also "be the knight", "lose the orb", "a bit darker" (just
   after a skin tone changed), "take a bow", "what can I change on the knight?";
   the AI model reaches the same options with `change_setting`.
+  "Lose the orb" said of an animal sets `orb_animals` (the animals' own switch,
+  on by default); said of a character, `orb`.
 - **Follow the day and weather** (`follow`, on unless switched off; 2026-12-24).
   What it wears and where it is change with the hour (morning 6, day 11,
   evening 17, night 21) and with the weather the sky section already reads

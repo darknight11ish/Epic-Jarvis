@@ -1567,6 +1567,20 @@ function councilSource(id, kind){
   }
   return [key, COUNCIL_SRC.get(key)];
 }
+/** The animals' orb, put away (the PC's `orb_animals`, jarvis_face_extras.py
+ * ORB_ANIMALS and ORB_MOVES). The monkey's is its banana and the robot has
+ * none, so neither is here. It comes out for the move that plays with it. */
+const ORB_ANIMALS = ["redpanda", "pygmyowl", "seaotter", "cat", "penguin", "axolotl", "dragon"];
+const ORB_MOVES = { redpanda: 1, seaotter: 1, cat: 2, penguin: 3, axolotl: 3, dragon: 2 };
+/** The pose's orb at `a` of its size (1: as posed, 0: gone). The radius goes a
+ * little below nothing, so no ray meets it and the lens moves up beside the head. */
+function orbAway(U, a){
+  if(a >= 1 || !U.uOrb) return U;
+  const [x, y, z, r] = U.uOrb;
+  U.uOrb = [x, y, z, r * a - 0.08 * (1 - a)];
+  U.uOrbGlow = [U.uOrbGlow[0] * a];
+  return U;
+}
 /** Which drawings to try for this surface, best first; the last is always the small one. */
 function councilKinds(id, level, big){
   if(!big || level === "low") return ["small"];
@@ -2136,6 +2150,7 @@ function critterFace(o){
               cuteR: FACE_ANIMAL.cute_moments ? 1 : 0, focusR: FACE_MOMENTS.focusOn ? 1 : 0,
               heard: null, phrase: null, phraseOn: false, ahead: null, lookahead: false,
               attR: attentionWant(st, now) ? 1 : 0, orbR: fxv("orb") === true ? 1 : 0,
+              orbA: fxv("orb_animals") === false ? 0 : 1,
               fullR: fxv("movement") === "gentle" ? 0 : 1,
               petR: 0, petX: 0, petDir: 0, focusEndAt: 0 };
         this.mem.set(VIEW, m);
@@ -2223,6 +2238,9 @@ function critterFace(o){
         : age(m.phrase);
       // A character's orb: taken up and put away over a third of a second.
       m.orbR = ramp(m.orbR, fxv("orb") === true, snap ? 1 : dt / 0.35);
+      // An animal's: the same, and out again while its orb move plays.
+      m.orbA = ramp(m.orbA, fxv("orb_animals") !== false || !!(VIEW.trick && VIEW.trick[0] === ORB_MOVES[this.id]), snap ? 1 : dt / 0.35);
+      VIEW.orbA = ORB_ANIMALS.includes(this.id) ? m.orbA : 1;
       // The owner's Movement (Full or Gentle), eased like every other option; an
       // older PC has no such option, and that is Full.
       m.fullR = ramp(m.fullR, fxv("movement") !== "gentle", stored);
@@ -2364,6 +2382,7 @@ function critterFace(o){
       // - see LIP-SYNC. The pose scales it by how much it is speaking.
       const U = big && this.species.fullUniforms ? this.species.fullUniforms(P, FACE_MOUTH) : this.species.uniforms(P, FACE_MOUTH);
       if(this.skin) Object.assign(U, skinUniforms(this.skin, fxv("skin_" + this.id)));
+      orbAway(U, VIEW.orbA);
       VIEW.orb = U.uOrb;
       // The robot has no mouth: the same mouth track makes its eyes pulse
       // (its uniforms' uEyes2.w), so what it was handed is recorded the same.
@@ -2502,10 +2521,12 @@ function critterFace(o){
       window.__faceVoice.lastMouth = Array.from(M);
       // No pose script (it failed to load): a still, neutral pose rather
       // than an empty square.
-      if(P && this.species.uniforms && LIFE.k > 0) VIEW.orb = this.species.uniforms(P, null).uOrb;
+      if(P && this.species.uniforms && LIFE.k > 0) VIEW.orb = orbAway(this.species.uniforms(P, null), VIEW.orbA).uOrb;
       g.save();
       if(fz !== 1){ g.translate(w / 2, h / 2); g.scale(fz, fz); g.translate(-w / 2, -h / 2 + fy * h / 2); }
-      this.flat(g, w, h, st, P || this.restPose(st), M);
+      // The flat drawing has no fade: its orb is there or it is not.
+      const F = P || this.restPose(st);
+      this.flat(g, w, h, st, VIEW.orbA < 0.5 ? { ...F, orbR: 0, orbGlow: -0.2 } : F, M);
       g.restore();
       this.dimOver(g, w, h, BG);
       this.drawZs(g, w, h, t, st, P);
@@ -8292,8 +8313,16 @@ async function bootDisplay() {
   // arrives: that first one is not a switch the owner made, so it is worn at
   // once, with no goodbye or hello.
   let faceSettled = !FROM_PARENT || !!params.get("face");
-  function switchFace(next) {
+  function switchFace(next, atOnce) {
     if (!FACE[next]) return;
+    // The Face studio's preview: the new face now, saying hello.
+    if (atOnce && faceSettled) {
+      SWITCH.queued = null;
+      if (next === faceId && SWITCH.phase !== "bye") return;
+      if (next !== faceId) swapTo(next);
+      SWITCH.phase = isCharacter(THEME[next]) ? "hello" : null; SWITCH.at = 0;
+      return;
+    }
     if (!faceSettled) {
       faceSettled = true;
       if (next !== faceId) { SWITCH.phase = null; swapTo(next); }
@@ -8576,7 +8605,7 @@ async function bootDisplay() {
         try {
           mergeBindings(data.appearance);
           const next = data.appearance.face;
-          if (typeof next === "string" && FACE[next]) switchFace(next);
+          if (typeof next === "string" && FACE[next]) switchFace(next, data.atOnce === true);
         } catch (error) { console.error("[faces] could not apply the HUD's appearance", error); }
       }
     });

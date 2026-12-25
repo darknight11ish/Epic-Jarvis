@@ -13,7 +13,8 @@
 .studio-tabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--void);padding-block:12px}
 .studio-tabs button{padding:9px 15px;border:1px solid var(--line);border-radius:999px;background:var(--plate2);font-size:14px}
 .studio-tabs button[aria-selected="true"]{border-color:var(--pick);background:#0d1f28;color:var(--pick)}
-.studio-panel[hidden]{display:none}
+.studio-panel[hidden],.studio-parts[hidden]{display:none}
+.studio-tabs.studio-parts{position:static;padding-top:0}
 .studio-panel>p{color:var(--dim);margin:4px 0 14px;max-width:70ch}
 .studio-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:12px}
 .studio-tile{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--plate);overflow:hidden;padding:0;text-align:left}

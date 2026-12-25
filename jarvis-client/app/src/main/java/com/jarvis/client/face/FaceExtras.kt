@@ -275,6 +275,8 @@ data class ExtraFrame(
     val sway: Sway? = null,
     /** The fifteen characters: how much of the orb they hold (none unless switched on), and a person's skin tone. */
     val orb: Float = 0f, val skin: String = "own",
+    /** An animal's orb: all of it unless the owner put it away ([OrbAway]). */
+    val animalOrb: Float = 1f,
     /** The owner's Movement: 1 for Full, [GENTLE] for Gentle, eased between the two ([CritterPose.lifeOf]). */
     val life: Float = 1f,
     /** Moving to the music the phone plays (MusicFeed.kt); null: it is not. */
@@ -316,7 +318,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     private var hol = ""; private var holR = 0f
     private var lens = 0f; private var back = 0f; private var open = 0f; private var soon = 0f
     private var mini: List<MiniAgent>? = null
-    private var crew = 0f; private var hide = 0f; private var orb = 0f; private var life = 1f
+    private var crew = 0f; private var hide = 0f; private var orb = 0f; private var life = 1f; private var animalOrb = 1f
     private var fresh = true
     private val sway = Sway()
     private val music = MusicFeed()
@@ -366,6 +368,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             item = look.item; itemR = if (item.isEmpty()) 0f else 1f
             hol = look.hol; holR = if (hol.isEmpty() || grave) 0f else 1f
             orb = if (x?.on("orb") == true) 1f else 0f
+            animalOrb = if (x?.v?.get("orb_animals") == false) 0f else 1f
             life = ExtraFrame.lifeWant(x, ease)
         }
         // One fades out before the next fades in.
@@ -406,6 +409,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
         val nth = if (now.trickMove >= 0) now.trickMove.toLong() else (now.trickN - 1).coerceAtLeast(0)
         val k = if (trickLens.isEmpty()) -1 else (nth % trickLens.size).toInt()
         val play = k >= 0 && ago >= 0f && ago < trickLens[k] && !still && !serious
+        animalOrb = to(animalOrb, if (x?.v?.get("orb_animals") == false && !(play && k == OrbAway.MOVES[face])) 0f else 1f, 0.35f)
         // (Not in the studio's small pictures.)
         if (fixed == null) {
             music.step(x, face, state, quiet = grave || held || w != FaceWatch.OFF || FaceQuality.current.saver, held = play || petted, focus = focus, nowNs = nowNs) { CritterWear.bandReady(face) }
@@ -416,14 +420,14 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             crew, if (stay) max(1, n) else n, x?.pick("helper_kind")?.takeIf { it in (now.facts?.kinds ?: emptySet()) } ?: "mix",
             working, !working && state == FaceState.STANDBY, mini, held || grave || x?.pick("agents") == "gentle", hide,
             if (play) k else -1, if (play) ago else CritterPose.NEVER, sway,
-            orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own", life, music.groove,
+            orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own", animalOrb, life, music.groove,
         )
     }
 
     fun snapshot(): ExtraFrame = f
 
     /** Something here is moving that wants the full frame rate. */
-    fun lively(): Boolean = f.trick >= 0 || f.music != null || (f.placeR > 0f && f.placeR < 1f) || (f.itemR > 0f && f.itemR < 1f) || (f.holR > 0f && f.holR < 1f) || (f.orb > 0f && f.orb < 1f) ||
+    fun lively(): Boolean = f.trick >= 0 || f.music != null || (f.placeR > 0f && f.placeR < 1f) || (f.itemR > 0f && f.itemR < 1f) || (f.holR > 0f && f.holR < 1f) || (f.orb > 0f && f.orb < 1f) || (f.animalOrb > 0f && f.animalOrb < 1f) ||
         (f.back > 0f && f.back < 1f) ||
         // Mini agents can be at work for minutes: their slow moves are fine at the resting rate, so only a fade counts.
         (if (f.agents != null) f.crew > 0f && f.crew < 1f else f.crew > 0f && f.working)

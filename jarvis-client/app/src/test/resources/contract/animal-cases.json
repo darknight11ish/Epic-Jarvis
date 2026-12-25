@@ -4790,6 +4790,7 @@
      "music_pc": true,
      "music_phone": true,
      "orb": false,
+     "orb_animals": true,
      "place": "atlas",
      "place_moves": true,
      "roam": "helps",

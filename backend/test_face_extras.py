@@ -493,7 +493,7 @@ for text, face, words in (
     FE.shown_face = lambda f=face: f
     r = door(text, True)
     check(f"said plainly: {text}", r is not None and words in r.reply and FE.options() == FE.DEFAULTS and FE.public()["trick"]["n"] == 0, r and r.reply)
-for text, face, words in (("lose the orb", "cat", "The cat always has its own"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
+for text, face, words in (("lose the orb", "cat", "The animals' orb is put away"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
                           ("make the whiz a bit darker", "knight", "The whiz is not the face right now")):
     fresh()
     FE.shown_face = lambda f=face: f
@@ -515,7 +515,7 @@ for face, name in {**FE.CHARACTERS, **FE.ANIMALS}.items():
     check(f"what the {name} offers: its own thing, its home, its moves, and a skin tone only if it has one",
           FE.OWN[face][1] in said and FE.PLACES[FE.HOME[face]][0].lower().removeprefix("the ") in said
           and all(label[1:] in said for label, _w in FE.MOVES[face])
-          and ("its skin tone" in said) == (face in FE.PEOPLE) and ("glowing orb" in said) == (face in FE.CHARACTERS), said)
+          and ("its skin tone" in said) == (face in FE.PEOPLE) and ("glowing orb" in said) == (face in FE.CHARACTERS or face in FE.ORB_ANIMALS), said)
 for text, words in (("what can the oracle wear", "ivy garland"), ("where can the knight go", "castle hall"), ("what moves does the diver have", "taps the glass"),
                     ("what skin tones does the whiz have", "ten steps"), ("who has a skin tone", "headliner"), ("does the knight have an orb", "off now"),
                     ("what can I change on you", "skin tone"), ("who can you be", "vanguard"), ("what characters are there", "moon herald"),
