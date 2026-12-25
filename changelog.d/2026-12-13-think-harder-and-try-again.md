@@ -1,1 +1,0 @@
-- **"Think harder and try again" before the cloud:** when a quick local answer fails its check (blank, cut off, repeating or "I can't answer that"), both apps now offer to ask your PC again, thinking first, before they offer the cloud. Nothing leaves your PC for this second try, and it is offered once per question.

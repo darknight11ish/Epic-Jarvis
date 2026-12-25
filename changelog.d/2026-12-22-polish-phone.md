@@ -1,1 +1,0 @@
-- **Phone: four small things from field testing.** A "Your PC isn't answering" banner now goes away once the PC is answering again; "already set that way" messages no longer look like errors; the approvals button says just "Approvals" when nothing is waiting; and the Local AI screen lists your installed models first.

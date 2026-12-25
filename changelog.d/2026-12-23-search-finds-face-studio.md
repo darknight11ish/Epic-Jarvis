@@ -1,1 +1,0 @@
-- **Settings search finds the Face studio.** On the phone, typing "face studio" now shows the Appearance card, where its button is.

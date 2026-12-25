@@ -1,1 +1,0 @@
-- **Atlas's own GitHub changes now leave the sealed test set alone too:** the hidden exam that Atlas's suggested fixes are judged on could already not be touched by a drafted fix. Now Atlas's GitHub write and push steps refuse it as well, so Atlas can never add to, change, rename or delete that exam on its own repository.

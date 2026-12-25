@@ -1,1 +1,0 @@
-- **A second "thought" line under an answer is hidden (2026-12-25).** After a No on a card, Atlas once repeated its private working under the answer ("thought I ..."). That line and what follows it are now left out.

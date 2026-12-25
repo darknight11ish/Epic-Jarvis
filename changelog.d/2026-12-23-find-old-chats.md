@@ -1,1 +1,0 @@
-- **Asking Atlas to find an old chat works better.** It no longer offers the chat you are asking in or your earlier try, says "today" for today's chats, and also looks when you ask "when did I ask about..." or "what did you tell me about...".

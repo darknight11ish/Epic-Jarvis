@@ -1,1 +1,0 @@
-- **Recording a meeting or call stops on its own after a long silence.** After 3 minutes of near silence you get a notification that the conversation may be done, and 3 minutes later it stops. On the PC, the note also keeps true times through quiet stretches, says when no microphone was recorded, and a notification says when recording starts.

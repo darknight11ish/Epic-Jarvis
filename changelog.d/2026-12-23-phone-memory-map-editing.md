@@ -1,1 +1,0 @@
-- **Edit what Atlas knows from your phone:** open a name in the memory map and each fact now has Reword and Forget, like on the PC. "Are these the same?" cards now show on the phone too.

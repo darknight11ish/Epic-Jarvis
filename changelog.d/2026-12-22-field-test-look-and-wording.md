@@ -1,1 +1,0 @@
-- **Fixes from field testing:** asking to make everything a colour now says which themes there are and where the face colours are; "the text is too small for me" makes it bigger; a switched-off tool points to Settings, What asks first; each phone switch under Devices is on its own line; Backups no longer says no backup was made above a list of backups.

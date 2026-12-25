@@ -1,1 +1,0 @@
-- **Review a conversation.** Say "review this conversation" (or today's, or the chat about something). Atlas says on your PC what it got wrong; correct it, then "draft the fix" shows one approval card with a short report, using a made-up example, that opens a pull request. Your chat's words are never in it.

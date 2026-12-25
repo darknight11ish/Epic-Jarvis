@@ -1,1 +1,0 @@
-- **Updating Atlas no longer asks for Windows Hello on the PC.** You picked "Card only, no Hello": one press of Approve on the update card updates Atlas, and anyone at your unlocked PC could press it. The phone still asks for its fingerprint. The first update that brings this in still asks the old way.

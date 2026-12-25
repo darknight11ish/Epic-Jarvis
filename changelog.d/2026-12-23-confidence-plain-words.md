@@ -1,1 +1,0 @@
-- **Plain words for the "how sure" line.** Sentences like "only tell me how sure you are when you are unsure" or "stop telling me how sure you are" now change the setting instead of going to the model.

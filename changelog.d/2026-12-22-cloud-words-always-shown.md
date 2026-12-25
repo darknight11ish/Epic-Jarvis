@@ -1,1 +1,0 @@
-- **The cloud switches now say what they really do.** They let Atlas offer the cloud; you still see the exact words and tap before anything goes. The hidden `show_words_first` config line that could turn this off is gone.
