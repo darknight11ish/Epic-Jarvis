@@ -723,7 +723,7 @@ def test_wake_questions_answer_from_the_real_switches():
                     "if I say hey atlas on my phone with that setting enabled, what "
                     "happens, with atlas in the background on android"):
             got = Q.answer(ask)
-            assert got is not None and got.name.startswith("wake_"), (ask, got)
+            assert got is not None and got.intent.startswith("wake_"), (ask, got)
             assert "Listen" in str(got.reply) and "Hey Atlas" in str(got.reply), got.reply
         words = str(Q.answer("what happens when I say hey atlas on my phone").reply)
         assert "notification" in words and "background" in words, words
@@ -756,7 +756,7 @@ def test_sub_agent_means_helpers():
     HL.stop = lambda by="": None
     try:
         out = Q.answer("Get rid of the sub-agent that you have underneath you")
-        assert out is not None and out.name == "subagent", out
+        assert out is not None and out.intent == "subagent", out
         low = str(out.reply).lower()
         assert "helpers" in low and "tell me which" in low, out.reply
         HL.stop = lambda by="": "Stopped the helpers."
