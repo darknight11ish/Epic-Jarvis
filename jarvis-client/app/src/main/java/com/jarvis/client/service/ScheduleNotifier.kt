@@ -301,7 +301,13 @@ object ScheduleNotifier {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setCategory(if (kind == "alarm") NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(
+                when (kind) {
+                    "alarm" -> NotificationCompat.CATEGORY_ALARM
+                    in com.jarvis.client.net.Schedule.NOTICES -> NotificationCompat.CATEGORY_STATUS
+                    else -> NotificationCompat.CATEGORY_REMINDER
+                },
+            )
             // Never a full-screen intent: this is a notification, not the
             // phone's own alarm clock.
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -362,7 +368,10 @@ object ScheduleNotifier {
                     if (repeats && kind in SNOOZABLE) {
                         addAction(0, TURN_OFF, turnOffIntent(context, jobId, key))
                     }
-                    addAction(0, STOP, stopIntent(context, key))
+                    // A status notice is swiped away; it has nothing to stop.
+                    if (kind !in com.jarvis.client.net.Schedule.NOTICES) {
+                        addAction(0, STOP, stopIntent(context, key))
+                    }
                 }
             }
             // A reminder/timer that went off may be drawn in the owner's own

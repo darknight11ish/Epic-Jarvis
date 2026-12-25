@@ -7091,6 +7091,11 @@ apps (30.5). On `"fired"`:
   the notification itself says only that too. Each job's notification is
   tagged with its id, so it is the same one after the app restarts, and a
   new one never replaces another.
+- **A status notice** (2026-12-25): kind `notice` ("the preset is ready", "a
+  long job has ended"), and `trash_notice`, are not reminders. Both apps show a
+  plain notification titled "Atlas" that is swiped away, with no Snooze and no
+  Stop; it is not in Coming up, "went off" or "What did I miss?". The desktop
+  holds `notice` under the Reminders switch and quiet hours.
 - **Heard late** (the owner's decision of 2026-09-26): a job that went off
   more than **10 minutes** before the app heard of it (the phone was out of
   reach, an app restarted) does not ring. Both apps show a silent notice
@@ -43962,6 +43967,7 @@ Read-only. It raises no card, downloads no installer and writes no file.
 | `started_at`, `updated_at`, `finished_at` | when the helper last moved |
 | `ending` / `reason` / `tail` | the updater's own last line, the module's reason, and its last few lines (bounded) |
 | `last` | the last card's outcome (`started`, `denied`, `timed_out`, `refused`, `failed`) |
+| `backend_version` / `out_of_step` | the backend's own `VERSION` (or `null`), and `""` unless it differs from `installed` - then one plain sentence saying which half is behind and what finishes it; both apps show it as-is. An older PC sends neither |
 
 `can_request` and `why_not` are computed by the SAME function that refuses a
 request (`obstacle()`), in the same order, so a greyed-out button can never name
@@ -47059,6 +47065,8 @@ changes it, at once, with no card. It is one change per request.
 **In chat:** while a video is on, the owner's own question is given the last two minutes of captions and any earlier part it is about, as outside text, to the model on this PC only. A turn that had them counts as having read `follow_video` (like a web page): it is never learned from. A plain request about something else ("I'd like a reminder tomorrow at nine", "what's on my calendar?") gets no captions, so it is not such a turn (`jarvis_watch_along.errand`; in doubt the captions go in). A chat that has had the captions stays marked, as with any outside text. By words, without the model: "watch this with me" and a link, "where are we in the video?", "I'm at 3:20", "find the video", "drop the captions", "save this moment", "quiz me on the last five minutes", "stop reacting to the video", "make your video reactions smaller" (or "bigger"), "how do you react to videos?", "show me your surprised reaction", "stop looking at my screen" (ends the timed looks too), "stop watching". Typed and Live are the same route, so each works by voice. A link cannot be said aloud: "watch this with me" right after a message that is one YouTube link (shared, from the clipboard, or sent on its own) starts that video, with the same card. "Make study cards from this video" starts a quiz; "keep questions 1 and 3" (or "keep all of them") then puts those answered questions in the "From videos" deck, for half an hour after the quiz ends.
 
 **Study cards (the owner's choice of 2026-12-23):** the questions ticked after a video's quiz can be kept (section 102's `keep`); each card carries `source_label`. Other outside quizzes still answer 400 `outside_keep_refused`.
+
+**Study cards from chat (the owner's choice of 2026-12-24):** with "Quiz me" on, `quiz_me` with `op: "cards"` takes up to 20 `cards` (`front`, `back`) and raises one `change_own_config` approval card showing every one. Nothing is saved until it is approved; then they go to the "From chat" deck. Only the owner's own typed or said request opens it, and never in a private or temporary chat.
 
 **Limits:** four hours at most; ends by itself after 30 minutes paused; "Stop everything" ends it.
 

@@ -130,9 +130,28 @@ def t_a_switch_that_cards_itself_gets_no_second_card():
     check("...and goes straight to its own setter", setter.calls == [True],
           setter.calls)
     out, gate, setter = run_bool("web_search", False, "on")
-    check("web search OFF (the tightening) does get the chat card",
-          len(gate.cards) == 1 and setter.calls == [False],
+    check("web search OFF is at once (the owner's choice of 2026-12-24)",
+          gate.cards == [] and setter.calls == [False],
           (gate.cards, setter.calls))
+
+
+def t_off_is_at_once_only_where_off_takes_something_away():
+    # The owner's choice of 2026-12-24.
+    for key in ("forms_after_search", "website_logins", "headless_browser",
+                "background_learning", "lights_without_card", "phone_notifications"):
+        out, gate, setter = run_bool(key, False, "on")
+        check(f"{key} off is at once", gate.cards == [] and setter.calls == [False],
+              (gate.cards, setter.calls, out.reply))
+    # Turning one of these off takes a safeguard away, so it keeps its card.
+    for key in ("ask_before_every_search", "antislop", "pc_quiet_hours", "hands_off_enabled",
+                "quiet_recall", "skip_questions", "call_recording_consent", "coaching_paused"):
+        word = bool_row(key).on_word
+        out, gate, setter = run_bool(key, False, word, "denied")
+        check(f"{key} off keeps its card", len(gate.cards) == 1 and setter.calls == [],
+              (gate.cards, setter.calls, out.reply))
+    keys = {b.key for b in R.BOOL_SETTINGS} | {n.key for n in R.NUMBER_SETTINGS}
+    check("every name in the at-once list is a real setting",
+          R._OFF_AT_ONCE <= keys, R._OFF_AT_ONCE - keys)
 
 
 def t_the_value_it_already_has_raises_nothing():
@@ -243,7 +262,7 @@ def t_a_settings_tap_is_untouched():
 
 def t_a_card_nobody_answers_soon_does_not_hold_the_chat():
     import time
-    row = bool_row("web_search")
+    row = bool_row("antislop")
     saved = (R.current_value, R.CHAT_CARD_GATE, R.CHAT_CARD_WAIT_SECONDS)
     for outcome, runs in (("denied", 0), ("approved", 1)):
         answer = threading.Event()

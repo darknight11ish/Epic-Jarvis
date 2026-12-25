@@ -789,6 +789,37 @@ def t_the_status_route_reads_and_changes_nothing():
           "no recorded version" in got.get("why_not_detail", ""), got)
 
 
+def t_the_status_says_when_the_two_halves_differ():
+    """Field test 2026-12-25: backend 0.2.1038, app 0.2.1031, nothing said so."""
+    words = U.out_of_step_words
+    check("app behind with a release on offer: say so and what finishes it",
+          "half updated" in words("0.2.1038", "0.2.1031", True)
+          and "update again" in words("0.2.1038", "0.2.1031", True))
+    check("app behind with nothing on offer: no press is promised",
+          "next release" in words("0.2.1038", "0.2.1031", False))
+    check("backend behind: restarting the PC app finishes it",
+          "Restart Atlas" in words("0.2.1031", "0.2.1038", False))
+    check("the same version says nothing", words("0.2.1", "0.2.1", True) == "")
+    check("a version that cannot be read is never called a mismatch",
+          words(None, "0.2.1", True) == "" and words("0.2.1", None, True) == "")
+
+    clean_files()
+    reset_module()
+    folder = Path(tempfile.mkdtemp())
+    try:
+        (folder / "VERSION").write_text("0.2.9999\n", encoding="utf-8")
+        installed_now, published_now = versions()
+        got = U.status(installed_now=installed_now, published_now=published_now,
+                       backend=lambda: folder,
+                       script=lambda: Path("C:/fake/repo/scripts/update-jarvis.ps1"),
+                       state={})
+        check("GET /api/update/status carries both the backend version and the sentence",
+              got.get("backend_version") == "0.2.9999"
+              and "0.2.9999" in got.get("out_of_step", ""), got)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def t_the_status_and_the_request_cannot_disagree():
     """One `obstacle()` decides both, so a greyed button names the same reason."""
     clean_files()
@@ -1252,6 +1283,7 @@ if __name__ == "__main__":
             t_the_card_says_exactly_what_a_person_reads,
             t_only_a_persons_yes_reaches_the_start,
             t_the_status_route_reads_and_changes_nothing,
+            t_the_status_says_when_the_two_halves_differ,
             t_the_status_and_the_request_cannot_disagree,
             t_a_finished_update_is_reported_from_the_state_file,
             t_the_helper_leaves_the_desktop_apps_job_or_does_not_start,

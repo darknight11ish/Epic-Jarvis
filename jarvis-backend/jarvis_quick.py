@@ -4119,16 +4119,25 @@ _CHAT_PICTURE_SAVE = re.compile(
 
 
 #: "Make study cards about the planets" (field test 2026-12-24 round 3: the model
-#: wrote three cards as plain text and saved nothing). No model-callable tool
-#: makes a card (the study decks' rule), so code says so and says how.
+#: wrote three cards as plain text and saved nothing). The owner's choice of
+#: 2026-12-24: the model may make them through quiz_me, after one approval card.
 _STUDY_CARDS_ASK = re.compile(
     r"(?:make|create|write|build|generate|add|save|give)\s+(?:me\s+)?"
     r"(?:(?:some|a|an|the|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?"
     r"(?:new\s+)?(?:study|flash)[\s-]?(?:cards?|deck)\b.*")
 STUDY_CARDS_SAY = (
-    "Nothing was saved: I can't make study cards from chat, only your own tap in the app "
-    "does. Take a quiz on the text first (Brain, then \"Quiz me on a text\"), then keep the "
-    "questions you want as cards. They show up under \"My study decks\".")
+    "Nothing was saved. To make study cards from chat, turn on \"Quiz me\" in Settings, "
+    "Tools, then ask me again.")
+
+
+def _quiz_me_on() -> bool:
+    try:
+        import jarvis_agent
+        return "quiz_me" in jarvis_agent.enabled_tools_for_turn()
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 #: "Chat inside my project X": the app, not a sentence, picks a chat's project.
 _PROJECT_CHAT_ASK = re.compile(
     r"(?:(?:start|open)\s+(?:a\s+)?(?:new\s+)?)?(?:chat|talk)\s+(?:inside|in|within)\s+"
@@ -4188,7 +4197,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
 
     # After the video: with one on, its own cards sentence is read above.
     if _STUDY_CARDS_ASK.fullmatch(s):
-        return Intent("study_cards_ask")
+        # With the tool on, the model writes them (and its own card asks).
+        return None if _quiz_me_on() else Intent("study_cards_ask")
     m = _PROJECT_CHAT_ASK.fullmatch(s)
     if m:
         return Intent("project_chat_ask", {"name": m.group("name").strip()})

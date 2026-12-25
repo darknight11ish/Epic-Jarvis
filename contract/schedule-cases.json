@@ -724,6 +724,13 @@
       "kind_module": "jarvis_referee",
       "states": {}
     },
+    "notice": {
+      "listed": false,
+      "tag": "status notice",
+      "snoozable": false,
+      "kind_module": "jarvis_schedule",
+      "states": {}
+    },
     "tag_suggest": {
       "listed": false,
       "tag": "tag suggestion look",

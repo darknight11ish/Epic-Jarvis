@@ -83,6 +83,9 @@ class ChatSession(
      * test and any caller without a scope.
      */
     private val onNoteWaiting: ((jobId: String, question: String, waiting: String) -> Unit)? = null,
+    /** The chat on screen was replaced by [newConversation] (not by the idle
+     *  wait inside [send], where the new question may be a spoken one). */
+    private val onOtherChat: () -> Unit = {},
 ) {
 
     /**
@@ -1554,6 +1557,7 @@ class ChatSession(
      * does not touch it.
      */
     fun newConversation() {
+        onOtherChat()
         declinedProjects.clear()
         _projectOffer.value = null
         conversation++

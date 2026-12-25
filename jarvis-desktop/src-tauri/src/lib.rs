@@ -2444,6 +2444,7 @@ pub fn run() {
             // log instead of pretending all is well. Read-only; it starts no
             // update and changes nothing.
             backend_self::spawn_startup_handshake(&handle);
+            backend_self::spawn_step_watch(&handle);
 
             // The two model servers' windows (2026-12-16, the owner: "why does
             // Atlas keep opening two powershell windows every time I restart

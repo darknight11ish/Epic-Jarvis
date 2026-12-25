@@ -1672,6 +1672,34 @@ def helper_main(argv=None) -> int:
     return 0 if phase == DONE else 1
 
 
+def backend_version(folder) -> Optional[str]:
+    """What `VERSION` beside the backend says, or None when it cannot be read."""
+    if folder is None:
+        return None
+    try:
+        text = (Path(folder) / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return text or None
+
+
+def out_of_step_words(backend_ver, desktop_ver, newer: Optional[bool]) -> str:
+    """"" unless the PC's two halves are on different versions - then one plain
+    sentence saying which is behind and what finishes it. A version that cannot
+    be read or compared is never called a mismatch."""
+    behind = compare(desktop_ver, backend_ver)
+    ahead = compare(backend_ver, desktop_ver)
+    if behind is None or ahead is None or not (behind or ahead):
+        return ""
+    head = (f"Your PC is half updated: its backend is {backend_ver} and its desktop "
+            f"app is {desktop_ver}.")
+    if ahead:
+        return f"{head} Restart Atlas on the PC and it finishes the backend."
+    if newer:
+        return f"{head} Ask to update again to finish it."
+    return f"{head} The next release brings them into step."
+
+
 # --------------------------------------------------------------------------
 #   GET /api/update/status - what the phone reads, and never changes
 # --------------------------------------------------------------------------
@@ -1743,6 +1771,16 @@ def status(*, state: Optional[dict] = None,
     }
     try:
         out.update(update_preferences(backend()))
+    except Exception:                                   # noqa: BLE001
+        pass
+    out["backend_version"] = None
+    out["out_of_step"] = ""
+    try:
+        found = backend()
+        out["backend_version"] = backend_version(found)
+        if not live:
+            out["out_of_step"] = out_of_step_words(out["backend_version"],
+                                                   here_version, newer)
     except Exception:                                   # noqa: BLE001
         pass
     with _PENDING_LOCK:

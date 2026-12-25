@@ -3194,6 +3194,14 @@ def _prepare_quiz_me(args: dict):
     if not op:
         op = "start" if any(str(arg.get(k) or "").strip()
                             for k in ("notes", "video", "text", "topic", "transcript")) else "status"
+    # Only _one_call may say these (the owner's own words, outside text read).
+    arg.pop("owner_asked", None)
+    arg.pop("outside", None)
+    if op == "cards":
+        if not isinstance(arg.get("cards"), list) or not arg["cards"]:
+            return None, "Study cards: give `cards`, a list of {front, back}."
+        arg["op"] = op
+        return {"op": op, "args": arg}, "Study cards: its own approval card shows them all first"
     if op not in ("start", "answer", "skip", "status", "finish", "notes"):
         return None, ("Quiz: op must be start, answer, skip, status, finish or notes "
                       f"(got {op!r}).")
@@ -3235,6 +3243,15 @@ def _prepare_quiz_me(args: dict):
              "status": "check where the quiz is",
              "finish": "finish the quiz and sum it up"}[op]
     return {"op": op, "args": arg}, "No card for this step: " + words
+
+
+_STUDY_CARD_WORDS = re.compile(r"\b(?:study|flash)[\s-]?(?:cards?|deck)\b", re.I)
+
+
+def _asked_for_study_cards(watch) -> bool:
+    """Do the owner's own newest words (typed or said) ask for study cards?"""
+    words = str(getattr(watch, "newest_own_words", "") or "")
+    return _STUDY_CARD_WORDS.search(words) is not None
 
 
 def _run_quiz_me(args: dict, plan_obj, **_) -> dict:
@@ -8908,11 +8925,14 @@ TOOLS: dict = {
         "quiz_me",
         "Quiz the owner one question at a time. `op` start (ONE of `notes` = what "
         "their notes are about, `video` = YouTube link, `text`), answer, skip, status, "
-        "finish; `notes` = study notes after (then vault_write `study_notes_id`). Say "
-        "each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, "
+        "finish; `notes` = study notes after (then vault_write `study_notes_id`); `cards` "
+        "= study cards. Say each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, "
         "`topic`); pass every word they say as `answer`.",
         {"type": "object", "properties": {
-            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish", "notes"]},
+            "op": {"type": "string", "enum": ["start", "answer", "skip", "status", "finish", "notes",
+                                              "cards"]},
+            "cards": {"type": "array", "items": {"type": "object", "properties": {
+                "front": {"type": "string"}, "back": {"type": "string"}}}},
             "length": {"type": "string", "enum": ["quick", "normal", "deep"]},
             "notes": {"type": "string"},
             "video": {"type": "string"},
@@ -16947,7 +16967,7 @@ TOOL_HINTS = {
                    r"\b(identical )?cop(y|ies)\b", r"\bnotes? in\b"),
     "quiz_me": (r"\bquiz\b", r"\btest me\b", r"\bquestions? (on|about)\b",
                 r"\bteach me\b", r"\bhelp me (learn|understand|study)\b",
-                r"\bflash ?cards?\b", r"\bpractice questions?\b"),
+                r"\bflash ?cards?\b", r"\bpractice questions?\b", r"\bstudy (cards?|deck)\b"),
     "vault_write": (r"\bvault\b", r"\bobsidian\b", r"\btag\b", r"\brename\b",
                     r"\bmove\b", r"\bcopy\b", r"\bedit\b"),
     "vault_delete": (r"\bvault\b", r"\bobsidian\b", r"\bdelete\b", r"\btrash\b",
@@ -29125,6 +29145,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # The draft is refused in any turn that read outside text, so this
             # one tool is handed the watch (a test's stand-in keeps its own).
             state, plan_text = _prepare_send_message(args, watch)
+        elif name == "quiz_me" and tool.prepare is _prepare_quiz_me:
+            state, plan_text = _prepare_quiz_me(args)
+            if state and state.get("op") == "cards":
+                state["args"]["owner_asked"] = _asked_for_study_cards(watch)
+                state["args"]["outside"] = bool(watch.read or watch.tainted)
         else:
             state, plan_text = tool.prepare(args)
     except Exception as exc:

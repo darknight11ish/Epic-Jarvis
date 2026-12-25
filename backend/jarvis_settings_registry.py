@@ -9588,8 +9588,9 @@ def explain_setting_words(found: dict) -> str:
 # A card first for a change asked for in chat (2026-12-15)
 # --------------------------------------------------------------------------
 # The owner's decision of 2026-12-15 (decisions.d/2026-12-15-setting-change-
-# cards.md): a setting changed BY ASKING shows a card in both directions. The
-# direction that loosens already raises its own card inside its own module and
+# cards.md): a setting changed BY ASKING shows a card in both directions, except
+# (his choice of 2026-12-24) the OFF direction of the switches in `_OFF_AT_ONCE`.
+# The direction that loosens already raises its own card inside its own module and
 # keeps it. The direction that tightens used to apply at once with a line of
 # text; asked for in chat (typed or Live) it now shows a card first naming the
 # setting, the value now and the value asked for, and nothing is written until
@@ -9611,6 +9612,31 @@ _CARDS_ITSELF_ON = frozenset({
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })
+
+#: Switches where OFF only takes something away from what Atlas may do, so "off" asked
+#: in chat happens at once (the owner's choice of 2026-12-24). A switch NOT named here
+#: keeps its card when turned off - a safeguard (asking first, quiet hours, a way to
+#: stop a job) or anything nobody has judged yet.
+_OFF_AT_ONCE = frozenset("""
+    background_learning learn_sensitive_topics learn_paraphrase lights_without_card prompt_coach
+    handsfree worth_cards fade_unused merge_repeats jarvis_calendar web_search web_archive
+    smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
+    media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
+    pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list
+    model_switch_every_time live_wake_alone_starts forms_after_search website_logins auto_tools
+    live_view background_web_jobs pay_saved_card keep_next_model_ready humor match_style
+    read_moment pick_up learn_corrections follow_through voice_follows_face better_voice
+    one_moment talk_to_type voice_check_locked chat_history write_like_me big_model
+    big_model_wiki big_model_deep_questions second_card_combined second_card_suggest_struggle
+    second_card_suggest_correction wifi_auto_reconnect price_radar product_check vault_organizer
+    timeline_chats timeline_habits timeline_mood show_where_enabled routines_enabled pr_worker
+    gap_watch chat_continue_suggestions chat_tidy_weekly feature_questions tool_ideas
+    call_recording call_recording_keep_audio checkin_list search_everywhere_chats
+    search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
+    voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
+    memory_people
+""".split())
+
 
 def _limit_cards_itself(setting) -> bool:
     """A web switch whose Limits row raises its own card when turned ON (field
@@ -9664,6 +9690,8 @@ def _number_chat_change(setting, value):
     want = _stored_from_setter(setting, value)
     if row.kind == "bool":
         want = bool(want)
+        if not want and setting.key in _OFF_AT_ONCE:
+            return False, "", ""
     try:
         if want == now:
             return False, "", ""
@@ -9683,6 +9711,8 @@ def chat_change_needs_card(setting, value) -> tuple:
         now = current_value(setting)
         want = (setting.on_word if value else setting.off_word)
         if now == want:
+            return False, "", ""
+        if not value and setting.key in _OFF_AT_ONCE:
             return False, "", ""
         if value and (setting.key in _CARDS_ITSELF_ON or _limit_cards_itself(setting)):
             return False, "", ""
