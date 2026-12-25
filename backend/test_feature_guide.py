@@ -253,15 +253,18 @@ def t_every_row_is_looked_up_and_its_facts_equal_the_json():
             continue
         facts = out["feature"]
         for key in ("group", "title", "what", "where", "asks", "limit", "surface"):
-            if facts.get(key) != row[key]:
-                bad.append((row["id"], key, facts.get(key), row[key]))
+            # On a "Hey Atlas" PC the answer says that phrase where the list
+            # still has the old one (FG.live_words).
+            want = FG.live_words(row[key]) if isinstance(row[key], str) else row[key]
+            if facts.get(key) != want:
+                bad.append((row["id"], key, facts.get(key), want))
         if facts.get("covers") != list(row.get("covers") or []):
             bad.append((row["id"], "covers", facts.get("covers"),
                         row.get("covers")))
-        for text in (row["what"], row["where"], row["asks"]):
+        for text in (FG.live_words(row[k]) for k in ("what", "where", "asks")):
             if text not in out["words"]:
                 bad.append((row["id"], "words lost a field", text[:40]))
-        if row.get("limit") and row["limit"] not in out["words"]:
+        if row.get("limit") and FG.live_words(row["limit"]) not in out["words"]:
             bad.append((row["id"], "words lost limit", row["limit"][:40]))
         if not row.get("limit") and "gives no limit" not in out["words"]:
             bad.append((row["id"], "empty limit not said", ""))
