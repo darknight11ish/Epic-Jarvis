@@ -361,6 +361,79 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     return "\n".join([head] + lines)
 
 
+# --------------------------------------------------------------------------
+#   Off means off for chat and the AI model too (2026-12-25)
+# --------------------------------------------------------------------------
+# A `disabled` marker used to stop only the folder's install() - its web
+# addresses - while chat sentences and the model's tools went on using the same
+# module file. The add-ons below have tools or sentences that are theirs alone,
+# so those are hidden the moment the folder is switched off, without a restart.
+# An add-on NOT in this table is not fenced off that way, and nothing may say it
+# is. Parts Atlas's own protections lean on (protected items, locks, receipts,
+# trash, the voice print, the documents reader ...) are left out on purpose:
+# hiding them could weaken a check, and switching off never may.
+OFF_HIDES: dict = {
+    "android-builder": {"tools": ("android_app",),
+                        "intents": ("android_build_install", "android_capability",
+                                    "android_howto", "android_needs")},
+    "call-notes": {"intents": ("call_record", "meeting_record")},
+    "coaching": {"intents": ("coaching_pause", "coaching_resume", "coaching_set",
+                             "coaching_status")},
+    "day-counters": {"intents": ("day_counter",)},
+    "goals": {"tools": ("goals_list", "goal_add", "goal_progress", "goal_done"),
+              "intents": ("goal_about", "goal_accept", "goal_add",
+                          "goal_capability", "goal_list", "goal_state",
+                          "goal_stop", "goal_update")},
+    "google-tasks": {"intents": ("gtasks",)},
+    "handsfree": {"tools": ("send_text_message",)},
+    "loose-ends": {"intents": ("loose_ends", "loose_ends_read")},
+    "media": {"intents": ("media_pause", "media_play", "media_next",
+                          "media_previous", "media_now")},
+    "mood": {"intents": ("mood_phrase",)},
+    "news": {"intents": ("news_add", "news_list", "news_read", "news_remove")},
+    "product-check": {"tools": ("product_check",)},
+    "quiz": {"tools": ("quiz_me",), "intents": ("quiz_answer",)},
+    "quotes": {"intents": ("quote_cancel", "quote_list", "quote_now",
+                           "quote_plan", "quote_set")},
+    "retirement": {"tools": ("retirement_whatif",)},
+    "send-file": {"tools": ("send_file_to_phone",), "intents": ("send_file",)},
+    "spending": {"tools": ("my_spending",)},
+    "trackers": {"intents": ("tracker_phrase",)},
+    "workout": {"intents": ("workout_ideas", "workout_log", "workout_phrase",
+                            "workout_progress")},
+}
+
+
+def is_switched_off(name: str, folder: Path | None = None) -> bool:
+    """Is the drop-in folder of this name switched off right now? Read from
+    disk each time. No folder at all is not "off": a feature wired by its old
+    patch has no folder to switch."""
+    try:
+        child = (folder or plugins_dir()) / name
+        if not child.is_dir():
+            return False
+        return bool(_read_folder(child).get("disabled"))
+    except OSError:
+        return False
+
+
+def off_tools(folder: Path | None = None) -> set:
+    """The model tool names that belong to switched-off add-ons."""
+    out: set = set()
+    for name, what in OFF_HIDES.items():
+        if what.get("tools") and is_switched_off(name, folder):
+            out.update(what["tools"])
+    return out
+
+
+def off_owner_of(intent: str, folder: Path | None = None) -> str:
+    """The switched-off add-on a chat sentence belongs to, or ""."""
+    for name, what in OFF_HIDES.items():
+        if intent in what.get("intents", ()) and is_switched_off(name, folder):
+            return name
+    return ""
+
+
 def status() -> dict:
     """What the last install() did - for the self test and the suites."""
     return {"armed": _ARMED, "dir": _STATE["dir"],
