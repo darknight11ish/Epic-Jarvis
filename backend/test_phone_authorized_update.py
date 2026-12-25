@@ -1187,6 +1187,89 @@ def t_the_helper_refuses_to_run_beside_another_update():
     clean_files()
 
 
+def t_the_phone_is_told_how_far_the_backend_half_is():
+    """Measured 2026-12-25: nine minutes of "getting the update ready"."""
+    clean_files()
+    reset_module()
+    ev = "JARVIS-EVENT "
+    lines = [ev + '{"phase": "reading"}',
+             ev + '{"phase": "testing", "done": 5, "total": 9}',
+             "RESTART  checking whether the running backend must be restarted",
+             "[5/6] Updating the desktop app"]
+    writes = []
+    real = (U._updater_argv, U._write_state, U.bring_folder_to_release,
+            U.half_done_words)
+    U._updater_argv = lambda script, backend: [
+        sys.executable, "-c", "print(%r)" % "\n".join(lines)]
+    U._write_state = lambda phase, **kw: (writes.append((phase, kw.get("progress"))),
+                                          real[1](phase, **kw))[1]
+    U.bring_folder_to_release = lambda repo: ""
+    U.half_done_words = lambda backend: ""
+    try:
+        code = U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
+                              "--backend", str(_TMP), "--from", "1", "--to", "2"])
+    finally:
+        (U._updater_argv, U._write_state, U.bring_folder_to_release,
+         U.half_done_words) = real
+    check("the run finishes", code == 0, code)
+    check("the backend tool's events move the phase to patching, with the count",
+          ("patching", "Testing the new backend: 5 of 9 checks done.") in writes, writes)
+    check("the backend's restart is named, since the link drops then",
+          ("patching", U._RESTARTING_BACKEND) in writes, writes)
+    check("a new step starts without the old step's count",
+          ("installing", "") in writes, writes)
+    check("event lines are not shown as the script's own words",
+          "JARVIS-EVENT" not in U.read_state().get("tail", ""))
+    check("an unreadable event says nothing",
+          U.progress_for_line(ev + "{oops") == "" and U.progress_for_line(ev + "[1]") == "")
+
+
+def t_a_second_ask_while_running_says_how_far():
+    reset_module()
+    live = {"phase": "patching", "pid": os.getpid(), "started_at": 1.0,
+            "progress": "Testing the new backend: 5 of 9 checks done."}
+    code, out, _, _ = _not_started(gate=gate_returning(), state=live)
+    check("the refusal carries the count, for chat and the phone",
+          code == 409 and "5 of 9" in out.get("what", "")
+          and "5 of 9" in out.get("reason", ""), out)
+
+
+def t_an_update_started_at_the_pc_shows_as_running():
+    clean_files()
+    reset_module()
+    check("the lock is taken", U.take_shared_lock(os.getpid()))
+    here, there = versions()
+    got = U.status(state={}, installed_now=here, published_now=there,
+                   backend=lambda: None, script=lambda: Path("x.ps1"),
+                   tier_of=lambda action: "ask")
+    clean_files()
+    check("the phone reads it as running, with the PC's own words",
+          got.get("running") is True and got.get("phase") == "patching"
+          and "started at the PC" in got.get("what", ""), got)
+
+
+def t_a_half_update_with_nothing_newer_can_still_be_finished():
+    reset_module()
+    home = _TMP / "half"
+    home.mkdir(exist_ok=True)
+    (home / "VERSION").write_text("0.2.5", encoding="utf-8")
+    newest = lambda: {"version": "0.2.9"}
+    kw = dict(installed_now=newest, published_now=newest, tier_of=lambda a: "ask",
+              backend=lambda: home, script=lambda: Path("x.ps1"), state={})
+    clean_files()
+    check("an app on the newest release with an older backend can ask",
+          U.obstacle(**kw) is None, U.obstacle(**kw))
+    check("... and the card says it finishes the update",
+          U.describe("0.2.9", "0.2.9").startswith("Finish updating Jarvis on the PC to 0.2.9?"))
+    (home / "VERSION").write_text("0.2.9", encoding="utf-8")
+    check("both on the newest release is still nothing to install",
+          (U.obstacle(**kw) or (0, {}))[1].get("error") == "there is nothing newer to install",
+          U.obstacle(**kw))
+    words = U.half_done_words(home, lambda: {"version": "0.2.10"})
+    check("an app newer than the backend is said the right way round",
+          "newer 0.2.10" in words and "Restart Atlas" in words, words)
+
+
 def t_every_phase_the_helper_can_report_has_words():
     for phase in U.PHASES + (U.DONE, U.FAILED, U.IDLE):
         check(f"phase {phase!r} has one plain sentence",
@@ -1334,6 +1417,10 @@ if __name__ == "__main__":
             t_the_locks_are_shared_and_never_stolen,
             t_a_liveness_probe_never_ends_the_process_it_asks_about,
             t_the_helper_refuses_to_run_beside_another_update,
+            t_the_phone_is_told_how_far_the_backend_half_is,
+            t_a_second_ask_while_running_says_how_far,
+            t_an_update_started_at_the_pc_shows_as_running,
+            t_a_half_update_with_nothing_newer_can_still_be_finished,
             t_every_phase_the_helper_can_report_has_words,
             t_the_step_markers_are_the_scripts_own_titles,
             t_a_failure_is_never_reported_as_done,
