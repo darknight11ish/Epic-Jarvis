@@ -806,7 +806,7 @@ degrade loop's local rebuild restores `body["messages"]`; the learner reads
 it). So a client that sends only the newest question gets follow-ups
 answered with nothing before them - which is what the phone and the quickbar
 did until 2026-09-23. The HUD page (`jarvis_hud.html`) already sent its own
-last 12 messages.
+last 120 messages (60 exchanges, the other two apps' limit; 12 until 2026-12-25).
 
 **How much.** Pairs of (question as sent, whole answer), plain text only, no
 system turns, tool output, images or ids. At most **10 pairs and 18,000
