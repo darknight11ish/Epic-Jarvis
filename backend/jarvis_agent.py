@@ -5082,6 +5082,16 @@ def _plugin_apply(state: dict) -> dict:
                 "error": (f"refused: the {name!r} plugin folder is not there any "
                           f"more, so nothing was changed")}
     on = bool(state.get("on"))
+    mine = bool(on and state.get("private"))
+    if mine:
+        # The owner's own code: record the yes for exactly the files the card
+        # showed. The off marker, if any, is cleared below like any other.
+        try:
+            _plugin_loader().approve_private(dest, str(state.get("fingerprint")))
+        except (OSError, ValueError) as exc:
+            return {"ok": False, "changed": False,
+                    "error": (f"the {name!r} plugin was not switched on: {exc}. "
+                              f"Nothing was approved")}
     if not on:
         if os.path.exists(marker):
             return {"ok": True, "changed": False, "plugin": name, "on": False,
@@ -5114,6 +5124,13 @@ def _plugin_apply(state: dict) -> dict:
         return {"ok": False, "changed": False,
                 "error": (f"refused: the {name!r} plugin's own plugin.json is not "
                           f"there any more, so nothing was changed")}
+    if mine:
+        approved = (f"Approved. Your own {name!r} plugin will load the next time "
+                    f"Jarvis starts - I cannot restart Jarvis for you. If any of "
+                    f"its files change, it stops loading until you approve it again.")
+        if not os.path.exists(marker):
+            return {"ok": True, "changed": True, "plugin": name, "on": True,
+                    "takes_effect": "the next time Jarvis starts", "message": approved}
     if not os.path.exists(marker):
         return {"ok": True, "changed": False, "plugin": name, "on": True,
                 "takes_effect": "the next time Jarvis starts",
@@ -5127,7 +5144,7 @@ def _plugin_apply(state: dict) -> dict:
                           f"({type(exc).__name__}), so nothing was changed")}
     return {"ok": True, "changed": True, "plugin": name, "on": True,
             "takes_effect": "the next time Jarvis starts",
-            "message": (f"Approved. The {name!r} plugin is switched back on: the "
+            "message": approved if mine else (f"Approved. The {name!r} plugin is switched back on: the "
                         f"{PLUGIN_MARKER!r} marker is gone from its folder. It will "
                         f"load the next time Jarvis starts - I cannot restart Jarvis "
                         f"for you, so it is not running yet.")}
@@ -5205,6 +5222,63 @@ def _prepare_plugin_list(args: dict) -> tuple:
     return _PluginsListed(_plugin_rows()), "List the drop-in plugins"
 
 
+def _private_plugin_entry(name) -> tuple:
+    """(entry, private folder) for the owner's own plug-in of this name, or
+    (None, None). A shipped folder of the same name wins."""
+    loader = _plugin_loader()
+    if loader is None or not isinstance(name, str) or not name.strip():
+        return None, None
+    wanted = name.strip().lower()
+    try:
+        folder = loader.private_plugins_dir()
+        if folder is None:
+            return None, None
+        for entry in loader.discover_private(folder):
+            if str(entry.get("name")).lower() == wanted and not entry.get("error"):
+                return entry, folder
+    except Exception:                            # noqa: BLE001 - the folder
+        pass
+    return None, None
+
+
+def _prepare_private_switch(action: str, entry: dict, folder) -> tuple:
+    """One of the owner's own plug-ins: off at once, on by card."""
+    loader = _plugin_loader()
+    name = str(entry.get("name"))
+    marker = _plugin_marker_of(entry)
+    state = {"plugin": name, "folder": str(folder), "entry": entry, "private": True}
+    if action == "off":
+        return (_PluginOffNow(dict(state, on=False)),
+                f"Switch off the {name} plugin")
+    try:
+        files = loader.private_files(entry.get("dir"))
+    except OSError as exc:
+        return (_PluginRefused(
+            f"the {name!r} plugin's files could not all be checked ({exc}), so "
+            f"nothing was changed"), f"Switch on the {name} plugin")
+    if loader.is_approved(entry.get("dir"), files) and not os.path.exists(marker):
+        return (_PluginNoChange({
+            "ok": True, "changed": False, "plugin": name, "on": True,
+            "takes_effect": "the next time Jarvis starts",
+            "message": (f"Your own {name!r} plugin is already approved and switched "
+                        f"on. Nothing changed.")}), f"Switch on the {name} plugin")
+    fp = loader.fingerprint(files)
+    listed = "\n".join(f"- {rel}" for rel in sorted(files)[:20])
+    if len(files) > 20:
+        listed += f"\n- and {len(files) - 20} more"
+    card = (
+        f"Let your own plugin {name!r} run inside Jarvis?\n\n"
+        f"Folder:\n`{entry.get('dir')}`\n\n"
+        f"Files ({len(files)}):\n{listed}\n\nFingerprint: {fp[:16]}\n\n"
+        f"Nobody has checked this code. Once it runs it has full access to Jarvis "
+        f"and your files: it can read what Jarvis can, and no setting limits it.\n\n"
+        f"If you say yes, Jarvis remembers these exact files and loads them the next "
+        f"time it starts. A changed file needs a new yes.\n\n"
+        f"If you say no: nothing changes and it does not load."
+    )
+    return dict(state, on=True, fingerprint=fp), card
+
+
 def _prepare_plugin_switch(args: dict):
     """(state, the card's own words) for ONE plugin on/off call.
 
@@ -5240,6 +5314,9 @@ def _prepare_plugin_switch(args: dict):
             f"nothing was changed"), "Switch one plugin on or off")
     entry, problem = _plugin_check(args.get("plugin"), folder)
     if problem:
+        mine, mine_folder = _private_plugin_entry(args.get("plugin"))
+        if mine is not None:
+            return _prepare_private_switch(action, mine, mine_folder)
         return _PluginRefused(problem), "Switch one plugin on or off"
     name = str(entry.get("name"))
     marker = _plugin_marker_of(entry)
