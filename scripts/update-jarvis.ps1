@@ -1144,8 +1144,9 @@ if ($Print) {
 # A backend the deploy tool has sealed carries DEPLOY-MANIFEST beside VERSION.
 # Such an install is updated by tools\update_backend.py, which runs the same
 # patcher and then proves the bounded checks at a chosen pace - so THIS script
-# hands the whole run over and exits with the tool's own code. A patch-only
-# backend (no manifest: the ordinary case) carries on exactly as it always did.
+# hands the BACKEND half to that tool, then does the desktop half itself. It only
+# ends "done" when both halves are on the same version. A patch-only backend
+# (no manifest: the ordinary case) carries on exactly as it always did.
 #
 # This runs before anything patching-shaped, and before the git pull below: the
 # deploy tool pins the release commit itself (DEF-099), so there is nothing for
@@ -1179,17 +1180,76 @@ if (-not $SkipPatches) {
         Say ""
         if ($code -ne 0) {
             Bad "tools\update_backend.py exited $code - read its own screen above"
+            if (-not $SkipDesktop) { Warn "the desktop app was not touched, because the backend half did not finish" }
+            if ($script:RunLog) {
+                Write-Host "Log of this run: $($script:RunLog)" -ForegroundColor Gray
+            }
+            # Finish-Run would end with 1 whatever the tool said; a caller has to
+            # be able to tell this tool's refusal (2) from a failure (1), so this
+            # route ends with the tool's own code after the same log scrub.
+            $undone = @($script:NativeOutput | Where-Object { "$_" -like 'UNDO: *' }) | Select-Object -Last 1
+            Protect-LogFiles
+            # Last on purpose: the phone's status shows the last line.
+            if ($undone) { Write-Host (Scrub-LogLine ([string]$undone)) }
+            exit $code
+        }
+        Ok "the backend was updated by tools\update_backend.py"
+        $script:Changed = $true
+
+        # --- the desktop half ---------------------------------------------
+        # It used to be skipped here (measured 2026-12-24: backend 0.2.1029,
+        # app still 0.2.1027, reported done). "Done" now means both match.
+        if ($SkipDesktop) {
+            Warn "the desktop app was left alone (-SkipDesktop)"
+            $script:DesktopState = 'skipped'
+            Finish-Run 'done'
+        }
+        $want = ([string](Get-Content -LiteralPath $deployVersion -Raw)).Trim()
+        $have = Get-InstalledDesktop
+        if ($have -and $have.Version -eq $want) {
+            Ok "the desktop app is already $want, the same as the backend"
+            $script:DesktopState = 'done'
+            Finish-Run 'done'
+        }
+        Step 5 $Total 'Updating the desktop app'
+        $app = Get-DesktopApp
+        $wasRunning = [bool]$app
+        if ($app -and $Force) {
+            try { Stop-Process -Id $app.Id -Force -ErrorAction Stop; Ok "closed the desktop app" }
+            catch { Bad "could not close the desktop app: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 2
+        } elseif ($app) {
+            Say "  Please close the desktop app now (tray icon, then 'Quit Jarvis')." Yellow
+            Say "  Waiting up to 90 seconds for that..." Yellow
+            $deadline = (Get-Date).AddSeconds(90)
+            while ((Get-DesktopApp) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
+        }
+        $desktopDone = $false
+        if (Get-DesktopApp) {
+            Bad "the desktop app is still running, so it was not updated"
+        } elseif ($FromSource) {
+            $desktopDone = Build-AndInstallDesktop $RepoRoot
         } else {
-            Ok "the backend was updated by tools\update_backend.py"
+            # Only the published installer: this folder may be older than the
+            # release the backend just came from, so building here could go back.
+            $release = Get-DesktopRelease (Get-UpdateEndpoint $RepoRoot)
+            if ($release) { $desktopDone = Install-DesktopFromRelease $release $RepoRoot }
+            else { Bad "no published desktop installer was found (or GitHub was not reachable)" }
         }
-        if ($script:RunLog) {
-            Write-Host "Log of this run: $($script:RunLog)" -ForegroundColor Gray
+        $now = Get-InstalledDesktop
+        if ($now -and $now.Exe -and ($wasRunning -or $desktopDone)) {
+            try { Start-Process -FilePath $now.Exe | Out-Null; Ok "started the desktop app" }
+            catch { Warn "the desktop app could not be started automatically: $($_.Exception.Message)" }
         }
-        # Finish-Run would end with 1 whatever the tool said; a caller has to be
-        # able to tell this tool's refusal (2) from its success (0), so this
-        # route ends with the tool's own code after the same log scrub.
-        Protect-LogFiles
-        exit $code
+        $nowVersion = if ($now -and $now.Version) { $now.Version } else { 'unknown' }
+        if ($desktopDone -and $nowVersion -eq $want) {
+            Ok "both halves are on $want"
+            $script:DesktopState = 'done'
+        } else {
+            $script:DesktopState = 'failed'
+            Add-Problem "HALF DONE: the backend is on $want, but the desktop app was not updated (it is $nowVersion). Press Update on the PC, or run this again."
+        }
+        Finish-Run 'done'
     }
     Info "route: scripts\apply-patches.ps1 (no DEPLOY-MANIFEST beside VERSION)"
 }
