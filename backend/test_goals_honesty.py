@@ -92,7 +92,7 @@ def test_capability_and_list():
         # the guide does not claim - and must still name its card rule.
         r = ask("how does goal tracking work?")
         check("the feature explanation names the card rule", r is not None and r.intent == "goal_about"
-              and "one" in r.reply.lower() and "card" in r.reply.lower(), r.reply if r else "model")
+              and "raise no card" in r.reply.lower(), r.reply if r else "model")
     finally:
         Q._goal_rows = _ORIG_ROWS
 
