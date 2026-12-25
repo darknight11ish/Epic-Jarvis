@@ -5,7 +5,8 @@ package com.jarvis.client.data
  * on screen while using other apps, so the owner can talk to Jarvis without
  * switching back to it. Voice only - it never shows a text box, and it is
  * never a way to approve a card, and its only settings are its own size,
- * movement and Turn off (the hold-down menu); it otherwise only listens, shows
+ * movement, Atlas Live and Turn off (the double-tap menu); holding it is the talk
+ * button ([FloatingTalk]); it otherwise only listens, shows
  * whether Jarvis is reachable, and opens the real app (`docs/JARVIS-API.md`
  * section 56).
  *
@@ -130,6 +131,68 @@ fun floatingMotion(
     heard || working -> FloatingMotion.PULSE
     listening -> FloatingMotion.BREATHE
     else -> FloatingMotion.STILL
+}
+
+/**
+ * Talking to the floating figure (the owner's requests of 2026-12-25): a hold
+ * is the same talk button as Home's, and Atlas Live runs behind the figure. In
+ * both the PC writes the words down and the same checks apply. Pure, so it is
+ * tested without a phone.
+ */
+object FloatingTalk {
+    const val LISTENING = "Listening\u2026 let go to send"
+    const val LISTENING_TAP = "Listening\u2026 it sends when you pause"
+    const val LOCKED = "Unlock the phone to talk to Atlas."
+    const val APP_LOCK = "App lock is on. Open Atlas and unlock it, then talk."
+    const val NO_MIC = "Allow the microphone first: open Atlas and tap its mic button once."
+    const val BLOCKED =
+        "Android would not let Atlas use the microphone from here. Open Atlas and use its mic button."
+
+    /** A real microphone is never exactly silent; this long of nothing is Android muting it. */
+    const val SILENT_AFTER_MS = 800L
+
+    /** Sliding this far from where the finger went down means "do not send". */
+    const val SLIDE_AWAY_DP = 96
+
+    /** Why a hold may not open the microphone, or null when it may. */
+    fun refusal(
+        phoneLocked: Boolean,
+        appWouldLock: Boolean,
+        micAllowed: Boolean,
+        pcAnswered: Boolean,
+        canTalk: Boolean,
+        cannotWhy: String,
+    ): String? = when {
+        phoneLocked -> LOCKED
+        appWouldLock -> APP_LOCK
+        !micAllowed -> NO_MIC
+        pcAnswered && !canTalk -> cannotWhy.ifBlank { "Talking to Atlas is not set up on your PC." }
+        else -> null
+    }
+
+    fun heardNothing(loudest: Float, heldMs: Long): Boolean = loudest <= 0f && heldMs >= SILENT_AFTER_MS
+
+    /** What the figure is doing in Atlas Live. */
+    enum class Live { LISTENING, THINKING, SPEAKING, WAITING }
+
+    /** [micOpen]: Live has the microphone open on this phone right now. */
+    fun live(speaking: Boolean, thinking: Boolean, micOpen: Boolean): Live = when {
+        speaking -> Live.SPEAKING
+        thinking -> Live.THINKING
+        micOpen -> Live.LISTENING
+        else -> Live.WAITING
+    }
+
+    /** The line under the figure: fixed words, and why it paused. Never anything said. */
+    fun liveWords(now: Live, micOpen: Boolean, why: String): String {
+        val doing = when (now) {
+            Live.LISTENING -> "Listening"
+            Live.THINKING -> "Thinking"
+            Live.SPEAKING -> "Speaking"
+            Live.WAITING -> why.ifBlank { "Starting\u2026" }
+        }
+        return (if (micOpen) "\uD83D\uDD34 Mic on" else "Mic off") + " \u00b7 " + doing
+    }
 }
 
 /**

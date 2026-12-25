@@ -1248,6 +1248,20 @@ _AGENTS = re.compile(
     r"|(?P<calm>calm(?:\s+down)?\s+" + _MINI + _MINI_PIC + r"(?:\s+down)?|(?:make|keep)\s+" + _MINI + _MINI_PIC + r"\s+(?:calm(?:er)?|gentler?|still|quieter?|less\s+(?:busy|lively|distracting)|move\s+less))"
     r"|(?P<on>(?:show(?:\s+me)?|bring\s+back|unhide)\s+" + _MINI + _MINI_PIC + r"|(?:turn|switch)\s+(?:(?:back\s+)?on\s+" + _MINI + _MINI_PIC +
     r"|" + _MINI + _MINI_PIC + r"\s+(?:back\s+)?on)|(?:make|let)\s+" + _MINI + _MINI_PIC + r"\s+(?:livel(?:y|ier)|move(?:\s+(?:more|again))?))")
+# The floating figure's asks (the owner, 2026-12-25). "The mini agent" he sees
+# is the little orange company: its picture only, never the work.
+_ONE_MINI = r"(?:(?:the|my|your|that|this)\s+)?mini[\s-]*agent"
+_ORANGE = r"(?:(?:the|my|your|that|this)\s+)?(?:(?:little\s+)?orange\s+(?:little\s+)?(?:helper|guy|one|thing)|little\s+helper)"
+_LITTLE_OFF = re.compile(r"(?:(?:get\s+rid\s+of|remove)\s+(?:" + _ONE_MINI + r"|" + _ORANGE + r")"
+                         r"|(?:hide|no(?:\s+more)?)\s+(?:" + _ORANGE + r"))")
+_LITTLE_ON = re.compile(r"(?:(?:bring\s+back|show(?:\s+me)?)\s+(?:" + _ONE_MINI + r"|" + _ORANGE + r")"
+                        r"|bring\s+(?:" + _ONE_MINI + r"|" + _ORANGE + r")\s+back)")
+_SCENERY_THINGS = r"(?:(?:christmas|holiday|the)\s+)*(?:christmas\s+tree|holiday\s+tree|christmas\s+lights|holiday\s+lights|presents|snow)"
+_SCENERY_OFF = re.compile(r"(?:remove|get\s+rid\s+of|take\s+(?:away|down)|turn\s+off|hide|no(?:\s+more)?)\s+" + _SCENERY_THINGS)
+_SCENERY_ON = re.compile(r"(?:bring\s+back\s+(?:the\s+|my\s+|your\s+)?(?:background|backdrop|scenery)"
+                         r"|(?:bring|put)\s+(?:the\s+|my\s+|your\s+)?(?:background|backdrop|scenery)\s+back"
+                         r"|turn\s+(?:the\s+|my\s+|your\s+)?(?:background|scenery)\s+(?:back\s+on|on\s+again)"
+                         r"|turn\s+(?:back\s+)?on\s+(?:the\s+)?scenery)")
 _BDAY = re.compile(r"(?:celebrate|remember\s+to\s+celebrate)\s+my\s+birthday\s+on\s+(?:the\s+)?(?:(?P<d1>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<m1>[a-z]+)"
                    r"|(?P<m2>[a-z]+)\s+(?:the\s+)?(?P<d2>\d{1,2})(?:st|nd|rd|th)?)")
 _TRICK = re.compile(r"(?:do|show\s+me|perform)\s+(?:a|another|your|one\s+of\s+your)\s+tricks?")
@@ -1629,6 +1643,14 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     m = _MOVE.fullmatch(s)
     if m:
         return {"movement": "gentle" if m["less"] or m["not"] else "full"}
+    if _LITTLE_OFF.fullmatch(s):
+        return {"little": False}
+    if _LITTLE_ON.fullmatch(s):
+        return {"little": True}
+    if _SCENERY_OFF.fullmatch(s):
+        return {"scenery": False}
+    if _SCENERY_ON.fullmatch(s):
+        return {"scenery": True}
     m = _AGENTS.fullmatch(s)
     if m:
         return {"agents": "off" if m["off"] else "gentle" if m["calm"] else "full"}
@@ -1996,7 +2018,41 @@ def _hears_phone() -> bool:
         return True
 
 
+def _set_all(changes: dict, said: str) -> tuple:
+    """Several options for one sentence, then one short line about it."""
+    before = options()
+    for key, value in changes.items():
+        code, out = set_option(key, value)
+        if not out.get("ok"):
+            return code, out
+    return 200, {"ok": True, "said": said, "changed": options() != before, "view": view()}
+
+
+def _scenery(on: bool) -> tuple:
+    """"No background" and back: the place behind the face and the holiday
+    decorations together, the same two settings as Face studio's."""
+    if on:
+        return _set_all({"place": "home", "holidays": True},
+                        "Your background and holiday decorations are back. Say \"no background\" to remove them.")
+    code, out = _set_all({"place": "none", "holidays": False},
+                         "No background or holiday decorations now. Say \"bring back the background\" to undo.")
+    if out.get("ok") and follows(options(), "place"):
+        set_option("follow_place", "no")       # or the weather would put one back
+    return code, out
+
+
 def _act(body: dict) -> tuple:
+    if "scenery" in body:
+        return _scenery(bool(body["scenery"]))
+    if "little" in body:
+        if body["little"]:
+            return _set_all({"agents": "full", "helpers": "1"},
+                            "The mini agent is back. Say \"get rid of the mini agent\" to hide it.")
+        return _set_all({"agents": "off", "helpers": "0"},
+                        "The mini agent is hidden; only its picture, not any work. Say \"bring back the mini agent\" to undo.")
+    # "No background" on a holiday means its decorations too.
+    if body == {"place": "none"} and now()["holiday"]:
+        return _scenery(False)
     if "music" in body:
         return _music(*body["music"])
     if "no_skin" in body:

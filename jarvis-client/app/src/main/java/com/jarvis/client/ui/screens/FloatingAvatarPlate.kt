@@ -49,7 +49,8 @@ internal fun FloatingAvatarSection(
                 "A small Atlas avatar that stays on your screen while you use other " +
                     "apps. Voice only - there is no text box on it, and it cannot change a " +
                     "setting or approve a card. Say \"open a chat\" (or tap it) to bring up " +
-                    "the real app.",
+                    "the real app. With Overlay, hold it to talk and let go to send, " +
+                    "or tap it twice for its menu (Atlas Live is there).",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )

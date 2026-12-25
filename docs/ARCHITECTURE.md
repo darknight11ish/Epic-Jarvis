@@ -3136,9 +3136,12 @@ is running; the PC's hides; (c) the two mesh faces (Tokamak and Membrane) do
 not float or roam; (d) Android 15 and later may refuse to start the floating
 face from the background until Atlas is opened once. Not tried on real hardware.
 
-- **Drag to close and the hold-down menu on the floating icon** (2026-12-23) are
-  the phone's only. The PC's floating face is resized and turned off from the
-  tray menu.
+- **Drag to close, hold to talk, the double-tap menu and Atlas Live behind the
+  floating icon** (2026-12-23, 2026-12-25) are the phone's only. The PC's
+  floating face is resized and turned off from the tray menu, and the PC talks
+  from the Jarvis bar. Android may refuse the microphone to a window behind
+  another app; the phone then says so and records nothing. Not tried on real
+  hardware.
 
 - **The Font setting has three choices on the PC, two on the phone** (2026-12-22).
   The phone's usual look already uses the phone's own font, so a "System" button

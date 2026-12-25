@@ -13385,7 +13385,9 @@ _WK_BACKGROUND = re.compile(
     r"|(?:if|when)\s+i\s+say\s+" + _WK_NAME + r"\s+(?:on|to|into)\s+" + _WK_PHONE +
     r"\b.*\bwhat\s+(?:happens|will\s+happen|would\s+happen)\b.*)")
 # Bare "helpers" are left alone: "get rid of the helpers" is the face's own.
+# So is "get rid of / remove the mini agent", one of it: its picture (the owner, 2026-12-25).
 _SUBAGENT = re.compile(
+    r"(?!(?:get\s+rid\s+of|remove)\s+(?:(?:the|your|my|that|those)\s+)?mini[\s-]?agent$)"
     r"(?:get\s+rid\s+of|remove|delete|kill|stop|shut\s+down|turn\s+off|disable|dismiss)\s+"
     r"(?:(?:all\s+)?(?:the|your|my|that|those)\s+)?"
     r"(?:sub[\s-]?agents?|mini[\s-]?agents?|(?:mini\s+|little\s+)?helper\s+(?:agents?|bots?)"
@@ -25411,11 +25413,15 @@ _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
     r"|make\s+" + _BEAST + r"\s+(?:keep|stay|be|sit|hold)\s+still"
     r"|(?:stop|no\s+more)\s+" + _BEAST + r"\s+(?:moving(?:\s+around)?|fidgeting|looking\s+around)"
-    r"|(?:tell\s+)?" + _BEAST + r"\s+(?:to\s+)?(?:keep|stay|sit|hold)\s+still")
+    r"|(?:tell\s+)?" + _BEAST + r"\s+(?:to\s+)?(?:keep|stay|sit|hold)\s+still"
+    r"|(?:turn\s+off\s+(?:the\s+)?movement|(?:turn\s+)?(?:the\s+)?movement\s+off)")
 _STILL_OFF = re.compile(
     r"let\s+" + _BEAST + r"\s+move(?:\s+(?:again|around|as\s+usual|normally))?"
     r"|(?:stop|don'?t)\s+keep(?:ing)?\s+" + _BEAST + r"\s+still"
-    r"|" + _BEAST + r"\s+(?:can|may)\s+move(?:\s+(?:again|around|as\s+usual|normally))?")
+    r"|" + _BEAST + r"\s+(?:can|may)\s+move(?:\s+(?:again|around|as\s+usual|normally))?"
+    r"|start\s+moving(?:\s+(?:again|around))?"
+    r"|(?:turn\s+(?:the\s+)?movement\s+(?:back\s+on|on\s+again)|turn\s+(?:back\s+)?on\s+(?:the\s+)?movement"
+    r"|(?:turn\s+)?(?:the\s+)?movement\s+back\s+on)")
 
 #: "turn on X" / "switch X off" / "enable X" / "disable X" / "stop X".
 _ONOFF = re.compile(

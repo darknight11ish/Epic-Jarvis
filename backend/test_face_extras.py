@@ -17,6 +17,7 @@ import _where  # noqa: E402,F401
 import jarvis_animal as AN  # noqa: E402
 import jarvis_face_extras as FE  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
+import jarvis_quick as Q  # noqa: E402
 
 FAILS: list = []
 ROOT = Path(__file__).resolve().parent.parent
@@ -636,6 +637,29 @@ for face, sky, change, want in (("redpanda", "cold", {}, True), ("redpanda", "mi
         FE.set_option(k, x)
     FE.now()
     check(f"in use: {face}, {sky}, {change or 'nothing picked'} is {want}", row["in_use"]() is want)
+
+
+# ---- the floating figure's asks (the owner, 2026-12-25) ----
+for s, want in (("get rid of the mini agent", {"little": False}), ("remove the orange helper", {"little": False}),
+                ("bring the mini agent back", {"little": True}), ("remove the christmas tree", {"scenery": False}),
+                ("no more snow", {"scenery": False}), ("bring back the background", {"scenery": True})):
+    check(f'heard: "{s}"', FE.hear(s) == want, FE.hear(s))
+fresh()
+code, out = FE.act({"little": False})
+v = FE.options()
+check("the mini agent's picture and the little helper both go, with how to undo",
+      v["agents"] == "off" and v["helpers"] == "0" and "undo" in out["said"], out)
+FE.act({"little": True})
+check("and come back", FE.options()["agents"] == "full" and FE.options()["helpers"] == "1")
+code, out = FE.act({"scenery": False})
+v = FE.options()
+check("no background takes the holiday decorations too, with how to undo",
+      v["place"] == "none" and v["holidays"] is False and "undo" in out["said"], out)
+FE.act({"scenery": True})
+check("and both come back", FE.options()["place"] == "home" and FE.options()["holidays"] is True)
+for s, on in (("stop moving", True), ("movement off", True), ("start moving", False), ("turn movement back on", False)):
+    r = Q.match(s)
+    check(f'"{s}" is the movement setting', r is not None and r.name == "animal_switch" and r.f == {"key": "still", "on": on}, r)
 
 
 print(f"\n{len(FAILS)} failed: {FAILS}" if FAILS else "\nall passed")
