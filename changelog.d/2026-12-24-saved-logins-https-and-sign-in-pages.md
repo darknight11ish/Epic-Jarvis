@@ -1,0 +1,1 @@
+- **Saved website logins: secure pages only, and they now work on sign-in pages.** A saved name or password is never typed on an unencrypted (http) page. On a site's own /login or /signin page Atlas now types the saved login and presses the sign-in button instead of stopping first. Captchas, verification codes and other companies' sign-in pages still wait for you.
