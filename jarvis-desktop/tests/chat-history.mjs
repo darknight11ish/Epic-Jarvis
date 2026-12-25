@@ -235,6 +235,23 @@ check("the phone keeps the conversation by the same numbers", () => {
   assert.equal(constant("KEEP_CHARS"), KEEP_CHARS);
 });
 
+{
+  // Live carrying a chat on (2026-12-25): the phone says the same line.
+  const { liveCarriedLine, LIVE_START_NEW, LIVE_TEMPORARY_NOTE } = await import(
+    "../src/chat-history.js"
+  );
+  assert.equal(liveCarriedLine("  plan the\n zib picnic "), 'Carrying on "plan the zib picnic" in Live.');
+  assert.equal(liveCarriedLine(""), "Carrying on this chat in Live.");
+  assert.equal(liveCarriedLine("z".repeat(80)), `Carrying on "${"z".repeat(59)}…" in Live.`);
+  const kt = readFileSync(
+    new URL("../../jarvis-client/app/src/main/java/com/jarvis/client/net/ChatHistory.kt", import.meta.url),
+    "utf8",
+  );
+  for (const words of [LIVE_START_NEW, LIVE_TEMPORARY_NOTE, "Carrying on this chat in Live."]) {
+    assert.ok(kt.includes(words), `the phone says: ${words}`);
+  }
+}
+
 if (fails.length) {
   console.log(`\n${fails.length} failed`);
   process.exit(1);

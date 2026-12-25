@@ -302,6 +302,22 @@ class ChatSession(
         ChatHistory.idleExpired(lastTurnAt, System.currentTimeMillis(),
             _history.value.isNotEmpty(), idleWaitMs())
 
+    private val _liveCarried = MutableStateFlow<String?>(null)
+    /** The line while Live carries on the chat it started in (beside "Start
+     *  new instead"); null otherwise. Cleared with the chat. */
+    val liveCarried: StateFlow<String?> = _liveCarried.asStateFlow()
+
+    /** May a new Live session carry on the chat on screen: a kept one that has
+     *  not gone quiet for the owner's own wait. */
+    fun canCarryIntoLive(): Boolean = hasKeptChat() && !idleNow()
+
+    /** Live started in this chat and carries it on: say which. */
+    fun noteCarriedIntoLive() {
+        val line = ChatHistory.liveCarriedLine(_thread.value.firstOrNull()?.asked?.lastOrNull()?.text)
+        _liveCarried.value = line
+        _chatNote.value = line
+    }
+
     private val _chatNote = MutableStateFlow<String?>(null)
 
     /**
@@ -758,6 +774,7 @@ class ChatSession(
 
     /** Jarvis Live ended here: its session is its own chat in History. */
     fun noteLiveEnded() {
+        _liveCarried.value = null
         _chatNote.value = ChatHistory.LIVE_ENDED_NOTE
     }
 
@@ -1564,6 +1581,7 @@ class ChatSession(
         conversationId = ChatHistory.newConversationId()
         lastTurnAt = 0L
         _chatNote.value = null
+        _liveCarried.value = null
         _game.value = false
         _readOutside.value = false
         cancel()

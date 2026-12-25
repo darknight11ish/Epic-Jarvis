@@ -623,6 +623,17 @@ class HistoryContractTest {
     }
 
     @Test
+    fun `Live carries on the chat it starts in, and says which`() {
+        assertEquals("Carrying on \"plan the zib picnic\" in Live.", ChatHistory.liveCarriedLine("  plan the\n zib picnic "))
+        assertEquals("Carrying on this chat in Live.", ChatHistory.liveCarriedLine(null))
+        assertEquals("Carrying on \"${"z".repeat(59)}…\" in Live.", ChatHistory.liveCarriedLine("z".repeat(80)))
+        val runtime = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt").readText()
+        assertTrue(runtime.contains("val carry = !fresh && !resume && !move && chat.canCarryIntoLive()"))
+        assertTrue(runtime.contains("carry -> chat.noteCarriedIntoLive()"))
+        assertTrue(runtime.contains("return liveStart(fresh = true)"))
+    }
+
+    @Test
     fun `the DeepSeek list's wiring holds the rules`() {
         val main = "jarvis-client/app/src/main/java/com/jarvis/client"
         val history = repoFile("$main/ui/screens/HistoryScreen.kt").readText()
