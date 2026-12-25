@@ -15171,6 +15171,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "update_check_failure",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and chat paths save through jarvis_update.change_setting (2026-12-24); both apps draw it on their update screen"
     }
   ],
   "settings_only": [
@@ -17491,6 +17498,32 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
+    },
+    {
+      "key": "update_check_failure",
+      "names": [
+        "what happens when an update check fails",
+        "when an update check fails",
+        "failed update checks",
+        "the failed update check setting"
+      ],
+      "section": "updates",
+      "options": {
+        "keep": "warn",
+        "keep and warn": "warn",
+        "warn": "warn",
+        "warn me": "warn",
+        "undo": "undo",
+        "undo the update": "undo",
+        "roll back": "undo",
+        "rollback": "undo"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_update_check_failure",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and chat paths save through jarvis_update.change_setting (2026-12-24); both apps draw it on their update screen"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",

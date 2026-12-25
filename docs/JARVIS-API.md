@@ -31938,7 +31938,8 @@ same updater itself after the yes - `backend/jarvis_update.py`, documented in
 section 226.4 below: `scripts/update-jarvis.ps1` in a detached helper, holding
 the shared `update-in-progress.lock` so the two roads cannot patch at once.
 
-**What deliberately does not exist.** No route downloads an installer, no page
+**What deliberately does not exist** (see 158.6 for the one card the backend now
+raises unasked)**.** No route downloads an installer, no page
 may start one (the HUD window still holds no update command in
 `capabilities/hud.json`), no timer or startup path reaches it, and the chat's
 "do it now" is still only the card.
@@ -31959,6 +31960,51 @@ the phone carries no `desktop` field, so the reply says it can only check the
 PC's build from the PC's app and points at **Platform checks**, the phone's own
 update card, where the owner downloads its APK and Android's installer asks for
 the tap. Nothing installs itself on either device.
+
+### 158.5 After the files are in: checks, undo and the two halves (added 2026-12-24)
+
+No new route and no new field: the PC's update status (section 226) carries the
+same phases and one plain sentence, and both apps already show it.
+
+* **Undo.** On a deploy-managed install a failed write, a failed safety check
+  or a backend that never comes back puts the previous program files back. The
+  status reads `failed`, and the sentence starts "Update undone" (or "UNDO DID
+  NOT FINISH"). Memory, chats and settings are not restored from old copies.
+  The desktop app cannot be rolled back.
+* **Half an update is never `done`.** `scripts/update-jarvis.ps1` now installs
+  the desktop app after the backend on this route. If the app's version still
+  differs, the status is `failed` and the sentence starts "HALF DONE".
+* **Checks.** A fixed floor (compile, imports, live answers, the egress list
+  and the approval-gate suites) always runs; more are chosen from the changed
+  files. The log's `CHECKS:` lines say which ran, why, and how many were
+  skipped. A failed extra check keeps the update and says it is not fully
+  proven.
+* **After a restart** the `AFTER RESTART:` line says whether one question to the
+  model was answered and whether the two versions match. It is a report only.
+
+### 158.6 A failed check, old update copies, missing ratings (added 2026-12-24)
+
+`GET /api/update/status` also carries `on_failed_check` (`"warn"` or `"undo"`),
+`trim_backups` (bool) and `problem` (null, or `{plain, report, version,
+undone}`). `POST /api/update/setting` takes `{"on_failed_check": ...}`,
+`{"trim_backups": false}` (off only) or `{"ask_again": true}`. Chat: "set
+failed update checks to undo". Safety checks always undo, whatever is chosen.
+
+In an installed, deploy-managed backend a background pass (two minutes after
+start, then every six hours) may raise, one at a time:
+
+* **`change_own_config`** - "Add N missing approval ratings": lists each one;
+  a yes appends exactly those to `jarvis_gate.py`, keeping a copy. No existing
+  rating or tier changes. They apply at the next start.
+* **`delete_file`** - "Delete N old update copies, and keep trimming them?":
+  keeps the newest 10 and everything from the last 14 days. The card says the
+  yes is remembered and later updates trim without asking.
+* **`desktop_update`** - the ordinary update card, when a newer release passes
+  the check that failed last time (run from a clean copy of that release first).
+  Once per release. Only a failed test suite can be checked this way.
+
+Nothing is approved, installed or deleted without the yes. A "no" is remembered;
+a card that timed out is offered again after a restart or the next pass.
 
 ## 159. The Anti-Slop filter: three routes, a card on the desktop and three controls on the phone (added 2026-10-28)
 

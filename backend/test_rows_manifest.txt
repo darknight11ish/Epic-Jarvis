@@ -183,6 +183,7 @@ choice nudges_per_day
 choice personality
 choice small_approvals
 choice todo_carryover
+choice update_check_failure
 choice voice_id_model_choice
 choice voice_memory_answers
 choice voice_mine
