@@ -38013,8 +38013,8 @@ no half-route:
 | Route | Method | Answers | Card |
 |---|---|---|---|
 | `/api/storage/scan` | GET | the bounded storage inventory (184.8): disks, the folders Jarvis uses, the cleanup candidates with exact bytes, the build caches it will NOT touch, and what it refused | none - read only |
-| `/api/storage/cleanup/plan?categories=` | GET | the DRY-RUN plan for `?categories=` (default `pycache`, 184.8): the exact absolute paths, bytes, one single-use token good for 15 minutes, and every candidate it refused with the reason. Touches nothing | none - read only |
-| `/api/storage/cleanup` | POST | `{"categories": [...]}`: **202** and ONE `storage_cleanup` approval card listing every path in full; only a person's yes deletes or moves anything. `200` with `nothing_to_clear` when the plan is empty, `409` while a card waits, `503` when the action's tier is not `ask` | **ONE** `storage_cleanup` card (tier `ask`) |
+| `/api/storage/cleanup/plan?categories=` | GET | the DRY-RUN plan for `?categories=` (default `pycache`, 184.8): every item with its exact path and bytes (all of them, however many; no token), and every candidate it refused with the reason. Touches nothing | none - read only |
+| `/api/storage/cleanup` | POST | `{"categories": [...]}`: **202** and ONE `storage_cleanup` approval card naming every item on it; only a person's yes deletes or moves anything. One card holds the oldest items that fit in full (at most 60, under the gate's 4,000 characters); the 202 and the plan carry `remaining_count` and `remaining_bytes` for what is left, which the next request takes. `200` with `nothing_to_clear` when the plan is empty, `409` while a card waits, `503` when the action's tier is not `ask` | **ONE** `storage_cleanup` card (tier `ask`) |
 
 The two conversation reads are adapters by design (its `conversation_list` and `conversation_get`): one list, one reader and one delete in the codebase, so the new names
 can never disagree with the route the apps have used since 2026-09-24.
