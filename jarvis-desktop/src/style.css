@@ -827,7 +827,7 @@ html[data-state="streaming"] .pulse {
     radial-gradient(circle 2.5px at 50% 18%, var(--accent) 95%, transparent),
     radial-gradient(circle 2.5px at 22% 68%, var(--accent) 95%, transparent),
     radial-gradient(circle 2.5px at 78% 68%, var(--accent) 95%, transparent);
-  animation: working-dots 1.2s linear infinite;
+  animation: working-dots calc(1.2s * var(--loop-pace, 1)) linear infinite;
 }
 
 @keyframes working-dots {
