@@ -248,7 +248,7 @@ abstract class CubPose internal constructor(
         internal val HALF: CritterPose.HalfLives = CritterPose.HalfLives(
             CritterPose.HALF.hl.copyOf(COUNT).also { a -> for (i in CritterPose.N until COUNT) a[i] = CritterPose.HL_BODY; for (i in SWINGS) a[i] = 0.2f },
             CritterPose.HALF.bouncy.copyOf(COUNT).also { a -> for (i in SWINGS) a[i] = true },
-        ).also { it.lid = CritterPose.LID }
+        ).also { it.lid = CritterPose.LID; it.chat = CritterPose.HALF.chat }
         private val SWINGS get() = intArrayOf(FAN_L, FAN_R, FOOT_L, FOOT_R, HANG)
         private val ROWS = arrayOf("uBodyR0", "uBodyR1", "uBodyR2", "uHeadR0", "uHeadR1", "uHeadR2")
         private val POINTS = arrayOf("uBodyPos", "uNeck", "uShL", "uShR", "uPawL", "uPawR")

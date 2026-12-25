@@ -27,11 +27,15 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.jarvis.client.FaceState
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.FaceLife
 import com.jarvis.client.face.Face
 import com.jarvis.client.face.ExtrasNow
+import com.jarvis.client.face.FaceQuality
 import com.jarvis.client.face.LooseFace
 import com.jarvis.client.face.SceneStage
 import com.jarvis.client.face.SvgDraw
@@ -161,11 +165,15 @@ fun FaceLifeLayer(
             var frame by remember { mutableLongStateOf(0L) }
             LaunchedEffect(Unit) {
                 var last = withFrameNanos { it }
+                var vsyncs = 0L
                 while (true) {
                     val now = withFrameNanos { it }
-                    loose.step((now - last) / 1e9f)
+                    // Home's own pace: Frame rate, Battery saver and Auto adjust
+                    // (stride), and drawn only when there is something new.
+                    // It used to draw on every refresh of the screen.
+                    if (++vsyncs % FaceQuality.current.stride != 0L) continue
+                    if (loose.step((now - last) / 1e9f)) frame = now
                     last = now
-                    frame = now
                 }
             }
             Canvas(Modifier.fillMaxSize()) {
@@ -209,11 +217,16 @@ fun Modifier.sendPet(face: Face, words: String, sending: Boolean, quiet: Boolean
     val held by rememberUpdatedState(still)
     val any = words.isNotBlank()
     val wanted = FaceLife.petWanted(on, SceneStage.knowsPet(face.id), quiet, any, now - sentAt)
-    LaunchedEffect(on, any, quiet, sentAt) {
-        now = clock()
-        while (on && !quiet && (any || now - sentAt < 1_500)) {
-            delay(83)
+    // Only while the app is on screen: a draft left in the box used to keep
+    // this ticking with another app in front.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(on, any, quiet, sentAt, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             now = clock()
+            while (on && !quiet && (any || now - sentAt < 1_500)) {
+                delay(83)
+                now = clock()
+            }
         }
     }
     if (!wanted) return this

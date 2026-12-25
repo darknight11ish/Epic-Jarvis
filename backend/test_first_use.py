@@ -22,6 +22,7 @@ Proves, with a throw-away settings folder and no model:
 """
 import os
 import sys
+import time
 import tempfile
 from pathlib import Path
 
@@ -208,14 +209,35 @@ agent_tree = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
 turn = next((n for n in ast.walk(agent_tree)
              if isinstance(n, ast.FunctionDef) and n.name == "run_local_turn"), None)
 calls = [n for n in ast.walk(turn)] if turn is not None else []
-asks = [n for n in calls if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-        and n.func.attr == "after_turn" and isinstance(n.func.value, ast.Name)
-        and n.func.value.id == "_first_use"]
-says = [n for n in calls if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-        and n.func.id == "tell_owner" and n.args and isinstance(n.args[0], ast.Name)
-        and n.args[0].id == "_fu_line"]
-check("the model turn ends with the question (run_local_turn calls after_turn and says it)",
-      len(asks) == 1 and len(says) == 1, (len(asks), len(says)))
+asks = [n for n in calls if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+        and n.func.id == "_after_turn_offers"]
+check("the model turn hands its offers over once it is finished (run_local_turn)", len(asks) == 1, len(asks))
+
+import types  # noqa: E402
+
+import jarvis_agent as AG  # noqa: E402
+import jarvis_offers as OF  # noqa: E402
+
+reset()
+NOW = time.mktime((2026, 12, 24, 15, 0, 0, 0, 0, -1))
+OF._in_the_middle = lambda: ""
+
+
+def after_model_turn(conv, words="please look this up", quiet=False, crisis=False, live=False):
+    OF.new_turn(conv, words, now=time.time())
+    AG._after_turn_offers(conv, types.SimpleNamespace(crisis=crisis, live=live, spoken=live, newest_own_words=words),
+                          [{"tool": "home_control", "ran": True, "ok": True}], "Done.", quiet=quiet)
+    return OF.pause({"conversation_id": conv, "live": live})["offer"]
+
+
+BO_quiet = __import__("jarvis_backoff").get()
+BO_quiet.quiet = lambda now: False          # this PC's clock may be inside quiet hours
+got = after_model_turn("c-first-use-model")
+check("the pause after a model answer asks the first-use question", got is not None and got["kind"] == "first_use_question"
+      and "for the first time" in got["text"] and len(got["buttons"]) >= 2, got)
+reset()
+check("never in a private or temporary chat", after_model_turn("c-first-use-quiet", quiet=True) is None)
+check("never on a crisis turn", after_model_turn("c-first-use-crisis", crisis=True) is None)
 
 import jarvis_quick as Q  # noqa: E402
 
@@ -249,8 +271,13 @@ F.after_turn(["home_control"], None)
 reset()
 F.note_used(["home_control"], None)
 res = Q.answer_turn(body("what time is it"), peer="127.0.0.1", local="127.0.0.1")
-check("a waiting question rides on a fast-path reply",
-      res is not None and "for the first time" in res.reply, getattr(res, "reply", None))
+check("a waiting question is no longer glued to a fast-path reply",
+      res is not None and "for the first time" not in res.reply, getattr(res, "reply", None))
+OF._read, _was = (lambda: dict(OF._blank())), OF._read          # past the crisis turn above
+BO_quiet._day.update(date="", n=0)
+got = OF.pause({"conversation_id": "c-first-use"})["offer"]
+OF._read = _was
+check("... it is asked at the pause after it", got is not None and "for the first time" in got["text"], got)
 F.after_turn(["home_control"], None)
 priv = {"messages": [{"role": "user", "content": "1", "provenance": "typed"}],
         "private": True}

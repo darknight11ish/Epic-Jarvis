@@ -23,6 +23,7 @@ hand:
 The desktop's tests/animal-settings.mjs and the phone's AnimalOptionsTest
 read it.
 """
+import datetime as dt
 import json
 import os
 import sys
@@ -41,12 +42,14 @@ import jarvis_animal as AN  # noqa: E402
 
 AN._config_dir = lambda: Path(_TMP)
 
-# One fixed day (noon UTC, so the same day in nearly every time zone). The
+# One fixed day. The
 # document lists the holidays coming in the next year, so with today's date
 # --check went red by itself the day a new one came into view (2026-12-24).
 import jarvis_face_extras as FX  # noqa: E402
 
-FX.clock = lambda: 1798027200.0  # 2026-12-23 12:00 UTC
+# Noon on the machine's own clock: "Follow the day and weather" goes by the
+# local hour, so a fixed UTC instant wrote a different file in each time zone.
+FX.clock = lambda: dt.datetime(2026, 12, 23, 12, 0).timestamp()
 
 DESKTOP = ROOT / "jarvis-desktop" / "tests" / "fixtures" / "animal-cases.json"
 PHONE = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources" / "contract"

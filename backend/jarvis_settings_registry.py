@@ -260,7 +260,9 @@ SECTIONS: tuple = (
     # for "open the faq" to name. The questions BOTH apps answer were never
     # this card - the backend serves those at GET /api/faq, exactly as before.
     Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face",
-                                "the face studio", "face studio")),
+                                "the face studio", "face studio",
+                                "faces", "the faces", "face models", "the face models",
+                                "the faces window", "faces window")),
     # "Approval cards" (the owner's request of 2026-10-09): how much of an
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".
@@ -3669,6 +3671,27 @@ def set_chat_continue(on: bool, *, peer=None, local=None) -> Outcome:
 def set_chat_tidy_weekly(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_chat_tidy("weekly", on)
 
+
+# --- when Atlas speaks up by itself (jarvis_offers.py, 2026-12-24) ----------
+
+def _set_offers(which: str, on: bool) -> Outcome:
+    """Either of the two things Atlas may bring up, through the module's own
+    setter - at once both ways, no card: each only adds or removes an offer,
+    and how many a day stays the "suggestions" number."""
+    try:
+        import jarvis_offers as OF
+    except Exception:
+        return _missing("Atlas's own suggestions")
+    return Outcome(ok=True, said=OF.set_on(which, bool(on)))
+
+
+def set_feature_questions(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_offers("questions", on)
+
+
+def set_tool_ideas(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_offers("ideas", on)
+
 # --- call recording's three switches (jarvis_call_notes.py, 2026-12-12) -----
 
 def _set_call_recording(key: str, label: str, on: bool) -> Outcome:
@@ -4338,6 +4361,19 @@ BOOL_SETTINGS: tuple = (
                ("the weekly chat tidy", "weekly chat tidy", "chat tidy suggestions",
                 "the small chats suggestion"),
                None, set_chat_tidy_weekly),
+    # When Atlas speaks up by itself (jarvis_offers.py, 2026-12-24): asking
+    # whether they like a new feature, and pointing out a tool that fits. On,
+    # at once both ways, no card. `section` is None: both apps draw them on
+    # their own "When Atlas speaks up" card from GET /api/offers.
+    BoolSetting("feature_questions",
+               # Never bare "feature questions": "feature" is filler below, so
+               # that name would take "turn on deep questions" for itself.
+               ("questions about new features", "the questions about new features",
+                "questions about features", "asking if i like new features"),
+               None, set_feature_questions),
+    BoolSetting("tool_ideas",
+               ("tool ideas", "the tool ideas", "tool suggestions", "suggesting tools that fit"),
+               None, set_tool_ideas),
 
     # Call recording's three switches (2026-12-12, the owner's ask). Each is
     # OFF at once and ON through ONE `change_own_config` card, decided by
@@ -5125,6 +5161,14 @@ APP_SETTINGS: tuple = (
                 "the job cards under answers", "job card", "the job card",
                 "progress cards", "the progress cards", "work cards", "the work cards"),
                noun="job cards under answers"),
+    # The small visual extras together (2026-12-24, the owner: "especially the
+    # visual"): the glass look, job cards and, on the phone, dots on tabs. They
+    # start on; this is the one sentence that turns them all on or off on an
+    # app that had saved its look before that (jarvis_offers.py asks once).
+    AppSetting("visual_extras", "Visual extras", (APP_PC, APP_PHONE),
+               ("the visual extras", "visual extras", "the small visual extras",
+                "small visual extras", "the extra looks"),
+               noun="the visual extras"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
@@ -9898,6 +9942,28 @@ _PHONE_ONLY_APP_SETTINGS: tuple = (
                on_value="full", off_value="classic",
                noun="how Live looks"),
 )
+
+# The three Quick Settings tiles (2026-12-24): a field test found a tile could
+# not be changed by asking, and the answer claimed it had. Each value is a
+# `TileAction` the phone knows (data/QuickTiles.kt), plus "none"; all of them
+# are one tap in the app already, so no card and no fingerprint.
+_TILE_CHOICES = (
+    ("nothing", "none"), ("none", "none"), ("empty", "none"),
+    ("focus session", "focus"), ("focus", "focus"), ("a focus session", "focus"),
+    ("10 minute timer", "timer"), ("10 min timer", "timer"), ("ten minute timer", "timer"),
+    ("a 10 minute timer", "timer"), ("timer", "timer"),
+    ("open briefing", "brief_me"), ("briefing", "brief_me"), ("brief me", "brief_me"),
+    ("stop everything", "stop_everything"),
+    ("play pause", "pc_play_pause"), ("play/pause", "pc_play_pause"),
+    ("play pause pc", "pc_play_pause"), ("play/pause pc", "pc_play_pause"),
+    ("play or pause the pc", "pc_play_pause"),
+)
+_PHONE_ONLY_APP_SETTINGS = _PHONE_ONLY_APP_SETTINGS + tuple(
+    AppSetting(f"quick_tile_{n}", f"Quick tile {n}", (APP_PHONE,),
+               (f"quick tile {n}", f"quick settings tile {n}", f"tile {n}",
+                f"the quick tile {n}", f"quick tile {word}", f"tile {word}"),
+               choices=_TILE_CHOICES, off_value="none", noun=f"quick tile {n}")
+    for n, word in ((1, "one"), (2, "two"), (3, "three")))
 
 APP_SETTINGS = APP_SETTINGS + _PHONE_ONLY_APP_SETTINGS
 _APP_BY_KEY = {a.key: a for a in APP_SETTINGS}

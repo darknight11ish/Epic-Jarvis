@@ -457,6 +457,9 @@ SHIPPED = (
     # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
     # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
     "jarvis_promise.py",
+    # When Atlas speaks up by itself (2026-12-24): GET/POST /api/offers from its own install(), called by
+    # plugins/ready/offers - no patch. One offer a day for everything; a button only types words for the owner.
+    "jarvis_offers.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",
@@ -591,6 +594,11 @@ SHIPPED = (
     # install(), called by plugins/ready/watch-along - no patch of its own.
     # jarvis_agent.py and jarvis_quick.py read it lazily.
     "jarvis_watch_along.py",
+    # The face reacting to what you talk about (2026-12-24): reads Atlas's own
+    # finished answer by fixed rules and sends one word, "laugh", "cheer" or
+    # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and
+    # jarvis_face_extras.py read it lazily.
+    "jarvis_chat_react.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the
@@ -1121,6 +1129,7 @@ SHIPPED = (
     "static/private-speech.js",
     "static/face-voice.js",
     "static/face-moments.js",
+    "static/face-music.js",
     "static/face-life.js",
     "static/face-life.css",
     "static/face-tuning.js",
@@ -1155,6 +1164,7 @@ SHIPPED = (
     "static/critter-robot.js",
     "static/critter-cubs.js",
     "static/critter-council.js",
+    "static/critter-music.js",
     "static/face-scene.js",
     "static/critters-wear-gen.js",
     "static/face-studio.js",
@@ -2494,6 +2504,9 @@ BESIDE_SHIPPED = (
     ("face-moments.js", "{repo}/backend/static/face-moments.js",
      "a module the page imports; served at /face-moments.js",
      BESIDE_ROUTE_SHIPPED),
+    ("face-music.js", "{repo}/backend/static/face-music.js",
+     "a module the page imports; served at /face-music.js",
+     BESIDE_ROUTE_SHIPPED),
     ("face-life.js", "{repo}/backend/static/face-life.js",
      "a module the page imports; served at /face-life.js",
      BESIDE_ROUTE_SHIPPED),
@@ -2563,6 +2576,9 @@ BESIDE_SHIPPED = (
      BESIDE_ROUTE_SHIPPED),
     ("critter-council.js", "{repo}/backend/static/critter-council.js",
      "a script faces.html loads; served at /critter-council.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critter-music.js", "{repo}/backend/static/critter-music.js",
+     "a script faces.html loads; served at /critter-music.js",
      BESIDE_ROUTE_SHIPPED),
     ("face-scene.js", "{repo}/backend/static/face-scene.js",
      "a script faces.html loads; served at /face-scene.js",

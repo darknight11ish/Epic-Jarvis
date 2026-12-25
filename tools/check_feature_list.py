@@ -388,6 +388,8 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    # When Atlas speaks up (2026-12-24): it explains itself when it asks.
+    "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # Watching a video together (2026-12-23): its block and its one card say what to do.
     "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",

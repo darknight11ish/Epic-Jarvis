@@ -26,7 +26,7 @@ import com.jarvis.client.data.GlassPref
  * `WidgetGlassTest` holds them to 4.5:1 over a white and a black wallpaper
  * with the tint and sheen below.
  *
- * Off by default and under High Contrast, where the widgets stay solid. A
+ * Off under High Contrast, where the widgets stay solid. A
  * board widget the PC set to "Half see-through" or "See-through", or to High
  * contrast, keeps that look: the owner already chose how see-through it is.
  */

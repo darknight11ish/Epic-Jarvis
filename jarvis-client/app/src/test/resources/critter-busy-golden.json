@@ -1599,6 +1599,115 @@
    "busy": true
   },
   {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     0,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.3
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.7
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     7,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     7,
+     4.5,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     7,
+     6,
+     1,
+     -1
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     3,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "idle",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ],
+    "acks": 0
+   },
+   "busy": false
+  },
+  {
    "state": "speaking",
    "opts": {},
    "busy": false
@@ -1701,6 +1810,115 @@
    "busy": true
   },
   {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     0,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.3
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.7
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     7,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     7,
+     4.5,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     7,
+     6,
+     1,
+     -1
+    ]
+   },
+   "busy": true
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     3,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "speaking",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ],
+    "acks": 0
+   },
+   "busy": false
+  },
+  {
    "state": "approval",
    "opts": {},
    "busy": false
@@ -1803,6 +2021,115 @@
    "busy": false
   },
   {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     0,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.3
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.7
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     7,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     7,
+     4.5,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     7,
+     6,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     3,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "approval",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ],
+    "acks": 0
+   },
+   "busy": false
+  },
+  {
    "state": "standby",
    "opts": {},
    "busy": false
@@ -1901,6 +2228,115 @@
    "opts": {
     "ackNod": 0.5,
     "calm": 1
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     0,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.3
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     1,
+     1,
+     2,
+     0.7
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     7,
+     3,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     7,
+     4.5,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     7,
+     6,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     3,
+     1,
+     1,
+     -1
+    ]
+   },
+   "busy": false
+  },
+  {
+   "state": "standby",
+   "opts": {
+    "watch": [
+     0,
+     1,
+     1,
+     -1
+    ],
+    "acks": 0
    },
    "busy": false
   }

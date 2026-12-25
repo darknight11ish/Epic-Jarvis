@@ -174,10 +174,10 @@ def t_dozing_in_quiet_hours():
 def t_defaults():
     fresh()
     v = AN.values()
-    check("the owner's defaults: nods, focus buddy, acks, petting, cute moments on; still, "
-          "seasonal off",
+    check("the owner's defaults: nods, focus buddy, acks, petting, cute moments, seasonal on; "
+          "still off",
           v == {"still": False, "nods": True, "focus_buddy": True, "acks": True,
-                "petting": True, "cute_moments": True, "sleepy": True, "seasonal": False,
+                "petting": True, "cute_moments": True, "sleepy": True, "seasonal": True,
                 "dozing": False,
                 "extras": AN.values()["extras"]}, v)
     check("... and the Face studio's options ride along (jarvis_face_extras)",
@@ -189,6 +189,15 @@ def t_defaults():
                                   encoding="utf-8")
     check("only a real true/false is read; the rest are defaults",
           AN.values()["still"] is False and AN.values()["nods"] is False)
+    # Seasonal touches start on (2026-12-24). Saving any switch wrote them all,
+    # so only an "off" with its own time was the owner's choice.
+    AN.settings_path().write_text(json.dumps({"switches": {"seasonal": False, "nods": False},
+                                              "when": {"nods": 1.0}}), encoding="utf-8")
+    check("an off that only rode along with another switch is not a choice",
+          AN.values()["seasonal"] is True and AN.values()["nods"] is False)
+    AN.settings_path().write_text(json.dumps({"switches": {"seasonal": False}, "when": {"seasonal": 1.0}}),
+                                  encoding="utf-8")
+    check("...and an off they did choose stays", AN.values()["seasonal"] is False)
     fresh()
     for s in AN.SWITCHES:
         check(f"{s.id}: words, a default and a spoken name",
@@ -236,6 +245,7 @@ def t_changes_at_once():
           == 400)
     check("an unknown option is refused", AN.handle_post({"sparkles": True})[0] == 400)
     check("a non-boolean is refused", AN.handle_post({"nods": "off"})[0] == 400)
+    AN.handle_post({"seasonal": False})      # it starts on since 2026-12-24
     code, out = AN.handle_post({"seasonal": True})
     check("a built behaviour says it is on, with no 'next update'",
           code == 200 and "next update" not in out["said"] and "on for your PC and phone" in out["said"]

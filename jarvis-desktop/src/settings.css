@@ -2043,7 +2043,7 @@ select:focus-visible {
   border-radius: 8px;
 }
 
-/* Gentle tips sit at the end of the "How Atlas talks" card. */
-#ability-tips {
+/* "When Atlas speaks up" sits at the end of the "How Atlas talks" card. */
+#atlas-offers {
   margin-top: 16px;
 }

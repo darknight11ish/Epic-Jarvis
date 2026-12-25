@@ -52,6 +52,15 @@ object AnimalNow {
      * answer ready or a to-do ticked off. 0: none yet.
      */
     @Volatile var ringAt: Long = 0L
+    /**
+     * A video watched together (the `watch_along` event): the moment the fifteen characters
+     * are reacting to ([CouncilWatch]), and whether the last nod (1) and glow (2) above were
+     * that video's - those are the animals' answer, so a character leaves them out.
+     */
+    @Volatile internal var watching: CouncilWatch.Rec? = null
+    @Volatile var ackVideo: Int = 0
+    /** What you are talking about (the `chat_react` event), until its moment comes ([CouncilWatch.due]); then it is [watching]. */
+    @Volatile internal var chatDue: CouncilWatch.Due? = null
     /** A focus session is on, as far as this phone has heard. */
     @Volatile var focusOn: Boolean = false
     /** When a focus session ended, waiting for Jarvis to be idle again; 0: none. */
@@ -100,9 +109,48 @@ object AnimalNow {
     }
 
     /** A fact was saved (the caller has checked App lock and "Hide memory lists"). */
-    fun factSaved(now: Long = System.nanoTime()) {
-        if (factAt == 0L || (now - factAt) / 1e9f >= ACK_NOD_GAP_S) factAt = now
+    fun factSaved(now: Long = System.nanoTime(), video: Boolean = false) {
+        if (factAt == 0L || (now - factAt) / 1e9f >= ACK_NOD_GAP_S) {
+            factAt = now
+            ackVideo = if (video) ackVideo or 1 else ackVideo and 1.inv()
+        }
         ring(now)
+    }
+
+    /**
+     * A moment of a video ([kind]: laugh, cheer, wow, tense, sad, think, question, or music),
+     * how strong it is ([level], 1 to 3, or 0 to keep it small) and what a face with nothing of its own for it does
+     * ([react]: a nod, a glow or both). The desktop's faceMoment().
+     */
+    fun videoMoment(react: String, kind: String?, level: Int, now: Long = System.nanoTime()) {
+        val own = kind in WatchMoves.KINDS
+        if (own) watching = CouncilWatch.tell(watching, now / 1e9, kind, level)
+        if (react == "fact" || react == "cheer") factSaved(now, own)
+        if (react == "glow" || react == "cheer") longAnswer(now, own)
+    }
+
+    /**
+     * The `chat_react` event: Atlas's answer was a joke, good news or a kind word on a hard
+     * day - one word and how strong, nothing of the chat ([ChatReact]). A replayed one is
+     * old news. Only the animals and the characters have a move for it.
+     */
+    fun chatEvent(data: JsonElement?, replayed: Boolean, now: Long = System.nanoTime()) {
+        val (kind, level) = com.jarvis.client.net.ChatReact.moment(data).takeUnless { replayed } ?: return
+        chatDue = CouncilWatch.Due(kind, level, now / 1e9)
+    }
+
+    /** Each frame of a character's: whether the chat's moment has come (the desktop's stepChat). */
+    internal fun chatStep(state: FaceState, now: Long) {
+        val d = chatDue ?: return
+        val todo = CouncilWatch.due(d, state, now / 1e9)
+        if (todo == CouncilWatch.Todo.WAIT) return
+        chatDue = null
+        if (todo == CouncilWatch.Todo.PLAY) watching = CouncilWatch.tell(watching, now / 1e9, d.kind, d.level, chat = true)
+    }
+
+    /** The video was paused, stopped or changed, or its reactions switched off: a reaction still playing is let go. */
+    fun videoChanged(now: Long = System.nanoTime()) {
+        watching = CouncilWatch.end(watching, now / 1e9)
     }
 
     /** The closest two moment rings may come. */
@@ -176,8 +224,11 @@ object AnimalNow {
     }
 
     /** A long answer is ready. */
-    fun longAnswer(now: Long = System.nanoTime()) {
-        if (glowAt == 0L || (now - glowAt) / 1e9f >= ACK_GLOW_GAP_S) glowAt = now
+    fun longAnswer(now: Long = System.nanoTime(), video: Boolean = false) {
+        if (glowAt == 0L || (now - glowAt) / 1e9f >= ACK_GLOW_GAP_S) {
+            glowAt = now
+            ackVideo = if (video) ackVideo or 2 else ackVideo and 2.inv()
+        }
         ring(now)
     }
 
@@ -412,6 +463,7 @@ class AnimalFeed {
         } else {
             age(phrase)
         }
+        AnimalNow.chatStep(state, now)
         val due = AnimalNow.focusEndDue
         if (due != 0L && state == FaceState.IDLE) {
             if ((now - due) / 1e9f <= AnimalNow.FOCUS_END_WAIT_S) focusEndAt = clock
@@ -469,7 +521,7 @@ class AnimalFeed {
     /**
      * Whether a moment is playing that should be drawn at the full frame
      * rate (FaceHost.restFps): a fact's nod, a long answer's glow, the focus
-     * stretch, or being stroked (while held, and easing out after). Each
+     * stretch, a small reaction to the chat, or being stroked (while held, and easing out after). Each
      * only while its switch's weight is above 0; Still and serious moments
      * are the host's to rule out.
      */
@@ -477,10 +529,15 @@ class AnimalFeed {
         if (acksW > 0f) {
             if (AnimalNow.since(AnimalNow.factAt, now) < CritterPose.ACK_S) return true
             if (AnimalNow.since(AnimalNow.glowAt, now) < CritterPose.GLOW_S) return true
+            val r = AnimalNow.watching
+            if (r != null && r.chat && CritterPose.chatBusy(r.kind, (now / 1e9 - r.at).toFloat(), if (r.gone >= 0) (now / 1e9 - r.gone).toFloat() else -1f)) return true
         }
         if (focusBuddyW > 0f && focusEndAt >= 0.0 && clock - focusEndAt < CritterPose.FOCUS_END_S) return true
         return petW > 0f
     }
+
+    /** Being stroked, or only just let go of. */
+    fun petted(): Boolean = petW > 0f
 
     /**
      * A focus session has the idle happenings to itself: it is on and the
@@ -507,6 +564,8 @@ class AnimalFeed {
         // An end handed over ahead of time is kept until its gesture has finished, also once the clip is over.
         val ar = aheadRec
         val useAhead = phraseOn && ar?.due != null && ar.due > -PHRASE_KEEP_S
+        val secs = now / 1e9
+        val video = CouncilWatch.step(AnimalNow.watching, secs)?.takeIf { CouncilWatch.live(it, secs) }
         return CritterPose.Opts(
             calm = calm, serious = serious, still = still,
             variety = 1f,
@@ -522,6 +581,9 @@ class AnimalFeed {
             ackNod = AnimalNow.since(AnimalNow.factAt, now),
             ackGlow = AnimalNow.since(AnimalNow.glowAt, now),
             focusEnd = if (focusEndAt >= 0.0) (clock - focusEndAt).toFloat() else CritterPose.NEVER,
+            watch = video?.kind ?: -1, watchAgo = if (video != null) (secs - video.at).toFloat() else CritterPose.NEVER,
+            watchLevel = video?.level ?: 1, watchGone = if (video != null && video.gone >= 0) (secs - video.gone).toFloat() else CritterPose.NEVER,
+            ackVideo = AnimalNow.ackVideo, watchChat = video?.chat == true,
         )
     }
 

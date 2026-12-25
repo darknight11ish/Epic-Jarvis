@@ -144,4 +144,19 @@ assert.equal(plain(hud), plain(src), "HUD matcher drifted from src/chat-project.
   await offer.consider("atlas");
   assert.equal(box.hidden, true, "no offer while a project is chosen or Incognito is on");
 }
+// It is one of the day's offers (offers.js): the PC may say not today, and is
+// only asked when there is something to show.
+{
+  const box = { hidden: true }, line = {}, b = { addEventListener() {} };
+  let asked = 0, may = false;
+  const offer = createProjectOffer({ box, line, yes: b, no: b, may: async () => { asked += 1; return may; },
+    load: async () => ({ projects: [{ id: A, name: "Atlas" }] }), blocked: () => false, accept() {}, onChange() {} });
+  await offer.consider("what is the weather");
+  assert.equal(asked, 0, "no match: nothing is counted");
+  await offer.consider("atlas again");
+  assert.equal(box.hidden, true, "not today");
+  may = true;
+  await offer.consider("atlas again");
+  assert.equal(box.hidden, false);
+}
 console.log("chat-project: all checks passed");

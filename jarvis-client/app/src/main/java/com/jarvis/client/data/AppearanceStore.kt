@@ -45,6 +45,7 @@ class AppearanceStore(context: Context) {
 
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val offers = OffersPrefs.of(context)
 
     private val _chrome = MutableStateFlow(Themes.byId(prefs.getString(KEY_THEME, null)))
     val chrome: StateFlow<Chrome> = _chrome.asStateFlow()
@@ -134,7 +135,16 @@ class AppearanceStore(context: Context) {
     fun setLook(value: Look) {
         val clamped = value.clamped()
         prefs.edit { putString(KEY_LOOK, encodeLook(clamped)) }
+        val was = _look.value
         _look.value = clamped
+        // They set one of the extras themselves: Atlas has no need to ask about it.
+        offers.addChosen(
+            com.jarvis.client.net.Offers.extrasChanged(
+                glass = (was.glass == GlassPref.ON) to (clamped.glass == GlassPref.ON),
+                tabDots = was.tabDots to clamped.tabDots,
+                jobCard = was.jobCard to clamped.jobCard,
+            ),
+        )
     }
 
     /**
@@ -664,7 +674,7 @@ class AppearanceStore(context: Context) {
             textFont = FontPref.byId(o.optString("text_font")),
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
-            glass = GlassPref.byId(o.optString("glass")),
+            glass = if (o.has("glass")) GlassPref.byId(o.optString("glass")) else d.glass,
             glassLevel = GlassLevel.byId(o.optString("glass_level")),
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
@@ -858,7 +868,7 @@ enum class SwitchStylePref(val id: String, val label: String) {
 /**
  * The glass look (2026-12-19, the owner: "I really like the glass widgets on
  * ios. Can we integrate the full glass widgets as an option into atlas").
- * Off by default. On: the home screen widgets go see-through (floating things
+ * On by default since 2026-12-24. On: the home screen widgets go see-through (floating things
  * only, 2026-12-22). High Contrast keeps them solid whatever this says.
  */
 enum class GlassPref(val id: String, val label: String) {
@@ -868,8 +878,7 @@ enum class GlassPref(val id: String, val label: String) {
 
     companion object {
         /**
-         * An older "full" or "lite" is On. Anything unknown, or a record saved
-         * before this existed, is Off.
+         * An older "full" or "lite" is On. Anything unknown is Off.
          */
         fun byId(id: String?): GlassPref =
             if (id == "full" || id == "lite") ON else entries.firstOrNull { it.id == id } ?: OFF
@@ -986,8 +995,13 @@ data class Look(
      * the phone asks for less motion, whatever this says.
      */
     val transitions: Boolean = true,
-    /** The glass look. See [GlassPref]. Off unless the owner picks it. */
-    val glass: GlassPref = GlassPref.OFF,
+    /**
+     * The glass look. See [GlassPref]. This, [tabDots] and [jobCard] start on
+     * since 2026-12-24 (the owner: "default as on (especially the visual)").
+     * As with [navAlwaysShown], a phone that saved a look before keeps what
+     * the record says; it is asked once instead (net/Offers.kt).
+     */
+    val glass: GlassPref = GlassPref.ON,
     /** How see-through the glass look is. See [GlassLevel]. */
     val glassLevel: GlassLevel = GlassLevel.MEDIUM,
     /** How switches move. See [SwitchStylePref]. */
@@ -999,9 +1013,9 @@ data class Look(
     val needsYouCard: Boolean = false,
     /**
      * Dots on Home's tabs row (2026-12-19, ui/TabDots.kt): a small dot on a
-     * tab while something there waits for you. Off by default.
+     * tab while something there waits for you. On by default since 2026-12-24.
      */
-    val tabDots: Boolean = false,
+    val tabDots: Boolean = true,
     /**
      * Thumbs under every answer (2026-12-19): the existing Right and Wrong
      * marks as thumbs up and down right under the answer, not only in its
@@ -1017,8 +1031,8 @@ data class Look(
     val answerUsage: Boolean = false,
     /** The task board (2026-12-19, net/TaskBoard.kt): lanes over Jobs. Off by default. */
     val taskBoard: Boolean = false,
-    /** Job cards under answers (2026-12-19, net/JobCard.kt). Off by default. */
-    val jobCard: Boolean = false,
+    /** Job cards under answers (2026-12-19, net/JobCard.kt). On by default since 2026-12-24. */
+    val jobCard: Boolean = true,
 
     // Behaviour switches -----------------------------------------------------
     /**

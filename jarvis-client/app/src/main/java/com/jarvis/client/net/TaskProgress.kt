@@ -85,7 +85,7 @@ object TaskProgress {
     )
 
     /** Both lists from one reading. */
-    data class Reading(val now: List<Now>, val history: List<Past>) {
+    data class Reading(val now: List<Now>, val history: List<Past>, val agents: List<MiniAgents.Row> = emptyList()) {
         /** Nothing to show at all: the plate hides itself. */
         val isEmpty: Boolean get() = now.isEmpty() && history.isEmpty()
 
@@ -121,6 +121,7 @@ object TaskProgress {
     fun parse(obj: JsonObject): Reading = Reading(
         now = (obj["now"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::nowItem) },
         history = (obj["history"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::pastItem) },
+        agents = MiniAgents.rows(obj["agents"]),
     )
 
     private fun nowItem(row: JsonObject) = Now(
