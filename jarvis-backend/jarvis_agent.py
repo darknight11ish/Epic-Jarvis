@@ -1893,9 +1893,12 @@ def _prepare_send_email(args: dict, watch: Optional["_TurnWatch"] = None):
         return types.SimpleNamespace(problem=why), f"Send an email ({why})"
     # A file is attached only when the owner named it (jarvis_email_send's
     # rule): that needs the turn's own words. No watch, no words, no file.
+    files = {}
+    if args.get("attachments"):
+        files = {"attachments": args.get("attachments"),
+                 "owner_words": str(getattr(watch, "newest_own_words", "") or "")}
     p = SEND.plan(args.get("to"), args.get("cc"), args.get("subject", ""),
-                  args.get("body", ""), attachments=args.get("attachments"),
-                  owner_words=str(getattr(watch, "newest_own_words", "") or ""))
+                  args.get("body", ""), **files)
     return p, SEND.describe(p)
 
 
