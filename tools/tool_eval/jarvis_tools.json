@@ -2031,7 +2031,7 @@
   "type": "function",
   "function": {
    "name": "quiz_me",
-   "description": "Quiz the owner one question at a time. `op` start (ONE of `notes` = what their notes are about, `video` = YouTube link, `text`), answer, skip, status, finish; `notes` = study notes after (then vault_write `study_notes_id`). Say each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, `topic`); pass every word they say as `answer`.",
+   "description": "Quiz the owner one question at a time. `op` start (ONE of `notes` = what their notes are about, `video` = YouTube link, `text`), answer, skip, status, finish; `notes` = study notes after (then vault_write `study_notes_id`); `cards` = study cards. Say each `say` as is. \"Teach me\": `mode` teach (those, or `transcript`, `topic`); pass every word they say as `answer`.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -2043,8 +2043,23 @@
        "skip",
        "status",
        "finish",
-       "notes"
+       "notes",
+       "cards"
       ]
+     },
+     "cards": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "front": {
+         "type": "string"
+        },
+        "back": {
+         "type": "string"
+        }
+       }
+      }
      },
      "length": {
       "type": "string",

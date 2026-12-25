@@ -1,0 +1,1 @@
+- **Study cards from chat, and "off" that is off:** ask Atlas to make study cards and, after one approval card showing every card, they are saved to your study decks (needs "Quiz me" switched on). Turning a feature off by asking now happens at once; turning off a safeguard still asks first.
