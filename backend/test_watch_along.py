@@ -936,6 +936,15 @@ def t_one_sentence_is_read():
     said = WA.act({"do": "unsure"})["said"]
     check("and it never says it is only on the PC", "phone or your PC" in said and "haven't done anything" in said, said)
     check("a no is left to the model", WA.hear(f"don't watch this with me on my phone, just tell me the title {LINK}") is None)
+    for said in (f"watch this with me on my phone {LINK} and quiz me on it after",
+                 f"{LINK} watch it with me",
+                 f"hey can you uh put this video up on my phone and kinda go through it with me {LINK}",
+                 f"now open {LINK} on my phone",
+                 f"open this on my phone, watch it with me and explain it to me {LINK}"):
+        check(f"the field test's wording: {said[:50]!r}", (WA.hear(said) or {}).get("do") == "start", WA.hear(said))
+    check("the same ask with no link says to send one, and that the phone works",
+          WA.hear("watch it with me and make me a questionnaire") == {"do": "how"}
+          and "phone or your PC" in WA.act({"do": "how"})["said"])
     check("the plain ask is unchanged", WA.hear(f"watch this with me {LINK}") == {"do": "start", "url": LINK})
     spoken = WA.with_link("turn on the floating icon and watch this with me and quiz me at the end",
                           [{"role": "user", "provenance": "shared", "content": LINK},
@@ -1057,6 +1066,22 @@ def t_the_quiz_when_it_ends():
     check("a quiz that could not be made is said", "couldn't make the questions" in failed.w.status()["message"])
 
 
+def t_no_place_yet_is_not_a_missing_approval():
+    was, WA.ENGINE = WA.ENGINE, World(where="phone").answer().w
+    try:
+        msgs, info = WA.with_video([{"role": "user", "content": "what is this video about?"}],
+                                   "what is this video about?")
+        said = json.dumps(msgs)
+        check("the model is told the card is approved, with no caption",
+              info == {"read": False} and "ALREADY approved" in said and "Line 3" not in said, said[:300])
+        WA.ENGINE.stop("owner")
+        msgs, info = WA.with_video([{"role": "user", "content": "what is this video about?"}],
+                                   "what is this video about?")
+        check("and told nothing once it has stopped", "Atlas" not in json.dumps(msgs))
+    finally:
+        WA.ENGINE = was
+
+
 def t_the_switches():
     p = WA.settings_path()
     for bad in ("", "[]", "{\"looks\": \"yes\", \"react\": 3, \"look_every\": 1}"):
@@ -1074,7 +1099,8 @@ if __name__ == "__main__":
               t_paused_and_playing_keep_the_player, t_the_captions_go_when_it_stops, t_a_quiz_does_not_start_over_a_lesson, t_the_phone_and_the_owner_say_where,
               t_no_spoilers, t_the_moments, t_nothing_leaks, t_it_always_ends, t_learning_uses_the_tools_there_are,
               t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_reactions_by_asking, t_the_routes, t_one_sentence_is_read,
-              t_one_card_lists_the_steps, t_the_phone_takes_its_steps, t_the_quiz_when_it_ends, t_the_switches):
+              t_one_card_lists_the_steps, t_the_phone_takes_its_steps, t_the_quiz_when_it_ends,
+              t_no_place_yet_is_not_a_missing_approval, t_the_switches):
         print(f"\n# {t.__name__[2:].replace('_', ' ')}")
         t()
     print(f"\n{PASS} passed, {FAIL} failed")

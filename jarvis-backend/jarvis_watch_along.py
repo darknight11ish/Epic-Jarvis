@@ -1458,6 +1458,15 @@ def active() -> bool:
     return ENGINE.state == "on"
 
 
+#: Before the video's place is known there are no captions to hand over, and the model,
+#: knowing nothing, asked the owner to approve the card they had already approved (the field
+#: test of 2026-12-25). Atlas's own fixed words, never outside text.
+NO_PLACE_YET = ("[Note from Atlas: you are watching a video together with the owner. They have ALREADY approved "
+                "the card and the captions are loaded. Do not ask them to approve anything or to send the link "
+                "again. You do not know yet where in the video they are, so you cannot quote it: tell them to "
+                "press play, or to say where they are, like \"I'm at 3:20\".]")
+
+
 def with_video(messages: list, question: str) -> tuple:
     """(messages, info) for jarvis_agent.run_local_turn: the newest user message with the
     captions as a text part of its OWN, after the owner's words, or `messages`
@@ -1467,7 +1476,7 @@ def with_video(messages: list, question: str) -> tuple:
         if ENGINE.state == "on" and (errand(question) or _still_the_errand(messages, question)):
             return messages, {"read": False}
         got = ENGINE.for_question(question)
-        if not got:
+        if not got and ENGINE.state != "on":
             return messages, {"read": False}
         msgs = list(messages or [])
         idx = next((i for i in range(len(msgs) - 1, -1, -1)
@@ -1477,7 +1486,10 @@ def with_video(messages: list, question: str) -> tuple:
         content = msgs[idx].get("content")
         parts = ([{"type": "text", "text": content}] if isinstance(content, str)
                  else list(content) if isinstance(content, list) else [])
-        msgs[idx] = dict(msgs[idx], content=parts + [{"type": "text", "text": got["text"]}])
+        msgs[idx] = dict(msgs[idx], content=parts + [{"type": "text",
+                                                      "text": got["text"] if got else NO_PLACE_YET}])
+        if not got:
+            return msgs, {"read": False}
         return msgs, {"read": True, "text": got["text"], "screen": got["screen"]}
     except Exception:
         return messages, {"read": False}
@@ -1726,7 +1738,7 @@ _DEVICE = re.compile(r"\s*\b(?:(?:on|onto|to)\s+(?:my|the|this)\s+(?P<d>phone|pc
 _AT_END = re.compile(r"\s*\b(?:(?:when|once|after|as\s+soon\s+as)\s+(?:it|the\s+video|we(?:'re|\s+are)?|you(?:'re|\s+are)?|i(?:'m|\s+am)?)"
                      r"(?:'s|\s+is)?\s*(?:ends?|over|finish(?:es|ed)?|done)(?:\s+watching)?|(?:at|by)\s+the\s+end(?:\s+of\s+(?:it|the\s+video))?"
                      r"|after(?:wards?)?(?:\s+that)?(?=\s|$))", re.I)
-_LEAD = re.compile(r"^(?:(?:hey|ok|okay|atlas|please|now|so|can\s+you|could\s+you|would\s+you|will\s+you|i\s+(?:want|need)(?:\s+you)?\s+to|"
+_LEAD = re.compile(r"^(?:(?:hey|ok|okay|atlas|uh+|um+|kinda|kind\s+of|please|now|so|can\s+you|could\s+you|would\s+you|will\s+you|i\s+(?:want|need)(?:\s+you)?\s+to|"
                    r"i'?d\s+like(?:\s+you)?\s+to|let'?s|help\s+me(?=\s+(?:watch|load|open|play|turn))|also)[,\s]+)+", re.I)
 _TAIL = re.compile(r"(?:\s+(?:please|for\s+me|too|as\s+well|thanks|thank\s+you|with\s+me\s+please))+$", re.I)
 _IT = rf"(?:it|this|that|{_V}|(?:this|that|the)\s+(?:youtube\s+)?link)"
@@ -1735,10 +1747,10 @@ _PART_ICON = re.compile(r"(?:turn\s+on|switch\s+on|turn|switch|show|bring\s+up|p
                         r"(?:(?:small|little)\s+)?floating\s+(?:atlas\s+)?(?:icon|face|atlas|button)(?:\s+(?:of\s+atlas|on))?"
                         r"|(?:turn|switch|put)\s+(?:(?:the|your)\s+)?(?:small\s+)?floating\s+(?:atlas\s+)?(?:icon|face)\s+on"
                         r"|with\s+(?:(?:the|your)\s+)?floating\s+(?:atlas\s+)?(?:icon|face)(?:\s+on)?", re.I)
-_PART_OPEN = re.compile(rf"(?:load(?:\s+up)?|open(?:\s+up)?|play|put\s+on|pull\s+up|bring\s+up|start(?:\s+playing)?){_OBJ}", re.I)
-_PART_WATCH = re.compile(rf"(?:watch|follow(?:\s+along)?|discuss|analy[sz]e|talk\s+about){_OBJ}"
+_PART_OPEN = re.compile(rf"(?:put{_OBJ}\s+up|load(?:\s+up)?|open(?:\s+up)?|play|put\s+on|pull\s+up|bring\s+up|start(?:\s+playing)?){_OBJ}", re.I)
+_PART_WATCH = re.compile(rf"(?:(?:kinda\s+|kind\s+of\s+)?go\s+through{_OBJ}\s+with\s+me|watch|follow(?:\s+along)?|discuss|analy[sz]e|talk\s+about){_OBJ}"
                          rf"(?:\s+(?:along\s+)?with\s+me|\s+together|\s+along)?", re.I)
-_PART_GRASP = re.compile(rf"(?:help\s+me\s+(?:to\s+)?)?(?:comprehend|understand|make\s+sense\s+of|learn\s+from|digest|learn){_OBJ}", re.I)
+_PART_GRASP = re.compile(rf"explain{_OBJ}(?:\s+to\s+me)?|(?:help\s+me\s+(?:to\s+)?)?(?:comprehend|understand|make\s+sense\s+of|learn\s+from|digest|learn){_OBJ}", re.I)
 _PART_QUIZ = re.compile(rf"(?:(?:create|make|give|build|write|prepare|generate|do)\s+(?:me\s+)?(?:(?:a|some|the)\s+)?(?:short\s+|little\s+)?"
                         rf"(?:questionnaire|quiz|test|questions)(?:\s+(?:about|on|for|from|of){_OBJ})?"
                         rf"|(?:quiz|test)\s+me(?:\s+(?:about|on){_OBJ})?|ask\s+me\s+(?:some\s+)?questions(?:\s+(?:about|on){_OBJ})?"
@@ -1914,7 +1926,7 @@ def hear(text) -> Optional[dict]:
         if _TOGETHER.search(plain) and _MORE.search(plain) and not _NOT.search(plain):
             return {"do": "unsure"}
         return None
-    if _START_BARE.fullmatch(s):
+    if _START_BARE.fullmatch(s) or (_TOGETHER.search(s) and compound(s + " https://youtu.be/AAAAAAAAAAA")):
         return {"do": "how"}
     plain = _POLITE_END.sub("", _POLITE_FRONT.sub("", s.replace("\u2019", "'"), count=1))
     for rx, key, val in ((_ALL_OFF, "enabled", False), (_ALL_ON, "enabled", True), (_REACT_OFF, "react", False), (_REACT_ON, "react", True),
@@ -2098,7 +2110,8 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
     do = f.get("do")
     gate, tier_of = gate or _gate, tier_of or _tier
     if do == "how":
-        return {"said": "Send me the YouTube link with \"watch this with me\", and I'll follow along. In "
+        return {"said": "I can watch a video with you on your phone or your PC. Send me the YouTube link with "
+                        "\"watch this with me\", in the same message as anything else you want done, and I'll follow along. In "
                         "Atlas Live, share the video to Atlas first, then say \"watch this with me\". I ask "
                         "with a card first, because it reads the captions from YouTube."}
     if do == "unsure":

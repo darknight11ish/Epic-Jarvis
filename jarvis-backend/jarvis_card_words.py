@@ -147,7 +147,7 @@ TITLES = {
     "support_chat": "chat with a company's customer support for you",
     "support_offer": "accept an offer from customer support in your name",
     # jarvis_youtube.py (2026-09-30): ONE card per YouTube link, caption text only
-    "youtube_captions_read": "fetch the caption text of a YouTube video for a quiz",
+    "youtube_captions_read": "fetch the caption text of a YouTube video",
     # jarvis_quiz_cloud.py (2026-09-30): ONE card per "grade this better" request
     "quiz_cloud_grade": "send a quiz to a cloud AI service to be graded better",
     # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
