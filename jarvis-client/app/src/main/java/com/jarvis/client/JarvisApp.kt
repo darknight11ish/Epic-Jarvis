@@ -3,8 +3,13 @@ package com.jarvis.client
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.os.UserManager
 import androidx.core.content.ContextCompat
 import com.jarvis.client.platform.CrashLog
 import com.jarvis.client.platform.GpuProbe
@@ -15,6 +20,29 @@ import com.jarvis.client.service.ScheduleNotifier
 class JarvisApp : Application() {
     override fun onCreate() {
         super.onCreate()
+
+        // Since 2026-12-24 one receiver (the phone's own alarms) runs before the
+        // first unlock after a restart. Nearly everything below reads storage
+        // that is still shut then, so it waits for the unlock. The notification
+        // channels made before the restart are still there.
+        if (getSystemService(UserManager::class.java)?.isUserUnlocked == false) {
+            ContextCompat.registerReceiver(
+                this,
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        unregisterReceiver(this)
+                        setUp()
+                    }
+                },
+                IntentFilter(Intent.ACTION_USER_UNLOCKED),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            return
+        }
+        setUp()
+    }
+
+    private fun setUp() {
 
         // First, before anything that could fail. A startup crash in a
         // sideloaded app otherwise leaves nothing behind but "it closed".

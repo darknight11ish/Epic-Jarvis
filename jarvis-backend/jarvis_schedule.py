@@ -817,6 +817,11 @@ STEP_NOT_YET = "That part has not come up yet."
 
 #: How many future times the card and the list show for a repeating job.
 NEXT_SHOWN = 3
+#: A repeat's later times, handed to the apps as numbers so the phone can ring
+#: them while it cannot reach this PC (2026-12-24). The PC works them out, so
+#: the phone never reads a repeat rule itself.
+LATER_SHOWN = 30
+LATER_HORIZON = 35 * 86400.0
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
@@ -1783,6 +1788,21 @@ def next_runs(rule: dict, after: float, n: int = NEXT_SHOWN) -> list:
     out, t = [], after
     for _ in range(n):
         t = next_run(rule, t)
+        out.append(t)
+    return out
+
+
+def later_times(rule: dict, due: float) -> list:
+    """The times a repeat goes off after `due`: at most LATER_SHOWN, within
+    LATER_HORIZON, and none past the rule's end date."""
+    out, t = [], float(due)
+    stop = float(due) + LATER_HORIZON
+    if rule.get("ends") is not None:
+        stop = min(stop, float(rule["ends"]))
+    while len(out) < LATER_SHOWN:
+        t = next_run(rule, t)
+        if t > stop:
+            break
         out.append(t)
     return out
 
@@ -4928,6 +4948,14 @@ class Scheduler:
                 v["next"] = next_runs(rule, base)
             except Exception:
                 v["next"] = []
+            # Not for a routine with parts: its `due` is the next PART's time,
+            # which the rule alone does not say.
+            if (kind in SNOOZABLE and row["state"] == "active" and row["due"] is not None
+                    and not _row_steps(row)):
+                try:
+                    v["later"] = later_times(rule, float(row["due"]))
+                except Exception:
+                    v["later"] = []
         if row["state"] == "waiting":
             v["card"] = "Waiting for your yes on the approval card."
         if row["fired_at"] is not None and row["state"] in ("fired", "active") and (
@@ -4938,6 +4966,10 @@ class Scheduler:
             # own (the phone's and the PC's can disagree).
             v["age_s"] = max(0.0, now - float(row["fired_at"]))
             v["late"] = bool(row["late"])
+            # WHICH time went off, as a number (2026-12-24): the phone rings its
+            # own copy and uses this to know the two are the same ringing.
+            if row["fired_due"] is not None:
+                v["fired_due"] = float(row["fired_due"])
             v["went_off_at"] = clock(float(row["fired_at"]))
             if row["late"] and row["fired_due"] is not None and not (k is not None and k.silent):
                 # A silent kind's late look (the PC slept) is just a look

@@ -235,6 +235,29 @@ def t_next_run_in_new_york():
           wall(sun) == (2026, 11, 1, 9, 0), wall(sun))
 
 
+def t_the_phones_copy_gets_times_as_numbers():
+    """2026-12-24: the phone rings from its own copy, so a repeat's view
+    carries its later times and a fired job says WHICH time went off."""
+    w = World(local(2026, 9, 25, 6, 0))
+    jid = w.s.add_repeat("alarm", {"every": "day", "at": "07:00"})["id"]
+    v = w.s.job(jid)
+    later = v.get("later") or []
+    check("a daily alarm brings its later times", len(later) == S.LATER_SHOWN, str(len(later)))
+    check("... each after the one before, starting after `due`",
+          all(x < y for x, y in zip([v["due"]] + later, later)), str(later[:3]))
+    check("... and none past the horizon",
+          all(t <= v["due"] + S.LATER_HORIZON for t in later))
+    first = v["due"]
+    w.clock.t = first + 1
+    w.s.tick()
+    check("a fired repeat says which time went off", w.s.job(jid).get("fired_due") == first,
+          str(w.s.job(jid).get("fired_due")))
+    ending = S.later_times({"every": "day", "at": "07:00", "ends": first + 3 * 86400}, first)
+    check("an end date cuts the list off", len(ending) == 3, str(len(ending)))
+    once = w.s.add_timer(600)["id"]
+    check("a one-off has no later times", "later" not in w.s.job(once))
+
+
 def t_repeating_rules():
     use_tz("Europe/London")
     now = local(2026, 9, 25, 12, 0)            # a Friday

@@ -23,8 +23,9 @@ import kotlinx.serialization.json.longOrNull
  *
  * A local nudge ([com.jarvis.client.service.UpcomingNudge]) is a WorkManager
  * PERIODIC job: work that Android may run late by a minute or two, never an
- * exact alarm (`AlarmManager.setExact*` is deliberately absent from this app).
- * [NUDGE_LEEWAY] is the sentence the screen shows about that.
+ * exact alarm. (The ringing itself is separate and exact since 2026-12-24:
+ * [com.jarvis.client.service.PhoneAlarms].) [NUDGE_LEEWAY] is the sentence the
+ * screen shows about the nudge.
  *
  * Pure Kotlin, no Android types, so `UpcomingTest` runs it on a plain JVM -
  * the same rule [Schedule] follows.
@@ -47,7 +48,7 @@ object Upcoming {
     const val NUDGE_LEEWAY =
         "The phone can nudge you about what is coming, but Android may run that " +
             "nudge a minute or two late - it is a quiet reminder, never an exact " +
-            "alarm, so your PC and your Clock app stay the ones that ring on time."
+            "alarm. Your alarms and reminders themselves ring on time, separately."
 
     /** One row: the fields both apps draw, nothing else. */
     data class Row(

@@ -17052,7 +17052,7 @@ REMINDER_SURFACES = (
     ("desktop-toast", "a Windows notification while Jarvis is running"),
     ("desktop-late", "a late alarm rings only at most 10 minutes late; after that it is a quiet missed note"),
     ("desktop-closed", "with the Jarvis app fully closed no notification appears at the time; the job is kept and shows when Jarvis opens"),
-    ("phone", "the phone shows an Android notification while it is connected to the PC; the PC is the clock and the phone sets no alarm of its own"),
+    ("phone", "the phone shows an Android notification while it is connected to the PC, and rings its own copy of timers, alarms and reminders when the PC is off"),
 )
 
 _REMINDER_WORDS = re.compile(r"\b(?:reminder|reminders|timer|timers|alarm|alarms|remind)\b")
@@ -17308,8 +17308,8 @@ def _reminders_question(raw) -> Optional[Intent]:
 
 
 def _reminder_phone_note() -> str:
-    return (" On the phone: while it is connected to the PC it shows an Android notification too, "
-            "but the PC is the clock and the phone sets no alarm of its own.")
+    return (" On the phone: it shows an Android notification too, and rings its own copy with "
+            "the PC off - only of what it saw when it was last connected.")
 
 
 def _run_reminders(name: str, surface: str) -> "Result":
@@ -17366,7 +17366,8 @@ def _run_reminders(name: str, surface: str) -> "Result":
         base = ("No notification appears at the moment it is due while the Jarvis app is fully closed. "
                 "The PC keeps the job, and when you open Jarvis it is in Coming up; if it is an alarm that "
                 "went off more than 10 minutes late it is a quiet note saying it was missed, not a ring. "
-                "The phone shows an Android notification only while it is connected to the PC.")
+                "The phone still rings its own copy of timers, alarms and reminders, of what it "
+                "saw when it was last connected.")
         return Result(("On the phone: " if phone else "") + base, "reminder_closed")
     if name == "reminder_howto":
         return Result("Say or type, for example: \"remind me to call Mom at 6pm\", \"set a timer for 10 "

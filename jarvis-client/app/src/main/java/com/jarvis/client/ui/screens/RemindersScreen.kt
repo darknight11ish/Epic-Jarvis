@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,12 +27,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.AlsoOnPhone
+import com.jarvis.client.net.PhoneRing
+import com.jarvis.client.service.PhoneAlarms
+import com.jarvis.client.ui.parts.Toggle
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Reminders
 import com.jarvis.client.net.Schedule
@@ -60,7 +68,8 @@ import kotlinx.coroutines.launch
  *  - **Reminders** ([Reminders.TAB_JOBS]) - the timers, alarms, reminders and
  *    repeating jobs, read from the one route the Brain plate reads
  *    ([Schedule.PATH]). "Just went off" comes first with Snooze and Delete, then
- *    the rows. Each row offers exactly the buttons the app offered before
+ *    the rows. Above them is one switch for this phone only: ring from its own
+ *    copy while the PC is off (2026-12-24). Each row offers exactly the buttons the app offered before
  *    ([Schedule.actionsOf] - Pause, Resume, Delete, Done, "+5 minutes"), one job
  *    per tap, plus "Also on my phone" where an alarm or a reminder can be handed
  *    to the phone's own Clock or calendar. Nothing here asks for a new
@@ -406,6 +415,8 @@ internal fun RemindersScreen(
                             color = chrome.textLo,
                         )
                         Gap(6)
+                        PhoneRingsRow()
+                        Gap(6)
                         if (privateHidden) HiddenWordsRow(showPrivateBusy, onShowPrivate)
                         if (missing) {
                             Text(
@@ -579,6 +590,31 @@ private fun ToDoModeChoices(
  * passes. The same sentence and the same control the Brain's Coming up plate
  * draws.
  */
+/** [PhoneRing]'s switch: immediate both ways, no card, nothing sent to the PC. */
+@Composable
+private fun PhoneRingsRow() {
+    val chrome = LocalChrome.current
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(PhoneAlarms.enabled(context)) }
+    val move = rememberSwitchMove(on, big = false)
+    Row(
+        Modifier.chargeSweep(move).fillMaxWidth().toggleable(
+            value = on,
+            role = Role.Switch,
+            onValueChange = {
+                on = it
+                JarvisRuntime.setPhoneRings(context, it)
+            },
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(PhoneRing.SWITCH, style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textHi, modifier = Modifier.weight(1f))
+        Toggle(checked = on, onCheckedChange = null, move = move)
+    }
+    Text(PhoneRing.SWITCH_HINT, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+}
+
 @Composable
 private fun HiddenWordsRow(busy: Boolean, onShow: () -> Unit) {
     val chrome = LocalChrome.current
