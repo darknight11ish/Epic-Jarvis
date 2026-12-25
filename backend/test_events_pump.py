@@ -153,9 +153,29 @@ def t_the_server_actually_starts_it():
           f"Pump at {found}, no .start() nearby")
 
 
+def t_hello_carries_a_start_number():
+    """The apps re-read everything when the PC's program restarts, which they
+    tell by this number (the event ids alone restart at 1)."""
+    import json
+    import jarvis_events as ev
+
+    def hello(bus):
+        for chunk in ev.stream(0, bus):
+            if chunk.startswith(b"event: hello") or b"event: hello" in chunk:
+                line = [l for l in chunk.decode().splitlines() if l.startswith("data:")][0]
+                return json.loads(line[5:])
+        return {}
+
+    one, two = ev.Bus(), ev.Bus()
+    a, again, b = hello(one), hello(one), hello(two)
+    check("hello carries the start number", bool(a.get("boot")), repr(a))
+    check("it is the same while the program runs", a.get("boot") == again.get("boot"))
+    check("and new after a restart", a.get("boot") != b.get("boot"))
+
+
 if __name__ == "__main__":
     for fn in (t_pump_publishes_approvals, t_approval_is_a_doorbell_not_a_snapshot,
-               t_the_server_actually_starts_it):
+               t_the_server_actually_starts_it, t_hello_carries_a_start_number):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

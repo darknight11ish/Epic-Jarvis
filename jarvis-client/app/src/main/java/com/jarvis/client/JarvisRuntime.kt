@@ -2920,7 +2920,12 @@ object JarvisRuntime {
         // A command may have been left while the phone was away.
         scope.launch { applyUiCommands() }
 
-        if (hello?.stale == true) {
+        // The PC's program restarted since the last hello: its event numbers
+        // start again, so the old resume point means nothing (and changes made
+        // around the restart would be missed quietly).
+        val pcRestarted = com.jarvis.client.net.PcRestart.restarted(settings.lastPcBoot, hello?.boot)
+        hello?.boot?.let { settings.lastPcBoot = it }
+        if (hello?.stale == true || pcRestarted) {
             // We fell off the back of the 512-event ring buffer. Not caught up:
             // re-fetch everything and do NOT replay. Dropping the resume point
             // is deliberate — keeping it would invite a later attempt to
@@ -2951,6 +2956,7 @@ object JarvisRuntime {
         openRefreshDone = true
 
         refreshAll()
+        scope.launch { rereadAfterReconnect() }
         scope.launch { sayIfPcOutOfStep() }
         // Only open the gate if the queue was actually re-read: refreshPending
         // clears this flag when the fetch failed, and approving against a queue
@@ -3377,6 +3383,29 @@ object JarvisRuntime {
         // ...and a video being watched together, so its sign is never missed.
         runCatching { refreshWatchAlong() }
     }
+
+    /**
+     * Everything else this phone shows that may have changed while it was away
+     * (sync design 2026-12-25). Only READS: the ticks make open screens and
+     * widgets fetch their own lists again. Nothing is sent, replayed or run.
+     * A new list on a screen adds its tick here.
+     */
+    private suspend fun rereadAfterReconnect() {
+        listOf(
+            _scheduleTick, _calendarTick, _goalsTick, _lifeLogTick, _projectsTick,
+            _workoutTick, _decksTick, _focusTick, _briefingTick, _chatbotTick,
+            _supportTick, _widgetsTick, _historyTick, _autoTick, _profileTick,
+            _sharedTick, _aboutTick, _topicsTick, _mannerTick, _antislopTick,
+            _smartMemoryTick, _backupTick, _watchTick,
+        ).forEach { tick -> tick.update { it + 1 } }
+        runCatching { refreshModels() }
+        runCatching { refreshMemoryQueue() }
+    }
+
+    private val _historyTick = MutableStateFlow(0)
+
+    /** Goes up on every reconnect, so History reads its list again. */
+    val historyTick: StateFlow<Int> = _historyTick.asStateFlow()
 
     /** Reads whether the PC is watching its screen. A PC without the route changes nothing. */
     suspend fun refreshScreenWatch() {

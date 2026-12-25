@@ -188,6 +188,17 @@ seconds.
 
 The first frame on every connection. Four fields, per
 `docs/API-DISAGREEMENTS.md` §3: `resumed_from`, `stale`, `latest`, `retry_ms`.
+
+**`boot`** (added 2026-12-25) is a random string made once when the PC's program
+starts. The event numbers restart at 1 with the program, so a client that sees a
+different `boot` than last time treats the resume point as unusable: it re-reads
+everything and drops the old `Last-Event-ID`, exactly as for `stale`. An older PC
+sends none, and nothing changes for it.
+
+**After every `hello`, stale or not, both apps re-read what they show** (to-dos,
+calendar, chats, goals, projects, memory cards, models and the rest), because
+several of these send no event at all. Re-reading only reads: nothing is replayed,
+re-run or sent.
 **Since 2026-12-18 a fifth, `activity`, may also be present**: the PC's
 current activity in the same five fields an `activity` event's `value` carries
 (`state`, `detail`, `task`, `conversation_id`, `device`; see the activity row

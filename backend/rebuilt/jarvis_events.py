@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sys
 import threading
 import time
@@ -194,6 +195,10 @@ class Bus:
         self._size = max(8, int(size))
         self._events: list[Event] = []
         self._next = 1
+        # A random "start number", new every time this PC's program starts.
+        # The numbering above restarts at 1, so an app cannot tell from the ids
+        # alone that it is talking to a new ring; this it can (hello "boot").
+        self.boot = secrets.token_hex(8)
         self._seen: dict[str, object] = {}
         self._cv = threading.Condition()
 
@@ -1036,6 +1041,8 @@ def stream(last_id: object = 0, bus: Optional[Bus] = None) -> Iterator[bytes]:
         "stale": stale,
         "latest": latest,
         "retry_ms": RETRY_MS,
+        # Additive (2026-12-25): differs after a restart of this PC's program.
+        "boot": bus.boot,
         # What the PC is doing right now, in the same shape as an `activity`
         # event's `value` (2026-12-18). A HUD that opens or reconnects in the
         # middle of a phone's turn used to show nothing until the turn's next
