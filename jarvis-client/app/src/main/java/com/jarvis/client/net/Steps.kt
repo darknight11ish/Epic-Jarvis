@@ -11,7 +11,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * What Jarvis is doing while it answers - the `step` event
+ * What Atlas is doing while it answers - the `step` event
  * (`backend/jarvis_agent.py`, `_step_event`), shown on Mind the way the
  * desktop's Brain → Live shows it (`jarvis-desktop/src/brain.js`, `stepText`).
  *

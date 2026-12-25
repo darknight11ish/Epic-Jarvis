@@ -4010,7 +4010,7 @@ class StudyReply(str):
     """The lane's reply text, carrying the model that wrote it (`.model`; ""
     for an everyday-model reply, which is a plain str). The quiz reads it off
     the reply of ITS OWN call, so two quizzes asking at once cannot label each
-    other's marks: "Jarvis's guess" stays on the marks until the grader test
+    other's marks: "Atlas's guess" stays on the marks until the grader test
     has been run on THIS model too."""
     model: str = ""
 
@@ -4597,7 +4597,7 @@ _LAST_ANY: dict = {}
 #: happened, then the one thing the owner can do about it. Plain words only -
 #: no tier, no gate vocabulary (2026-10-10, the sweep the restore fix began).
 NOT_ASKED_WORDS = ("Jarvis only turns it on when you approve a card, and this time nobody was "
-                   "asked, so nothing changed. Ask again from Jarvis on your PC")
+                   "asked, so nothing changed. Ask again from Atlas on your PC")
 #: The diagnosis, for a bug report, never for the owner: the record's `gate`
 #: key. It keeps the sentence this module used to show word for word ("the gate
 #: answered at tier 'never', which is not a person saying yes") and adds the

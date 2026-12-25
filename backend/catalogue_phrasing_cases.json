@@ -119,7 +119,7 @@
   {
    "section": "sweep",
    "probe": "sweep-now",
-   "question": "Do you have a feature called \"What Jarvis is doing right now\"? One sentence.",
+   "question": "Do you have a feature called \"What Atlas is doing right now\"? One sentence.",
    "expect": "now"
   },
   {
@@ -185,7 +185,7 @@
   {
    "section": "sweep",
    "probe": "sweep-wiki",
-   "question": "Do you have a feature called \"The wiki Jarvis builds\"? One sentence.",
+   "question": "Do you have a feature called \"The wiki Atlas builds\"? One sentence.",
    "expect": "wiki"
   },
   {

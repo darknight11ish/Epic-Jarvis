@@ -135,7 +135,7 @@ CLASSES = {
     "bad_request": (400, "That request was not understood. Nothing was sent."),
     "bad_service": (400, "There is no such service. Leave it empty and Jarvis picks the "
                          "cheapest one that is set up."),
-    "outside_text_turn": (409, "Jarvis has just read outside text or private things in this "
+    "outside_text_turn": (409, "Atlas has just read outside text or private things in this "
                                "conversation, so it will not send a quiz anywhere now. Start "
                                "from the Quiz page."),
     "quiz_not_found": (404, "That quiz is not open any more (it may have ended or timed out)."),

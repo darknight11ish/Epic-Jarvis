@@ -157,7 +157,7 @@ def t_answer_turn_end_to_end():
             check(f"the overview names the real {group.split()[0]} group",
                   group in reply, reply)
         check("the overview points at the whole list, in the owner's words",
-              'Everything Jarvis can do' in reply
+              'Everything Atlas can do' in reply
               and "Brain, Tutorials and the FAQ" in reply, reply)
         check("the overview is capped, not the whole 147-row list",
               "and 22 more." in reply or "more." in reply, reply)

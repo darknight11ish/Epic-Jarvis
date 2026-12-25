@@ -100,7 +100,7 @@ PLANTED = "may hold planted instructions"
 # The owner's decision of 2026-09-24: a note write after outside text waits
 # for a yes, asked under this action, with this line on the card.
 NOTE_ACTION = "write_notes_after_outside_text"
-NOTE_READ_LINE = ("Jarvis read outside text in this conversation, so it asks before "
+NOTE_READ_LINE = ("Atlas read outside text in this conversation, so it asks before "
                   "writing to your notes.")
 NOTE_TOOLS = ("append_obsidian_daily", "append_logseq_journal", "create_joplin_note")
 
@@ -661,7 +661,7 @@ def _note_turn(tool, gate, *, read_first=None, request=None, user=None, more=())
 
 def t_note_writes_after_outside_text_wait_for_a_yes():
     """The owner's decision of 2026-09-24, after the safety research: in a
-    turn where Jarvis read outside text (or the conversation is tainted, or
+    turn where Atlas read outside text (or the conversation is tainted, or
     the newest message was pasted, shared or from the clipboard), writing to
     Obsidian, Logseq or Joplin raises a card, saying why. In any other turn
     the config's own tier decides, as before: the shipped one saves straight

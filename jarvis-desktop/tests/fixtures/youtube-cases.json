@@ -68,7 +68,7 @@
    "status": 400
   },
   "outside_text_turn": {
-   "message": "Jarvis has just read outside text or private things in this conversation, so it will not fetch a video's captions now. Start from the Quiz page.",
+   "message": "Atlas has just read outside text or private things in this conversation, so it will not fetch a video's captions now. Start from the Quiz page.",
    "status": 409
   },
   "playlist_link": {

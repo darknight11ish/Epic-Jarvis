@@ -1,4 +1,4 @@
-"""Is "Everything Jarvis can do" still the whole truth, on both apps?
+"""Is "Everything Atlas can do" still the whole truth, on both apps?
 
     python3 test_feature_list.py
 

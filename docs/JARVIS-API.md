@@ -37459,6 +37459,10 @@ cannot invent a goal or put words in the log), while `goals_list` is allowed
 there and its result is marked as outside text like `coming_up`'s. No tool
 deletes anything.
 
+**Shipped on from 2026-12-24** (the owner's choice): the four are named in the
+shipped `[tools].enabled` line and each keeps its Tools-page switch. An existing
+settings file is not rewritten; it shows them as new and off until turned on.
+
 **STORAGE, AND THE OLD DATABASE.** `goals.db` in the Jarvis settings folder,
 beside `schedule.db` and `memory.db` - a second table, `goal_progress`, in the
 same file, not a second file. The two new columns are added to an existing

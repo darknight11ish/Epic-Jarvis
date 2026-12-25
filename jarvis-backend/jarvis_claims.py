@@ -658,7 +658,10 @@ CLAIMS_GITHUB_DONE = re.compile(
 #: out in the answer itself is honest.
 _CLAIMS_DRAFTED = re.compile(
     _I_DID + r"drafted\s+(?:(?:an?|the|that|this|your|new)\s+)?(?:goal|project|plan)\b"
-    r"[^.!?\n]*\bin\s+your\s+(?:brain|goals?|projects?)\b", re.I)
+    r"[^.!?\n]*\bin\s+your\s+(?:brain|goals?|projects?)\b"
+    # "I've drafted that goal for you ... Would you like to accept it?" with
+    # nothing saved and no plan shown (phone field test, 2026-12-24).
+    r"|" + _I_DID + r"drafted\s+(?:that|the|your)\s+goal\b", re.I)
 
 
 def sentence_claims_action(sentence: str) -> bool:
