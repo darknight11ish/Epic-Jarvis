@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/windows-schema.json",
+  "identifier": "stories",
+  "description": "The Story desk (stories.rs): a family's recordings and pages. Its own commands, the theme, and the core window calls. It cannot reach the event stream, the approval queue, the connection settings or backend supervision, and holds no event permission: in Tauri 2 a page's global listen() hears every event the app sends (event/listener.rs match_any_or_filter), and family sit in front of this window.",
+  "windows": [
+    "stories"
+  ],
+  "permissions": [
+    "core:app:default",
+    "core:path:default",
+    "core:webview:default",
+    "core:window:default",
+    "core:webview:allow-set-webview-zoom",
+    "core:webview:allow-internal-toggle-devtools",
+    "theme-read",
+    "stories-desk"
+  ]
+}

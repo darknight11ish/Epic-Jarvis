@@ -330,6 +330,8 @@ fun BrainScreen(
      * in - a screen this app does not have cannot be promised by a button.
      */
     onOpenCalendar: (() -> Unit)? = null,
+    /** Opens the Story desk (ui/screens/StoryScreen.kt). Null draws no way in. */
+    onOpenStories: (() -> Unit)? = null,
     /**
      * "Benchmark choices" under Measured results (2026-12-16, the owner: "Add
      * to the PR now"): the box's one chat sentence goes in the chat box and
@@ -1085,6 +1087,20 @@ fun BrainScreen(
                 // item of its own, because this list has to be visible when there
                 // are no Long Fuse jobs. It reads and steers through JarvisRuntime
                 // directly (TasksPlate.kt), so this is its only line.
+                val openStories = onOpenStories
+                if (openStories != null) {
+                    if (menus.shows("brain.work.stories")) plate("stories", drawn = { true }) {
+                        MenuFrame(menus, "brain.work.stories") {
+                            Section("Story desk") {
+                                Text(
+                                    "Record your family's stories and write them in your own words.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Quiet("Open the Story desk", onClick = openStories)
+                            }
+                        }
+                    }
+                }
                 if (menus.shows("brain.work.jobs")) plate("tasks", drawn = { true }) {
                     TasksSection(canAct = canAct)
                 }

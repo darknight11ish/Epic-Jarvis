@@ -196,6 +196,7 @@ object MenuPlaces {
         "projects" to "brain.tab.projects",
         "attention" to "brain.now.budget",
         "jobs" to "brain.work.jobs",
+        "stories" to "brain.work.stories",
         // The job list (2026-10-08, JARVIS-API section 118). Its own item key,
         // because it has to be drawn when there are no Long Fuse jobs at all,
         // but the same one menu decides both - they are two panes of the same

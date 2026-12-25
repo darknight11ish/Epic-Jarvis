@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atlas Story desk</title>
+    <!-- No inline script or style (tests/csp-inline.mjs); stories.js applies the saved theme. -->
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="stories.css" />
+    <link rel="stylesheet" href="stories-write.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
+    <link rel="stylesheet" href="font-choice.css" />
+    <script type="module" src="font-choice.js"></script>
+  </head>
+  <body>
+    <div id="st-app" class="st-app">
+      <header class="st-top">
+        <h1>Story desk</h1>
+        <span id="st-who" class="st-who"></span>
+        <span class="st-spacer"></span>
+        <p id="st-family-note" class="st-family-note" hidden>
+          Private notes are hidden. This is a tidy view, not a lock.</p>
+        <button type="button" id="st-family" class="st-btn" aria-pressed="false" disabled>Family is here</button>
+      </header>
+      <nav id="st-people" class="st-people" aria-label="People"></nav>
+      <main id="st-main" class="st-main">
+        <section id="st-setup" class="st-setup" aria-label="Getting started"></section>
+        <div id="st-person" class="st-person" hidden>
+          <div class="st-tabs" role="tablist" aria-label="This person">
+            <button type="button" role="tab" id="st-tab-profile" aria-controls="st-profile">Profile</button>
+            <button type="button" role="tab" id="st-tab-board" aria-controls="st-board">Board</button>
+            <button type="button" role="tab" id="st-tab-listen" aria-controls="st-listen">Listen</button>
+            <button type="button" role="tab" id="st-tab-write" aria-controls="st-write">Write</button>
+            <button type="button" role="tab" id="st-tab-finish" aria-controls="st-finish">Finish</button>
+          </div>
+          <section id="st-profile" class="st-panel" role="tabpanel" aria-labelledby="st-tab-profile"></section>
+          <section id="st-board" class="st-panel" role="tabpanel" aria-labelledby="st-tab-board" hidden></section>
+          <section id="st-listen" class="st-panel" role="tabpanel" aria-labelledby="st-tab-listen" hidden></section>
+          <section id="st-write" class="st-panel" role="tabpanel" aria-labelledby="st-tab-write" hidden></section>
+          <section id="st-finish" class="st-panel" role="tabpanel" aria-labelledby="st-tab-finish" hidden></section>
+        </div>
+      </main>
+      <aside id="st-drawer" class="st-drawer" role="dialog" aria-labelledby="st-drawer-title" hidden></aside>
+      <p id="st-toast" class="st-toast" role="status" aria-live="polite" hidden></p>
+    </div>
+    <script type="module" src="stories.js"></script>
+    <script type="module" src="stories-audio.js"></script>
+    <script type="module" src="stories-write.js"></script>
+    <script type="module" src="stories-cover.js"></script>
+    <script type="module" src="stories-print.js"></script>
+    <script type="module" src="story-tree.js"></script>
+    <script type="module" src="stories-people.js"></script>
+  </body>
+</html>

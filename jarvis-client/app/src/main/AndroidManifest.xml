@@ -719,6 +719,15 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- The Story desk recording a family story (story/StoryRecorder.kt):
+             the microphone while the owner's own recording runs, so it goes on
+             with the screen off. Started only by their Record button; its
+             notification has Stop. Never at boot. -->
+        <service
+            android:name=".story.StoryRecordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- "Watch with me" on this phone (service/ScreenWatchService.kt;
              docs/SCREEN-DESIGN.md section 4): the screen shared while the
              owner has it on, and only then. Started from the app's own Home

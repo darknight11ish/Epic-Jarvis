@@ -1040,6 +1040,73 @@ pub fn show_faces(app: &AppHandle) -> Result<(), String> {
     show_restored(window, "Faces")
 }
 
+/// Label of the Story desk.
+pub const STORIES_LABEL: &str = "stories";
+
+/// Opens the Story desk (`stories.html`). Built on demand, like Faces.
+///
+/// Behind the app lock: it holds a family's recordings and pages. The page may
+/// use the microphone (every text box can be talked into), and only that.
+pub fn show_stories(app: &AppHandle) -> Result<(), String> {
+    if !crate::lock::may_open(app, crate::lock::Covered::Stories) {
+        return Ok(());
+    }
+    show_stories_unlocked(app)
+}
+
+/// [`show_stories`] without the app lock. Only lock.rs and it call this.
+pub(crate) fn show_stories_unlocked(app: &AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(STORIES_LABEL) {
+        window
+            .show()
+            .map_err(|e| format!("unable to show the Story desk: {e}"))?;
+        let _ = window.unminimize();
+        return window
+            .set_focus()
+            .map_err(|e| format!("unable to focus the Story desk: {e}"));
+    }
+
+    let window = tauri::WebviewWindowBuilder::new(
+        app,
+        STORIES_LABEL,
+        tauri::WebviewUrl::App("stories.html".into()),
+    )
+    .title("Story desk")
+    .inner_size(1440.0, 900.0)
+    .min_inner_size(900.0, 640.0)
+    .center()
+    .resizable(true)
+    // Board cards, page order and dropping a file in are the page's own HTML
+    // drag and drop. On Windows Tauri's file-drop handler swallows those.
+    .disable_drag_drop_handler()
+    // Without an answer here WebView2 asks in its own box, and one wrong "no"
+    // is remembered. The page is bundled, and records only when the person
+    // presses a talk button. Everything else is left to the default.
+    .on_permission_request(|_, kind| match kind {
+        tauri::webview::PermissionKind::Microphone => tauri::webview::PermissionResponse::Allow,
+        _ => tauri::webview::PermissionResponse::Default,
+    })
+    // Hidden until it is back where the owner left it (window_memory.rs).
+    .visible(false)
+    .theme(Some(tauri::Theme::Dark))
+    .build()
+    .map_err(|e| format!("unable to open the Story desk: {e}"))?;
+
+    let handle = app.clone();
+    let desk = window.clone();
+    window.on_window_event(move |event| match event {
+        // So the next opening does not come back at the size of the screen.
+        tauri::WindowEvent::CloseRequested { .. } => {
+            if desk.is_fullscreen().unwrap_or(false) {
+                let _ = desk.set_fullscreen(false);
+            }
+        }
+        tauri::WindowEvent::Destroyed => crate::stories::end_family(&handle),
+        _ => {}
+    });
+    show_restored(window, "the Story desk")
+}
+
 /// Label of "Everything Atlas can do".
 pub const FEATURES_LABEL: &str = "features";
 

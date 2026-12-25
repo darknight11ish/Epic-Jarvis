@@ -1019,6 +1019,12 @@ backend/quotes_corpus.json, 2026-11-05 - the words, author, work, year, source
   reader. Wikiquote (CC BY-SA selection, fair-use text) and the quote websites
   (all rights reserved, or no data licence) are deliberately not sources.
 
+STORY DESK SPELLING AND GRAMMAR (not generated - keep when regenerating)
+---------------------------------------------------------------------------
+Harper (https://github.com/Automattic/harper), Apache-2.0: the checker on the
+  desktop's Story desk. It is compiled into the desktop program from the
+  harper-core library, used unmodified, and runs on this PC only.
+
 YOUTUBE CAPTIONS (not generated - keep when regenerating)
 ---------------------------------------------------------------------------
 youtube-transcript-api (version 1.2.4), MIT - https://github.com/jdepoix/youtube-transcript-api
@@ -1700,7 +1706,7 @@ credited here as the tool credits it:
 2. RUST LIBRARIES IN THE DESKTOP PROGRAM (generated)
 ====================================================
 
-378 libraries, from `cargo metadata --filter-platform x86_64-pc-windows-msvc` of
+442 libraries, from `cargo metadata --filter-platform x86_64-pc-windows-msvc` of
 jarvis-desktop/src-tauri (normal and build dependencies, not test-only ones).
 "Offered" is the library's own licence expression; "followed" is the
 licence Jarvis uses it under (the first of MIT, Apache-2.0, BSD, ... that a
@@ -1708,7 +1714,7 @@ choice offers; every licence of an AND).
 
 SUMMARY BY LICENCE
 ------------------
-Apache-2.0 (9): cpal, dunce, hound, moxcms, pxfm, ryu, sync_wrapper, tao, xcap
+Apache-2.0 (13): cpal, dunce, harper-brill, harper-core, harper-pos-utils, hound, is-macro, moxcms, pxfm, ryu, sync_wrapper, tao, xcap
 Apache-2.0 AND ISC (1): ring
 Apache-2.0 AND MIT (1): dpi
 BSD-2-Clause (1): Inflector
@@ -1716,11 +1722,11 @@ BSD-3-Clause (3): alloc-no-stdlib, alloc-stdlib, subtle
 BSD-3-Clause AND MIT (2): brotli, encoding_rs
 BSL-1.0 (2): clipboard-win, error-code
 ISC (2): rustls-webpki, untrusted
-MIT (331): adler2, aho-corasick, anyhow, arboard, atomic-waker, autocfg, base64, base64, bit-set, bit-vec, bitflags, bitflags, block-buffer, brotli-decompressor, bs58, bytemuck, bytemuck_derive, byteorder, byteorder-lite, bytes, camino, cargo-platform, cargo_metadata, cargo_toml, cc, cfb, cfg-if, chrono, cookie, core_detect, cpufeatures, crc32fast, crossbeam-channel, crossbeam-deque, crossbeam-epoch, crossbeam-utils, crypto-common, ctor, darling, darling_core, darling_macro, dasp_sample, defmt, defmt-macros, defmt-parser, deranged, derive_more, derive_more-impl, digest, dirs, dirs-sys, displaydoc, dom_query, dtoa, dyn-clone, either, embed-resource, equivalent, erased-serde, fastrand, fax, fdeflate, find-msvc-tools, flate2, fnv, form_urlencoded, futures-channel, futures-core, futures-io, futures-macro, futures-sink, futures-task, futures-util, generic-array, getrandom, getrandom, getrandom, glob, global-hotkey, h2, half, hashbrown, hashbrown, heck, hex, html5ever, http, http-body, http-body-util, httparse, hyper, hyper-rustls, hyper-tls, hyper-util, ico, ident_case, idna, idna_adapter, image, indexmap, indexmap, infer, ipnet, itoa, jiff, jiff-core, jiff-tzdb, jiff-tzdb-platform, jobserver, json-patch, jsonptr, keyboard-types, keyboard-types, libc, lock_api, log, markup5ever, memchr, mime, minisign-verify, miniz_oxide, miniz_oxide, mio, muda, multiversion, multiversion-macros, multiversion_no_op, native-tls, new_debug_unreachable, notify-rust, ntapi, num-conv, num-traits, once_cell, parking_lot, parking_lot_core, paste, percent-encoding, phf, phf_codegen, phf_generator, phf_macros, phf_shared, pin-project-lite, plist, png, powerfmt, ppv-lite86, precomputed-hash, proc-macro2, qrcodegen, quick-error, quick-xml, quote, rand, rand_chacha, rand_core, rand_core, raw-window-handle, rayon, rayon-core, ref-cast, ref-cast-impl, regex, regex-automata, regex-syntax, reqwest, reqwest, rustc-hash, rustc_version, rustls, rustls-pki-types, rustversion, same-file, schannel, schemars, schemars, schemars, schemars_derive, scopeguard, semver, serde, serde-untagged, serde_core, serde_derive, serde_derive_internals, serde_json, serde_repr, serde_spanned, serde_urlencoded, serde_with, serde_with_macros, serialize-to-javascript, serialize-to-javascript-impl, servo_arc, sha2, shlex, simd-adler32, simdutf8, siphasher, slab, smallvec, socket2, softbuffer, specta, specta-macros, specta-serde, specta-typescript, specta-util, stable_deref_trait, static_vcruntime, string_cache, string_cache_codegen, strsim, syn, syn, synstructure, sysinfo, tauri, tauri-build, tauri-codegen, tauri-macros, tauri-plugin, tauri-plugin-clipboard-manager, tauri-plugin-global-shortcut, tauri-plugin-notification, tauri-plugin-single-instance, tauri-plugin-store, tauri-plugin-updater, tauri-plugin-window-state, tauri-runtime, tauri-runtime-wry, tauri-specta, tauri-utils, tauri-winres, tauri-winrt-notification, tempfile, tendril, thiserror, thiserror-impl, tiff, time, time-core, time-macros, tinyvec, tinyvec_macros, tokio, tokio-macros, tokio-native-tls, tokio-rustls, tokio-util, toml, toml_datetime, toml_parser, toml_writer, tower, tower-http, tower-layer, tower-service, tracing, tracing-attributes, tracing-core, tray-icon, try-lock, typeid, typenum, unicode-segmentation, url, urlpattern, utf8_iter, uuid, version_check, vswhom, vswhom-sys, walkdir, want, web-time, web_atoms, webview2-com, webview2-com-macros, webview2-com-sys, weezl, widestring, winapi, winapi-util, window-vibrancy, windows, windows, windows, windows, windows-collections, windows-collections, windows-core, windows-core, windows-core, windows-core, windows-future, windows-future, windows-implement, windows-implement, windows-interface, windows-interface, windows-link, windows-link, windows-numerics, windows-numerics, windows-registry, windows-result, windows-result, windows-result, windows-strings, windows-strings, windows-sys, windows-sys, windows-sys, windows-targets, windows-targets, windows-threading, windows-threading, windows-version, windows_x86_64_msvc, windows_x86_64_msvc, winnow, winreg, wry, zerocopy, zerocopy-derive, zeroize, zmij, zune-core, zune-jpeg
+MIT (389): adler2, ahash, aho-corasick, allocator-api2, ammonia, anstream, anstyle, anstyle-parse, anstyle-query, anstyle-wincon, anyhow, arboard, atomic-waker, autocfg, base64, base64, bit-set, bit-vec, bitflags, bitflags, blanket, block-buffer, brotli-decompressor, bs58, bytemuck, bytemuck_derive, byteorder, byteorder-lite, bytes, cached, cached_proc_macro, cached_proc_macro_types, camino, cargo-platform, cargo_metadata, cargo_toml, cc, cfb, cfg-if, chrono, clap, clap_builder, clap_derive, clap_lex, colorchoice, cookie, core_detect, cpufeatures, crc32fast, crossbeam-channel, crossbeam-deque, crossbeam-epoch, crossbeam-utils, crypto-common, ctor, darling, darling, darling_core, darling_core, darling_macro, darling_macro, dasp_sample, defmt, defmt-macros, defmt-parser, deranged, derive_more, derive_more, derive_more-impl, derive_more-impl, digest, dirs, dirs-sys, displaydoc, dom_query, dtoa, dyn-clone, either, embed-resource, equivalent, erased-serde, fastrand, fax, fdeflate, find-msvc-tools, flate2, fnv, form_urlencoded, fst, futures-channel, futures-core, futures-io, futures-macro, futures-sink, futures-task, futures-util, generic-array, getopts, getrandom, getrandom, getrandom, glob, global-hotkey, h2, half, hashbrown, hashbrown, hashbrown, hashbrown, heck, hex, html5ever, html5ever, http, http-body, http-body-util, httparse, hyper, hyper-rustls, hyper-tls, hyper-util, ico, ident_case, idna, idna_adapter, image, indexmap, indexmap, infer, ipnet, is_terminal_polyfill, itertools, itoa, jiff, jiff-core, jiff-tzdb, jiff-tzdb-platform, jobserver, json-patch, jsonptr, keyboard-types, keyboard-types, lazy_static, levenshtein_automata, libc, lock_api, log, lru, maplit, markup5ever, markup5ever, memchr, mime, minisign-verify, miniz_oxide, miniz_oxide, mio, muda, multiversion, multiversion-macros, multiversion_no_op, native-tls, new_debug_unreachable, notify-rust, ntapi, num-conv, num-traits, once_cell, once_cell_polyfill, ordered-float, parking_lot, parking_lot_core, paste, percent-encoding, phf, phf, phf_codegen, phf_codegen, phf_generator, phf_generator, phf_macros, phf_shared, phf_shared, pin-project-lite, plist, png, powerfmt, ppv-lite86, precomputed-hash, proc-macro2, pulldown-cmark, pulldown-cmark-escape, qrcodegen, quick-error, quick-xml, quote, rand, rand, rand_chacha, rand_core, rand_core, rand_core, raw-window-handle, rayon, rayon-core, ref-cast, ref-cast-impl, regex, regex-automata, regex-syntax, reqwest, reqwest, rs-conllu, rustc-hash, rustc_version, rustls, rustls-pki-types, rustversion, same-file, schannel, schemars, schemars, schemars, schemars_derive, scopeguard, semver, serde, serde-untagged, serde_core, serde_derive, serde_derive_internals, serde_json, serde_repr, serde_spanned, serde_urlencoded, serde_with, serde_with_macros, serialize-to-javascript, serialize-to-javascript-impl, servo_arc, sha2, shlex, simd-adler32, simdutf8, siphasher, slab, smallvec, socket2, softbuffer, specta, specta-macros, specta-serde, specta-typescript, specta-util, stable_deref_trait, static_vcruntime, string_cache, string_cache, string_cache_codegen, string_cache_codegen, strsim, strum, strum_macros, syn, syn, synstructure, sysinfo, tauri, tauri-build, tauri-codegen, tauri-macros, tauri-plugin, tauri-plugin-clipboard-manager, tauri-plugin-global-shortcut, tauri-plugin-notification, tauri-plugin-single-instance, tauri-plugin-store, tauri-plugin-updater, tauri-plugin-window-state, tauri-runtime, tauri-runtime-wry, tauri-specta, tauri-utils, tauri-winres, tauri-winrt-notification, tempfile, tendril, thiserror, thiserror, thiserror-impl, thiserror-impl, tiff, time, time-core, time-macros, tinyvec, tinyvec_macros, tokio, tokio-macros, tokio-native-tls, tokio-rustls, tokio-util, toml, toml_datetime, toml_parser, toml_writer, tower, tower-http, tower-layer, tower-service, tracing, tracing-attributes, tracing-core, tray-icon, try-lock, typeid, typenum, unicase, unicode-blocks, unicode-script, unicode-segmentation, unicode-width, unicode-xid, url, urlpattern, utf8_iter, utf8parse, uuid, version_check, vswhom, vswhom-sys, walkdir, want, web-time, web_atoms, web_atoms, webview2-com, webview2-com-macros, webview2-com-sys, weezl, widestring, winapi, winapi-util, window-vibrancy, windows, windows, windows, windows, windows-collections, windows-collections, windows-core, windows-core, windows-core, windows-core, windows-future, windows-future, windows-implement, windows-implement, windows-interface, windows-interface, windows-link, windows-link, windows-numerics, windows-numerics, windows-registry, windows-result, windows-result, windows-result, windows-strings, windows-strings, windows-sys, windows-sys, windows-sys, windows-targets, windows-targets, windows-threading, windows-threading, windows-version, windows_x86_64_msvc, windows_x86_64_msvc, winnow, winreg, wry, zerocopy, zerocopy-derive, zeroize, zmij, zune-core, zune-jpeg
 MIT AND Unicode-3.0 (1): unicode-ident
-MPL-2.0 (5): cssparser, cssparser-macros, dtoa-short, option-ext, selectors
+MPL-2.0 (6): cssparser, cssparser, cssparser-macros, dtoa-short, option-ext, selectors
 Unicode-3.0 (18): icu_collections, icu_locale_core, icu_normalizer, icu_normalizer_data, icu_properties, icu_properties_data, icu_provider, litemap, potential_utf, tinystr, writeable, yoke, yoke-derive, zerofrom, zerofrom-derive, zerotrie, zerovec, zerovec-derive
-Zlib (2): foldhash, zlib-rs
+Zlib (3): foldhash, foldhash, zlib-rs
 
 FULL LIST
 ---------
@@ -1728,12 +1734,29 @@ Inflector 0.11.4 - followed: BSD-2-Clause (offered: BSD-2-Clause)
   Copyright (c) Josh Teeter<joshteeter@gmail.com> (from Cargo.toml; its licence files name no holder)
 adler2 2.0.1 - followed: MIT (offered: 0BSD OR MIT OR Apache-2.0)
   Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
+ahash 0.8.17 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2018 Tom Kaitchuck
 aho-corasick 1.1.5 - followed: MIT (offered: Unlicense OR MIT)
   Copyright (c) 2015 Andrew Gallant
 alloc-no-stdlib 3.0.0 - followed: BSD-3-Clause (offered: BSD-3-Clause)
   Copyright (c) 2016 Dropbox, Inc.
 alloc-stdlib 0.3.0 - followed: BSD-3-Clause (offered: BSD-3-Clause)
   Copyright (c) Daniel Reiter Horn (from Cargo.toml; its licence files name no holder)
+allocator-api2 0.2.22 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Zakarum (from Cargo.toml; its licence files name no holder)
+ammonia 4.2.7 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2015-2022 The ammonia Developers
+anstream 1.0.1 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+anstyle 1.0.14 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
+anstyle-parse 1.0.1 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
+anstyle-query 1.1.6 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
+anstyle-wincon 3.0.12 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
 anyhow 1.0.104 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
 arboard 3.6.1 - followed: MIT (offered: MIT OR Apache-2.0)
@@ -1755,6 +1778,8 @@ bitflags 1.3.2 - followed: MIT (offered: MIT/Apache-2.0)
   Copyright (c) 2014 The Rust Project Developers
 bitflags 2.13.2 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 The Rust Project Developers
+blanket 0.4.0 - followed: MIT (offered: MIT)
+  Copyright (c) 2020-2024 Martin Larralde <martin.larralde@embl.de>
 block-buffer 0.10.4 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2018-2019 The RustCrypto Project Developers
 brotli 9.0.0 - followed: BSD-3-Clause AND MIT (offered: BSD-3-Clause AND MIT)
@@ -1774,6 +1799,14 @@ byteorder-lite 0.1.0 - followed: MIT (offered: Unlicense OR MIT)
   Copyright (c) 2015 Andrew Gallant
 bytes 1.12.1 - followed: MIT (offered: MIT)
   Copyright (c) 2018 Carl Lerche
+cached 0.56.0 - followed: MIT (offered: MIT)
+  copyright assignment is required to contribute to the "cached" project.
+  Copyright attributions may be noted at the top of individual files.
+  Copyright (c) 2017 James Kominick
+cached_proc_macro 0.25.0 - followed: MIT (offered: MIT)
+  Copyright (c) 2017 James Kominick
+cached_proc_macro_types 0.1.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2017 James Kominick
 camino 1.2.5 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Without Boats, Ashley Williams, Steve Klabnik, Rain (from Cargo.toml; its licence files name no holder)
 cargo-platform 0.1.9 - followed: MIT (offered: MIT OR Apache-2.0)
@@ -1790,8 +1823,22 @@ cfg-if 1.0.4 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 Alex Crichton
 chrono 0.4.45 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014, Kang Seonghoon.
+clap 4.6.7 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+clap_builder 4.6.7 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+clap_derive 4.6.7 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
+clap_lex 1.1.2 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright Individual contributors
+  Copyright (c) Individual contributors
 clipboard-win 5.5.0 - followed: BSL-1.0 (offered: BSL-1.0)
   Copyright (c) Douman (from Cargo.toml; its licence files name no holder)
+colorchoice 1.0.6 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
 cookie 0.18.3 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2017 Sergio Benitez
   Copyright 2014 Alex Chricton
@@ -1819,13 +1866,21 @@ crypto-common 0.1.7 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2021 RustCrypto Developers
 cssparser 0.37.0 - followed: MPL-2.0 (offered: MPL-2.0)
   Source: https://crates.io/crates/cssparser/0.37.0
+cssparser 0.38.0 - followed: MPL-2.0 (offered: MPL-2.0)
+  Source: https://crates.io/crates/cssparser/0.38.0
 cssparser-macros 0.7.1 - followed: MPL-2.0 (offered: MPL-2.0)
   Source: https://crates.io/crates/cssparser-macros/0.7.1
 ctor 1.0.13 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright (c) Matt Mastracci (from Cargo.toml; its licence files name no holder)
+darling 0.20.11 - followed: MIT (offered: MIT)
+  Copyright (c) 2017 Ted Driggs
 darling 0.24.1 - followed: MIT (offered: MIT)
   Copyright (c) 2017 Ted Driggs
+darling_core 0.20.11 - followed: MIT (offered: MIT)
+  Copyright (c) 2017 Ted Driggs
 darling_core 0.24.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2017 Ted Driggs
+darling_macro 0.20.11 - followed: MIT (offered: MIT)
   Copyright (c) 2017 Ted Driggs
 darling_macro 0.24.1 - followed: MIT (offered: MIT)
   Copyright (c) 2017 Ted Driggs
@@ -1840,7 +1895,11 @@ defmt-parser 1.0.0 - followed: MIT (offered: MIT OR Apache-2.0)
 deranged 0.5.8 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2024 Jacob Pratt et al.
   Copyright (c) 2024 Jacob Pratt et al.
+derive_more 1.0.0 - followed: MIT (offered: MIT)
+  Copyright (c) 2016 Jelte Fennema
 derive_more 2.1.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2016 Jelte Fennema
+derive_more-impl 1.0.0 - followed: MIT (offered: MIT)
   Copyright (c) 2016 Jelte Fennema
 derive_more-impl 2.1.1 - followed: MIT (offered: MIT)
   Copyright (c) 2016 Jelte Fennema
@@ -1893,10 +1952,14 @@ flate2 1.1.10 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014-2026 Alex Crichton
 fnv 1.0.7 - followed: MIT (offered: Apache-2.0 / MIT)
   Copyright (c) 2017 Contributors
+foldhash 0.1.5 - followed: Zlib (offered: Zlib)
+  Copyright (c) 2024 Orson Peters
 foldhash 0.2.0 - followed: Zlib (offered: Zlib)
   Copyright (c) 2024 Orson Peters
 form_urlencoded 1.2.3 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2013-2016 The rust-url developers
+fst 0.4.7 - followed: MIT (offered: Unlicense/MIT)
+  Copyright (c) 2015 Andrew Gallant
 futures-channel 0.3.34 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2016 Alex Crichton
   Copyright (c) 2017 The Tokio Authors
@@ -1920,6 +1983,8 @@ futures-util 0.3.34 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2017 The Tokio Authors
 generic-array 0.14.7 - followed: MIT (offered: MIT)
   Copyright (c) 2015 Bartłomiej Kamiński
+getopts 0.2.24 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2014 The Rust Project Developers
 getrandom 0.2.17 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2018-2024 The rust-random Project Developers
   Copyright (c) 2014 The Rust Project Developers
@@ -1937,7 +2002,14 @@ h2 0.4.19 - followed: MIT (offered: MIT)
   Copyright (c) 2017 h2 authors
 half 2.7.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Kathryn Long (from Cargo.toml; its licence files name no holder)
+harper-brill 0.54.0 - followed: Apache-2.0 (offered: Apache-2.0)
+harper-core 0.54.0 - followed: Apache-2.0 (offered: Apache-2.0)
+harper-pos-utils 0.54.0 - followed: Apache-2.0 (offered: Apache-2.0)
 hashbrown 0.12.3 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2016 Amanieu d'Antras
+hashbrown 0.15.5 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2016 Amanieu d'Antras
+hashbrown 0.16.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2016 Amanieu d'Antras
 hashbrown 0.17.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2016 Amanieu d'Antras
@@ -1948,6 +2020,8 @@ hex 0.4.3 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2015-2020 The rust-hex Developers
 hound 3.5.1 - followed: Apache-2.0 (offered: Apache-2.0)
 html5ever 0.39.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2014 The html5ever Project Developers
+html5ever 0.40.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 The html5ever Project Developers
 http 1.5.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2017 http-rs authors
@@ -2006,6 +2080,11 @@ infer 0.22.0 - followed: MIT (offered: MIT)
   Copyright (c) 2019 Bojan
 ipnet 2.12.2 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2017 Juniper Networks, Inc.
+is-macro 0.3.8 - followed: Apache-2.0 (offered: Apache-2.0)
+is_terminal_polyfill 1.70.2 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
+itertools 0.14.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2015
 itoa 1.0.18 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
 jiff 0.2.37 - followed: MIT (offered: Unlicense OR MIT)
@@ -2027,6 +2106,10 @@ keyboard-types 0.7.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2017 Pyfisch
 keyboard-types 0.8.3 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2017 Pyfisch
+lazy_static 1.5.1 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Marvin Löbel (from Cargo.toml; its licence files name no holder)
+levenshtein_automata 0.2.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2018 Paul Masurel
 libc 0.2.189 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) The Rust Project Developers
 litemap 0.8.3 - followed: Unicode-3.0 (offered: Unicode-3.0)
@@ -2036,7 +2119,13 @@ lock_api 0.4.14 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2016 The Rust Project Developers
 log 0.4.34 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 The Rust Project Developers
+lru 0.16.4 - followed: MIT (offered: MIT)
+  Copyright (c) 2016 Jerome Froelich
+maplit 1.0.2 - followed: MIT (offered: MIT/Apache-2.0)
+  Copyright (c) 2015
 markup5ever 0.39.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2014 The html5ever Project Developers
+markup5ever 0.40.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 The html5ever Project Developers
 memchr 2.8.3 - followed: MIT (offered: Unlicense OR MIT)
   Copyright (c) 2015 Andrew Gallant
@@ -2085,8 +2174,12 @@ num-traits 0.2.19 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 The Rust Project Developers
 once_cell 1.21.4 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) Aleksey Kladov (from Cargo.toml; its licence files name no holder)
+once_cell_polyfill 1.70.2 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) Individual contributors
 option-ext 0.2.0 - followed: MPL-2.0 (offered: MPL-2.0)
   Source: https://crates.io/crates/option-ext/0.2.0
+ordered-float 5.5.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2015 Jonathan Reem
 parking_lot 0.12.5 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2016 The Rust Project Developers
 parking_lot_core 0.9.12 - followed: MIT (offered: MIT OR Apache-2.0)
@@ -2097,13 +2190,21 @@ percent-encoding 2.3.2 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2013-2025 The rust-url developers
 phf 0.13.1 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf 0.14.0 - followed: MIT (offered: MIT)
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 phf_codegen 0.13.1 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_codegen 0.14.0 - followed: MIT (offered: MIT)
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 phf_generator 0.13.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_generator 0.14.0 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 phf_macros 0.13.1 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 phf_shared 0.13.1 - followed: MIT (offered: MIT)
+  Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
+phf_shared 0.14.0 - followed: MIT (offered: MIT)
   Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 pin-project-lite 0.2.19 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright (c) the pin-project-lite developers (from Cargo.toml; its licence files name no holder)
@@ -2124,6 +2225,10 @@ precomputed-hash 0.1.1 - followed: MIT (offered: MIT)
   Copyright (c) 2017 Emilio Cobos Álvarez
 proc-macro2 1.0.107 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay, Alex Crichton (from Cargo.toml; its licence files name no holder)
+pulldown-cmark 0.13.6 - followed: MIT (offered: MIT)
+  Copyright 2015 Google Inc. All rights reserved.
+pulldown-cmark-escape 0.11.0 - followed: MIT (offered: MIT)
+  Copyright 2015 Google Inc. All rights reserved.
 pxfm 0.1.30 - followed: Apache-2.0 (offered: BSD-3-Clause OR Apache-2.0)
   Copyright 2024 Radzivon Bartoshyk
   Copyright (c) Radzivon Bartoshyk. All rights reserved.
@@ -2135,11 +2240,19 @@ quick-xml 0.42.0 - followed: MIT (offered: MIT)
   Copyright (c) 2016 Johann Tuffe
 quote 1.0.47 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
+rand 0.8.8 - followed: MIT (offered: MIT OR Apache-2.0)
+  copyright assignment is required to contribute to the Rand project.
+  Copyright 2018 Developers of the Rand project
+  Copyright (c) 2014 The Rust Project Developers
 rand 0.9.5 - followed: MIT (offered: MIT OR Apache-2.0)
   copyright assignment is required to contribute to the Rand project.
   Copyright 2018 Developers of the Rand project
   Copyright (c) 2014 The Rust Project Developers
 rand_chacha 0.9.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  copyright assignment is required to contribute to the Rand project.
+  Copyright 2018 Developers of the Rand project
+  Copyright (c) 2014 The Rust Project Developers
+rand_core 0.6.4 - followed: MIT (offered: MIT OR Apache-2.0)
   copyright assignment is required to contribute to the Rand project.
   Copyright 2018 Developers of the Rand project
   Copyright (c) 2014 The Rust Project Developers
@@ -2177,6 +2290,8 @@ ring 0.17.14 - followed: Apache-2.0 AND ISC (offered: Apache-2.0 AND ISC)
   Copyright (c) 2009 The Go Authors. All rights reserved.
   Copyright 2015 The Chromium Authors. All rights reserved.
   Copyright 2015-2025 Brian Smith.
+rs-conllu 0.3.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) the rs-conllu developers (from Cargo.toml; its licence files name no holder)
 rustc-hash 2.1.3 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright (c) The Rust Project Developers (from Cargo.toml; its licence files name no holder)
 rustc_version 0.4.1 - followed: MIT (offered: MIT OR Apache-2.0)
@@ -2276,12 +2391,20 @@ static_vcruntime 3.0.0 - followed: MIT (offered: MIT OR Apache-2.0 OR Zlib)
   Copyright (c) 2021 Chris Denton.
 string_cache 0.9.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2012-2013 Mozilla Foundation
+string_cache 0.11.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2012-2013 Mozilla Foundation
 string_cache_codegen 0.6.1 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2012-2013 Mozilla Foundation
+string_cache_codegen 0.11.2 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2012-2013 Mozilla Foundation
 strsim 0.11.1 - followed: MIT (offered: MIT)
   Copyright (c) 2015 Danny Guo
   Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
   Copyright (c) 2018 Akash Kurdekar
+strum 0.27.2 - followed: MIT (offered: MIT)
+  Copyright (c) 2019 Peter Glotfelty
+strum_macros 0.27.2 - followed: MIT (offered: MIT)
+  Copyright (c) 2019 Peter Glotfelty
 subtle 2.6.1 - followed: BSD-3-Clause (offered: BSD-3-Clause)
   Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
   Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
@@ -2336,7 +2459,11 @@ tempfile 3.27.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2015 Steven Allen
 tendril 0.5.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2015 Keegan McAllister
+thiserror 1.0.69 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
 thiserror 2.0.20 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
+thiserror-impl 1.0.69 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
 thiserror-impl 2.0.20 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) David Tolnay (from Cargo.toml; its licence files name no holder)
@@ -2401,10 +2528,21 @@ typeid 1.0.3 - followed: MIT (offered: MIT OR Apache-2.0)
 typenum 1.20.1 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2014 Paho Lurie-Gregg
   Copyright (c) 2014 Paho Lurie-Gregg
+unicase 2.10.0 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2014-2026 Sean McArthur
+unicode-blocks 0.1.11 - followed: MIT (offered: MIT)
+  Copyright (c) 2020 magiclen.org (Ron Li)
 unicode-ident 1.0.24 - followed: MIT AND Unicode-3.0 (offered: (MIT OR Apache-2.0) AND Unicode-3.0)
   COPYRIGHT AND PERMISSION NOTICE
   Copyright © 1991-2023 Unicode, Inc.
+unicode-script 0.5.9 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright 2021 The Unicode-rs Developers
+  Copyright (c) 2019 Manish Goregaokar
 unicode-segmentation 1.13.3 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2015 The Rust Project Developers
+unicode-width 0.2.2 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2015 The Rust Project Developers
+unicode-xid 0.2.6 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2015 The Rust Project Developers
 untrusted 0.9.0 - followed: ISC (offered: ISC)
   Copyright (c) Brian Smith (from Cargo.toml; its licence files name no holder)
@@ -2414,6 +2552,8 @@ urlpattern 0.6.0 - followed: MIT (offered: MIT)
   Copyright (c) 2021 the Deno authors
 utf8_iter 1.0.4 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright Mozilla Foundation
+utf8parse 0.2.2 - followed: MIT (offered: Apache-2.0 OR MIT)
+  Copyright (c) 2016 Joe Wilm
 uuid 1.26.1 - followed: MIT (offered: Apache-2.0 OR MIT)
   Copyright (c) 2014 The Rust Project Developers
   Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
@@ -2431,6 +2571,8 @@ web-time 1.1.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright 2023 dAxpeDDa
   Copyright (c) 2023 dAxpeDDa
 web_atoms 0.2.6 - followed: MIT (offered: MIT OR Apache-2.0)
+  Copyright (c) 2014 The html5ever Project Developers
+web_atoms 0.3.0 - followed: MIT (offered: MIT OR Apache-2.0)
   Copyright (c) 2014 The html5ever Project Developers
 webview2-com 0.39.1 - followed: MIT (offered: MIT)
   Copyright (c) the webview2-com developers (from Cargo.toml; its licence files name no holder)

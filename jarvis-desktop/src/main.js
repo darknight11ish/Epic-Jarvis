@@ -2271,7 +2271,8 @@ function openBrainFromRoute(route) {
   if (
     route.open_brain === "brain" ||
     route.open_brain === "tutorials" ||
-    route.open_brain === "projects"
+    route.open_brain === "projects" ||
+    route.open_brain === "stories"
   ) {
     invoke("open_fix_place", { place: route.open_brain });
     return;

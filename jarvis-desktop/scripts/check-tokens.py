@@ -9,7 +9,7 @@ Run before and after the token refactor; the second number is the deliverable.
 """
 import re, sys, pathlib
 
-FILES = ["style.css", "widget.css", "settings.css", "brain.css", "theme.css", "projects.css",
+FILES = ["style.css", "stories.css", "stories-write.css", "widget.css", "settings.css", "brain.css", "theme.css", "projects.css",
          "forget-range.css", "retirement.css",
          # The widget's own blocks (2026-11-14): one sheet for the widget
          # window and the Brain's preview, and it obeys the same rule - its

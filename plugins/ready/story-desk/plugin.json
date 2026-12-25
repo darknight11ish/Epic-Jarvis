@@ -1,0 +1,7 @@
+{
+  "name": "story-desk",
+  "summary": "the Story desk: your family's recordings, transcripts, profiles and pages, kept on this PC: GET/POST /api/stories. Atlas asks questions and points things out, and never writes the story.",
+  "module": "jarvis_story_desk",
+  "install": "handler",
+  "stack_order": 208
+}

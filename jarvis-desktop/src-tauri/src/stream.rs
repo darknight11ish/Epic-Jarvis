@@ -801,7 +801,16 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             // windows::show_hud_quietly: hidden only, never under App lock, and
             // `show` without `set_focus`, the gentlest show there is.
             raise_hud_for_event(&event.name, new_card, || {
-                if let Err(err) = crate::windows::show_hud_quietly(app) {
+                // "Family is here" (stories.rs): the card goes to the small
+                // always-on-top bar, which shows over the full-screen desk.
+                let shown = if crate::stories::family_on() {
+                    crate::windows::show_quickbar_quietly(app).map(|()| {
+                        crate::emit_quickbar(app, crate::events::SHOW_APPROVAL, ());
+                    })
+                } else {
+                    crate::windows::show_hud_quietly(app)
+                };
+                if let Err(err) = shown {
                     eprintln!("[jarvis] could not raise the HUD for an approval: {err}");
                 }
             });

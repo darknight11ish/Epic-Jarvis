@@ -144,15 +144,17 @@ pub enum Covered {
     Brain,
     Settings,
     Hud,
+    Stories,
 }
 
 impl Covered {
     /// Every covered window, for the checks that look at all of them.
-    const ALL: [Covered; 4] = [
+    const ALL: [Covered; 5] = [
         Covered::Quickbar,
         Covered::Brain,
         Covered::Settings,
         Covered::Hud,
+        Covered::Stories,
     ];
 
     fn from_label(label: &str) -> Option<Self> {
@@ -170,6 +172,7 @@ impl Covered {
             crate::windows::BRAIN_LABEL => Some(Self::Brain),
             crate::windows::SETTINGS_LABEL => Some(Self::Settings),
             crate::HUD_LABEL => Some(Self::Hud),
+            crate::windows::STORIES_LABEL => Some(Self::Stories),
             _ => None,
         }
     }
@@ -180,6 +183,7 @@ impl Covered {
             Self::Brain => crate::windows::BRAIN_LABEL,
             Self::Settings => crate::windows::SETTINGS_LABEL,
             Self::Hud => crate::HUD_LABEL,
+            Self::Stories => crate::windows::STORIES_LABEL,
         }
     }
 }
@@ -241,11 +245,11 @@ impl LockState {
     }
 }
 
-/// True when the Jarvis bar, the Brain, Settings, the HUD or an extra chat
-/// window has the keyboard focus. Asked of Windows through Tauri each time,
+/// True when the Jarvis bar, the Brain, Settings, the HUD, the Story desk or an
+/// extra chat window has the keyboard focus. Asked of Windows through Tauri each time,
 /// not remembered.
 ///
-/// Two halves on purpose. The first asks [`Covered::ALL`] - the four windows
+/// Two halves on purpose. The first asks [`Covered::ALL`] - the windows
 /// this lock knows by name - exactly as it always has, so "the owner is here"
 /// is still answered for the windows the security audit named. The second asks
 /// about the extra chat windows (2026-11-03), which are the same page showing
@@ -332,7 +336,7 @@ fn covered_focused(app: &AppHandle) -> bool {
 /// whatever else is on screen; their words ("Jarvis is watching") are the whole
 /// point of them, and blocking them would hide the notice that Jarvis is
 /// listening or looking - the opposite of what this project wants.
-pub const SNAPSHOT_LABELS: [&str; 9] = [
+pub const SNAPSHOT_LABELS: [&str; 10] = [
     crate::QUICKBAR_LABEL,
     crate::HUD_LABEL,
     crate::windows::WIDGET_LABEL,
@@ -342,6 +346,7 @@ pub const SNAPSHOT_LABELS: [&str; 9] = [
     crate::windows::FACES_LABEL,
     crate::windows::FEATURES_LABEL,
     crate::windows::ONBOARDING_LABEL,
+    crate::windows::STORIES_LABEL,
 ];
 
 /// Whether a pairing code (or the pairing panel's four words) is on screen.
@@ -918,6 +923,11 @@ pub fn may_open(app: &AppHandle, which: Covered) -> bool {
     false
 }
 
+/// True for a window the app lock covers.
+pub(crate) fn covers(label: &str) -> bool {
+    Covered::from_label(label).is_some()
+}
+
 /// [`may_open`] for ONE named window. The extra chat windows are `Covered::Hud`
 /// but they are NOT the main HUD window, so a successful unlock has to bring
 /// back the one the owner asked for - without the label the unlock opened the
@@ -1059,6 +1069,7 @@ fn open_now(app: &AppHandle, which: Covered, target: Option<&str>) {
         Covered::Brain => crate::windows::show_brain_unlocked(app),
         Covered::Settings => crate::windows::show_settings_unlocked(app),
         Covered::Hud => crate::windows::show_hud_unlocked(app),
+        Covered::Stories => crate::windows::show_stories_unlocked(app),
     };
     if let Err(err) = shown {
         eprintln!(
@@ -1210,7 +1221,7 @@ const WATCH_EVERY: Duration = Duration::from_secs(5);
 /// window after the owner left - but a Brain or Settings window left open and
 /// visible on a second screen can be READ without being clicked. So every few
 /// seconds: when the owner has been away longer than "Lock again after", the
-/// Jarvis bar, the Brain, Settings and the HUD are hidden (App lock on), and a Show
+/// Jarvis bar, the Brain, Settings, the HUD and the Story desk are hidden (App lock on), and a Show
 /// on the Brain's memory lists ends (private answers on). Opening one again
 /// asks Windows Hello, as ever.
 pub fn spawn_watch(app: AppHandle) {
@@ -1850,6 +1861,7 @@ mod capture_tests {
                     crate::windows::FACES_LABEL,
                     crate::windows::FEATURES_LABEL,
                     crate::windows::ONBOARDING_LABEL,
+                    crate::windows::STORIES_LABEL,
                 ]
                 .contains(&label),
                 "{label} is not a window this app builds"

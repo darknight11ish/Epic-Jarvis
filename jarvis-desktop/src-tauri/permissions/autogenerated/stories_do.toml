@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-stories-do"
+description = "Enables the stories_do command without any pre-configured scope."
+commands.allow = ["stories_do"]
+
+[[permission]]
+identifier = "deny-stories-do"
+description = "Denies the stories_do command without any pre-configured scope."
+commands.deny = ["stories_do"]

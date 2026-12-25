@@ -1440,14 +1440,46 @@ def _interviewer(text: str) -> str:
     return "You"
 
 
+#: "Tell me about the farm." asks for a story as much as a question does, and it is how
+#: good interviewers open one, so it starts a story too (2026-12-25).
+_OPENER = re.compile(r"(?:(?:so|ok|okay|and|now|well|alright|please|can you|could you|will you|would you)[,\s]+)*"
+                     r"(?:tell (?:me|us)|describe|talk (?:to (?:me|us) )?about|talk (?:me|us) through|"
+                     r"walk (?:me|us) through|take (?:me|us) back)\b", re.I)
+
+
+def _asks_for_a_story(words: str) -> bool:
+    return words.endswith("?") or bool(_OPENER.match(words))
+
+
+def _who_asks(text: str) -> str:
+    """Who asks the questions in this transcript. The owner ("You", or their name) when
+    they speak in it; otherwise - a cousin held the microphone - the ONE speaker who
+    asks most often, at least twice. Counted, never guessed: with a tie it is nobody."""
+    owner, asked, spoke = _interviewer(text), {}, set()
+    for line in text.split("\n"):
+        got = _LINE.match(line)
+        if got:
+            spoke.add(got.group(2))
+            if _asks_for_a_story(got.group(3).strip()):
+                asked[got.group(2)] = asked.get(got.group(2), 0) + 1
+    if owner in spoke:
+        return owner
+    top = sorted(asked.items(), key=lambda kv: -kv[1])[:2]
+    # Someone alone with the microphone asks questions out loud too; that is no interview.
+    if len(spoke) > 1 and top and top[0][1] >= 2 and (len(top) == 1 or top[0][1] > top[1][1]):
+        return top[0][0]
+    return owner
+
+
 def chapter_of(text: str, recording: str) -> list:
     """One chapter's paragraphs as (style, words) pairs, from one transcript.
 
-    The stories: every question the owner asks ("You", or the name step 3 gave
-    it) starts a new story, headed by that question. Lines in a row from the
+    The stories: every question the interviewer asks (`_who_asks`: "You", or the name
+    step 3 gave it, or whoever asks most when the owner is not in the recording), and
+    every "tell me about ...", starts a new story, headed by it. Lines in a row from the
     same speaker join into one paragraph, opened by the speaker's name. The
     words are the transcript's own; nothing is reworded."""
-    asker = _interviewer(text)
+    asker = _who_asks(text)
     out = [("Heading1", Path(recording).stem)]
     current_speaker, buffer = None, []
 
@@ -1469,7 +1501,7 @@ def chapter_of(text: str, recording: str) -> list:
         speaker, words = got.group(2), got.group(3).strip()
         if not words:
             continue
-        if speaker == asker and words.endswith("?"):
+        if speaker == asker and _asks_for_a_story(words):
             flush()
             out.append(("Heading2", words[:MAX_HEADING]))
             continue
@@ -1591,7 +1623,7 @@ def prepare_book(args: dict, *, tier_of: Optional[Callable] = None,
           f"transcript as it is." if clean else
           "The transcripts are used as they are (no clean copies were found).")]
         + ([f"{skipped} file(s) were left out (too big or unreadable)."] if skipped else [])
-        + ["Each question you asked starts a new story, headed by the question; the "
+        + ["Each question that was asked starts a new story, headed by the question; the "
            "answers are the transcript's own words. Nothing is reworded or written by a "
            "model.",
            "The transcripts are not changed, no existing file is overwritten, and nothing "
@@ -1649,7 +1681,7 @@ def run_book(plan: dict) -> dict:
     return {"ok": True, "book": target, "chapters": len(chapters), "stories": stories,
             "say": (f"Made {os.path.basename(target)} in {os.path.basename(folder) or folder}: "
                     f"{len(chapters)} chapter(s) and {stories} stor{'y' if stories == 1 else 'ies'} "
-                    f"(one per question you asked). Open it in Word to edit."
+                    f"(one per question asked). Open it in Word to edit."
                     + (f" Left out: {', '.join(missing[:5])}." if missing else ""))}
 
 

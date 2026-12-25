@@ -2508,6 +2508,18 @@ identifier = "faces-open"
 description = "Open the Faces window."
 permissions = ["allow-open-faces"]
 
+# The Story desk window (stories.rs). Only that window holds this set.
+[[set]]
+identifier = "stories-desk"
+description = "Read the Story desk, do ONE allow-listed thing to it, switch its family view (full screen, Atlas's other windows put away) and check spelling on this PC. It answers no approval."
+permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-story-grammar"]
+
+# Opens the Story desk, from the HUD or the Brain. Changes nothing by itself.
+[[set]]
+identifier = "stories-open"
+description = "Open the Story desk window."
+permissions = ["allow-open-stories"]
+
 # The "Everything Jarvis can do" button (2026-10-08,
 # docs/FEATURES-LIST-DESIGN.md), and the same row in the tray menu, which calls
 # `windows::show_features` in process and needs no grant for it. Opens a window

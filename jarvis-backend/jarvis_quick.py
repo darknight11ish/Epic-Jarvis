@@ -4195,6 +4195,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- check-ins on a person's story (jarvis_story_people.py, 2026-12-25) ------
+    # "how is Nana's story coming along", "check in with me every week about Dad's
+    # story". Whole sentences, and only for people on the Story desk.
+    got = _story_checkin(text)
+    if got is not None:
+        return got
+
     # After the video: with one on, its own cards sentence is read above.
     if _STUDY_CARDS_ASK.fullmatch(s):
         # With the tool on, the model writes them (and its own card asks).
@@ -17598,6 +17605,7 @@ PLUGIN_CATALOGUE = (
     ('sky', 'the sun, the moon and the weather behind the animal faces and the robot (which counts as an animal face for every option).'),
     ('smart-memory', 'the five smart memory switches: skip passing questions, ask about old trivia, quieter recall, ask about facts Atlas never uses, ask about facts said twice. No card either way.'),
     ('spending', '"How much did I spend on food last month?", added up from a bank export the owner dropped into a folder Jarvis may look in.'),
+    ('story-desk', "the Story desk: your family's recordings and pages, kept on this PC; Atlas asks questions and never writes the story."),
     ('tool-updates', '"Check for tool updates", on request: is each Python package, Rust building block and pinned GitHub-hosted tool Jarvis is built from still the newe...'),
     ('trackers', 'your own trackers (gas money, sleep, anything with a number): log by chat, and GET/POST /api/trackers lets both apps show recent entries and this month\'s total, rename a tracker or remove one. Kept on this PC, never learned, never scored.'),
     ('trash', "Atlas's trash bin: anything Atlas deletes waits there first, 30 days by default, adjustable for everything, per type and per item; GET/POST /api/trash, restore without overwriting, and one approval card before anything is deleted for good or kept for less time."),
@@ -25538,6 +25546,26 @@ def _run_watch_video(f: dict, peer, local, client_surface) -> Result:
     except Exception as exc:
         return Result(f"I could not do that with the video ({type(exc).__name__}).", "watch_video")
     return Result(out["said"], "watch_video", read=["follow_video"] if out.get("read") else [])
+
+
+def _story_checkin(text) -> Optional[Intent]:
+    """A check-in on a person's story: jarvis_story_people.hear reads the sentence."""
+    try:
+        import jarvis_story_people as SP
+        got = SP.hear(text)
+    except Exception:
+        return None
+    return Intent("story_checkin", got) if got else None
+
+
+def _run_story_checkin(f: dict) -> Result:
+    """Code's own words from the desk. Private: it stays on screen in a voice chat."""
+    try:
+        import jarvis_story_people as SP
+        said = SP.answer(f)
+    except Exception as exc:
+        said = f"I could not look at that story ({type(exc).__name__})."
+    return Result(said, "story_checkin", private=True)
 
 
 def _animal(s: str) -> Optional[Intent]:
@@ -51359,6 +51387,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_model_remove(intent.f or {})
     if n == "incognito_how":
         return Result(INCOGNITO_ALREADY if temporary else INCOGNITO_HOW, n)
+    if n == "story_checkin":
+        return _run_story_checkin(intent.f or {})
     if n == "open_app":
         # "open Notion", "open settings", "open Jarvis settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app
@@ -51410,6 +51440,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # its own Brain / Settings are real doors of its own. The words
             # name those, and NO route field rides with the answer (there is
             # nothing for the phone to open on the PC).
+            if opened.target == "stories":
+                return Result("On this phone, open Brain, then Story desk.", n)
             return Result(PHONE_OPEN_WORDS[opened.kind], n)
         if phone and live and opened.kind == "app":
             # "OPEN SPOTIFY" IN LIVE ON THE PHONE OPENS ON THE PHONE (2026-12-13,

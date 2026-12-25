@@ -471,6 +471,15 @@ check("lines in a row from one speaker join into one paragraph, opened by the na
       and ("Normal", "Tanner: Wow.") in chapter, str(chapter))
 check("a part that could not be transcribed is a plain note, never words",
       any(style == "Note" and "could not be transcribed" in w for style, w in chapter))
+other_asks = T.render(recording="Porch.mp3", seconds=60, lines=[
+    {"start": 1, "speaker": "Rosa", "text": "Tell me about the house on the hill."},
+    {"start": 5, "speaker": "Speaker 1", "text": "It had a blue door. Do you know what we kept there?"},
+    {"start": 9, "speaker": "Rosa", "text": "What did you keep there?"},
+    {"start": 14, "speaker": "Speaker 1", "text": "Apples."}],
+    speakers=["Rosa", "Speaker 1"], gaps=[])
+porch = [w for style, w in T.chapter_of(other_asks, "Porch.mp3") if style == "Heading2"]
+check("a family member who does the asking starts the stories too, and \"Tell me about\" counts",
+      porch == ["Tell me about the house on the hill.", "What did you keep there?"], str(porch))
 check("the chapter heading is the recording's name", chapter[0] == ("Heading1", "Farm"))
 book_box = tmp / "Book box"
 book_box.mkdir()

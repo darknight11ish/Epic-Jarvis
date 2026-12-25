@@ -47115,3 +47115,81 @@ changes it, at once, with no card. It is one change per request.
 **`do`:** `done`, `drop`, `not_unfinished` (all remove the line for good), `keep`, `unkeep` (a kept line never fades or is deleted), `clear`. Two drops in a row of one type answer `ask_off: {"type", "question"}`.
 
 **In chat and Atlas Live:** "what are my loose ends", "include guesses on loose ends", "sure things only on loose ends", "turn loose ends off", "keep loose ends for a year", "fade loose ends after a month", "never fade loose ends".
+
+## 268. The Story desk (added 2026-12-25)
+
+`backend/jarvis_story_desk.py` owns the route, `backend/jarvis_story_people.py` (profiles, board, help with asking) and
+`backend/jarvis_story_cover.py` (book cover prompt) and
+`backend/jarvis_story_publish.py` (printing family copies) add verbs to it. Routes from the drop-in `plugins/ready/story-desk`
+(no patch). Design: `docs/STORY-DESK-DESIGN.md`. Test script: `docs/FIELD-TEST-STORY-DESK.md`.
+**Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
+
+Same token and origin checks as every route. Everything stays on this PC, in "Family stories" inside one folder the
+owner listed. No route takes a file path: people, recordings, pages and files are named by ids. No route lets the
+model's words into a page. Only the local model is asked. A route never returns a word in a log.
+
+**Errors:** `{"ok": false, "said": "plain sentence"}` with 400, 403, 404, 409, 413 or 503. Show `said` as it is.
+Success is `{"ok": true, ...}`, often with `said`.
+
+### `GET /api/stories`
+
+| `what` | Other fields | Answer |
+|---|---|---|
+| `desk` (default) | - | `state` `no_folder`, `choose` or `ready`, `choices` (folders), `people[]`, every list of choices (`forms`, `shares`, `consents`, `fact_kinds`, `prompts`, `manners`, `voices`, `columns`, `tags`, `care_kinds`, `goals`, `noticed_kinds`, `went`, `page_states`, `angles`, `guide`, `care_said`, `cover_choices`, `cover_questions`, `eyes`, `print_sizes`, `bindings`, `cover_art_from`, `people_answers`), `intro`. Each person also carries `tree` and `checkin` |
+| `person` | `person` | `profile`, `goal`, `notice`, `noticed[]`, `board[]`, `care[]`, `notes[]`, `sittings[]`, `files[]`, `recordings[]`, `pages[]` (`state`, `since`, `changed_since`, `words`), `facts[]`, `marks[]`, `asked[]`, `aside[]`, `progress`, `next`, `years`, `cover`, `pictures[]`, `tree`, `checkin`, `card` `{waiting, said}` |
+| `recording` | `person`, `rec` | the recording's row, `lines[]`, `speakers[]`, `piece` (15), `marks[]` |
+| `audio` | `person`, `rec`, `from` (seconds) | `{from, seconds, last, wav}`: 15 seconds of base64 WAV |
+| `file` | `person`, `file`, `from` (byte) | one piece of a photo: `{type, size, from, next, data}`; `next` 0 means done. Only photos are shown |
+| `page` | `person`, `page` | `title`, `text`, `sha`, `sizes`, `editor` `{stage, say, try[]}` |
+
+### `POST /api/stories` `{"do": ..., ...}`
+
+Most verbs need `person`. Verbs marked (model) wait for the local model and do not hold the desk's lock.
+
+| `do` | Fields | What it does |
+|---|---|---|
+| `setup` | `folder` (index into `choices`) | makes "Family stories" in that listed folder |
+| `person_add` | `name`, `form`, `share`, `consent` | answers `person` |
+| `person_set` | `form`, `share`, `consent`, `asked` (a starter question, ticked or unticked) | |
+| `profile` | `called`, `relation`, `born`, `place`, `about`, `photo` (file id), `goal`, `notice` | |
+| `upload_start` | `name`, `bytes`, `title`, `recorded`, `into: "files"` | answers `upload`, `chunk` (2 MiB). A `recorded` one needs consent `yes`; 1 GB at most |
+| `upload_chunk` | `upload`, `seq` (from 1), `data` (base64) | |
+| `upload_finish` | `upload`, `cancel` | answers `rec` or `file` |
+| `recording_set` | `rec`, `title`, `about` | |
+| `recording_aside` | `rec`, `back` | moves it and its transcripts aside, or back. Nothing is deleted |
+| `make` | `what`: `transcribe`, `clean`, `names` or `book`; `rec`, `words` | raises the normal approval card (`recording_transcript_write`, `transcript_clean_write`, `transcript_speaker_names`, `family_book_write`), tier `ask`; poll `person` for `card` |
+| `fix_line` | `rec`, `line`, `was`, `words` | fixes one transcript line |
+| `mark` | `rec`, `at`, `words`; or `out: true`, `until`; or `remove` | "Keep out" marks are never picked, and are pointed out on a page |
+| `fact` | `kind`, `words`, `other`, `from`, `rec`, `at`; or `remove` | kept with the person's story, not in Atlas's memory |
+| `listen` (model) | `rec`, `at`, `question` | `line`, `why`, `question`; with a question, `answer`, `lines` |
+| `dictate` (model) | `wav` (base64 16 kHz mono 16-bit, 80 s at most) | `words`, from anyone's voice, only for the box in use; never a command |
+| `say` (model) | `text`, `voice`, `manner` | `wav`. Built-in voices only |
+| `aloud` (model) | `page` or `text`, `manner`, `real` | `pieces[]` `{from, to, text, talk, rest, real: {rec, from, until}}`; `real` plays that person's own recording for a quotation |
+| `page_new` | `title` | |
+| `page_save` | `page`, `text`, `was` (the `sha` it started from) | 409 if changed elsewhere; the old version is saved first |
+| `page_state` | `page`, `state`: `rough`, `working`, `read`, `agreed` | |
+| `page_order` | `pages[]` | |
+| `feedback` (model) | `page`, `kind`: `check`, `sources`, `read`, `outline`, `questions`, `eyes` (with `who`: `grandchild`, `named`, `there`, `stranger`), `people`; `text`, `part` | notes on a page; never a rewrite. `eyes` answers what such a reader MIGHT wonder (`notes[]` `{quote, might, ask}`, `viewpoint`, `part`, `parts`), never what a real person felt. `people` (counted by code) answers `people[]` `{name, lines, times}` and the `differ` facts |
+| `checkin` | `every`: `off`, `week`, `two`, `month`; `done` | where one story is: `lines[]`, `question`, `step`, `tree` (`stage` 0 to 7, `name`, `say`, `next`, and counts to draw it from), `checkin` `{every, last, days, due}`. Built by code |
+| `final_check` | - | `rows[]`, `ready`, `goal`, `said` |
+| `finish` | `title` | one Word file in "finished", only when the check is ready |
+| `export` | `title` | one draft Word file beside the person's folders |
+| `card` | `id`, `text`, `col`, `tag`, `by` (`me`/`them`), `before`, `file`, `page`, `rec`, `at`, `remove` | one board card |
+| `care` | `kind`: `avoid`, `gently`, `unwritten`, `helps`; `words`; or `remove` | "go gently" notes |
+| `note` | `id`, `words`, `mine`, `remove` | `mine` is hidden while "Family is here" is on |
+| `sitting` | `went`, `words` | answers one kind next step |
+| `file_set` | `file`, `about`, `aside` | |
+| `plan` | `minutes` 20 or 45 | `steps[]`, built by code |
+| `prepare` (model) | `topic`, `tender` | `help`, `first`, `easy[]`, `deeper[]`, `way_out` |
+| `spark` (model) | `cards[]` | `questions`, `together`, `angle`; never puts a card on the board |
+| `notice` (model) | or `keep` / `remove` (an id) | reads the next unread part of a transcript, keeping only exact quotes; `more` says call again. Sensitive ones wait |
+| `cover` | any of `feeling`, `look`, `colours`, `letters`, `shape`, `place`, `title`, `subtitle`, `author`, `picture`, `detail`, `era`, `never`, `own_feeling`, `own_look`, `own_colours`, `scene` | saves the teller's answers; answers `cover` |
+| `cover_ideas` (model) | - | three cover pictures made only from those answers |
+| `cover_prompt` | - | `prompt` (with lettering), `plain` (without), `look[]` (what to check first), `sent`, `missing`, `next[]`, `how[]`. Built by code. **Atlas sends nothing**; the person copies it |
+| `publish_set` | any of `size`, `binding`, `art`, `copies` (1 to 2000), `name` with `answer`, `photo` (file id) with `ok`, `own_words` | saves the owner's choices and ticks; Atlas never ticks anyone's agreement |
+| `publish_check` | - | `rows[]` `{ok, say, do}`, `ready`, `people[]`, `photos[]`, `kept`, `pages` (a rough count), `quote` (a message to copy to a printer), `notices[]`, `tips[]`, `said`. No prices, not legal advice; **orders, pays and sends nothing** |
+
+**In chat:** "how is Nana's story coming along?", "check in every week about my story", "stop asking about Nana's story". Read by plain code (no model); the answer holds no recording, quote, note or page text.
+
+"Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
+sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
