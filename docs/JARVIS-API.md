@@ -43967,6 +43967,7 @@ Read-only. It raises no card, downloads no installer and writes no file.
 | `started_at`, `updated_at`, `finished_at` | when the helper last moved |
 | `ending` / `reason` / `tail` | the updater's own last line, the module's reason, and its last few lines (bounded) |
 | `last` | the last card's outcome (`started`, `denied`, `timed_out`, `refused`, `failed`) |
+| `backend_version` / `out_of_step` | the backend's own `VERSION` (or `null`), and `""` unless it differs from `installed` - then one plain sentence saying which half is behind and what finishes it; both apps show it as-is. An older PC sends neither |
 
 `can_request` and `why_not` are computed by the SAME function that refuses a
 request (`obstacle()`), in the same order, so a greyed-out button can never name

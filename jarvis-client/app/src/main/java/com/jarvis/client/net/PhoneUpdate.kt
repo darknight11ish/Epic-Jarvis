@@ -88,6 +88,8 @@ object PhoneUpdate {
         /** What failed last time in plain words, and a report to copy. */
         val problem: String? = null,
         val report: String? = null,
+        /** The PC's sentence when its two halves differ, else null. */
+        val outOfStep: String? = null,
     ) {
         /** An update is being applied right now (not merely asked for). */
         val busy: Boolean get() = running || phase in BUSY
@@ -125,6 +127,7 @@ object PhoneUpdate {
             trimming = answer.flag("trim_backups") == true,
             problem = problem?.str("plain"),
             report = problem?.str("report"),
+            outOfStep = answer.str("out_of_step"),
         )
     }
 
