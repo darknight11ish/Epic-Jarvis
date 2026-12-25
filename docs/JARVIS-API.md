@@ -14598,6 +14598,15 @@ wake-word switch, Checks) is off: the avatar has nothing to hear then, and
 says so in its own explainer rather than sitting there looking like it is
 listening.
 
+**While an approval card is on screen (2026-12-24, phone only):** the
+overlay window, its panel and its Close circle are hidden
+(`data/CardShield.kt`), Android is asked to hide every other overlay
+window too (`Window.setHideOverlayWindows`, permission
+`HIDE_OVERLAY_WINDOWS`), and a tap that arrives through a window on top is
+ignored (`ui/approval/ShieldApprovalCard.kt`). All of it ends when the card
+leaves the screen. The Bubble below is Android's own window and is not
+hidden by this. Not tried on a phone yet.
+
 ### 56.2 The Bubble path
 
 `service/WakeWordService.kt`'s existing "hey Jarvis" listening

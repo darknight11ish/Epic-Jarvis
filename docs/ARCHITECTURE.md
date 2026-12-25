@@ -5290,6 +5290,11 @@ already transcribes (`Heard.text`); the desktop's runs through the existing
 answer already carries. Not a `tools/check_parity.py` entry either way -
 no route on either side for it to see.
 
+**Hiding overlays over an approval card is the phone's** (2026-12-24;
+`docs/JARVIS-API.md` §56). Android lets a window ask for other apps'
+overlays to be hidden. Nothing was added on the PC, and whether another
+window can cover a card there has not been checked.
+
 **The voice flow is in both apps since 2026-09-25** (`docs/JARVIS-API.md`
 §17 part 5; it was backend-only until then): interrupting Jarvis by talking
 (`?source=barge_in`, pause first and decide second), "One moment." when a
