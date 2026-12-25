@@ -5055,6 +5055,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -10152,6 +10168,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -15257,6 +15289,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -20367,6 +20415,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -25477,6 +25541,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -30582,6 +30662,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -35689,6 +35785,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -40805,6 +40917,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -45916,6 +46044,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -51023,6 +51167,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -56137,6 +56297,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -61242,6 +61418,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",

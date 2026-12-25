@@ -3569,6 +3569,7 @@ export const ALIASES = {
   "web search": "settings.web-search",
   "what asks first": "settings.asks-first",
   "what asks first settings": "settings.asks-first",
+  "what atlas is doing": "brain.now.trace",
   "what did i believe": "brain.memory.as-of",
   "what did i believe on this date": "brain.memory.as-of",
   "what jarvis can reach": "settings.reach",
