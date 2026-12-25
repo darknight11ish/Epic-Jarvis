@@ -2949,6 +2949,7 @@ object JarvisRuntime {
         openRefreshDone = true
 
         refreshAll()
+        scope.launch { sayIfPcOutOfStep() }
         // Only open the gate if the queue was actually re-read: refreshPending
         // clears this flag when the fetch failed, and approving against a queue
         // that could not be confirmed is the exact hazard the gate is for.
@@ -8013,6 +8014,20 @@ object JarvisRuntime {
 
     /** `GET /api/update/status` - what the PC's update state is, in its own words. */
     suspend fun updateStatus(): ApiResult<JsonObject> = api.updateStatus()
+
+    /** The last half-update sentence said on Home, so a reconnect does not repeat it. */
+    @Volatile private var saidOutOfStep: String? = null
+
+    /**
+     * On a (re)connect: if the PC says its two halves differ, say it on Home.
+     * A read only. An older PC sends no sentence, and nothing is said.
+     */
+    private suspend fun sayIfPcOutOfStep() {
+        val answer = (updateStatus() as? ApiResult.Ok)?.value ?: return
+        val words = com.jarvis.client.net.PhoneUpdate.view(answer).outOfStep
+        if (words != null && words != saidOutOfStep && _notice.value == null) setNotice(words)
+        saidOutOfStep = words
+    }
 
     // ------------------------------------------------------ model status ----
     // "Loaded now" and "Measured results" (docs/JARVIS-API.md 160.1 and 160.2;

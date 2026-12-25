@@ -112,6 +112,10 @@ internal fun UpdateSection(canAct: Boolean) {
                         Gap(2)
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                     }
+                    v.outOfStep?.let {
+                        Gap(6)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+                    }
                     if (v.waiting) {
                         Gap(2)
                         Text(

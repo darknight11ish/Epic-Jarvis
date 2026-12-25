@@ -2602,6 +2602,11 @@ function updateStateWords(status, sync) {
 function versionBannerWords(sync) {
   const desktop = String(sync.desktop || "this app");
   const backend = String(sync.backend || "an older one");
+  if (sync.state === "backend-newer" && !sync.running) {
+    return `Out of step: the backend is ${backend} but Atlas Desktop on this PC is ` +
+      `still ${desktop}. A newer version is ready - press Update everything on the ` +
+      `Updates card to finish the update.`;
+  }
   if (sync.running) {
     const head = sync.state === "backend-older"
       ? "Finishing the backend half now."
@@ -2622,13 +2627,18 @@ function paintVersionBanner(sync) {
   // reached are the card's business, not a banner's: "Update everything" is not
   // what fixes any of them.
   const behind = state === "backend-older";
+  // Half an update, the other way round (field test 2026-12-25: backend new,
+  // this app not, and nothing on screen said so). Only when a newer version is
+  // really on offer, so the press the banner names does something.
+  const appBehind = state === "backend-newer" &&
+    Boolean(lastUpdateStatus && lastUpdateStatus.available);
   // MID-UPDATE IS NOT A CLAIM OF SYNC, even when the version read-back already
   // says IN SYNC: the file half writes VERSION before the run's own checks
   // finish (measured 2026-11-21), so a run in flight still clears only when it
   // ends and a fresh read-back says IN SYNC with nothing running. That is the
   // ruling's own clearing condition, and `bannerPoll` below re-reads it.
   const midUpdate = Boolean(sync && sync.running);
-  if (!sync || (!behind && !midUpdate)) {
+  if (!sync || (!behind && !appBehind && !midUpdate)) {
     dom.updateBanner.hidden = true;
     delete dom.updateBanner.dataset.tone;
     stopBannerPoll();
@@ -2731,6 +2741,8 @@ function paintUpdateState() {
 function paintUpdate(status) {
   if (!status) return;
   lastUpdateStatus = status;
+  // The banner needs both reads, and they land in either order.
+  if (lastVersionSync) paintVersionBanner(lastVersionSync);
   // About's version, from the same read as everything else here - never a
   // second, separately-maintained copy of the number that could drift from
   // the one actually running.

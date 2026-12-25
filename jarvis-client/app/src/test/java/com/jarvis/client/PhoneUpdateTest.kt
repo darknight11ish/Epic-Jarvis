@@ -38,6 +38,15 @@ class PhoneUpdateTest {
     }
 
     @Test
+    fun `a half updated PC is said in the PC's own words, and an older PC says nothing`() {
+        val words = "Your PC is half updated: its backend is 0.2.1038 and its desktop app is 0.2.1031."
+        val v = PhoneUpdate.view(json("""{"ok":true,"phase":"done","out_of_step":"$words"}"""))
+        assertEquals(words, v.outOfStep)
+        assertNull(PhoneUpdate.view(json("""{"ok":true,"out_of_step":""}""")).outOfStep)
+        assertNull(PhoneUpdate.view(json("""{"ok":true}""")).outOfStep)
+    }
+
+    @Test
     fun `a PC that does not say can_request leaves the button off`() {
         val v = PhoneUpdate.view(json("""{"ok":true,"phase":"idle"}"""))
         assertFalse(v.canRequest)
