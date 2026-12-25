@@ -1,0 +1,1 @@
+- **Atlas now says it is an alpha, not a beta (2026-12-25).** The note at the top of the README, the About and update screens on both the PC program and the phone app, and Atlas's own answer about whether it is finished all say "alpha". The note about memory being wiped now says "when it leaves alpha".

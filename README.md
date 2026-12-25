@@ -4,7 +4,7 @@
 
 You talk to it by voice ("Hey Atlas") or by typing. The model runs on your own graphics card through [Ollama](https://ollama.com/), your memory stays in your own folders, the phone reaches the PC only over a private network, and anything risky waits for your yes on an approval card.
 
-> **Atlas is in beta.** Things may break or change. The plan is to wipe all of Atlas's memory when it leaves beta, so don't count on it keeping what you tell it yet.
+> **Atlas is in alpha.** Things may break or change. The plan is to wipe all of Atlas's memory when it leaves alpha, so don't count on it keeping what you tell it yet.
 
 > **About the name.** This project used to be called Epic Jarvis; the product is now **Atlas**. The repository address, installer, folders, commands and API headers still carry the old name on purpose, so existing installs and data paths do not move. If you see "jarvis" in a file name, it is the same program.
 

@@ -178,12 +178,12 @@ EXTRA_FACTS = (
      "No card.",
      "Not field-tested on a real PC or phone.",
      "your rules, why is that a rule"),
-    ("Atlas is a beta",
-     "The About and update screens of both apps say Beta.",
+    ("Atlas is an alpha",
+     "The About and update screens of both apps say Alpha.",
      "About screens and the README.",
      "No card.",
      "Expect rough edges.",
-     "is atlas finished, still a beta"),
+     "is atlas finished, still an alpha, is it a beta"),
     ("Allow, ask or block",
      "One screen where you choose, for each action, whether Atlas runs it freely, asks first or never does it.",
      "Settings, the \"Allow, ask or block\" card on the PC; above \"What asks first\" on the phone.",
@@ -304,7 +304,7 @@ _SAME = {
     "space-taking": ("disk",), "outdated": ("update",), "finish": ("end",),
     "clawhub": ("skill",), "moved": ("live", "corrects"), "sure": ("shaky",),
     "disturb": ("quiet",), "name": ("identity",), "connection": ("link",),
-    "finished": ("beta",), "correction": ("corrects",),
+    "finished": ("alpha",), "correction": ("corrects",),
 }
 
 _NEW = re.compile(
