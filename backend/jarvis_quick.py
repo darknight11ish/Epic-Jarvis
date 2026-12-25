@@ -8059,7 +8059,7 @@ def _only_a_number(s: str) -> bool:
 _GITHUB_COMMENT = re.compile(
     r"\bcomment(?:ing)?\b[^\n]{0,80}?\b(?:issue|pull request|pr)\b(?:\s+number)?\s*#?\s*\d+"
     r"|\b(?:issue|pull request|pr)\b(?:\s+number)?\s*#?\s*\d+[^\n]{0,80}?\bcomment\b"
-    r"|\bgithub comment tool\b", re.I)
+    r"|\buse\b[^\n]{0,20}?\bgithub comment tool\b", re.I)
 
 
 def github_comment_ask(text) -> bool:
