@@ -302,6 +302,7 @@ class StoryRecordService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
             .setOngoing(true)
+            .setLocalOnly(true)
             .addAction(0, "Stop", stop)
             .build()
     }

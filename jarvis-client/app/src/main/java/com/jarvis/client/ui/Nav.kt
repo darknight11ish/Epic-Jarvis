@@ -181,6 +181,12 @@ enum class Screen {
     LOCAL_AI,
 
     /**
+     * "Story desk" (ui/screens/StoryScreen.kt): the family's recordings and pages. Opened from
+     * the Brain's Work section.
+     */
+    STORY,
+
+    /**
      * "Face studio" (ui/screens/FaceStudioScreen.kt, the owner's ask of
      * 2026-12-22): what the face wears, its place, the holidays, hanging out on
      * the screen and the little helpers, with the face itself at the top.
@@ -188,12 +194,6 @@ enum class Screen {
      * studio". Last, for the same reason as every entry above it.
      */
     FACE_STUDIO,
-
-    /**
-     * "Story desk" (ui/screens/StoryScreen.kt): the family's recordings and pages. Opened from
-     * the Brain's Work section. Last, for the same reason as every entry above it.
-     */
-    STORY,
 }
 
 /**
