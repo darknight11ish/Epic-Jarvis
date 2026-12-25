@@ -817,12 +817,25 @@ html[data-state="approval"] .reactor::after {
   transition: background calc(200ms * var(--pace, 1)) var(--ease);
 }
 
-/* This dot used to pulse while streaming - a second loop on top of the
-   reactor's own spin-up for the same one fact. It still changes colour with
-   the state; it just no longer moves (item 2, UI-AUDIT-2026-09-26.md). */
+/* While an answer is on its way the dot becomes three turning dots (the
+   owner asked, 2026-12-25). Motion "Still" holds them (motion.css). */
 html[data-state="streaming"] .pulse {
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
+  position: relative;
+  width: 14px;
+  height: 14px;
+  background:
+    radial-gradient(circle 2.5px at 50% 18%, var(--accent) 95%, transparent),
+    radial-gradient(circle 2.5px at 22% 68%, var(--accent) 95%, transparent),
+    radial-gradient(circle 2.5px at 78% 68%, var(--accent) 95%, transparent);
+  animation: working-dots 1.2s linear infinite;
+}
+
+@keyframes working-dots {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-state="streaming"] .pulse { animation: none; }
 }
 
 html[data-state="done"] .pulse {

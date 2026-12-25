@@ -3356,6 +3356,7 @@ object JarvisRuntime {
                 _steps.update { com.jarvis.client.net.Steps.append(it, line) }
                 if (::chat.isInitialized && chat.streaming.value) {
                     _answerSteps.update { com.jarvis.client.net.AnswerSteps.add(it, event.data) }
+                    chat.noteStep(com.jarvis.client.net.Steps.headline(event.data))
                 }
                 notePanel(com.jarvis.client.net.ActivityPanel.fromStep(event.data, System.currentTimeMillis()))
             }
