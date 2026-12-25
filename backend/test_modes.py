@@ -183,8 +183,9 @@ for name in ("cloud", "cloud driven", "cloud-driven", "offline", "lockdown", "lo
              "standby", "stand by", "github"):
     check(f"'{name}' is a safety switch's name, never a mode's",
           not X.valid_name(name) and P(f"make a mode called {name} with short answers") is None)
-Path(tmp, "modes.json").write_text(json.dumps({"custom": {"cloud": {"style": "prose"}}}),
-                                   encoding="utf-8")
+saved = json.loads(Path(tmp, "modes.json").read_text(encoding="utf-8"))
+saved.setdefault("custom", {})["cloud"] = {"style": "prose"}   # keeps "reading" below
+Path(tmp, "modes.json").write_text(json.dumps(saved), encoding="utf-8")
 check("a mode saved under a now-reserved name can still be removed",
       X.forget("cloud").startswith("Removed Cloud mode"))
 reset()

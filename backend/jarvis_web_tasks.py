@@ -262,7 +262,10 @@ def form_site_check(addresses: Iterable[str], *, owner_words: str = "",
 #     and `<secret>site_password</secret>` in a browser plan, and the browser
 #     puts the real value in at the moment it types, only when the page it is ON
 #     at that moment is that exact website (`login_for_host`: the host, with or
-#     without "www.", and nothing else - not a subdomain, not a look-alike).
+#     without "www.", and nothing else - not a subdomain, not a look-alike),
+#     and only over https: nothing saved is ever typed on an http page. The
+#     site's own sign-in page (/login, /signin...) does not stop the run while
+#     the step is typing that login or sending it (2026-12-24).
 #     jarvis_browser_control already keeps the value out of every result, log
 #     and card (`_redact`, "saved secret ... typed and shown as dots").
 #   * The FIRST time each saved login is used, a card asks (USE_ACTION); a yes
@@ -555,6 +558,16 @@ def make_secrets(checker: Optional[Callable] = None, *,
             return None
         return value
 
+    def may_sign_in(host: str, names: list) -> bool:
+        """May the browser go on at a sign-in page of `host` to type `names`
+        (jarvis_browser_control._may_sign_in)? Only the two site-login names,
+        with the switch on, and a login saved or a card that can save one. It
+        reads no value and asks nothing."""
+        domain = normal_domain(host)
+        return bool(domain) and all(n in _FIELD_OF for n in names) and site_logins_on() \
+            and (has_login(domain) or ask_for_login is not None)
+
+    secrets.may_sign_in = may_sign_in
     return secrets
 
 
