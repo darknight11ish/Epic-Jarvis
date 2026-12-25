@@ -454,7 +454,10 @@ function ownTitle(card) {
  * `title` is kept normalised for the ordering rule (`compareMatches`).
  */
 function partsOf(card) {
-  const alias = CATALOGUE_WORDS.get(card.id) || "";
+  // The catalogue's names, then the card's own `data-search-words`: what a
+  // person would type that the card does not print ("bold", "dark mode",
+  // "autostart"). Every card must have some (tests/settings-words.mjs).
+  const alias = `${CATALOGUE_WORDS.get(card.id) || ""} ${card.dataset.searchWords || ""}`;
   const title = ownTitle(card);
   const outside = card.cloneNode(true);
   // A selector cannot say "everything that is not one of these", so the rows

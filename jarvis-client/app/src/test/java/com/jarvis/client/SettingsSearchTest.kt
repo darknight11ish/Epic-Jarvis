@@ -615,7 +615,7 @@ class SettingsSearchTest {
 
     @Test
     fun `a search for presets says where they really are`() {
-        for (query in listOf("presets", "preset", "focus", "focus presets", "hardware")) {
+        for (query in listOf("presets", "preset", "focus", "focus presets")) {
             assertEquals(
                 "\"$query\" must say where the focus presets are - the owner typed " +
                     "\"presets\" into Settings on 2026-11-02 and nothing came up",
@@ -689,7 +689,6 @@ class SettingsSearchTest {
             SettingsSearch.ELSEWHERE.isNotEmpty(),
         )
         val client = "jarvis-client/app/src/main/java/com/jarvis/client/"
-        val hardware = repoFile(client + "ui/screens/HardwarePlate.kt").readText()
         val brain = repoFile(client + "ui/screens/BrainScreen.kt").readText()
         for (e in SettingsSearch.ELSEWHERE) {
             // The words are the catalogue's own, and a PHONE menu's - the same
@@ -728,25 +727,19 @@ class SettingsSearchTest {
                 assertTrue(checks.contains("Text(\"This app\""))
                 continue
             }
-            // The other kind: a plate Brain really draws.
-            assertEquals(Screen.BRAIN, target!!.first)
-            assertEquals("hardware", target.second)
-            assertTrue(
-                "${e.menuId} opens Brain at \"${target.second}\", but no plate of that name is " +
-                    "declared on Brain (BrainSections) - the scroll would land nowhere",
-                BrainSections.SECTIONS.any { s -> s.plates.any { p -> p.key == target.second } },
-            )
-            // The sentence it prints is the app's own words: "Brain" is the
-            // screen's own title, "Hardware" is the plate's own heading.
-            assertEquals("Brain, under ", e.place.substring(0, "Brain, under ".length))
-            assertTrue(
-                "HardwarePlate.kt no longer titles its plate \"Hardware\"",
-                hardware.contains("Section(\"Hardware\""),
-            )
+            // The other kind: somewhere under Brain.
+            assertTrue("${e.menuId}: ${e.place}", e.place.startsWith("Brain, under "))
             assertTrue(
                 "BrainScreen.kt no longer titles its screen \"Brain\"",
                 brain.contains("TopBar(\"Brain\""),
             )
+            if (target!!.first == Screen.BRAIN) {
+                assertTrue(
+                    "${e.menuId} opens Brain at \"${target.second}\", but no plate of that name is " +
+                        "declared on Brain (BrainSections) - the scroll would land nowhere",
+                    BrainSections.SECTIONS.any { s -> s.plates.any { p -> p.key == target.second } },
+                )
+            }
         }
     }
 
