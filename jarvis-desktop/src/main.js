@@ -517,7 +517,7 @@ const dom = {
   liveFix: $("jarvis-live-fix"),
   liveCarryOn: $("jarvis-live-carry-on"),
   liveResume: $("jarvis-live-resume"),
-  liveStartNew: $("live-start-new"),
+  liveStartNew: $("jarvis-live-start-new"),
   liveStopTalking: $("jarvis-live-stop-talking"),
   liveStopErrand: $("jarvis-live-stop-errand"),
   liveMute: $("jarvis-live-mute"),
