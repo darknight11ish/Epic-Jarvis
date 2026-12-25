@@ -104,6 +104,13 @@ def main() -> int:
           fed(["thought\n", "secret<chan", "nel|>Answer"]) == "Answer")
     for plain in ("thought about it, yes.", "Thought experiments help.", "The cup.", "th", "Ok"):
         check(f"ordinary words stay: {plain!r}", fed(list(plain)) == plain, fed(list(plain)))
+    # A thought on a later line, after the answer (after a denied card).
+    later = "I don't know.\nthought I don't know. I'll have to search for it."
+    for size in (1, 4, len(later)):
+        got = fed([later[i:i + size] for i in range(0, len(later), size)])
+        check(f"a later thought line is dropped (pieces of {size})", got == "I don't know.", got)
+    for plain in ("Two ideas.\nthought is free.", "One\nthought", "A\nB\n"):
+        check(f"an ordinary later line stays: {plain!r}", fed(list(plain)) == plain, fed(list(plain)))
 
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     return 1 if FAILED else 0
