@@ -4120,7 +4120,7 @@ _CHAT_PICTURE_SAVE = re.compile(
 
 #: "Make study cards about the planets" (field test 2026-12-24 round 3: the model
 #: wrote three cards as plain text and saved nothing). No model-callable tool
-#: makes a card (jarvis_decks' rule), so code says so and says how.
+#: makes a card (the study decks' rule), so code says so and says how.
 _STUDY_CARDS_ASK = re.compile(
     r"(?:make|create|write|build|generate|add|save|give)\s+(?:me\s+)?"
     r"(?:(?:some|a|an|the|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?"
