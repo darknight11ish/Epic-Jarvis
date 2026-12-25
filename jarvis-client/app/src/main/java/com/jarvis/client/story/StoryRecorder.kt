@@ -78,6 +78,9 @@ class StoryRecorder(private val context: Context, private val scope: CoroutineSc
 
     private var media: MediaRecorder? = null
     private var id = ""
+
+    /** The id of the recording now running, so its marks can be saved as they are made. */
+    val runningId: String get() = if (_state.value.active) id else ""
     private var personName = ""
     private var title = ""
     private var startedAt = 0L

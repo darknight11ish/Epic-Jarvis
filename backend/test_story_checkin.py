@@ -184,5 +184,15 @@ check("'no suggestions' stops it", pause()["offer"] is None)
 res = said("check in with me every week about Nana's story")
 check("...and saving a check-in says so", "Suggestions are switched off" in res.reply, res.reply)
 
+import jarvis_story_people as _SP  # noqa: E402
+
+for q in ("Can you help me write my family stories?", "I want to record Nana's life story",
+          "Help me put together the memories of my grandparents", "how can i write a memoir"):
+    got = _SP.hear(q)
+    check(f"points to the desk: {q}", got == {"about": True} and "Story desk" in _SP.answer(got), got)
+for q in ("tell me a story", "help me write an email to my mum", "write my family a note about the story",
+          "can you help me write a short story about a dragon"):
+    check(f"left to the model: {q}", _SP.hear(q) != {"about": True})
+
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

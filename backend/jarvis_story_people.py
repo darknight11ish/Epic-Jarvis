@@ -677,11 +677,27 @@ def _named(who: str) -> list:
     return full or part
 
 
+_KIN = (r"(?:family|family's|mum|mom|mum's|mom's|dad|dad's|grandma|grandma's|grandpa|grandpa's|nana|nana's|granny|"
+        r"gran|grandad|parents|parents'|grandparents|grandparents'|relatives|relatives')")
+#: Asking for help with family stories without naming the desk or anyone on it.
+_HELP = re.compile(
+    r"(?:(?:can|could|will|would) you )?(?:please )?(?:help me(?: to)?|i(?:'d| would)? (?:want|like|love) to|how (?:do|can) i) "
+    r"(?:write|record|capture|collect|save|preserve|gather|put together) (?:down )?(?:some of )?"
+    r"(?:(?:(?:(?:my|our) )?" + _KIN + r"(?: life)? (?:stor(?:y|ies)|memoirs?|memories))"
+    r"|(?:(?:a|my) (?:family )?memoirs?)|(?:my life story)"
+    r"|(?:(?:the )?(?:stories|memories|life story) of (?:my|our) " + _KIN + r"))(?: down)?", re.I)
+ABOUT_DESK = ("The Story desk is made for that: you record them or type, Atlas asks questions and points things out, "
+              "and it never writes the story for you. Say \"open the story desk\". On the phone it is under Brain, "
+              "Story desk.")
+
+
 def hear(text) -> "dict | None":
     """What a sentence asks of the Story desk, or None when it is not about one of its people."""
     said = " ".join(str(text or "").replace("\u2019", "'").split()).strip(" .!?")
     said = re.sub(r"^(?:(?:hey|ok|okay) )?atlas[, ]+", "", said, flags=re.I)
     said = re.sub(r"[, ]+(?:please|thanks|thank you|atlas)$", "", said, flags=re.I)
+    if _HELP.fullmatch(said):
+        return {"about": True}
     if "stor" not in said.lower():
         return None
     for what, rx in _SAID:
@@ -710,6 +726,8 @@ def hear(text) -> "dict | None":
 
 def answer(heard: dict) -> str:
     """The words to say, all of them written by code: no recording, quote, care note or page text."""
+    if heard.get("about"):
+        return ABOUT_DESK
     found = heard.get("found") or []
     if not found:
         return f"I don't have anyone called {heard.get('who')} on the Story desk."

@@ -581,6 +581,7 @@ class StoryController(
         val at = recording.value.elapsedMs / 1000.0
         if (keepOut) keptFrom = at else spots.add(LiveMark(at, null))
         _marking.value = Marking(spots.size, keptFrom != null)
+        saveMarks(recorder.runningId)
     }
 
     fun endKeepOutWhileRecording() {
@@ -588,18 +589,25 @@ class StoryController(
         spots.add(LiveMark(from, recording.value.elapsedMs / 1000.0))
         keptFrom = null
         _marking.value = Marking(spots.size, false)
+        saveMarks(recorder.runningId)
     }
 
     private fun marksFile(id: String) = File(app.noBackupFilesDir, "story-recordings/$id.marks")
 
-    /** Writes the marks beside the recording [id] (null: thrown away), and starts afresh. */
+    /**
+     * Writes the marks beside the recording [id] at once, so they survive the app dying. A private
+     * stretch still open is written as lasting to the end (a day): if in doubt, it is kept out.
+     */
+    private fun saveMarks(id: String) {
+        if (id.isEmpty()) return
+        val lines = spots.map { "${it.at} ${it.until ?: ""}" } + listOfNotNull(keptFrom?.let { "$it 86400.0" })
+        if (lines.isNotEmpty()) runCatching { marksFile(id).writeText(lines.joinToString("\n")) }
+    }
+
+    /** The recording [id] has stopped (null: thrown away): settle its marks and start afresh. */
     private fun keepMarks(id: String?) {
         endKeepOutWhileRecording()
-        if (id != null && spots.isNotEmpty()) {
-            runCatching {
-                marksFile(id).writeText(spots.joinToString("\n") { "${it.at} ${it.until ?: ""}" })
-            }
-        }
+        if (id != null) saveMarks(id)
         spots.clear()
         keptFrom = null
         _marking.value = Marking()
@@ -685,7 +693,9 @@ class StoryController(
 
     /** Stops and throws the recording away. */
     fun discardRecording() {
+        val id = recorder.runningId
         recorder.stop(discard = true)
+        if (id.isNotEmpty()) marksFile(id).delete()
         keepMarks(null)
         refreshWaiting()
     }
