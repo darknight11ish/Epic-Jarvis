@@ -597,6 +597,11 @@ shared read-aloud table (`private-aloud-cases.json`).
 
 ### 3.7 Chat history and learning
 
+- **Started in the middle of a chat, Live carries that chat on** (the owner's
+  decision, 2026-12-24): same conversation id and the same earlier turns, with
+  "Carrying on ..." and **Start new instead** beside it (which ends the session
+  and starts one in a new chat). Not a temporary chat or a game, and not a chat
+  that has been quiet past the owner's own "starts after" wait.
 - **One Live session is one chat**, kept in history like any chat by default
   (voice transcripts included, as decided 2026-09-24), encrypted on the PC. A
   temporary chat stays temporary.

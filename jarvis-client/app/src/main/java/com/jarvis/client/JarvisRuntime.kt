@@ -12155,6 +12155,8 @@ object JarvisRuntime {
          * the headset as a trusted device), so the voice check always runs.
          */
         lockedPress: Boolean = false,
+        /** "Start new instead": do not carry on the chat on screen. */
+        fresh: Boolean = false,
     ): String? {
         actionBlocker()?.let { return it }
         // BEFORE anything is sent or started (LM-3A): the microphone is read
@@ -12182,9 +12184,13 @@ object JarvisRuntime {
         } else {
             null
         }
+        // A new session in the middle of a chat carries it on (the owner's
+        // decision, 2026-12-24); "Start new instead" is beside the line saying so.
+        val carry = !fresh && !resume && !move && chat.canCarryIntoLive()
+        val temporaryLeft = !resume && !move && chat.temporary.value && chat.history.value.isNotEmpty()
         val cid = when {
             theirs != null -> theirs
-            resume && !move -> chat.conversationIdNow()
+            (resume && !move) || carry -> chat.conversationIdNow()
             else -> com.jarvis.client.net.ChatHistory.newConversationId()
         }
         return when (val r = api.liveWrite(rules.startBody(cid, if (lockedPress) true else phoneLockedForVoiceCheck()))) {
@@ -12196,10 +12202,15 @@ object JarvisRuntime {
                     when {
                         theirs != null -> carryOnMoved(theirs)
                         // Home's chat goes when a new Live session starts: say where it went.
+                        carry -> chat.noteCarriedIntoLive()
                         !(resume && !move) -> chat.continueFrom(
                             cid,
                             emptyList(),
-                            if (chat.hasKeptChat()) com.jarvis.client.net.ChatHistory.LIVE_STARTED_NOTE else null,
+                            when {
+                                temporaryLeft -> com.jarvis.client.net.ChatHistory.LIVE_TEMPORARY_NOTE
+                                chat.hasKeptChat() -> com.jarvis.client.net.ChatHistory.LIVE_STARTED_NOTE
+                                else -> null
+                            },
                         )
                     }
                     (body["status"] as? JsonObject)?.let { takeLiveStatus(it) }
@@ -12248,6 +12259,13 @@ object JarvisRuntime {
                 }
             }
         }
+    }
+
+    /** "Start new instead" while Live carries on a chat: that session ends and
+     *  a new one starts in a new chat. Why not, in words, or null. */
+    suspend fun liveStartNew(): String? {
+        liveStop()
+        return liveStart(fresh = true)
     }
 
     /** "Hide memory lists and chat history" is hiding them now - set by MainActivity, read here. */
@@ -12578,9 +12596,9 @@ object JarvisRuntime {
                     return
                 }
                 scope.launch {
-                    chat.startLiveConversation()
+                    if (chat.canCarryIntoLive()) chat.noteCarriedIntoLive() else chat.startLiveConversation()
                     // Started by voice: the session has no chat yet - this
-                    // phone names its fresh one, once, so "Move it here" on
+                    // phone names its chat, once, so "Move it here" on
                     // the PC carries it on (the chat audit, 2026-09-28).
                     val active = api.liveWrite(rules.activeBody(chat.conversationIdNow()))
                     // The PC answers that write with the session's status, so a

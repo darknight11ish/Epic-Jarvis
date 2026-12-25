@@ -194,6 +194,8 @@ import {
   CONTINUED_TEMPORARY_OFF,
   CARRY_ON_LAST,
   carryOnLastTitle,
+  liveCarriedLine,
+  LIVE_TEMPORARY_NOTE,
   storedIdleNewMs,
   continuedLine,
   continuedSkipped,
@@ -515,6 +517,7 @@ const dom = {
   liveFix: $("jarvis-live-fix"),
   liveCarryOn: $("jarvis-live-carry-on"),
   liveResume: $("jarvis-live-resume"),
+  liveStartNew: $("live-start-new"),
   liveStopTalking: $("jarvis-live-stop-talking"),
   liveStopErrand: $("jarvis-live-stop-errand"),
   liveMute: $("jarvis-live-mute"),
@@ -1314,6 +1317,8 @@ const live = {
    *  chat for "Move it here" - read once, by liveAdoptChat. */
   pendingCid: "",
   moveCid: "",
+  /** The chat a new Live session carried on, for "Start new instead". */
+  carried: "",
   elsewhereTimer: null,
   // When it ended, as the PC counted it: {at: this PC's ms, ago: seconds}.
   endedBase: null,
@@ -8056,6 +8061,9 @@ function paintLive() {
   const on = liveOnHere();
   // One name, one state: the button is "Atlas Live" and pressed while on.
   dom.liveToggle.setAttribute("aria-pressed", String(on));
+  if (dom.liveStartNew) {
+    dom.liveStartNew.hidden = !(on && live.carried && live.carried === state.conversationId);
+  }
   dom.liveToggle.title = on
     ? "Jarvis Live is on - click to end it"
     : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
@@ -8189,9 +8197,11 @@ async function toggleLive() {
     } else {
       live.elsewhere = "";
       live.notice = "";
-      // A new Live session is a new chat: its id goes with Start, so the
-      // PC can name it to the other device for "Move it here".
-      live.pendingCid = newConversationId();
+      // A new Live session in the middle of a chat carries it on (the owner's
+      // decision, 2026-12-24); otherwise it is a new chat. Either way the id
+      // goes with Start, so the PC can name it to the other device for
+      // "Move it here".
+      live.pendingCid = liveCanCarry() ? state.conversationId : newConversationId();
       await invokeStrict("live_start", { by: "button", conversationId: live.pendingCid });
     }
   } catch (error) {
@@ -8637,10 +8647,44 @@ function playLiveEndTone() {
   }
 }
 
-/** A new Live session here (not "Resume Live"): one Live session is one
- *  chat (docs/LIVE-DESIGN.md section 3.7), so the next question starts a
- *  new conversation. What is on screen stays until then. */
+/** May a new Live session carry on this bar's chat: a kept one that has not
+ *  gone quiet for the owner's own wait. Never a temporary chat or a game. */
+function liveCanCarry() {
+  return state.conversation.length > 0
+    && !(temporaryChat.on || privateChat.on || state.gameChat)
+    && !idleExpired(state.lastTurnAt, Date.now(), true, storedIdleNewMs());
+}
+
+/** Live carries on this chat: say which, with "Start new instead". */
+function liveCarried() {
+  live.carried = state.conversationId;
+  showChatNote(liveCarriedLine(state.thread[0]?.question));
+  live.explaining = !liveExplained();
+}
+
+/** "Start new instead": that session ends and a new one starts in a new chat. */
+async function liveStartNewInstead() {
+  if (live.busy) return;
+  live.busy = true;
+  live.carried = "";
+  dom.liveStartNew.hidden = true;
+  hideChatNote();
+  try {
+    await invokeStrict("live_stop");
+    live.pendingCid = newConversationId();
+    await invokeStrict("live_start", { by: "button", conversationId: live.pendingCid });
+  } catch (error) {
+    liveRefused(String((error && error.message) || error));
+  } finally {
+    live.busy = false;
+  }
+}
+
+/** A new Live session here that carries nothing on: it is a new chat
+ *  (docs/LIVE-DESIGN.md section 3.7). What is on screen stays until then. */
 function liveNewSession(cid = newConversationId()) {
+  const temporaryLeft = temporaryChat.on && state.conversation.length > 0;
+  live.carried = "";
   state.conversation = [];
   state.thread = [];
   state.conversationId = cid;
@@ -8648,6 +8692,7 @@ function liveNewSession(cid = newConversationId()) {
   state.previousAnswer = null;
   renderPreviousAnswer();
   syncNewConversation();
+  if (temporaryLeft) showChatNote(LIVE_TEMPORARY_NOTE);
   live.explaining = !liveExplained();
 }
 
@@ -8668,11 +8713,14 @@ function liveAdoptChat(s) {
   live.moveCid = "";
   if (live.resuming) return;
   if (cid && cid === mine) {
-    liveNewSession(cid);
+    if (cid === state.conversationId && state.conversation.length > 0) liveCarried();
+    else liveNewSession(cid);
   } else if (cid && (cid === moved || cid !== state.conversationId)) {
     continueChat(cid, { moved: true });
   } else if (!cid) {
-    liveNewSession();
+    // Started by voice or from the tray: the same rule as the button.
+    if (liveCanCarry()) liveCarried();
+    else liveNewSession();
     invoke("live_act", { action: "active", conversationId: state.conversationId });
   }
 }
@@ -8947,6 +8995,7 @@ if (dom.liveToggle) {
     });
   }
   dom.liveResume.addEventListener("click", liveResume);
+  dom.liveStartNew.addEventListener("click", liveStartNewInstead);
   dom.liveMore.addEventListener("click", () => liveDo("live_act", { action: "extend", minutes: 20 }));
   dom.liveShowCard.addEventListener("click", () => {
     if (!dom.approval.hidden) {
