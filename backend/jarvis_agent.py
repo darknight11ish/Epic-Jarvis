@@ -13457,6 +13457,14 @@ def said_no_search(words) -> bool:
 _THOUGHT_LABEL = re.compile(r"\s*thought(?:[ \t]*\r?\n\s*|[ \t]+(?=[A-Z]))")
 
 
+#: The same label on a later line, after the answer (field test 2026-12-24,
+#: after a denied card: "I don't know.\nthought I don't know. I'll have to
+#: search for it."). Only where reasoning follows it - "I ..." or "The user
+#: ..." - so a sentence that merely begins with the word is left alone.
+_LATER_THOUGHT = re.compile(r"\n[ \t]*thought\s+(?=I\b|The user\b)")
+_LATER_THOUGHT_STARTS = ("thought I ", "thought The user ")
+
+
 class _ThinkStripper:
     """Removes a model's private-thinking block from text that arrives in
     pieces. A tag split across two pieces is held back until it is whole.
@@ -13477,11 +13485,31 @@ class _ThinkStripper:
         self._had_words = had_words
         self._start = True           # still at the very start of this text
         self._labelled = False       # it began with a bare "thought"
+        self._held = ""              # a line that may yet prove to be one
+        self._dropping = False       # one began: the rest is the thought
 
     def _tags(self):
         return [t for pair in self.PAIRS for t in pair]
 
     def feed(self, text: str) -> str:
+        return self._without_later_thought(self._feed(text))
+
+    def _without_later_thought(self, text: str) -> str:
+        if self._dropping:
+            return ""
+        text, self._held = self._held + text, ""
+        found = _LATER_THOUGHT.search(text)
+        if found:
+            self._dropping = True
+            return text[:found.start()].rstrip()
+        at = text.rfind("\n")
+        if at >= 0:
+            line = " ".join(text[at:].split())
+            if any(start.startswith(line) for start in _LATER_THOUGHT_STARTS):
+                text, self._held = text[:at], text[at:]
+        return text
+
+    def _feed(self, text: str) -> str:
         self._buf += text
         out = []
         if self._start:
@@ -13544,6 +13572,11 @@ class _ThinkStripper:
 
     def flush(self) -> str:
         """What is left at the end. An unfinished think block is dropped."""
+        rest = self._without_later_thought(self._flush())
+        rest, self._held = rest + self._held, ""
+        return rest
+
+    def _flush(self) -> str:
         # A labelled thought with no closing marker: drop it when the answer
         # already has words (it is the thought, said again); otherwise keep
         # the words without the label, so the answer is never left empty.
