@@ -9144,7 +9144,7 @@ async function send(){
   document.querySelectorAll("#log .answer-cloud-offer").forEach(el => el.remove());
   // After a long quiet this message starts a new conversation, as in the
   // Atlas bar and on the phone - with the old one a button away.
-  chatStarts.ifQuiet();
+  if(window.chatStarts) window.chatStarts.ifQuiet();
   // One turn at a time. Sending while a stream is still open pushed the
   // second user turn into history ahead of the first assistant turn, and
   // the next request carried an out-of-order transcript upstream.
@@ -9464,7 +9464,7 @@ async function send(){
       if(last && last.role === "user" && last.content === text) S.messages.pop();
     } else {
       S.messages.push({role:"assistant", content:full});
-      chatStarts.answered();
+      if(window.chatStarts) window.chatStarts.answered();
       // A note change left on its approval card: follow it, so this answer
       // says what really happened instead of "Waiting…" for ever.
       followWaitingNote(turnRoute, shownNode, S.messages[S.messages.length - 1]);
@@ -17680,6 +17680,9 @@ const chatStarts = (function(){
   });
   return { ifQuiet: ifQuiet, answered: function(){ lastAnswerAt = Date.now(); lastAnswerChat = S.conversationId; } };
 })();
+// The send code is in the page's classic script, which cannot see this
+// module's names.
+window.chatStarts = chatStarts;
 
 /* ── Chat about a project (2026-12-11) ───────────────────────────────────
  * The phone's choice (ChatProject.kt), here. The list is read from
