@@ -244,6 +244,38 @@ impl SupervisorState {
         }
         Some((owned.child.id(), owned.child_exited))
     }
+
+    /// " (process N ended with ...)" for the launched process, or "" while it
+    /// runs or when Windows will not say. The crash note used to say only that
+    /// the backend exited (field test 2026-12-24: no way to tell why).
+    fn exit_words(&self) -> String {
+        let mut slot = self.lock();
+        let Some(owned) = slot.as_mut() else {
+            return String::new();
+        };
+        let pid = owned.child.id();
+        match owned.child.try_wait() {
+            Ok(Some(status)) => format!(" (process {pid} {})", describe_exit(status.code())),
+            _ => String::new(),
+        }
+    }
+}
+
+/// An exit code in plain words. A code is a hint, not proof: a program can
+/// choose any number.
+fn describe_exit(code: Option<i32>) -> String {
+    match code {
+        None => "ended with no exit code".to_string(),
+        Some(0) => "closed by itself, exit code 0".to_string(),
+        Some(1) => "ended with exit code 1: an error of its own, or ended by \
+                    Task Manager or taskkill"
+            .to_string(),
+        Some(-1) => "ended with exit code -1: usually another program ending it, \
+                     for example PowerShell's Stop-Process"
+            .to_string(),
+        Some(n) if n < 0 => format!("ended with Windows stop code 0x{:08X}", n as u32),
+        Some(n) => format!("ended with exit code {n}"),
+    }
 }
 
 /// Is this app holding a backend it started? Satellite mode refuses to switch
@@ -1303,11 +1335,12 @@ pub fn spawn_watchdog(app: AppHandle) {
             // not the cap below still allows a restart - the note is the
             // record that it happened, independent of what was done about
             // it.
+            let how = app.state::<SupervisorState>().exit_words();
             crate::crash_notes::record(
                 "backend",
                 if hung { "hang" } else { "crash" },
                 &format!(
-                    "the backend {} at {base}",
+                    "the backend {} at {base}{how}",
                     if hung {
                         "stopped answering /api/version"
                     } else {
@@ -1342,7 +1375,7 @@ pub fn spawn_watchdog(app: AppHandle) {
             }
 
             logfile::log(&format!(
-                "[jarvis] watchdog: the backend {} — restarting it",
+                "[jarvis] watchdog: the backend {}{how} — restarting it",
                 if hung { "is not answering" } else { "exited" }
             ));
             if hung {
@@ -1363,6 +1396,18 @@ pub fn spawn_watchdog(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_exit_code_is_said_in_words() {
+        use super::describe_exit;
+        assert!(describe_exit(Some(-1)).contains("Stop-Process"));
+        assert!(describe_exit(Some(1)).contains("taskkill"));
+        assert_eq!(
+            describe_exit(Some(-1_073_741_819)),
+            "ended with Windows stop code 0xC0000005"
+        );
+        assert_eq!(describe_exit(Some(3)), "ended with exit code 3");
+        assert_eq!(describe_exit(None), "ended with no exit code");
+    }
     use super::*;
 
     #[test]
