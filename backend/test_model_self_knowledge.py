@@ -150,8 +150,8 @@ def main():
     # test_pooled_lane.py and quoted here from the preset itself.
     cod_ctx = int(P.by_id("coding").context)
     check("preset detail: its model, window and honest cost",
-          r is not None and "Coding" in r.reply and "qwen3-coder" in r.reply.lower()
-          and cod_ctx == 49152 and f"{cod_ctx:,} tokens" in r.reply
+          r is not None and "Coding" in r.reply and "gemma4:26b-a4b-it-qat" in r.reply.lower()
+          and cod_ctx == 32768 and f"{cod_ctx:,} tokens" in r.reply
           and "both cards at once" in r.reply and "paused" in r.reply,
           getattr(r, "reply", None))
     r = ask("which model would the general preset load?")
@@ -188,9 +188,9 @@ def main():
     check("recommend: names the Coding preset, what it runs, and that nothing "
           "was switched",
           r is not None
-          and r.reply.startswith('The "Coding" preset runs qwen3-coder-')
+          and r.reply.startswith('The "Coding" preset runs gemma4:26b-a4b-it-qat')
           and "on all three cards" in r.reply
-          and "49,152 tokens" in r.reply
+          and "32,768 tokens" in r.reply
           and r.reply.rstrip().endswith("Nothing was switched."),
           getattr(r, "reply", None))
     for text in ("use the dark theme", "what is the weather", "read my email"):

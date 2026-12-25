@@ -7188,7 +7188,8 @@ The owner asked "what AI model will you use in the coding preset?" and the
 deployed chat answered `qwen3.5:9b` - the General preset's model - and denied
 that any preset spans both cards. Both were false: the row in
 `backend/jarvis_presets.py` is `qwen3-coder-30b-a3b-ud-q3-k-xl`, heavy mode
-across both cards. Those sentences now read that row itself - the model, the
+across both cards (that was the row then; since 2026-12-21 it is
+`gemma4:26b-a4b-it-qat` at 32,768 tokens). Those sentences now read that row itself - the model, the
 heavy flag, the window, the honest `cost` and `worse`, and `heavy_words` when
 the build has it (PR #1106's field; otherwise the row's own `cost` is the
 fallback). The Coding answer always says both cards, ONE approval card first,
