@@ -12,6 +12,7 @@ import com.jarvis.client.face.FaceFrame
 import com.jarvis.client.face.FaceHost
 import com.jarvis.client.face.FrameRateTarget
 import com.jarvis.client.face.RestPace
+import com.jarvis.client.face.switchesAtOnce
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +42,13 @@ class FaceSwitchTest {
             if (host.advance(1f / 60f, FaceState.IDLE, null, null, Bindings.DEFAULTS, face, still = still, pace = pace)) drawn++
         }
         return drawn
+    }
+
+    @Test
+    fun `the Face studio's preview never waits for a goodbye`() {
+        assertTrue(switchesAtOnce(asked = true, onScreenS = 30f))
+        assertFalse(switchesAtOnce(asked = false, onScreenS = 30f))
+        assertTrue(switchesAtOnce(asked = false, onScreenS = 0.2f))
     }
 
     @Test

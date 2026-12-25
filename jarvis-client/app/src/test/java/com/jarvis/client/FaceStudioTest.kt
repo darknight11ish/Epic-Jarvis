@@ -29,9 +29,16 @@ class FaceStudioTest {
 
     @Test
     fun orb_and_skin_are_offered_only_for_who_has_them() {
-        assertFalse(view.tabs("redpanda").any { it.id == "person" })
-        assertTrue(view.tabs("oracle").any { it.id == "person" })
+        fun label(face: String) = view.tabs(face).firstOrNull { it.id == "person" }?.label
+        assertEquals("Orb", label("redpanda"))
+        assertEquals("Orb", label("oracle"))
+        assertEquals("Orb and skin", label("steward"))
+        // Nothing to put away: the monkey's orb is its banana, the robot has none, and a classic face holds nothing.
+        for (face in listOf("monkey", "robot", "arc")) assertNull(face, label(face))
         fun rows(face: String) = view.of("person").filter { it.suits(face) }.map { it.id }
+        assertEquals(listOf("orb_animals"), rows("redpanda"))
+        assertTrue("an animal's orb starts on", view.option("orb_animals")!!.on)
+        assertEquals(com.jarvis.client.face.OrbAway.ANIMALS, view.option("orb_animals")!!.faces!!.toSet())
         assertEquals(listOf("orb"), rows("oracle"))
         assertEquals(listOf("orb", "skin_steward"), rows("steward"))
         assertFalse("the orb starts off", view.option("orb")!!.on)
@@ -40,6 +47,32 @@ class FaceStudioTest {
         assertEquals(3, tones.groupBy { it.label.substringAfterLast(", ") }.size)
         // Every one of those fifteen is a face this app draws, and the other way round.
         assertEquals(com.jarvis.client.face.Faces.all.filterIsInstance<com.jarvis.client.face.CouncilFace>().map { it.id }.toSet(), view.option("orb")!!.faces!!.toSet())
+    }
+
+    @Test
+    fun four_tabs_and_every_screenful_is_under_one() {
+        assertEquals(listOf("Face", "Look", "Orb and skin", "More"), FaceStudio.groups(view.tabs("steward")).map { it.second })
+        assertEquals(listOf("Face", "Look", "Orb", "More"), FaceStudio.groups(view.tabs("redpanda")).map { it.second })
+        assertEquals(listOf("Face", "Look", "More"), FaceStudio.groups(view.tabs("robot")).map { it.second })
+        for (t in FaceStudio.TABS) assertTrue("${t.id} is under no tab", FaceStudio.GROUPS.any { it.first == t.group })
+        fun under(group: String) = view.tabs("steward").filter { it.group == group }.map { it.id }
+        assertEquals(listOf("wear", "place", "holidays"), under("look"))
+        assertEquals(listOf("choose", "music", "moving", "extras"), under("more"))
+    }
+
+    @Test
+    fun skin_is_picked_in_two_steps() {
+        val own = view.option("skin_steward")!!
+        assertEquals("own", own.picked)
+        assertEquals((1..10).map { "${it}n" }, FaceStudio.skinShades(own).map { it.id })
+        assertEquals("Deep", FaceStudio.skinShades(own)[7].label)
+        assertTrue("no second step until a shade is picked", FaceStudio.skinUndertones(own).isEmpty())
+        val warm = own.copy(value = "8w")
+        assertEquals((1..10).map { "${it}w" }, FaceStudio.skinShades(warm).map { it.id })
+        assertEquals(listOf("8w" to "Warm", "8n" to "Neutral", "8c" to "Cool"), FaceStudio.skinUndertones(warm).map { it.id to it.label })
+        // Both steps together still reach all thirty the PC lists.
+        val reached = (1..10).flatMap { d -> FaceStudio.skinUndertones(own.copy(value = "${d}n")).map { it.id } }
+        assertEquals(own.choices.filter { it.swatch != null }.map { it.id }.toSet(), reached.toSet())
     }
 
     @Test

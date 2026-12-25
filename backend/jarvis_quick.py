@@ -58827,8 +58827,9 @@ _HOWTO = (
     ("live_start_typed", r"(?:(?:can|could|will) you )?(?:please )?(?:(?:start|open|begin|"
                          r"go into|go to) " + _HL + r"|(?:turn on|switch on) " + _HLA
                          + r")(?: (?:for me|please|now))?"),
-    ("live_what", r"(?:what(?:'s| is)|explain|describe|do you know(?: what)?) " + _HLA
-                  + r"(?: is| mode)?"),
+    # A bare "what is live?" is left to the feature list's own row.
+    ("live_what", r"(?:what(?:'s| is)|explain|describe|do you know(?: what)?) "
+                  r"(?:atlas live(?: is| mode)?|live mode)"),
     ("helpers", r"(?:what are|what is|explain|describe|tell me about|how do (?:i|you) use|"
                 r"do you have|can you use|have you got) (?:your |the |a |any )?"
                 r"(?:helpers?|mini[- ]?agents?|sub[- ]?agents?)(?: work)?"),

@@ -13,8 +13,8 @@
    },
    {
     "id": "person",
-    "title": "The character itself",
-    "detail": "Only the fifteen characters have these."
+    "title": "The orb and skin",
+    "detail": "An orb to hold, and a skin tone for the seven people."
    },
    {
     "id": "day",
@@ -281,6 +281,24 @@
      "headliner",
      "olympian",
      "vanguard"
+    ]
+   },
+   {
+    "id": "orb_animals",
+    "section": "person",
+    "label": "Hold a glowing orb",
+    "detail": "In the color of what Atlas is doing. Off, it is put away, and only comes out for a trick that plays with it.",
+    "kind": "switch",
+    "default": true,
+    "value": true,
+    "faces": [
+     "redpanda",
+     "pygmyowl",
+     "seaotter",
+     "cat",
+     "penguin",
+     "axolotl",
+     "dragon"
     ]
    },
    {
@@ -2260,6 +2278,7 @@
     "place": "atlas",
     "place_moves": true,
     "orb": false,
+    "orb_animals": true,
     "skin_steward": "own",
     "skin_archivist": "own",
     "skin_navigator": "own",
@@ -2435,6 +2454,7 @@
     "place": "atlas",
     "place_moves": true,
     "orb": false,
+    "orb_animals": true,
     "skin_steward": "own",
     "skin_archivist": "own",
     "skin_navigator": "own",
@@ -2538,6 +2558,7 @@
     "place": "atlas",
     "place_moves": true,
     "orb": false,
+    "orb_animals": true,
     "skin_steward": "own",
     "skin_archivist": "own",
     "skin_navigator": "own",
