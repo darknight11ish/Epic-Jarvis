@@ -1,0 +1,1 @@
+- **The PC main screen can start a new chat (2026-12-25).** A "New conversation" button under the box, Esc in an empty box, and a new chat on the first message after a long quiet (the same "starts after" choice as the Atlas bar), with "Carry on the last chat" beside the line that says so. Not tried in the real window yet.
