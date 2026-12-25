@@ -24282,6 +24282,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             convo = list(convo) + [{"role": "system", "content": _facts}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
+    if _seen_ok and not watch.crisis:
+        convo = _with_project_block(convo)
     if _seen_ok:
         convo, _seen_tainted, _seen = with_seen_note(convo, _seen_id)
         if _seen:
@@ -27071,6 +27073,28 @@ def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
             except Exception:                                # noqa: BLE001
                 pass
     return out
+
+
+def _with_project_block(convo: list) -> list:
+    """`convo` with this turn's project block before the newest message, when the
+    chat names a project and nothing has added it yet. A PC whose jarvis_hud.py
+    is older than project chats shows the "Project chat" label and tells the
+    model nothing (field test 2026-12-24 round 3); the quick path, which every
+    PC runs, has already resolved the project on this thread."""
+    try:
+        import jarvis_projects
+        import jarvis_quick
+        pid = getattr(jarvis_projects._TURN, "project", None)
+        mark = "This chat belongs to the owner's project"
+        if not pid or any(isinstance(m, dict) and str(m.get("content") or "").startswith(mark)
+                          for m in convo):
+            return convo
+        text = jarvis_quick.project_prompt({"ok": True, "id": pid})
+    except Exception:                                        # noqa: BLE001 - no block
+        return convo
+    if not text:
+        return convo
+    return convo[:-1] + [{"role": "system", "content": text}] + convo[-1:]
 
 
 #: A request to fill in or book something on a website (not "how do I book").
