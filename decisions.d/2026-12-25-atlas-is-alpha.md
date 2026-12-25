@@ -1,0 +1,1 @@
+- **2026-12-25 — Atlas is an alpha, not a beta:** The owner: "change any references of Atlas being in beta to Alpha. It's currently an alpha level project in my opinion". This replaces the 2026-12-22 wording; where and how quietly it is said is unchanged. Past changelog and decision entries stay as written. Rules: none.
