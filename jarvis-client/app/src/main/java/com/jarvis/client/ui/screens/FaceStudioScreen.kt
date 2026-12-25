@@ -1,13 +1,15 @@
 package com.jarvis.client.ui.screens
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,6 +77,7 @@ import com.jarvis.client.face.RedPanda
 import com.jarvis.client.face.SceneStage
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.FaceStudio
+import com.jarvis.client.platform.MusicEar
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Secondary
@@ -99,6 +102,7 @@ import kotlinx.coroutines.withContext
  * Home draws. There is no card: this is only how the face looks. Colours, the
  * palette and the animal options stay in Appearance, one tap away.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FaceStudioScreen(
     face: Face,
@@ -137,8 +141,8 @@ fun FaceStudioScreen(
         }
     }
 
-    // "Orb and skin" is the fifteen characters' alone; until the PC has answered, only they are offered it.
-    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id != "person" || face is CouncilFace }
+    // The orb and music tabs are for some faces only; until the PC has answered, only the characters are offered them.
+    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id !in FaceStudio.SOME_FACES || face is CouncilFace }
     LaunchedEffect(tabs, tab) { if (tabs.none { it.id == tab }) tab = "face" }
 
     fun send(id: String, value: Any, back: Any? = null) {
@@ -156,7 +160,15 @@ fun FaceStudioScreen(
         }
     }
 
-    fun set(o: FaceStudio.Option, value: Any) = send(o.id, value, o.value)
+    // The phone's own sound is under Android's microphone permission. Moving to music starts
+    // switched on, so nothing asks for that by itself: only this switch, touched, or "Allow".
+    var hears by remember { mutableStateOf(MusicEar.look()) }
+    val askToHear = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hears = MusicEar.look() }
+
+    fun set(o: FaceStudio.Option, value: Any) {
+        if (o.id == "music_phone" && value == true && !hears) askToHear.launch(Manifest.permission.RECORD_AUDIO)
+        send(o.id, value, o.value)
+    }
 
     Column(modifier.fillMaxSize()) {
         TopBar(title = FaceStudio.TITLE, onBack = onBack, subtitle = "The same on your phone and PC")
@@ -168,6 +180,8 @@ fun FaceStudioScreen(
                     FaceView(
                         state = state, face = face, bindings = bindings, notches = 0, modifier = Modifier.fillMaxSize(),
                         background = chrome.well, glow = glow, calmMotion = calmMotion, stillMotion = stillMotion,
+                        // A picker: the picture is the face named beside it, with no goodbye first.
+                        switchAtOnce = true,
                     )
                 }
                 Spacer(Modifier.size(12.dp))
@@ -199,13 +213,18 @@ fun FaceStudioScreen(
             }
         }
 
-        // ---- the tabs ----
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            tabs.forEach { t ->
-                Chip(t.label, t.id == tab, Role.Tab) { tab = t.id }
+        // ---- the four tabs, and under Look and More a second row ----
+        // Wrapping rows, so nothing is ever off the side of the screen.
+        val group = tabs.firstOrNull { it.id == tab }?.group ?: "face"
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FaceStudio.groups(tabs).forEach { (id, label) ->
+                Chip(label, id == group, Role.Tab) { if (id != group) tab = tabs.first { it.group == id }.id }
+            }
+        }
+        val parts = tabs.filter { it.group == group }
+        if (parts.size > 1) {
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                parts.forEach { t -> Chip(t.label, t.id == tab, Role.Tab) { tab = t.id } }
             }
         }
         Gap(6)
@@ -232,6 +251,14 @@ fun FaceStudioScreen(
                                 Holidays(v, face, bindings, rows)
                             } else {
                                 v.of(id).filter { it.suits(face.id) }.forEach { rows.One(it) }
+                            }
+                            if (id == "music" && !hears && v.option("music_phone")?.on == true) {
+                                Text(
+                                    "Android has not let Atlas hear this phone's own sound yet, so nothing moves to music here. It asks about the microphone, " +
+                                        "because that is the permission it keeps this under. The microphone stays off.",
+                                    style = MaterialTheme.typography.bodySmall, color = chrome.textMid,
+                                )
+                                Quiet("Allow", onClick = { askToHear.launch(Manifest.permission.RECORD_AUDIO) })
                             }
                             if (id == "hang") OnThisPhone(v, busy) { send("away_minutes", it) }
                         }
@@ -429,6 +456,12 @@ private fun Pictures(v: FaceStudio.View, o: FaceStudio.Option, face: Face, bindi
 @Composable
 private fun Holidays(v: FaceStudio.View, face: Face, bindings: Bindings, rows: Rows) {
     val all = v.option("holidays") ?: return
+    if (face !is CritterFace) {
+        Text(
+            "Only the animals, the robot and the characters dress up. These pictures are the red panda.",
+            style = MaterialTheme.typography.bodySmall, color = LocalChrome.current.warnInk,
+        )
+    }
     rows.One(all)
     Text("Press one to turn it off or on.", style = MaterialTheme.typography.bodySmall, color = LocalChrome.current.textMid)
     val animal = face as? CritterFace ?: RedPanda
@@ -466,10 +499,20 @@ private class Rows(private val v: FaceStudio.View, private val canAct: Boolean, 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     words.forEach { c -> Chip(c.label, o.picked == c.id, Role.RadioButton, ready(o.id, c.id)) { set(o, c.id) } }
                 }
-                // "Deep brown, warm": a row for each of warm, neutral and cool.
-                colours.groupBy { it.label.substringAfterLast(", ", "") }.forEach { (kind, list) ->
-                    Text(kind.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-                    FlowRow(maxItemsInEachRow = 5) { list.forEach { c -> Swatch(c, o.picked == c.id, ready(o.id, c.id)) { set(o, c.id) } } }
+                // Skin, in two steps: the shade, then warm, neutral or cool.
+                if (colours.isNotEmpty()) {
+                    Text("Shade, light to deep", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    val depth = FaceStudio.skinParts(o.picked)?.first
+                    FlowRow(maxItemsInEachRow = 5) {
+                        FaceStudio.skinShades(o).forEach { c -> Swatch(c, FaceStudio.skinParts(c.id)?.first == depth, ready(o.id, c.id)) { set(o, c.id) } }
+                    }
+                    val undertones = FaceStudio.skinUndertones(o)
+                    if (undertones.isNotEmpty()) {
+                        Text("Then warm, neutral or cool", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            undertones.forEach { c -> Chip(c.label, o.picked == c.id, Role.RadioButton, ready(o.id, c.id)) { set(o, c.id) } }
+                        }
+                    }
                 }
             }
         }

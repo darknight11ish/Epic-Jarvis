@@ -192,8 +192,8 @@ SWITCHES: tuple = (
         "the face stays awake in quiet hours now, on your PC and phone"),
     Switch(
         "seasonal", "Seasonal touches",
-        "Small touches for the time of year, from the date on your device. Off by default.",
-        False, True,
+        "Small touches for the time of year, from the date on your device.",
+        True, True,
         ("seasonal touches", "the animal's seasonal touches", "seasonal decorations",
          "seasonal things"),
         "seasonal touches are on for your PC and phone",
@@ -360,7 +360,7 @@ LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal", "size:m
 #: glows, hidden or full screen - so neither step rule knows them. The phone
 #: sets them (AnimalOptions.PHONE_CHANGES); asked of the PC, the answer is
 #: words (jarvis_face_ask).
-PHONE_CHANGES = ("battery_saver:on", "battery_saver:off", "glow:less", "glow:more", "size:hidden", "size:full")
+PHONE_CHANGES = ("battery_saver:on", "battery_saver:off", "lively:on", "lively:off", "glow:less", "glow:more", "size:hidden", "size:full")
 
 #: The speeds both apps offer, slowest first, with their words.
 SPEEDS = ((0.25, "0.25\u00d7"), (0.5, "0.5\u00d7"), (0.75, "0.75\u00d7"), (1.0, "1\u00d7"))
@@ -385,6 +385,10 @@ DEVICE_SAID.update({
     "size:extra_large": "Done - face size Extra large, on this device only.",
     "battery_saver:on": "Done - the face's battery saver is on, on this device only.",
     "battery_saver:off": "Done - the face's battery saver is off, on this device only.",
+    "lively:on": ("Done - the face keeps its full movement now, even when the battery is low, on this device only. "
+                  "Say \"let the face rest\" to have it save battery again."),
+    "lively:off": ("Done - the face rests again when you leave it alone, when the battery is low or the phone is warm, "
+                   "on this device only."),
     "glow:less": "Done - the face glows a step less, on this device only.",
     "glow:more": "Done - the face glows a step more, on this device only.",
     "size:hidden": "Done - the face is hidden, on this device only. Say \"make the face bigger\" to bring it back.",
@@ -512,9 +516,16 @@ def _stored_values() -> dict:
         return out
     if isinstance(doc, dict):
         stored = doc.get("switches") if isinstance(doc.get("switches"), dict) else {}
+        when = doc.get("when")
         for k in out:
             if isinstance(stored.get(k), bool):
                 out[k] = stored[k]
+        # Saving one switch writes them all, so an "off" the owner never chose
+        # sits in the file as if they had. Seasonal touches start on since
+        # 2026-12-24 (their ask: visual extras on by default); only a choice of
+        # its own, which `when` records, keeps them off.
+        if isinstance(when, dict) and "seasonal" not in when:
+            out["seasonal"] = _BY_ID["seasonal"].default
     return out
 
 
@@ -644,6 +655,11 @@ def set_switch(key: str, on) -> tuple:
     except Exception as exc:
         return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     _audit("animal.switch", {"key": key, "on": on})
+    try:                                    # they found it: jarvis_offers need not ask
+        import jarvis_offers
+        jarvis_offers.changed((key, "movement") if key == "still" else (key,))
+    except Exception:
+        pass
     # A doorbell both apps already answer: they re-read GET /api/appearance,
     # which carries these values (animal.patch), and repaint every face.
     try:

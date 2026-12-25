@@ -5,11 +5,14 @@ import com.jarvis.client.face.ExtrasFeed
 import com.jarvis.client.face.ExtrasNow
 import com.jarvis.client.face.FaceExtras
 import com.jarvis.client.face.FaceWatch
+import com.jarvis.client.face.Look
+import com.jarvis.client.face.MiniAgent
 import com.jarvis.client.face.OWN_ITEM
 import com.jarvis.client.face.SERIOUS
 import com.jarvis.client.face.SceneFacts
 import com.jarvis.client.face.SkinTone
 import com.jarvis.client.face.lookFor
+import com.jarvis.client.face.partOfDay
 import com.jarvis.client.face.placeSky
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -65,6 +68,36 @@ class FaceExtrasTest {
         assertEquals("crown", lookFor(doc("home", "own"), "dragon", "2026-12-22", facts).item)
         // A place this version has not heard of is no place, never a crash.
         assertEquals("", lookFor(doc("moonbase"), "dragon", "2026-12-22", facts).place)
+    }
+
+    /** The PC's own answers (tools/gen_face_extras_cases.py) for "Follow the day and weather". */
+    private val followed = Json.parseToJsonElement(javaClass.getResource("/face-extras.json")!!.readText()).jsonObject["follow"]!!.jsonObject
+
+    private val all = facts.copy(places = facts.places + setOf("meadow", "beach", "oldtree"))
+
+    @Test
+    fun following_the_day_and_weather_shows_what_the_PC_says() {
+        val x = FaceExtras.of(followed["cold"]!!.jsonObject)!!
+        assertEquals(Look("bamboo", "scarf"), lookFor(x, "redpanda", "2026-12-22", all))
+        assertEquals("the owner's own hat stays on", "party", lookFor(FaceExtras.of(followed["own_hat"]!!.jsonObject), "whiz", "2026-12-22", all).item)
+        // A holiday still dresses it, since nobody picked the scarf.
+        assertEquals("santa", lookFor(x, "redpanda", "2026-12-25", all).item)
+    }
+
+    @Test
+    fun out_of_the_PCs_reach_it_goes_by_this_phones_clock_and_never_by_old_weather() {
+        val x = FaceExtras.of(followed["cold"]!!.jsonObject)!!
+        assertEquals(Look("oldtree", ""), lookFor(x, "redpanda", "2026-12-22", all, "night"))
+        assertEquals(Look("meadow", ""), lookFor(x, "redpanda", "2026-12-22", all, "morning"))
+        assertEquals("party", lookFor(FaceExtras.of(followed["own_hat"]!!.jsonObject), "whiz", "2026-12-22", all, "evening").item)
+        for (h in 0..23) assertEquals("$h", followed["hours"]!!.jsonObject["$h"]!!.jsonPrimitive.content, partOfDay(h))
+        // Only while the PC is away, and only while something follows.
+        ExtrasNow.apply(x)
+        assertEquals("", ExtrasNow.partNow())
+        ExtrasNow.alone = true
+        assertTrue(ExtrasNow.partNow().isNotEmpty())
+        ExtrasNow.apply(doc("home", "own"))
+        assertEquals("", ExtrasNow.partNow())
     }
 
     @Test
@@ -199,6 +232,51 @@ class FaceExtrasTest {
         // Something needs the owner: the face itself is back.
         out.run(FaceState.APPROVAL)
         assertEquals(0f, out.snapshot().hide, 0f)
+    }
+
+    @Test
+    fun mini_agents_take_the_little_helpers_place_and_an_approval_holds_them_still() {
+        ExtrasNow.apply(doc())
+        val feed = ExtrasFeed()
+        feed.run(FaceState.THINKING)
+        assertEquals(null, feed.snapshot().agents)
+        val two = listOf(MiniAgent("fox", "working"), MiniAgent("moth", "needs_you"))
+        ExtrasNow.agents(two, 60_000)
+        feed.run(FaceState.THINKING)
+        assertEquals(two, feed.snapshot().agents)
+        assertEquals(1f, feed.snapshot().crew, 0f)
+        assertFalse(feed.snapshot().agentsStill)
+        // Minutes of steady work do not ask for the full frame rate.
+        assertFalse(feed.lively())
+        feed.run(FaceState.APPROVAL)
+        assertEquals(two, feed.snapshot().agents)
+        assertTrue(feed.snapshot().agentsStill)
+        // Something is wrong, or it is serious: nobody.
+        feed.run(FaceState.ERROR)
+        assertEquals(null, feed.snapshot().agents)
+        feed.run(FaceState.THINKING, serious = true)
+        assertEquals(null, feed.snapshot().agents)
+        // The owner's own setting: Off, and Calm.
+        ExtrasNow.apply(doc(more = ""","agents":"off""""))
+        feed.run(FaceState.IDLE)
+        assertEquals(null, feed.snapshot().agents)
+        ExtrasNow.apply(doc(more = ""","agents":"gentle""""))
+        feed.run(FaceState.IDLE)
+        assertEquals(two, feed.snapshot().agents)
+        assertTrue(feed.snapshot().agentsStill)
+        // The job is over.
+        ExtrasNow.agents(emptyList(), 0)
+        feed.run(FaceState.IDLE)
+        assertEquals(null, feed.snapshot().agents)
+        assertEquals(0f, feed.snapshot().crew, 0f)
+    }
+
+    @Test
+    fun mini_agents_nobody_has_mentioned_for_a_minute_are_gone() {
+        val one = listOf(MiniAgent("fox", "working"))
+        ExtrasNow.agents(one, 60_000, now = 1_000L)
+        assertEquals(one, ExtrasNow.agentsAt(1_000L + 59_000_000_000L))
+        assertEquals(emptyList<MiniAgent>(), ExtrasNow.agentsAt(1_000L + 60_000_000_000L))
     }
 
     @Test

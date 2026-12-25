@@ -182,14 +182,31 @@ DEVICE = (("make yourself a bit bigger", "bigger"), ("you're too small", "bigger
           ("higher resolution on the face", "sharper"), ("move slower", "slower"), ("you're moving too fast", "slower"),
           ("turn off auto adjust", "auto:off"), ("turn on the face's battery saver", "battery_saver:on"),
           ("switch off battery saver for the face", "battery_saver:off"), ("make the face glow less", "glow:less"),
-          ("hide the face", "size:hidden"), ("make the face full screen", "size:full"))
+          ("hide the face", "size:hidden"), ("make the face full screen", "size:full"),
+          ("save battery with the face", "battery_saver:on"), ("save some battery on the floating face", "battery_saver:on"),
+          ("the face uses too much battery", "battery_saver:on"), ("the floating face is draining my battery", "battery_saver:on"),
+          ("stop the face draining my battery", "battery_saver:on"), ("make the face go easier on my battery", "battery_saver:on"),
+          ("stop saving battery with the face", "battery_saver:off"), ("the face doesn't need to save battery", "battery_saver:off"),
+          # "Balanced" (2026-12-24): the phone's face rests by itself, and can be kept lively.
+          ("keep it lively even on low battery", "lively:on"), ("keep the face lively", "lively:on"),
+          ("keep the floating face lively even when the battery is low", "lively:on"), ("stay lively even when my battery is low", "lively:on"),
+          ("don't let the face rest", "lively:on"), ("don't slow down to save battery", "lively:on"),
+          ("the axolotl doesn't need to rest", "lively:on"),
+          ("let the face rest", "lively:off"), ("let the face rest again", "lively:off"), ("the face can rest when i'm away", "lively:off"),
+          ("stop keeping the face lively", "lively:off"), ("let the floating face ease off when the battery is low", "lively:off"),
+          ("balance my battery with the face", "lively:off"))
 for text, want in DEVICE:
     for live in (False, True):
         fresh()
         r = say(text, live)
         check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {want}", r is not None and r.face_tuning == want and r.reply == AN.DEVICE_SAID[want],
               r and (r.face_tuning, r.reply))
-for text in ("turn on the face's battery saver", "make the face glow less", "hide the face", "make the face full screen"):
+# The whole phone's battery, or anything else's, is never taken for the face's.
+for text in ("save battery", "save my battery", "use less battery", "how much battery do I have", "my car is draining the battery", "my cat is eating the battery",
+             "save battery with dark mode", "the video uses too much battery", "you're draining my battery"):
+    i = Q.match(text)
+    check(f"not the face's battery saver: \"{text}\"", i is None or i.name != "animal_device", i)
+for text in ("turn on the face's battery saver", "keep the face lively", "make the face glow less", "hide the face", "make the face full screen"):
     fresh(surface="desktop")
     r = say(text)
     check(f"on the PC, \"{text}\" says it is the phone's and what to say instead", not r.face_tuning and "phone" in r.reply and "say" in r.reply.lower(), r.reply)
@@ -371,6 +388,18 @@ for s in AN.SWITCHES:
     r = say(f"is {s.names[0]} on")
     check(f"is {s.names[0]} on: read", r is not None and r.intent == "face_tell", r and (r.intent, r.reply))
 
+# "Balanced" (the owner's pick, 2026-12-24): whether the phone's face rests to save battery.
+for facts, text, words in (("b=0;l=0", "do you rest when my battery is low", ("30 seconds", "20%", "ten minutes", "keep the face lively")),
+                           ("b=0;l=0", "why is the face barely moving", ("this phone", "keep the face lively")),
+                           ("b=0;l=1", "is the face kept lively", ("full movement", "let the face rest")),
+                           ("b=0;l=0", "why are you asleep", ("save battery", "keep the face lively"))):
+    fresh(facts=facts)
+    r = say(text)
+    check(f"\"{text}\" ({facts}): this phone's own answer", r and not r.face_tuning and all(w in r.reply for w in words), r and r.reply)
+fresh(surface="desktop", facts="q=high;f=auto;a=1")
+r = say("does the face rest to save battery")
+check("on the PC: only the phone's face rests, and what to say instead", r and "phone" in r.reply and "frame rate" in r.reply, r and r.reply)
+
 # What each device keeps: read from the app that asked.
 F = "q=medium;f=120;s=0.5;a=0;b=1;z=large"
 for text, words in (("how sharp is the face", ("Balanced", "this phone")), ("what frame rate are you running at", ("120", "this phone")),
@@ -460,6 +489,68 @@ check("\"my cat\" is a real one even when the cat is on show", FA.hear("my cat i
 fresh(face="cat")
 check("hiding the one on show still works", FA.hear("hide the cat") == ("animal_device", {"change": "size:hidden"}), FA.hear("hide the cat"))
 fresh()
+
+# ---- moving to music: each device its own switch, and what it does (the owner, 2026-12-24) ----
+MUSIC = (
+    # (what is said, the options before, what changes on the phone being talked from)
+    ("stop dancing to my music", {}, {"music_phone": False}),
+    ("stop dancing", {}, {"music_phone": False}),
+    ("don't dance to my music on the pc", {}, {"music_pc": False}),
+    ("no more dancing", {}, {"music_phone": False}),
+    ("turn off dancing", {}, {"music_phone": False}),
+    ("turn off moving to music on the phone", {}, {"music_phone": False}),
+    ("stop moving to the music on both", {}, {"music_pc": False, "music_phone": False}),
+    ("ignore my music", {}, {"music_phone": False}),
+    ("turn dancing on", {"music_phone": False}, {"music_phone": True}),
+    ("move to my music on my phone", {"music_phone": False}, {"music_phone": True}),
+    ("start dancing to the music again", {"music_phone": False, "music_do": "tap"}, {"music_phone": True, "music_do": "dance"}),
+    ("dance to my music", {}, {"music_do": "dance"}),
+    ("just tap your foot", {}, {"music_do": "tap"}),
+    ("only tap your foot to the beat", {}, {"music_do": "tap"}),
+    ("play along with the song", {}, {"music_do": "play"}),
+    ("play an instrument", {}, {"music_do": "play"}),
+    ("you choose how you dance", {"music_do": "tap"}, {"music_do": "atlas"}),
+    ("you're dancing too early", {}, {"music_late": "little"}),
+    ("dance a bit later", {"music_late": "little"}, {"music_late": "more"}),
+    ("you're a bit late for the music", {"music_late": "little"}, {"music_late": "none"}),
+)
+for text, before, want in MUSIC:
+    for live in (False, True):
+        fresh("headliner", **before)
+        was = state()
+        r = say(text, live)
+        changed = {k: v for k, v in state().items() if v != was[k]}
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {want}", r is not None and changed == want, (changed, r and r.reply))
+fresh("headliner", surface="desktop")
+r = say("stop dancing")
+check("said on the PC it is the PC's switch, and it says the phone's is still on",
+      FE.options()["music_pc"] is False and FE.options()["music_phone"] is True and "phone" in r.reply, r.reply)
+fresh("headliner", facts="e=0")
+r = say("dance to my music")
+check("a phone that Android has not allowed: it says what is still needed, and promises no microphone it does not open", "Android" in r.reply and "Face studio" in r.reply, r.reply)
+r = say("why aren't you dancing to my music?")
+check("... and so does asking why not", "Android" in r.reply and "microphone still stays off" in r.reply, r.reply)
+fresh("axolotl")
+check("an animal does not: it says who does", "fifteen characters" in say("can you dance?").reply, say("can you dance?").reply)
+for text, word in (("are you listening to my music?", "microphone stays off"), ("why are you dancing?", "nothing is recorded"), ("do you dance to my music?", "stop dancing"),
+                   ("can you dance?", "when music plays"), ("why aren't you dancing?", "clear beat")):
+    for live in (False, True):
+        fresh("headliner")
+        was = state()
+        r = say(text, live)
+        check(f"{'Live ' if live else 'typed'}: asked \"{text}\", it answers and changes nothing", r is not None and word in r.reply and state() == was, r and r.reply)
+for row in FE.CHECK_INS:
+    check("a check-in question is short", len(row["ask"].split()) <= 14 and all(k in FE.options() for k in row["keys"]))
+    for text in (row["off"], *(t[2] for t in row["tweaks"])):
+        for live in (False, True):
+            fresh("headliner")
+            was = state()
+            r = say(text, live)
+            changed = {k for k, v in state().items() if v != was[k]}
+            check(f"{'Live ' if live else 'typed'}: the check-in's own sentence works: \"{text}\"", r is not None and changed and changed <= set(row["keys"]), changed)
+for text in ("stop the music", "play some music", "stop playing", "turn the music off", "play the next song", "play dance music", "turn the music down", "what song is this",
+             "pause the music", "start the music", "play music on my phone", "stop playing music", "i like this song"):
+    check(f"the player's own words are left to it: \"{text}\"", FA.hear(text) is None and FE.hear(text) is None, (FA.hear(text), FE.hear(text)))
 
 # ---- what is NOT about the face ----
 for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "slow down",

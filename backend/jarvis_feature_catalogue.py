@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 194 rows from features/features.json.
+The owner's feature list, as data: 195 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 14ca1ee0879467ac957acc8989e2aa60598275a32cc3ea632b2285921ce95b60); the apps' Features pages read their own
+`features/features.json` (sha256 f3628c92a1392cd766e26e7bb326f90faf3c9787098891787a19ea03dcea3667); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "14ca1ee0879467ac957acc8989e2aa60598275a32cc3ea632b2285921ce95b60"
+SOURCE_SHA256 = "f3628c92a1392cd766e26e7bb326f90faf3c9787098891787a19ea03dcea3667"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -373,6 +373,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["attention budget", "interruption budget"],
         "covers": ["brain.now.budget", "work-and-attention"],
+    },
+    {
+        "id": "speaks-up",
+        "group": "Talking",
+        "title": "When Atlas speaks up",
+        "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
+        "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+        "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
+        "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
+        "surface": "both",
+        "aliases": ["feature questions", "tool suggestions", "atlas asking if i like something"],
+        "covers": [],
     },
     {
         "id": "focus",
@@ -738,8 +750,8 @@ FEATURES = (
         "id": "watch-together",
         "group": "Screen and pictures",
         "title": "Watch a video together",
-        "what": "Give Atlas a YouTube link and it follows the captions as the video plays on your PC or phone, through pauses and skips. Talk about it while it plays, save a moment, and turn it into a quiz, study notes or a lesson. The face reacts to big moments.",
-        "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"stop looking at my screen\", \"stop watching\".",
+        "what": "Give Atlas a YouTube link and it follows the captions as the video plays on your PC or phone, through pauses and skips. Talk about it while it plays, save a moment, and turn it into a quiz, study notes or a lesson. The face reacts to big moments, and each of the fifteen characters does it its own way.",
+        "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"make your video reactions smaller\", \"stop reacting to videos\", \"stop looking at my screen\", \"stop watching\".",
         "asks": "One card for each video, because its captions are read from YouTube. \"Look at the screen now and then\" is off until you turn it on, with a card of its own. Saving study notes asks too.",
         "limit": "It breaks YouTube's terms and may be blocked. Only the caption text is read, never the video or its sound, and it is dropped when you stop. A video with no captions cannot be followed. On the phone, following by itself needs Android's Notification access; without it you type the time.",
         "surface": "both",
@@ -1503,10 +1515,10 @@ FEATURES = (
         "id": "face-studio",
         "group": "The PC itself",
         "title": "Face studio",
-        "what": "Pick one of 44 faces and dress it up: what it wears, the place behind it, a character's orb and skin tone, a look for each of 12 holidays, hanging out on your screen, how much it moves (Full or Gentle), walking about the app, the little helpers and the small touches.",
-        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"turn off all the extras\", \"move a bit less\", \"be green when you're listening\".",
+        "what": "Pick one of 44 faces and dress it up: what it wears, the place behind it, an orb and skin tone, a look for each of 12 holidays, following the time of day and your weather (a scarf when it is cold), hanging out on your screen, how much it moves (Full or Gentle), small reactions to what you talk about, walking about the app, the characters moving to your music, the little helpers and the small touches.",
+        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"stop following the weather\", \"turn off all the extras\", \"stop dancing to my music\", \"move a bit less\", \"show me how you react to a joke\", \"stop reacting to our chats\", \"be green when you're listening\".",
         "asks": "Nothing here raises a card: it is only how the face looks, so it changes at once on both apps. \"Ask before changing\" makes Atlas ask before it picks something new by itself.",
-        "limit": "The animals, the robot and the characters wear things and have places. Only the fifteen characters hold an orb, and only the seven who are people have a skin tone. Nothing cute happens during an approval, an error or a serious moment. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
+        "limit": "The animals, the robot and the characters wear things and have places. The characters and most animals hold an orb you can put away (not the monkey or the robot), and only the seven characters who are people have a skin tone. Nothing cute happens during an approval, an error or a serious moment. The reactions follow Atlas's own answer, on your PC, and nothing about them is saved; they miss some moments rather than guess, and read English only. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
         "surface": "both",
         "covers": ["faces"],
     },

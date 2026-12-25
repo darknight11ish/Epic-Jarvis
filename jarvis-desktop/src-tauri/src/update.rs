@@ -2592,6 +2592,7 @@ pub async fn finish_backend_if_desktop_ahead(
     app: &AppHandle,
     sync: &crate::backend_self::VersionSync,
 ) {
+    confirm_last_update_once(app).await;
     let here = crate::backend_update::locate(app);
     let plan = auto_finish_plan(sync.state, here.blocked.as_deref());
     if plan == AutoFinish::Nothing {
@@ -2609,6 +2610,30 @@ pub async fn finish_backend_if_desktop_ahead(
             say_version_line(app, "failed", &why);
         }
         AutoFinish::Run => finish_backend_half(app, sync, &here).await,
+    }
+}
+
+/// Once per launch: an update that installed this app may still be waiting to be
+/// seen running. Only where this app is the one that starts the backend - with
+/// supervision off, a backend that is not running says nothing about the update.
+async fn confirm_last_update_once(app: &AppHandle) {
+    static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let status = crate::sidecar::supervisor_status(app.clone());
+    if !status.supervise
+        || crate::satellite::satellite_on(app)
+        || ASKED.swap(true, std::sync::atomic::Ordering::SeqCst)
+    {
+        return;
+    }
+    let lines = crate::backend_update::confirm_start(app).await;
+    for line in &lines {
+        crate::logfile::log(&format!("[jarvis] after the update: {line}"));
+    }
+    if lines.iter().any(|line| line.starts_with("UNDO:")) {
+        if let Err(err) = crate::sidecar::ensure_backend(app).await {
+            crate::logfile::log(&format!("[jarvis] after the update: {err}"));
+        }
+        say_version_line(app, "failed", &lines.join(" "));
     }
 }
 
@@ -2702,6 +2727,7 @@ async fn finish_backend_half(
     // the installer that started this launch - remembered from the pending
     // record - and falls back to this build when there was no such record.
     let previous_release = previous_desktop_build().or_else(crate::backend_update::app_commit);
+    crate::backend_update::AUTOMATIC_RUN.store(true, std::sync::atomic::Ordering::SeqCst);
     let backend =
         crate::backend_update::run(app, "responsive", &label, previous_release.as_deref()).await;
     let (state, mut words) = if backend.bound.is_some() {
@@ -2835,6 +2861,19 @@ async fn restart_and_read(app: &AppHandle) -> crate::backend_self::VersionSync {
         }
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         last = crate::backend_self::read(app).await;
+    }
+    // Did the new backend come back? If not, the tool undoes the update here,
+    // and the previous version is started and read instead.
+    if crate::sidecar::supervisor_status(app.clone()).supervise {
+        let lines = crate::backend_update::confirm_start(app).await;
+        for line in &lines {
+            crate::logfile::log(&format!("[jarvis] automatic backend finish: {line}"));
+        }
+        if lines.iter().any(|line| line.starts_with("UNDO:")) {
+            let _ = crate::sidecar::ensure_backend(app).await;
+            last = crate::backend_self::read(app).await;
+            last.words = format!("{} {}", lines.join(" "), last.words);
+        }
     }
     last
 }

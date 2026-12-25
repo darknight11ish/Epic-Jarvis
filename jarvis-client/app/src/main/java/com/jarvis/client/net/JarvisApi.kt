@@ -685,6 +685,9 @@ class JarvisApi(
 
     suspend fun stopTask(): ApiResult<Unit> = postJson("/api/task/stop", "{}")
 
+    /** The same route, naming ONE mini agent: only that one stops ([MiniAgents.stopBody]). */
+    suspend fun stopMiniAgent(n: Int): ApiResult<Unit> = postJson("/api/task/stop", MiniAgents.stopBody(n))
+
     /**
      * The owner's "yes for this session" on a cloud offer (2026-12-19,
      * `backend/jarvis_cloud_kinds.py`, JARVIS-API "Cloud help by kind"): ONE
@@ -787,6 +790,10 @@ class JarvisApi(
      */
     suspend fun updateRequest(): ApiResult<JsonObject> =
         postExplained(PhoneUpdate.REQUEST_PATH, PhoneUpdate.REQUEST_BODY)
+
+    /** `POST /api/update/setting` - [PhoneUpdate.choiceBody] or the stop-trimming body. */
+    suspend fun updateSetting(body: String): ApiResult<JsonObject> =
+        postExplained(PhoneUpdate.SETTING_PATH, body)
 
 
     // ------------------------------------------------------------ notes ----
@@ -1335,6 +1342,16 @@ class JarvisApi(
     suspend fun promise(body: String): ApiResult<JsonObject> = postObject(PromiseOffer.PATH, body)
 
     suspend fun promiseStatus(): ApiResult<JsonObject> = probe(PromiseOffer.PATH)
+
+    /**
+     * When Atlas speaks up by itself ([Offers], 2026-12-24). `POST /api/offers`
+     * with `{"pause"}` asks, after an answer, whether there is one thing to
+     * bring up; with `{"claim"}` whether the phone's own project offer may show;
+     * with `{"questions"}` or `{"ideas"}` it is the switch. `GET` reads them.
+     */
+    suspend fun offers(body: String): ApiResult<JsonObject> = postObject(Offers.PATH, body)
+
+    suspend fun offersStatus(): ApiResult<JsonObject> = probe(Offers.PATH)
 
     /**
      * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has

@@ -43,9 +43,34 @@ await check("the fifteen are in the spec, the pose code and the Face studio's op
   const orb = view.options.find((o) => o.id === "orb");
   assert.equal(orb.value, false, "the orb starts off");
   assert.deepEqual(orb.faces, FIFTEEN);
+  const animals = view.options.find((o) => o.id === "orb_animals");
+  assert.equal(animals.value, true, "an animal's orb starts on");
+  assert.deepEqual(animals.faces, ["redpanda", "pygmyowl", "seaotter", "cat", "penguin", "axolotl", "dragon"]);
+  // Put away, the screen hands the drawing an orb with no size and no light (faces.html orbAway).
+  const page = fs.readFileSync(path.join(SRC, "faces.html"), "utf8");
+  const orbAway = new Function(`${page.match(/function orbAway\(U, a\)\{[\s\S]*?\n\}/)[0]}; return orbAway;`)();
+  const U = orbAway({ uOrb: [0.1, 0.2, 0.3, 0.09], uOrbGlow: [0.55] }, 0);
+  assert.ok(U.uOrb[3] < 0 && U.uOrbGlow[0] === 0 && U.uOrb[0] === 0.1, JSON.stringify(U));
   const skins = view.options.filter((o) => o.id.startsWith("skin_"));
   assert.equal(skins.length, 7, "the seven people");
   for (const o of skins) assert.equal(o.choices.filter((c) => /^#[0-9a-f]{6}$/i.test(c.swatch || "")).length, 30, o.id);
+});
+
+await check("the Face studio has four tabs, and picks skin in two steps (the owner, 2026-12-24)", () => {
+  const source = fs.readFileSync(path.join(SRC, "face-studio.js"), "utf8").replace(/\r\n/g, "\n");
+  const groups = new Function(`return ${source.match(/const GROUPS = (\[.*\]);/)[1]};`)();
+  assert.deepEqual(groups.map((g) => g[1]), ["Face", "Look", "Orb and skin", "More"]);
+  const parts = new Function(`return ${source.match(/const TABS = (\[[\s\S]*?\n\]);/)[1]};`)();
+  for (const t of parts) assert.ok(groups.some((g) => g[0] === t.group), t.id);
+  const skinSteps = new Function(`${source.match(/function skinSteps\(choices, value\) \{[\s\S]*?\n\}/)[0]}; return skinSteps;`)();
+  const studio = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8"));
+  const { choices } = (studio.view || studio).options.find((o) => o.id === "skin_steward");
+  const own = skinSteps(choices, "own");
+  assert.deepEqual(own.shades.map((c) => c.id), Array.from({ length: 10 }, (_, i) => `${i + 1}n`));
+  assert.equal(own.tones.length, 0, "no second step until a shade is picked");
+  const warm = skinSteps(choices, "8w");
+  assert.equal(warm.shades.filter((c) => c.on).map((c) => c.id).join(), "8w");
+  assert.deepEqual(warm.tones.map((c) => [c.id, c.label, c.on]), [["8w", "Warm", true], ["8n", "Neutral", false], ["8c", "Cool", false]]);
 });
 
 await check("in every move, an elbow never jumps in one frame while its hand moves slowly", () => {
@@ -157,6 +182,49 @@ if (!K) {
     assert.deepEqual(r, [-1, 1, 1, -1, 2]);
     await page.close();
   });
+  await check("following the day and weather: the face wears and visits what the PC says, and the grid's cards stay plain", async () => {
+    const page = await open("faces.html", 300, 300, 1, 1e6);
+    // The fixture's calendar lists real dates, so on 25 December the face would
+    // wear its holiday hat instead of the scarf. This test is about the weather,
+    // so it gets a calendar with no holidays in it.
+    const follow = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8")).follow;
+    const cold = { ...follow.cold, coming: {} }, ownHat = { ...follow.own_hat, coming: {} };
+    const r = await page.evaluate(([cold, ownHat]) => {
+      const g = document.createElement("canvas").getContext("2d");
+      const seen = (s) => { paintPlace(s, g, 300, 300, "idle"); return s.placeMem.id; };
+      const card = (id) => ({ theme: THEME[id], view: {} });
+      applyFaceExtras(cold);
+      const worn = faceLook("redpanda").item, grid = seen(card("redpanda"));
+      openSolo(THEME.redpanda);
+      SOLO.placeMem = null;
+      const alone = seen(SOLO);
+      closeSolo();
+      applyFaceExtras({ ...cold, v: { ...cold.v, place: "beach" }, now: { ...cold.now, place: "beach" } });
+      const picked = seen(card("redpanda"));
+      applyFaceExtras(ownHat);
+      return { worn, grid, alone, picked, hat: faceLook("whiz").item };
+    }, [cold, ownHat]);
+    assert.deepEqual(r, { worn: "scarf", grid: "", alone: "bamboo", picked: "beach", hat: "party" });
+    await page.close();
+  });
+  await check("mini agents: one for each really at work, still during an approval, gone on an error, and never when switched off", async () => {
+    const page = await open("faces.html?mode=display&feed=parent&face=orbit", 400, 400, 1, 120);
+    const at = (state, agents, v = {}) => page.evaluate(([state, agents, v]) => {
+      applyFaceExtras({ v: { helpers: "1", ...v }, now: {}, coming: {}, trick: { n: 0, at: 0 } });
+      LIVE_STATE = state; FACE_AGENTS = agents;
+    }, [state, agents, v]);
+    const life = (want) => page.waitForFunction((w) => {
+      const f = window.__faceLife; return f && JSON.stringify([f.agents, f.still]) === w;
+    }, JSON.stringify(want), { timeout: 60000, polling: 100 });
+    const two = [{ look: "fox", state: "working" }, { look: "moth", state: "needs_you" }];
+    await at("thinking", two); await life([["working", "needs_you"], false]);
+    await at("approval", two); await life([["working", "needs_you"], true]);
+    await at("error", two); await life([[], true]);
+    await at("idle", two, { agents: "gentle" }); await life([["working", "needs_you"], true]);
+    await at("idle", two, { agents: "off" }); await life([[], false]);
+    await page.close();
+  });
+
   await check("the screen's own rate, however many refreshes are skipped, and again on another screen", async () => {
     const page = await open("faces.html", 900, 700, 1, 1e6);
     const r = await page.evaluate(() => {

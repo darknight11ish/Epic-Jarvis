@@ -58,7 +58,7 @@ THE WEATHER'S TWO SOURCES
     Choosing it needs no card: it adds no new way out.
   * "open_meteo": ONE plain GET of a fixed address,
     https://api.open-meteo.com/v1/forecast, carrying exactly two numbers - the
-    rounded latitude and longitude - and the names of the four weather values
+    rounded latitude and longitude - and the names of the five weather values
     wanted. No key, no cookie, no name, nothing else of the owner's. No proxy,
     no redirect followed, answers capped at 64 KB, 10 seconds at most, and the
     host checked by a real DNS lookup on the connection itself to be on the
@@ -77,6 +77,12 @@ THE WEATHER'S TWO SOURCES
   * The weather is turned into five numbers 0..1 (rain, snow, wind, cloud,
     fog) and a drift direction. It is never shown to the AI model, never
     learned from and never read aloud: it is decoration.
+  * The same answer's temperature (2026-12-24) is kept beside them, in memory
+    only, for one reader: the Face studio's "Follow the day and weather"
+    (jarvis_face_extras.py), so the face can put a scarf on when it is cold.
+    It is in no view, no log and no file. It changes nothing about when the
+    weather is read or what is sent: the same one request, for the same
+    position, with one more value's name in it.
 
     python3 test_sky.py
 """
@@ -506,7 +512,7 @@ def find_place(text) -> dict:
 
 _W_LOCK = threading.Lock()
 _W: dict = {"key": "", "now": None, "at": 0.0, "status": "", "failed_at": 0.0,
-            "busy": False, "source": "off"}
+            "busy": False, "source": "off", "temp": None}
 
 
 def _number(v) -> Optional[float]:
@@ -545,6 +551,23 @@ def _now_of(cond: dict, wind: float, direction: int, at: float) -> dict:
             "dir": direction, "at": round(at, 3)}
 
 
+#: The key a reader hands the temperature over under; refresh() takes it back
+#: out, so the view both apps read stays the five numbers.
+TEMP = "temp_c"
+
+
+def _celsius(value: Optional[float], unit: str = "") -> Optional[float]:
+    """A temperature in Celsius, or None for one that cannot be real (a unit
+    misread must never put a coat on in July)."""
+    if value is None:
+        return None
+    if "F" in unit.upper():
+        value = (value - 32.0) / 1.8
+    elif unit.strip().upper() == "K":
+        value -= 273.15
+    return value if -90.0 <= value <= 60.0 else None
+
+
 _TO_MS = {"m/s": 1.0, "km/h": 1 / 3.6, "mph": 0.44704, "kn": 0.514444, "ft/s": 0.3048}
 
 
@@ -572,7 +595,8 @@ def parse_home(out: dict, lat: Optional[float], at: float) -> tuple:
     if speed is not None:
         speed *= _TO_MS.get(unit, 1 / 3.6)
     wind, direction = _wind_from(speed, _number(attrs.get("wind_bearing")), lat)
-    return _now_of(cond, wind, direction, at), None
+    temp = _celsius(_number(attrs.get("temperature")), str(attrs.get("temperature_unit") or ""))
+    return {**_now_of(cond, wind, direction, at), TEMP: temp}, None
 
 
 def parse_open_meteo(raw: bytes, lat: Optional[float], at: float) -> tuple:
@@ -590,14 +614,14 @@ def parse_open_meteo(raw: bytes, lat: Optional[float], at: float) -> tuple:
         cond["cloud"] = max(float(cond.get("cloud", 0.0)), _clamp01(cc / 100.0))
     wind, direction = _wind_from(_number(cur.get("wind_speed_10m")),
                                  _number(cur.get("wind_direction_10m")), lat)
-    return _now_of(cond, wind, direction, at), None
+    return {**_now_of(cond, wind, direction, at), TEMP: _celsius(_number(cur.get("temperature_2m")))}, None
 
 
 def open_meteo_url(place: dict) -> str:
     """The ONE address Open-Meteo is ever sent: the rounded position and the
-    names of four values. Nothing else of the owner's."""
+    names of five values. Nothing else of the owner's."""
     return (f"{OPEN_METEO_URL}?latitude={place['lat']:.1f}&longitude={place['lon']:.1f}"
-            "&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m"
+            "&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,temperature_2m"
             "&wind_speed_unit=ms")
 
 
@@ -743,16 +767,16 @@ def refresh(deps: Optional[Deps] = None, *, wait: bool = False) -> None:
     now = deps.clock()
     with _W_LOCK:
         if s["weather"] == "off":
-            _W.update(key=key, now=None, at=0.0, status="", failed_at=0.0, source="off")
+            _W.update(key=key, now=None, at=0.0, status="", failed_at=0.0, source="off", temp=None)
             return
         if _W["key"] != key:
-            _W.update(key=key, now=None, at=0.0, status="", failed_at=0.0, source=s["weather"])
+            _W.update(key=key, now=None, at=0.0, status="", failed_at=0.0, source=s["weather"], temp=None)
         if _locked(deps):
             # Lockdown: no read, and the weather already drawn is dropped
             # rather than left standing as if it were current. Nothing is
             # kept as a failure, so the first refresh after Lockdown goes
             # off reads again at once.
-            _W.update(now=None, at=0.0, status=LOCKDOWN_WHY, failed_at=0.0)
+            _W.update(now=None, at=0.0, status=LOCKDOWN_WHY, failed_at=0.0, temp=None)
             return
         if _W["busy"]:
             return
@@ -775,9 +799,10 @@ def refresh(deps: Optional[Deps] = None, *, wait: bool = False) -> None:
             if _W["key"] != key:
                 return
             if got is not None:
-                _W.update(now=got, at=deps.clock(), status="", failed_at=0.0)
+                temp = got.pop(TEMP, None)
+                _W.update(now=got, at=deps.clock(), status="", failed_at=0.0, temp=temp)
             else:
-                _W.update(now=None, at=0.0, status=why, failed_at=deps.clock())
+                _W.update(now=None, at=0.0, status=why, failed_at=deps.clock(), temp=None)
         _audit("sky.weather.read", {"source": s["weather"], "ok": got is not None})
 
     if wait:
@@ -822,6 +847,25 @@ def weather_view(s: dict) -> dict:
             "label": WEATHER_LABEL, "detail": WEATHER_DETAIL}
 
 
+#: Weather older than this says nothing about now: the apps' own limit for
+#: drawing it (sky.js WEATHER_STALE_MS).
+STALE_S = 90 * 60
+
+
+def outside(clock: Optional[Callable[[], float]] = None) -> dict:
+    """The weather now for jarvis_face_extras: the five numbers and `temp_c`
+    (None when the source gives none), or {} when there is no weather to go
+    by - off, never read, failed, or too old. Reads nothing by itself."""
+    s = load()
+    with _W_LOCK:
+        w = dict(_W)
+    if s["weather"] == "off" or w["now"] is None or w["key"] != _cache_key(s):
+        return {}
+    if (clock or DEPS.clock)() - w["at"] > STALE_S:
+        return {}
+    return {**w["now"], TEMP: w["temp"]}
+
+
 def view(*, here: bool = True) -> dict:
     s = load()
     place = s["place"]
@@ -856,8 +900,8 @@ def card(place: dict) -> str:
         "name, no account, no key.",
         f"To: {OPEN_METEO_HOST}, a free weather service on the internet, about every 20 "
         "minutes while a face is showing.",
-        "Back: the weather now - rain, snow, cloud and wind - drawn behind the face. It is "
-        "never given to the AI model.",
+        "Back: the weather now - rain, snow, cloud, wind and temperature - drawn behind the "
+        "face, or for what it wears. It is never given to the AI model.",
         "",
         "Turning it off is instant, from either app. Typing another town switches it off "
         "until you approve the new position.",

@@ -206,7 +206,7 @@ object SettingsSearch {
         Row(
             key = "manner", title = "How Jarvis talks",
             label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
-                "anti-slop filter; em-dashes; gentle tips; tips; hints; " +
+                "anti-slop filter; em-dashes; gentle tips; tips; hints; when Atlas speaks up; suggestions; questions about new features; " +
                 "coaching; push dial; pause coaching; nudges",
             // Every quote must be the app's own words in a file the row names
             // (SettingsSearchTest holds this): the plate says "Anti-Slop
@@ -214,11 +214,11 @@ object SettingsSearch {
             // the lowercase spellings the search index needs.
             quotes = listOf(
                 "How Jarvis talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes",
-                "Gentle tips", "Pause all coaching",
+                "When Atlas speaks up", "Pause all coaching",
             ),
             source = JUMP + listOf(
                 PLATES + "MannerPlate.kt", PLATES + "AntislopPlate.kt",
-                PLATES + "AbilityTipsPlate.kt", "net/AbilityTips.kt",
+                PLATES + "OffersPlate.kt", "net/Offers.kt",
                 // Coaching (2026-12-12) is drawn inside this row.
                 "net/Coaching.kt",
             ),
@@ -543,6 +543,7 @@ object SettingsSearch {
                 "Face editor",
                 "Auto adjust",
                 "Battery saver",
+                "Rest to save battery",
                 // The button on this card ("face studio" found nothing).
                 "Face studio",
             ),

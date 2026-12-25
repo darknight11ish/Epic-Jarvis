@@ -4,7 +4,8 @@
  * in the Atlas bar says what the PC is doing for it - the PC's own title
  * ("GitHub: merging pull request #2191"), "Step 2 of 5" with a bar when the
  * PC counts steps, and the time so far - and when the answer ends it closes
- * to "Done · took 48 s". Off by default.
+ * to "Done · took 48 s". On by default since 2026-12-24 (the owner: visual
+ * extras start on).
  *
  * The words are the PC's: the `answer` item of `GET /api/task`'s `now` list
  * (jarvis_task_control.py), the same list the floating "Atlas is working" box
@@ -30,10 +31,10 @@ export const JOB_WORDS = Object.freeze({
   stuck: "It may be stuck",
 });
 
-/** Whether job cards are on. Unreadable storage is off. */
+/** Whether job cards are on: unless turned off here. Unreadable storage is off. */
 export function jobOn(storage = globalThis.localStorage) {
   try {
-    return Boolean(storage) && storage.getItem(JOB_KEY) === "on";
+    return Boolean(storage) && storage.getItem(JOB_KEY) !== "off";
   } catch {
     return false;
   }

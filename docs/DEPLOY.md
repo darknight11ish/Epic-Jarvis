@@ -9,6 +9,19 @@ None of the three is part of the backend the PC runs; they live in this
 repository's `tools/` folder and are run from a checkout. None of them installs
 an app, edits a patch, or restarts Jarvis.
 
+## 0. If an update goes wrong (added 2026-12-24)
+
+The update tool now puts the previous program files back by itself when the new
+version cannot be written, fails a safety check or does not start. Your memory,
+chats and settings are left as they are. To do it by hand: close Atlas, then run
+this one line from the program folder. It prints what it put back on screen.
+
+```powershell
+py -3 -B tools\update_backend.py --rollback --backend "<your backend folder>"
+```
+
+The desktop app itself is not rolled back.
+
 ## 1. `tools/check_field_test_binaries.py` - Step 0 of every field test
 
 A field-test row is only evidence for the build it ran on. This tool records
