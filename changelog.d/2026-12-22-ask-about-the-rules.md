@@ -1,1 +1,0 @@
-- **Ask Atlas about its own rules:** "what are your rules?", "why do corrections need my yes?" or "where did the rule about old chats come from?" now gets a plain answer: what the rule does, why, who set it and when, and whether you can change it. Works in chat on both apps, without the AI model. Not field-tested on a real PC or phone.

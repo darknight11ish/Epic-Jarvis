@@ -1,1 +1,0 @@
-- **Every preset now says why Atlas uses its model.** Open a preset's details on the desktop or "Why this one" on the phone and you will find a short "Why this model" line with the numbers that decided it (quiz score, speed, how well it picks tools, how much memory it needs), measured on 2026-12-20.

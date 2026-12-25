@@ -1,1 +1,0 @@
-- **Both apps catch up after a disconnect:** when the phone or the desktop reconnects (and after your PC's program restarts) it now reads its lists again - to-dos, calendar, chats, goals, projects, memory cards and more - instead of waiting until you open a screen again. It only reads; nothing is replayed or run.

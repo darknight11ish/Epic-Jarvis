@@ -1,1 +1,0 @@
-- **Progress lines to your phone are louder only when they need you:** the short updates Atlas sends through your own ntfy server now arrive quietly for "2 of 5 steps done", normally for "a task is done", and at high priority when a task stopped with a problem or is waiting for you. Before, every line arrived at the same level.

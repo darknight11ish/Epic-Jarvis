@@ -1,1 +1,0 @@
-- **Asking Atlas to find something to buy now searches the web.** "Find me a well reviewed charger on Amazon" counts as a web question: Atlas is told to search itself, compare a few, leave out promotional reviews and give links. It also stops repeating "Using metric, as you asked." from the sample in its own instructions.

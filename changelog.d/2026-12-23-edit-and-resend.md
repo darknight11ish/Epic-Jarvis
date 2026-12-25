@@ -1,1 +1,0 @@
-- **Edit and resend.** Press Edit under one of your own messages (PC and phone) to put its words back in the box, change them and send. It goes as a new message under the usual privacy and approval rules; the old one stays in the chat.

@@ -1,1 +1,0 @@
-- **Change a reminder on your phone:** timers, alarms, reminders and to-do items in Coming up now have an Edit button, like on the PC. Changing how often something repeats still asks you with one card.

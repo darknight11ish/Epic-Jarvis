@@ -1,1 +1,0 @@
-- **A simpler preset list.** Fast is gone, and Agentic + Vision and Documents & Notes are now one preset, Tasks & Documents (tools, steps, long reading, notes and pictures). If you had picked one of the old ones, you are now on Tasks & Documents. Atlas no longer suggests switching presets for a "quickly" question or a several-step tool job.

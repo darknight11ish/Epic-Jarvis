@@ -1,1 +1,0 @@
-- **2026-12-23 — The prompt coach's per-AI notes are removed:** the owner chose to remove the "which AI is this for" notes added on 2026-10-09 rather than wire them up. Neither app ever sent a target, so every critique used the notes for the model on this PC, and those were out of date. This replaces the 2026-10-09 ask that the coach know which cloud AI a question is headed for.
