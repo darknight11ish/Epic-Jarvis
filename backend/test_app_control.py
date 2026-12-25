@@ -1032,6 +1032,87 @@ def t_patch_is_what_the_stack_applies():
         check("the whole-stack stand-in could be built with this patch in it", False)
 
 
+def t_goal_words_are_not_actions():
+    """Stage 1 (2026-12-25): refuse what a step DOES, not a word in the goal."""
+    for want in ("Open up my Gmail, search for the email for dog pictures from last week",
+                 "find the message from Sam", "open my messages and read the newest",
+                 "find the email whose sender is Sam", "show the shared folder",
+                 "find the post about dogs", "open the email and download the pictures",
+                 "go to email settings"):
+        check(f"goal: not refused: {want}", A._goal_refusal(want) == "",
+              A._goal_refusal(want))
+    for want, sentence in (
+            ("send a message to Sam", A.SEND_STEP), ("reply to that email", A.SEND_STEP),
+            ("email Sam the list", A.SEND_STEP), ("find it and text mom", A.SEND_STEP),
+            ("can you message John", A.SEND_STEP), ("forward it to Sam", A.SEND_STEP),
+            ("open it and share the pictures", A.SEND_STEP), ("post this", A.SEND_STEP),
+            ("delete that email", A.DELETE_STEP), ("archive it", A.DELETE_STEP),
+            ("find it then trash it", A.DELETE_STEP),
+            ("move the files to the bin", A.DELETE_STEP),
+            ("open the banking email", A.MONEY_APP),
+            ("find the password email", A.PASSWORD_FIELD)):
+        check(f"goal: refused: {want}", A._goal_refusal(want) == sentence,
+              A._goal_refusal(want))
+
+
+def t_what_a_control_does_is_still_refused():
+    def verdict(text, node_id="", why='you asked on your phone: "find the email"'):
+        target = {"id": node_id, "text": text, "class": "android.widget.Button",
+                  "bounds": [0, 0, 10, 10]}
+        document = doc(step={"action": "tap", "target": target, "why": why},
+                       snapshot=snapshot(target))
+        _plan, _code, error = A.validate_plan(document, [APP])
+        return error
+
+    for text, node_id in (("Search in emails", ""), ("Sam: dog pictures email", ""),
+                          ("Messages", ""), ("Download", ""),
+                          ("Pictures you can buy for the dog", ""),
+                          ("Inbox", "com.google.android.gm:id/thread_list_view")):
+        check(f"control: allowed: {text}", verdict(text, node_id) == "",
+              verdict(text, node_id))
+    for text, node_id, sentence in (
+            ("Send", "", A.SEND_STEP), ("", "a:id/send_button", A.SEND_STEP),
+            ("Reply all", "", A.SEND_STEP), ("Share", "", A.SEND_STEP),
+            ("Forward", "", A.SEND_STEP), ("Post", "", A.SEND_STEP),
+            ("Email", "", A.SEND_STEP), ("Message Sam", "", A.SEND_STEP),
+            ("Message", "a:id/compose_message_text", A.SEND_STEP),
+            ("", "a:id/btn_message", A.SEND_STEP),
+            ("Delete", "", A.DELETE_STEP), ("Archive", "", A.DELETE_STEP),
+            ("Discard", "", A.DELETE_STEP), ("Buy now", "", A.MONEY_APP),
+            ("Pay", "", A.MONEY_APP), ("Checkout", "", A.MONEY_APP),
+            ("Password", "", A.PASSWORD_FIELD)):
+        check(f"control: refused: {text or node_id}",
+              verdict(text, node_id) == sentence, verdict(text, node_id))
+    check("control: a step whose stated purpose is to send is still refused",
+          verdict("OK", why="send the message") == A.SEND_STEP)
+
+
+def t_peek_and_the_app_being_opened():
+    fresh()
+    gate = HeldGate(Verdict(True, outcome="approved"))
+    model = Model(proposal())
+    code, out = plan(plan_doc(app_name="Deskclock", open_app=True),
+                     model=model, gate=gate, fork=None)
+    run = out.get("run")
+    gate.asked.wait(5)
+    prompt = gate.calls[0][2] if gate.calls else ""
+    check("open: the card names the app and says the phone opens it first",
+          code == 202 and "1 step in Deskclock" in prompt
+          and "Your phone opens Deskclock first" in prompt, prompt)
+    code, out = step_call({"run": run, "peek": True})
+    check("peek: an unanswered card is pending", out.get("status") == "pending",
+          (code, out))
+    gate.release.set()
+    wait_answered()
+    code, out = step_call({"run": run, "peek": True})
+    check("peek: an approved run says so, hands out no step and is not stopped",
+          code == 200 and out.get("status") == "approved" and "step" not in out
+          and A.state()["active"]["state"] == "approved", (code, out))
+    code, out = step_call({"run": run, "snapshot": snapshot()})
+    check("peek: the step then comes from a fresh screen, as before",
+          out.get("status") == "step", (code, out))
+
+
 if __name__ == "__main__":
     for fn in (t_off_by_default, t_empty_allow_list_refuses_everything,
                t_unlisted_app_refuses, t_nothing_runs_before_approval,
@@ -1056,6 +1137,9 @@ if __name__ == "__main__":
                t_plan_one_run_at_a_time_and_wrong_tier,
                t_plan_back_and_home_need_no_target,
                t_the_phones_probe_marker_is_this_modules_unknown_run_sentence,
+               t_goal_words_are_not_actions,
+               t_what_a_control_does_is_still_refused,
+               t_peek_and_the_app_being_opened,
                t_patch_is_what_the_stack_applies):
         print(f"\n--- {fn.__name__} ---")
         try:
