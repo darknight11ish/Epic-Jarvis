@@ -93,7 +93,7 @@ object Schedule {
     const val TITLE = "Coming up"
     const val UNDER =
         "Timers, alarms and reminders, kept on your PC. They go off on both apps, " +
-            "and this phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no " +
+            "and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no " +
             "card; a repeating briefing or \"tell me when\" waits for your yes on an approval card."
     const val TODO_TITLE = "To-do list"
 
