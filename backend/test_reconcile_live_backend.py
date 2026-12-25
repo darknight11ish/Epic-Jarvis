@@ -461,7 +461,9 @@ def _without_phone_listener(text: str) -> str:
     those changes left it. It is a fixture reconstruction, never a claim that the
     base lacks the feature: `test_phone_listener_status.py` drives the real field.
     """
-    for name in PHONE_LISTENER_DELTAS:
+    # hud-phone-wait (2026-12-25) sits between the listener helpers and their
+    # anchor, so it is taken out first.
+    for name in ("hud-phone-wait.patch",) + PHONE_LISTENER_DELTAS:
         for target, entry in (R.DELTA_TABLE.get(name) or {}).items():
             if target != "jarvis_hud.py":
                 continue
