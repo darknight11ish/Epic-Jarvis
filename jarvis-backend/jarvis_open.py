@@ -525,6 +525,11 @@ _BRAIN_PLACES = {
     "tutorials": "tutorials",
     "tutorial": "tutorials",
     "faq": "tutorials",
+    # "open help" was answered as a program called "help" (2026-12-25): the
+    # tutorials and the FAQ are the one Help place.
+    "help": "tutorials",
+    "the help": "tutorials",
+    "help page": "tutorials",
     # The Projects tab of the Brain (2026-12-11, "open my projects" was
     # answered as a program called "projects"). Phone and PC both have it.
     "projects": "projects",
@@ -541,6 +546,12 @@ _BRAIN_PLACES = {
 #: view is opened.
 _NOTES_WORDS = frozenset({"notes", "documents", "my notes", "my documents"})
 _NOTES_NOTE = "Your notes are in the Brain window, under Notes."
+
+#: "open reminders" was answered "I have asked this PC to open reminders" and
+#: nothing opened (2026-12-25). Same shape as the notes words: the Brain opens
+#: and the answer says where the list is inside it.
+_REMINDERS_WORDS = frozenset({"reminders", "my reminders", "coming up"})
+_REMINDERS_NOTE = "Your reminders are in the Brain window, under Work, in Coming up."
 
 
 def _settings_section_words(key: str) -> Optional[str]:
@@ -628,6 +639,8 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
         return Opened("brain", place, True, key)
     if key in _NOTES_WORDS:
         return Opened("brain", "brain", True, key, _NOTES_NOTE)
+    if key in _REMINDERS_WORDS:
+        return Opened("brain", "brain", True, key, _REMINDERS_NOTE)
 
     # "open the settings app" / "the display settings screen": take one
     # trailing kind-noun off and try all of the above again, in the same
@@ -661,6 +674,8 @@ def _resolve_unprotected(name: str, is_jarvis: bool = False) -> object:
             return Opened("brain", place, True, bare)
         if bare in _NOTES_WORDS:
             return Opened("brain", "brain", True, bare, _NOTES_NOTE)
+        if bare in _REMINDERS_WORDS:
+            return Opened("brain", "brain", True, bare, _REMINDERS_NOTE)
         key = bare
 
     # "open settings, <section>" / "open Jarvis settings, <section>" (2026-10-31):

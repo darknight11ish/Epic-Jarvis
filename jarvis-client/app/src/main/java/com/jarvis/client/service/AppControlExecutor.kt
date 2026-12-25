@@ -3,7 +3,13 @@ package com.jarvis.client.service
 import android.content.Context
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.AppControl
+import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
+import com.jarvis.client.data.CardShield
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -43,6 +49,9 @@ object AppControlExecutor {
     /** Asked of every poll; set by [stop] and never cleared, so a stop is final for that run. */
     @Volatile
     private var stopRequested: Boolean = false
+
+    /** One screen run at a time on this phone. */
+    private val running = AtomicBoolean(false)
 
     /** The phone's own Stop. A stop is the safe direction, so it needs no card from the PC. */
     fun stop() {
@@ -142,20 +151,105 @@ object AppControlExecutor {
      * sentence to show while the card waits (it names the ONE step and the
      * local model that planned it).
      */
-    suspend fun ask(
+    suspend fun askInApp(
         context: Context,
+        target: AppControl.AppEntry,
         want: String,
         onWaiting: (String) -> Unit = {},
     ): Reply {
-        stopRequested = false
+        if (!running.compareAndSet(false, true)) {
+            return Reply.Refused(AppControlCommand.ALREADY_RUNNING)
+        }
+        return try {
+            stopRequested = false
+            val service = JarvisAccessibilityService.instance()
+            withStopOnScreen(service) { planAndRun(context, target, want, onWaiting) }
+        } finally {
+            running.set(false)
+        }
+    }
+
+    /**
+     * The always-visible Stop: up for as long as [block] runs, over every app.
+     * It hides only while Atlas's own approval card is on screen, because
+     * nothing may sit over a card (and Deny there ends the run).
+     */
+    private suspend fun withStopOnScreen(
+        service: JarvisAccessibilityService?,
+        block: suspend () -> Reply,
+    ): Reply = coroutineScope {
+        val watch = launch(Dispatchers.Main.immediate) {
+            CardShield.onScreen.collect { card ->
+                if (card) service?.hideStop() else service?.showStop { stop() }
+            }
+        }
+        try {
+            block()
+        } finally {
+            watch.cancel()
+            withContext(NonCancellable + Dispatchers.Main.immediate) { service?.hideStop() }
+        }
+    }
+
+    /**
+     * Brings the listed app to the front and waits until its screen can be
+     * read. Null when it is there; otherwise the plain reason. Nothing is
+     * tapped. Opening is only ever an app on the owner's list.
+     */
+    private suspend fun bringToFront(
+        service: JarvisAccessibilityService,
+        app: AppControl.AppEntry,
+    ): String? {
+        if (frontApp(service) == app.packageName) return null
+        val opened = withContext(Dispatchers.Main.immediate) { service.openApp(app.packageName) }
+        if (!opened) return "Atlas could not open ${app.label}, so nothing was read and nothing ran."
+        val deadline = System.currentTimeMillis() + OPEN_WAIT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (stopRequested) return STOPPED
+            delay(OPEN_POLL_MS)
+            if (frontApp(service) == app.packageName) {
+                delay(SETTLE_MS)
+                return null
+            }
+        }
+        return "${app.label} did not come to the front, so nothing ran. Is the phone unlocked?"
+    }
+
+    private suspend fun frontApp(service: JarvisAccessibilityService): String =
+        withContext(Dispatchers.Main.immediate) {
+            // A screen with nothing readable is still the app in front; the
+            // read that follows says it is blank.
+            when (val read = service.readScreen()) {
+                is JarvisAccessibilityService.Read.Seen -> read.snapshot.app
+                is JarvisAccessibilityService.Read.Unreadable -> read.app
+            }
+        }
+
+    private suspend fun planAndRun(
+        context: Context,
+        target: AppControl.AppEntry,
+        want: String,
+        onWaiting: (String) -> Unit,
+    ): Reply {
         val store = AppControlStore(context)
         val service = JarvisAccessibilityService.instance()
         val wantText = want.trim().take(AppControl.WANT_MAX)
         if (wantText.isEmpty()) {
             return Reply.Refused("Type what you want Atlas to do on this screen first.")
         }
-        // The phone's own checks, before anything is read or sent. As in
-        // [start], ONE read answers both the app and "is there anything
+        // The phone's own checks, BEFORE the app is opened or anything read.
+        // The app asked for is the one that will be in front.
+        AppControl.whyNotAllowed(
+            optionOn = store.optionOn(),
+            android = store.androidState(),
+            allowed = store.entries(),
+            foreground = target.packageName,
+            stale = JarvisRuntime.stale.value,
+            serviceConnected = service != null,
+        )?.let { return Reply.Refused(AppControl.said(it)) }
+        if (service == null) return Reply.Refused(AppControl.said(AppControl.Why.NO_SERVICE))
+        bringToFront(service, target)?.let { return Reply.Stopped(it) }
+        // As in [start], ONE read answers both the app and "is there anything
         // readable here", so a blank screen is named rather than planned from.
         val read = withContext(Dispatchers.Main.immediate) { service?.readScreen() }
         val unreadable = read as? JarvisAccessibilityService.Read.Unreadable
@@ -185,8 +279,9 @@ object AppControlExecutor {
                 return Reply.Refused(read.sentence, read.code)
         }
         val app = snapshot.app
-        if (app.isBlank()) return Reply.Refused(AppControl.SNAPSHOT_EMPTY)
-        val body = AppControl.planBody(store.entries(), wantText, snapshot)
+        if (app != target.packageName) return Reply.Refused(AppControl.said(AppControl.Why.TARGET_CHANGED))
+        if (stopRequested) return Reply.Stopped(STOPPED)
+        val body = AppControl.planBody(store.entries(), wantText, snapshot, target.label)
 
         val (planStatus, planBody) = JarvisRuntime.api.appControlPlan(body)
         val first = AppControl.parsePlan(planStatus, planBody)
@@ -200,7 +295,7 @@ object AppControlExecutor {
             AppControl.PlanReply.Unknown -> return Reply.Refused(AppControl.NO_ANSWER)
         }
         onWaiting(AppControl.planWaitingLine(pending))
-        return waitForStep(pending.runId, app, null, service)
+        return waitForStep(pending.runId, app, null, service, target)
     }
 
     /**
@@ -214,12 +309,13 @@ object AppControlExecutor {
         app: String,
         plan: AppControl.Step?,
         service: JarvisAccessibilityService?,
+        open: AppControl.AppEntry? = null,
     ): Reply {
         val deadline = System.currentTimeMillis() + CARD_WAIT_MS
         while (true) {
             if (stopRequested) {
                 bestEffortStop(runId)
-                return Reply.Stopped("Stopped. Nothing more will run.")
+                return Reply.Stopped(STOPPED)
             }
             if (JarvisRuntime.stale.value) {
                 bestEffortStop(runId)
@@ -233,6 +329,24 @@ object AppControlExecutor {
                 )
             }
             delay(POLL_MS)
+            if (open != null && service != null) {
+                // Ask only whether the card was answered. Approving on this
+                // phone leaves Atlas in front, so the approved app is brought
+                // back before its screen is read for the step.
+                val (status, answer) = JarvisRuntime.api.appControlStep(AppControl.peekBody(runId))
+                when (val peek = AppControl.parseStep(status, answer)) {
+                    AppControl.StepReply.Approved -> bringToFront(service, open)?.let {
+                        bestEffortStop(runId)
+                        return Reply.Stopped(it)
+                    }
+                    AppControl.StepReply.Pending, AppControl.StepReply.Unknown -> continue
+                    AppControl.StepReply.RouteMissing -> return Reply.Refused(AppControl.NO_ROUTE)
+                    is AppControl.StepReply.Stopped -> return Reply.Stopped(peek.sentence)
+                    is AppControl.StepReply.Ended ->
+                        return Reply.Stopped(peek.sentence.ifBlank { stoppedWords(peek.status) })
+                    else -> return Reply.Stopped(stoppedWords(""))
+                }
+            }
             val fresh = withContext(Dispatchers.Main.immediate) { service?.readScreen() }
             val freshSnapshot = (fresh as? JarvisAccessibilityService.Read.Seen)?.snapshot
             val (stepStatus, stepBody) = if (freshSnapshot == null) {
@@ -243,7 +357,7 @@ object AppControlExecutor {
                 JarvisRuntime.api.appControlStep(AppControl.stepBody(runId, freshSnapshot))
             }
             when (val reply = AppControl.parseStep(stepStatus, stepBody)) {
-                AppControl.StepReply.Pending -> continue
+                AppControl.StepReply.Pending, AppControl.StepReply.Approved -> continue
                 AppControl.StepReply.RouteMissing -> return Reply.Refused(AppControl.NO_ROUTE)
                 AppControl.StepReply.Unknown -> {
                     if (freshSnapshot == null) {
@@ -275,6 +389,10 @@ object AppControlExecutor {
                     } else if (!saneStep(reply.step)) {
                         bestEffortStop(runId)
                         return Reply.Refused(AppControl.said(AppControl.Why.VERB))
+                    }
+                    if (stopRequested) {
+                        bestEffortStop(runId)
+                        return Reply.Stopped(STOPPED)
                     }
                     val outcome = withContext(Dispatchers.Main.immediate) {
                         JarvisAccessibilityService.instance()?.performStep(reply.step, app)
@@ -345,6 +463,13 @@ object AppControlExecutor {
 
     /** How often the phone asks for the ONE step while the card waits. */
     private const val POLL_MS = 1_500L
+
+    /** How long an app is given to come to the front, and to settle there. */
+    private const val OPEN_WAIT_MS = 8_000L
+    private const val OPEN_POLL_MS = 400L
+    private const val SETTLE_MS = 800L
+
+    private const val STOPPED = "Stopped. Nothing more will run."
 
     private val PASSWORD_WORDS = listOf(
         "password", "passcode", "passphrase", "credential", "verification code",

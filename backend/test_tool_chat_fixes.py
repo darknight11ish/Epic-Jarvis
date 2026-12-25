@@ -244,8 +244,9 @@ check("a model recorded with tools: 0 cannot use tools",
 check("a model nothing records asks Ollama, and unknown stays unknown",
       PA.row_can_use_tools(ROWS[2], lambda m: True) is True
       and PA.row_can_use_tools(ROWS[2]) is None)
-check("an uninstalled General is skipped for the next preset that can",
-      offer(installed=["qwen3:30b"]).get("target") == "general_uncensored",
+# General Uncensored is never offered by itself (2026-12-24).
+check("an uninstalled General does not bring up General Uncensored",
+      offer(installed=["qwen3:30b"]).get("offered") is False,
       offer(installed=["qwen3:30b"]))
 check("only a preset whose model can use tools is ever offered",
       offer(rows=[ROWS[2], ROWS[3]]).get("offered") is False, offer(rows=[ROWS[2], ROWS[3]]))
@@ -256,11 +257,14 @@ with tempfile.TemporaryDirectory() as d:
     PA.set_on(True)
     PA.never_again("general", PA.NO_TOOLS)
     check("\"don't suggest this again\" skips that preset for this reason",
-          offer().get("target") == "general_uncensored", offer())
+          offer().get("offered") is False, offer())
     PA.forget_session()
-    first = PA.tools_offer(PA.NO_TOOLS, conversation="c6", now=1000.0, rows=ROWS,
+    # General is silenced above, so another preset that can use tools.
+    more = ROWS + [{"id": "coding", "title": "Coding", "model": "c:1",
+                    "measured": {"capabilities": ["completion", "tools"]}}]
+    first = PA.tools_offer(PA.NO_TOOLS, conversation="c6", now=1000.0, rows=more,
                            active_id="medical", installed=False)
-    again = PA.tools_offer(PA.NO_TOOLS, conversation="c6", now=1060.0, rows=ROWS,
+    again = PA.tools_offer(PA.NO_TOOLS, conversation="c6", now=1060.0, rows=more,
                            active_id="medical", installed=False)
     check("one unprompted offer per conversation per spacing",
           first.get("offered") and again.get("why") == "spaced", (first, again))
@@ -424,8 +428,15 @@ TROWS[1] = dict(TROWS[1], measured={"capabilities": ["completion", "tools"],
 PA.forget_session()
 got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=TROWS,
                      active_id="tasks_documents", installed=False)
+check("after trouble, General Uncensored's record does not get it offered",
+      got.get("target") != "general_uncensored", got)
+PA.forget_session()
+got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0,
+                     rows=TROWS + [{"id": "coding", "title": "Coding", "model": "c:1",
+                                    "measured": TROWS[1]["measured"]}],
+                     active_id="tasks_documents", installed=False)
 check("after trouble, the preset with a RECORDED tool test is offered, with its score",
-      got.get("target") == "general_uncensored" and "22/22 emitted" in got["line"], got)
+      got.get("target") == "coding" and "22/22 emitted" in got["line"], got)
 PA.forget_session()
 got = PA.tools_offer(PA.TOOL_TROUBLE, conversation="c10", now=1000.0, rows=TROWS,
                      active_id="general_uncensored", installed=False)

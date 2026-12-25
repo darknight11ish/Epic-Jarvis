@@ -325,8 +325,11 @@ PROPOSAL_SCHEMA = {
 _MONEY = ("bank", "banking", "payment", "paypal", "venmo", "cash app",
           "checkout", "wallet", "broker", "brokerage", "invest", "stripe",
           "money transfer", "card number", "credit card", "debit card")
-_SEND = ("send", "post", "share", "publish", "submit", "reply", "message",
-         "email", "sms", "dm ", "tweet")
+#: What a CONTROL does, matched anywhere in its words or id. "email",
+#: "message" and "sms" left this list on 2026-12-25: they name a THING far more
+#: often than an action ("Search in emails"), so they are refused only where the
+#: control itself is that action (_composes).
+_SEND = ("send", "post", "share", "publish", "submit", "reply", "dm ", "tweet")
 _DELETE = ("delete", "remove", "erase", "uninstall", "wipe", "format ",
            "move to", "rename", "trash", "destroy")
 _TWO_FACTOR = ("2fa", "two-factor", "two factor", "two-step", "two step",
@@ -528,6 +531,80 @@ def _scan_words(*texts):
     return "", ""
 
 
+# "Refuse what a step DOES, not a word in the goal" (stage 1, 2026-12-25).
+#: Button words the substring lists above never held. Read as WHOLE words, and
+#: only from a button-sized label or an id, so an email row that mentions
+#: "forward" or "buy" in passing is not refused.
+_EXTRA_SEND = ("forward",)
+_EXTRA_DELETE = ("archive", "discard")
+_EXTRA_MONEY = ("buy", "pay", "purchase")
+_BUTTON_WORDS = 3
+_COMPOSE_ID = re.compile(r"(?:btn|button|action|fab|menu)_?(?:email|message|sms)(?![a-z])|"
+                         r"(?<![a-z])(?:email|message|sms)_?(?:btn|button|action|fab)")
+
+
+def _words_of(text: str) -> list:
+    """Lowercase words of a label or id, camelCase and snake_case split."""
+    split = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(text or ""))
+    return re.findall(r"[a-z]+", split.lower())
+
+
+def _composes(text: str, node_id: str) -> bool:
+    """True when the control itself IS "email", "message" or "sms": a bare
+    button of that name, one starting with it ("Message Sam"), or an id that
+    says it is that button. "Search in emails" is not."""
+    words = _words_of(text)
+    if words and (words[0] in ("email", "message", "sms")
+                  or words == ["e", "mail"]):
+        return True
+    return bool(_COMPOSE_ID.search(str(node_id or "").split("/")[-1].lower()))
+
+
+def _control_refusal(text: str, node_id: str) -> str:
+    """The refusal for what tapping THIS control would do, or ""."""
+    words = _words_of(text)
+    if len(words) > _BUTTON_WORDS:
+        words = []
+    words += _words_of(str(node_id or "").split("/")[-1])
+    for extra, sentence in ((_EXTRA_MONEY, MONEY_APP), (_EXTRA_DELETE, DELETE_STEP),
+                            (_EXTRA_SEND, SEND_STEP)):
+        if any(word in extra for word in words):
+            return sentence
+    if _composes(text, node_id):
+        return SEND_STEP
+    return ""
+
+
+#: The owner's own sentence is refused only when it ASKS for one of these.
+#: Unambiguous verbs, as whole words ("sender" and "removed" are not them).
+_ASKS_SEND = re.compile(r"\b(?:send|sending|reply|replying|publish|submit|tweet)\b")
+_ASKS_DELETE = re.compile(r"\b(?:delete|deleting|remove|removing|erase|uninstall|"
+                          r"wipe|destroy|rename)\b|\bmove\b[^.;]{0,40}?\bto\b|\bformat ")
+#: Words that are a thing as often as an action: refused only where they are
+#: used as the action - at the start of a clause, with something to act on.
+_AS_VERB = (r"(?:^|[.,;!?]\s*|\b(?:and|then|to|please|you|also|atlas)\s+)"
+            r"(?:%s)\s+(?!(?:from|about|for|of|list|thread|app|inbox|settings|"
+            r"address|history|folder|and|or)\b)[\w@]")
+_VERB_SEND = re.compile(_AS_VERB % "email|message|text|sms|dm|post|share|forward")
+_VERB_DELETE = re.compile(_AS_VERB % "trash|archive|discard")
+
+
+def _goal_refusal(want: str) -> str:
+    """The refusal for the owner's own words, or "". Money, codes and
+    passwords are refused for being named at all; sending and deleting only
+    when the sentence asks for them - "find the email" is not sending one."""
+    low = " ".join(str(want or "").lower().split())
+    for words, sentence in ((_MONEY, MONEY_APP), (_TWO_FACTOR, TWO_FACTOR),
+                            (_SECRET, PASSWORD_FIELD)):
+        if _find_word(low, words):
+            return sentence
+    if _ASKS_DELETE.search(low) or _VERB_DELETE.search(low):
+        return DELETE_STEP
+    if _ASKS_SEND.search(low) or _VERB_SEND.search(low):
+        return SEND_STEP
+    return ""
+
+
 def _names_protected(*texts) -> str:
     """The protected file name found in these fields, or "".
 
@@ -657,7 +734,15 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
             return None, 400, "That step needs the control it targets."
     if action == "swipe" and len(target.get("bounds") or []) != 4:
         return None, 400, "A swipe needs the four bounds of the area to swipe."
-    refusal, _hit = _scan_words(label, target.get("text", ""), target.get("id", ""), why)
+    # What the step DOES: the control (and the app and window it is in). The
+    # owner's own words (`why`) are read as a request, not as a control.
+    title = ""
+    if isinstance(doc.get("snapshot"), dict):
+        title = _clean(doc["snapshot"].get("title"), 80)
+    refusal, _hit = _scan_words(label, title, target.get("text", ""), target.get("id", ""))
+    refusal = (refusal
+               or _control_refusal(target.get("text", ""), target.get("id", ""))
+               or _goal_refusal(why))
     if refusal:
         return None, 409, refusal
     protected = _names_protected(label, target.get("text", ""), target.get("id", ""),
@@ -710,6 +795,9 @@ def plan_card(plan: dict) -> str:
     if action == "type":
         first += f'\nThe exact text: "{step.get("text")}"'
     why = step.get("why") or ""
+    if plan.get("opens"):
+        first += (f"\nYour phone opens {plan['app_name']} first if it is not "
+                  "already in front.")
     return (
         first + "\n\n"
         "Nothing else will be tapped or sent without another card.\n\n"
@@ -880,6 +968,8 @@ def stage_run(doc, *, gate: Optional[Callable] = None, spawn: Optional[Callable]
     # The planning round's model line travels WITH the plan, so the card can
     # say which local model proposed it; it is not screen data and never goes
     # into the audit line.
+    if doc.get("open_app") is True:
+        plan["opens"] = True
     if isinstance(doc.get("plan_model"), str) and doc["plan_model"]:
         plan["plan_model"] = doc["plan_model"][:60]
     tier = _read_tier(tier_of)
@@ -1184,14 +1274,13 @@ def _untrusted_label(text) -> str:
 
 
 def _want_refusal(want: str) -> str:
-    """The refusal sentence for a want that names a refused category, or "".
+    """The refusal sentence for a want that ASKS for a refused thing, or "".
 
-    Cheap, pre-model, and the same word lists /run and the planner's proposal
-    validation use - so a request to "send a message" or "delete that" never
-    spends a model call.
+    Cheap and pre-model - a request to "send a message" or "delete that" never
+    spends a model call. A want that only mentions an email or a message goes
+    on: every step is still refused or carded by what it would do.
     """
-    refusal, _hit = _scan_words(want)
-    return refusal
+    return _goal_refusal(want)
 
 
 def planner_prompt(want: str, snapshot: dict, app_name: str) -> str:
@@ -1364,7 +1453,8 @@ def plan_round(body, *, gate: Optional[Callable] = None,
     tier = _read_tier(tier_of)
     if tier != "ask":
         return 409, {"ok": False, "pending": False, "error": _tier_refusal(tier)}
-    app_name = _clean(snapshot.get("title"), 80) or app
+    app_name = (_clean(body.get("app_name"), 80)
+                or _clean(snapshot.get("title"), 80) or app)
     resolver = plan_model or (lambda: resolve_plan_model(framework, probe=probe))
     try:
         url, model, _lane, model_why = resolver()
@@ -1393,7 +1483,8 @@ def plan_round(body, *, gate: Optional[Callable] = None,
     # what ONE step, that the phone asked, and which local model planned it.
     step["why"] = f'you asked on your phone: "{want}"'
     doc = {"allowed": allowed, "app": app, "app_name": app_name,
-           "step": step, "snapshot": snapshot, "plan_model": model}
+           "step": step, "snapshot": snapshot, "plan_model": model,
+           "open_app": body.get("open_app") is True}
     plan, _code, error = validate_plan(doc, allowed)
     if plan is None:
         _audit("app_control.planned", audit_detail({"app": app, "step": step},
@@ -1496,6 +1587,8 @@ def step(body, *, now: Optional[float] = None,
 
     States, in the order they are answered:
       -- `{"stop": true}` stops the run at once (stop is never gated);
+      -- `{"peek": true}` on an approved run answers "approved" and nothing
+         else: no step, and the run is not stopped for having no screen;
       -- a run that is PENDING_APPROVAL answers "pending" and no step;
       -- denied/timed out/refused/finished runs answer their state, no step;
       -- an APPROVED run re-checks the phone's fresh snapshot: a wrong app, a
@@ -1537,6 +1630,12 @@ def step(body, *, now: Optional[float] = None,
                     "" if result == "done" else "the phone could not do the step", now)
         return 200, {"ok": result == "done", "status": run["state"]}
     if current == "approved":
+        if body.get("peek") is True:
+            # "Has the card been answered?" - no screen is sent and no step is
+            # handed out: the phone first brings the approved app to the front
+            # (approving on the phone leaves Atlas in front), then asks again
+            # with a fresh snapshot, which is checked as always.
+            return 200, {"ok": True, "status": "approved"}
         if taint():
             return _stop(run, TAINTED, now)
         snapshot = body.get("snapshot")

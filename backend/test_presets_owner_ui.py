@@ -755,11 +755,11 @@ def t_undo_of_a_heavy_click_puts_the_previous_preset_back():
           and (receipt2.get("before") or {}).get("preset") == "coding"
           and R.is_undoable(receipt2) is True, (code2, receipt2))
     check("... Undo puts Coding back with no card, through the owner-press road "
-          "and on its pooled lane (Coding keeps the lane's own 49,152 default, so "
-          "the start names no mode)",
+          "and on its pooled lane (Coding names its own mode, coding-gemma4, "
+          "since 2026-12-21)",
           back.get("ok") is True and P.choice() == "coding"
           and models.state.get("current") == P.by_id("coding").model
-          and back.get("_lane_starts") == [("start", "pooled")]
+          and back.get("_lane_starts") == [("start", "pooled", "coding-gemma4")]
           and json.loads((Path(TMP) / "presets-active-lane.json").read_text(
               encoding="utf-8")).get("base_url") == "http://127.0.0.1:11450"
           and gate.calls == [],

@@ -820,7 +820,7 @@
     },
     {
       "action": "youtube_captions_read",
-      "title": "Atlas wants to fetch the caption text of a YouTube video for a quiz"
+      "title": "Atlas wants to fetch the caption text of a YouTube video"
     }
   ],
   "summaries": [
@@ -3239,7 +3239,7 @@
     {
       "action": "youtube_captions_read",
       "notice": {
-        "title": "Atlas wants to fetch the caption text of a YouTube video for a quiz",
+        "title": "Atlas wants to fetch the caption text of a YouTube video",
         "summary": "Atlas wants to read a YouTube video's captions.",
         "full": "makes this PC contact YouTube to fetch the caption text of the one video named on the card, for a quiz; this breaks YouTube's terms and YouTube may block it, only the caption text comes back (never the video or its sound), the link tells YouTube which video you are studying, and it cannot be taken back. nothing has happened yet.",
         "body": "makes this PC contact YouTube to fetch the caption text of the one video named on the card, for a quiz; this breaks YouTube's terms and YouTube may block it, only the caption text comes back (never the video or its sound), the link tells YouTube which video you are studying, and it cannot be taken back. nothing has happened yet.",

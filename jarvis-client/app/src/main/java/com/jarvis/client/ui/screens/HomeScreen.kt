@@ -6189,6 +6189,15 @@ private fun Composer(
             actions.onDraftChange("")
             return
         }
+        // "Open Clock and ...": a screen task (2026-12-25). Only the typed
+        // words, and never while something shared or attached goes with them.
+        if (state.sharedLine == null) {
+            com.jarvis.client.JarvisRuntime.startScreenTask(text)?.let { line ->
+                askLine = line
+                actions.onDraftChange("")
+                return
+            }
+        }
         // The decision is NOT made here any more: it is
         // [com.jarvis.client.net.AnswerMenuAsk.decide], the one function the
         // full-screen face bar's box calls too (2026-11-02). There is more than
@@ -6801,6 +6810,13 @@ private fun VoiceBar(
             askLine = line
             actions.onDraftChange("")
             return
+        }
+        if (state.sharedLine == null) {
+            com.jarvis.client.JarvisRuntime.startScreenTask(text)?.let { line ->
+                askLine = line
+                actions.onDraftChange("")
+                return
+            }
         }
         when (com.jarvis.client.net.AnswerMenuAsk.decide(text, canSend, hasFinishedAnswer())) {
             com.jarvis.client.net.AnswerMenuAsk.Decision.OPEN_MENU -> {

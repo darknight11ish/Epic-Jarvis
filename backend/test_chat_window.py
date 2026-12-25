@@ -83,7 +83,7 @@ POOLED = "http://127.0.0.1:11450"
 EVERYDAY = "http://127.0.0.1:11436"
 MODEL = "qwen3-coder-30b-a3b-ud-q3-k-xl"
 EVERYDAY_MODEL = "qwen3.5:9b"        # what may run on the one-card lane
-WINDOW = 49152                       # the Coding preset's measured window
+WINDOW = 32768                       # the Coding preset's window (Gemma 4 26B)
 SMALL = 8192                         # what the failed turn left the lane at
 NOW = "2026-11-15T08:30:00.000000-08:00"
 
@@ -297,7 +297,7 @@ def the_window_the_preset_names_is_the_window_the_turn_gets() -> None:
     stack = AG._schemas_for(list(STACK), [], {})
     check("W0: the 28-tool stack alone is bigger than the 8,192 the lane came back at",
           AG.estimate_tokens(stack) > SMALL, AG.estimate_tokens(stack))
-    check("W0: the preset's lane names 49,152 - read from the lane config, not typed here",
+    check("W0: the preset's lane names 32,768 - read from the lane config, not typed here",
           P.lane_num_ctx(POOLED) == WINDOW, P.lane_num_ctx(POOLED))
 
     out, calls, streamed = a_turn()
@@ -305,7 +305,7 @@ def the_window_the_preset_names_is_the_window_the_turn_gets() -> None:
     payload = calls[0][1] if calls else {}
     check("W1: the pooled turn goes to Ollama's NATIVE /api/chat",
           urls[:1] == [POOLED + "/api/chat"], urls)
-    check("W1: ... naming options.num_ctx = 49,152, the window the preset names",
+    check("W1: ... naming options.num_ctx = 32,768, the window the preset names",
           (payload.get("options") or {}).get("num_ctx") == WINDOW,
           payload.get("options"))
     # The stack as the turn shows it: since the tool cleanup of 2026-12-12 the

@@ -1,0 +1,1 @@
+- **Ask for a phone task from chat or Atlas Live.** Say or type the app and the job, like "Open Calculator and press 7" (the app must be on your App control list). Atlas opens it, plans one step and asks you to approve it, with a Stop button on screen. Asking about "the email" or "a message" is no longer refused; sending, deleting, money and passwords still are.

@@ -3,9 +3,15 @@ package com.jarvis.client.service
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.content.Intent
+import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.jarvis.client.data.AppControl
@@ -75,6 +81,52 @@ class JarvisAccessibilityService : AccessibilityService() {
         ) : Read
     }
 
+    /** The Stop button, while a screen run is going; null otherwise. */
+    private var stopButton: View? = null
+
+    /**
+     * Puts "Stop Atlas" on top of every app. An accessibility overlay needs no
+     * extra permission, never takes the keyboard, and only ever stops.
+     * Main thread only.
+     */
+    fun showStop(onStop: () -> Unit) {
+        if (stopButton != null) return
+        val button = Button(this).apply {
+            text = "Stop Atlas"
+            contentDescription = "Stop Atlas"
+            isAllCaps = false
+            setOnClickListener { onStop() }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            y = (48 * resources.displayMetrics.density).toInt()
+        }
+        runCatching {
+            getSystemService(WindowManager::class.java).addView(button, params)
+            stopButton = button
+        }
+    }
+
+    /** Main thread only. */
+    fun hideStop() {
+        val button = stopButton ?: return
+        stopButton = null
+        runCatching { getSystemService(WindowManager::class.java).removeView(button) }
+    }
+
+    /** Opens an app's own front screen. The caller checks it is on the owner's list. */
+    fun openApp(packageName: String): Boolean = runCatching {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }.getOrDefault(false)
+
     // The window in front, from Android's own events. Never the screen's words.
     private var foregroundPackage: String = ""
     private var foregroundTitle: String = ""
@@ -85,6 +137,7 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        hideStop()
         if (live === this) live = null
         super.onDestroy()
     }
@@ -95,6 +148,8 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        // This app's own Stop button is not the app in front.
+        if (stopButton != null && event.packageName?.toString() == packageName) return
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 foregroundPackage = event.packageName?.toString().orEmpty()

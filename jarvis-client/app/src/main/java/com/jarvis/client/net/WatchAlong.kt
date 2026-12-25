@@ -78,6 +78,8 @@ object WatchAlong {
         val enabled: Boolean,
         val looksWaiting: Boolean,
         val options: List<Option>,
+        /** A one-sentence request left this phone something to do (open the video, show the icon). */
+        val phoneSteps: Boolean = false,
     ) {
         /** Something is being followed, or about to be: the sign shows. */
         val busy: Boolean get() = available && state != "idle"
@@ -113,6 +115,7 @@ object WatchAlong {
                 val key = x.str("key").ifEmpty { return@mapNotNull null }
                 Option(key, x.str("title"), x.str("detail"), s?.yes(key) == true)
             },
+            phoneSteps = o.yes("phone_steps"),
         )
     }
 
@@ -180,6 +183,40 @@ object WatchAlong {
             put("span", span)
             if (span == "last") put("minutes", 5)
         }
+
+    // ------------------------------------- one sentence, several steps ----
+
+    /** What the PC asks this phone to do, after the owner's yes on the card. [videoId] "" = open nothing. */
+    data class Steps(val videoId: String, val icon: Boolean)
+
+    private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+
+    fun takeStepsBody(): String = body("take_steps")
+
+    /** The PC's answer to `take_steps`, or null. Only a YouTube video id is ever accepted. */
+    fun steps(o: JsonObject?): Steps? {
+        val s = o?.get("steps") as? JsonObject ?: return null
+        val id = s.str("video_id").takeIf { VIDEO_ID.matches(it) }.orEmpty()
+        return Steps(id, s.yes("icon")).takeIf { it.videoId.isNotEmpty() || it.icon }
+    }
+
+    /** The one address this phone builds. It never opens an address the PC sent. */
+    fun videoAddress(videoId: String): String? =
+        if (VIDEO_ID.matches(videoId)) "https://www.youtube.com/watch?v=$videoId" else null
+
+    /** What really happened: [open] "opened", "tap" or "failed"; [icon] "shown", "permission" or "failed". */
+    fun didBody(open: String?, icon: String?): String =
+        body("did") {
+            if (open != null) put("open", open)
+            if (icon != null) put("icon", icon)
+        }
+
+    /** How the video may be opened now. Android blocks an app in the background from opening another. */
+    fun howToOpen(locked: Boolean, inFront: Boolean, drawOverApps: Boolean): String =
+        if (!locked && (inFront || drawOverApps)) "open" else "tap"
+
+    /** The `watch_along` event that says the video ended and its questions are ready. */
+    fun finished(data: JsonObject?): Boolean = data != null && data.str("state") == "finished"
 
     // ------------------------------------------------ this phone's player ----
 

@@ -237,9 +237,9 @@ def parse_link(link) -> dict:
 #   2. The card
 # ---------------------------------------------------------------------------
 
-def card(parsed: dict, lesson: bool = False, watch: bool = False) -> str:
+def card(parsed: dict, lesson: bool = False, watch: bool = False, also=()) -> str:
     if watch:
-        return _watch_card(parsed)
+        return _watch_card(parsed, also)
     use = "teach you from it" if lesson else "quiz you on it"
     lines = ["Let Jarvis read this YouTube video's captions?", "",
              f"Video: {parsed['canonical']}"]
@@ -273,7 +273,7 @@ def card(parsed: dict, lesson: bool = False, watch: bool = False) -> str:
     return "\n".join(lines)
 
 
-def _watch_card(parsed: dict) -> str:
+def _watch_card(parsed: dict, also=()) -> str:
     """The same one card per link, for watching a video together (2026-12-23,
     jarvis_watch_along.py). The same single fetch; what differs is said: how
     long the words are held, and what they may be used for without a second
@@ -283,6 +283,11 @@ def _watch_card(parsed: dict) -> str:
     if parsed.get("changed"):
         lines.append("(Atlas uses only the video's own address; anything else in the link you "
                      "pasted is dropped.)")
+    if also:
+        # One sentence asked for several things (2026-12-25): every one is listed here, by
+        # jarvis_watch_along's own fixed words, so this one yes is the yes to all of them.
+        lines += ["", "You asked for several things. If you say yes, Atlas will:"]
+        lines += [f"{n}. {w[0].upper()}{w[1:]}." for n, w in enumerate(also, 1)]
     lines += [
         "",
         "Atlas will fetch this video's caption text from YouTube, once - the words shown as "
@@ -597,10 +602,10 @@ def _person_said_yes(v) -> bool:
 
 
 def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, lesson: bool = False,
-            watch: bool = False) -> None:
+            watch: bool = False, also=()) -> None:
     gate = _dep("gate", _gate)
     tier_of = _dep("tier_of", _tier)
-    text = card(parsed, lesson, watch)
+    text = card(parsed, lesson, watch, also)
     detail = {"text": text,
               "what": "read a YouTube video's captions " + (
                   "to follow it with you" if watch else "for a lesson" if lesson else "for a quiz"),
@@ -692,7 +697,7 @@ def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, les
     _audit("youtube.captions", detail)
 
 
-def start(body, *, tainted: bool = False) -> tuple:
+def start(body, *, tainted: bool = False, also=()) -> tuple:
     """POST /api/youtube/quiz {"url", "count"?, "title"?, "language"?}. (code, body).
     202 and ONE card; nothing is fetched before a yes."""
     if not isinstance(body, dict):
@@ -733,7 +738,8 @@ def start(body, *, tainted: bool = False) -> tuple:
              "quiz": None, "touched": _now()}
         _REQS[rid] = r
     try:
-        _dep("spawn", _spawn)(lambda: _decide(r, parsed, count, title, languages, lesson, watch))
+        steps = tuple(str(w) for w in also) if watch else ()
+        _dep("spawn", _spawn)(lambda: _decide(r, parsed, count, title, languages, lesson, watch, steps))
     except Exception:
         with _LOCK:
             _REQS.pop(rid, None)

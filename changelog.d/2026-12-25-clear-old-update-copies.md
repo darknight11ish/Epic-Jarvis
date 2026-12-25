@@ -1,0 +1,1 @@
+- **Clearing old update backups works again when there are many of them.** Atlas used to refuse a cleanup of more than 60 things. Now one approval card takes the oldest ones first, says how many and how big, names every one, and says how many are left for next time. A long card can no longer arrive cut off.

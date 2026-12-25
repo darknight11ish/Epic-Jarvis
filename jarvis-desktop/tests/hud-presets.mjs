@@ -496,8 +496,9 @@ await check("the model chip reads the chosen preset's model at boot, never the P
   // from the model in use - the chosen preset's own model - once the chosen
   // preset's read lands. /api/status below still says the default is qwen3.5:9b.
   const coding = FIXTURE.presets.find((p) => p.id === "coding");
-  assert.equal(coding.model, "qwen3-coder-30b-a3b-ud-q3-k-xl",
-    "the fixture's Coding model is no longer the field evidence");
+  // Coding moved to Gemma 4 26B on 2026-12-21; the bug's shape is unchanged.
+  assert.equal(coding.model, "gemma4:26b-a4b-it-qat",
+    "the fixture's Coding model changed");
   const statusModel = "qwen3.5:9b";
   assert.notEqual(coding.model, statusModel, "the fixture no longer distinguishes the two models");
   const { page, problems } = await openHud(browser, { chosen: "coding" });

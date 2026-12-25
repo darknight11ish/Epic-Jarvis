@@ -195,7 +195,7 @@ check("preset names give the job, old and merged",
                              "Tasks & Documents", "nonsense")]
       == ["coding", "general_uncensored", "tasks", "tasks", "tasks", ""])
 T.job_model = real_job_model
-check("the compared model is that job's preset's", "coder" in T.job_model("coding")[0])
+check("the compared model is that job's preset's", T.job_model("coding")[0] == "gemma4:26b-a4b-it-qat")
 for job_name in ("coding", "general", "pictures", "medical"):
     T.job_model = lambda job: ("", "", None)
     got = T.run(T.make_plan([T_MODEL], high=16384, job=job_name), rest=rested.append, post=f.post, get=f.get,

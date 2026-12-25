@@ -4695,6 +4695,40 @@ def t_the_call_notes_risk_row_is_carried_to_the_live_gate():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def t_the_update_card_rating_is_carried_to_the_live_gate():
+    """The `desktop_update` rating reaches a deploy-managed gate (field test 2026-12-25).
+
+    The repair tool carries the row, but only `apply-patches.ps1` runs it, and a
+    deploy-managed install never does: the owner's update card read "Unclassified
+    action" and asked Windows Hello. ONE row, and no other rating."""
+    root = tmpdir()
+    try:
+        live = _wave6_live(root)
+        only = {"desktop-update-risk.patch": R.DELTA_TABLE["desktop-update-risk.patch"]}
+        plan = lambda: R.plan_deltas(live, [], show=lambda *a: b"", repo=REPO,
+                                     state_patches=[], table=only, literals=True)
+        deltas, staged, refusals = plan()
+        check("the rating is planned as ONE insert, with no refusal",
+              refusals == [] and [d.status for d in deltas] == ["insert"],
+              (refusals, deltas))
+        text = staged.get("jarvis_gate.py", "")
+        rows = [l for l in R._delta_lines(R.DESKTOP_UPDATE_RISK_FILE)
+                if not l.lstrip().startswith("#")]
+        published = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+        check("... it adds exactly one row, the published base's own",
+              len(rows) == 1 and rows[0].startswith('    "desktop_update": ("no", "outbound",')
+              and rows[0] in published.replace("\r\n", "\n") and rows[0] in text, rows)
+        check("... and the staged gate still compiles",
+              R.rehearse({"jarvis_gate.py": text}) == [])
+        (live / "jarvis_gate.py").write_text(text, encoding="utf-8")
+        again, staged2, refusals2 = plan()
+        check("a gate that already has the rating plans nothing",
+              refusals2 == [] and staged2 == {}
+              and [d.status for d in again] == ["already"], (again, staged2, refusals2))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def t_the_wave6_entries_agree_with_the_real_patches():
     """The same five rules, re-checked against the REAL `backend/*.patch` bytes.
 
@@ -7110,6 +7144,7 @@ def main():
                t_the_real_live_gate_gets_the_final_guard_read_only,
                t_the_wave6_patch_regions_are_carried_not_false_greened,
                t_the_call_notes_risk_row_is_carried_to_the_live_gate,
+               t_the_update_card_rating_is_carried_to_the_live_gate,
                t_the_wave6_entries_agree_with_the_real_patches,
                t_the_extended_github_tools_patch_is_upgraded_not_false_greened,
                t_the_packs_tamper_patch_is_carried_by_its_hunk,

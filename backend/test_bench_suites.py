@@ -1216,11 +1216,11 @@ def t_no_preset_default_is_changed_by_this_work():
     presets = {p.id: p for p in P.PRESETS}
     coding = presets.get("coding")
     general = presets.get("general")
-    check("the Coding preset still runs the shipped q3 coder",
-          coding is not None and coding.model == "qwen3-coder-30b-a3b-ud-q3-k-xl",
+    check("the Coding preset runs Gemma 4 26B since 2026-12-21",
+          coding is not None and coding.model == "gemma4:26b-a4b-it-qat",
           getattr(coding, "model", None))
-    check("the Coding preset's window is unchanged",
-          int(coding.context) == 49152, getattr(coding, "context", None))
+    check("the Coding preset's window is 32,768",
+          int(coding.context) == 32768, getattr(coding, "context", None))
     check("the General preset runs the 26B the owner chose on 2026-11-18",
           general is not None and general.model == "gemma4:26b-a4b-it-qat",
           getattr(general, "model", None))

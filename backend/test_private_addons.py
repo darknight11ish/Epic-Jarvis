@@ -238,14 +238,40 @@ def t_the_loader_reads_the_private_folder():
     except (OSError, NotImplementedError):
         pass
     builtins._private_addon_order = []
+    approvals = scratch("approvals") / P.APPROVALS_NAME
+    real_approvals_path = P.approvals_path
+    P.approvals_path = lambda: approvals
     try:
         with Env(JARVIS_PLUGINS_DIR=str(main), JARVIS_PRIVATE_DIR=str(private)):
+            # Nothing is approved yet: not one private file runs (2026-12-25).
+            P._reset_for_tests()
+            _install()
+            check("an unapproved private plug-in does not run",
+                  "mine" not in P.status()["loaded"]
+                  and "mine" in P.status()["skipped"]
+                  and builtins._private_addon_order == ["shipped"], P.status())
+            builtins._private_addon_order.clear()
+            card_fp = P.fingerprint(P.private_files(pdir / "mine"))
+            (pdir / "mine" / "extra.py").write_text("X = 1\n", encoding="utf-8")
+            try:
+                P.approve_private(pdir / "mine", card_fp)
+                stale = False
+            except ValueError:
+                stale = True
+            check("a yes for files that changed since the card approves nothing",
+                  stale and not P.is_approved(pdir / "mine"))
+            P.approve_private(pdir / "mine", P.fingerprint(P.private_files(pdir / "mine")))
+            (pdir / "mine" / "extra.py").write_text("X = 2\n", encoding="utf-8")
+            check("a changed file stops it being approved", not P.is_approved(pdir / "mine"))
+            for name in ("mine", "off"):
+                P.approve_private(pdir / name, P.fingerprint(P.private_files(pdir / name)))
             P._reset_for_tests()
             banner = _install()
             st = P.status()
             listed = {r["name"]: r for r in P.available_private()}
         order = list(builtins._private_addon_order)
     finally:
+        P.approvals_path = real_approvals_path
         sys.path.remove(str(shipped_mod))
         del builtins._private_addon_order
     check("a private plug-in loads", "mine" in st["loaded"], st)
@@ -280,6 +306,35 @@ def t_the_loader_reads_the_private_folder():
     P._reset_for_tests()
     check("reset forgets the private modules too",
           "jarvis_private_plugin_my_thing" not in sys.modules)
+
+
+def t_turning_your_own_plug_in_on_is_a_card():
+    """The chat switch: "on" plans ONE card naming the files; only the yes's
+    write approves them."""
+    import jarvis_agent as AG
+    main = scratch("jarvis_plugins")
+    private = scratch("private")
+    _plugin(private / "plugins", "mine", "my_thing", body=ORDER_BODY.format(tag="mine"))
+    approvals = scratch("approvals") / P.APPROVALS_NAME
+    real_approvals_path = P.approvals_path
+    P.approvals_path = lambda: approvals
+    try:
+        with Env(JARVIS_PLUGINS_DIR=str(main), JARVIS_PRIVATE_DIR=str(private)):
+            state, card = AG._prepare_plugin_switch({"plugin": "mine", "action": "on"})
+            mine = private / "plugins" / "mine"
+            check("turning your own plug-in on plans a card",
+                  isinstance(state, dict) and state.get("private") is True, state)
+            check("... that names the files and says it has full access",
+                  "my_thing.py" in card and "full access" in card, card)
+            check("... and nothing is approved before the yes",
+                  not P.is_approved(mine) and not approvals.exists())
+            out = AG._plugin_apply(state)
+            check("the yes approves those files", out.get("ok") is True
+                  and P.is_approved(mine), out)
+            off, _text = AG._prepare_plugin_switch({"plugin": "mine", "action": "off"})
+            check("off is immediate, with no card", isinstance(off, AG._PluginOffNow))
+    finally:
+        P.approvals_path = real_approvals_path
 
 
 def t_with_no_private_folder_nothing_changes():

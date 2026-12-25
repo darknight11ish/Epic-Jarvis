@@ -136,6 +136,11 @@ class VoiceSession(
     /** "Update my phone", spoken: true when the phone has taken it on (nothing is sent). */
     private val onPhoneUpdateCommand: ((String) -> Boolean)? = null,
     /**
+     * "Open Clock and ..." spoken (screen control, 2026-12-25): the line to
+     * say when the phone has taken it on, null for an ordinary question.
+     */
+    private val onScreenTaskCommand: ((String) -> String?)? = null,
+    /**
      * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
      * was on and its threshold, for starting while the PC is away
      * ([WakeRules.mayStart]). Never called for an unanswered read.
@@ -1942,6 +1947,15 @@ class VoiceSession(
             setPhase(turn, Phase.THINKING)
             speaker.arm()
             runCatching { sayLine("Checking for a newer version of this phone's app. It shows in the chat.") }
+            setPhase(turn, Phase.OFF)
+            return heard
+        }
+        // "Open Clock and ..." (2026-12-25): a screen task in a listed app. The
+        // phone takes it on; the card still comes before anything is touched.
+        onScreenTaskCommand?.invoke(text)?.let { line ->
+            setPhase(turn, Phase.THINKING)
+            speaker.arm()
+            runCatching { sayLine(line) }
             setPhase(turn, Phase.OFF)
             return heard
         }

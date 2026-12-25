@@ -5082,6 +5082,16 @@ def _plugin_apply(state: dict) -> dict:
                 "error": (f"refused: the {name!r} plugin folder is not there any "
                           f"more, so nothing was changed")}
     on = bool(state.get("on"))
+    mine = bool(on and state.get("private"))
+    if mine:
+        # The owner's own code: record the yes for exactly the files the card
+        # showed. The off marker, if any, is cleared below like any other.
+        try:
+            _plugin_loader().approve_private(dest, str(state.get("fingerprint")))
+        except (OSError, ValueError) as exc:
+            return {"ok": False, "changed": False,
+                    "error": (f"the {name!r} plugin was not switched on: {exc}. "
+                              f"Nothing was approved")}
     if not on:
         if os.path.exists(marker):
             return {"ok": True, "changed": False, "plugin": name, "on": False,
@@ -5100,12 +5110,19 @@ def _plugin_apply(state: dict) -> dict:
             return {"ok": False, "changed": False,
                     "error": (f"the {name!r} plugin could not be switched off "
                               f"({type(exc).__name__}), so nothing was changed")}
+        if name in getattr(_plugin_loader(), "OFF_HIDES", {}):
+            running = ("It will not load the next time Jarvis starts. Chat and "
+                       "the AI model stop using it now; its screens and web "
+                       "addresses stay until then")
+        else:
+            running = ("It will not load the next time Jarvis starts; the copy "
+                       "running now keeps going until then, and chat or the AI "
+                       "model may still use parts of it")
         return {"ok": True, "changed": True, "plugin": name, "on": False,
                 "takes_effect": "the next time Jarvis starts",
                 "message": (f"The {name!r} plugin is switched off. Its folder is "
                             f"untouched - a file called {PLUGIN_MARKER!r} is in it "
-                            f"now. It will not load the next time Jarvis starts; the "
-                            f"copy running now keeps going until then, and I cannot "
+                            f"now. {running}; I cannot "
                             f"restart Jarvis for you. Say \"turn the {name} plugin "
                             f"on\" to undo this.")}
     # ON, after the card was approved. The folder and its manifest must still be
@@ -5114,6 +5131,13 @@ def _plugin_apply(state: dict) -> dict:
         return {"ok": False, "changed": False,
                 "error": (f"refused: the {name!r} plugin's own plugin.json is not "
                           f"there any more, so nothing was changed")}
+    if mine:
+        approved = (f"Approved. Your own {name!r} plugin will load the next time "
+                    f"Jarvis starts - I cannot restart Jarvis for you. If any of "
+                    f"its files change, it stops loading until you approve it again.")
+        if not os.path.exists(marker):
+            return {"ok": True, "changed": True, "plugin": name, "on": True,
+                    "takes_effect": "the next time Jarvis starts", "message": approved}
     if not os.path.exists(marker):
         return {"ok": True, "changed": False, "plugin": name, "on": True,
                 "takes_effect": "the next time Jarvis starts",
@@ -5127,7 +5151,7 @@ def _plugin_apply(state: dict) -> dict:
                           f"({type(exc).__name__}), so nothing was changed")}
     return {"ok": True, "changed": True, "plugin": name, "on": True,
             "takes_effect": "the next time Jarvis starts",
-            "message": (f"Approved. The {name!r} plugin is switched back on: the "
+            "message": approved if mine else (f"Approved. The {name!r} plugin is switched back on: the "
                         f"{PLUGIN_MARKER!r} marker is gone from its folder. It will "
                         f"load the next time Jarvis starts - I cannot restart Jarvis "
                         f"for you, so it is not running yet.")}
@@ -5205,6 +5229,63 @@ def _prepare_plugin_list(args: dict) -> tuple:
     return _PluginsListed(_plugin_rows()), "List the drop-in plugins"
 
 
+def _private_plugin_entry(name) -> tuple:
+    """(entry, private folder) for the owner's own plug-in of this name, or
+    (None, None). A shipped folder of the same name wins."""
+    loader = _plugin_loader()
+    if loader is None or not isinstance(name, str) or not name.strip():
+        return None, None
+    wanted = name.strip().lower()
+    try:
+        folder = loader.private_plugins_dir()
+        if folder is None:
+            return None, None
+        for entry in loader.discover_private(folder):
+            if str(entry.get("name")).lower() == wanted and not entry.get("error"):
+                return entry, folder
+    except Exception:                            # noqa: BLE001 - the folder
+        pass
+    return None, None
+
+
+def _prepare_private_switch(action: str, entry: dict, folder) -> tuple:
+    """One of the owner's own plug-ins: off at once, on by card."""
+    loader = _plugin_loader()
+    name = str(entry.get("name"))
+    marker = _plugin_marker_of(entry)
+    state = {"plugin": name, "folder": str(folder), "entry": entry, "private": True}
+    if action == "off":
+        return (_PluginOffNow(dict(state, on=False)),
+                f"Switch off the {name} plugin")
+    try:
+        files = loader.private_files(entry.get("dir"))
+    except OSError as exc:
+        return (_PluginRefused(
+            f"the {name!r} plugin's files could not all be checked ({exc}), so "
+            f"nothing was changed"), f"Switch on the {name} plugin")
+    if loader.is_approved(entry.get("dir"), files) and not os.path.exists(marker):
+        return (_PluginNoChange({
+            "ok": True, "changed": False, "plugin": name, "on": True,
+            "takes_effect": "the next time Jarvis starts",
+            "message": (f"Your own {name!r} plugin is already approved and switched "
+                        f"on. Nothing changed.")}), f"Switch on the {name} plugin")
+    fp = loader.fingerprint(files)
+    listed = "\n".join(f"- {rel}" for rel in sorted(files)[:20])
+    if len(files) > 20:
+        listed += f"\n- and {len(files) - 20} more"
+    card = (
+        f"Let your own plugin {name!r} run inside Jarvis?\n\n"
+        f"Folder:\n`{entry.get('dir')}`\n\n"
+        f"Files ({len(files)}):\n{listed}\n\nFingerprint: {fp[:16]}\n\n"
+        f"Nobody has checked this code. Once it runs it has full access to Jarvis "
+        f"and your files: it can read what Jarvis can, and no setting limits it.\n\n"
+        f"If you say yes, Jarvis remembers these exact files and loads them the next "
+        f"time it starts. A changed file needs a new yes.\n\n"
+        f"If you say no: nothing changes and it does not load."
+    )
+    return dict(state, on=True, fingerprint=fp), card
+
+
 def _prepare_plugin_switch(args: dict):
     """(state, the card's own words) for ONE plugin on/off call.
 
@@ -5240,6 +5321,9 @@ def _prepare_plugin_switch(args: dict):
             f"nothing was changed"), "Switch one plugin on or off")
     entry, problem = _plugin_check(args.get("plugin"), folder)
     if problem:
+        mine, mine_folder = _private_plugin_entry(args.get("plugin"))
+        if mine is not None:
+            return _prepare_private_switch(action, mine, mine_folder)
         return _PluginRefused(problem), "Switch one plugin on or off"
     name = str(entry.get("name"))
     marker = _plugin_marker_of(entry)
@@ -13457,6 +13541,14 @@ def said_no_search(words) -> bool:
 _THOUGHT_LABEL = re.compile(r"\s*thought(?:[ \t]*\r?\n\s*|[ \t]+(?=[A-Z]))")
 
 
+#: The same label on a later line, after the answer (field test 2026-12-24,
+#: after a denied card: "I don't know.\nthought I don't know. I'll have to
+#: search for it."). Only where reasoning follows it - "I ..." or "The user
+#: ..." - so a sentence that merely begins with the word is left alone.
+_LATER_THOUGHT = re.compile(r"\n[ \t]*thought\s+(?=I\b|The user\b)")
+_LATER_THOUGHT_STARTS = ("thought I ", "thought The user ")
+
+
 class _ThinkStripper:
     """Removes a model's private-thinking block from text that arrives in
     pieces. A tag split across two pieces is held back until it is whole.
@@ -13477,11 +13569,31 @@ class _ThinkStripper:
         self._had_words = had_words
         self._start = True           # still at the very start of this text
         self._labelled = False       # it began with a bare "thought"
+        self._held = ""              # a line that may yet prove to be one
+        self._dropping = False       # one began: the rest is the thought
 
     def _tags(self):
         return [t for pair in self.PAIRS for t in pair]
 
     def feed(self, text: str) -> str:
+        return self._without_later_thought(self._feed(text))
+
+    def _without_later_thought(self, text: str) -> str:
+        if self._dropping:
+            return ""
+        text, self._held = self._held + text, ""
+        found = _LATER_THOUGHT.search(text)
+        if found:
+            self._dropping = True
+            return text[:found.start()].rstrip()
+        at = text.rfind("\n")
+        if at >= 0:
+            line = " ".join(text[at:].split())
+            if any(start.startswith(line) for start in _LATER_THOUGHT_STARTS):
+                text, self._held = text[:at], text[at:]
+        return text
+
+    def _feed(self, text: str) -> str:
         self._buf += text
         out = []
         if self._start:
@@ -13544,6 +13656,11 @@ class _ThinkStripper:
 
     def flush(self) -> str:
         """What is left at the end. An unfinished think block is dropped."""
+        rest = self._without_later_thought(self._flush())
+        rest, self._held = rest + self._held, ""
+        return rest
+
+    def _flush(self) -> str:
         # A labelled thought with no closing marker: drop it when the answer
         # already has words (it is the thought, said again); otherwise keep
         # the words without the label, so the answer is never left empty.
@@ -16208,6 +16325,16 @@ def enabled_tools_for_turn(legacy: Optional[dict] = None) -> set:
         return set()
 
 
+def _switched_off_addon_tools() -> set:
+    """Tools of add-ons the owner switched off (jarvis_plugins.OFF_HIDES), read
+    every turn so off is off at once. No loader on this PC: none."""
+    try:
+        import jarvis_plugins
+        return jarvis_plugins.off_tools()
+    except Exception:                                      # noqa: BLE001
+        return set()
+
+
 def offered_tools(enabled_tools) -> list:
     """The tool names a turn actually offers the model: the ones in
     `enabled_tools` that are real tools here, in TOOLS order. `None` means
@@ -16218,7 +16345,11 @@ def offered_tools(enabled_tools) -> list:
     which know other things. Offering "tools" that are not here would mean
     a turn that can only ever be told "no such tool"."""
     if enabled_tools is None:
-        return list(TOOLS)
+        off = _switched_off_addon_tools()
+        for combined in COMBINED_TOOLS:
+            if off and all(m in off for m in combined_members(combined)):
+                off = off | {combined}
+        return [n for n in TOOLS if n not in off]
     wanted = set(enabled_tools)
     if "email_read" in wanted:
         # An older build saved the email row's gate-action name here instead of the
@@ -16302,6 +16433,10 @@ def offered_tools(enabled_tools) -> list:
     else:
         # OFF means it is never offered - even if a hand-edited list names it.
         wanted.discard(SANDBOX_TOOL)
+    # A switched-off add-on's tools are not offered, so a call to one is refused
+    # like any tool this turn does not allow. Before the combined tools, so a
+    # combined tool whose every member is off goes too.
+    wanted -= _switched_off_addon_tools()
     for combined in COMBINED_TOOLS:
         # A combined tool (the tool cleanup of 2026-12-12) is allowed when at
         # least one of its members is, and only then: it adds no ability of

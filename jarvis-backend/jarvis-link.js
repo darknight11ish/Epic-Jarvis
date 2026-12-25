@@ -81,6 +81,7 @@ let queue = { count: 0, items: [] };
 
 const linkSubs = new Set();
 const queueSubs = new Set();
+const resyncSubs = new Set();
 const eventSubs = new Set();
 
 function fanout(subs, value) {
@@ -922,6 +923,15 @@ export function onLink(fn) {
   return () => linkSubs.delete(fn);
 }
 
+/**
+ * Subscribes to "the stream (re)connected": anything read before may be old, so
+ * read it again. Reads only - nothing is replayed.
+ */
+export function onResync(fn) {
+  resyncSubs.add(fn);
+  return () => resyncSubs.delete(fn);
+}
+
 /** Subscribes to queue changes and immediately delivers the current one. */
 export function onQueue(fn) {
   queueSubs.add(fn);
@@ -1664,6 +1674,7 @@ export function start() {
   TAURI.event.listen(EV_RESYNC, () => {
     fanout(linkSubs, link);
     fanout(queueSubs, queue);
+    fanout(resyncSubs);
   });
 
   TAURI.core

@@ -170,7 +170,7 @@ _MUST_APPEAR = [
     # 2026-10-26: the two switches that are not BOOL_SETTINGS/CHOICE_SETTINGS
     # rows. If either stops being counted, the answer understates what can be
     # changed - the exact failure the 13 -> 42 fix above was about.
-    ("wake word", "the wake word (\"hey Jarvis\")"),
+    ("wake word", "the wake word"),
     ("which browser Jarvis uses", "which browser Jarvis uses"),
 ]
 for needle, label in _MUST_APPEAR:

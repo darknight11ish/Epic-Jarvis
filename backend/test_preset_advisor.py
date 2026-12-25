@@ -235,6 +235,16 @@ finally:
 check("the advice intent is read-only (private chats hand it to the model)",
       "preset_advice" in Q.READ_ONLY_INTENTS and "preset_advice_answer" not in Q.READ_ONLY_INTENTS)
 
+# --- never an unprompted offer of the uncensored preset (2026-12-24) ----------
+fresh()
+UNC = [row("medical", "Medical Expert", "fake-med", 32768, 11.4),
+       row("general_uncensored", "General Uncensored", "fake-unc", 32768, 26.0)]
+for kind in (PA.NO_TOOLS, PA.TOOL_TROUBLE, PA.LOW_ANSWER):
+    got = PA.tools_offer(kind, rows=UNC, active_id="medical", installed=False,
+                         can_use_tools=lambda m: True, respect_spacing=False)
+    check(f"an unprompted {kind} offer never names General Uncensored",
+          got.get("target") != "general_uncensored", str(got))
+
 # --- the module's own promises, read from its source -------------------------
 src = (HERE / "jarvis_preset_advisor.py").read_text(encoding="utf-8")
 code = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("#"))

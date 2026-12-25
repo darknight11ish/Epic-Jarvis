@@ -301,6 +301,10 @@ MAX_TOP_SUBFOLDER_SCAN = 40
 TOP_SUBFOLDER_SECONDS = 0.8
 MAX_TEMP_DIR_FILES = 2000
 MAX_PLAN_ITEMS = 60
+#: jarvis_gate stores a card's detail as `json.dumps(detail)[:4000]`, so a
+#: longer card reaches the screen cut off with a working Approve under it. A
+#: card is measured the same way and kept under this.
+CARD_DETAIL_LIMIT = 3900
 MAX_BUILD_CACHES = 12
 #: The whole search for build caches stops after this long, however many folders
 #: the repository holds (each cache's own walk is also capped).
@@ -1363,6 +1367,11 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
     defect the 2026-11-03 audit reproduced: preview -> POST -> 409 "a cleanup
     card is already waiting", with no card ever raised). Only the real cleanup
     request, through the one card, stores a plan to carry out.
+
+    A preview lists everything. A stored plan is only what ONE card can show in
+    full: the oldest items first, at most MAX_PLAN_ITEMS and within the gate's
+    card size. `remaining_count` / `remaining_bytes` say what is left for the
+    next card.
     """
     now = _now() if now is None else float(now)
     cats = _parse_categories(categories)
@@ -1413,38 +1422,24 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
     total = sum(int(i["bytes"]) for i in items)
     quarantine = (_quarantine_dir(qbase, now)
                   if any(i["action"] == "quarantine" for i in items) else None)
-    if len(items) > MAX_PLAN_ITEMS:
-        return {"schema": SCHEMA, "ok": False, "dry_run": True,
-                "error": ("There are {0} things to clear, which is too many to show on "
-                          "one card (at most {1}). Clear one category at a time.").format(
-                              len(items), MAX_PLAN_ITEMS),
-                "categories": cats, "count": len(items), "bytes": total,
-                "items": [], "refused": refused, "token": None,
-                "quarantine_dir": quarantine,
-                "message": "Nothing has been deleted or moved."}
-    token = _token_for(items, cats)
-    plan = {
-        "schema": SCHEMA,
-        "ok": True,
-        "dry_run": True,
-        "generated_at": _iso(int(now * 1e9)),
-        "categories": cats,
-        "count": len(items),
-        "bytes": total,
-        "by_category": {cat: {"count": sum(1 for i in items if i["category"] == cat),
-                              "bytes": sum(int(i["bytes"]) for i in items
-                                           if i["category"] == cat)}
-                        for cat in cats},
-        "items": items,
-        "refused": refused,
-        "roots": ([os.fspath(qbase)] if cats == ["set_aside"] else
-                  [os.fspath(rmap[rid]) for rid in (LIVE, REPO, TEMP) if rid in rmap]),
-        "quarantine_dir": quarantine,
-        "token": token,
-        "expires_at": _iso(int((now + PLAN_TTL_SECONDS) * 1e9)),
-        "message": ("Dry run only. Nothing has been deleted or moved. A person "
-                    "approving the card is what runs it."),
-    }
+
+    def build(chosen: list) -> dict:
+        return _plan_dict(chosen, items, cats, refused, rmap, qbase, quarantine, now)
+
+    if store:
+        plan = _fit_one_card(build, items)
+        if plan is None:
+            return {"schema": SCHEMA, "ok": False, "dry_run": True,
+                    "error": ("The first of the {0} things to clear has a path too long "
+                              "to show on a card, so it cannot be cleared from here.")
+                    .format(len(items)),
+                    "categories": cats, "count": len(items), "bytes": total,
+                    "items": [], "refused": refused, "token": None,
+                    "quarantine_dir": quarantine,
+                    "message": "Nothing has been deleted or moved."}
+    else:
+        plan = build(items)
+    items, token = plan["items"], plan["token"]
     with _LOCK:
         if store:
             _PENDING["plan"] = {"plan": plan, "at": now, "created_at": now,
@@ -1454,6 +1449,89 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
                                 "items": [dict(i) for i in items],
                                 "quarantine_dir": quarantine}
     return plan
+
+
+def _age_key(item: dict) -> tuple:
+    return (int((item.get("check") or {}).get("newest_ns") or 0), item["path"].lower())
+
+
+def _plan_dict(chosen: list, every: list, cats: list, refused: list, rmap: dict,
+               qbase: Path, quarantine: Optional[str], now: float) -> dict:
+    """The plan over `chosen`, which is all of `every` or the oldest part of it."""
+    total = sum(int(i["bytes"]) for i in chosen)
+    if not any(i["action"] == "quarantine" for i in chosen):
+        quarantine = None
+    plan = {
+        "schema": SCHEMA,
+        "ok": True,
+        "dry_run": True,
+        "generated_at": _iso(int(now * 1e9)),
+        "categories": cats,
+        "count": len(chosen),
+        "bytes": total,
+        "total_count": len(every),
+        "total_bytes": sum(int(i["bytes"]) for i in every),
+        "remaining_count": len(every) - len(chosen),
+        "remaining_bytes": sum(int(i["bytes"]) for i in every) - total,
+        "by_category": {cat: {"count": sum(1 for i in chosen if i["category"] == cat),
+                              "bytes": sum(int(i["bytes"]) for i in chosen
+                                           if i["category"] == cat)}
+                        for cat in cats},
+        "items": chosen,
+        "refused": refused,
+        "roots": ([os.fspath(qbase)] if cats == ["set_aside"] else
+                  [os.fspath(rmap[rid]) for rid in (LIVE, REPO, TEMP) if rid in rmap]),
+        "quarantine_dir": quarantine,
+        "token": _token_for(chosen, cats),
+        "expires_at": _iso(int((now + PLAN_TTL_SECONDS) * 1e9)),
+        "message": ("Dry run only. Nothing has been deleted or moved. A person "
+                    "approving the card is what runs it."),
+    }
+    return plan
+
+
+def _fit_one_card(build: Callable[[list], dict], items: list) -> Optional[dict]:
+    """The plan one card can show IN FULL: everything when it fits, else the
+    oldest items first. None when not even one item fits."""
+    oldest = sorted(items, key=_age_key)
+    take = min(len(oldest), MAX_PLAN_ITEMS)
+    while True:
+        chosen = sorted(oldest[:take], key=lambda i: (i["category"], i["path"].lower()))
+        plan = build(chosen)
+        if len(json.dumps(_card_detail(plan, card_text(plan)))) <= CARD_DETAIL_LIMIT:
+            return plan
+        if take <= 1:
+            return None
+        take -= 1
+
+
+def _card_detail(plan: dict, text: str) -> dict:
+    """What the gate is handed for the one card."""
+    return {
+        "text": text,
+        "what": "delete or quarantine temporary files from this PC",
+        "categories": list(plan.get("categories") or ()),
+        "items": int(plan.get("count") or 0),
+        "bytes": int(plan.get("bytes") or 0),
+        "quarantine_dir": plan.get("quarantine_dir") or "",
+        "leaves_this_pc": False,
+        # A cleanup DELETES files that are on this PC now, so the card marks
+        # itself as a replacing card: both apps draw the "REPLACES CURRENT
+        # DATA" heading and ask the second, explicit press before the approval
+        # is sent - the guard delete_file and memory_forget_range already get.
+        # The marker is data, never prose; the action is deliberately NOT added
+        # to jarvis_gate._REPLACES_ACTIONS, because that patch stack's hunk
+        # walk is fragile and the marker is the gate's documented mechanism.
+        "replaces": True,
+    }
+
+
+def _day(iso: Optional[str]) -> str:
+    try:
+        d = datetime.fromisoformat(str(iso))
+    except ValueError:
+        return ""
+    return "{0} {1} {2}".format(d.day, d.strftime("%b"), d.year)
 
 
 # ---------------------------------------------------------------------------
@@ -1779,9 +1857,68 @@ def _person_said_yes(verdict) -> bool:
     return outcome == "approved" and tier == "ask"
 
 
+def _full_lines(plan: dict) -> list:
+    """Every item on its own line, with its whole path."""
+    lines = []
+    for item in plan.get("items") or ():
+        if item.get("action") == "delete":
+            lines.append("  delete  {0}  ({1})".format(item.get("path"), _size(item.get("bytes"))))
+        else:
+            lines.append("  move    {0}  ->  {1}".format(
+                item.get("path"), plan.get("quarantine_dir")))
+    return lines
+
+
+def _grouped_lines(plan: dict) -> list:
+    """The same items, with each folder written once and every name under it."""
+    groups: dict = {}
+    for item in plan.get("items") or ():
+        key = (item.get("action"), os.path.dirname(str(item.get("path"))))
+        groups.setdefault(key, []).append(item)
+    lines = []
+    for (action, folder), items in groups.items():
+        if action == "delete":
+            lines.append("Delete from {0}:".format(folder))
+        else:
+            lines.append("Move from {0} into {1}:".format(folder, plan.get("quarantine_dir")))
+        for item in items:
+            lines.append("  {0}  ({1})".format(os.path.basename(str(item.get("path"))),
+                                               _size(item.get("bytes"))))
+    return lines
+
+
 def card_text(plan: dict) -> str:
-    """What the person reads: the folders, every path in full, and the cost of no."""
+    """What the person reads: totals, the folders, every item, and the cost of no.
+
+    A short plan writes each path in full. A long one writes each folder once
+    with every name under it, so the whole list still fits on the card.
+    """
+    text = _card_words(plan, _full_lines(plan))
+    if len(json.dumps(_card_detail(plan, text))) <= CARD_DETAIL_LIMIT:
+        return text
+    return _card_words(plan, _grouped_lines(plan))
+
+
+def _card_words(plan: dict, listing: list) -> str:
     lines = ["Clear temporary files from this PC?", ""]
+    items = plan.get("items") or ()
+    days = sorted((i.get("newest") for i in items if i.get("newest")))
+    dated = ""
+    if days:
+        first, last = _day(days[0]), _day(days[-1])
+        dated = ", dated {0}".format(first if first == last else
+                                     "{0} to {1}".format(first, last))
+    remaining = int(plan.get("remaining_count") or 0)
+    if remaining:
+        lines.append("This card: the oldest {0} of {1} things, {2}{3}. The other {4} "
+                     "({5}) stay where they are until you ask again.".format(
+                         len(items), int(plan.get("total_count") or 0),
+                         _size(plan.get("bytes")), dated, remaining,
+                         _size(plan.get("remaining_bytes"))))
+    else:
+        lines.append("In total: {0}, {1}{2}.".format(
+            _count(len(items), "thing"), _size(plan.get("bytes")), dated))
+    lines.append("")
     roots = plan.get("roots") or []
     if roots:
         lines.append("Looking at: {0}".format(", ".join(roots)))
@@ -1796,12 +1933,7 @@ def card_text(plan: dict) -> str:
             lines.append("    {0}".format(info["plain"]))
     lines.append("")
     lines.append("Exactly this, nothing else:")
-    for item in plan.get("items") or ():
-        if item.get("action") == "delete":
-            lines.append("  delete  {0}  ({1})".format(item.get("path"), _size(item.get("bytes"))))
-        else:
-            lines.append("  move    {0}  ->  {1}".format(
-                item.get("path"), plan.get("quarantine_dir")))
+    lines.extend(listing)
     lines.append("")
     lines.append("A deleted file cannot be undone." + (
         " Moved files are kept in the quarantine folder above so you can put "
@@ -1843,23 +1975,7 @@ _OUTCOME_WORDS = {
 def _decide(job: dict, gate: Callable, tier_of: Callable) -> None:
     """Wait for the one card, then act - exactly as the plan said."""
     text = job["text"]
-    detail = {
-        "text": text,
-        "what": "delete or quarantine temporary files from this PC",
-        "categories": list(job["categories"]),
-        "items": int(job["count"]),
-        "bytes": int(job["bytes"]),
-        "quarantine_dir": job.get("quarantine_dir") or "",
-        "leaves_this_pc": False,
-        # A cleanup DELETES files that are on this PC now, so the card marks
-        # itself as a replacing card: both apps draw the "REPLACES CURRENT
-        # DATA" heading and ask the second, explicit press before the approval
-        # is sent - the guard delete_file and memory_forget_range already get.
-        # The marker is data, never prose; the action is deliberately NOT added
-        # to jarvis_gate._REPLACES_ACTIONS, because that patch stack's hunk
-        # walk is fragile and the marker is the gate's documented mechanism.
-        "replaces": True,
-    }
+    detail = job["detail"]
     try:
         verdict = gate(CLEANUP_ACTION, detail, text)
     except Exception as exc:                    # noqa: BLE001 - never act on a failure
@@ -1939,7 +2055,7 @@ def request_apply(body, *, gate=None, tier_of=None, spawn=None, roots=None,
     token = plan["token"]
     job = {"token": token, "categories": cats, "count": plan["count"],
            "bytes": plan["bytes"], "quarantine_dir": plan.get("quarantine_dir"),
-           "text": text, "now": now}
+           "text": text, "detail": _card_detail(plan, text), "now": now}
     try:
         spawn(lambda: _decide(job, gate, tier_of))
     except Exception:                           # noqa: BLE001 - no card, no act
@@ -1948,6 +2064,8 @@ def request_apply(body, *, gate=None, tier_of=None, spawn=None, roots=None,
         return 503, {"ok": False, "error": "could not raise the approval card"}
     return 202, {"ok": True, "waiting": True, "categories": cats,
                  "count": plan["count"], "bytes": plan["bytes"],
+                 "remaining_count": plan["remaining_count"],
+                 "remaining_bytes": plan["remaining_bytes"],
                  "quarantine_dir": plan.get("quarantine_dir"),
                  "refused": plan.get("refused") or [],
                  "message": ("Waiting for your approval. Nothing is deleted or moved "

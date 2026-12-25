@@ -76,12 +76,20 @@ FIRST, innermost, so a shipped plug-in always answers its own routes before a
 private one can. The banner marks each one private. With
 `jarvis_private_addons.py` absent, no private folder is read at all.
 
-Standard library only. No network, no subprocess, no file writes.
+Since 2026-12-25 a private plug-in does not load until the owner has approved
+its exact files on a card ("turn the <name> plugin on"). The fingerprint of
+those files is kept in the settings folder; a changed, added or removed file
+stops it loading until approved again. That stops a silent swap. It does not
+limit what approved code can do, and code it imports from elsewhere is not
+covered.
+
+Standard library only. No network, no subprocess. The one file written is the
+approvals list above, and only `approve_private()` writes it.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib
-import importlib.util
 import json
 import os
 import sys
@@ -263,18 +271,120 @@ def discover_private(folder: Path | None = None, shipped: list | None = None) ->
     return found
 
 
+# --------------------------------------------------------------------------
+#   Your own code runs only as the files you approved (2026-12-25)
+# --------------------------------------------------------------------------
+
+APPROVALS_NAME = "private-plugins-approved.json"
+
+#: A folder bigger than this is not fingerprinted, so it does not load.
+FINGERPRINT_MAX_FILES = 500
+FINGERPRINT_MAX_BYTES = 20 * 1024 * 1024
+
+
+def approvals_path() -> Path | None:
+    """The approvals list, in the settings folder; None without the module that
+    says where that is (then nothing private loads anyway)."""
+    try:
+        import jarvis_private_addons
+        return Path(jarvis_private_addons.config_dir()) / APPROVALS_NAME
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def private_files(folder: Path) -> dict:
+    """{relative name: bytes} of every file in one private plug-in's folder,
+    leaving out compiled caches and the off marker. Raises OSError when the
+    folder cannot be read whole or is too big: never a partial fingerprint."""
+    folder = Path(folder)
+    out: dict = {}
+    size = 0
+
+    def _fail(exc):
+        raise exc
+
+    for here, dirs, files in os.walk(folder, onerror=_fail):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+        for d in dirs:
+            if (Path(here) / d).is_symlink():
+                raise OSError("a linked folder inside the plug-in")
+        for f in sorted(files):
+            path = Path(here) / f
+            rel = path.relative_to(folder).as_posix()
+            if rel == "disabled" or f.endswith(".pyc"):
+                continue
+            data = path.read_bytes()
+            size += len(data)
+            out[rel] = data
+            if len(out) > FINGERPRINT_MAX_FILES or size > FINGERPRINT_MAX_BYTES:
+                raise OSError("the plug-in folder is too big to check")
+    return out
+
+
+def fingerprint(files: dict) -> str:
+    """One SHA-256 over every file's name and content."""
+    h = hashlib.sha256()
+    for rel in sorted(files):
+        h.update(rel.encode("utf-8", "surrogateescape") + b"\0")
+        h.update(hashlib.sha256(files[rel]).digest())
+    return h.hexdigest()
+
+
+def _approvals() -> dict:
+    """{plug-in folder name: fingerprint}. Missing or unreadable is empty, so
+    nothing loads on a damaged list."""
+    path = approvals_path()
+    if path is None:
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def is_approved(folder: Path, files: dict | None = None) -> bool:
+    try:
+        files = private_files(folder) if files is None else files
+    except OSError:
+        return False
+    return _approvals().get(Path(folder).name) == fingerprint(files)
+
+
+def approve_private(folder: Path, expected: str) -> None:
+    """Record the owner's yes for exactly the files the card showed. Call only
+    after that yes. Raises ValueError when the files have changed since."""
+    folder = Path(folder)
+    if fingerprint(private_files(folder)) != expected:
+        raise ValueError("the files changed after the card was shown")
+    path = approvals_path()
+    if path is None:
+        raise OSError("there is no settings folder to keep the approval in")
+    data = _approvals()
+    data[Path(folder).name] = expected
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def _load_private(entry: dict):
-    """Import a private plug-in from its own file, under its own name."""
+    """Run a private plug-in's approved file under its own name. The source is
+    compiled from the very bytes that were fingerprinted, never from a cached
+    .pyc or a second read."""
     key = PRIVATE_PREFIX + str(entry["module"])
     if key in sys.modules:
         return sys.modules[key]
-    spec = importlib.util.spec_from_file_location(key, str(entry["file"]))
-    if spec is None or spec.loader is None:
-        raise ImportError(f"{entry['file']} could not be loaded")
-    module = importlib.util.module_from_spec(spec)
+    folder = Path(entry["dir"])
+    files = private_files(folder)
+    if not is_approved(folder, files):
+        raise PermissionError("not approved")
+    source = files[Path(entry["file"]).relative_to(folder).as_posix()]
+    module = type(sys)(key)
+    module.__file__ = str(entry["file"])
     sys.modules[key] = module
     try:
-        spec.loader.exec_module(module)
+        exec(compile(source, str(entry["file"]), "exec"), module.__dict__)
     except BaseException:
         sys.modules.pop(key, None)
         raise
@@ -334,6 +444,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         if entry.get("disabled"):
             skipped.append((name, "switched off (disabled marker)", label))
             continue
+        if entry.get("private") and not is_approved(Path(entry["dir"])):
+            skipped.append((name, f"not approved yet, or its files changed - say "
+                                  f"\"turn the {name} plugin on\"", label))
+            continue
         try:
             line = _install_one(entry, ctx)
         except Exception as exc:
@@ -359,6 +473,79 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     _STATE["failed"] = [{"name": n, "why": w} for n, w, _l in failed]
     _ARMED = True
     return "\n".join([head] + lines)
+
+
+# --------------------------------------------------------------------------
+#   Off means off for chat and the AI model too (2026-12-25)
+# --------------------------------------------------------------------------
+# A `disabled` marker used to stop only the folder's install() - its web
+# addresses - while chat sentences and the model's tools went on using the same
+# module file. The add-ons below have tools or sentences that are theirs alone,
+# so those are hidden the moment the folder is switched off, without a restart.
+# An add-on NOT in this table is not fenced off that way, and nothing may say it
+# is. Parts Atlas's own protections lean on (protected items, locks, receipts,
+# trash, the voice print, the documents reader ...) are left out on purpose:
+# hiding them could weaken a check, and switching off never may.
+OFF_HIDES: dict = {
+    "android-builder": {"tools": ("android_app",),
+                        "intents": ("android_build_install", "android_capability",
+                                    "android_howto", "android_needs")},
+    "call-notes": {"intents": ("call_record", "meeting_record")},
+    "coaching": {"intents": ("coaching_pause", "coaching_resume", "coaching_set",
+                             "coaching_status")},
+    "day-counters": {"intents": ("day_counter",)},
+    "goals": {"tools": ("goals_list", "goal_add", "goal_progress", "goal_done"),
+              "intents": ("goal_about", "goal_accept", "goal_add",
+                          "goal_capability", "goal_list", "goal_state",
+                          "goal_stop", "goal_update")},
+    "google-tasks": {"intents": ("gtasks",)},
+    "handsfree": {"tools": ("send_text_message",)},
+    "loose-ends": {"intents": ("loose_ends", "loose_ends_read")},
+    "media": {"intents": ("media_pause", "media_play", "media_next",
+                          "media_previous", "media_now")},
+    "mood": {"intents": ("mood_phrase",)},
+    "news": {"intents": ("news_add", "news_list", "news_read", "news_remove")},
+    "product-check": {"tools": ("product_check",)},
+    "quiz": {"tools": ("quiz_me",), "intents": ("quiz_answer",)},
+    "quotes": {"intents": ("quote_cancel", "quote_list", "quote_now",
+                           "quote_plan", "quote_set")},
+    "retirement": {"tools": ("retirement_whatif",)},
+    "send-file": {"tools": ("send_file_to_phone",), "intents": ("send_file",)},
+    "spending": {"tools": ("my_spending",)},
+    "trackers": {"intents": ("tracker_phrase",)},
+    "workout": {"intents": ("workout_ideas", "workout_log", "workout_phrase",
+                            "workout_progress")},
+}
+
+
+def is_switched_off(name: str, folder: Path | None = None) -> bool:
+    """Is the drop-in folder of this name switched off right now? Read from
+    disk each time. No folder at all is not "off": a feature wired by its old
+    patch has no folder to switch."""
+    try:
+        child = (folder or plugins_dir()) / name
+        if not child.is_dir():
+            return False
+        return bool(_read_folder(child).get("disabled"))
+    except OSError:
+        return False
+
+
+def off_tools(folder: Path | None = None) -> set:
+    """The model tool names that belong to switched-off add-ons."""
+    out: set = set()
+    for name, what in OFF_HIDES.items():
+        if what.get("tools") and is_switched_off(name, folder):
+            out.update(what["tools"])
+    return out
+
+
+def off_owner_of(intent: str, folder: Path | None = None) -> str:
+    """The switched-off add-on a chat sentence belongs to, or ""."""
+    for name, what in OFF_HIDES.items():
+        if intent in what.get("intents", ()) and is_switched_off(name, folder):
+            return name
+    return ""
 
 
 def status() -> dict:
