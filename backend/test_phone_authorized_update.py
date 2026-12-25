@@ -1079,7 +1079,9 @@ def t_the_locks_are_shared_and_never_stolen():
     U.release_shared_lock(os.getpid())
     check("releasing it leaves nothing behind", U.held_lock(now) is None)
 
-    U._write_json(U.shared_lock_path(), {"pid": 4242, "started_at": now - 5,
+    # 999999999: a pid that cannot exist. A small number like 4242 can be
+    # a real process on the machine running the test.
+    U._write_json(U.shared_lock_path(), {"pid": 999999999, "started_at": now - 5,
                                          "updated_at": now - 5, "pace": "phone"})
     check("a lock whose writer is gone is not 'an update running'",
           U.held_lock(now) is None)
