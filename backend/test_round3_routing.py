@@ -74,10 +74,15 @@ def main() -> int:
     def said(words):
         return [{"role": "user", "content": "quiz me"}, {"role": "assistant", "content": words}]
 
-    # --- a bare number is never a reminder ----------------------------------
+    # --- a number that answers a question is never a reminder ---------------
     for words in ("7", "seven", "12", "7."):
-        got = Q.match(words)
-        check(f"{words!r} alone sets no reminder", got is None, got)
+        got = Q.match(words, said="How many planets come before Mars?")
+        check(f"{words!r} after a question sets no reminder", got is None, got)
+    got = Q.match("7", said="**Question 1:** Name the sum of 3 and 4.")
+    check("a quiz question without a question mark counts too", got is None, got)
+    got = Q.match("7")
+    check("out of nowhere a bare number is still a time",
+          got is not None and got.name == "reminder_set", got)
     for words in ("at 7", "7pm", "7:30", "tomorrow at 7", "in 10 minutes"):
         got = Q.match(words)
         check(f"{words!r} still sets one", got is not None and got.name in ("reminder_set", "timer_set"), got)
