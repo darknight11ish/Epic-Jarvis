@@ -1034,6 +1034,25 @@ register_kind("reminder", "reminder", "Atlas: a reminder is due.", has_text=True
               plain_repeat=True)
 register_kind("todo", "to-do", "Atlas: a to-do item is due.", has_text=True)
 
+#: A status notice ("the preset is ready"): a plain notification the owner
+#: swipes away. Its own kind, never a reminder (2026-12-25): no Snooze or
+#: Stop, not in Coming up, "went off" or "what did I miss?". Both apps already
+#: show a fired job by reading its words by id, so this is that path.
+NOTICE_KIND = "notice"
+register_kind(NOTICE_KIND, "status notice", "Atlas: a status update.", has_text=True,
+              owner_listed=False)
+
+
+def tell(words: str) -> bool:
+    """Show `words` once, as a status notice on the PC and the phone. Never
+    raises: the work being reported is finished either way."""
+    try:
+        sched = get()
+        sched.add_at(NOTICE_KIND, sched.now() + 2.0, words, source="atlas")
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
 # --------------------------------------------------------------------------
 #   Where
 # --------------------------------------------------------------------------

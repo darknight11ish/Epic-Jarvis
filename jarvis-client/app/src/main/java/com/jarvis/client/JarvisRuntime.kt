@@ -11811,8 +11811,9 @@ object JarvisRuntime {
                 key = key,
                 quiet = late,
                 // A job "going off": a notification whose job the PC no longer
-                // lists at all is taken away by the reconcile pass.
-                scheduleKind = kind,
+                // lists at all is taken away by the reconcile pass. A status
+                // notice is never on that list, and stays until swiped away.
+                scheduleKind = if (kind in com.jarvis.client.net.Schedule.NOTICES) "" else kind,
                 // A question's own buttons (2026-11-02), in the owner's words.
                 // A late notice is quiet and carries no action - the owner's own
                 // decision of 2026-09-26 for a missed one - and an older PC never

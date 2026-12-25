@@ -7091,6 +7091,11 @@ apps (30.5). On `"fired"`:
   the notification itself says only that too. Each job's notification is
   tagged with its id, so it is the same one after the app restarts, and a
   new one never replaces another.
+- **A status notice** (2026-12-25): kind `notice` ("the preset is ready", "a
+  long job has ended"), and `trash_notice`, are not reminders. Both apps show a
+  plain notification titled "Atlas" that is swiped away, with no Snooze and no
+  Stop; it is not in Coming up, "went off" or "What did I miss?". The desktop
+  holds `notice` under the Reminders switch and quiet hours.
 - **Heard late** (the owner's decision of 2026-09-26): a job that went off
   more than **10 minutes** before the app heard of it (the phone was out of
   reach, an app restarted) does not ring. Both apps show a silent notice

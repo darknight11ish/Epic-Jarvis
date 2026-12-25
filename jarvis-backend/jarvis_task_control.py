@@ -848,14 +848,12 @@ TELL_AFTER = 60.0
 
 
 def _tell(title: str) -> None:
-    """Say a long job has ended, the way a reminder does, so both apps notify.
+    """Say a long job has ended, as a plain status notice on both apps.
     "Ended", not "done": a job that failed or whose card was refused ends too.
     The words are the job's fixed title, never anything it read or wrote."""
     try:
         import jarvis_schedule as S
-        sched = S.get()
-        sched.add_at("reminder", sched.now() + 2.0,
-                     f"{title} has ended. Ask me how it went.")
+        S.tell(f"{title} has ended. Ask me how it went.")
     except Exception:                                           # noqa: BLE001
         pass            # the job's own result is safe either way
 
