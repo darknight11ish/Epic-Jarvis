@@ -81,8 +81,8 @@ globalThis.__TAURI__ = {
           // The bridge's own sentence when the 20 s call gives up while the
           // card's 15-minute gate is still open (plain_errors.rs).
           throw new Error(
-            "Atlas took too long to answer. Try again in a moment. " +
-              "If it keeps happening, restart Ollama on the PC.",
+            "Atlas took too long to answer. Try in a moment: a card may be waiting in Approvals, or the model may still be loading. " +
+              "If it keeps happening, restart Atlas on the PC.",
           );
         }
         return { enabled: Boolean(true), changed: true, message: "Hands-free mode is on." };
