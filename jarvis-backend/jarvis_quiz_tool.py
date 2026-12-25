@@ -665,8 +665,11 @@ _CARDS_THREAD: dict = {"t": None}
 def _card_tier(action: str) -> str:
     if CARD_TIER is not None:
         return CARD_TIER(action)
-    import jarvis_gate
-    return str(jarvis_gate.tier_of(action))
+    try:
+        import jarvis_gate
+        return str(jarvis_gate.tier_of(action))
+    except Exception:  # noqa: BLE001 - unreadable tier: no card, nothing saved
+        return "unknown"
 
 
 def _card_gate(action: str, detail: dict, prompt: str):
