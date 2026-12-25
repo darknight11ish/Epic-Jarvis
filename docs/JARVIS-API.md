@@ -5118,6 +5118,12 @@ For each `/api/chat` request, while history is on and encryption works:
   answer is not kept**: the question is recorded with `answer_kept: false`
   and the answer is not. Nor is an answer the app left before it finished,
   or one that failed.
+- **An answer made without the model is kept the same way** (2026-12-25; a
+  timer, a reminder, a list, a setting: `quick` in `X-Jarvis-Route`), with the
+  lane `no AI model`. The chat route returns before the block that records a
+  model answer, so `jarvis_quick.answer_turn` records these itself. An answer
+  that quoted outside text (a briefing with calendar titles) marks the
+  conversation `tainted`; a temporary or private chat keeps nothing.
 - `read_outside`: true if **any** tool ran in that turn - every tool result
   is text Jarvis did not get from the owner. From that turn on, the
   conversation is `tainted`.
