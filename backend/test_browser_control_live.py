@@ -427,7 +427,21 @@ def t_a_secret_is_typed_but_never_returned():
         {"role": "textbox", "name": "Password", "action": "read", "why": "x"}])
     card = B.describe(p)
     asked = []
+    # A saved secret is typed only on an https page. The local test site is
+    # http, so first: nothing is looked up or typed there.
     out = B.run(p, approved=True, secrets=lambda name, host: asked.append((name, host)) or real)
+    value = B._sessions["secret"].locator("#pw").input_value()
+    check("on an http page the secret is not looked up or typed",
+          out["ok"] is False and asked == [] and value == "" and "https" in out["reason"],
+          repr(out))
+    # Then, to drive the real typing, this one run is told the page is https.
+    parse = B.urlparse
+    B.urlparse = lambda url, *a, **k: parse(
+        "https" + url[4:] if isinstance(url, str) and url.startswith(BASE) else url, *a, **k)
+    try:
+        out = B.run(p, approved=True, secrets=lambda name, host: asked.append((name, host)) or real)
+    finally:
+        B.urlparse = parse
     blob = json.dumps(out) + card + json.dumps(p.as_dict())
     check("the secret was looked up once, for the page's host",
           asked == [("shop_pw", "localhost")], repr(asked))
