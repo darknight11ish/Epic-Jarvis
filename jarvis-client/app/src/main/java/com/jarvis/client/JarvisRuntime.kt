@@ -1803,6 +1803,8 @@ object JarvisRuntime {
             // went on saying it after the note was filed. Followed on the
             // runtime's own scope below, so leaving Home does not lose it.
             onNoteWaiting = { job, question, waiting -> followNoteAnswer(job, question, waiting) },
+            // A new or different chat: the old "heard" line goes with the old one.
+            onOtherChat = { if (::voice.isInitialized) voice.clearTranscript() },
         )
         // The link check is a lambda, not a value: it is read at the moment
         // "hey Jarvis" ON is asked for, and `actionBlocker` reads the flows.
@@ -12729,6 +12731,7 @@ object JarvisRuntime {
         // longer the newest one.
         if (readingAloud.value) stopReadingAloud()
         _readAloud.value = null
+        if (::voice.isInitialized) voice.clearTranscript()
         scope.launch {
             // The conversation goes on: the PC's quiet clock starts again
             // (the review's B4 - 90 s of typing used to end Live).
@@ -13205,6 +13208,7 @@ object JarvisRuntime {
     fun askOnTheSide(words: String, provenance: String): Boolean {
         if (!::chat.isInitialized || _link.value != LinkState.CONNECTED || _stale.value) return false
         val id = sideQuestions.start(words) ?: return false
+        if (::voice.isInitialized) voice.clearTranscript()
         scope.launch {
             val out = runCatching {
                 chat.askOnTheSide(words, provenance) { soFar -> sideQuestions.update(id, soFar) }
@@ -13388,6 +13392,7 @@ object JarvisRuntime {
         // question sent over a SPOKEN answer does not cut the voice's speech.
         if (readingAloud.value && !keepReadingNow()) stopReadingAloud()
         _readAloud.value = null
+        if (::voice.isInitialized) voice.clearTranscript()
         if (!fromPcWait) _phoneOffer.value = null
         // Read now, so switching Incognito mid-send cannot get this one kept.
         val incognito = chat.temporary.value
