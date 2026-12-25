@@ -4118,6 +4118,23 @@ _CHAT_PICTURE_SAVE = re.compile(
     r"(?:pc|computer|desktop|laptop)")
 
 
+#: "Make study cards about the planets" (field test 2026-12-24 round 3: the model
+#: wrote three cards as plain text and saved nothing). No model-callable tool
+#: makes a card (jarvis_decks' rule), so code says so and says how.
+_STUDY_CARDS_ASK = re.compile(
+    r"(?:make|create|write|build|generate|add|save|give)\s+(?:me\s+)?"
+    r"(?:(?:some|a|an|the|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?"
+    r"(?:new\s+)?(?:study|flash)[\s-]?(?:cards?|deck)\b.*")
+STUDY_CARDS_SAY = (
+    "Nothing was saved: I can't make study cards from chat, only your own tap in the app "
+    "does. Take a quiz on the text first (Brain, then \"Quiz me on a text\"), then keep the "
+    "questions you want as cards. They show up under \"My study decks\".")
+#: "Chat inside my project X": the app, not a sentence, picks a chat's project.
+_PROJECT_CHAT_ASK = re.compile(
+    r"(?:(?:start|open)\s+(?:a\s+)?(?:new\s+)?)?(?:chat|talk)\s+(?:inside|in|within)\s+"
+    r"(?:my\s+|the\s+)?project\s+(?P<name>.+)")
+
+
 def _chat_picture_save(s):
     """The intent for "transfer this screenshot to my PC", or None."""
     if _CHAT_PICTURE_SAVE.fullmatch(s):
@@ -4146,6 +4163,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
             if got is not None:
                 return got
         return None
+
+    if _STUDY_CARDS_ASK.fullmatch(s):
+        return Intent("study_cards_ask")
+    m = _PROJECT_CHAT_ASK.fullmatch(s)
+    if m:
+        return Intent("project_chat_ask", {"name": m.group("name").strip()})
 
     # --- the six hard safety sentences (2026-11-06) -----------------------------
     # FIRST, before every other grammar, and the placement is the fix: "open a
@@ -50618,6 +50641,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
+    if n == "study_cards_ask":
+        return Result(STUDY_CARDS_SAY, n)
+    if n == "project_chat_ask":
+        name = f.get("name") or "that project"
+        return Result(f"I can't move this chat into a project from words. Press \"Chat about "
+                      f"this project\" in the chat and pick {name}, then ask me there.", n)
     if n == "settings_bool":
         return _run_settings_bool(f, peer, local, live=live, conversation=conversation)
     # How long Jarvis Live waits before it turns itself off (2026-11-01). The
@@ -54230,6 +54259,13 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
     if project is None:
         raw = body.get("project") if isinstance(body, dict) else None
         if raw in (None, ""):
+            # This thread may have answered a project chat before: forget it, so
+            # jarvis_agent never adds that project to an ordinary turn.
+            try:
+                import jarvis_projects as _pj
+                _pj.chat_scope({})
+            except Exception:                      # noqa: BLE001 - no projects store
+                pass
             project = {"given": False, "ok": True, "project": None, "id": None,
                        "name": "", "error": ""}
         else:
