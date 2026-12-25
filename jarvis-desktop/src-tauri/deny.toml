@@ -14,6 +14,10 @@ allow = [
   # (`option-ext`, via dirs-sys -> dirs -> tauri) and is used unmodified;
   # THIRD-PARTY-NOTICES.txt carries its notice and a link to its source.
   "MPL-2.0",
+  # A permissive licence for DATA (the public certificate list in
+  # `webpki-roots`), which arrives with harper-core 3.x's machine-learning
+  # library. The owner chose that checker on 2026-12-25.
+  "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
 

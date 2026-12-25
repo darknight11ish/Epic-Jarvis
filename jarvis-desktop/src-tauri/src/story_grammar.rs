@@ -59,6 +59,8 @@ fn linter() -> &'static Mutex<LintGroup> {
         // version of the checker, and a release build cannot recover from
         // that: the whole app would close. It stays off.
         group.config.set_rule_enabled("ModalOf", false);
+        // A page heading is the writer's to capitalise.
+        group.config.set_rule_enabled("UseTitleCase", false);
         Mutex::new(group)
     })
 }

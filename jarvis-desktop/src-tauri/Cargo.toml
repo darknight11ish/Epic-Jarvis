@@ -140,11 +140,11 @@ qrcodegen = "=1.8.0"
 # Tauri, so neither adds a new package to the build.
 
 # Spelling and grammar on the Story desk (story_grammar.rs), all inside the app:
-# no network. Held at exactly 0.54.0 on purpose: from 0.55 on, harper-core
-# brings a whole machine-learning library (`burn`) with it, which took the
-# count of new crates from about 60 to over 110. `concurrent` lets one checker
-# be kept and used from a background thread.
-harper-core = { version = "=0.54.0", features = ["concurrent"] }
+# no network. Held at an exact version because the checker's rules change
+# between releases (story_grammar.rs switches two off by name). From 0.55 on it
+# brings a machine-learning library (`burn`); the owner chose the better
+# checker over the smaller download (2026-12-25).
+harper-core = { version = "=3.2.0", features = ["concurrent"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
