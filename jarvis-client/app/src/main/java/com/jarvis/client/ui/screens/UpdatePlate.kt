@@ -86,7 +86,7 @@ internal fun UpdateSection(canAct: Boolean) {
 
             error?.let {
                 Text(
-                    "Couldn't read the update state: $it",
+                    PhoneUpdate.readFailed(view, it),
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.warnInk,
                 )

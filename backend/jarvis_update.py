@@ -23,9 +23,9 @@ holds it, exactly as the chatbot spending-limit card was taken out on
 fingerprint". The two halves of the old rule both remain, and neither is
 weakened:
 
-  * ON THE PC it still asks Windows Hello, because `is_risky` sends every
-    unclassified-and-outbound card there, and this one is outbound (it fetches
-    the release) and cannot be undone (there is no rollback);
+  * ON THE PC the card's own Approve is enough (the owner, 2026-12-24: "card
+    only, no Hello"). A rushed card, or "check every approval", still asks
+    Windows Hello;
   * ON THE PHONE it needs that phone's own signed approval - a fresh fingerprint
     or PIN over a one-use challenge (`jarvis_devices.check_signed_approval`) -
     and a phone with no approval key is refused with "no_approval_key" so it can
@@ -749,8 +749,12 @@ def describe(installed_version: str, target_version: str) -> str:
     """
     here = str(installed_version or "").strip()
     move = f"from {here} to {target_version}" if here else f"to {target_version}"
+    ask = (f"Finish updating Jarvis on the PC to {target_version}? Its desktop app "
+           f"is already on it and its backend is not."
+           if here and here == str(target_version or "").strip()
+           else f"Update Jarvis on the PC {move}?")
     return (
-        f"Update Jarvis on the PC {move}?\n\n"
+        f"{ask}\n\n"
         "If you say yes: Jarvis on the PC closes while the update is applied - a "
         "few minutes, because every change is tried on a throwaway copy first "
         "and the tests run - and then starts again on the new version. This "
@@ -810,6 +814,18 @@ def _spawn(fn: Callable[[], None]) -> None:
     threading.Thread(target=fn, name="jarvis-update-card", daemon=True).start()
 
 
+def _backend_is_behind(folder, app_version, published_version) -> bool:
+    """True when the app is already on the newest release and the backend is not.
+
+    That is half an update with "nothing newer" for the app, which a phone could
+    then never finish. The same one card runs the same updater.
+    """
+    found = backend_version(folder)
+    return (compare(found, app_version) is True
+            and compare(app_version, published_version) is False
+            and compare(published_version, app_version) is False)
+
+
 # --------------------------------------------------------------------------
 #   The one place a refusal is decided - request() and status() both read it
 # --------------------------------------------------------------------------
@@ -849,8 +865,9 @@ def obstacle(*, installed_now=None, published_now=None, tier_of=None,
                         pending=True, expires_in=max(0, int(_left_s(pending))))
     if running(state):
         phase = str(state.get("phase") or "")
+        words = running_words(state)
         return _refusal(409, "an update is already running on the PC",
-                        phase=phase, what=PHASE_WORDS.get(phase, ""))
+                        phase=phase, what=words, reason=words)
     busy = desktop_lock_words(now)
     if busy:
         return _refusal(409, f"an update is already running: {busy}")
@@ -876,7 +893,7 @@ def obstacle(*, installed_now=None, published_now=None, tier_of=None,
                or "the two versions could not be compared")
         return _refusal(409, "I cannot tell whether there is a newer version",
                         installed=here_version, published=there_version, reason=why)
-    if not newer:
+    if not newer and not _backend_is_behind(backend(), here_version, there_version):
         return _refusal(409, "there is nothing newer to install",
                         installed=here_version, published=there_version,
                         reason=(f"this PC is on {here_version}, and the newest "
@@ -972,7 +989,7 @@ def request(body=None, *, gate: Optional[Callable] = None,
         "ok": True, "pending": True, "action": ACTION,
         "installed": here_version, "published": there_version, "to": there_version,
         "message": ("One card is waiting for your yes. It can be approved on this "
-                    "PC with Windows Hello, or on your phone with its fingerprint "
+                    "PC, or on your phone with its fingerprint "
                     "or PIN. Nothing is downloaded or changed until then."),
     }
 
@@ -1463,6 +1480,60 @@ def phase_for_line(line: str) -> Optional[str]:
     return None
 
 
+#: `tools/update_backend.py`'s own progress lines, printed by the updater as
+#: they happen.
+_EVENT_PREFIX = "JARVIS-EVENT "
+
+#: Said while the updater restarts the backend: the gap the phone's link drops in.
+_RESTARTING_BACKEND = ("Restarting the backend with the new files. The link to "
+                       "the PC drops for a minute or so.")
+
+
+def progress_for_line(line: str) -> str:
+    """One plain sentence saying how far the backend half is, or "".
+
+    The step titles alone left the phone on "getting the update ready" for the
+    whole of a nine-minute backend half (measured 2026-12-25). A line that
+    cannot be read says nothing, never a guess.
+    """
+    text = str(line or "").strip()
+    if text.startswith("RESTART ") and "checking whether" in text:
+        return _RESTARTING_BACKEND
+    if not text.startswith(_EVENT_PREFIX):
+        return ""
+    try:
+        event = json.loads(text[len(_EVENT_PREFIX):])
+        step = str(event.get("phase") or "")
+        done, total = event.get("done"), event.get("total")
+    except (ValueError, AttributeError):
+        return ""
+    counted = (isinstance(done, int) and isinstance(total, int)
+               and 0 <= done <= total and total > 0)
+    if step in ("reading", "plan"):
+        return "Working out what needs updating."
+    if step == "patching":
+        return (f"Updating the backend's files ({done} of {total})." if counted
+                else "Updating the backend's files.")
+    if step == "verifying":
+        return "Checking the backend's new files."
+    if step == "testing":
+        return (f"Testing the new backend: {done} of {total} checks done."
+                if counted else "Testing the new backend.")
+    if step == "fallback":
+        return "Trying the backend update a second way."
+    if step == "done":
+        return ("The backend half is finished." if event.get("verdict") == "ok"
+                else "The backend half found problems.")
+    return ""
+
+
+def running_words(state: dict) -> str:
+    """What the PC is doing now: the step's sentence, then how far it is."""
+    words = PHASE_WORDS.get(str(state.get("phase") or ""), "")
+    progress = str(state.get("progress") or "").strip()
+    return f"{words} {progress}".strip() if progress else words
+
+
 def _last_line(output: str) -> str:
     """The last line of the script's own output that says anything."""
     for line in reversed(str(output or "").splitlines()):
@@ -1524,8 +1595,13 @@ def half_done_words(backend, installed_now=None) -> str:
         return ""
     if not backend_version or not app_version or backend_version == app_version:
         return ""
+    if compare(backend_version, app_version):
+        return (f"HALF DONE: the backend is on {backend_version} but the desktop "
+                f"app is on the newer {app_version}. Restart Atlas on the PC and it "
+                f"finishes the backend.")
     return (f"HALF DONE: the backend is on {backend_version} but the desktop app "
-            f"is on {app_version}. The desktop half was not updated.")
+            f"is on {app_version}. The desktop half was not updated. Ask to update "
+            f"again to finish it.")
 
 
 def _claim_helper_lock() -> bool:
@@ -1569,6 +1645,7 @@ def _release_helper_lock() -> None:
 #: `backend_update.rs` `RELEASE_REF`. The program folder goes to it, not to
 #: `main`, which may be further on.
 RELEASE_REF = "refs/tags/desktop-latest"
+MOVED = "The program folder was moved to the newest published code first."
 GIT_SECONDS = 180
 
 
@@ -1617,7 +1694,7 @@ def bring_folder_to_release(repo, *, git: Optional[Callable] = None) -> str:
     except Exception as exc:                            # noqa: BLE001
         return (f"The program folder could not be brought up to date "
                 f"({type(exc).__name__}).")
-    return "The program folder was moved to the newest published code first."
+    return MOVED
 
 
 def helper_main(argv=None) -> int:
@@ -1666,11 +1743,11 @@ def helper_main(argv=None) -> int:
 
     def heartbeat():
         while not stop.wait(_HEARTBEAT_SECONDS):
-            doc = _read_json(state)
-            if str(doc.get("phase") or "") not in PHASES:
-                return
-            doc["updated_at"] = time.time()
             with _STATE_LOCK:
+                doc = _read_json(state)
+                if str(doc.get("phase") or "") not in PHASES:
+                    return
+                doc["updated_at"] = time.time()
                 _write_json(state, doc)
             refresh_shared_lock(os.getpid())
 
@@ -1683,6 +1760,7 @@ def helper_main(argv=None) -> int:
         beat.start()
         # Before the script is read: an old folder means an old updater.
         moved = bring_folder_to_release(Path(args.script).parent.parent)
+        progress = ""
         if moved:
             tail.append(moved)
         # The same allowlist the detached helper itself was given: the script
@@ -1697,14 +1775,25 @@ def helper_main(argv=None) -> int:
                            if os.name == "nt" else 0))
         try:
             for line in proc.stdout or ():
-                tail.append(str(line).rstrip())
-                found = phase_for_line(line)
+                said = progress_for_line(line)
+                if str(line).startswith(_EVENT_PREFIX):
+                    # Progress for a screen, not part of the script's own story.
+                    found = ("patching" if said and phase in ("starting", "closing")
+                             else None)
+                else:
+                    tail.append(str(line).rstrip())
+                    found = phase_for_line(line)
+                changed = bool(said) and said != progress
                 if found and found != phase:
-                    phase = found
+                    phase, changed = found, True
+                    progress = ""           # a new step: the old count is over
+                if said:
+                    progress = said
+                if changed:
                     _write_state(phase, pid=os.getpid(), started_at=started,
                                  from_version=args.from_version,
                                  to_version=args.to_version,
-                                 request_id=request_id,
+                                 request_id=request_id, progress=progress,
                                  tail="\n".join(tail)[-TAIL_CHARS:])
         finally:
             try:
@@ -1718,6 +1807,10 @@ def helper_main(argv=None) -> int:
         half = half_done_words(args.backend) if phase == DONE else ""
         if half:
             phase, reason = FAILED, half
+        if phase == FAILED and moved and moved != MOVED:
+            # The folder holding the updater could not be brought up to date,
+            # which can be why it went wrong. Said, not left in the log.
+            reason = f"{reason} {moved}".strip()
     except Exception as exc:                            # noqa: BLE001
         phase, reason = FAILED, (f"the update helper could not run the script "
                                  f"({type(exc).__name__})")
@@ -1800,6 +1893,14 @@ def status(*, state: Optional[dict] = None,
     live = running(st)
     dead = stale(st)
     shown = FAILED if dead else phase
+    what = running_words(st) if live else PHASE_WORDS.get(shown, PHASE_WORDS[IDLE])
+    # An update started at the PC writes no progress file, only the shared lock.
+    # Without this the phone reads "a newer version is available" all through it.
+    if not live and held_lock(now) is not None:
+        live, dead, shown = True, False, "patching"
+        what = ("Atlas on the PC is updating, started at the PC. "
+                + desktop_lock_words(now)[:1].upper()
+                + desktop_lock_words(now)[1:] + ".")
     reason = str(st.get("reason") or "")
     if dead and not reason:
         # The helper writes a reason on every ending it reaches; a dead one
@@ -1817,7 +1918,7 @@ def status(*, state: Optional[dict] = None,
         "why_published": str(there.get("why") or ""),
         "newer": newer,
         "phase": shown,
-        "what": PHASE_WORDS.get(shown, PHASE_WORDS[IDLE]),
+        "what": what,
         "running": live,
         "can_request": False,
         "why_not": "",

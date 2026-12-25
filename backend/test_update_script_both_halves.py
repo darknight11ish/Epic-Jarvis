@@ -49,7 +49,9 @@ function Get-DesktopApp { if (Test-Path (Join-Path $script:Fake 'running')) { re
 function Get-RunningBackend($Backend) { return @() }
 function Get-InstalledDesktop { return @{ Exe = $PSCommandPath; Version = ([string](Get-Content -Raw (Join-Path $script:Fake 'app-version'))).Trim(); Where = 'a test' } }
 function Get-UpdateEndpoint($Repo) { return 'https://example.invalid/latest.json' }
-function Get-DesktopRelease($Endpoint) { return @{ Version = '2.0.0'; Url = 'https://example.invalid/x-setup.exe'; Signature = 's'; Commit = '' } }
+function Get-DesktopRelease($Endpoint) {
+    if (Test-Path (Join-Path $script:Fake 'offline')) { return $null }
+    return @{ Version = '2.0.0'; Url = 'https://example.invalid/x-setup.exe'; Signature = 's'; Commit = '' } }
 function Install-DesktopFromRelease($Release, $Repo, [switch]$DryRun) {
     Note 'install'
     $how = ([string](Get-Content -Raw (Join-Path $script:Fake 'installer'))).Trim()
@@ -63,7 +65,7 @@ function Find-Python { return @{ Exe = '__PYTHON__'; Via = 'the test' } }
 
 
 def run(*, app="1.0.0", installer="works", tool_exit=0, tool_says="",
-        running=True, extra=()):
+        running=True, extra=(), offline=False):
     root = Path(tempfile.mkdtemp(prefix="jarvis-both-halves-"))
     try:
         for name in ("scripts", "tools", "backend", "fake"):
@@ -88,6 +90,8 @@ def run(*, app="1.0.0", installer="works", tool_exit=0, tool_says="",
             encoding="utf-8")
         (root / "fake" / "app-version").write_text(app, encoding="utf-8")
         (root / "fake" / "installer").write_text(installer, encoding="utf-8")
+        if offline:
+            (root / "fake" / "offline").write_text("1", encoding="utf-8")
         if running:
             (root / "fake" / "running").write_text("1", encoding="utf-8")
         got = subprocess.run(
@@ -129,6 +133,15 @@ def main() -> int:
               "was not updated (it is 1.0.0)" in out, (code, out[-900:]))
         check(f"{label}: nothing says it all finished",
               "ALL DONE" not in out and "DONE WITH PROBLEMS" in out, out[-900:])
+
+    code, out, calls, _ = run(offline=True)
+    check("with no release to be had, the app is never closed",
+          code == 1 and calls == [] and "left as it is" in out
+          and "HALF DONE" in out, (code, calls, out[-900:]))
+
+    code, out, calls, _ = run(tool_says='JARVIS-EVENT {"phase": "testing"}')
+    check("the backend tool's progress lines reach this script's output",
+          'JARVIS-EVENT {"phase": "testing"}' in out, out[-900:])
 
     code, out, calls, _ = run(app="2.0.0")
     check("an app already on the same version is left running, and that is done",

@@ -19,7 +19,7 @@ import kotlinx.serialization.json.intOrNull
  *
  * THE CARD IS THE PC'S. [REQUEST_PATH] raises ONE `desktop_update` approval
  * card on the PC and answers 202 at once. Nothing is downloaded or changed
- * before the owner approves it - on the PC with Windows Hello, or on this
+ * before the owner approves it - on the PC, or on this
  * phone with its own fingerprint or PIN (the ordinary approval cards on Home).
  * This screen cannot approve anything, send a command, a path or a version:
  * [requestBody] is a fixed empty object, because the route reads nothing.
@@ -51,6 +51,15 @@ object PhoneUpdate {
     const val SCOPE =
         "This updates Atlas on your PC (its backend, then the desktop app). It does not update " +
             "this phone's app - Android asks for that on the phone."
+
+    /** Said when the PC cannot be read in the middle of an update. */
+    const val GAP =
+        "The PC is not answering for the moment - that happens while an update restarts it. " +
+            "This screen keeps checking."
+
+    /** The line for a failed read: the gap an update causes is not an error. */
+    fun readFailed(last: View?, why: String): String =
+        if (last?.busy == true) GAP else "Couldn't read the update state: $why"
 
     const val STALE =
         "Not connected to the desktop, so asking waits until the link is back. Nothing is changed."
@@ -183,7 +192,12 @@ object PhoneUpdate {
                 waiting = true,
             )
             // Every refusal carries its own sentence; nothing was started.
-            error != null -> Said(error.replaceFirstChar { it.uppercase() }, waiting = false)
+            // "Already running" also says how far that update is.
+            error != null -> Said(
+                listOfNotNull(error.replaceFirstChar { it.uppercase() }, answer.str("what"))
+                    .joinToString(". "),
+                waiting = false,
+            )
             else -> Said(
                 "The PC answered, but did not say whether it raised a card. Nothing was " +
                     "started that I can see.",
