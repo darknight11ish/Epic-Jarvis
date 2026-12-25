@@ -13384,11 +13384,12 @@ _WK_BACKGROUND = re.compile(
     + _WK_NAME + r"\s+(?:on|to|into)\s+" + _WK_PHONE + r"\b.*"
     r"|(?:if|when)\s+i\s+say\s+" + _WK_NAME + r"\s+(?:on|to|into)\s+" + _WK_PHONE +
     r"\b.*\bwhat\s+(?:happens|will\s+happen|would\s+happen)\b.*)")
+# Bare "helpers" are left alone: "get rid of the helpers" is the face's own.
 _SUBAGENT = re.compile(
     r"(?:get\s+rid\s+of|remove|delete|kill|stop|shut\s+down|turn\s+off|disable|dismiss)\s+"
     r"(?:(?:all\s+)?(?:the|your|my|that|those)\s+)?"
     r"(?:sub[\s-]?agents?|mini[\s-]?agents?|(?:mini\s+|little\s+)?helper\s+(?:agents?|bots?)"
-    r"|(?:mini\s+|little\s+)?helpers)"
+    r"|(?:mini|little)\s+helpers)"
     r"(?:\s+(?:that\s+)?(?:you(?:'ve)?\s+(?:have\s+got|have|got)|underneath|under|below|"
     r"working\s+for|running)\b.*)?")
 #: A wake answer of this module's own, or any sentence naming the wake word.
