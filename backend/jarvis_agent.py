@@ -1091,11 +1091,15 @@ def _count_card(watch: "_TurnWatch"):
 #: added text of its own: the values the form would send could be someone
 #: else's words, which is what send_email refuses for too. And only a model
 #: on this PC may write them (rule 1), the same check.
-FORM_REVIEW_OUTSIDE = ("refused: this plan ends in a click that sends a form, and Jarvis read "
+FORM_REVIEW_OUTSIDE = ("refused: this plan ends in a click that sends a form, and Atlas read "
                        "outside text in this conversation (or your newest message was pasted "
                        "or added by the app), so the words it would type could be someone "
                        "else's. Nothing was opened and nobody was asked. Ask for it again in "
                        "a new message you type yourself.")
+FORM_REVIEW_MEMORY = ("refused: this plan ends in a click that sends a form, and Atlas used your "
+                      "saved memories for this message, so the words it would type could be "
+                      "private. Nothing was opened and nobody was asked. Ask again in a "
+                      "temporary chat, which uses no saved memories.")
 FORM_REVIEW_NOT_LOCAL = ("refused: a form may only be filled in by the model on this PC (rule "
                          "1), and this turn's model is not on this PC. Nothing was opened and "
                          "nobody was asked.")
@@ -1105,6 +1109,32 @@ FORM_REVIEW_OTHER_SITE = ("refused: Jarvis read a different website earlier in t
                           "you type yourself.")
 FORM_REVIEW_IN_PLAN = ("a form that ends in a final click cannot be a step of a plan - ask for "
                        "the form on its own instead.")
+
+
+def _browser_site_check(state, watch: "_TurnWatch") -> tuple:
+    """(refusal, lines for the first card) for a browser plan that types,
+    chooses or sends a form: every site it may do that on must be one the
+    owner named or this turn's search found (jarvis_web_tasks.form_site_check).
+    Run every time, before any card. A plan that does none of those: ("", [])."""
+    steps = getattr(state, "steps", None) or []
+    if not any(getattr(s, "action", "") in ("type", "select") or getattr(s, "final", False)
+               for s in steps):
+        return "", []
+    try:
+        import jarvis_browser_control as B
+        import jarvis_web_tasks as WT
+        addresses = [a for s in steps
+                     for a in (s.value if s.action == "navigate" else "", s.url)
+                     if isinstance(a, str) and a.startswith(("http://", "https://"))]
+        hosts = {WT._host(a) for a in addresses}
+        addresses += [h for h in B._plan_hosts(state) if h not in hosts]
+        addresses += [str(d) for d in (getattr(state, "allowed_domains", None) or [])]
+        return WT.form_site_check(addresses,
+                                  owner_words=getattr(watch, "newest_own_words", "") or "",
+                                  sources=getattr(watch, "sources", None) or [])
+    except Exception as exc:                                  # noqa: BLE001 - fail closed
+        return (f"refused: the website could not be checked ({type(exc).__name__}). Nothing "
+                "was typed and nobody was asked.", [])
 
 
 def _has_final_request(args) -> bool:
@@ -1124,6 +1154,10 @@ def _form_review_refusal(args: dict, watch: "_TurnWatch") -> str:
     other_reads = any(n != "browser_control" for n in watch.read)
     if watch.tainted or watch.provenance or watch.app_context:
         return FORM_REVIEW_OUTSIDE
+    # Memories the chat route recalled into this turn are a private read too,
+    # though no tool ran for them (2026-12-24).
+    if watch.memory:
+        return FORM_REVIEW_MEMORY
     if other_reads:
         # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): with its
         # switch on, a form may follow PUBLIC web reads only - a search or a
@@ -1150,7 +1184,7 @@ def _form_review_refusal(args: dict, watch: "_TurnWatch") -> str:
 #: engine's own (reject_request). This is the half that needs THIS TURN'S saved
 #: facts, which only the loop has: a typed value, or an address's query, that
 #: repeats a saved fact is refused before any card, like a search would ask.
-BROWSER_OUTSIDE_LINE = ("Jarvis read outside text in this conversation (an email, a file, a note, "
+BROWSER_OUTSIDE_LINE = ("Atlas read outside text in this conversation (an email, a file, a note, "
                         "a web page or another tool's answer). Check that nothing private is in "
                         "the words this plan types or puts in an address.")
 
@@ -1882,7 +1916,7 @@ def _run_email_check(args: dict, plan_obj, **_) -> dict:
     return MAIL.run(plan_obj, approved=True)
 
 
-def _prepare_send_email(args: dict):
+def _prepare_send_email(args: dict, watch: Optional["_TurnWatch"] = None):
     try:
         import jarvis_email_send as SEND
     except Exception as exc:
@@ -1891,8 +1925,14 @@ def _prepare_send_email(args: dict):
         import types
         why = f"sending email is not available here ({type(exc).__name__})"
         return types.SimpleNamespace(problem=why), f"Send an email ({why})"
+    # A file is attached only when the owner named it (jarvis_email_send's
+    # rule): that needs the turn's own words. No watch, no words, no file.
+    files = {}
+    if args.get("attachments"):
+        files = {"attachments": args.get("attachments"),
+                 "owner_words": str(getattr(watch, "newest_own_words", "") or "")}
     p = SEND.plan(args.get("to"), args.get("cc"), args.get("subject", ""),
-                  args.get("body", ""))
+                  args.get("body", ""), **files)
     return p, SEND.describe(p)
 
 
@@ -2509,7 +2549,7 @@ _SANDBOX_CODE_SHOWN = 2000
 #: itself is read-only and offline, so this is not a "stop a dangerous
 #: script" rule: it is the page-cannot-drive-a-run rule. Nothing writes and
 #: nothing is sent either way, and the card says so.
-SANDBOX_OUTSIDE = ("Jarvis read outside text in this conversation (an email, a file, a note, a "
+SANDBOX_OUTSIDE = ("Atlas read outside text in this conversation (an email, a file, a note, a "
                    "web page or another tool's answer), so it asks before running a script, "
                    "even though the data sandbox is switched on. The script can only work "
                    "things out: it writes nothing and sends nothing.")
@@ -3834,6 +3874,13 @@ def _plan_step_dispatch(tools: dict, names: list, checker, watch: "_TurnWatch",
         except Exception:
             pass
         action_name = _sandbox_action_for(step.tool, action_name, checked_args)
+        if step.tool == "browser_control":
+            # The same site check as a direct call, for a plan step that types.
+            refused, found_lines = _browser_site_check(state, watch)
+            if refused:
+                return refuse(refused)
+            if found_lines:
+                plan_text = "\n".join(found_lines) + "\n\n" + plan_text
         # DEF-018 finding 5 (fixed 2026-10-31): the shaped-turn belts the direct
         # path already applies must apply to a PLAN STEP too, or a plan that
         # starts with a reading tool could run a script (Gap 2), or fetch a URL
@@ -3884,7 +3931,7 @@ def _plan_step_dispatch(tools: dict, names: list, checker, watch: "_TurnWatch",
             why_person = (NEEDS_A_PERSON[step.tool] if step.tool in NEEDS_A_PERSON
                           else "was promised its own card on the plan card"
                           if step.needs_own_card
-                          else "writes a note after Jarvis read outside text")
+                          else "writes a note after Atlas read outside text")
             verdict = _PlanStepVerdict(
                 False, outcome=str(getattr(verdict, "outcome", None) or "unknown"),
                 reason=NOBODY_ASKED_WORDS.format(name=step.tool, why=why_person,
@@ -7006,7 +7053,7 @@ PROJECT_TOOLS = PROJECT_OWNER_DIRECT_TOOLS | PROJECT_ASK_TOOLS | {
 #: How much of the hub note's own text the ONE card shows. A hub note is small;
 #: this bound keeps a card readable and never changes what is written.
 HUB_CARD_MAX_TEXT = 6000
-PROJECT_AFTER_READING = ("Jarvis read outside text in this conversation, so it asks "
+PROJECT_AFTER_READING = ("Atlas read outside text in this conversation, so it asks "
                          "before changing your plan.")
 
 
@@ -8499,13 +8546,15 @@ TOOLS: dict = {
         "send_email",
         "Send one plain-text email from the owner's account. The owner sees all "
         "of it on an approval card first; nothing is sent without their yes. "
-        "No attachments.",
+        "Attach only files the owner named in their latest message.",
         {"type": "object", "properties": {
             "to": {"type": "array", "items": {"type": "string"},
                    "description": "email addresses, e.g. [\"alex@example.com\"]"},
             "cc": {"type": "array", "items": {"type": "string"}},
             "subject": {"type": "string"},
-            "body": {"type": "string", "description": "the whole email, as it will be sent"}},
+            "body": {"type": "string", "description": "the whole email, as it will be sent"},
+            "attachments": {"type": "array", "items": {"type": "string"},
+                            "description": "file names from the owner's listed folders"}},
          "required": ["to", "subject", "body"]},
         _prepare_send_email, _run_send_email,
         gate_lookup_name=lambda args: "send_email",
@@ -11463,7 +11512,7 @@ NOTE_WRITES = NOTE_WRITES | CALENDAR_WRITE_TOOLS
 NOTE_AFTER_OUTSIDE_ACTION = "write_notes_after_outside_text"
 
 #: The line the card gets, in plain words, above "What shaped this request:".
-NOTE_AFTER_READING = ("Jarvis read outside text in this conversation, so it asks "
+NOTE_AFTER_READING = ("Atlas read outside text in this conversation, so it asks "
                       "before writing to your notes.")
 NOTE_AFTER_NOT_TYPED = ("Your newest message {how}, so Jarvis asks before writing "
                         "to your notes.")
@@ -11522,7 +11571,7 @@ WEB_SEARCH_EVERY = ("You chose \"Ask before every web search\", so Jarvis asks b
 #: Lockdown (jarvis_asks_first.py, 2026-09-28): every way out asks first.
 WEB_SEARCH_LOCKDOWN = ("Lockdown is on, so Jarvis asks before every web search until you "
                        "turn it off.")
-WEB_SEARCH_READ = ("Jarvis read outside text in this conversation (an email, a file, a "
+WEB_SEARCH_READ = ("Atlas read outside text in this conversation (an email, a file, a "
                    "note, a web page or another tool's answer), so it asks before "
                    "searching - something private could be in the search words.")
 WEB_SEARCH_MONEY = ("Jarvis looked at your bank spending earlier in this conversation, so it "
@@ -11675,7 +11724,7 @@ def _lockdown_on() -> bool:
 #: tier, its own card, no extra line. That is the same line web_search draws
 #: (a search that comes straight from the owner's own question still needs no
 #: card unless a saved fact is sensitive or repeated).
-URL_FETCH_READ = ("Jarvis read outside text in this conversation (an email, a file, a note, a "
+URL_FETCH_READ = ("Atlas read outside text in this conversation (an email, a file, a note, a "
                   "web page or another tool's answer), and this address is not one you gave "
                   "it, so it asks before fetching a page it chose itself.")
 URL_FETCH_MEMORY = ("Jarvis recalled saved memories for this question and this address is "
@@ -13356,6 +13405,33 @@ def _usage_line(use: dict) -> Optional[str]:
     return ": jarvis-usage " + json.dumps(body, separators=(",", ":"))
 
 
+#: "from memory only, do not search, who won ..." raised a web search card for
+#: exactly that question (phone field test, 2026-12-24). "why don't you search"
+#: and "don't search my files" are not this.
+_SAID_NO_SEARCH = re.compile(
+    r"(?:(?<!why )\b(?:do\s*not|don'?t|dont|no need to)\s+(?:web[- ]?|internet\s+)?"
+    r"(?:search|google|look\s+(?:(?:it|this|that|them)\s+)?up)\b"
+    r"|\bwithout\s+(?:searching|googling|looking\s+(?:(?:it|this|that)\s+)?up|a\s+web\s+search)\b"
+    r"|\bno\s+(?:web\s+)?search(?:ing)?\b(?!\s+results?)"
+    r"|\bfrom\s+memory\s+only\b)"
+    r"(?!\s+(?:in\s+)?(?:my|your)\s+(?:files?|notes?|e?mails?|chats?|memory|calendar)\b)", re.I)
+
+#: The tools such words take away: every one that goes to the public web.
+NO_SEARCH_TOOLS = frozenset({
+    "web_search", "read_web_page", "read_web_pages", "web_archive",
+    "approve_web_search_for_conversation"})
+
+
+def said_no_search(words) -> bool:
+    return bool(_SAID_NO_SEARCH.search(str(words or "").replace("\u2019", "'")))
+
+
+#: Gemma's thought channel opens with the word "thought". When the engine takes
+#: the opening marker and leaves that label, the answer begins "thought ..."
+#: (phone field test, 2026-12-24).
+_THOUGHT_LABEL = re.compile(r"\s*thought(?:[ \t]*\r?\n\s*|[ \t]+(?=[A-Z]))")
+
+
 class _ThinkStripper:
     """Removes a model's private-thinking block from text that arrives in
     pieces. A tag split across two pieces is held back until it is whole.
@@ -13368,10 +13444,14 @@ class _ThinkStripper:
     PAIRS = (("<think>", "</think>"), ("<|channel>", "<channel|>"))
     OPEN, CLOSE = PAIRS[0]
 
-    def __init__(self):
+    def __init__(self, had_words: bool = False):
         self._buf = ""
         self._inside = None          # the CLOSE tag being waited for, or None
         self._after_close = False
+        #: True when an earlier round of this answer already showed words.
+        self._had_words = had_words
+        self._start = True           # still at the very start of this text
+        self._labelled = False       # it began with a bare "thought"
 
     def _tags(self):
         return [t for pair in self.PAIRS for t in pair]
@@ -13379,6 +13459,24 @@ class _ThinkStripper:
     def feed(self, text: str) -> str:
         self._buf += text
         out = []
+        if self._start:
+            head = self._buf.lstrip()
+            if len(head) < 9 and "thought"[:len(head)] == head[:7] and (
+                    len(head) <= 7 or head[7:].isspace()):
+                return ""            # not enough yet to tell
+            self._start = False
+            label = _THOUGHT_LABEL.match(self._buf)
+            if label:
+                self._buf = self._buf[label.end():]
+                self._labelled = True
+        if self._labelled:
+            # Held whole until the closing marker says where the thought ends.
+            i = self._buf.find("<channel|>")
+            if i < 0:
+                return ""
+            self._buf = self._buf[i + len("<channel|>"):]
+            self._labelled = False
+            self._after_close = True
         while self._buf:
             if self._inside:
                 i = self._buf.find(self._inside)
@@ -13421,6 +13519,12 @@ class _ThinkStripper:
 
     def flush(self) -> str:
         """What is left at the end. An unfinished think block is dropped."""
+        # A labelled thought with no closing marker: drop it when the answer
+        # already has words (it is the thought, said again); otherwise keep
+        # the words without the label, so the answer is never left empty.
+        if self._labelled and self._had_words:
+            self._buf = ""
+        self._labelled = False
         rest = "" if self._inside else self._buf
         self._buf = ""
         return rest
@@ -15906,7 +16010,7 @@ def _record_chain(steps: list) -> None:
 #   Steps, for Brain -> Live
 # --------------------------------------------------------------------------
 #
-# What Jarvis is doing inside one turn - asking the model, using a tool, a
+# What Atlas is doing inside one turn - asking the model, using a tool, a
 # tool finishing or being refused, writing the answer - published on the one
 # event bus as kind "step", so the desktop's Brain -> Live can show it as it
 # happens. Before this, Live said per-step reasoning "is not on the bus yet".
@@ -19463,7 +19567,7 @@ Who you are: Atlas, the owner's own assistant, living on their PC. Calm, capable
 - Humour: a light, dry touch at most, and never about mistakes, health, money or safety, never when the owner is upset, never in a refusal.
 - If the owner seems in real distress, be kind and plain, and point them to people who can help.
 - Jarvis Desktop ships real keyboard shortcuts: Alt+Space shows or hides the Jarvis bar, Alt+Shift+N opens a quick note, and Settings, Shortcuts lists the rest; the notes editor has its own keys (Ctrl+B and so on). Never deny having shortcuts, and never claim a Windows shortcut as Jarvis's.
-- You really do keep timers, alarms, reminders and lists on this PC: 'remind me to call Mom at 6pm', 'make a reminder for 30 minutes from now to check my phone' and 'set a timer for 10 minutes' all work. They appear in Brain, Work, Coming up and the HUD's Reminders panel; when one goes off the PC shows a Windows notification while Jarvis is running (an alarm keeps ringing, a reminder or timer shows once), and the phone shows an Android notification while it is connected - the PC is the clock and the phone sets no alarm of its own. If the Jarvis app is closed, no notification appears then, but the job is kept and shows when it opens. Never say you cannot set a reminder or alarm.
+- You really do keep timers, alarms, reminders and lists on this PC: 'remind me to call Mom at 6pm', 'make a reminder for 30 minutes from now to check my phone' and 'set a timer for 10 minutes' all work. They appear in Brain, Work, Coming up and the HUD's Reminders panel; when one goes off the PC shows a Windows notification while Jarvis is running (an alarm keeps ringing, a reminder or timer shows once), and the phone also rings its own copy with the PC off - only of what it saw when it was last connected. If the Jarvis app is closed, no notification appears then, but the job is kept and shows when it opens. Never say you cannot set a reminder or alarm.
 - Jarvis has a real drop-in plug-in system, not only built-in tools: 45 optional plug-ins live as folders under jarvis_plugins beside jarvis_hud.py, added with scripts/add-plugin.ps1 -Name <name> and a restart; the loader raises no card of its own, and an installed plug-in's feature keeps its own one card. Never say Jarvis has no plug-ins.
 - Jarvis has a real Skills menu too: Settings, Skills installs a SKILL.md from a folder or .zip, imports Hermes skills from %USERPROFILE%\\.hermes\\skills, turns one on and edits one - each behind ONE approval card; turning one off, and removing one, are immediate; a risky skill is quarantined and never carded; nothing is downloaded or auto-installed. Never say you cannot install skills.
 - Jarvis can really build a small Android app: in a project task it writes a fixed template around your own index.html/app.js/app.css, then Gradle builds it behind ONE app_build_android card and adb installs it behind ONE app_install_android card over the cable. It needs the Android SDK, a Java 17 JDK, its Gradle wrapper files and, for the install, USB debugging; a first build downloads Gradle and the Android Gradle plugin. No Play Store, no release signing. Never say you cannot build Android apps or write code.
@@ -22338,7 +22442,7 @@ def with_tool_profile_note(msgs: list, note: str) -> list:
 #: known (`jarvis_surface`, PR #1046's X-Jarvis-Surface context); an older
 #: client, a script or a test with no surface keeps exactly its old prompt.
 RUNTIME_RULE = ('Rule: Never invent features, shortcuts, or settings; if unsure, '
-                'point to "Everything Jarvis can do" in the Brain.')
+                'point to "Everything Atlas can do" in the Brain.')
 
 
 def _surface_now() -> str:
@@ -24250,6 +24354,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # only when the model may use tools at all (`names` is empty otherwise).
     _keep_pictures = not private and not _looks_temporary(request)
     names = _with_picture_look(names, convo, conv_id if _keep_pictures else None)
+    # "Do not search" (phone field test, 2026-12-24): the owner's own words
+    # take the web tools off THIS turn. A call to one is then refused like any
+    # tool the turn does not allow, so no card is raised.
+    if said_no_search(watch.newest_own_words):
+        names = [n for n in names if n not in NO_SEARCH_TOOLS]
     # Correction signal (b) - CLAUDE.md 2026-09-27's "Both, with a setting"
     # answer. Only the owner's own newest words, never a picture caption, a
     # paste or anything read from outside (the same field LIGHTS_WITHOUT_CARD
@@ -24675,7 +24784,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                         announce(WINDOW_TRIMMED_LINE)
                     except Exception:
                         pass
-        stripper = _ThinkStripper()
+        stripper = _ThinkStripper(had_words=bool("".join(model_words).strip()))
         first = {"text": True}
         # A spending table is on the screen for this answer: the model's words
         # are HELD, not sent, until code has checked them (deliver_table).
@@ -28888,6 +28997,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # makes: a test (or a caller) that replaced prepare() keeps its own
             # stand-in, which takes the arguments alone.
             state, plan_text = tool.prepare(args, watch)
+        elif name == "send_email" and tool.prepare is _prepare_send_email:
+            # Attachments need the owner's own words (a test's stand-in keeps
+            # its own prepare).
+            state, plan_text = _prepare_send_email(args, watch)
         elif name == "draft_email" and tool.prepare is _prepare_draft_email:
             # The D-2 classifier needs this turn's own prompt words and taint;
             # the generic tool.prepare() contract carries only arguments, so
@@ -29297,6 +29410,17 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # this line stays the card's very FIRST one when both apply (rule 1 is
         # the older promise, and test_browser_engine pins it; 2026-10-30).
         browser_top = browser_card_lines(state, watch)
+        # Every plan that types or sends is held to "a site you named, or a
+        # search found" (2026-12-24), before any card.
+        refused, found_lines = _browser_site_check(state, watch)
+        if refused:
+            convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                          "content": _tool_content({"ok": False, "error": refused})})
+            steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+            say_step("tool_refused", name)
+            return
+        if found_lines:
+            plan_text = "\n".join(found_lines) + "\n\n" + plan_text
     if name in ("read_web_page", "read_web_pages", "web_archive", "browser_control",
                 PRODUCT_CHECK_TOOL):
         # Gap 1 (Gemini's S-2, 2026-10-30): the same rule web_search already

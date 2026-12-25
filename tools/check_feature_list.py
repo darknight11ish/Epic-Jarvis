@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Is "Everything Jarvis can do" complete, and is every line on it still true?
+"""Is "Everything Atlas can do" complete, and is every line on it still true?
 
     python3 tools/check_feature_list.py
 
@@ -166,7 +166,7 @@ places where the catalogue's own words mislead a reader holding the phone:
   * **the PC's Brain tabs.** 32 `both` rows said `Brain, Work`, `Brain, Memory`,
     `Brain, Now`, `Brain, Model`, `Brain, Projects` or `Brain, History` and never
     named the phone at all. The phone's Brain is ONE scroll with seven headings
-    ("Waiting for you", "What Jarvis knows about you", "What Jarvis is doing",
+    ("Waiting for you", "What Jarvis knows about you", "What Atlas is doing",
     "Money and time", "Your projects and goals", "Your learning", "Jarvis on your
     PC") and no tabs, so the same three words are a dead end there; and
   * **Settings sections the phone's Settings screen does not draw.** Six `both`

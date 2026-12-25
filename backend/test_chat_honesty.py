@@ -389,8 +389,8 @@ def t_unbuilt_customisation_is_not_a_feature():
     reply = got.reply if got is not None else ""
     check("a generic note-template request is answered honestly",
           "not one of my features" in reply, reply)
-    check("... with the 'Everything Jarvis can do' pointer",
-          "Everything Jarvis can do" in reply, reply)
+    check("... with the 'Everything Atlas can do' pointer",
+          "Everything Atlas can do" in reply, reply)
     check("... and the nearest real row, not an invented one",
           "Notes plate" in reply, reply)
     check("... and no promise", no_promises(reply), reply)

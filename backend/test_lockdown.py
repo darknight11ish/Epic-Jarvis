@@ -351,6 +351,12 @@ def t_the_fast_path():
     res = Q.answer("turn off lockdown", peer="100.64.0.2", local="100.64.0.1")
     check("'turn off lockdown' from the phone: where to do it", res is not None
           and AF.lockdown_on() and res.reply == AF.LOCKDOWN_PC_ONLY, res and res.reply)
+    for words in ("start lockdown mode", "enable lockdown mode", "enter lockdown mode",
+                  "go into lockdown mode"):
+        off()
+        res = Q.answer(words)
+        check(f"'{words}' turns it on", res is not None and AF.lockdown_on()
+              and res.reply == AF.LOCKDOWN_DONE, res and res.reply)
     off()
 
 

@@ -100,7 +100,7 @@ def main():
                        "vault: configured, devices: 2 (phone, tablet))."), lines[0])
     check("line 2 is the fixed Rule, word for word",
           lines[1] == ('Rule: Never invent features, shortcuts, or settings; if '
-                       'unsure, point to "Everything Jarvis can do" in the Brain.'), lines[1])
+                       'unsure, point to "Everything Atlas can do" in the Brain.'), lines[1])
     check("the whole thing stays short (no static feature list)", len(line) < 600, len(line))
     check("no key-shaped secret, path or user name in the line",
           "sk-" not in line and "C:\\" not in line and "token" not in line.lower(), line)

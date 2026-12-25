@@ -1578,6 +1578,8 @@ pub fn run() {
             brain::promise::promise_not_now,
             brain::promise::promise_status,
             brain::promise::set_promise_offers,
+            brain::loose_ends::get_loose_ends,
+            brain::loose_ends::change_loose_ends,
             brain::history_import::history_import_status,
             brain::history_import::history_import_start,
             brain::history_import::history_import_cancel,
@@ -1654,6 +1656,7 @@ pub fn run() {
             // The benchmark choices box (2026-12-16): one sentence into the chat
             // box. Sends nothing.
             brain::brain_bench_in_chat,
+            brain::brain_ask_about_update,
             attention::mark_digest_seen,
             attention::set_attention_muted,
             attention::set_attention_limits,
@@ -1675,7 +1678,7 @@ pub fn run() {
             hud_layout::get_hud_layout,
             hud_layout::set_hud_layout,
             hud_layout::open_hud_edit,
-            // "Everything Jarvis can do" (2026-10-08): the whole feature set,
+            // "Everything Atlas can do" (2026-10-08): the whole feature set,
             // read-only, opened from Settings and the tray.
             commands::open_features,
             commands::mark_answer,

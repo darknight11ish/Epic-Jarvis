@@ -104,7 +104,7 @@ pub struct LinkState {
     /// which kind of Quiet this is.
     pub power_set_by: Option<String>,
     /// Activity: `idle`, `listening`, `thinking`, `speaking`, `working`,
-    /// `error`. What Jarvis is doing. The visual spec binds colour to this one.
+    /// `error`. What Atlas is doing. The visual spec binds colour to this one.
     pub activity: String,
     /// What it is doing, in words - "Using calculator..." - when the backend
     /// said, from the same `activity` event (`value.detail`). jarvis-link.js

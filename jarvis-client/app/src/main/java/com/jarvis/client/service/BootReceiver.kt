@@ -35,6 +35,9 @@ class BootReceiver : BroadcastReceiver() {
                 // Android forgets their alerts at a restart and an update, so
                 // they are handed back to it here first.
                 runCatching { PlaceAlerts.registerAll(context) }
+                // The phone's own alarms (2026-12-24) ring with no PC, so they
+                // too are set again before anything about pairing.
+                runCatching { PhoneAlarms.rearm(context) }
                 runCatching { JarvisRuntime.initialize(context) }
                 if (!JarvisRuntime.isPaired()) {
                     Log.i(TAG, "not paired; nothing to restart after ${intent.action}")

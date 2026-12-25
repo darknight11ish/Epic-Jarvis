@@ -59,7 +59,7 @@ use crate::commands;
 /// A PC whose backend has no pictures feature yet. Plain words, the same shape
 /// every other Brain surface uses for an older PC.
 pub(crate) const PICTURES_MISSING: &str =
-    "Your PC's Jarvis does not have pictures yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have pictures yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -204,7 +204,7 @@ pub(crate) fn prompt_body(
 ) -> Result<serde_json::Value, String> {
     let text = prompt.trim();
     if text.is_empty() {
-        return Err("Say what the picture should show, and Jarvis will draw it.".to_string());
+        return Err("Say what the picture should show, and Atlas will draw it.".to_string());
     }
     if text.chars().count() > MAX_PROMPT {
         return Err(format!(
@@ -472,7 +472,7 @@ mod tests {
         );
         assert_eq!(
             prompt_body("   ", None).unwrap_err(),
-            "Say what the picture should show, and Jarvis will draw it."
+            "Say what the picture should show, and Atlas will draw it."
         );
         assert!(prompt_body(&"x".repeat(MAX_PROMPT), None).is_ok());
         let too_long = prompt_body(&"x".repeat(MAX_PROMPT + 1), None).unwrap_err();

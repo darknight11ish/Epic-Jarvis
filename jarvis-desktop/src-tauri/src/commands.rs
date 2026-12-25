@@ -650,7 +650,7 @@ pub async fn open_faces(app: AppHandle) -> Result<(), String> {
     crate::windows::show_faces(&app)
 }
 
-/// Opens "Everything Jarvis can do" (`features.html`) from a page. Settings has
+/// Opens "Everything Atlas can do" (`features.html`) from a page. Settings has
 /// a button for it because the owner asked for one place listing the whole
 /// feature set (2026-10-08, docs/FEATURES-LIST-DESIGN.md).
 ///

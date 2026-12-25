@@ -1829,7 +1829,9 @@ voice, clothes, places, holidays, tricks - with these differences:
 - **Skin tone** for the seven people: ten depths, each warm, neutral or cool,
   kept for each of them. `SKIN_TONES` in `faces.html`, `SkinTone.kt` on the phone.
 - **They come closer when small** (`councilFrame`, `CouncilPose.frame`): whole
-  from 200 pixels up, the head and shoulders on the smallest.
+  from 200 pixels up, the head and shoulders on the smallest. Not the floating
+  face (over other apps, or across the app's screens): that is always the whole
+  figure, only smaller.
 - **Quiet clothes.** The serious ones wear a hat or scarf in darker colours,
   and a wreath where an animal gets a paper hat. The hat itself is one pick away.
 

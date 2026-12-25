@@ -5,7 +5,7 @@
    "encryption": "ssl",
    "from": "",
    "limits": {
-    "attachments": false,
+    "attachments": true,
     "body_chars": 2500,
     "recipients": 10,
     "subject_chars": 200
@@ -24,7 +24,7 @@
    "encryption": "ssl",
    "from": "owner@example.com",
    "limits": {
-    "attachments": false,
+    "attachments": true,
     "body_chars": 2500,
     "recipients": 10,
     "subject_chars": 200
@@ -43,7 +43,7 @@
    "encryption": "ssl",
    "from": "owner@example.com",
    "limits": {
-    "attachments": false,
+    "attachments": true,
     "body_chars": 2500,
     "recipients": 10,
     "subject_chars": 200
@@ -62,7 +62,7 @@
    "encryption": "starttls",
    "from": "owner@example.com",
    "limits": {
-    "attachments": false,
+    "attachments": true,
     "body_chars": 2500,
     "recipients": 10,
     "subject_chars": 200
@@ -81,7 +81,7 @@
    "encryption": "ssl",
    "from": "owner@example.com",
    "limits": {
-    "attachments": false,
+    "attachments": true,
     "body_chars": 2500,
     "recipients": 10,
     "subject_chars": 200
@@ -100,7 +100,7 @@
    "encryption": "ssl",
    "from": "owner@example.com",
    "limits": {
-    "attachments": false,
+    "attachments": true,
     "body_chars": 2500,
     "recipients": 10,
     "subject_chars": 200

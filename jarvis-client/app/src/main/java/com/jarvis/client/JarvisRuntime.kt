@@ -1127,7 +1127,7 @@ object JarvisRuntime {
     val activity: StateFlow<Activity> = _activity.asStateFlow()
 
     /**
-     * What Jarvis is doing right now, in words, or null when it has nothing to
+     * What Atlas is doing right now, in words, or null when it has nothing to
      * say. AUTONOMY-PROPOSALS §3c: the backend's per-step `announce()`
      * sentence, carried as `activity_detail` beside `activity`. Read off the
      * activity event when it carries one and off `/api/status` otherwise.
@@ -1718,6 +1718,9 @@ object JarvisRuntime {
     @Volatile private var watchdog: Job? = null
     @Volatile private var faceJob: Job? = null
     private var widgetJob: Job? = null
+
+    /** Keeps [com.jarvis.client.service.PhoneAlarms]'s copy matching the PC. */
+    private var phoneAlarmJob: Job? = null
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
     private var habitsWidgetJob: Job? = null
@@ -2241,6 +2244,20 @@ object JarvisRuntime {
         //    offering a Deny that `decisionBlocker` would refuse, explaining
         //    itself only in an in-app notice nobody is looking at - which is
         //    the exact failure ApprovalWidget's own comment claims to prevent.
+        // The phone's own alarms (2026-12-24): read the schedule again when
+        // the link comes back and after every change, and set them from it.
+        phoneAlarmJob?.cancel()
+        phoneAlarmJob = scope.launch {
+            combine(_link, _stale, _scheduleTick) { link, stale, tick ->
+                (link == LinkState.CONNECTED && !stale) to tick
+            }.collectLatest { (live, _) ->
+                if (!live) return@collectLatest
+                delay(PHONE_ALARM_SETTLE_MS)
+                (schedule() as? ApiResult.Ok)
+                    ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
+                    ?.let { view -> runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view) } }
+            }
+        }
         widgetJob = scope.launch {
             // `settings.security` is in this combine for the same reason
             // `boardJob` below has it, and it was the one thing missing here
@@ -3238,7 +3255,7 @@ object JarvisRuntime {
             // the face and Appearance show it now, not at the next poll.
             "sky" -> runCatching { sky() }
             // One step of the tool loop - asking the model, a tool starting,
-            // finishing or refused - kept for Mind's "What Jarvis is doing".
+            // finishing or refused - kept for Mind's "What Atlas is doing".
             // It used to fall through to "unhandled" below.
             "step" -> {
                 // Counted for "private answers stay on screen": an answer a
@@ -3992,6 +4009,12 @@ object JarvisRuntime {
      * Reads `/api/recent-changes` once ([WhatsNew]): what changed in the PC's
      * Atlas, in the PC's own words. A read, so not held on a stale link.
      */
+    /**
+     * A question waiting to be put in the message box ("Ask Atlas about this"
+     * on the change log). The activity takes it; nothing is sent.
+     */
+    val askInChat = MutableStateFlow<String?>(null)
+
     suspend fun whatsNew(): WhatsNew.Shown =
         when (val answer = api.recentChanges()) {
             is ApiResult.Ok -> WhatsNew.parse(answer.value)
@@ -8981,6 +9004,8 @@ object JarvisRuntime {
         }
         stopStream()
         tokens.clear()
+        // Another PC's reminders must not go on ringing here.
+        appContext?.let { runCatching { com.jarvis.client.service.PhoneAlarms.clear(it) } }
         settings.setHost("")
         settings.clearResumePoint()
         com.jarvis.client.net.KeyRefusal.clear()
@@ -9494,6 +9519,17 @@ object JarvisRuntime {
             val r = api.promise(com.jarvis.client.net.PromiseOffer.answerBody(false)) as? ApiResult.Ok ?: return@launch
             com.jarvis.client.net.PromiseOffer.said(r.value).takeIf { it.isNotEmpty() }?.let { setNotice(it) }
         }
+    }
+
+    /** Loose ends, for Coming up: the PC's list. A read. */
+    suspend fun looseEnds(): ApiResult<kotlinx.serialization.json.JsonObject> = api.looseEnds()
+
+    /** One change to that list only. Held on a stale link (rule 4). */
+    suspend fun changeLooseEnds(
+        body: kotlinx.serialization.json.JsonObject,
+    ): ApiResult<kotlinx.serialization.json.JsonObject> {
+        actionBlocker()?.let { return ApiResult.Failed(ApiError.Unreachable(it)) }
+        return api.changeLooseEnds(body.toString())
     }
 
     /** The switch, for Coming up: null when the PC has no such route or cannot be read. */
@@ -10089,6 +10125,18 @@ object JarvisRuntime {
             // goes with it rather than ringing on for ever.
             scheduleKind = com.jarvis.client.net.FindPhone.EVENT,
         )
+    }
+
+    /** Several changes in a row are one read. */
+    private const val PHONE_ALARM_SETTLE_MS = 1_000L
+
+    /** Connected to the PC and its events are fresh. */
+    fun linkLive(): Boolean = _link.value == LinkState.CONNECTED && !_stale.value
+
+    /** "Ring on this phone even when my PC is off" - this phone's own switch. */
+    fun setPhoneRings(context: android.content.Context, on: Boolean) {
+        com.jarvis.client.service.PhoneAlarms.setEnabled(context, on)
+        if (on) _scheduleTick.update { it + 1 }
     }
 
     /** `GET /api/schedule/upcoming`: the PC's ONE Coming-up grouping (PR-S2).
@@ -11742,6 +11790,18 @@ object JarvisRuntime {
             val late = com.jarvis.client.net.Schedule.heardLate(
                 part?.firedAt ?: job?.firedAt, arrived / 1000.0, job?.ageSeconds,
             )
+            // Did this phone's own alarm already tell the owner (2026-12-24)?
+            val verdict = com.jarvis.client.service.PhoneAlarms.pcFired(
+                context, id, kind, job?.firedDue,
+                part?.firedAt ?: job?.firedAt
+                    ?: (obj?.get("fired_at") as? kotlinx.serialization.json.JsonPrimitive)
+                        ?.content?.toDoubleOrNull(),
+                late,
+            )
+            if (verdict == com.jarvis.client.net.PhoneRing.PcNotice.SKIP) return@launch
+            val again = verdict == com.jarvis.client.net.PhoneRing.PcNotice.UPDATE
+            // A part's notice has its own tag, so the phone's own one goes.
+            if (again && key != id) com.jarvis.client.service.ScheduleNotifier.cancel(context, id)
             com.jarvis.client.service.ScheduleNotifier.post(
                 context, id, kind, title,
                 if (late) com.jarvis.client.net.Schedule.missedWords(job?.wentOffAt.orEmpty(), text) else text,
@@ -11763,6 +11823,7 @@ object JarvisRuntime {
                 } ?: job?.ask),
                 step = if (late) null else step,
                 repeats = part == null && job?.repeats == true && job.state == "active",
+                again = again,
             )
         }
     }

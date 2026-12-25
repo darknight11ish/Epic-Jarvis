@@ -1467,7 +1467,7 @@ def t_what_can_you_do_still_answers():
     out = say(got)
     check("...and it names the catalogue's groups and points at the whole list",
           out is not None and "features in" in out.reply
-          and "groups" in out.reply and "Everything Jarvis can do" in out.reply,
+          and "groups" in out.reply and "Everything Atlas can do" in out.reply,
           out.reply[:160] if out else None)
     # THE OWNER'S OWN SCREENSHOT QUESTION (2026-10-26). "what are you capable
     # of?" is the same fixed answer, and the sayable list keeps its own wordings.

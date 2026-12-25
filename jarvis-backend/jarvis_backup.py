@@ -952,7 +952,7 @@ PC_ONLY = "Backups are set up on the PC only (Settings, Backups)."
 #: in jarvis_owner_check.PC_ONLY_ACTIONS, so such a caller can never approve
 #: it, and the route already knows that (the same `_from_this_pc` the folder
 #: route uses). No address and no port is named here.
-RESTORE_PC_ONLY = ("Restoring has to be done in Jarvis on your PC, so nothing was restored. "
+RESTORE_PC_ONLY = ("Restoring has to be done in Atlas on your PC, so nothing was restored. "
                    "Open Jarvis there, then Settings, Backups.")
 LOST_CODE = ("Write this down or save it somewhere safe now - Jarvis will not show it "
              "again, and cannot recover it. If it is lost, this backup can never be "
@@ -3009,7 +3009,7 @@ RESTORE_LAST_WORDS = {
     # plain words with the next step in it. The technical reason for the
     # refusal stays in the record's own `why` (GET /api/backup), for a bug
     # report: it is never what the owner is shown.
-    "refused": "Nothing was restored. Restoring has to be done in Jarvis on your PC - open "
+    "refused": "Nothing was restored. Restoring has to be done in Atlas on your PC - open "
                "Jarvis there, then Settings, Backups, and start the restore again.",
     "failed": "It was approved, but the restore itself failed. Everything it had already "
               "changed was put back, so your data is as it was - the safety backup made just "

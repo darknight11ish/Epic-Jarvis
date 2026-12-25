@@ -11,7 +11,7 @@ asking me first").
 It also holds the proposal's own words to the owner's decision of 2026-10-10:
 a Reject click carries none of the owner's words (`jarvis_gate.decide` NULLs
 `prompt` and `detail`; the HUD's Reject sends only `{id, by}`), so the
-proposal may only ever be Jarvis's guess, plainly marked as one, with no
+proposal may only ever be Atlas's guess, plainly marked as one, with no
 reason invented - never the first-person sentence it used to write into the
 learner's mouth ("I do not want Jarvis to ... I just said no when it asked").
 The other good properties are held here too: never from a timeout, only ever
@@ -179,7 +179,7 @@ def t_the_patch_applies_forwards_and_backwards_on_the_stack():
 # in for a reason the click does not carry (jarvis_gate.decide NULLs prompt and
 # detail; the HUD's Reject sends only {id, by}). The owner's rule is that facts
 # are learned from his own words only, so the proposal may only ever be
-# Jarvis's guess, marked as one, with no reason invented. What must survive:
+# Atlas's guess, marked as one, with no reason invented. What must survive:
 # never from a timeout, only ever a proposal, _NO_RULE_FROM_DENIAL, best-effort.
 # ---------------------------------------------------------------------------
 

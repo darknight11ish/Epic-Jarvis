@@ -131,7 +131,7 @@ KINDS = {
         "Restart Jarvis on the PC. If it stays off, update it - the steps are in Help: \"How do I update Jarvis?\"",
         "none"),
     "server_error": (
-        "Jarvis on your PC ran into a problem.",
+        "Atlas on your PC ran into a problem.",
         "Try again. If it keeps happening, restart Jarvis on the PC and send the Details with "
         "a bug report.",
         "retry"),

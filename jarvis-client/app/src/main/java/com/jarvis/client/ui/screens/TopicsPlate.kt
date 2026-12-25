@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
  * and shows the PC's own sentence about how it ended. Decided on the PC or
  * the other device; never here, never by voice.
  *
- * The rest: "Check these" (Jarvis's guesses, ten at a time, "These are
+ * The rest: "Check these" (Atlas's guesses, ten at a time, "These are
  * right" for the batch or "File under..." for one fact), "Show them" on an
  * Off topic (its facts, greyed, with Forget and "Erase the words"), add,
  * rename, colour, icon, reorder and delete-with-a-home for a topic, and the
@@ -867,7 +867,7 @@ internal fun TopicsSection(
                         }
                     }
 
-                    // ---- "Check these": Jarvis's guesses, ten at a time ----
+                    // ---- "Check these": Atlas's guesses, ten at a time ----
                     if (reviewOpen && !privateHidden) {
                         Gap(8)
                         val r = review

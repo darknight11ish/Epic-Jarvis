@@ -20,7 +20,7 @@ import java.io.File
  * WHY IT DEAD-ENDED, measured: the button's action was `onOpenBrain`, which is
  * `nav.go(Screen.BRAIN)` (MainActivity.kt) - the Brain's front door, with no
  * `pendingSection`. The Models plate is not on the Brain's first screen: it is
- * the first plate of the LAST heading, "Jarvis on your PC"
+ * the first plate of the LAST heading, "Atlas on your PC"
  * (BrainSections.kt, `Section(key = "pc", plates = listOf(Plate("models", ...)))`),
  * behind its own menu (`menus.shows("brain.model.models")`, BrainScreen.kt).
  * Nothing was missing, nothing threw and no list was empty - the destination

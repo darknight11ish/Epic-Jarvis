@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the owner's request
+ * "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the owner's request
  * of 2026-10-08).
  *
  * The list is one file - `features/features.json` - copied into this app's

@@ -58,7 +58,7 @@
    "status": 409
   },
   "outside_text_turn": {
-   "message": "Jarvis has just read outside text or private things in this conversation, so it will not send a quiz anywhere now. Start from the Quiz page.",
+   "message": "Atlas has just read outside text or private things in this conversation, so it will not send a quiz anywhere now. Start from the Quiz page.",
    "status": 409
   },
   "private_material": {

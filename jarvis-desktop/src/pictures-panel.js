@@ -89,7 +89,7 @@ function el(tag, className, text) {
 /** The fixed labels this page draws; every other sentence is the PC's. */
 export const WORDS = {
   title: "Pictures",
-  under: "Ask for a picture in your own words. Jarvis draws it on this PC and keeps it here.",
+  under: "Ask for a picture in your own words. Atlas draws it on this PC and keeps it here.",
   box_label: "What should the picture show?",
   placeholder: "a red panda reading in a library, warm light",
   make: "Make a picture",
@@ -103,7 +103,7 @@ export const WORDS = {
   showing_for: "Showing",
   seed: "Seed",
   hidden_short: "Turn off Hide memory lists to see your pictures.",
-  missing: "Your PC's Jarvis does not have pictures yet — run apply-patches.ps1 on the PC.",
+  missing: "Your PC's Atlas does not have pictures yet — run apply-patches.ps1 on the PC.",
   under_link: "A picture is never sent anywhere by Jarvis. It stays in the folder above.",
   // The PC's own 409 question, and the owner's two answers to it. The button's
   // "(about N minutes)" is added from the PC's estimate; nothing here guesses

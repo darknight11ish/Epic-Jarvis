@@ -31,6 +31,9 @@ condition below holds. Any one missing keeps the old refusal:
   3. The form's website is one whose address came from the owner's own words
      or from this turn's web search results (`site_origin`). A site that only
      a web page mentioned is refused: a page cannot send Atlas somewhere new.
+     Since 2026-12-24 this one is checked for EVERY plan that types, chooses
+     or sends, search or no search (`form_site_check`), before the first
+     card: typing alone already gives a site the words.
   4. The final Submit card (jarvis_form_review.py, "ask" only, never "always
      allow") still shows the site, every word typed and a picture of the page.
      It now ALSO says how Atlas found the site and that it read web search
@@ -81,8 +84,8 @@ REFUSED_SWITCH_OFF = (
 REFUSED_SITE_UNKNOWN = (
     "refused: the form is on {site}, and that address did not come from your own "
     "words or from this request's web search results, so it may have come from a "
-    "page Atlas read. Nothing was sent and nobody was asked. Ask again and name the "
-    "website, or ask Atlas to search for it first.")
+    "page Atlas read. Nothing was typed. Nothing was sent and nobody was asked. Ask "
+    "again and name the website, or ask Atlas to search for it first.")
 
 #: The first line of the Submit card when a public read came before it.
 CARD_AFTER_SEARCH = (
@@ -91,6 +94,10 @@ CARD_AFTER_SEARCH = (
 
 FOUND_TYPED = "How Atlas found this site: you named it yourself."
 FOUND_SEARCH = "How Atlas found this site: a web search result{title}."
+
+#: On the FIRST card, for a site a search found and the owner did not name.
+FIRST_CARD_SEARCH = ("A web search found this website; you did not name it. Check the "
+                     "address before you say yes: {address}{title}")
 
 
 # -- the switch ----------------------------------------------------------------
@@ -161,13 +168,17 @@ def same_site(form_host: str, named_host: str) -> bool:
 
 
 def _hosts_in_words(words: str) -> list:
-    """Host names the owner wrote: any word with a dot and a letter after it."""
+    """Host names the owner wrote: any word with a dot and a letter after it,
+    or an address on their own network ("192.168.1.10", "localhost:8000")."""
     out = []
     for raw in (words or "").replace(",", " ").split():
         token = raw.strip("()[]<>\"'.!?;:")
+        h = _host(token)
+        if h == "localhost" or _IPV4.match(h):
+            out.append(h)
+            continue
         if "." not in token or not any(c.isalpha() for c in token.rsplit(".", 1)[-1]):
             continue
-        h = _host(token)
         if h and "." in h:
             out.append(h)
     return out
@@ -204,6 +215,36 @@ def site_origin(form_hosts: Iterable[str], *, owner_words: str = "",
 
 def refused_site_unknown(host: str) -> str:
     return REFUSED_SITE_UNKNOWN.format(site=host or "a website")
+
+
+def form_site_check(addresses: Iterable[str], *, owner_words: str = "",
+                    sources: Iterable[dict] = ()) -> tuple:
+    """(refusal, lines for the FIRST card) for a plan that types, chooses or
+    sends. `addresses` is every address the plan may do that on: the pages it
+    names and the sites it allows. Every one must pass `site_origin`; one the
+    owner did not name, found by this turn's search, is allowed and gets a
+    line showing its address. No address at all is refused."""
+    rows = list(sources or ())
+    lines, hosts = [], []
+    for address in addresses or ():
+        host = _host(address)
+        if not host or host in hosts:
+            continue
+        hosts.append(host)
+        ok, found = site_origin([host], owner_words=owner_words, sources=rows)
+        if not ok:
+            return refused_site_unknown(host), []
+        if found == FOUND_TYPED:
+            continue
+        title = next((str(r.get("title") or "").strip() for r in rows
+                      if isinstance(r, dict) and r.get("kind") == "web"
+                      and same_site(host, _host(r.get("url")))), "")
+        lines.append(FIRST_CARD_SEARCH.format(
+            address=str(address),
+            title=f' (search result "{title[:80]}")' if title else ""))
+    if not hosts:
+        return refused_site_unknown(""), []
+    return "", lines
 
 
 # ============================================================================
@@ -269,6 +310,7 @@ import time as _time
 from pathlib import Path as _Path
 
 _INDEX_LOCK = _threading.RLock()
+_IPV4 = _re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}$")
 _DOMAIN_OK = _re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 
 

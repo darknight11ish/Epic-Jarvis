@@ -108,12 +108,15 @@ class UpcomingTest {
     }
 
     @Test
-    fun `the phone never asks for an exact alarm`() {
-        // The source pin: no exact-alarm API anywhere in the app's own code.
+    fun `only the phone's own alarms use an exact alarm`() {
+        // The source pin: no exact-alarm API anywhere but PhoneAlarms.kt (the
+        // owner's yes of 2026-12-24: reminders and alarms ring with the PC off).
         val root = java.io.File("src/main/java/com/jarvis/client")
         val banned = listOf("setExactAndAllowWhileIdle", "setExact(", "setAlarmClock(",
                             "AlarmManagerCompat.setExact", "canScheduleExactAlarms")
-        root.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
+        root.walkTopDown().filter {
+            it.isFile && it.extension == "kt" && it.name != "PhoneAlarms.kt"
+        }.forEach { f ->
             val text = f.readText()
             for (b in banned) {
                 assertFalse("${f.path} contains $b", text.contains(b))

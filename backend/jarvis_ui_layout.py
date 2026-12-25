@@ -122,7 +122,7 @@ PHONE_CARDS = {
     "entry.voice-check": ("Voice check", ()),
     "brain.now.right-now": ("Right now", ()),
     "brain.now.budget": ("Attention budget", ("budget",)),
-    "brain.now.trace": ("What Jarvis is doing", ("what atlas is doing",)),
+    "brain.now.trace": ("What Atlas is doing", ()),
     "brain.work.today": ("Today", ()),
     "brain.work.coming-up": ("Coming up", ()),
     "brain.work.jobs": ("Background jobs", ("jobs",)),

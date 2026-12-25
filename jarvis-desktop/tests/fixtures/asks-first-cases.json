@@ -66,7 +66,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -245,7 +245,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -266,7 +266,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -287,7 +287,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -3922,7 +3922,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -5055,6 +5055,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -5167,7 +5183,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -5346,7 +5362,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -5367,7 +5383,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -5388,7 +5404,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -9023,7 +9039,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -10152,6 +10168,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -10264,7 +10296,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -10443,7 +10475,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -10464,7 +10496,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -10485,7 +10517,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -14120,7 +14152,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -15257,6 +15289,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -15369,7 +15417,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -15551,7 +15599,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -15572,7 +15620,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -15593,7 +15641,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -19230,7 +19278,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -20367,6 +20415,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -20479,7 +20543,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -20661,7 +20725,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -20682,7 +20746,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -20703,7 +20767,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -24340,7 +24404,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -25477,6 +25541,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -25589,7 +25669,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -25768,7 +25848,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -25789,7 +25869,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -25810,7 +25890,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -29445,7 +29525,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -30582,6 +30662,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -30694,7 +30790,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -30873,7 +30969,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -30894,7 +30990,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -30915,7 +31011,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [
          "allow"
@@ -34552,7 +34648,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": true,
@@ -35689,6 +35785,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -35801,7 +35913,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -35980,7 +36092,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -36001,7 +36113,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -36022,7 +36134,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -39657,7 +39769,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -40805,6 +40917,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -40917,7 +41045,7 @@
     "why": ""
    },
    "can_loosen": true,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -41096,7 +41224,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -41117,7 +41245,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -41138,7 +41266,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -44773,7 +44901,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -45916,6 +46044,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -46028,7 +46172,7 @@
     "why": ""
    },
    "can_loosen": false,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -46207,7 +46351,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -46228,7 +46372,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -46249,7 +46393,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes. To let this go ahead without asking, use the PC: Settings, What asks first. It takes an approval card and Windows Hello.",
        "rule": {
         "card": [
          "allow"
@@ -49886,7 +50030,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -51023,6 +51167,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -51139,7 +51299,7 @@
     "why": ""
    },
    "can_loosen": false,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -51321,7 +51481,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -51342,7 +51502,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -51363,7 +51523,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -55000,7 +55160,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -56137,6 +56297,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -56249,7 +56425,7 @@
     "why": ""
    },
    "can_loosen": false,
-   "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+   "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
    "groups": [
     {
      "rows": [
@@ -56428,7 +56604,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_obsidian_daily",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -56449,7 +56625,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "append_logseq_journal",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -56470,7 +56646,7 @@
        "confirmations": 1,
        "fixed": false,
        "id": "create_joplin_note",
-       "note": "After Jarvis has read outside text in a chat, a note still waits for your yes.",
+       "note": "After Atlas has read outside text in a chat, a note still waits for your yes.",
        "rule": {
         "card": [],
         "now": "allow",
@@ -60105,7 +60281,7 @@
    ],
    "last": null,
    "lights": {
-    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+    "detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
     "label": "Lights, plugs and fans without a card",
     "last": null,
     "on": false,
@@ -61242,6 +61418,22 @@
       {
        "id": "coming_up",
        "title": "Coming up (timers, alarms, reminders)"
+      },
+      {
+       "id": "goals_list",
+       "title": "Reading your goals and what you have recorded on them"
+      },
+      {
+       "id": "goal_add",
+       "title": "Adding a goal, in your words"
+      },
+      {
+       "id": "goal_progress",
+       "title": "Recording one progress line on one of your goals"
+      },
+      {
+       "id": "goal_done",
+       "title": "Marking one of your goals done (kept, with its progress)"
       }
      ],
      "label": "New — currently off",
@@ -61437,7 +61629,7 @@
    "app",
    "file"
   ],
-  "detail": "Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
+  "detail": "Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. \"Ask me first\" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.",
   "github_group": "github_tools_group",
   "github_group_card_title": "Offer ALL TWENTY GitHub and review tools to the AI model?",
   "github_group_title": "Offer GitHub tools to the AI model",
@@ -61464,7 +61656,7 @@
    "check_records"
   ],
   "github_group_what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered.",
-  "lights_detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
+  "lights_detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Atlas has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
   "lights_label": "Lights, plugs and fans without a card",
   "lights_waiting": "Waiting for your yes on the approval card, on your PC or phone.",
   "lockdown_action": "lockdown",

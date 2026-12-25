@@ -2473,7 +2473,10 @@ function critterFace(o){
       return true;
     },
     // How close the frame is: only the characters come closer, when small.
+    // Never on the floating face (CLEAR_BG): with nothing round it, the
+    // close-up looks like the legs were cut off.
     frame(){
+      if(CLEAR_BG) return [1, 0];
       const s = VIEW.owner;
       return this.council && s && s.css && CritterPose.councilFrame ? CritterPose.councilFrame(s.css) : [1, 0];
     },

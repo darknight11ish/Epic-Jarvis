@@ -149,7 +149,9 @@ DEFAULT_ENABLED = ["web_search", "change_setting", "feature_guide",
                    # template names them. Each keeps its Tools-page switch and
                    # starts on (test_tool_profiles.ON_WITH_A_SWITCH).
                    "set_timer", "set_reminder", "todo_add", "todo_done",
-                   "coming_up"]
+                   "coming_up",
+                   # The four goal tools (the owner's choice, 2026-12-24).
+                   "goals_list", "goal_add", "goal_progress", "goal_done"]
 
 #: What a fresh PC (no folder listed) is offered, in `jarvis_agent.TOOLS`
 #: order - `offered_tools` returns TOOLS order, never the file's order.
@@ -172,6 +174,8 @@ OFFERED_NO_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
                      # puts them: after web_search and before the plan store's.
                      "set_timer", "set_reminder", "todo_add", "todo_done",
                      "coming_up",
+                     # The four goal tools (2026-12-24).
+                     "goals_list", "goal_add", "goal_progress", "goal_done",
                      # The plan store's eight (2026-11-20, PM2) sit where TOOLS
                      # puts them, after web_search and before change_setting.
                      "project_create", "project_seed_plan",
@@ -193,6 +197,8 @@ OFFERED_NO_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
                      # the two plugin tools (the tool cleanup of 2026-12-12):
                      # offered whenever one of them is, last in TOOLS order.
                      "skills_and_plugins",
+                     # Stands in for goal_add, goal_progress and goal_done.
+                     "goal_change",
                      # Three of the second cleanup's combined tools (2026-12-12),
                      # offered because a tool each stands in for ships on.
                      "atlas_abilities", "project_plan", "work_items"]
@@ -210,6 +216,8 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                        # store's eight.
                        "set_timer", "set_reminder", "todo_add", "todo_done",
                        "coming_up",
+                     # The four goal tools (2026-12-24).
+                     "goals_list", "goal_add", "goal_progress", "goal_done",
                        # The plan store's eight (2026-11-20, PM2), same TOOLS
                        # position as above.
                        "project_create", "project_seed_plan",
@@ -224,6 +232,8 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                        "approve_web_search_for_conversation",
                        "stop_web_search_approval",
                        "skills_and_plugins",
+                     # Stands in for goal_add, goal_progress and goal_done.
+                     "goal_change",
                      # Three of the second cleanup's combined tools (2026-12-12),
                      # offered because a tool each stands in for ships on.
                      "atlas_abilities", "project_plan", "work_items"]

@@ -64,6 +64,8 @@ PLAN = ("project_create", "project_seed_plan", "project_decompose_plan",
         "work_item_add", "work_item_update_status",
         "work_item_link_dependency", "project_checkpoint_reflect",
         "project_export_obsidian_hub")
+#: The four goal tools (2026-12-24), shipped ON, in the same position again.
+GOALS = ("goals_list", "goal_add", "goal_progress", "goal_done")
 
 
 def template_tools() -> tuple:
@@ -87,9 +89,9 @@ def t_the_constant_is_the_shipped_template():
     names = template_tools()
     check("the shipped template's [tools] enabled list was found", bool(names),
           "no line matched; this suite is blind")
-    check("the template offers 34 abilities (21, the plan store's eight and the "
-          "five scheduler tools)",
-          len(names) == 34, len(names))
+    check("the template offers 38 abilities (21, the plan store's eight, the "
+          "five scheduler tools and the four goal tools)",
+          len(names) == 38, len(names))
     check("jarvis_asks_first.TEMPLATE_TOOLS is exactly the template's list",
           tuple(AF.TEMPLATE_TOOLS) == names, (tuple(AF.TEMPLATE_TOOLS), names))
     check("the five this build added are all in it",
@@ -98,13 +100,13 @@ def t_the_constant_is_the_shipped_template():
 
 def t_with_the_live_list_the_five_and_the_review_gates_appear():
     live = tuple(t for t in AF.TEMPLATE_TOOLS
-                 if t not in THE_FIVE and t not in REVIEW and t not in PLAN)
+                 if t not in THE_FIVE + REVIEW + PLAN + GOALS)
     check("the live fixture is the owner's own 19 (his file also names the five "
           "scheduler tools)", len(live) == 19, len(live))
     rows = AF.newly_off_tools(set(live))
     ids = [r["id"] for r in rows]
-    new_here = THE_FIVE + REVIEW + PLAN
-    check("the five, the two review gates and the plan store's eight appear",
+    new_here = THE_FIVE + REVIEW + PLAN + GOALS
+    check("the five, the review gates, the plan eight and the goal four appear",
           sorted(ids) == sorted(new_here), ids)
     check("each carries a title for the pill", all(r.get("title") for r in rows), rows)
     check("in the template's own order, so the pill reads like the page",
@@ -128,13 +130,13 @@ def t_the_review_gates_are_offered_on_an_older_pc_template():
     review gates: their own file is never overwritten, so this is how "enabled
     by default" reaches an EXISTING install."""
     older = tuple(t for t in AF.TEMPLATE_TOOLS
-                  if t not in REVIEW and t not in PLAN)
+                  if t not in REVIEW + PLAN + GOALS)
     check("the older fixture is the old 24-name template (the five scheduler "
           "tools came with it)", len(older) == 24,
           len(older))
     rows = AF.newly_off_tools(set(older))
-    check("both review gates and the plan store's eight appear on an older PC",
-          sorted(r["id"] for r in rows) == sorted(REVIEW + PLAN),
+    check("the review gates, the plan eight and the goal four appear on an older PC",
+          sorted(r["id"] for r in rows) == sorted(REVIEW + PLAN + GOALS),
           [r["id"] for r in rows])
 
 

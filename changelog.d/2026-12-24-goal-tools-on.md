@@ -1,0 +1,1 @@
+- **Atlas can save goals from ordinary talk:** the four goal tools are now on in the shipped settings file, so "I want to learn X by March" can be saved. Each can be switched off on the Tools page.

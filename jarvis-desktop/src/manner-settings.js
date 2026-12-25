@@ -14,7 +14,7 @@
  * @module manner-settings
  */
 
-import { announce, currentLink, linkWords, onLink } from "./jarvis-link.js";
+import { announce, currentLink, linkWords, onEvent, onLink } from "./jarvis-link.js";
 import { HUMOR_SAID, readManner, SAID } from "./manner.js";
 import * as P from "./personalities.js";
 import { mount as mountVoiceprint } from "./voiceprint-settings.js";
@@ -255,6 +255,11 @@ onLink(() => syncButtons());
 load();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) load();
+});
+// The PC rings `manner` when the phone, chat or a mode changes any of this, so
+// an open page shows it at once instead of when it next comes into view.
+onEvent((frame) => {
+  if (frame && frame.kind === "manner" && !busy) load();
 });
 
 // "Write like me" (jarvis_voiceprint.py; PR #665): the owner's own writing

@@ -293,6 +293,7 @@ fn main() {
             // sentence built from fixed words in the chat box. Sends nothing,
             // starts nothing, no card. Brain only.
             "brain_bench_in_chat",
+            "brain_ask_about_update",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",
@@ -1264,6 +1265,9 @@ fn main() {
             "promise_not_now",
             "promise_status",
             "set_promise_offers",
+            // Loose ends (2026-12-24; jarvis_loose_ends.py, GET/POST /api/loose-ends).
+            "get_loose_ends",
+            "change_loose_ends",
             // "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek"
             // (history-import.patch, 2026-09-28): where a run is (a read),
             // the Windows "Open" dialog then start (held on a stale link;

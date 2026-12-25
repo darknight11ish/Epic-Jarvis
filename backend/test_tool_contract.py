@@ -83,7 +83,8 @@ BASE = REPO / "jarvis-backend" / "jarvis-framework.toml"
 FULL_ENABLED = [
     "approval_policy", "calculator", "change_setting", "check_records",
     "coming_up", "conversation_find", "conversation_open",
-    "feature_guide", "memory_search", "my_files", "pack_inspect", "pack_install",
+    "feature_guide", "goal_add", "goal_done", "goal_progress", "goals_list",
+    "memory_search", "my_files", "pack_inspect", "pack_install",
     "pack_list", "pack_remove", "phone_apps", "plugin_list", "plugin_switch",
     "project_checkpoint_reflect", "project_create", "project_decompose_plan",
     "project_export_obsidian_hub", "project_seed_plan",
@@ -122,6 +123,7 @@ OFFERED_FRESH = [
     "calculator",
     "change_setting", "check_records", "cloud_escalation", "coming_up",
     "conversation_find", "conversation_open", "feature_guide", "github_mode",
+    "goal_add", "goal_change", "goal_done", "goal_progress", "goals_list",
     "memory_search",
     "pack_inspect", "pack_install", "pack_list", "pack_remove", "phone_apps",
     "plugin_list", "plugin_switch",

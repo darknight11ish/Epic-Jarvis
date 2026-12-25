@@ -306,7 +306,7 @@ fun BrainScreen(
      */
     onOpenSettings: (() -> Unit)? = null,
     /**
-     * Opens "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the
+     * Opens "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the
      * owner's request of 2026-10-08) - the whole feature list, read-only,
      * drawn beside the Tutorials section. Null draws no way in.
      */
@@ -725,7 +725,7 @@ fun BrainScreen(
                 visible = ::plateDrawn,
             plates = {
 
-                // How much Jarvis remembers, and whether it is learning - the
+                // How much Atlas remembers, and whether it is learning - the
                 // desktop's Memory pane numbers, read-only (MemoryCountsPlate.kt).
                 if (menus.shows("brain.memory.learning")) plate("memory-counts") {
                     MenuFrame(menus, "brain.memory.learning") {
@@ -941,7 +941,7 @@ fun BrainScreen(
             },
         )
 
-            // What Jarvis is doing right now: live state, and the jobs that steer it.
+            // What Atlas is doing right now: live state, and the jobs that steer it.
             brainSection(
                 BrainSections.SECTIONS[2],
                 open = openKey == "doing",
@@ -1177,6 +1177,9 @@ fun BrainScreen(
                             showPrivateBusy = showPrivateBusy,
                             onShowPrivate = onShowPrivate,
                         )
+                        // "Loose ends" (2026-12-24, LooseEndsPlate.kt): the
+                        // desktop's same part of Coming up.
+                        LooseEndsSection(canAct = canAct, privateHidden = privateHidden)
                     }
                 }
 
@@ -1468,7 +1471,7 @@ fun BrainScreen(
             },
         )
 
-            // Jarvis on your PC: the machine, and the way into the rest of the app.
+            // Atlas on your PC: the machine, and the way into the rest of the app.
             brainSection(
                 BrainSections.SECTIONS[6],
                 open = openKey == "pc",
@@ -1557,7 +1560,7 @@ fun BrainScreen(
                     }
                 }
 
-                // "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the
+                // "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the
                 // owner's request of 2026-10-08): the whole feature list, in plain
                 // words, read-only on this phone. Right after Tutorials, because
                 // this is the phone's Tutorials row and the two belong together -
@@ -1752,7 +1755,7 @@ fun BrainScreen(
             // owner checks at a glance, which is why BrainSections.ALWAYS_DRAWN
             // lists it.
             //
-            // It lived inside "What Jarvis is doing" until 2026-10-10. That
+            // It lived inside "What Atlas is doing" until 2026-10-10. That
             // heading was one of the two that crashed when tapped, so the budget
             // was missing from the collapsed Brain AND unreachable - the same
             // rule broken from both ends.
@@ -2261,7 +2264,7 @@ private fun bytes(n: Long): String = when {
  *
  * It is a plate of the screen itself, NOT of a heading: nothing here is behind a
  * tap, and nothing may put it behind one. The card [Section] around it is the
- * same one it was drawn in while it lived under "What Jarvis is doing", so the
+ * same one it was drawn in while it lived under "What Atlas is doing", so the
  * owner's reading of it does not change - only its place in the list does.
  */
 @Composable

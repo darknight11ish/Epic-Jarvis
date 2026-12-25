@@ -413,7 +413,7 @@ def main(argv=None):
         phone_sec = sections.get(phone.get("section"))
         desk_ok = bool(desk_sec and in_html(desk_sec.id, list(desk_sec.names))) or \
             bool(desk.get("section") is None and (row.get("name", "").lower() in html
-                 or "everything jarvis can do" in html))
+                 or "everything atlas can do" in html or "everything jarvis can do" in html))
         phone_ok = feat.get("surface") in ("both", "phone") and (
             bool(phone_sec and in_phone(list(phone_sec.names)) and phone_sec.app in ("both", "phone")) or
             bool(phone.get("section") is None and row.get("name", "").lower() in phone_text))

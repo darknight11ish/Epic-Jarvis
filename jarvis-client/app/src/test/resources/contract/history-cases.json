@@ -73,7 +73,7 @@
     "continued_trimmed_many": "{n} older questions were not loaded - Jarvis reads back only the newest ones.",
     "continued_skipped_one": "1 earlier question was left out: its answer was not kept.",
     "continued_skipped_many": "{n} earlier questions were left out: their answers were not kept.",
-    "continued_tainted": "Jarvis read outside text earlier in this chat, so writing notes and some other actions ask you first.",
+    "continued_tainted": "Atlas read outside text earlier in this chat, so writing notes and some other actions ask you first.",
     "continued_nothing": "None of its answers were kept, so Jarvis has nothing to read back. New questions are still filed with this chat.",
     "continued_temporary_off": "Incognito is off: a continued chat is kept.",
     "continued_history_off": "Chat history is off, so new messages in this chat will not be kept.",

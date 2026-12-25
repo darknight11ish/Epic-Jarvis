@@ -7623,12 +7623,12 @@ const voice = (() => {
 
   $("r-stt").textContent = webMode ? "not yet" : "unsupported";
   if(webMode && $("mic")){
-    $("mic").title = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Jarvis on your PC.";
+    $("mic").title = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Atlas on your PC.";
     $("mic").setAttribute("aria-label", $("mic").title);
   }
 
   function browserVoiceNote(){
-    const words = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Jarvis on your PC.";
+    const words = "Web voice is not here yet: it needs HTTPS and the web-voice update. Until then, use Atlas on your PC.";
     if(window.__jarvisWebBridge && typeof window.__jarvisWebBridge.note === "function"){
       window.__jarvisWebBridge.note(words);
     }
@@ -15467,8 +15467,8 @@ subscribe();
       return "At its time the question is shown here and on your phone, with these " +
         "buttons. Pressing one is a LOG, not an approval: no card, like ticking a " +
         "to-do item, and it can be pressed again. Your phone shows the buttons only " +
-        "while it is connected - a reminder that goes off while it is away appears " +
-        "when it comes back, it is not pushed later. A button cannot open a file or " +
+        "while it is connected - with this PC out of reach it rings its own copy " +
+        "with the question and no buttons. A button cannot open a file or " +
         "a page in this build: use \"Open a file\" above for that.";
     }
     return "";

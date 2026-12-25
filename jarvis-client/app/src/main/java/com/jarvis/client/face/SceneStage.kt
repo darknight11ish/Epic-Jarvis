@@ -230,7 +230,7 @@ class Scenery {
         val h = size.height
         val k = min(w, h)
         if (k < 1f) return
-        val near = face.framing(k / density)
+        val near = face.framingFor(f, k / density)
         val g = drawContext.canvas.nativeCanvas
         g.save()
         g.translate((w - k) / 2, (h - k) / 2)

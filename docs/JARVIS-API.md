@@ -6907,10 +6907,9 @@ Every job lives in `schedule.db` in the Jarvis settings folder (beside
 time, with both daylight-saving changes handled (a daily 07:00 stays 07:00;
 a time in the hour the clocks skip goes off when they jump; a time that
 happens twice goes off once, the first time). The apps show what goes off
-**while they are connected**. The phone sets no alarm of its own and asks
-for no exact-alarm permission: a reminder due while the phone is off, or out
-of reach of the PC, is not shown on the phone then - it is still on the
-list, and the PC still shows its toast. A job found overdue after the PC was
+**while they are connected**. Since 2026-12-24 the phone also sets its own
+Android alarms for a copy of the next times, so timers, alarms and reminders
+ring with the PC off or out of reach (section 21.18). A job found overdue after the PC was
 off or asleep goes off **once**, late, and says `missed at 07:00`; a
 repeating job then moves to its next time - never once per missed time.
 
@@ -8787,6 +8786,33 @@ document, so the list still opens offline and says when it last saw the PC; its
 own quiet nudge is a periodic WorkManager job, so it is never an exact alarm
 and may run a minute or two late (the screen says so in plain words).
 
+### 21.18 The phone's own alarms (added 2026-12-24)
+
+No new route. The phone reads `GET /api/schedule` when the link comes back
+and after every `schedule` event, and sets an Android alarm for each time of
+each `active` timer, alarm and reminder. Two keys were added to a job, both
+additive:
+
+| Key | When | What |
+|---|---|---|
+| `later` | an active repeating timer, alarm or reminder without parts | the times after `due`, epoch seconds: at most 30, within 35 days, none past `ends` |
+| `fired_due` | a job that has gone off | which time it was, epoch seconds (`fired_at` is when the PC noticed, which is later after the PC slept) |
+
+**One ringing, not two.** A time is (job id, `due`). The phone's alarm and
+the PC's `fired` event each write it down; whichever comes second is silent,
+or (a quiet notice still on screen) replaces it without a sound, so a
+question gets its buttons.
+
+**Out of reach.** The phone knows only what it last saw. A job made on the PC
+meanwhile is not on the phone; one deleted or changed there still rings until
+they connect. Stop ends the ringing on the phone; Snooze snoozes the phone's
+copy and says the PC was not told. A time more than 10 minutes late is a
+quiet "missed" note.
+
+**Privacy.** A locked screen shows the kind only. Before the first unlock
+after a restart the words cannot be read at all: the storage that is open
+then holds job ids, kinds and times.
+
 ## 22. The morning briefing, and the back-off for offers (added 2026-09-25)
 The owner's decisions of 2026-09-25 (`CLAUDE.md`): ONE scheduler, reused for
 briefings; anything that repeats asks once with a card listing the next run
@@ -9702,6 +9728,24 @@ email" (`email_sending.rs` `get_email_sending`, Settings window only;
 `contract/email-sending-cases.json`, written by
 `tools/gen_email_sending_cases.py` from the real code - the route's answers
 and one real card.
+
+### 26.0 Attachments (added 2026-12-24)
+
+The owner approved attachments on 2026-12-24, changing the first version's
+"no attachments". The model tool `send_email` takes `attachments`, a list of
+file names. `jarvis_email_send.plan` attaches a file only when it is in a
+listed folder (`jarvis_send_file.candidates`), exactly one file matches, and
+its name (or its name without the ending, 4 characters or more) is in the
+owner's newest typed or said words. At most 5 files and 10 MB together;
+pictures, PDFs, office documents and plain text only; never a name Jarvis
+never opens; never a text file holding what looks like a key or password.
+Any one refusal refuses the whole email, with no card. The card lists each
+file's exact name, size in bytes and folder in place of "No attachments";
+there is no preview. `run()` reads each file again and sends nothing if one
+changed or may no longer be read. `GET /api/email/sending` now answers
+`limits.attachments: true`. Drafts still take no attachments. Both apps show
+the card's text as before, so neither needed a new screen; there is no file
+picker button.
 
 ### 26.1 The card
 
@@ -14571,6 +14615,15 @@ choice does anything by itself while "Listen on this phone" (the
 wake-word switch, Checks) is off: the avatar has nothing to hear then, and
 says so in its own explainer rather than sitting there looking like it is
 listening.
+
+**While an approval card is on screen (2026-12-24, phone only):** the
+overlay window, its panel and its Close circle are hidden
+(`data/CardShield.kt`), Android is asked to hide every other overlay
+window too (`Window.setHideOverlayWindows`, permission
+`HIDE_OVERLAY_WINDOWS`), and a tap that arrives through a window on top is
+ignored (`ui/approval/ShieldApprovalCard.kt`). All of it ends when the card
+leaves the screen. The Bubble below is Android's own window and is not
+hidden by this. Not tried on a phone yet.
 
 ### 56.2 The Bubble path
 
@@ -22937,8 +22990,9 @@ installed, not switched on by it.**
   containing "nothing was sent".
 * **When it is refused outright**, before the page is read and before any card: the
   turn or conversation read outside text through any tool other than
-  `browser_control` (email, files, notes, a web search, memory), the conversation is
-  tainted, the newest message was pasted or shared, the app added text of its own,
+  `browser_control` (email, files, notes, a web search, memory), **saved memories
+  were recalled into the turn by the chat route** (2026-12-24, `FORM_REVIEW_MEMORY`;
+  a temporary chat recalls none), the conversation is tainted, the newest message was pasted or shared, the app added text of its own,
   the turn's model is not on this PC (rule 1), or this turn read a **different
   website** earlier (`FORM_REVIEW_OTHER_SITE`; hosts only). **The form page Jarvis
   opened itself does not count** (owner, 2026-09-30): opening a form and filling it
@@ -22946,6 +23000,21 @@ installed, not switched on by it.**
   still counts (`jarvis_chat_log.conversation_tainted` has no "browser only"
   exception) - ask again in a new message you type yourself. A form that ends in a
   final click cannot be a step of a `propose_plan` plan.
+
+### 98.1a Typing already hands the words over (2026-12-24)
+
+* **The first card says so.** A plan with a `type` or `select` step carries, above the
+  steps: typing into a page already gives that website the words, even if you say no
+  to sending the form later; nothing is typed before this card's yes. The second card
+  says the website may already have seen what was typed.
+* **The site check runs every time**, before the first card, for every plan that
+  types, chooses or ends in a final click (also as a `propose_plan` step):
+  `jarvis_web_tasks.form_site_check`. Every page the plan names and every
+  `allowed_domains` entry must be a site the owner's newest typed or said words
+  name, or one this turn's `web_search` returned. A page Atlas only opened does not
+  count. Otherwise: refused, no card, nothing typed.
+* **A search-found site the owner did not name is allowed**, and the first card
+  shows its address and says a web search found it.
 
 ### 98.1b A form of several pages (owner, 2026-09-30)
 
@@ -33372,6 +33441,18 @@ the plain refusals. **A real Explorer drag is NOT-TESTABLE at a desk** - it need
 the packaged app, the Tauri runtime handing the drop over, and the owner's own
 file.
 
+### Sharing a file to the phone app (added 2026-12-24)
+
+No new route and nothing new on the wire. The phone app is offered in Android's
+Share menu for one PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, or
+one recording. The shared file is read into the same `attachment` the "Attach a
+file" row builds (same kinds, same 2,500,000-byte cap, same refusals) and waits
+under the chat box: **nothing is sent until the owner taps Send**. Words shared
+with the file become the Shared text chip. Only another app's `content:` address
+is opened (`net/SharedFile.kt`), and reopening Atlas from Recents does not attach
+the file again. One file at a time; "Talk about this in Live" takes words only.
+**Not field-tested on a real phone.**
+
 ---
 
 ## 164. Jarvis's own calendar: one local store both apps and the widget read (added 2026-10-29)
@@ -37458,6 +37539,10 @@ writes are refused in a turn shaped by outside text (so a page or an email
 cannot invent a goal or put words in the log), while `goals_list` is allowed
 there and its result is marked as outside text like `coming_up`'s. No tool
 deletes anything.
+
+**Shipped on from 2026-12-24** (the owner's choice): the four are named in the
+shipped `[tools].enabled` line and each keeps its Tools-page switch. An existing
+settings file is not rewritten; it shows them as new and off until turned on.
 
 **STORAGE, AND THE OLD DATABASE.** `goals.db` in the Jarvis settings folder,
 beside `schedule.db` and `memory.db` - a second table, `goal_progress`, in the
@@ -41819,8 +41904,19 @@ and the origin check like every other Brain read.
 | `available` | true when the module is installed on this PC; `false` with `why` when it is not |
 | `version` | the `VERSION` beside the module, read at answer time, or `""` when this PC has none |
 | `bullets` | the module's own newest-first bullets, at most 20, each cut to 400 characters |
+| `days` | the dated log, newest first: `[{date, items: [{kind, title, detail}]}]`. `kind` is `atlas` (a change to Atlas) or `yours` (a skill or plug-in server the owner added, updated or removed, from `jarvis_changelog.py`). `[]` when it cannot be built; an older PC has no such field |
 | `empty_words` | the module's own `NO_RECORD_WORDS`, for a record that carries nothing |
 | `source` | `"jarvis_recent_changes.py"` |
+
+**The dated log (2026-12-24).** Both apps draw `days` as one fold per date and
+one per change, with a filter (All / Atlas updates / Added by you) and "Ask
+Atlas about this", which puts a question in the chat box and sends nothing
+(desktop `brain_ask_about_update`). `yours` rows are found by comparing what is
+installed now with the last read (`changelog-yours.json` beside the settings):
+a removal is dated the day it was noticed, and something added and removed
+between two reads is not seen. A skill's description is shown in the apps and
+is left out of the facts given to the model. `days` names the owner's skills
+and plug-ins, so the sentence below about personal data is about `bullets`.
 
 **It never invents a change.** A missing module answers `501` with
 `available: false` and the standard "run apply-patches.ps1" sentence; a module
@@ -46992,3 +47088,22 @@ changes it, at once, with no card. It is one change per request.
 **Where it does not show:** the main window's own chat and answers from a cloud model, on purpose: the bar and the phone are where the owner talks to Atlas, and a cloud answer passes no conversation to the PC's own brain.
 
 **Desktop:** the card above the chat box (`src/offers.js`, `brain/offers.rs`: `offers_pause`, `offers_claim`) and Settings, How Jarvis talks (`offers_status`, `set_offers`). **Phone:** the card above the box on Home and the same place in Settings (`OffersPlate.kt`, `net/Offers.kt`, `JarvisRuntime.offerAfterAnswer`). **Tests:** `backend/test_offers.py`, `jarvis-desktop/tests/offers.mjs`, `OffersTest.kt`.
+
+## 267. Loose ends (added 2026-12-24)
+
+`backend/jarvis_loose_ends.py`, routes from the drop-in `plugins/ready/loose-ends` (no patch). One quiet list of things that stopped half way. **Built, not yet run against a real PC or phone.** Nothing on it runs, approves or pushes anything; changes only ever write this module's own `loose_ends.json` (keys and flags, never a title or a word of a chat). No approval card.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/loose-ends` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | the list below |
+| `POST /api/loose-ends` | `{"set": {...}, "confirm"?}` or `{"do": ..., "key"}` or `{"do": "clear", "confirm"}` | `{"ok", "said", "message", "ask_off"?}`; 409 `{"needs_confirm": true, "count", "message"}` |
+
+**List:** `{"ok", "on", "show": "sure"|"guesses", "fade_days", "delete_days", "count", "items", "hidden", "shown": 5, "guess_warning", "types": [{"id","label","guess","on"}], "show_choices", "fade_choices", "delete_choices", "why"}`. An item: `{"key", "type", "title", "why", "at", "guess", "older", "pinned", "say", "where", "remind_say"}`. `say` and `remind_say` are sentences the owner can copy and send; the apps never send them. `count` is the sure items not yet faded. Hidden private lists: `items` is empty, `hidden` true.
+
+**Types:** `cards` (timed-out approval cards: title and time only), `jobs` (failed jobs), `setups` (setup questions started, not finished), `goals` (no movement, the briefing's own rule), and the guess `asked` (a saved chat that stops on a question from Atlas; only with `show: "guesses"`; chats the sensitive-topic rules match are left out). Not yet: project steps, cut-off replies, promises, quiet email threads, offers, a briefing line.
+
+**`set`:** `on`, `show` (`sure` default), `fade_days` (7, 14 default, 30, 0 = never), `delete_days` (30, 90 default, 365, 0 = keep until cleared), `types: {"<id>": bool}`. A shorter `delete_days` that would remove lines answers 409 until `confirm` is true. Deleting removes the list line only.
+
+**`do`:** `done`, `drop`, `not_unfinished` (all remove the line for good), `keep`, `unkeep` (a kept line never fades or is deleted), `clear`. Two drops in a row of one type answer `ask_off: {"type", "question"}`.
+
+**In chat and Atlas Live:** "what are my loose ends", "include guesses on loose ends", "sure things only on loose ends", "turn loose ends off", "keep loose ends for a year", "fade loose ends after a month", "never fade loose ends".

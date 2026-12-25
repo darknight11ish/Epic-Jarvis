@@ -975,7 +975,7 @@ def _fact_view(r, topic_id=None, alt=None, how="", checked=True, held=False) -> 
 
 
 def review(after=None, limit=BATCH, store=None) -> tuple:
-    """GET /api/topics/review: unchecked facts (Jarvis's guess), grouped by
+    """GET /api/topics/review: unchecked facts (Atlas's guess), grouped by
     the suggested topic, batches of 10. A memory list: the apps hide it while
     lists are hidden. `after` is the previous batch's "next" cursor."""
     try:
@@ -1188,7 +1188,7 @@ def mode_card(name: str, old: str, new: str, private: bool, outside: bool = Fals
                      "sensitive topics automatically\" is on.")
         lines.append("")
     if outside:
-        lines.append("This was asked after Jarvis read outside text (an email, a web page, "
+        lines.append("This was asked after Atlas read outside text (an email, a web page, "
                      "a file). Only say yes if it is what you want.")
         lines.append("")
     lines.append(f"{name} would become: {MODE_NAME[new]}.")
