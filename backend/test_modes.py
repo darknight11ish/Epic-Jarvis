@@ -188,7 +188,6 @@ saved.setdefault("custom", {})["cloud"] = {"style": "prose"}   # keeps "reading"
 Path(tmp, "modes.json").write_text(json.dumps(saved), encoding="utf-8")
 check("a mode saved under a now-reserved name can still be removed",
       X.forget("cloud").startswith("Removed Cloud mode"))
-reset()
 check("a built-in cannot be overwritten", "one of mine" in X.handle("save this as study mode"))
 check("forget removes one of the owner's", X.handle("forget my reading mode").startswith("Removed Reading mode")
       and "reading" not in X.all_modes())
