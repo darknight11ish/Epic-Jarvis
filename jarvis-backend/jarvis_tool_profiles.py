@@ -756,8 +756,8 @@ PROFILES: dict = {
             'goal_progress': 'The progress job is this tool.',
             'goal_done': 'The done job is this tool.',
         },
-        "tier": 'switchable',
-        "enable_hint": "Turn on the goal tools in Settings -> What asks first.",
+        "tier": 'always-available',
+        "enable_hint": "On already: it is shown while any goal tool is on.",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
 
