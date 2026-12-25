@@ -13,6 +13,16 @@
 5. **Learning.** The last minutes, the saved moments, the video so far or all of it go to the tools Atlas already has: the quiz, the tutor and checked study notes. Nothing here is a second copy of any of them.
 6. **Looks at the screen (off by default).** For slides and text the captions miss, while a video plays on the PC. Every look goes through "Watch with me", so its sign shows, and its never-look list, pause rules and hiding of secrets hold. Only the words are kept, in memory.
 
+## One sentence, several steps (2026-12-25)
+
+The owner's ask: "turn on the floating icon and load this YouTube video on my phone and watch it with me and help me comprehend it and create a questionnaire <link>". The sentence is cut into parts (`jarvis_watch_along.compound`) and every part must be one known request: open the video, show the floating icon, watch or understand it, make a quiz. The caption reader's one card lists the steps; there is no new card, tier or permission rule.
+
+- **Open on the PC:** the video's own address, in the PC's web browser.
+- **Open on the phone:** the phone takes the step (`take_steps`) and builds the address itself from the video id. Android stops an app in the background from opening another one unless it may "draw over other apps"; without that, or on a locked phone, a notification to tap is posted and Atlas says so.
+- **The floating icon** is the phone's own setting. Android's "draw over other apps" is the owner's alone to give; without it Atlas says the icon is not showing.
+- **The phone must be reachable:** its app has to be connected within two minutes of the yes, or Atlas says it got no answer.
+- **The quiz** is made when the video ends. It cannot be pushed into a chat: the status says it is ready, the phone posts a notification, and "quiz me" gives it.
+
 ## It is always plain to see
 
 The PC's bar has a strip with "Stop watching" and the Brain's block says it too. The phone says it on Home and in its ongoing notification, both with Stop. While looks are on, "Watch with me"'s own badge shows as well.
@@ -24,7 +34,7 @@ The PC's bar has a strip with "Stop watching" and the Brain's block says it too.
 
 ## What it does not do
 
-It never hears or sees the video. A joke that the captions do not mark gets no laugh. A video without captions cannot be followed. A video on another device than the one Atlas follows needs the time typed in.
+It never hears or sees the video. A joke that the captions do not mark gets no laugh. A video without captions cannot be followed. Stopping does not close the video or turn the floating icon off. A video on another device than the one Atlas follows needs the time typed in.
 
 ## The work it gives the PC
 
@@ -37,4 +47,5 @@ Following captions costs next to nothing: a time check twice a second. A timed l
 3. A quiz, notes and a lesson from the last five minutes.
 4. The strip, the phone's notification and both Stop buttons.
 5. The looks switched on for ten minutes, then the measured load.
-6. A comedy clip and a tense one with a character on, on the PC and the phone: do its reactions fit, and are they too much?
+6. One sentence with every step, typed on the phone and said in Live on the PC: the card's list, the video opening, the icon (with and without "draw over other apps"), the notification on a locked phone, and the quiz at the end.
+7. A comedy clip and a tense one with a character on, on the PC and the phone: do its reactions fit, and are they too much?

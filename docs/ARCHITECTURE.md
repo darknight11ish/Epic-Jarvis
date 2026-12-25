@@ -6645,6 +6645,8 @@ off, on a repeating job only, sends `pause`. The quick phrase "Stop" does the
 same as the button. The desktop has no phone-style notification, so it gets no
 copy; a stop from the phone reaches it through the ordinary `schedule` event.
 
+**One-sentence "watch this video with me": the floating icon step is the phone's (2026-12-25).** Either app, or voice, may ask for it. The PC opens a video only in its own browser and has no floating-icon step: a request for the icon always goes to the phone, which is the one with that icon. No route or switch differs otherwise.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps
