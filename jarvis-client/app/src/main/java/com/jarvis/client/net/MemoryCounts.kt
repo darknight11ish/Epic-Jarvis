@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
 /**
- * How much Jarvis remembers, and whether it is learning - the numbers the
+ * How much Atlas remembers, and whether it is learning - the numbers the
  * desktop's Brain window shows on its Memory pane (`jarvis-desktop/src/brain.js`,
  * `renderMemory` and `renderLearning`), in the same words.
  *

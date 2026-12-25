@@ -1050,6 +1050,7 @@ def t_purity():
     allowed = {"jarvis_schedule.py", "jarvis_backup.py",
                "jarvis_pulse_sources.py",    # #767, 2026-10-23: read-only study source
                "jarvis_watch_along.py",      # 2026-12-24: the owner names the questions to keep
+               "jarvis_quiz_tool.py",        # 2026-12-24: chat makes cards, after one approval card
                "jarvis_study_record.py"}     # 2026-12-02: the Study tab's record rides in study.db under the decks' key
     check("no other module (no model tool, no learner) reaches the decks: only a video quiz's \"keep "
           "questions 1 and 3\", the scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "

@@ -3917,11 +3917,10 @@ TELL_AFTER_SECONDS = 45.0
 
 
 def _tell_loaded(words: str) -> None:
-    """Say a slow preset load has ended, as a reminder, so both apps notify."""
+    """Say a slow preset load has ended: a plain notice on both apps."""
     try:
         import jarvis_schedule as S
-        sched = S.get()
-        sched.add_at("reminder", sched.now() + 2.0, words)
+        S.tell(words)
     except Exception:                                           # noqa: BLE001
         pass            # the load itself is safe either way
 

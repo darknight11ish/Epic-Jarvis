@@ -216,7 +216,7 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
-            id = "place.features", title = "Everything Jarvis can do",
+            id = "place.features", title = "Everything Atlas can do",
             about = "Every feature, in plain words. This screen only reads.",
             screen = Screen.FEATURES, section = null, words = "", menu = false,
             kind = "screen",

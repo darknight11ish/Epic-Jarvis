@@ -102,6 +102,8 @@ def shipped_tools() -> set:
 #: always-available with no switch.
 ON_WITH_A_SWITCH = frozenset({
     "coming_up", "set_reminder", "set_timer", "todo_add", "todo_done",
+    # The four goal tools (2026-12-24), the same way.
+    "goals_list", "goal_add", "goal_progress", "goal_done",
 })
 
 

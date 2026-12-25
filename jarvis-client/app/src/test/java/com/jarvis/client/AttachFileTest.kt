@@ -187,6 +187,24 @@ class AttachFileTest {
     }
 
     @Test
+    fun `a CSV is not greyed out whatever its provider calls it`() {
+        for (mime in listOf(
+            "text/csv", "text/comma-separated-values", "text/x-csv",
+            "application/csv", "application/x-csv", "application/vnd.ms-excel",
+        )) {
+            assertTrue("$mime is missing from the chat picker", AttachFile.MIME_TYPES.contains(mime))
+        }
+    }
+
+    @Test
+    fun `while typing the staged strip is one short line`() {
+        val long = com.jarvis.client.net.StagedLine.HEAD + " list.csv \u2014 4 KB."
+        val short = com.jarvis.client.net.StagedLine.shown(long, typing = true)
+        assertTrue(short, short.length < 60)
+        assertEquals(long, com.jarvis.client.net.StagedLine.shown(long, typing = false))
+    }
+
+    @Test
     fun `the picker offers every type the PC reads, and nothing wild`() {
         // Every kind's own wire type is offered by the one Attach row's picker,
         // so a kind cannot be added without its type.

@@ -155,6 +155,8 @@ PHONE_TEXT_ONLY = {
 #                  API on loopback under the same /api/ prefix
 # "planned"      - on the backend, for both apps, and neither calls it yet
 CLASSIFICATION = {
+    "/api/update/status": ("ported", "The PC's update state. The phone's Update Atlas plate reads it (ui/screens/UpdatePlate.kt); since 2026-12-24 the desktop's Updates card reads the failed-check choice and problem from it (update_care.rs). JARVIS-API sections 226 and 158.6."),
+    "/api/update/setting": ("ported", "The choice for a failed extra check, and switching the old-copy trim off. Both apps (update_care.rs, ui/screens/UpdatePlate.kt); JARVIS-API section 158.6."),
     # The call recorder's routes (2026-11-04) are posted by BOTH apps since
     # 2026-12-20: the phone records a call, and Atlas on the PC records a
     # meeting (meeting.rs, device "pc", accepted from this PC only).
@@ -673,6 +675,7 @@ CLASSIFICATION = {
     "/api/counters/edit": ("ported", "Day counters: a counter's milestone-note switch. Phone: JarvisRuntime.counterMilestones; desktop: day_counters_change action edit."),
     "/api/counters/reset": ("ported", "Day counters: Start again on a count-up counter (the run that ended is kept as a number). Phone: JarvisRuntime.counterReset; desktop: day_counters_change action reset."),
     "/api/counters/remove": ("ported", "Day counters: remove one, after an 'are you sure?'. Phone: JarvisRuntime.counterRemove; desktop: day_counters_change action remove."),
+    "/api/loose-ends": ("ported", "Loose ends (2026-12-24; jarvis_loose_ends.py, docs/JARVIS-API.md section 267): the PC gathers the list; both apps show the PC's list under Coming up and store none of their own. Desktop: src/loose-ends.js, brain/loose_ends.rs. Phone: LooseEndsPlate.kt. No approval card; changes are held on a stale link."),
     "/api/checkin-list": ("ported", "Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py, docs/JARVIS-API.md section 250): the phone shows the PC's list on Brain and sends ONE change per tap (net/CheckinList.kt, ui/screens/CheckinListPlate.kt, JarvisRuntime.changeCheckinList). Turning it on only asks (one card on the PC); turning it off is at once. The desktop draws the same card in Settings, Notifications (checkin_list.rs, checkin-list-settings.js)."),
     "/api/skills": ("ported", "Brain screen, read-only."),
     "/api/skills/decide": ("ported", "Removing a skill, after an are-you-sure, as on the desktop (Brain, Model, Skills). Phone: Brain, Skills (SkillsPlate.kt, net/Skills.kt). Never held on a stale link; a card the PC raises is shown as waiting. Removal only - no app can install a skill."),
@@ -886,6 +889,12 @@ CLASSIFICATION = {
     "/api/memory/forget_range/undo": ("ported", "Forget a time frame: Undo within 10 minutes of the second yes - one tap, no card, never held on a stale link. Both apps."),
     "/api/projects": ("ported", "Projects: the list (GET) and creating one (POST). Both apps; the phone creates life projects only (a coding project's folder, and an app Jarvis builds - new or adopted from the list's unlinked_apps - are set up on the PC: nothing on the phone can fill an app, ARCHITECTURE section 8)."),
     "/api/projects/{id}": ("ported", "One project: read it (GET) or change what the owner typed (POST) - instructions, notes, and clearing the folder. Both apps; choosing the folder is the desktop's (the Windows picker, projects_choose_folder)."),
+    "/api/projects/filing": ("ported", "\"File facts from project chats\" (2026-12-24): the one switch, on unless turned off, no card either way. Both apps, on a project's page under its facts."),
+    "/api/projects/outside": ("ported", "\"Use project facts in ordinary chats\" (2026-12-24): on unless turned off, no card either way. Both apps, on a project's page under its facts, and by asking."),
+    "/api/projects/{id}/facts": ("ported", "The ids of the facts filed under one project (GET); the words come from /api/memory/used. Both apps, on the project's page. Labelling a fact by hand (POST) has no button in either app."),
+    "/api/projects/{id}/facts/{id}/move": ("ported", "Move one fact to another project. Both apps."),
+    "/api/projects/{id}/facts/{id}/unlabel": ("ported", "Take one fact out of a project; the fact stays. Both apps."),
+    "/api/projects/{id}/facts/{id}/forget": ("ported", "Forget one fact from a project, after \"are you sure?\". Both apps."),
     "/api/projects/{id}/delete": ("ported", "Delete one project after \"are you sure?\". Both apps."),
     "/api/projects/{id}/shareable": ("ported", "The Shareable switch: ON is one approval card on the PC, OFF is instant and never held on a stale link. Both apps."),
     # The desktop's one-click hub note (PM4, 2026-11-21): the fourth route of
@@ -1109,7 +1118,6 @@ PHONE_ONLY = {
     # (a `battery` key on a phone's row), which both apps already call.
     "/api/devices/battery": ("phone-only", "The phone tells the PC how full its battery is (a whole number and charging or not; memory only on the PC). The desktop is the PC, so it reads the result from GET /api/devices instead (docs/ARCHITECTURE.md section 8). One of the per-phone switches, on by default."),
     "/api/pc/battery": ("phone-only", "The phone asks how full the PC's battery is (most desktops answer 'no battery'). The PC's own screen reads its own battery locally, so the desktop has no use for the route (docs/ARCHITECTURE.md section 8). One of the per-phone switches, on by default."),
-    "/api/update/status": ("phone-only", "What the phone's Update Atlas plate reads (2026-12-08; docs/JARVIS-API.md section 226; backend/jarvis_update.py status()): the installed desktop version, the newest published release and the phase of any update in flight, with `can_request` and `why_not` from the SAME function that refuses a request. Read-only: no card, no download, no write. Phone: net/PhoneUpdate.kt, ui/screens/UpdatePlate.kt on Platform checks, beside the phone's own app-update card; it updates Atlas on the PC and never this phone's app. Desktop: deliberately not called - its Settings -> Updates card reads src-tauri/src/update.rs directly and runs the same updater. ARCHITECTURE section 8."),
     "/api/update/request": ("phone-only", "Ask for the update from the phone (2026-12-08; backend/jarvis_update.py request()): raises ONE `desktop_update` card at tier ask, the SAME action and card the chat raises, and answers 202. It is approved on the PC with Windows Hello or on the phone with its own fingerprint or PIN; nothing is downloaded or changed before that yes. The body is a fixed empty object: no field can carry a command, a path or a version. Phone: net/PhoneUpdate.kt, ui/screens/UpdatePlate.kt. Desktop: deliberately not called - the chat fast path in jarvis_quick.py and Settings -> Updates reach the same updater. ARCHITECTURE section 8."),
     "/api/notifications/watch": ("phone-only", "The smartwatch notification setting (the owner's decision, 2026-09-25, reconfirmed 2026-09-27, Q17). A smartwatch pairs with a phone, never a Windows PC; the setting still lives on the PC, like every other approval-card switch, but only the phone ever reads or writes it (docs/ARCHITECTURE.md §8)."),
     # "Solve it here" (the owner's decision of 2026-09-28): a captcha or

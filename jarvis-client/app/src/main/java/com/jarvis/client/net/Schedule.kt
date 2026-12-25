@@ -92,8 +92,8 @@ object Schedule {
     /** The section, both apps' words. */
     const val TITLE = "Coming up"
     const val UNDER =
-        "Timers, alarms and reminders, kept on your PC. They go off on both apps " +
-            "while they are connected. A repeating reminder or alarm is set up at once, with no " +
+        "Timers, alarms and reminders, kept on your PC. They go off on both apps, " +
+            "and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no " +
             "card; a repeating briefing or \"tell me when\" waits for your yes on an approval card."
     const val TODO_TITLE = "To-do list"
 
@@ -287,7 +287,9 @@ object Schedule {
 
     /** The phone's line about where reminders go off. */
     const val PC_IS_THE_CLOCK =
-        "They go off on your PC. This phone shows them while it is connected to it."
+        "They are kept and changed on your PC. This phone also rings timers, alarms and reminders " +
+            "from its own copy, even with the PC off - a change made while it is out of reach " +
+            "arrives when they connect again."
 
     /** A change the PC could not make at all (no route). */
     const val TOO_OLD = "Not changed: your PC's Atlas does not have timers and reminders yet."
@@ -557,6 +559,10 @@ object Schedule {
          */
         val voiceTitle: String = "",
         val voiceBody: String = "",
+        /** WHICH time last went off, as the PC's own number (2026-12-24). */
+        val firedDue: Double? = null,
+        /** A repeat's times after [due], worked out by the PC (2026-12-24). */
+        val later: List<Double> = emptyList(),
     )
 
     /** A named list: its name as the PC keeps it, its title, how many open items. */
@@ -579,6 +585,8 @@ object Schedule {
         val todoModes: List<Mode> = emptyList(),
         /** The open items grouped by the day they were written, today first. */
         val todoDays: List<Day> = emptyList(),
+        /** The PC's clock when it answered, epoch seconds. */
+        val now: Double? = null,
     )
 
     /** One of the two ways to show the to-do list, in the PC's own words. */
@@ -694,6 +702,10 @@ object Schedule {
             stepsUnreadable = o.flag("steps_unreadable") == true,
             voiceTitle = (o["voice"] as? JsonObject)?.text("title") ?: "",
             voiceBody = (o["voice"] as? JsonObject)?.text("body") ?: "",
+            firedDue = o.num("fired_due"),
+            later = (o["later"] as? JsonArray)?.mapNotNull { d ->
+                (d as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+            } ?: emptyList(),
         )
     }
 
@@ -1037,6 +1049,7 @@ object Schedule {
                 val open = o.num("open")?.toInt() ?: return@mapNotNull null
                 if (open <= 0) null else NamedList(name, o.text("title") ?: name, open)
             } ?: emptyList(),
+            now = body.num("now"),
         )
     }
 
@@ -1568,6 +1581,12 @@ object Schedule {
 
     /** The kinds a Snooze moves (jarvis_schedule.SNOOZABLE). */
     val SNOOZABLE = setOf("timer", "alarm", "reminder")
+
+    /**
+     * Status notices ("the preset is ready", the trash heads-up): a plain
+     * notification the owner swipes away - no Snooze, no Stop.
+     */
+    val NOTICES = setOf("notice", "trash_notice")
 
     // ---- a reminder that ASKS (2026-11-02) ---------------------------------
 

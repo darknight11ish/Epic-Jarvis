@@ -165,7 +165,18 @@ fun FaceStudioScreen(
     var hears by remember { mutableStateOf(MusicEar.look()) }
     val askToHear = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hears = MusicEar.look() }
 
+    val hangClosed by JarvisRuntime.settings.hangClosed.collectAsState()
+
     fun set(o: FaceStudio.Option, value: Any) {
+        // Back on this phone. When the shared choice is already on there is nothing to tell the PC.
+        if (o.id == "hang" && value == true && hangClosed) {
+            JarvisRuntime.settings.setHangClosed(false)
+            if (view?.option("hang")?.on == true) {
+                said = "Back. It shows once you leave Atlas."
+                undo = null
+                return
+            }
+        }
         if (o.id == "music_phone" && value == true && !hears) askToHear.launch(Manifest.permission.RECORD_AUDIO)
         send(o.id, value, o.value)
     }
@@ -250,7 +261,7 @@ fun FaceStudioScreen(
                             if (id == "holidays") {
                                 Holidays(v, face, bindings, rows)
                             } else {
-                                v.of(id).filter { it.suits(face.id) }.forEach { rows.One(it) }
+                                v.of(id).filter { it.suits(face.id) }.forEach { rows.One(FaceStudio.shownHere(it, hangClosed)) }
                             }
                             if (id == "music" && !hears && v.option("music_phone")?.on == true) {
                                 Text(
@@ -550,7 +561,6 @@ private fun OnThisPhone(v: FaceStudio.View, busy: Boolean, onAway: (Int) -> Unit
     val chrome = LocalChrome.current
     val context = LocalContext.current
     val settings = JarvisRuntime.settings
-    val closed by settings.hangClosed.collectAsState()
     val size by settings.floatingIconSize.collectAsState()
     val seen by JarvisRuntime.inSight.collectAsState()
     val allowed = remember(seen, v) { Settings.canDrawOverlays(context) }
@@ -573,10 +583,6 @@ private fun OnThisPhone(v: FaceStudio.View, busy: Boolean, onAway: (Int) -> Unit
                 runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
             }
         })
-    }
-    if (hang && closed) {
-        Text("You turned it off on this phone, from its notification.", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-        Secondary("Show it here again", modifier = Modifier.fillMaxWidth(), onClick = { settings.setHangClosed(false) })
     }
     Text("Size over other apps", style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
     Choices(options = FloatingIconSize.entries, isSelected = { it == size }, label = { it.label }, onPick = { settings.setFloatingIconSize(it) })

@@ -817,6 +817,11 @@ STEP_NOT_YET = "That part has not come up yet."
 
 #: How many future times the card and the list show for a repeating job.
 NEXT_SHOWN = 3
+#: A repeat's later times, handed to the apps as numbers so the phone can ring
+#: them while it cannot reach this PC (2026-12-24). The PC works them out, so
+#: the phone never reads a repeat rule itself.
+LATER_SHOWN = 30
+LATER_HORIZON = 35 * 86400.0
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
@@ -1028,6 +1033,25 @@ register_kind("alarm", "alarm", "Atlas: alarm.", has_text=True, plain_repeat=Tru
 register_kind("reminder", "reminder", "Atlas: a reminder is due.", has_text=True,
               plain_repeat=True)
 register_kind("todo", "to-do", "Atlas: a to-do item is due.", has_text=True)
+
+#: A status notice ("the preset is ready"): a plain notification the owner
+#: swipes away. Its own kind, never a reminder (2026-12-25): no Snooze or
+#: Stop, not in Coming up, "went off" or "what did I miss?". Both apps already
+#: show a fired job by reading its words by id, so this is that path.
+NOTICE_KIND = "notice"
+register_kind(NOTICE_KIND, "status notice", "Atlas: a status update.", has_text=True,
+              owner_listed=False)
+
+
+def tell(words: str) -> bool:
+    """Show `words` once, as a status notice on the PC and the phone. Never
+    raises: the work being reported is finished either way."""
+    try:
+        sched = get()
+        sched.add_at(NOTICE_KIND, sched.now() + 2.0, words, source="atlas")
+        return True
+    except Exception:  # noqa: BLE001
+        return False
 
 # --------------------------------------------------------------------------
 #   Where
@@ -1787,6 +1811,21 @@ def next_runs(rule: dict, after: float, n: int = NEXT_SHOWN) -> list:
     return out
 
 
+def later_times(rule: dict, due: float) -> list:
+    """The times a repeat goes off after `due`: at most LATER_SHOWN, within
+    LATER_HORIZON, and none past the rule's end date."""
+    out, t = [], float(due)
+    stop = float(due) + LATER_HORIZON
+    if rule.get("ends") is not None:
+        stop = min(stop, float(rule["ends"]))
+    while len(out) < LATER_SHOWN:
+        t = next_run(rule, t)
+        if t > stop:
+            break
+        out.append(t)
+    return out
+
+
 def last_at(hh: int, mm: int, at_or_before: float) -> float:
     """The last time the clock read hh:mm at or before `at_or_before`.
     Two days back is always far enough: every day has an hh:mm (a time the
@@ -2331,6 +2370,28 @@ def _default_tier(action: str) -> str:
         return f"unreadable ({type(exc).__name__})"
 
 
+def _default_withdraw(jid: str) -> None:
+    """Take the card an earlier run raised for this repeat off the list. Its
+    waiting thread is gone, so a yes on it would set nothing up, and while it
+    is there the gate would refuse the same question as already asked. A
+    withdrawal is not a no."""
+    import jarvis_gate
+    withdraw = getattr(jarvis_gate, "withdraw", None)
+    if withdraw is None:
+        return
+    for row in jarvis_gate.pending():
+        if row.get("action") != ACTION:
+            continue
+        detail = row.get("detail")
+        if isinstance(detail, str):
+            try:
+                detail = json.loads(detail)
+            except ValueError:
+                continue
+        if isinstance(detail, dict) and detail.get("job") == jid:
+            withdraw(row["id"], "the PC restarted, so it is asked again")
+
+
 def _spawn(fn: Callable[[], None]) -> None:
     threading.Thread(target=fn, name="jarvis-schedule-card", daemon=True).start()
 
@@ -2380,13 +2441,15 @@ class Scheduler:
     def __init__(self, path: Optional[Path] = None, *, clock: Callable[[], float] = time.time,
                  gate: Callable = _default_gate, tier_of: Callable[[str], str] = _default_tier,
                  spawn: Callable[[Callable[[], None]], None] = _spawn,
-                 publish: Callable[[str, dict], None] = _publish):
+                 publish: Callable[[str, dict], None] = _publish,
+                 withdraw: Callable[[str], None] = _default_withdraw):
         self.path = Path(path) if path else db_path()
         self.now = clock
         self._gate = gate
         self._tier_of = tier_of
         self._spawn = spawn
         self._publish = publish
+        self._withdraw = withdraw
         self._lock = threading.RLock()
         self._wake = threading.Event()
         self._stop = threading.Event()
@@ -2436,6 +2499,12 @@ class Scheduler:
                     c.execute(f"ALTER TABLE jobs ADD COLUMN {name} {typ}")
                 self._backfill_ranks(c)
                 self._backfill_created_dates(c)
+        # Repeats that were already waiting for their card when this process
+        # opened the file: whatever was waiting for the answer is gone (see
+        # `resume_cards`). Read now, so a card raised later is never included.
+        with self._db() as c:
+            self._stranded = [r[0] for r in c.execute(
+                "SELECT id FROM jobs WHERE state = 'waiting'").fetchall()]
 
     def _backfill_ranks(self, c) -> None:
         """One-time rank backfill (HUD Reminders Phase 2, 2026-10-22).
@@ -2928,6 +2997,34 @@ class Scheduler:
         view = self.job(jid)
         self._spawn(lambda: self._ask(jid))
         return view
+
+    def resume_cards(self) -> None:
+        """Ask again for each repeat an earlier run left waiting for its card.
+
+        Only the boot line calls this (`start()` below), never `get()`: a
+        second process opening the list must not take over the card a running
+        Jarvis is waiting on. It asks; it never answers.
+        """
+        stranded, self._stranded = self._stranded, []
+        now = self.now()
+        for jid in stranded:
+            with self._lock, self._db() as c:
+                row = self._row(c, jid)
+            if row is None or row["state"] != "waiting" or row["kind"] not in KINDS:
+                continue
+            try:
+                self._withdraw(jid)
+            except Exception as exc:                        # noqa: BLE001
+                _audit("schedule.withdraw_failed", {"id": jid,
+                                                    "error": type(exc).__name__})
+            ends = json.loads(row["rule"]).get("ends")
+            if ends is not None and float(ends) <= now:
+                # Its end date passed while the PC was off: nothing to ask.
+                with self._lock, self._db() as c:
+                    c.execute("DELETE FROM jobs WHERE id = ? AND state = 'waiting'", (jid,))
+                self._changed(jid, row["kind"])
+                continue
+            self._spawn(lambda jid=jid: self._ask(jid))
 
     # ---- the card ---------------------------------------------------------------
 
@@ -4870,6 +4967,14 @@ class Scheduler:
                 v["next"] = next_runs(rule, base)
             except Exception:
                 v["next"] = []
+            # Not for a routine with parts: its `due` is the next PART's time,
+            # which the rule alone does not say.
+            if (kind in SNOOZABLE and row["state"] == "active" and row["due"] is not None
+                    and not _row_steps(row)):
+                try:
+                    v["later"] = later_times(rule, float(row["due"]))
+                except Exception:
+                    v["later"] = []
         if row["state"] == "waiting":
             v["card"] = "Waiting for your yes on the approval card."
         if row["fired_at"] is not None and row["state"] in ("fired", "active") and (
@@ -4880,6 +4985,10 @@ class Scheduler:
             # own (the phone's and the PC's can disagree).
             v["age_s"] = max(0.0, now - float(row["fired_at"]))
             v["late"] = bool(row["late"])
+            # WHICH time went off, as a number (2026-12-24): the phone rings its
+            # own copy and uses this to know the two are the same ringing.
+            if row["fired_due"] is not None:
+                v["fired_due"] = float(row["fired_due"])
             v["went_off_at"] = clock(float(row["fired_at"]))
             if row["late"] and row["fired_due"] is not None and not (k is not None and k.silent):
                 # A silent kind's late look (the PC slept) is just a look
@@ -5481,7 +5590,12 @@ def start() -> Scheduler:
         jarvis_offline.install()     # offline mode's block, from start-up on
     except Exception:
         pass
-    return get()
+    sched = get()
+    try:
+        sched.resume_cards()
+    except Exception as exc:                                # noqa: BLE001
+        _audit("schedule.resume_failed", {"error": type(exc).__name__})
+    return sched
 
 
 def set_todo_mode_here(mode) -> str:

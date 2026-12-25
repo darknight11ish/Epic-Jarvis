@@ -22,7 +22,7 @@ class OpenPlaceTest {
         assertEquals(OpenPlace.Where.Go(Screen.CHECKS, "connection"), OpenPlace.whereFor("connection"))
         // The phone's own Brain plates (BrainScreen.kt). "spending" belongs in
         // this list and was missing from it - it sat in OpenPlace.PC_ONLY, so
-        // "open spending" on the phone answered "only in Jarvis on your PC"
+        // "open spending" on the phone answered "only in Atlas on your PC"
         // although the phone draws the Spending plate (`item(key =
         // "spending")`, menu "settings.spending", available on the phone in
         // contract/menu-cases.json). Adding it here is what would have caught
@@ -32,7 +32,7 @@ class OpenPlaceTest {
             "spending" to "spending",
             // The Galaxy (2026-10-11): the phone's Galaxy is the Brain's
             // "people-and-things" plate, so "open the galaxy" goes there
-            // instead of answering "only in Jarvis on your PC". The plate
+            // instead of answering "only in Atlas on your PC". The plate
             // carries the hidden-lists guard itself.
             "galaxy" to "people-and-things",
             "brain.tab.galaxy" to "people-and-things",

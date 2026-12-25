@@ -791,6 +791,10 @@ class JarvisApi(
     suspend fun updateRequest(): ApiResult<JsonObject> =
         postExplained(PhoneUpdate.REQUEST_PATH, PhoneUpdate.REQUEST_BODY)
 
+    /** `POST /api/update/setting` - [PhoneUpdate.choiceBody] or the stop-trimming body. */
+    suspend fun updateSetting(body: String): ApiResult<JsonObject> =
+        postExplained(PhoneUpdate.SETTING_PATH, body)
+
 
     // ------------------------------------------------------------ notes ----
 
@@ -1338,6 +1342,30 @@ class JarvisApi(
     suspend fun promise(body: String): ApiResult<JsonObject> = postObject(PromiseOffer.PATH, body)
 
     suspend fun promiseStatus(): ApiResult<JsonObject> = probe(PromiseOffer.PATH)
+
+    /** `GET /api/loose-ends` ([LooseEnds], 2026-12-24). A read. */
+    suspend fun looseEnds(): ApiResult<JsonObject> = probe(LooseEnds.PATH)
+
+    /**
+     * `POST /api/loose-ends`. A 409 "are you sure?" keeps its body, so the
+     * screen can ask and send the change again.
+     */
+    suspend fun changeLooseEnds(json: String): ApiResult<JsonObject> = withContext(Dispatchers.IO) {
+        val target = url(LooseEnds.PATH) ?: return@withContext ApiResult.Failed(noAddress())
+        val body = json.toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(target).post(body).authed().build()
+        runCatching {
+            shortCall.newCall(req).execute().use {
+                if (!it.isSuccessful && it.code != 409) return@use ApiResult.Failed(errorFor(it))
+                val answer = JarvisJson.parseToJsonElement(it.body?.string().orEmpty()) as? JsonObject
+                if (answer != null && (it.code != 409 || LooseEnds.needsConfirm(answer))) {
+                    ApiResult.Ok(answer)
+                } else {
+                    ApiResult.Failed(ApiError.Malformed("not an answer this app knows"))
+                }
+            }
+        }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
 
     /**
      * When Atlas speaks up by itself ([Offers], 2026-12-24). `POST /api/offers`

@@ -49,6 +49,7 @@ import shutil
 import sys
 import tempfile
 import traceback
+from types import SimpleNamespace
 from pathlib import Path
 
 # Hermetic, like the rest of the suite: this suite's state file, its locks and
@@ -247,18 +248,19 @@ def t_nothing_downloads_or_runs_before_the_yes():
           code.count("urllib") == 1
           and "from urllib.parse import urlsplit" in code,
           [l.strip() for l in code.splitlines() if "urllib" in l])
-    check("'subprocess' is used at the two places that start the helper, and "
-          "nowhere else", code.count("subprocess.Popen(") == 2,
+    check("'subprocess' starts the helper at two places, runs the read-only "
+          "fix check at one and git on the program folder at one", code.count("subprocess.Popen(") == 2
+          and code.count("subprocess.run(") == 2,
           [l.strip() for l in code.splitlines() if "subprocess." in l])
     tree = ast.parse(src)
     starts = [n for n in ast.walk(tree)
               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
               and n.func.attr in ("Popen", "run", "call") and isinstance(
                   n.func.value, ast.Name) and n.func.value.id == "subprocess"]
-    check("... and both are Popen (no shell, no check=True, no captured pipe "
-          "from a request)", len(starts) == 2 and all(
-              isinstance(n.func, ast.Attribute) and n.func.attr == "Popen"
-              for n in starts), [n.func.attr for n in starts])
+    check("... two Popen and two run, none with a shell or check=True",
+          sorted(n.func.attr for n in starts) == ["Popen", "Popen", "run", "run"]
+          and not any(k.arg in ("shell", "check") for n in starts for k in n.keywords),
+          [n.func.attr for n in starts])
 
 
 def t_the_request_body_cannot_change_what_runs():
@@ -788,6 +790,37 @@ def t_the_status_route_reads_and_changes_nothing():
           "no recorded version" in got.get("why_not_detail", ""), got)
 
 
+def t_the_status_says_when_the_two_halves_differ():
+    """Field test 2026-12-25: backend 0.2.1038, app 0.2.1031, nothing said so."""
+    words = U.out_of_step_words
+    check("app behind with a release on offer: say so and what finishes it",
+          "half updated" in words("0.2.1038", "0.2.1031", True)
+          and "update again" in words("0.2.1038", "0.2.1031", True))
+    check("app behind with nothing on offer: no press is promised",
+          "next release" in words("0.2.1038", "0.2.1031", False))
+    check("backend behind: restarting the PC app finishes it",
+          "Restart Atlas" in words("0.2.1031", "0.2.1038", False))
+    check("the same version says nothing", words("0.2.1", "0.2.1", True) == "")
+    check("a version that cannot be read is never called a mismatch",
+          words(None, "0.2.1", True) == "" and words("0.2.1", None, True) == "")
+
+    clean_files()
+    reset_module()
+    folder = Path(tempfile.mkdtemp())
+    try:
+        (folder / "VERSION").write_text("0.2.9999\n", encoding="utf-8")
+        installed_now, published_now = versions()
+        got = U.status(installed_now=installed_now, published_now=published_now,
+                       backend=lambda: folder,
+                       script=lambda: Path("C:/fake/repo/scripts/update-jarvis.ps1"),
+                       state={})
+        check("GET /api/update/status carries both the backend version and the sentence",
+              got.get("backend_version") == "0.2.9999"
+              and "0.2.9999" in got.get("out_of_step", ""), got)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def t_the_status_and_the_request_cannot_disagree():
     """One `obstacle()` decides both, so a greyed button names the same reason."""
     clean_files()
@@ -906,6 +939,44 @@ def t_the_helper_leaves_the_desktop_apps_job_or_does_not_start():
 # ---------------------------------------------------------------------------
 # 7. the helper, the locks, and the updater's own words
 # ---------------------------------------------------------------------------
+
+def t_an_old_program_folder_is_moved_before_the_updater_is_read():
+    """Field test 2026-12-25: a phone's yes ran a 130-commit-old script."""
+    root = Path(tempfile.mkdtemp())
+    (root / ".git").mkdir()
+
+    def fake(codes, outs=None):
+        calls = []
+
+        def git(repo, *args):
+            calls.append(args[0])
+            return SimpleNamespace(returncode=codes.get(args[0], 0),
+                                   stdout=(outs or {}).get(args[0], ""))
+        return git, calls
+
+    try:
+        git, calls = fake({}, {"rev-parse": "aaa\nbbb\n"})
+        said = U.bring_folder_to_release(root, git=git)
+        check("a clean folder behind the release is moved",
+              calls[-1] == "checkout" and "moved to the newest" in said, (calls, said))
+        git, calls = fake({}, {"rev-parse": "aaa\nbbb\n", "status": " M x.py\n"})
+        said = U.bring_folder_to_release(root, git=git)
+        check("an edited folder is never moved, and that is said",
+              "checkout" not in calls and "edited files" in said, (calls, said))
+        git, calls = fake({"merge-base": 1})
+        check("a folder ahead of the release is left alone, silently",
+              U.bring_folder_to_release(root, git=git) == "" and "checkout" not in calls,
+              calls)
+        git, calls = fake({"fetch": 1})
+        said = U.bring_folder_to_release(root, git=git)
+        check("no network: said, and nothing moved",
+              "could not be fetched" in said and calls == ["fetch"], (calls, said))
+        (root / ".git").rmdir()
+        check("not a git checkout: nothing is run",
+              U.bring_folder_to_release(root, git=fake({})[0]) == "")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
 
 def t_the_helper_argv_is_fixed_and_owned_by_this_module():
     argv = U._updater_argv(Path("C:/repo/scripts/update-jarvis.ps1"),
@@ -1251,9 +1322,11 @@ if __name__ == "__main__":
             t_the_card_says_exactly_what_a_person_reads,
             t_only_a_persons_yes_reaches_the_start,
             t_the_status_route_reads_and_changes_nothing,
+            t_the_status_says_when_the_two_halves_differ,
             t_the_status_and_the_request_cannot_disagree,
             t_a_finished_update_is_reported_from_the_state_file,
             t_the_helper_leaves_the_desktop_apps_job_or_does_not_start,
+            t_an_old_program_folder_is_moved_before_the_updater_is_read,
             t_the_helper_argv_is_fixed_and_owned_by_this_module,
             t_no_child_of_the_updater_is_given_the_pairing_token,
             t_the_locks_are_shared_and_never_stolen,

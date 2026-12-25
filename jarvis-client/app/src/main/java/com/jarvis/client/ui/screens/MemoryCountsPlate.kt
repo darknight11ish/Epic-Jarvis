@@ -24,7 +24,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * How much Jarvis remembers, and whether it is learning - the desktop's
+ * How much Atlas remembers, and whether it is learning - the desktop's
  * Memory pane numbers ([com.jarvis.client.net.MemoryCounts]) - and the
  * learning switch. Turning it ON raises an approval card on the PC, so it
  * reads "waiting" while that card is in the queue; OFF is immediate.

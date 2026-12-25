@@ -1544,6 +1544,7 @@ class _Owners:
             # 2026-11-25: the typed answer's layout joined the named-choice
             # rows; its stand-in keeps the module's own three values.
             "answer_style": "auto",
+            "update_check_failure": "warn",
             # 2026-12-12: the coaching push dial; the stand-in keeps the
             # module's own three positions.
             "coaching_push": "gentle",
@@ -1708,6 +1709,14 @@ class _Owners:
                 "plain paragraphs.")
         self.state["answer_style"] = value
         return True, value, f"Answer layout: {value}."
+
+    def _update_choice(self, body):
+        value = str((body or {}).get("on_failed_check") or "")
+        self.calls.append(("update_check_failure", value))
+        if value not in ("warn", "undo"):
+            return 400, {"ok": False, "error": "warn or undo"}
+        self.state["update_check_failure"] = value
+        return 200, {"ok": True, "on_failed_check": value}
 
     def _coaching(self, value):
         """`jarvis_coaching.handle_set`'s own contract: (ok, now, said). A
@@ -1909,6 +1918,14 @@ class _Owners:
         asty.current = lambda: self.state["answer_style"]
         asty.handle_set = self._answer_style
         out["jarvis_answer_style"] = asty
+
+        # The update's one choice (2026-12-24): read and written through the
+        # two functions the registry's row and its setter call.
+        up = types.ModuleType("jarvis_update")
+        up.update_preferences = lambda: {
+            "on_failed_check": self.state["update_check_failure"], "problem": None}
+        up.change_setting = self._update_choice
+        out["jarvis_update"] = up
 
         # The answer buttons' eight choices (2026-12-15): the module's own
         # value lists and labels, stored here so the round trip is measured.

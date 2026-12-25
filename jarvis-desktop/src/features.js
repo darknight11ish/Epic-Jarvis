@@ -1,5 +1,5 @@
 /**
- * features.js - "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md,
+ * features.js - "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md,
  * 2026-10-08).
  *
  * Reads `features.json` - the one list, checked in three times over and held

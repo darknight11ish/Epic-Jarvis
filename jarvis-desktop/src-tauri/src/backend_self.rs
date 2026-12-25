@@ -185,9 +185,10 @@ pub fn words(desktop: &str, backend: Option<&str>, state: SyncState) -> String {
              press updates both halves)."
         ),
         SyncState::BackendNewer => format!(
-            "The {named} is newer than Jarvis Desktop {desktop}. That is safe - the HUD \
-             keeps working and adds nothing it does not know - and the next desktop release \
-             is what gets the two in step."
+            "The {named} is newer than Jarvis Desktop {desktop}, so the two halves are \
+             out of step. If Settings, then Updates, offers a newer version, press Update \
+             everything there to finish. Otherwise the next desktop release gets them in \
+             step."
         ),
         SyncState::Different => format!(
             "Jarvis Desktop {desktop} and the {named} are different kinds of version, so \
@@ -438,6 +439,62 @@ pub fn spawn_startup_handshake(app: &AppHandle) {
     });
 }
 
+/// How often the two versions are read again while the app is running.
+const WATCH_EVERY: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Whether a half-done update should be said on the main screen. A backend
+/// that is behind is always one. A backend that is AHEAD is one only when a
+/// newer desktop version is really on offer - without that there is nothing to
+/// press, and it is not a fault.
+pub fn worth_saying(state: SyncState, newer_on_offer: bool) -> bool {
+    match state {
+        SyncState::BackendOlder => true,
+        SyncState::BackendNewer => newer_on_offer,
+        _ => false,
+    }
+}
+
+/// Keeps reading the two versions while the app runs. The start-up read alone
+/// missed the case that happened (2026-12-25): the backend was updated from the
+/// phone while this app stayed open. Reads only: it approves, starts and
+/// installs nothing.
+pub fn spawn_step_watch(app: &AppHandle) {
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut said = false;
+        loop {
+            tokio::time::sleep(WATCH_EVERY).await;
+            let sync = read(&handle).await;
+            // A run in flight, or no answer, changes nothing on screen.
+            if sync.running
+                || !matches!(
+                    sync.state,
+                    SyncState::InSync | SyncState::BackendOlder | SyncState::BackendNewer
+                )
+            {
+                continue;
+            }
+            // The release check is asked only when it decides something, and
+            // `look` honours offline mode itself.
+            let offered = sync.state == SyncState::BackendNewer
+                && crate::update::check_on_start(&handle)
+                && crate::update::look(&handle).await.available.is_some();
+            let say = worth_saying(sync.state, offered);
+            if say || (said && sync.state == SyncState::InSync) {
+                crate::push_to_hud_main(
+                    &handle,
+                    "version",
+                    &VersionLine {
+                        state: if say { "out-of-step" } else { "ok" }.to_string(),
+                        words: sync.words.clone(),
+                    },
+                );
+                said = say;
+            }
+        }
+    });
+}
+
 /// The last handshake this process ran. Settings may read it on open instead
 /// of asking again on the same second as the start-up read.
 #[derive(Default)]
@@ -468,6 +525,15 @@ mod tests {
         assert_eq!(parse_version("v0.2.0"), Some(vec![0, 2, 0]));
         assert_eq!(parse_version(" 1.2 "), Some(vec![1, 2]));
         assert_eq!(parse_version("2026.11.03"), Some(vec![2026, 11, 3]));
+    }
+
+    #[test]
+    fn half_an_update_is_said_in_either_direction_but_only_when_it_can_be_acted_on() {
+        assert!(worth_saying(SyncState::BackendOlder, false));
+        assert!(worth_saying(SyncState::BackendNewer, true));
+        assert!(!worth_saying(SyncState::BackendNewer, false));
+        assert!(!worth_saying(SyncState::InSync, true));
+        assert!(!worth_saying(SyncState::Unreachable, true));
     }
 
     #[test]
@@ -606,7 +672,7 @@ mod tests {
         );
 
         let newer = words("0.2.486", Some("0.2.490"), SyncState::BackendNewer);
-        assert!(newer.contains("safe"), "{newer}");
+        assert!(newer.contains("out of step"), "{newer}");
         assert!(newer.contains("next desktop release"), "{newer}");
         assert!(
             newer.contains("0.2.490") && newer.contains("0.2.486"),
@@ -621,7 +687,6 @@ mod tests {
             assert_eq!(said.contains("IN SYNC"), claims_sync, "{said}");
         }
         assert!(!newer.contains("MISMATCH"), "{newer}");
-        assert!(!newer.contains("Update everything"), "{newer}");
     }
 
     #[test]

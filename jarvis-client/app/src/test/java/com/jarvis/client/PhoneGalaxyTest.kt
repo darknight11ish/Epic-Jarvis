@@ -464,7 +464,7 @@ class PhoneGalaxyTest {
 
         // "open the galaxy", by voice or chat, finds it too - the same door as
         // the button, and the same plate. Without this it answered "only in
-        // Jarvis on your PC" while the plate sat on the phone (the defect the
+        // Atlas on your PC" while the plate sat on the phone (the defect the
         // "spending" line was added for).
         for (id in listOf("galaxy", "brain.tab.galaxy")) {
             assertTrue(

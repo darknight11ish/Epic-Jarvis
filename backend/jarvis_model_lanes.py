@@ -2223,6 +2223,59 @@ def auto_tick(now: Optional[float] = None, *,
             "changed": bool((out or {}).get("changed")), "note": text}
 
 
+def drop_duplicate_copy(*, ollama=None) -> list:
+    """Unload the preset's three-card model from the everyday lane when the
+    pooled lane already holds it. Returns the names unloaded.
+
+    Field test 2026-12-24: the same 26B was resident on port 11436 (kept for
+    good, part of it off the graphics cards) and on port 11450, and simple
+    answers took minutes. Something asked 11436 while the pooled lane was
+    loading; nothing looked again afterwards. Only one preset's model may be
+    loaded, so this looks on every beat, whoever loaded it.
+
+    It only ever UNLOADS, only a pooled model name, only while chat points at
+    the pooled lane AND that lane is really holding the same model. Never
+    raises. `ollama(url)` is the tests' seam.
+    """
+    try:
+        import jarvis_presets as P
+        if P._port_of_url(P._persisted_lane_url()) != POOLED_PORT:
+            return []
+        if ollama is None:
+            from jarvis_power_switch import EverydayOllama as ollama
+
+        def bare(name) -> str:
+            name = str(name or "").strip().lower()
+            return name[:-7] if name.endswith(":latest") else name
+
+        held = {bare(n) for n in ollama(f"http://127.0.0.1:{POOLED_PORT}").ps() or ()}
+        if not held:
+            return []
+        everyday = ollama(P._lane_url("main"))
+        dropped = []
+        for name in everyday.ps() or ():
+            if bare(name) in held and P.is_pooled_model(name):
+                everyday.unload(name)
+                dropped.append(name)
+        if dropped:
+            try:
+                import jarvis_framework as fw
+                fw.audit_log("model_lanes.duplicate_unloaded", {"models": dropped})
+            except Exception:
+                pass
+        return dropped
+    except Exception:
+        return []
+
+
+def _beat() -> None:
+    """One watcher beat: restart a dead lane, then drop a second copy."""
+    try:
+        auto_tick()
+    finally:
+        drop_duplicate_copy()
+
+
 def _watch_loop(stop: threading.Event, tick: Callable, beat: float) -> None:
     """One beat at a time until stopped. Never lets an exception end it: a
     watcher that died would leave the lane down with nothing trying."""
@@ -2257,7 +2310,7 @@ def watch_start(*, tick: Optional[Callable] = None,
     stop = threading.Event()
     _WATCHER_STOP = stop
     _WATCHER = threading.Thread(target=_watch_loop,
-                                args=(stop, tick or auto_tick, beat),
+                                args=(stop, tick or _beat, beat),
                                 name="jarvis-model-lane-auto", daemon=True)
     _WATCHER.start()
     return (f"  lanes      a lane that dies is started again by itself, "

@@ -67,8 +67,8 @@ export const LABELS = {
   noPoint: "Nothing on this screen to point at for this step.",
   // "What's new in Jarvis" (Task-50, Wave 12): the generated recent-changes
   // module's own bullets, with the one door to the card that can install.
-  whatsNew: "What's new in Jarvis",
-  whatsNewVersion: "This PC runs Jarvis",
+  whatsNew: "What's new in Atlas",
+  whatsNewVersion: "This PC runs Atlas",
   openUpdates: "Open Settings → Updates",
   updatesOpened: "Opened.",
   // Said only when the PC has no sentence of its own to send (an older
@@ -76,7 +76,13 @@ export const LABELS = {
   whatsNewEmpty:
     "The newest changes are not written down beside the program on this PC, " +
     "so there is nothing to list here.",
-  whatsNewUnavailable: "This PC's Jarvis does not have the changes list yet.",
+  whatsNewUnavailable: "This PC's Atlas does not have the changes list yet.",
+  logFilters: [["all", "All"], ["atlas", "Atlas updates"], ["yours", "Added by you"]],
+  logYours: "Added by you",
+  logNoDate: "No date on record",
+  logAsk: "Ask Atlas about this",
+  logAsked: "It is in the chat box. Press Send.",
+  logNone: "Nothing of that kind is logged yet.",
 };
 
 /**
@@ -297,6 +303,82 @@ export function whatsNewBullets(answer) {
     .map((item) => String(item == null ? "" : item).trim())
     .filter(Boolean)
     .slice(0, 20);
+}
+
+/**
+ * The dated change log from the PC's `days`, blanks dropped. [] from an older
+ * PC, which sends only `bullets`.
+ */
+export function changeLogDays(answer) {
+  const raw = answer && Array.isArray(answer.days) ? answer.days : [];
+  return raw
+    .map((day) => ({
+      date: String((day && day.date) || ""),
+      items: (day && Array.isArray(day.items) ? day.items : [])
+        .map((i) => ({
+          kind: i && i.kind === "yours" ? "yours" : "atlas",
+          title: String((i && i.title) || "").trim(),
+          detail: String((i && i.detail) || "").trim(),
+        }))
+        .filter((i) => i.title),
+    }))
+    .filter((day) => day.items.length);
+}
+
+/**
+ * The log: a row of filter buttons, one fold per date (newest open), and one
+ * fold per change with its details. Every word is set as text, never as HTML.
+ */
+function changeLog(days) {
+  const box = el("div", "change-log");
+  const filters = el("div", "change-log-filters");
+  const list = el("div", "change-log-days");
+  const none = el("p", "empty", LABELS.logNone);
+  const show = (kind) => {
+    for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+    list.textContent = "";
+    for (const day of days) {
+      const items = day.items.filter((i) => kind === "all" || i.kind === kind);
+      if (!items.length) continue;
+      const fold = el("details", "change-day");
+      fold.open = !list.children.length;
+      fold.append(el("summary", null, `${day.date || LABELS.logNoDate} (${items.length})`));
+      for (const item of items) fold.append(changeEntry(day.date, item));
+      list.append(fold);
+    }
+    none.hidden = list.children.length > 0;
+  };
+  for (const [kind, words] of LABELS.logFilters) {
+    const b = el("button", "change-log-filter", words);
+    b.type = "button";
+    b.dataset.kind = kind;
+    b.addEventListener("click", () => show(kind));
+    filters.append(b);
+  }
+  box.append(filters, list, none);
+  show("all");
+  return box;
+}
+
+function changeEntry(date, item) {
+  const entry = el("details", `change-entry change-${item.kind}`);
+  const head = el("summary", null);
+  if (item.kind === "yours") head.append(el("span", "change-tag", LABELS.logYours), " ");
+  head.append(item.title);
+  const ask = el("button", "change-ask", LABELS.logAsk);
+  ask.type = "button";
+  const said = el("span", "whats-new-said");
+  ask.addEventListener("click", async () => {
+    said.textContent = "";
+    try {
+      await invoke("brain_ask_about_update", { title: item.title, date });
+      said.textContent = LABELS.logAsked;
+    } catch (error) {
+      said.textContent = problemWords(error);
+    }
+  });
+  entry.append(head, el("p", "change-detail", item.detail), ask, " ", said);
+  return entry;
 }
 
 /**
@@ -579,7 +661,7 @@ export async function showTutorials(root) {
   paint("");
   body.append(faqBox);
 
-  // "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the owner's
+  // "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the owner's
   // request of 2026-10-08): the whole feature set, opened from the one Help
   // place. This is PR #106's page, moved here on 2026-10-08 with the FAQ - the
   // button was NOT deleted with the Settings card, because the Brain is now the
@@ -614,7 +696,10 @@ async function mountWhatsNew(box) {
         body.append(el("p", "whats-new-version", `${LABELS.whatsNewVersion} ${version}.`));
       }
       const bullets = whatsNewBullets(answer);
-      if (!bullets.length) {
+      const days = changeLogDays(answer);
+      if (days.length) {
+        body.append(changeLog(days));
+      } else if (!bullets.length) {
         // The module's own NO_RECORD_WORDS, not a list and not a guess.
         body.append(el("p", "empty", whatsNewWords(answer)));
       } else {
@@ -646,7 +731,7 @@ async function mountWhatsNew(box) {
 }
 
 /**
- * The "Everything Jarvis can do" button, and the live line that says what
+ * The "Everything Atlas can do" button, and the live line that says what
  * happened when it is pressed.
  *
  * The same three lines the Settings card used for the same command

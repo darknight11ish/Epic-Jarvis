@@ -3670,9 +3670,9 @@ def t_the_bounded_proof_is_named_and_runs_the_required_real_commands():
               f"folder is a patched deployment, proven by the deploy route's own "
               f"bytes check",
               "--backend-path" not in row["command"], row["command"])
-    check("the bounded plan is 9 checks in 4 phases (2/1/4/2)",
+    check("with no list of changes the plan is 14 checks in 4 phases (2/1/9/2)",
           [sum(1 for row in plan if row["phase"] == index) for index in range(4)]
-          == [2, 1, 4, 2] and len(plan) == 9,
+          == [2, 1, 9, 2] and len(plan) == 14,
           [sum(1 for row in plan if row["phase"] == index) for index in range(4)])
 
 
@@ -3689,7 +3689,7 @@ def t_the_app_path_runs_the_bounded_proof_and_never_the_full_sweep():
     check("the app path finishes on the bounded proof", code == 0, (code, said[-8:]))
     check("... every in-process check ran exactly once, with its fake",
           calls == list(BOUNDED_INPROCESS_CHECKS), calls)
-    check("... the invariant smoke checks are the three named real suites",
+    check("... the invariant checks are the floor and standing suites",
           fake.state.get("suite_names") == list(U.BOUNDED_INVARIANT_SUITES),
           fake.state.get("suite_names"))
     check("... the import-all child ran once, with the shipped module names",
@@ -3705,7 +3705,7 @@ def t_the_app_path_runs_the_bounded_proof_and_never_the_full_sweep():
               for index, phase in enumerate(U.BOUNDED_PROOF_PHASES, 1)))
     check("... the ending claims the BOUNDED checks by number, never the full check",
           "ALL DONE - the backend is patched and proven by the bounded checks "
-          "(9 of 9): a subset, not the full suite." in tail, said[-4:])
+          "(14 of 14): a subset, not the full suite." in tail, said[-4:])
     check("... and the exact full-sweep ending was NOT printed",
           "ALL DONE - the backend is patched and proven" not in
           [line.strip() for line in said],
@@ -3759,9 +3759,9 @@ def t_the_bounded_proof_prints_the_card_s_step_lines_per_phase():
     step_lines = [line for line in said if line.startswith(U.PROOF_STEP_PREFIX)]
     parsed = [pattern.match(line) for line in step_lines]
     check("the bounded proof passed every check", result["ok"] is True
-          and result["passed"] == result["total"] == 9, result)
+          and result["passed"] == result["total"] == 14, result)
     check("every PROOF line is the card's exact shape, with four phases",
-          len(step_lines) == 13 and all(parsed), step_lines)
+          len(step_lines) == 18 and all(parsed), step_lines)
     order = ["module imports", "instant API answers", "core invariants",
              "look spec & config"]
     phases = [match.group(2) for match in parsed]
@@ -3773,9 +3773,9 @@ def t_the_bounded_proof_prints_the_card_s_step_lines_per_phase():
         check(f"... {name!r} opens at 0 of N and closes at N of N",
               rows[0].group(3) == "0" and rows[0].group(4) == str(len(rows) - 1)
               and rows[-1].group(3) == rows[-1].group(4), [m.groups() for m in rows])
-    check("... the phase counts are the plan's own checks (2/1/4/2)",
+    check("... the phase counts are the plan's own checks (2/1/9/2)",
           [len([match for match in parsed if match.group(2) == name]) - 1
-           for name in order] == [2, 1, 4, 2],
+           for name in order] == [2, 1, 9, 2],
           [len([match for match in parsed if match.group(2) == name]) - 1
            for name in order])
     check("... and the closing line counts every check",
@@ -4234,7 +4234,7 @@ def t_a_deploy_managed_install_takes_reconcile_first_with_no_patch_run():
           and fake.state.get("suite_names") == list(U.BOUNDED_INVARIANT_SUITES),
           fake.state.get("suite_names"))
     check("... and the bounded ending is the deploy route's own",
-          "proven by the bounded checks (9 of 9)" in tail
+          "proven by the bounded checks (14 of 14)" in tail
           and "ROUTE: this install is deploy-managed" in tail, said[-4:])
 
 
@@ -4257,7 +4257,7 @@ def t_a_legacy_patch_only_install_still_runs_the_patch_stack():
           not any(line.startswith(U.ROUTE_PREFIX) for line in said),
           [line for line in said if "ROUTE" in line])
     check("... and it proves itself with the bounded subset and the honest ending",
-          "proven by the bounded checks (9 of 9)" in tail, said[-4:])
+          "proven by the bounded checks (14 of 14)" in tail, said[-4:])
 
 
 def t_a_deploy_refusal_on_the_detected_route_is_verbatim_and_never_falls_back():

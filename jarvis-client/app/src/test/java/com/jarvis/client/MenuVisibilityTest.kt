@@ -407,7 +407,7 @@ class MenuVisibilityTest {
         // whose item key is `brain-heading:<section key>` - written by
         // `item(key = BrainSections.headingKey(section))`, which this regex does
         // not match at all, so no heading needs a menu id.
-        // "features" (the way into "Everything Jarvis can do", drawn by
+        // "features" (the way into "Everything Atlas can do", drawn by
         // `onOpenFeatures?.let { item { ... } }`) has no key of its own and so
         // never appears in `brainKeys` either.
         // "attention" is in this list as a key, not merely a permission: since

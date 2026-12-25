@@ -1379,7 +1379,8 @@ pub(crate) fn toast_title(kind: &str) -> &'static str {
         // A quote (backend jarvis_quotes.py, 2026-11-05): both apps' words
         // (coming-up.js, net/Schedule.kt).
         "quote" => "Quote of the day",
-        _ => "Jarvis",
+        // Includes a status notice ("notice", "trash_notice").
+        _ => "Atlas",
     }
 }
 
@@ -2907,6 +2908,15 @@ mod tests {
         assert_eq!(change_answer(404, "").unwrap_err(), SCHEDULE_TOO_OLD);
         assert_eq!(change_answer(501, "{}").unwrap_err(), SCHEDULE_TOO_OLD);
         assert!(change_answer(200, r#"{"ok": true, "said": "Paused."}"#).is_ok());
+    }
+
+    #[test]
+    fn a_status_notice_is_a_plain_toast_with_no_snooze() {
+        for kind in ["notice", "trash_notice"] {
+            assert!(!SNOOZABLE.contains(&kind), "{kind}");
+            assert!(!rings(kind, &serde_json::json!({})), "{kind}");
+            assert_eq!(toast_title(kind), "Atlas");
+        }
     }
 
     #[test]

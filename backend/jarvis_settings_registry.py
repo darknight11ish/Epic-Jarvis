@@ -470,7 +470,7 @@ SECTIONS: tuple = (
     # 2026-10-19: readable transcript text kept, ON by default). A card on the
     # desktop drawn from GET /api/media-index; the phone has NO card yet, so
     # this Section is app="desktop" (the phone's own OpenPlace.kt answers
-    # "only in Jarvis on your PC"), and docs/ARCHITECTURE.md section 8 records
+    # "only in Atlas on your PC"), and docs/ARCHITECTURE.md section 8 records
     # that follow-up. The spoken switch is the BoolSetting later in this file,
     # so "open searchable recordings" opens the right place on the PC.
     Section("media-index", ("searchable recordings",
@@ -6675,6 +6675,21 @@ def set_recall_total(value, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_update_check_failure(value: str, *, peer=None, local=None) -> Outcome:
+    """What the updater does when a check that is not a safety check fails."""
+    try:
+        import jarvis_update as U
+        code, out = U.change_setting({"on_failed_check": value})
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "That could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out, on_ok=(
+        "Saved. If an extra check fails after an update, the update is undone."
+        if value == "undo" else
+        "Saved. If an extra check fails after an update, it is kept and you are "
+        "told. A failed safety check always undoes it."))
+
+
 CHOICE_SETTINGS: tuple = (
     # Model auto-pick's override and its return time (2026-12-13). The values
     # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
@@ -7200,6 +7215,18 @@ CHOICE_SETTINGS: tuple = (
         "About card, pinned facts and found facts together (2000, 4000, 6000, "
         "8000 or 12000)",
     ),
+    # The update's one choice (2026-12-24). Cardless either way: a failed SAFETY
+    # check is always undone, whatever this says.
+    ChoiceSetting(
+        "update_check_failure",
+        ("what happens when an update check fails", "when an update check fails",
+         "failed update checks", "the failed update check setting"),
+        "updates", {"keep": "warn", "keep and warn": "warn", "warn": "warn",
+                    "warn me": "warn", "undo": "undo", "undo the update": "undo",
+                    "roll back": "undo", "rollback": "undo"},
+        set_update_check_failure,
+        "what happens when an extra check fails after an update: keep it and warn "
+        "(the starting choice), or undo the update"),
 )
 
 
@@ -7920,6 +7947,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # key its list maps to the value), never a second wording here.
             import jarvis_answer_style as AS
             return _option_words(setting, AS.current())
+        if key == "update_check_failure":
+            import jarvis_update as UP
+            return _option_words(setting, UP.update_preferences()["on_failed_check"])
         if key == "small_approvals":
             # The SAME function the approval itself reads. The mode is turned
             # into the row's own two words: asking for the small cards too
@@ -9558,8 +9588,9 @@ def explain_setting_words(found: dict) -> str:
 # A card first for a change asked for in chat (2026-12-15)
 # --------------------------------------------------------------------------
 # The owner's decision of 2026-12-15 (decisions.d/2026-12-15-setting-change-
-# cards.md): a setting changed BY ASKING shows a card in both directions. The
-# direction that loosens already raises its own card inside its own module and
+# cards.md): a setting changed BY ASKING shows a card in both directions, except
+# (his choice of 2026-12-24) the OFF direction of the switches in `_OFF_AT_ONCE`.
+# The direction that loosens already raises its own card inside its own module and
 # keeps it. The direction that tightens used to apply at once with a line of
 # text; asked for in chat (typed or Live) it now shows a card first naming the
 # setting, the value now and the value asked for, and nothing is written until
@@ -9581,6 +9612,44 @@ _CARDS_ITSELF_ON = frozenset({
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })
+
+#: Switches where OFF only takes something away from what Atlas may do, so "off" asked
+#: in chat happens at once (the owner's choice of 2026-12-24). A switch NOT named here
+#: keeps its card when turned off - a safeguard (asking first, quiet hours, a way to
+#: stop a job) or anything nobody has judged yet.
+_OFF_AT_ONCE = frozenset("""
+    background_learning learn_sensitive_topics learn_paraphrase lights_without_card prompt_coach
+    handsfree worth_cards fade_unused merge_repeats jarvis_calendar web_search web_archive
+    smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
+    media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
+    pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list
+    model_switch_every_time live_wake_alone_starts forms_after_search website_logins auto_tools
+    live_view background_web_jobs pay_saved_card keep_next_model_ready humor match_style
+    read_moment pick_up learn_corrections follow_through voice_follows_face better_voice
+    one_moment talk_to_type voice_check_locked chat_history write_like_me big_model
+    big_model_wiki big_model_deep_questions second_card_combined second_card_suggest_struggle
+    second_card_suggest_correction wifi_auto_reconnect price_radar product_check vault_organizer
+    timeline_chats timeline_habits timeline_mood show_where_enabled routines_enabled pr_worker
+    gap_watch chat_continue_suggestions chat_tidy_weekly feature_questions tool_ideas
+    call_recording call_recording_keep_audio checkin_list search_everywhere_chats
+    search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
+    voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
+    memory_people
+""".split())
+
+
+def _limit_cards_itself(setting) -> bool:
+    """A web switch whose Limits row raises its own card when turned ON (field
+    test 2026-12-24 round 3: one switch, two cards)."""
+    key = _WEB_LIMIT.get(getattr(setting, "key", ""))
+    if not key:
+        return False
+    try:
+        import jarvis_limits as JL
+        return JL.find(key).loosening == "up"
+    except Exception:                       # noqa: BLE001 - keep the chat card
+        return False
+
 
 #: The gate action and the words used when it cannot ask or is refused.
 CHAT_CHANGE_ACTION = "change_own_config"
@@ -9621,6 +9690,8 @@ def _number_chat_change(setting, value):
     want = _stored_from_setter(setting, value)
     if row.kind == "bool":
         want = bool(want)
+        if not want and setting.key in _OFF_AT_ONCE:
+            return False, "", ""
     try:
         if want == now:
             return False, "", ""
@@ -9641,7 +9712,9 @@ def chat_change_needs_card(setting, value) -> tuple:
         want = (setting.on_word if value else setting.off_word)
         if now == want:
             return False, "", ""
-        if value and setting.key in _CARDS_ITSELF_ON:
+        if not value and setting.key in _OFF_AT_ONCE:
+            return False, "", ""
+        if value and (setting.key in _CARDS_ITSELF_ON or _limit_cards_itself(setting)):
             return False, "", ""
         return True, str(now or "unknown"), want
     if isinstance(setting, ChoiceSetting):

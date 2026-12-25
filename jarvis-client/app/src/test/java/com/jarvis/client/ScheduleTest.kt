@@ -1008,4 +1008,15 @@ class ScheduleTest {
         assertEquals("", Schedule.helpWords(todo.copy(hidden = true)))
         assertEquals("", Schedule.helpWords(Schedule.parse(list)!!.jobs.first()))
     }
+
+    @Test
+    fun `a status notice has no snooze and is titled Atlas`() {
+        for (kind in listOf("notice", "trash_notice")) {
+            assertTrue(kind in Schedule.NOTICES)
+            assertFalse(kind in Schedule.SNOOZABLE)
+            assertEquals("Atlas", Schedule.title(kind))
+            assertFalse(Schedule.rings(kind, urgent = false))
+        }
+        assertFalse("reminder" in Schedule.NOTICES)
+    }
 }

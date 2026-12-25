@@ -1,0 +1,1 @@
+- **Reminders and alarms ring on your phone even when the PC is off.** The phone keeps a copy of your next timers, alarms and reminders and sets its own alarm for each, so they ring without the PC. It knows only what it saw when they were last connected, and a switch on the Reminders screen turns it off.

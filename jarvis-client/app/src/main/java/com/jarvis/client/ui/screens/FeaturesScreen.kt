@@ -47,7 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, 2026-10-08; the
+ * "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, 2026-10-08; the
  * owner's request of the same day).
  *
  * One screen, the same words as the desktop's own page, read from this app's

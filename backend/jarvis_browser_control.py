@@ -2293,8 +2293,15 @@ CARD_WEIGHT_LINE = (
 
 #: The line a plan's card carries when its last step is a `final` one.
 FINAL_CARD_LINE = ("The last step sends a form. Jarvis fills in the earlier steps, then STOPS, "
-                   "shows you the form and asks a SECOND time - nothing is sent unless you "
-                   "approve that second card as well.")
+                   "shows you the form and asks a SECOND time - the form is not sent unless "
+                   "you approve that second card as well.")
+
+#: The line at the top of a plan's card when it types or chooses anything: a
+#: page's scripts see each key, so the FIRST yes is the one that hands the
+#: words over (2026-12-24).
+TYPING_CARD_LINE = ("BEFORE YOU SAY YES: typing into a page already gives that website the "
+                    "words, even if you say no to sending the form later. Nothing is typed "
+                    "until you approve this card. Website: {hosts}.")
 
 
 def describe(p: Plan) -> str:
@@ -2307,6 +2314,8 @@ def describe(p: Plan) -> str:
             lines += [E.card_line(p.engine, p.engine_why), ""]
         except Exception:
             lines += [f"Browser: {p.engine.upper()}.", ""]
+    if any(s.action in ("type", "select") for s in p.steps):
+        lines += [TYPING_CARD_LINE.format(hosts=", ".join(_plan_hosts(p)) or "unknown"), ""]
     lines.append(f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}")
     has_final = any(s.final for s in p.steps)
     if has_final:
@@ -2347,7 +2356,8 @@ def describe(p: Plan) -> str:
             if s.final:
                 lines.append("     FINAL STEP: Jarvis stops before this click and asks you again "
                              "on a second card, with a picture of the filled-in form and every "
-                             "word it typed. Nothing is sent unless you approve that card too.")
+                             "word it typed. The form is not sent unless you approve that "
+                             "card too.")
             if _secret_names(s.value):
                 uses_secret = True
                 lines.append("     (the <secret> part is filled in from your saved secrets "
@@ -2637,6 +2647,7 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
     done: list = []
     expected_url: Optional[str] = None
     reviewed: dict = {}    # filled in when a final step was shown to the owner
+    typed_on: set = set()  # hosts a saved secret was typed on in this run
 
     def stopped(reason: str, first_not_run: int, **extra) -> dict:
         out = {"ok": False, "reason": _redact(reason, used),
@@ -2719,8 +2730,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
         if not isinstance(verdict, dict) or verdict.get("approved") is not True:
             why = str((verdict or {}).get("reason") or "") if isinstance(verdict, dict) else ""
             return no("you did not approve sending the form" + (f" ({why})" if why else "")
-                      + " - nothing was sent. The filled-in form is still open in the browser "
-                      "for you", approved=False)
+                      + " - nothing was sent by Atlas, though the website may already have seen "
+                      "what was typed. The filled-in form is still open in the browser for you",
+                      approved=False)
         reviewed["approved"] = True
         signal = check()
         if signal in ("stop", "pause"):
@@ -2787,6 +2799,7 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
              f"browser")
 
         current: dict = {}
+        signing_in = False     # a sign-in page passed only to type a saved login
         if step.action != "navigate":
             try:
                 current = (looker if step.action in ("read_page", "scroll") else getter)(
@@ -2813,7 +2826,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 return stopped(f"before step {i} ({label}): {refusal} - stopping", i - 1,
                                code="sensitive_tab")
             challenge = _owner_challenge(current)
-            if not challenge:
+            signing_in = challenge == "login" and _may_sign_in(
+                p.steps, i - 1, str(current.get("url") or ""), secrets, typed_on)
+            if not challenge or signing_in:
                 _clear_waiting(step.session)
             else:
                 _mark_waiting(step.session, challenge, str(current.get("url") or ""))
@@ -2848,20 +2863,37 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
             if secrets is None:
                 return stopped(f"step {i} ({label}) types a saved secret, but no secret "
                                "store was given to this run - nothing was typed", i - 1)
-            host = (urlparse(str(current.get("url") or "")).hostname or "").lower()
+            page_url = urlparse(str(current.get("url") or ""))
+            host = (page_url.hostname or "").lower()
+            if page_url.scheme.lower() != "https":
+                # Anyone on the way can read what is typed into an http page.
+                return stopped(f"step {i} ({label}): this page is not a secure (https) one, "
+                               "so a saved password or name is never typed on it - nothing "
+                               "was typed", i - 1)
+
+            def no_secret(reason: str):
+                # On a sign-in page, no login to type means what it always
+                # meant: the page is waiting for the owner.
+                if not signing_in:
+                    return stopped(reason, i - 1)
+                _mark_waiting(step.session, "login", str(current.get("url") or ""))
+                return stopped(reason, i - 1, code="needs_owner",
+                               handoff=_handoff_info(step.session, "login",
+                                                     current.get("url")))
+
             real = step.value
             for secret_name in names:
                 try:
                     secret_value = secrets(secret_name, host)
                 except Exception as exc:
-                    return stopped(f"step {i} ({label}): looking up secret {secret_name!r} "
-                                   f"failed ({type(exc).__name__}) - nothing was typed", i - 1)
+                    return no_secret(f"step {i} ({label}): looking up secret {secret_name!r} "
+                                     f"failed ({type(exc).__name__}) - nothing was typed")
                 if not secret_value:
-                    return stopped(f"step {i} ({label}): secret {secret_name!r} is not "
-                                   f"available for {host or 'this page'} - nothing was typed",
-                                   i - 1)
+                    return no_secret(f"step {i} ({label}): secret {secret_name!r} is not "
+                                     f"available for {host or 'this page'} - nothing was typed")
                 used[secret_name] = str(secret_value)
                 real = real.replace(f"<secret>{secret_name}</secret>", str(secret_value))
+            typed_on.add(host)
             to_act = replace(step, value=real)
 
         try:
@@ -2897,6 +2929,12 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
             return stopped(f"after step {i} ({label}): {refusal} - stopping", i,
                            code="sensitive_tab")
         challenge = _owner_challenge(after)
+        # A sign-in page is left to the next step only if that step is part of
+        # typing a saved login there; `i` is the next step's place from 0.
+        if challenge == "login" and _may_sign_in(
+                p.steps, i, str(after.get("url") or ""), secrets, typed_on):
+            _clear_waiting(step.session)
+            challenge = ""
         if challenge:
             _mark_waiting(step.session, challenge, str(after.get("url") or ""))
             return stopped(f"after step {i} ({label}): the page is now waiting for you "
@@ -3660,6 +3698,48 @@ def _owner_challenge(look: dict) -> str:
         if word in lower_url:
             return "login"
     return ""
+
+
+#: The sign-in page addresses a saved website login may be typed on. The other
+#: entries of _SIGNIN_URLS (another company's sign-in service, "/auth/",
+#: "/sso/") always stop the run.
+_OWN_SIGNIN_PATHS = ("/login", "/signin", "/sign-in", "/log-in")
+
+
+def _may_sign_in(steps: list, n: int, url: str, secrets, typed_on: set) -> bool:
+    """May step `n` (from 0) run although `url` is a sign-in page? Only to type
+    a website's saved login there, or to make the click that sends it.
+
+    Every one of these must hold, else the run stops and waits for the owner as
+    before: an https page whose own path says it is a sign-in page (and nothing
+    else in _SIGNIN_URLS matches it); a secrets hook that says it can type those
+    names on this host (`may_sign_in`, jarvis_web_tasks.make_secrets - any
+    other hook has none); and the step either types only saved-login names, or
+    is the click directly after such a step, on the same host. A captcha or a
+    two-factor page never gets here: _owner_challenge names those first."""
+    may = getattr(secrets, "may_sign_in", None)
+    if not callable(may) or not 0 <= n < len(steps):
+        return False
+    parts = urlparse(str(url or ""))
+    lower = str(url or "").lower()
+    if parts.scheme.lower() != "https" or not any(
+            w in parts.path.lower() for w in _OWN_SIGNIN_PATHS):
+        return False
+    if any(w in lower for w in _SIGNIN_URLS if w not in _OWN_SIGNIN_PATHS):
+        return False
+    host = (parts.hostname or "").lower()
+    step = typing = steps[n]
+    if step.action == "click":
+        if n == 0 or host not in typed_on or steps[n - 1].session != step.session:
+            return False
+        typing = steps[n - 1]
+    names = _secret_names(typing.value) if typing.action == "type" else []
+    if not names:
+        return False
+    try:
+        return may(host, names) is True
+    except Exception:
+        return False
 
 
 def _challenge_words(code: str) -> str:

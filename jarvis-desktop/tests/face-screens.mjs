@@ -184,7 +184,11 @@ if (!K) {
   });
   await check("following the day and weather: the face wears and visits what the PC says, and the grid's cards stay plain", async () => {
     const page = await open("faces.html", 300, 300, 1, 1e6);
-    const { cold, own_hat: ownHat } = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8")).follow;
+    // The fixture's calendar lists real dates, so on 25 December the face would
+    // wear its holiday hat instead of the scarf. This test is about the weather,
+    // so it gets a calendar with no holidays in it.
+    const follow = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8")).follow;
+    const cold = { ...follow.cold, coming: {} }, ownHat = { ...follow.own_hat, coming: {} };
     const r = await page.evaluate(([cold, ownHat]) => {
       const g = document.createElement("canvas").getContext("2d");
       const seen = (s) => { paintPlace(s, g, 300, 300, "idle"); return s.placeMem.id; };

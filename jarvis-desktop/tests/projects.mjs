@@ -281,6 +281,7 @@ async function projectsTab({ list = C.list_two, projects = null, link = {}, answ
         }
         const got = pj.projects[args.project];
         if (!got) throw "No such project, benchmark or number";
+        if (args.facts) return pj.facts || { ok: true, ids: [] };
         if (args.task) {
           const t = pj.tasks[args.task];
           if (!t) throw "That task is gone.";
@@ -290,6 +291,7 @@ async function projectsTab({ list = C.list_two, projects = null, link = {}, answ
           got.project.benchmark_list.find((b) => b.id === args.bench) };
         return got;
       }
+      if (cmd === "memory_used" && pj.used) return pj.used;
       if (cmd === "projects_write" || cmd === "projects_choose_folder") {
         pj.calls.push([cmd, JSON.parse(JSON.stringify(args))]);
         const name = cmd === "projects_choose_folder" ? "choose_folder" : args.action;
@@ -335,6 +337,30 @@ await check("the list: both projects, Open, and New project sends ONE create", a
   assert.deepEqual(meta, ["Life · 4 benchmarks", "Coding · 2 benchmarks"]);
   assert.deepEqual(sent, [["projects_write",
     { action: "create", body: { name: "Learn Spanish", kind: "life" } }]]);
+  assert.deepEqual(errors, []);
+});
+
+await check("a project's facts are listed, and Move and Remove name one fact each", async () => {
+  const page = await projectsTab();
+  await page.evaluate(() => {
+    window.__pj.facts = { ok: true, ids: [7] };
+    window.__pj.used = { facts: [{ id: 7, text: "The owner runs before work", current: true }],
+      missing: [] };
+  });
+  await openLife(page);
+  const shown = await page.locator("#projects-root .pj-facts .row-title").allInnerTexts();
+  await page.locator(".pj-facts select").selectOption(CODING.id);
+  await page.waitForTimeout(400);
+  await page.locator(".pj-facts").getByRole("button", { name: WORDS.fact_unlabel }).click();
+  await page.waitForTimeout(400);
+  const sent = await calls(page);
+  const errors = page.__errors;
+  await page.close();
+  assert.deepEqual(shown, ["The owner runs before work"]);
+  assert.deepEqual(sent, [
+    ["projects_write", { action: "fact_move", project: LIFE.id, item: "7", body: { to: CODING.id } }],
+    ["projects_write", { action: "fact_unlabel", project: LIFE.id, item: "7" }],
+  ]);
   assert.deepEqual(errors, []);
 });
 

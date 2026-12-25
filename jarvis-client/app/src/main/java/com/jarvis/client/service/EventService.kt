@@ -181,6 +181,15 @@ class EventService : Service() {
             return START_STICKY
         }
         if (intent?.action == ACTION_SNOOZE) {
+            // With the PC out of reach, the phone snoozes its own copy
+            // (PhoneAlarms, 2026-12-24) and says the PC was not told.
+            val jobId = intent.getStringExtra(ScheduleNotifier.EXTRA_JOB_ID)
+            if (jobId != null && !JarvisRuntime.linkLive() && PhoneAlarms.snoozeHere(this, jobId)) {
+                ScheduleNotifier.cancel(this, jobId)
+                Toast.makeText(this, "Snoozed on this phone only - your PC was not told.", Toast.LENGTH_LONG).show()
+                JarvisRuntime.startStream()
+                return START_STICKY
+            }
             // A notification's Snooze (ScheduleNotifier): the stream first,
             // like Deny, then ONE snooze once the link is live.
             JarvisRuntime.startStream()

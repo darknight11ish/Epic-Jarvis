@@ -45,7 +45,8 @@ export const TITLE = "Sending email";
 export const NOTE =
   "Atlas can send an email from your own account, but only after you have read all of it " +
   "on an approval card and said yes - one card per email, and there is no \"always allow\". " +
-  "It uses the same account as reading email, set up on the PC.";
+  "It uses the same account as reading email, set up on the PC. It can attach files you name " +
+  "from your listed folders, and the card names each one.";
 
 /** What a PC without jarvis_email_send.py says (Rust SENDING_MISSING). */
 export const MISSING = "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC.";

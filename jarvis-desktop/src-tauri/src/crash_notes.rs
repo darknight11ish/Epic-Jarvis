@@ -255,12 +255,18 @@ fn start_in(dir: &Path) -> Option<(String, Option<u64>)> {
     detail.map(|d| (d, last_alive))
 }
 
+/// Said when Windows has no crash record. A forced close leaves none, so this
+/// narrows the cause and does not prove it.
+const NO_STOP_CODE: &str = "Windows recorded no crash for it, so it may have been ended \
+    from outside (another program or Task Manager), or the PC went off.";
+
 /// Call once, right after `logfile::init` and before anything is logged.
 pub fn start_session() {
     let Some(dir) = logfile::dir() else { return };
     if let Some((mut detail, last_alive)) = start_in(&dir) {
-        if let Some(code) = last_alive.and_then(windows_stop_code) {
-            detail = format!("{code} {detail}");
+        match last_alive.and_then(windows_stop_code) {
+            Some(code) => detail = format!("{code} {detail}"),
+            None => detail = format!("{NO_STOP_CODE} {detail}"),
         }
         record_at("desktop", "bad_shutdown", &detail, last_alive);
     }

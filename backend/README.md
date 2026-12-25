@@ -11564,7 +11564,15 @@ server, logged in with the same account and password Jarvis already uses to
 read your email. The password goes to that server only, inside an encrypted
 connection, and is never written to a file, a log, a card or an answer.
 
-**What it does not do (yet).** No attachments, no Bcc, plain text only, at
+**Attachments (2026-12-24).** Name a file in your message ("email Alex the taco
+receipt.png") and it is attached, if it is in one of "Folders Jarvis may look
+in". The card lists each file's exact name, size and folder. There is no
+preview: open the file yourself to check it. Pictures, PDFs and office
+documents are not looked inside. At most 5 files and 10 MB together. A text
+file holding what looks like a key or password is refused, and nothing is sent
+if a file changes after the card.
+
+**What it does not do (yet).** No Bcc, plain text only, at
 most 10 people, a subject of at most 200 characters, and at most 2,500
 characters of text (about 400 words) - a longer email would not fit on one
 card whole, and a card never shows less than everything it sends. It never

@@ -845,7 +845,7 @@ def t_obsidian_themes_css_and_templates_are_not_features():
         check("... and naming the thing Jarvis does not change",
               "theme" in reply.lower() or "templates" in reply.lower(), reply[:260])
         check("... and pointing at the whole list",
-              "Everything Jarvis can do" in reply, reply[:260])
+              "Everything Atlas can do" in reply, reply[:260])
     check("no card and no write for the style refusals",
           GATE["calls"] == [] and tree(VAULT) == before,
           (GATE["calls"], tree(VAULT)))

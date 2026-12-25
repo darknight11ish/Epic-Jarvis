@@ -102,7 +102,7 @@ WORDS = {
                                "the newest ones."),
     "continued_skipped_one": "1 earlier question was left out: its answer was not kept.",
     "continued_skipped_many": "{n} earlier questions were left out: their answers were not kept.",
-    "continued_tainted": ("Jarvis read outside text earlier in this chat, so writing notes and "
+    "continued_tainted": ("Atlas read outside text earlier in this chat, so writing notes and "
                           "some other actions ask you first."),
     "continued_nothing": ("None of its answers were kept, so Jarvis has nothing to read back. "
                           "New questions are still filed with this chat."),

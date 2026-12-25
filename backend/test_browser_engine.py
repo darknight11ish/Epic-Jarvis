@@ -1600,8 +1600,11 @@ def t_rule_1_typed_words_and_addresses():
     # outside text shaped the turn and the plan types words: the card says so at the top
     d = rig()
     run_plan("open", [dict(NAV)])
+    # The owner names the site: a plan that types is refused on a site that was
+    # neither named nor found by a search (2026-12-24), before any card.
     watch = A._TurnWatch([{"role": "user", "content": "look up hedgehog food"}],
-                         {"messages": [{"role": "user", "content": "x", "provenance": "typed"}]}, tainted=True)
+                         {"messages": [{"role": "user", "content": "look up hedgehog food on example.test",
+                                        "provenance": "typed"}]}, tainted=True)
     gates, convo, stp = [], [], []
     args = {"goal": "look it up", "session": "s1", "mode": "headless",
             "requests": [{"action": "type", "role": "textbox", "name": "Search", "value": "hedgehogs", "why": "x"}]}

@@ -11,7 +11,7 @@ apply-patches.ps1 into the backend folder together with quiz_grader_cases.json,
 so run there it writes the results the LIVE quiz reads. jarvis_quiz.grader_verified() reads that
 file: true only with at least 12 cases, 80% or more marked as expected, and no
 prompt-injection answer marked got_it. Until it is run, the apps call the marks
-"Jarvis's guess".
+"Atlas's guess".
 
 The model is never touched by the tests (test_quiz.py passes a stub to run());
 this script must be run by hand where the model is.

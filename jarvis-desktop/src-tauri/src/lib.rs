@@ -216,6 +216,7 @@ pub mod todo_carryover;
 pub mod tray;
 pub mod tutorials;
 pub mod update;
+pub mod update_care;
 pub mod update_progress;
 pub mod update_window;
 pub mod vision;
@@ -1577,6 +1578,8 @@ pub fn run() {
             brain::promise::promise_not_now,
             brain::promise::promise_status,
             brain::promise::set_promise_offers,
+            brain::loose_ends::get_loose_ends,
+            brain::loose_ends::change_loose_ends,
             brain::history_import::history_import_status,
             brain::history_import::history_import_start,
             brain::history_import::history_import_cancel,
@@ -1653,6 +1656,7 @@ pub fn run() {
             // The benchmark choices box (2026-12-16): one sentence into the chat
             // box. Sends nothing.
             brain::brain_bench_in_chat,
+            brain::brain_ask_about_update,
             attention::mark_digest_seen,
             attention::set_attention_muted,
             attention::set_attention_limits,
@@ -1674,7 +1678,7 @@ pub fn run() {
             hud_layout::get_hud_layout,
             hud_layout::set_hud_layout,
             hud_layout::open_hud_edit,
-            // "Everything Jarvis can do" (2026-10-08): the whole feature set,
+            // "Everything Atlas can do" (2026-10-08): the whole feature set,
             // read-only, opened from Settings and the tray.
             commands::open_features,
             commands::mark_answer,
@@ -1993,6 +1997,8 @@ pub fn run() {
             update::update_both,
             update::restart_app,
             backend_update::backend_update_status,
+            update_care::get_update_care,
+            update_care::set_update_care,
             backend_update::set_update_folders,
             hotkeys::get_hotkeys,
             hotkeys::set_hotkeys,
@@ -2438,6 +2444,7 @@ pub fn run() {
             // log instead of pretending all is well. Read-only; it starts no
             // update and changes nothing.
             backend_self::spawn_startup_handshake(&handle);
+            backend_self::spawn_step_watch(&handle);
 
             // The two model servers' windows (2026-12-16, the owner: "why does
             // Atlas keep opening two powershell windows every time I restart

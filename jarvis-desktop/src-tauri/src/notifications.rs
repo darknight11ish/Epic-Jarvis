@@ -236,7 +236,9 @@ impl Kind {
         match kind {
             "alarm" => Kind::Alarm,
             "tellme" if urgent => Kind::Alarm,
-            "reminder" | "timer" | "todo" => Kind::Reminder,
+            // "notice" (a status notice) keeps the Reminders switch and quiet
+            // hours it had while it was sent as a reminder.
+            "reminder" | "timer" | "todo" | "notice" => Kind::Reminder,
             "briefing" => Kind::Briefing,
             "handoff" => Kind::Handoff,
             "choice" => Kind::Choice,
@@ -948,6 +950,7 @@ mod tests {
         assert_eq!(Kind::for_event("reminder", false), Kind::Reminder);
         assert_eq!(Kind::for_event("timer", false), Kind::Reminder);
         assert_eq!(Kind::for_event("todo", false), Kind::Reminder);
+        assert_eq!(Kind::for_event("notice", false), Kind::Reminder);
         assert_eq!(Kind::for_event("briefing", false), Kind::Briefing);
         assert_eq!(Kind::for_event("handoff", false), Kind::Handoff);
         // A plain match, a broken watch, and a kind this build does not know:

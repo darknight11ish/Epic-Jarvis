@@ -313,7 +313,7 @@ export const HOME_CARDS = Object.freeze([
   {
     key: "wiki",
     label: "Wiki",
-    about: "The wiki Jarvis builds from your notes.",
+    about: "The wiki Atlas builds from your notes.",
     apps: ["desktop", "phone"],
     default_on: false,
     size: "M",

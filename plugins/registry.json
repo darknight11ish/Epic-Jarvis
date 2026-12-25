@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 49,
-  "ready_count": 78,
+  "folder_count": 50,
+  "ready_count": 79,
   "folders": [
     {
       "name": "skill-hub",
@@ -400,6 +400,14 @@
       "install": "handler",
       "stack_order": 206,
       "summary": "When Atlas speaks up by itself: GET/POST /api/offers. At a pause after an answer an app asks once, and gets one offer or nothing: a short question about a feature the owner has been using, or a tool that fits what they just said. One a day for everything together, quiet at the wrong moments. A button only types words into the chat for the owner; nothing is changed here.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "loose-ends",
+      "module": "jarvis_loose_ends",
+      "install": "handler",
+      "stack_order": 207,
+      "summary": "one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

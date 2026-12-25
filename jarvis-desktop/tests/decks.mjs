@@ -405,7 +405,7 @@ await check("a Spanish quiz is read with its level, key source and the PC's noti
   assert.equal(Q.readQuiz({ id: "q", mode: "klingon", questions: [] }).mode, "");
 });
 
-await check("a mark shows the key line, the label from the PC, and Jarvis's guess only for a model mark on an unverified quiz", async () => {
+await check("a mark shows the key line, the label from the PC, and Atlas's guess only for a model mark on an unverified quiz", async () => {
   const q = Q.readQuiz(FIX.samples.spanish_quiz.quiz);
   const code = q.questions[0].mark;
   assert.equal(code.markedBy, "code");
@@ -1052,8 +1052,8 @@ if (K) {
     assert.match(blank, /Answer: está/);
     assert.ok(blank.includes(W.key_label_model));
     assert.ok(blank.includes(W.passage_example));
-    assert.doesNotMatch(blank, /Jarvis's guess/i, "a code-marked mark shows no guess");
-    assert.match(translate, /Jarvis's guess/i);
+    assert.doesNotMatch(blank, /Atlas's guess/i, "a code-marked mark shows no guess");
+    assert.match(translate, /Atlas's guess/i);
   });
 
   await check("the Keep sheet of a Spanish quiz shows the PC's crisis notice; a text quiz's sheet has none", async () => {

@@ -1,0 +1,7 @@
+{
+  "name": "loose-ends",
+  "summary": "one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything.",
+  "module": "jarvis_loose_ends",
+  "install": "handler",
+  "stack_order": 207
+}

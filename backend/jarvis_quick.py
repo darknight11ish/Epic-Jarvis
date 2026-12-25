@@ -2560,6 +2560,60 @@ def _run_search_everywhere(f: dict, temporary: bool) -> Result:
                   read=["my_files"] if out.get("read_files") else [])
 
 
+# --- the two project memory switches (2026-12-24, jarvis_projects.py) --------
+# The same two switches each app's Projects page has, by asking. Whole
+# sentences only. No card either way, as on the page.
+_PM_FACTS = r"(?:my\s+)?project(?:'s|s')?\s+facts"
+_PM_PLAIN = r"(?:ordinary|normal|other|regular|everyday)\s+chats"
+_PM = (
+    ("status", None, re.compile(
+        r"(?:do|can|will)\s+" + _PM_PLAIN + r"\s+(?:use|see)\s+" + _PM_FACTS
+        + r"|are\s+" + _PM_FACTS + r"\s+used\s+in\s+" + _PM_PLAIN
+        + r"|(?:are|do)\s+(?:you\s+)?fil(?:e|ing)\s+facts\s+under\s+(?:my\s+)?projects")),
+    ("outside", False, re.compile(
+        r"(?:please\s+)?(?:keep\s+" + _PM_FACTS + r"\s+(?:inside|in|to)\s+(?:their|the|its)\s+"
+        r"(?:own\s+)?projects?"
+        r"|(?:don't|do\s+not|stop)\s+us(?:e|ing)\s+" + _PM_FACTS + r"\s+in\s+" + _PM_PLAIN + r")")),
+    ("outside", True, re.compile(
+        r"(?:please\s+)?(?:(?:use|start\s+using)\s+" + _PM_FACTS + r"\s+in\s+" + _PM_PLAIN
+        + r"|let\s+" + _PM_PLAIN + r"\s+use\s+" + _PM_FACTS + r")(?:\s+again)?")),
+    ("on", False, re.compile(
+        r"(?:please\s+)?(?:don't|do\s+not|stop)\s+fil(?:e|ing)\s+facts\s+under\s+(?:my\s+)?projects?")),
+    ("on", True, re.compile(
+        r"(?:please\s+)?(?:file|start\s+filing)\s+facts\s+(?:from\s+project\s+chats\s+)?"
+        r"under\s+(?:my\s+|their\s+|the\s+)?projects?(?:\s+again)?")),
+)
+
+
+def _project_memory_phrase(s: str) -> Optional[Intent]:
+    head = str(s or "").strip().rstrip("?.! ")
+    if not head or len(head) > 120 or "fact" not in head.lower():
+        return None
+    for switch, on, rx in _PM:
+        if rx.fullmatch(head.lower()):
+            return Intent("project_memory", {"switch": switch, "on": on})
+    return None
+
+
+def _run_project_memory(f: dict) -> Result:
+    try:
+        import jarvis_projects as PJ
+        switch, on = f.get("switch"), f.get("on")
+        if switch == "outside":
+            PJ.set_outside(on)
+        elif switch == "on":
+            PJ.set_filing(on)
+        outside, filing = PJ.outside_on(), PJ.filing_on()
+    except Exception as exc:                                 # noqa: BLE001
+        return Result("The project memory switches could not be read or changed "
+                      f"({type(exc).__name__}).", "project_memory", private=True)
+    said = ("Facts you say in a project chat are filed under that project."
+            if filing else "Facts are not filed under projects by themselves.")
+    said += (" Ordinary chats use project facts too." if outside else
+             " A project's facts stay in that project's chats.")
+    return Result(said, "project_memory", private=True)
+
+
 def _run_timeline_phrase(intent: Intent) -> Result:
     """A day's recap from the chat history, habits and mood log - only the ones
     switched on, nothing kept. Private; never learned as memory."""
@@ -4064,6 +4118,32 @@ _CHAT_PICTURE_SAVE = re.compile(
     r"(?:pc|computer|desktop|laptop)")
 
 
+#: "Make study cards about the planets" (field test 2026-12-24 round 3: the model
+#: wrote three cards as plain text and saved nothing). The owner's choice of
+#: 2026-12-24: the model may make them through quiz_me, after one approval card.
+_STUDY_CARDS_ASK = re.compile(
+    r"(?:make|create|write|build|generate|add|save|give)\s+(?:me\s+)?"
+    r"(?:(?:some|a|an|the|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?"
+    r"(?:new\s+)?(?:study|flash)[\s-]?(?:cards?|deck)\b.*")
+STUDY_CARDS_SAY = (
+    "Nothing was saved. To make study cards from chat, turn on \"Quiz me\" in Settings, "
+    "Tools, then ask me again.")
+
+
+def _quiz_me_on() -> bool:
+    try:
+        import jarvis_agent
+        return "quiz_me" in jarvis_agent.enabled_tools_for_turn()
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
+#: "Chat inside my project X": the app, not a sentence, picks a chat's project.
+_PROJECT_CHAT_ASK = re.compile(
+    r"(?:(?:start|open)\s+(?:a\s+)?(?:new\s+)?)?(?:chat|talk)\s+(?:inside|in|within)\s+"
+    r"(?:my\s+|the\s+)?project\s+(?P<name>.+)")
+
+
 def _chat_picture_save(s):
     """The intent for "transfer this screenshot to my PC", or None."""
     if _CHAT_PICTURE_SAVE.fullmatch(s):
@@ -4102,6 +4182,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _safety_intent(s)
     if got is not None:
         return got
+    # A comment on a GitHub issue goes to the model and its GitHub tool: no note
+    # grammar below may claim it.
+    if github_comment_ask(text):
+        return None
 
     # --- watching a video together (jarvis_watch_along.py, 2026-12-23) ----------
     # "watch this with me <link>", and while one is on: "I'm at 3:20", "save this
@@ -4110,6 +4194,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _watch_video(text)
     if got is not None:
         return got
+
+    # After the video: with one on, its own cards sentence is read above.
+    if _STUDY_CARDS_ASK.fullmatch(s):
+        # With the tool on, the model writes them (and its own card asks).
+        return None if _quiz_me_on() else Intent("study_cards_ask")
+    m = _PROJECT_CHAT_ASK.fullmatch(s)
+    if m:
+        return Intent("project_chat_ask", {"name": m.group("name").strip()})
 
     # --- "stop everything", said plainly (2026-11-16) -----------------------
     # RIGHT AFTER the safety refusals and before every other grammar, because
@@ -4414,6 +4506,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _overnight_phrase(text)
     if got is not None:
         return got
+    # Loose ends (2026-12-24): "what are my loose ends", "include guesses on loose ends",
+    # "keep loose ends for a year"; jarvis_loose_ends changes only its own list, so no card.
+    got = _loose_ends_phrase(text)
+    if got is not None:
+        return got
     # Place reminders (2026-12-12) live on the phone; the PC says where, and sets nothing.
     got = _place_reminder_phrase(text)
     if got is not None:
@@ -4612,7 +4709,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # A bare "1" / "two" is the owner's PICK when Atlas's own last words offered
     # a numbered list (B20, field test 2026-12-11: "1" set a stray 01:00
     # reminder). The pending choice wins, so the sentence goes to the model.
-    if not _answers_numbered_choice(s, said):
+    # Nor is a number that answers Atlas's question (field test 2026-12-24
+    # round 3: a quiz answer "7" set a 07:00 reminder).
+    if not _answers_numbered_choice(s, said) and not (
+            _only_a_number(s) and _answers_a_question(said)):
         got = _bare_when(s, now)
         if got is not None:
             return got
@@ -4815,6 +4915,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "leave old chats out of search everywhere". Whole-match; names and titles
     # only, private, no model (jarvis_search_everywhere).
     got = _search_everywhere_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the project memory switches (2026-12-24): "keep project facts inside
+    # their project", "use project facts in ordinary chats".
+    got = _project_memory_phrase(s)
     if got is not None:
         return got
 
@@ -5244,7 +5350,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "what can you do?" is the feature OVERVIEW now (2026-10-31 audit) ----
     # The sayable list is still the answer for "what can I say"/"help"; the
     # capability question is answered by group from the catalogue, capped, and
-    # points at "Everything Jarvis can do".
+    # points at "Everything Atlas can do".
     if _FEATURE_OVERVIEW.fullmatch(s):
         return Intent("feature_overview", {"words": ""})
 
@@ -7949,6 +8055,44 @@ def _answers_numbered_choice(s: str, said: Optional[str]) -> bool:
     return len(listed) >= 2 and pick in listed
 
 
+_ASKED_FOR_A_TIME = re.compile(
+    r"\b(?:what time|when (?:should|shall|do|would)|which time|how long|how many minutes)\b", re.I)
+
+
+def _answers_a_question(said: Optional[str]) -> bool:
+    """Do Atlas's newest words ask something a bare number would answer? A quiz
+    question, or a closing question that does not ask for a time."""
+    words = str(said or "").strip()
+    if not words or _ASKED_FOR_A_TIME.search(words):
+        return False
+    if re.search(r"\bquestion\s+\d+\b", words, re.I):
+        return True
+    return words.rstrip(" *_\"')").endswith("?")
+
+
+def _only_a_number(s: str) -> bool:
+    """"7", "seven", "12": a number with no "at", "pm", day or unit."""
+    word = str(s or "").strip(" .!?")
+    return word.isdigit() or _small(word) is not None
+
+
+#: "Add a comment to issue 4 in me/repo" is GitHub's, never a note's (field test
+#: round 3: it was read as a line for the note "Github.md").
+_GITHUB_COMMENT = re.compile(
+    r"\bcomment(?:ing)?\b[^\n]{0,80}?\b(?:issue|pull request|pr)\b(?:\s+number)?\s*#?\s*\d+"
+    r"|\b(?:issue|pull request|pr)\b(?:\s+number)?\s*#?\s*\d+[^\n]{0,80}?\bcomment\b"
+    r"|\buse\b[^\n]{0,20}?\bgithub comment tool\b", re.I)
+
+
+def github_comment_ask(text) -> bool:
+    """Does the owner ask for a comment on a GitHub issue or pull request?
+    A sentence that names a note, a list or a reminder keeps those."""
+    words = str(text or "")
+    if re.search(r"\b(?:notes?|obsidian|logseq|joplin|remind|reminder|to-?do)\b", words, re.I):
+        return False
+    return _GITHUB_COMMENT.search(words) is not None
+
+
 def _bare_when(s: str, now: float) -> Optional[Intent]:
     """A bare time with no action word (2026-10-31).
 
@@ -8844,8 +8988,9 @@ def _watch(s: str) -> Optional[Intent]:
 _LOCKDOWN_ON = re.compile(
     r"lock\s*down(?:\s+(?:now|jarvis|everything|the\s+pc|mode))?"
     r"|(?:turn|switch|put)\s+on\s+lock\s*down(?:\s+mode)?|(?:turn|switch)\s+lock\s*down\s+on"
-    r"|(?:go|get)\s+(?:into|in)\s+lock\s*down|enter\s+lock\s*down|lock\s+(?:it|everything)\s+down"
-    r"|(?:start|enable)\s+lock\s*down")
+    r"|(?:go|get)\s+(?:into|in)\s+lock\s*down(?:\s+mode)?|enter\s+lock\s*down(?:\s+mode)?"
+    r"|lock\s+(?:it|everything)\s+down"
+    r"|(?:start|enable)\s+lock\s*down(?:\s+mode)?")
 _LOCKDOWN_OFF = re.compile(
     r"(?:turn|switch)\s+off\s+lock\s*down(?:\s+mode)?|(?:turn|switch)\s+lock\s*down\s+off"
     r"|(?:end|stop|undo|lift|cancel|leave|exit|disable)\s+(?:the\s+)?lock\s*down")
@@ -13207,6 +13352,18 @@ _WAKE_WORD_ACTIVATE = re.compile(
     r"(?:android\s+app|android|phone|handset))?")
 
 
+#: "Does Hey Atlas work on my phone / in the background?" (2026-12-24). No
+#: fixed answer matched it, so the model guessed, and told the owner it was a
+#: PC-only feature. It is not: WakeWordService is the phone's own listener.
+_WAKE_WORD_PHONE = re.compile(
+    r"(?:does|will|can|is)\s+(?:(?:you|atlas|the)\s+)?(?:hear\s+)?"
+    r"(?:hey\s+(?:atlas|jarvis)|(?:the\s+)?wake\s+word)"
+    r"(?:\s+(?:feature|thing))?"
+    r"(?:\s+(?:work|working|available|supported|listen|a\s+pc\s+only\s+feature|pc\s+only))?"
+    r"(?:\s+(?:on|in|for|with|when|while)\b.*?"
+    r"\b(?:phone|android|app|background|closed|screen\s+(?:is\s+)?off|locked)\b.*)")
+
+
 #: THE STANDING CLOUD-ESCALATION SWITCH, SAID OUT LOUD (2026-11-07).
 #:
 #: WHY THIS EXISTS. The model tool from PR #1209 (`cloud_escalation`) is the
@@ -14349,6 +14506,8 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # answer is the catalogue's own where/asks, never the model's invention.
     if _WAKE_WORD_ACTIVATE.fullmatch(s):
         return Intent("wake_word_howto", {"id": "wake-word"})
+    if _WAKE_WORD_PHONE.fullmatch(s):
+        return Intent("wake_word_phone", {"id": "wake-word"})
     m = _WAKE_WORD.fullmatch(s)
     if m:
         on = ((m.group("on") or m.group("on2") or "") == "on"
@@ -16972,7 +17131,7 @@ REMINDER_SURFACES = (
     ("desktop-toast", "a Windows notification while Jarvis is running"),
     ("desktop-late", "a late alarm rings only at most 10 minutes late; after that it is a quiet missed note"),
     ("desktop-closed", "with the Jarvis app fully closed no notification appears at the time; the job is kept and shows when Jarvis opens"),
-    ("phone", "the phone shows an Android notification while it is connected to the PC; the PC is the clock and the phone sets no alarm of its own"),
+    ("phone", "the phone shows an Android notification while it is connected to the PC, and rings its own copy of timers, alarms and reminders when the PC is off"),
 )
 
 _REMINDER_WORDS = re.compile(r"\b(?:reminder|reminders|timer|timers|alarm|alarms|remind)\b")
@@ -17228,8 +17387,8 @@ def _reminders_question(raw) -> Optional[Intent]:
 
 
 def _reminder_phone_note() -> str:
-    return (" On the phone: while it is connected to the PC it shows an Android notification too, "
-            "but the PC is the clock and the phone sets no alarm of its own.")
+    return (" On the phone: it shows an Android notification too, and rings its own copy with "
+            "the PC off - only of what it saw when it was last connected.")
 
 
 def _run_reminders(name: str, surface: str) -> "Result":
@@ -17286,7 +17445,8 @@ def _run_reminders(name: str, surface: str) -> "Result":
         base = ("No notification appears at the moment it is due while the Jarvis app is fully closed. "
                 "The PC keeps the job, and when you open Jarvis it is in Coming up; if it is an alarm that "
                 "went off more than 10 minutes late it is a quiet note saying it was missed, not a ring. "
-                "The phone shows an Android notification only while it is connected to the PC.")
+                "The phone still rings its own copy of timers, alarms and reminders, of what it "
+                "saw when it was last connected.")
         return Result(("On the phone: " if phone else "") + base, "reminder_closed")
     if name == "reminder_howto":
         return Result("Say or type, for example: \"remind me to call Mom at 6pm\", \"set a timer for 10 "
@@ -17400,6 +17560,7 @@ PLUGIN_CATALOGUE = (
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
     ('checkin-list', 'check-ins you write yourself: GET/POST /api/checkin-list, so both apps can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). Off by default.'),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
+    ('loose-ends', 'one quiet list of things that stopped half way: timed-out approval cards, failed jobs, unfinished setup questions and stalled goals. Nothing on it runs or approves anything.'),
     ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
@@ -18564,7 +18725,7 @@ def _run_phone_apps() -> Result:
 # Measured: plugins/ready/goals + backend/jarvis_goals.py keep goals in
 # goals.db (one row per goal: the owner's words, a short plan of at most
 # MAX_STEPS steps, status), shown in Brain, Work, Goals. Accepting a drafted
-# goal raises ONE ordinary approval card; ticking a step and the weekly
+# goal, ticking a step and the weekly
 # check-in raise NO card; every acting step still needs its own card. There is
 # no automatic progress tracking - a step is met by the owner's tick or, where
 # a step names a project benchmark, when that benchmark's number reaches its
@@ -18580,7 +18741,7 @@ def _goals_store():
     """The real goals store, or None when the module is not installed."""
     try:
         import jarvis_goals as G
-        return G.Goals.get()
+        return G.get()
     except Exception:                       # noqa: BLE001 - module absent
         return None
 
@@ -18597,13 +18758,15 @@ def _goal_rows() -> list:
 
 def _goal_list_sentence(surface: str) -> "Result":
     rows = _goal_rows()
+    if rows is not None:
+        rows = [r for r in rows if r.get("status") not in ("stopped", "done")]
     if rows is None:
         return Result("The goals feature lives on the PC (Brain, Work, Goals), but I cannot read "
                       "the goals store from here right now.", "goal_list")
     if not rows:
         return Result("You have no goals tracked on this PC right now. Goals live in Brain, Work, "
-                      "Goals; accepting a drafted goal raises one ordinary card, and ticking a step "
-                      "does not.", "goal_list")
+                      "Goals; accepting a drafted goal raises no card, and neither does ticking a "
+                      "step.", "goal_list")
     shown = []
     for row in rows[:8]:
         text = str(row.get("text") or "").strip()
@@ -18614,8 +18777,134 @@ def _goal_list_sentence(surface: str) -> "Result":
              else "The goals are on the PC - the phone shows them through the same feature.")
     return Result("You are tracking " + str(len(rows)) + " goal(s) on this PC: " +
                   "; ".join(shown) + ((" and " + str(more) + " more") if more else "") + ". " +
-                  where + " Accepting a drafted goal raises one card; ticking a step raises none, "
-                  "and nothing is ticked silently.", "goal_list")
+                  where + " Accepting a drafted goal or ticking a step raises no card, and "
+                  "nothing is ticked silently.", "goal_list")
+
+
+# --------------------------------------------------------------------------
+# Goals by chat: add and stop (phone field test, 2026-12-24)
+#
+# The goal tools are not in the shipped `[tools].enabled` list, so "add a goal:
+# ..." reached a model with no goal tool: it answered "I've drafted that goal"
+# and nothing was saved. Code does it now, from the owner's own words, with the
+# same rule as `goal_add`: open straight away, no card. "Delete the X goal"
+# STOPS tracking it - jarvis_goals keeps deleting for the owner's own tap on
+# the Goals screen, so talking cannot throw away what was written.
+# --------------------------------------------------------------------------
+
+_ASK_LEAD = r"(?:(?:hey\s+)?(?:atlas|jarvis)[,:\s]+)?(?:(?:please|can\s+you|could\s+you)\s+)?"
+_GOAL_ADD_RX = re.compile(
+    r"^\s*" + _ASK_LEAD +
+    r"(?:(?:(?:add|create|set|make|start)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?goal|new\s+goal)"
+    r"(?:\s*[:\-]\s*|\s+(?:to|of|called)\s+)(?P<text>.+?)"
+    r"|add\s+(?P<text2>.+?)\s+(?:to|as\s+one\s+of)\s+my\s+goals)"
+    r"(?:\s+please)?\s*[.!]*\s*$", re.I | re.S)
+_GOAL_STOP_RX = re.compile(
+    r"^\s*" + _ASK_LEAD + r"(?:remove|delete|drop|stop\s+tracking)\s+"
+    r"(?:(?:the\s+|my\s+)?goal\s*(?:[:\-]|to\b|about\b|called\b)\s*(?P<name>.+?)"
+    r"|(?:the\s+|my\s+)?(?P<name2>.+?)\s+goal)(?:\s+please)?\s*[.!]*\s*$", re.I)
+_GOAL_ACCEPT_RX = re.compile(
+    r"^\s*(?:(?:yes|yeah|ok|okay|sure)[,.\s]+)?(?:please\s+)?accept\s+"
+    r"(?:it|that|the\s+goal|that\s+goal)(?:\s+please)?\s*[.!]*\s*$", re.I)
+
+
+def _goal_change(text, said: Optional[str]) -> Optional[Intent]:
+    """"add a goal: ...", "delete the ... goal", and a chat "yes, accept it"
+    after Atlas talked about a goal. The owner's words keep their own case."""
+    raw = str(text or "")
+    if not raw or len(raw) > 400:
+        return None
+    if _GOAL_ACCEPT_RX.match(raw) and re.search(r"\bgoals?\b", str(said or ""), re.I):
+        return Intent("goal_accept")
+    m = _GOAL_ADD_RX.match(raw)
+    if m:
+        words = " ".join((m.group("text") or m.group("text2")).split())
+        if words and not re.match(r"(?:my|the|this)\s+project\b", words, re.I):
+            return Intent("goal_add", {"text": words})
+    m = _GOAL_STOP_RX.match(raw)
+    if m:
+        return Intent("goal_stop", {"name": " ".join((m.group("name") or m.group("name2")).split())})
+    return None
+
+
+def _run_goal_change(name: str, f: dict) -> "Result":
+    if name == "goal_accept":
+        return Result("A yes in chat does not save or accept a goal. Ask \"what goals do I "
+                      "have?\" to see what is saved, or say \"add a goal: ...\" and it is added "
+                      "straight away.", name)
+    store = _goals_store()
+    if store is None:
+        return Result("I cannot reach the goals store on this PC, so nothing was changed.", name)
+    try:
+        if name == "goal_add":
+            goal = store.create(str(f.get("text") or ""), start=True)
+            return Result(f"Added the goal \"{goal['text']}\". It is open now - there is nothing "
+                          "to accept.", name, private=True)
+        goal = store.find_one(str(f.get("name") or ""))
+        store.stop(goal["id"])
+        return Result(f"Stopped tracking the goal \"{goal['text']}\". Nothing was deleted - to "
+                      "delete it, use Remove on the Goals screen.", name, private=True)
+    except (KeyError, ValueError, OverflowError) as exc:
+        why = str(exc.args[0] if exc.args else exc)
+        return Result(f"Nothing was changed: {why}.", name, private=True)
+    except Exception as exc:                # noqa: BLE001 - say so, never "done"
+        return Result(f"Nothing was changed: the goals store failed ({type(exc).__name__}).", name)
+
+
+# --------------------------------------------------------------------------
+# "The second one", from a list Atlas just wrote (phone field test, 2026-12-24)
+#
+# Only the to-do list, and only when the owner's request before that list was
+# to tick or remove something: the listed line must name exactly one real item.
+# --------------------------------------------------------------------------
+
+_LIST_LINE = re.compile(r"^\s*(?:\d{1,2}[.):]|[-*\u2022])\s+(.+)$", re.M)
+
+
+def _pick_from_todo_list(text, messages, sched) -> Optional[Intent]:
+    word = re.sub(r"^(?:the\s+|option\s+|number\s+)+", "", str(text or "").lower().strip(" .!?"))
+    word = re.sub(r"\s+one$", "", word) or word
+    pick = _PICK_WORDS.get(word)
+    said = newest_jarvis_words(messages)
+    msgs = messages.get("messages") if isinstance(messages, dict) else messages
+    if pick is None or not said or not isinstance(msgs, list):
+        return None
+    # The owner's request that the list answered: the last user turn before it.
+    asked, after_list = "", False
+    for m in reversed(msgs):
+        role = m.get("role") if isinstance(m, dict) else None
+        if role == "assistant":
+            after_list = True
+        elif role == "user" and after_list:
+            asked = str(m.get("content") or "").lower()
+            break
+    if re.search(r"\b(?:reminders?|alarms?|timers?|goals?|notes?|emails?)\b", asked):
+        return None
+    if re.search(r"\b(?:remove|delete|scratch|take)\b", asked):
+        name = "todo_remove"
+    elif re.search(r"\b(?:mark|tick|check|cross|done|complete)\b", asked):
+        name = "todo_done"
+    else:
+        return None
+    items = sched.todos()
+    lines = _LIST_LINE.findall(said)
+    if len(lines) >= 2:
+        if pick > len(lines):
+            return None
+        line = lines[pick - 1].lower()
+        hits = [i for i in items if i["text"].lower() in line]
+        longest = max((len(i["text"]) for i in hits), default=0)
+        hits = [i for i in hits if len(i["text"]) == longest]
+    elif said.startswith("Which one:"):
+        low = said.lower()
+        named = sorted((i for i in items if i["text"].lower() in low),
+                       key=lambda i: low.index(i["text"].lower()))
+        hits = named[pick - 1:pick] if len(named) >= 2 else []
+    else:
+        return None
+    if len(hits) != 1:
+        return None
+    return Intent(name, {"text": hits[0]["text"]})
 
 
 def _goal_find(name: str) -> dict:
@@ -18644,7 +18933,7 @@ def _run_goals(name: str, f: dict, surface: str) -> "Result":
                       "short plan to paste in).", "goal_state")
     if name == "goal_about":
         return Result("Goals keep a plan you edit, with at most 7 steps, in Brain, Work, Goals on the "
-                      "PC. Accepting a drafted goal raises ONE ordinary approval card; ticking a step "
+                      "PC. Accepting a drafted goal, ticking a step "
                       "and the weekly check-in raise NO card. Every acting step still needs its own "
                       "card. Nothing ticks a step silently: a step is met when you tick it, or where it "
                       "names a project benchmark, when that number reaches its target on a read/check-in.",
@@ -18652,7 +18941,7 @@ def _run_goals(name: str, f: dict, surface: str) -> "Result":
     if name == "goal_update":
         return Result("Open Brain, Work, Goals and tick the step yourself - ticking and the weekly "
                       "check-in need no card. Say \"add a goal\" or describe the goal in chat if you "
-                      "want a short plan drafted first; accepting that draft raises ONE ordinary card. "
+                      "want a short plan drafted first; accepting that draft raises no card. "
                       "Every acting step still needs its own card.", "goal_update")
     if name == "goal_capability":
         rows = _goal_rows()
@@ -18660,7 +18949,7 @@ def _run_goals(name: str, f: dict, surface: str) -> "Result":
                  else " I cannot read the goals store from here, but the feature is on the PC.")
         return Result("Yes - I keep track of goals for you on this PC: each goal is your own words "
                       "plus a short editable plan of at most 7 steps, kept in Brain, Work, Goals."
-                      + count + " Accepting a drafted goal raises ONE ordinary card; ticking a step "
+                      + count + " Accepting a drafted goal, ticking a step "
                       "and the weekly check-in raise NO card. Progress is not tracked automatically - "
                       "you tick steps, and a step that names a project benchmark is met when that "
                       "number reaches its target.", "goal_capability")
@@ -29418,7 +29707,16 @@ def _update_words(kind: str, state: str, f: dict) -> Result:
 def _update_answer(kind: str, desktop, fetch=None) -> Result:
     """The check's own answer. `kind` is "update_ask" or "update_notes"."""
     state, f = _update_facts(desktop, fetch=fetch)
-    return _update_words(kind, state, f)
+    answer = _update_words(kind, state, f)
+    try:
+        import jarvis_update
+        problem = jarvis_update.update_preferences().get("problem")
+    except Exception:                                   # noqa: BLE001
+        problem = None
+    if problem:
+        answer = Result(f"{answer.reply} {problem['plain']} Settings, then Updates, "
+                        "has a report you can copy.", kind)
+    return answer
 
 
 def _update_tier(action: str) -> str:
@@ -36235,7 +36533,7 @@ NOTE_CHANGE_REFUSAL = (
 OBSIDIAN_STYLE_REFUSAL = (
     'That is not one of my features on this PC. Jarvis does not change your '
     'Obsidian theme, styles or templates - only Obsidian does that. Open '
-    '"Everything Jarvis can do" - Brain, Tutorials and the FAQ - to read the '
+    '"Everything Atlas can do" - Brain, Tutorials and the FAQ - to read the '
     'whole list.')
 #: The organizer's own sentence when it cannot be planned at all (module absent).
 ORGANIZER_MISSING = (
@@ -48599,6 +48897,20 @@ def _run_wake_word_howto() -> Result:
     return Result(said, "wake_word_howto")
 
 
+_WAKE_WORD_ON_PHONE = (
+    "Yes. \"Hey Atlas\" works in the Atlas app on your Android phone, not only on the "
+    "PC, and it keeps listening when the app is in the background or the screen is "
+    "off. Android shows a notification and the microphone dot while it does. "
+    "To turn it on: in the phone app open Settings, Voice, then tap "
+    "\"Listen on this phone\". The PC's wake word must be on too (one approval card). "
+    "It stops after a phone restart or if Android closes the app, so tap Listen "
+    "again then. It needs your PC reachable to answer.")
+
+
+def _run_wake_word_phone() -> Result:
+    return Result(_WAKE_WORD_ON_PHONE, "wake_word_phone")
+
+
 def _run_settings_browser_mode(f: dict, peer, local,
                                conversation: Optional[str] = None) -> Result:
     """"Set the browser to headless" (2026-10-26).
@@ -50039,6 +50351,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n in _ANDROID_INTENTS:
         return _run_android(n, _android_state())
     if n in _GOAL_INTENTS:
+        if n in ("goal_add", "goal_stop", "goal_accept"):
+            return _run_goal_change(n, f)
         return _run_goals(n, f, _client_surface(peer, local, client_surface))
     if n == "project_next":
         if isinstance(project, dict) and project.get("given"):
@@ -50134,6 +50448,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
 
     if n == "search_everywhere":
         return _run_search_everywhere(intent.f, temporary)
+    if n == "project_memory":
+        return _run_project_memory(intent.f)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -50382,6 +50698,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
+    if n == "study_cards_ask":
+        return Result(STUDY_CARDS_SAY, n)
+    if n == "project_chat_ask":
+        name = f.get("name") or "that project"
+        return Result(f"I can't move this chat into a project from words. Press \"Chat about "
+                      f"this project\" in the chat and pick {name}, then ask me there.", n)
     if n == "settings_bool":
         return _run_settings_bool(f, peer, local, live=live, conversation=conversation)
     # How long Jarvis Live waits before it turns itself off (2026-11-01). The
@@ -50444,6 +50766,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_phone_updates(intent.f)
     if n in ("overnight", "overnight_read"):
         return _run_overnight(intent.name, intent.f)
+    if n in ("loose_ends", "loose_ends_read"):
+        return _run_loose_ends(intent.name, intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
     if n == "helpers":
@@ -50544,6 +50868,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "settings_wake_word":
         return _run_settings_wake_word(f, peer, local,
                                        conversation=conversation)
+    if n == "wake_word_phone":
+        return _run_wake_word_phone()
     if n == "wake_word_howto":
         # "How do I activate Hey Jarvis?" - a read of the catalogue row. No
         # card, no write, no model (2026-11-13).
@@ -51633,7 +51959,8 @@ _PRICE_RADAR_INTENTS = frozenset({"price_radar_state", "price_radar_about", "pri
                                   "price_radar_book", "price_radar_lookup", "price_radar_track"})
 
 #: The goal answers (2026-10-31): fixed words plus the PC's real goal list.
-_GOAL_INTENTS = frozenset({"goal_capability", "goal_list", "goal_state", "goal_about", "goal_update"})
+_GOAL_INTENTS = frozenset({"goal_add", "goal_stop", "goal_accept", "goal_capability",
+                           "goal_list", "goal_state", "goal_about", "goal_update"})
 
 #: The project store's three reads (2026-11-19, PM1). A DISPATCH set: every
 #: name here is routed to `_run_project_answers` before the rest of the chain,
@@ -51778,6 +52105,7 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # catalogue row and the phone's own rule, with no write and no state read.
     # A private chat gets that answer rather than the model's invented one.
     "wake_word_howto",
+    "wake_word_phone",
     # Q3.3 (2026-11-08): the honest "no such setting or feature" answer reads
     # nothing but this PC's own lists and writes nothing, so a private chat gets
     # it from local code too - the model has no list to read.
@@ -51843,6 +52171,9 @@ READ_ONLY_INTENTS = frozenset({
     # or one of its own switches flipped back in a word - nothing for "cancel
     # that" to take back.
     "search_everywhere",
+    # The two project memory switches: said back, or flipped by one sentence -
+    # nothing for "cancel that" to take back.
+    "project_memory",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
@@ -51871,6 +52202,7 @@ READ_ONLY_INTENTS = frozenset({
     # only reads the catalogue row and says its where/asks, so it must not take
     # away what "cancel that" would undo.
     "wake_word_howto",
+    "wake_word_phone",
     # The two pre-push review gates (2026-11-10, wave 16E): the review packet
     # and the record check read a checkout on this PC and write nothing, so
     # neither may take away what "cancel that" would undo.
@@ -52165,6 +52497,8 @@ READ_ONLY_INTENTS = frozenset({
     # Reading overnight research by chat (2026-12-15): the queue and the answers, read from this
     # PC; queueing and cancelling are the separate "overnight" intent, which is not read-only.
     "overnight_read",
+    # Loose ends by chat (2026-12-24): reading the list only; changing its settings is "loose_ends".
+    "loose_ends_read",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -53156,6 +53490,11 @@ def answer(text, *, sched=None, now: Optional[float] = None,
               local=local, messages=messages, desktop=desktop,
               client_surface=client_surface, live=live, project=project)
     t = time.time() if now is None else now
+    quiz = _quiz_turn(text, messages, t, conversation)
+    if quiz is _MULTI_TO_MODEL:
+        return None
+    if quiz is not None:
+        return quiz
     if not private and _multi_clauses(text):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
@@ -53170,6 +53509,49 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     if out is None:
         out = _ask_before_big_task(text, messages)
     return out
+
+
+_QUIZ_SKIP = re.compile(r"(?:skip(?: (?:this|it|that)(?: one| question)?)?|pass|next(?: question)?)")
+_QUIZ_STOP = re.compile(r"(?:stop|end|finish|quit|cancel)(?: the| this)?(?: quiz)?|that'?s enough")
+
+
+def _quiz_turn(text, messages, now: float, conversation=None):
+    """The owner's answer while a quiz question is the last thing Atlas said.
+
+    Returns the marked answer, `_MULTI_TO_MODEL` when the model must have it (it
+    is asking the quiz itself, or the owner asks about the question), or None
+    when this is no quiz turn. Field test 2026-12-24 round 3: "7" set a
+    reminder and "Mars" was never marked."""
+    said = newest_jarvis_words(messages) or ""
+    if not re.search(r"\bquestion\s+\d+", said, re.I):
+        return None
+    words = " ".join(str(text or "").split())
+    plain = words.lower().strip(" .!?")
+    if not plain or len(words) > 400:
+        return None
+    got = match(words, now, conversation, said=said)
+    bare = _bare_when(normalise(words), now) is not None
+    if got is not None and not bare:
+        return None                         # a real command still runs
+    try:
+        import jarvis_quiz_tool as QT
+        prompt = QT.open_prompt()
+    except Exception:                       # noqa: BLE001 - no quiz tool here
+        prompt = ""
+    if not prompt or " ".join(prompt.split()) not in " ".join(said.split()):
+        # Not the quiz tool's question: the model is asking. A number is its
+        # answer, never a time.
+        return _MULTI_TO_MODEL if bare or _only_a_number(plain) else None
+    if _QUIZ_STOP.fullmatch(plain):
+        out = QT.finish({})
+    elif _QUIZ_SKIP.fullmatch(plain):
+        out = QT.skip({})
+    elif words.endswith("?"):
+        return _MULTI_TO_MODEL
+    else:
+        out = QT.answer({"answer": words})
+    reply = str((out or {}).get("say") or "").strip()
+    return Result(reply, "quiz_answer") if reply else _MULTI_TO_MODEL
 
 
 def _ask_before_big_task(text, messages) -> Optional[Result]:
@@ -53422,6 +53804,17 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     intent = None if private else _take_choice(conversation, text, now)
     if intent == "cancel":
         return Result(CHOICE_CANCELLED_SAID, "note_which_cancelled")
+    if intent is None and not private:
+        intent = _goal_change(text, newest_jarvis_words(messages))
+    if intent is None and not private:
+        try:
+            _pick_sched = sched
+            if _pick_sched is None:
+                import jarvis_schedule
+                _pick_sched = jarvis_schedule.get()
+            intent = _pick_from_todo_list(text, messages, _pick_sched)
+        except Exception:                   # noqa: BLE001 - never a failed turn
+            intent = None
     if intent is None:
         intent = match(text, now, conversation, said=newest_jarvis_words(messages))
     if live and _live_hush(intent, text):
@@ -53971,6 +54364,13 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
     if project is None:
         raw = body.get("project") if isinstance(body, dict) else None
         if raw in (None, ""):
+            # This thread may have answered a project chat before: forget it, so
+            # jarvis_agent never adds that project to an ordinary turn.
+            try:
+                import jarvis_projects as _pj
+                _pj.chat_scope({})
+            except Exception:                      # noqa: BLE001 - no projects store
+                pass
             project = {"given": False, "ok": True, "project": None, "id": None,
                        "name": "", "error": ""}
         else:
@@ -57652,6 +58052,28 @@ def _run_overnight(name: str, f: dict) -> Result:
         return Result("Overnight research is not on this backend yet, so nothing was queued.", name,
                       private=True)
     return Result(said, name, private=True, read=["web_search"] if outside else [])
+
+
+def _loose_ends_phrase(text) -> Optional[Intent]:
+    """jarvis_loose_ends.parse, or None when the module is missing."""
+    try:
+        import jarvis_loose_ends as LE
+        act = LE.parse(text)
+    except Exception:                                        # noqa: BLE001 - not on this PC
+        return None
+    if not act:
+        return None
+    return Intent("loose_ends_read" if act.get("do") == "list" else "loose_ends", {"act": act})
+
+
+def _run_loose_ends(name: str, f: dict) -> Result:
+    """Loose ends: read the list, or change one of its settings. No card."""
+    try:
+        import jarvis_loose_ends as LE
+        said = LE.handle((f or {}).get("act") or {})
+    except Exception:                                        # noqa: BLE001 - older PC
+        said = "Loose ends could not be read just now, so nothing was changed."
+    return Result(said, name, private=True)
 
 
 def _deep_research_phrase(text) -> Optional[Intent]:
