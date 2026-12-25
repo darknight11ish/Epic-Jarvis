@@ -726,7 +726,7 @@ SECTIONS: tuple = (
     # section by looking for those words in settings.html - which now carries
     # the "Atlas Calendar" card's own title and sentence - so this row records
     # in_desktop_settings true in contract/feature-controls.json.
-    Section("calendar", ("the calendar", "atlas calendar", "atlas calendar", "my calendar",
+    Section("calendar", ("the calendar", "atlas calendar", "my calendar",
                          "appointments"),
             app="both", openable=False),
     # "Protected from Atlas" (2026-10-31, the owner's request): the list

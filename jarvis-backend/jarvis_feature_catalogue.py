@@ -3,7 +3,7 @@
 The owner's feature list, as data: 195 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 95b9beaa12f67916832c5fca7911094689f737d34a7b4d4d0e974d92954d4809); the apps' Features pages read their own
+`features/features.json` (sha256 6a8cd2686de2190477df08e91b84779eb466e104cff9b4537f8b88df94d2c4a9); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "95b9beaa12f67916832c5fca7911094689f737d34a7b4d4d0e974d92954d4809"
+SOURCE_SHA256 = "6a8cd2686de2190477df08e91b84779eb466e104cff9b4537f8b88df94d2c4a9"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -309,7 +309,7 @@ FEATURES = (
         "id": "routines",
         "group": "Talking",
         "title": "Routines you say once",
-        "what": "Say \"when I say movie night, turn on quiet hours, then set a timer for 2 hours\" in chat or Atlas Live, and Jarvis saves those steps under that name. Saying \"movie night\" later does each step in order, exactly as if you had typed it.",
+        "what": "Say \"when I say movie night, turn on quiet hours, then set a timer for 2 hours\" in chat or Atlas Live, and Atlas saves those steps under that name. Saying \"movie night\" later does each step in order, exactly as if you had typed it.",
         "where": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
         "asks": "Saving one asks nothing and approves nothing: a step that needs your approval still asks every time it runs. \"Run routines by name\" goes on or off at once, and off keeps every routine.",
         "limit": "Up to 20 routines of up to 6 steps. Each step must be a sentence Atlas answers straight away, like a timer or a switch - nothing it would have to think through. A step that deletes, clears or forgets things, a name that already means something, and a routine in a private or temporary chat are refused.",
@@ -379,7 +379,7 @@ FEATURES = (
         "group": "Talking",
         "title": "When Atlas speaks up",
         "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
-        "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+        "where": "Settings, How Atlas talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
         "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
         "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
         "surface": "both",
@@ -596,7 +596,7 @@ FEATURES = (
         "id": "search-everywhere",
         "group": "Memory",
         "title": "Search everywhere at once",
-        "what": "Say \"search everywhere for\" and a word, in chat or Atlas Live, and Jarvis looks through your old chats, your saved facts, the folders you added and your notes together, and lists what it found in one answer.",
+        "what": "Say \"search everywhere for\" and a word, in chat or Atlas Live, and Atlas looks through your old chats, your saved facts, the folders you added and your notes together, and lists what it found in one answer.",
         "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
         "asks": "No card, either way. Each place goes in or out at once, because a switch only narrows or restores what a search of your own things on this PC reads.",
         "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
