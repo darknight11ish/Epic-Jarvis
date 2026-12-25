@@ -4714,10 +4714,10 @@ def t_the_update_card_rating_is_carried_to_the_live_gate():
         text = staged.get("jarvis_gate.py", "")
         rows = [l for l in R._delta_lines(R.DESKTOP_UPDATE_RISK_FILE)
                 if not l.lstrip().startswith("#")]
-        base = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
+        published = (REPO / "jarvis-backend" / "jarvis_gate.py").read_text(encoding="utf-8")
         check("... it adds exactly one row, the published base's own",
               len(rows) == 1 and rows[0].startswith('    "desktop_update": ("no", "outbound",')
-              and rows[0] in base.replace("\r\n", "\n") and rows[0] in text, rows)
+              and rows[0] in published.replace("\r\n", "\n") and rows[0] in text, rows)
         check("... and the staged gate still compiles",
               R.rehearse({"jarvis_gate.py": text}) == [])
         (live / "jarvis_gate.py").write_text(text, encoding="utf-8")
