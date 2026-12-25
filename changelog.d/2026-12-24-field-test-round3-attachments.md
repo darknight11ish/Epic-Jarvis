@@ -1,0 +1,1 @@
+- **Fixes from the third field test (attached files):** the PC now counts an attached table itself, so questions about trends get the real numbers; a CSV file is no longer greyed out in the phone picker; and the "attached to your next question" notice shrinks to one line while you type, so the typing box and Send stay on screen.

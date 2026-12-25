@@ -33,6 +33,12 @@ object StagedLine {
      */
     const val HEAD = "Attached to your next question \u2014 not sent yet. Type it and press Send."
 
+    /** The strip while the keyboard is up: the long one hid the typing box. */
+    const val TYPING = "Attached \u2014 not sent yet."
+
+    fun shown(line: String, typing: Boolean): String =
+        if (typing && line.startsWith(HEAD)) TYPING else line
+
     /** What the strip's action says: the attachment is removed, not a message. */
     const val REMOVE = "Remove"
 
