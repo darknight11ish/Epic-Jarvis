@@ -53515,6 +53515,20 @@ _QUIZ_SKIP = re.compile(r"(?:skip(?: (?:this|it|that)(?: one| question)?)?|pass|
 _QUIZ_STOP = re.compile(r"(?:stop|end|finish|quit|cancel)(?: the| this)?(?: quiz)?|that'?s enough")
 
 
+def _switched_off_addon(intent_name: str) -> str:
+    """The switched-off add-on this sentence belongs to, or "" (jarvis_plugins
+    .OFF_HIDES). A backend without the loader switches nothing off."""
+    try:
+        import jarvis_plugins
+        return jarvis_plugins.off_owner_of(intent_name)
+    except Exception:                                      # noqa: BLE001
+        return ""
+
+
+ADDON_OFF_SAID = ("The {name} add-on is switched off, so I did nothing. Say "
+                  "\"turn the {name} plugin on\" to use it again.")
+
+
 def _quiz_turn(text, messages, now: float, conversation=None):
     """The owner's answer while a quiz question is the last thing Atlas said.
 
@@ -53524,6 +53538,8 @@ def _quiz_turn(text, messages, now: float, conversation=None):
     reminder and "Mars" was never marked."""
     said = newest_jarvis_words(messages) or ""
     if not re.search(r"\bquestion\s+\d+", said, re.I):
+        return None
+    if _switched_off_addon("quiz_answer"):
         return None
     words = " ".join(str(text or "").split())
     plain = words.lower().strip(" .!?")
@@ -53852,6 +53868,11 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
             if _dym is not None:
                 return _dym
         return None
+    # Off means off (2026-12-25): a switched-off add-on's sentence is answered
+    # here, in fixed words - nothing runs and no model is asked to guess.
+    _off = _switched_off_addon(intent.name)
+    if _off:
+        return Result(ADDON_OFF_SAID.format(name=_off), "addon_off")
     if private and intent.name not in _PRIVATE_DETERMINISTIC_READS:
         # private-chat.patch: the whole fast path is OFF in a private chat,
         # except the deterministic reads the local code can answer itself

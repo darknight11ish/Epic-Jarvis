@@ -1,0 +1,1 @@
+- **Turning an add-on off now turns it off for chat too.** For add-ons such as News, Goals, Send file, Spending and Quiz, "turn the news plugin off" now stops chat answering its sentences and stops the AI model being offered its tools, at once. Before, it only removed the add-on's web addresses after a restart. Some add-ons are not covered yet.

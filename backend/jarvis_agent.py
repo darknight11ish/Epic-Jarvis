@@ -5100,12 +5100,19 @@ def _plugin_apply(state: dict) -> dict:
             return {"ok": False, "changed": False,
                     "error": (f"the {name!r} plugin could not be switched off "
                               f"({type(exc).__name__}), so nothing was changed")}
+        if name in getattr(_plugin_loader(), "OFF_HIDES", {}):
+            running = ("It will not load the next time Jarvis starts. Chat and "
+                       "the AI model stop using it now; its screens and web "
+                       "addresses stay until then")
+        else:
+            running = ("It will not load the next time Jarvis starts; the copy "
+                       "running now keeps going until then, and chat or the AI "
+                       "model may still use parts of it")
         return {"ok": True, "changed": True, "plugin": name, "on": False,
                 "takes_effect": "the next time Jarvis starts",
                 "message": (f"The {name!r} plugin is switched off. Its folder is "
                             f"untouched - a file called {PLUGIN_MARKER!r} is in it "
-                            f"now. It will not load the next time Jarvis starts; the "
-                            f"copy running now keeps going until then, and I cannot "
+                            f"now. {running}; I cannot "
                             f"restart Jarvis for you. Say \"turn the {name} plugin "
                             f"on\" to undo this.")}
     # ON, after the card was approved. The folder and its manifest must still be
@@ -16208,6 +16215,16 @@ def enabled_tools_for_turn(legacy: Optional[dict] = None) -> set:
         return set()
 
 
+def _switched_off_addon_tools() -> set:
+    """Tools of add-ons the owner switched off (jarvis_plugins.OFF_HIDES), read
+    every turn so off is off at once. No loader on this PC: none."""
+    try:
+        import jarvis_plugins
+        return jarvis_plugins.off_tools()
+    except Exception:                                      # noqa: BLE001
+        return set()
+
+
 def offered_tools(enabled_tools) -> list:
     """The tool names a turn actually offers the model: the ones in
     `enabled_tools` that are real tools here, in TOOLS order. `None` means
@@ -16218,7 +16235,11 @@ def offered_tools(enabled_tools) -> list:
     which know other things. Offering "tools" that are not here would mean
     a turn that can only ever be told "no such tool"."""
     if enabled_tools is None:
-        return list(TOOLS)
+        off = _switched_off_addon_tools()
+        for combined in COMBINED_TOOLS:
+            if off and all(m in off for m in combined_members(combined)):
+                off = off | {combined}
+        return [n for n in TOOLS if n not in off]
     wanted = set(enabled_tools)
     if "email_read" in wanted:
         # An older build saved the email row's gate-action name here instead of the
@@ -16302,6 +16323,10 @@ def offered_tools(enabled_tools) -> list:
     else:
         # OFF means it is never offered - even if a hand-edited list names it.
         wanted.discard(SANDBOX_TOOL)
+    # A switched-off add-on's tools are not offered, so a call to one is refused
+    # like any tool this turn does not allow. Before the combined tools, so a
+    # combined tool whose every member is off goes too.
+    wanted -= _switched_off_addon_tools()
     for combined in COMBINED_TOOLS:
         # A combined tool (the tool cleanup of 2026-12-12) is allowed when at
         # least one of its members is, and only then: it adds no ability of
