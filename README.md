@@ -2,7 +2,7 @@
 
 **Atlas carries the load, and keeps your world at home.** A private AI assistant for one person, running on your own Windows 11 PC and Android phone.
 
-You talk to it by voice ("Hey Atlas") or by typing. The model runs on your own graphics card through [Ollama](https://ollama.com/), your memory stays in your own folders, the phone reaches the PC only over a private network, and nothing that changes anything happens until you approve a card.
+You talk to it by voice ("Hey Atlas") or by typing. The model runs on your own graphics card through [Ollama](https://ollama.com/), your memory stays in your own folders, the phone reaches the PC only over a private network, and anything risky waits for your yes on an approval card.
 
 > **Atlas is in beta.** Things may break or change. The plan is to wipe all of Atlas's memory when it leaves beta, so don't count on it keeping what you tell it yet.
 
@@ -27,48 +27,52 @@ It is **working software with honest gaps**: a lot is built, and far less has be
 
 ## Why Atlas is different
 
-Almost every personal assistant in 2026 runs on a company's cloud computer. Atlas takes the opposite position: it is **local, private, voice-first and phone-plus-PC at the same time**, and it never acts without your yes.
+Most personal assistants run on a company's cloud computer. Atlas takes the opposite position: it is **local, private, voice-first and on your PC and phone at once**, and it asks before it does anything risky.
 
-### 1. Your private material never leaves your PC
+### 1. Your private material stays at home
 
-- **The thinking happens on your graphics cards.** Focus presets (General, Coding, Pictures & Screens and more) switch the local model for the job, and the largest ones spread one model across up to three cards.
-- **One gate guards every way out.** [`backend/jarvis_egress_gate.py`](backend/jarvis_egress_gate.py) is the single check before any internet connection. Anything beyond the PC itself needs the cloud switch on, Lockdown off, and a monthly spending limit that is set and not reached.
-- **Private turns stay local.** Once a conversation touches email, files, credentials, money or long-term memory, it is marked private and can never go to a cloud model.
-- **Cloud help is optional and off on a fresh install.** You can add one cloud service with your own key and a monthly cap, and choose per kind of question (hard questions, code review, research, long writing) whether it is never used, used only when you ask, or offered on a card. Keys live in Windows Credential Manager, never in logs or plain files.
-- **No public tunnel, ever.** The phone reaches the PC only over `127.0.0.1`, your home network, Tailscale or NordVPN Meshnet.
+- **The thinking happens on your graphics cards.** Focus presets (General, Coding, Pictures & Screens and more) switch the local model for the job, and the largest ones spread one model across three cards.
+- **Cloud AI has one gate.** [`backend/jarvis_egress_gate.py`](backend/jarvis_egress_gate.py) is the single check in front of the cloud AI services and paid web searches: the cloud switch must be on, Lockdown off, and a monthly money limit set and not reached. (A chatbot website has no bill, so there the switch and Lockdown decide.) Web search, email, calendar and GitHub have their own rules, and Atlas can list everything it can reach.
+- **Private turns stay local.** Email, files, credentials and saved memory never go to a cloud model, and a chat that has read outside text stays on your PC. Spotting private wording uses a word list, which can never be complete, so you are shown the words before they go (unless you chose "yes for this session").
+- **Cloud help is optional and off on a fresh install.** Add one service with your own key and a monthly cap, and set each kind of question (hard questions, code review, research, long writing and more) to never, only when you ask, or offered on a card. Keys live in Windows Credential Manager, never in logs or plain files.
+- **Offline mode.** Say "go offline" and Atlas stops using the internet, while your home network and your private phone link keep working.
+- **No public tunnel, ever.** The phone reaches the PC only over your home network, Tailscale or NordVPN Meshnet.
 
-### 2. A card before anything acts
+### 2. A card before anything risky
 
-- **Every action that is not completely safe raises one approval card** in plain words. Nothing runs until you answer, and there is no "approve all" anywhere. A model never approves for you.
-- **Risky cards need Windows Hello** on the PC or your screen lock on the phone. Deletes and overwrites need two presses.
-- **Stop, Cancel, mute, Undo and Deny always work at once**, and every change leaves a receipt with an Undo.
-- **One deliberate exception, and you switch it on:** the GitHub pull request worker. One card turns it on; after that it merges pull requests whose required checks all pass and pushes fixes for failing ones in your name, without a card each time, until you turn it off.
-- **You can read the rules.** *Settings → What asks first* lists every action. Making one stricter is instant; loosening one costs a card plus Windows Hello.
+- **An action that is not completely safe raises an approval card** in plain words. Nothing runs until you answer, and there is no "approve all". A model never approves for you.
+- **Small, safe things just happen:** a timer, a one-time reminder, a search from your own question, or reading your connected GitHub need no card.
+- **Risky cards need Windows Hello** on the PC or your screen lock on the phone. Some, such as updating Atlas on the PC, take one press of Approve.
+- **Stop, mute and Deny always work at once**, and changes leave receipts with an Undo for as long as that change can be undone (a GitHub merge cannot).
+- **A few things you can switch on once and leave running:** naming lights and plugs to switch, scheduled modes, a one-hour "trusted mode" for one GitHub repository (PC only, with Windows Hello), and the pull request worker, which merges pull requests whose required checks all pass and tries to fix failing ones until you turn it off.
+- **You can read the rules.** *Settings, What asks first* lists what asks and lets you make it stricter at once; loosening costs a card plus Windows Hello. Or ask "what are your rules?" in chat.
 
-### 3. Voice that answers only you
+### 3. Voice that answers to you
 
 - **Its own wake word.** "Hey Atlas" is a model trained for this project ([`backend/wakeword/hey_atlas.onnx`](backend/wakeword/)), on both the PC and the phone, off until you turn it on.
-- **It checks that the voice is yours.** After you teach it your voice once, only your enrolled voice may command it by default ([`jarvis_voiceprint.py`](backend/jarvis_voiceprint.py)).
+- **It checks that the voice is yours.** Teach it your voice once and, by default, only your voice may command it ([`jarvis_voiceprint.py`](backend/jarvis_voiceprint.py)). It cannot tell a recording or a copy of your voice from you.
 - **Speech stays local.** Recognition (faster-whisper, Parakeet) and the spoken voice (Kokoro and voices you add) run on your PC.
-- **Atlas Live** is a hands-free conversation you can talk over. Ask for an errand ("in the background, research 4K monitors") and it keeps working while you talk.
+- **Atlas Live** is a hands-free conversation you can cut into. Ask for an errand ("in the background, research 4K monitors") and it keeps working while you talk. It checks your voice once per session, not on every sentence.
 
 ### 4. A full assistant on the phone, not just a remote
 
-- Chat, cards, memory, reminders, a calendar, habits, trackers and Atlas Live, with home-screen widgets, Quick Settings tiles and a floating face.
+- Chat, approval cards, memory, reminders, a calendar, habits, trackers and Atlas Live, with home-screen widgets, Quick Settings tiles and a floating face.
 - **Pairing takes one QR code**, four matching words on both screens, and Windows Hello on the PC. No Atlas account.
-- **It still helps when the PC is off.** You can download a small model to the phone (Gemma 4 or LFM2.5 are recommended) and a small speech model, so a typed or spoken question is answered on the phone with nothing sent anywhere. Each part is off until you turn it on.
-- **Phone abilities are opt-in and fenced:** texting a contact (with a card first), ringing your phone, reading notifications of apps you choose, and controlling chosen apps. Banking and password apps are always blocked.
+- **Helpful with the PC off.** Timers, alarms and reminders the phone already knows about still ring. You can also download a small model (Gemma 4 or LFM2.5) and a speech model to the phone, so a question is answered there with nothing sent anywhere. Those are off until you turn them on.
+- **Share to Atlas** a PDF, Office file or voice recording from another app, then type your question.
+- **Phone abilities are opt-in and fenced:** texting a contact (with a card first), ringing your phone, reading notifications of apps you choose, and opening chosen apps. Banking and password apps are refused.
 
 ### 5. Memory you can read, question and erase
 
 - **It learns from your own words, not from what it reads.** An email, web page or imported chat is "outside text" and is never saved as a fact about you. Health and money facts wait for your yes.
 - **Every fact is listed** with Forget, grouped by topic, with people dossiers and a wiki built only from documents you give it. You can even ask *"what did I believe on this date?"*
-- **Incognito and Private chats** keep nothing. Chat history and backups are encrypted.
+- **Say "I live in Leeds now"** and an everyday fact is corrected at once, with the old one kept as history and an Undo button.
+- **Incognito chats keep nothing.** Chat history and backups are encrypted.
 
 ### 6. Outside text cannot push it around, and it is honest about itself
 
 - After Atlas reads an email, page or file, the next risky step has to ask first, and text that tries to rush you raises a warning that no control can clear.
-- **It answers questions about itself from its own feature list** ([`features/features.json`](features/features.json)), not from a model's guess, and a CI check fails if this page names a module or document that does not exist.
+- **It answers questions about itself from its own feature list** ([`features/features.json`](features/features.json)) and change record, not from a model's guess. Ask *"what is new since last week?"*
 
 ## How Atlas compares
 
@@ -79,7 +83,7 @@ Checked against each project's public pages and docs in December 2026. These pro
 | Where the model runs | Your PC's graphics cards (and optionally your phone) | The company's cloud | Mostly the company's cloud (Siri adds on-device and Private Cloud Compute) | Your machine or a host; usually a cloud model you bring |
 | Where your memory lives | Your PC, every fact listed | The company's servers | The company's servers | Files the agent writes, often by itself |
 | How you reach it | Its own PC and phone apps, private network only | The company's apps, some add Slack, Teams, WhatsApp or texting | Phone, speakers, the company's apps | Chat apps (WhatsApp, Telegram, Slack and more) |
-| Who approves actions | You, on a card, every time; no "always allow" (one opt-in exception: the GitHub worker) | You for sends and payments; some offer standing rules or auto-review | You for purchases and some actions | Configurable modes; some paths can auto-approve |
+| Who approves actions | You, on a card, for anything risky; no approve-all (a few opt-in switches run without one) | You for sends and payments; some offer standing rules or auto-review | You for purchases and some actions | Configurable modes; some paths can auto-approve |
 | Checks the voice is yours | Yes, on your PC | No | Partly (voice profiles) | No |
 | Works with the internet off | Yes | No | Basic tasks at most | Only with a local model |
 | Cost | Free (your own hardware) | Monthly subscription | Included with the device or plan | Free software, plus model and hosting costs |
@@ -94,40 +98,42 @@ Checked against each project's public pages and docs in December 2026. These pro
 - **Siri and Alexa+:** the best at phones, speakers and the smart home you already own, with no setup. Many requests go to Apple's or Amazon's servers.
 - **OpenClaw and Hermes Agent:** MIT-licensed, self-hosted, huge chat-app and skill ecosystems. Hermes learns new skills from finished tasks. Both default to a cloud model, and sandboxing and approvals are yours to configure.
 
-**Where the others lead:** working while your devices are off, realtime voice, iPhone apps, big plug-in and skill stores, helper agents running in parallel, and many users. **Where Atlas leads:** nothing private leaves your home, one card per action, a voice check, memory you can read line by line, and an answer that still comes with the internet unplugged. Atlas is one owner's project, built for one person.
+**Where the others lead:** working while your computer is off, realtime voice, iPhone apps, big plug-in and skill stores, helper agents running in parallel (Atlas's "mini agents" take turns), and many users. **Where Atlas leads:** private material stays home, a card before risky actions, a voice check, memory you can read line by line, and an answer that still comes with the internet unplugged. Atlas is one owner's project, built for one person.
 
 ## What it can do
 
-A short list. [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) has every feature.
+A short list. [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) has more, and the feature list inside both apps is the current one.
 
-- **Chat and quick questions** from a bar on the PC (`Alt+Space`), a larger window (the HUD, with five built-in HUD layouts) and the phone, with thinking levels (Off, Quick, Deep, Auto).
-- **Reminders, alarms, timers, lists and its own calendar**, trackers ("log 40 dollars of gas"), habit and mood check-ins, and a morning briefing.
-- **Files and notes:** search and read documents, write notes with a copy kept first, and work with Obsidian, Logseq and Joplin.
-- **Email, Google Calendar and Home Assistant** once you connect them, with a card before anything is sent or switched.
-- **Research:** private web search on your PC, deep research with sources, page and news watches, and price watches across several shops.
-- **Talk to other AIs for you:** ask Gemini, ChatGPT, Claude, Copilot or Perplexity on their own sites, or carry on a chat from a share link. Nothing private goes into those chats.
-- **GitHub help:** read and act on your own repository, resolve conflicts card by card, and (once you switch it on) a pull request worker that merges passing pull requests and fixes failing ones by itself.
-- **PC help and control:** what each graphics card is doing, why the PC feels slow, and (off by default, one card per action) control of programs, a browser tab and shell commands.
-- **Change any setting by asking**, in your own words, with a card first.
+- **Chat and quick questions** from a bar on the PC (`Alt+Space`), a larger window (the HUD, with five built-in HUD layouts) and the phone, with thinking levels (Off, Quick, Deep, Auto). Edit and resend a message, reply to one part of an answer, or branch a chat.
+- **Reminders, alarms, timers, lists and its own calendar**, goals, trackers ("log 40 dollars of gas"), habit and mood check-ins, and a morning briefing.
+- **Files and notes:** search and read documents, write notes with a copy kept first, work with Obsidian, Logseq and Joplin, and group work into projects.
+- **Email, Google Calendar and Home Assistant** once you connect them, with a card before an email is sent (attachments named on it).
+- **Research:** web search, deep research with sources, page and news watches, price watches across several shops, and a read-only flight price radar (off by default).
+- **Watch a YouTube video together:** share the link and Atlas follows the captions, takes questions, and turns it into a quiz or study notes. It follows the captions, not the video or its sound; a now-and-then look at your screen is an extra switch, off until you turn it on.
+- **A face with personality:** animals or fifteen characters (the Steward, the Knight, the Whiz and more) that dress for your weather and react to your chats, with characters that move to your music. Change any of it by click or by asking.
+- **Talk to other AIs for you:** ask Gemini, ChatGPT, Claude, Copilot or Perplexity on their own sites (not yet tried for real). Nothing private goes into those chats.
+- **GitHub help:** read and act on your own repository, resolve conflicts card by card, or approve one plan card for a whole job.
+- **PC help and control:** what each graphics card is doing, why the PC feels slow, and (off by default) control of programs, a browser tab and shell commands.
+- **Change settings by asking**, in your own words: "make the text bigger", "use the easy to read font", "go offline".
 - **Skills** in the same SKILL.md format OpenClaw and Hermes use, installed only from a folder on your PC after a scan and a card.
 
 ## Built vs. proven
 
-This project's rule is that **nothing is claimed that is not true**.
+This project's rule is that **nothing is claimed that is not true**, so here is the part other READMEs leave out.
 
-- **Built:** 187 features in [`features/features.json`](features/features.json) and the Android app.
-- **Proven by hand:** far fewer. As of 2026-12-19, 29 features had been driven on the owner's real PC or phone; most others are proved by automated tests only.
-- **Not measured on real hardware yet:** voice delay, echo cancellation, and the wake word's false-alarm rate. The phone's "Hey Atlas" has not been driven with a real phone microphone.
+- **Built:** 195 features are listed in [`features/features.json`](features/features.json), the list both apps show.
+- **Proven by hand:** far fewer. Most are checked by automated tests only, and field tests on the real PC and phone keep finding faults, which then get fixed. Some of the newest additions say in their own notes that they have not been tried on a real device.
+- **Not measured on real hardware yet:** voice delay, echo cancellation, and the wake word's false-alarm rate. There is no recorded test of "Hey Atlas" on a real phone microphone.
 - **The memory database is not encrypted at rest** (it relies on your Windows account and BitLocker). Chat history and backups are encrypted.
-- **The approval check narrows a gap without closing it.** A program written to attack Atlas, running as you, could still get around it. The voice check cannot tell a recording of your voice from you.
+- **The approval check narrows a gap without closing it.** A program written to attack Atlas, running as you, could still get around it.
 - **Deliberately absent:** approve-all, reading text messages, chat-app channels, a public skill market, a public tunnel, and an iPhone app.
 - **Setup is not push-button yet.** The one-line installer needs a published `atlas-v*` release, and none exists yet.
 
-The full dated list is in [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) under **Honest limits**, and field tests are recorded in [docs/FIELD-TEST-MATRIX-2026-10-11.md](docs/FIELD-TEST-MATRIX-2026-10-11.md).
+The longer dated list is in [docs/ATLAS-IN-DETAIL.md](docs/ATLAS-IN-DETAIL.md) under **Honest limits** (older entries may be behind the code), and field tests are recorded in [docs/FIELD-TEST-2026-12-21.md](docs/FIELD-TEST-2026-12-21.md) and earlier files beside it.
 
 ## Quick start
 
-You need a **Windows 11 PC** with a graphics card that can run a local model (the everyday models download about 5 to 6.5 GB; the owner's PC has three NVIDIA cards, so a single smaller card is untested), and optionally an **Android phone**. [docs/INSTALL.md](docs/INSTALL.md) is the full guide.
+You need a **Windows 11 PC** with a graphics card that can run a local model (setup needs two model downloads, about 8 GB together on a smaller card and 12 GB on a bigger one; the owner's PC has three NVIDIA cards, so a single smaller card is untested), and optionally an **Android phone**. [docs/INSTALL.md](docs/INSTALL.md) is the full guide.
 
 ### 1. Install on the PC
 
@@ -137,7 +143,7 @@ Open PowerShell. This line only **looks** at your PC and prints the plan. It cha
 & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/darknight11ish/Epic-Jarvis/main/scripts/install-atlas.ps1'))) -Print
 ```
 
-Run the same line without `-Print` to install. It installs Python and Ollama if missing, downloads Atlas and the model, and hands over to `scripts\setup-jarvis.ps1`. It is safe to run again.
+Run the same line without `-Print` to install. It installs Python and Ollama if missing, downloads Atlas and the models, and hands over to `scripts\setup-jarvis.ps1`. It is safe to run again.
 
 **Honest note:** the installer only installs a published `atlas-v*` release, and none exists yet, so for now it stops and says so. Add `-AllowUnpinned` to install the newest `main` without that check, or install Git, Python 3.12 and Ollama with `winget`, then:
 
@@ -145,7 +151,7 @@ Run the same line without `-Print` to install. It installs Python and Ollama if 
 git clone https://github.com/darknight11ish/Epic-Jarvis.git; cd Epic-Jarvis; powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1
 ```
 
-and `ollama pull` the model it names. The desktop app's installer is on the [desktop-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/desktop-latest); if Windows says it "protected your PC", click **More info**, then **Run anyway**.
+If a model is missing, setup prints the download line: run it, then run setup again. The desktop app's installer is on the [desktop-latest release](https://github.com/darknight11ish/Epic-Jarvis/releases/tag/desktop-latest); if Windows says it "protected your PC", click **More info**, then **Run anyway**. After that, updates come through the app, and a PC update that fails to start puts the previous version back.
 
 ### 2. Say hello
 
@@ -179,8 +185,11 @@ Epic-Jarvis/
 ├── features/         # features.json, the checked list of every feature both apps read
 ├── contract/         # words and fixtures both apps share
 ├── plugins/          # drop-in plug-ins
+├── skills/           # SKILL.md skills
+├── obsidian-plugin/  # an add-on for the Obsidian notes app
 ├── scripts/          # PowerShell: install, setup, update, backup
 ├── tools/            # checkers and generators that CI runs
+├── videos/           # every launch video, numbered
 └── docs/             # design docs, API reference and decision log
 ```
 
