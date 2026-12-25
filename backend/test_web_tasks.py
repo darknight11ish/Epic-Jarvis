@@ -534,6 +534,135 @@ res = B.run(p, read=page.read, act=page.act, observe=page.observe, approved=True
 check("the real username is typed on the page", page.typed == [USER], repr(page.typed))
 check("the result never holds it", USER not in json.dumps(res), json.dumps(res)[:300])
 
+# -- saved logins: https only, and the sign-in page they are for (2026-12-24) ---
+
+FOCUS = [("textbox", "User name"), ("textbox", "Password"), ("button", "Sign in"),
+         ("button", "Sign in with Other")]
+
+
+class SignInPage:
+    """A test page: `goes` says where each click leads. Nothing real is opened."""
+
+    def __init__(self, url, goes=None, title="Welcome", extra=()):
+        self.url, self.goes, self.title, self.extra = url, goes or {}, title, list(extra)
+        self.typed, self.clicked = [], []
+
+    def read(self, session):
+        names = FOCUS + self.extra
+        return {"url": self.url, "title": self.title, "events": [], "elements": [
+            {"role": r, "name": n, "text": n, "enabled": True,
+             "password": n == "Password"} for r, n in names]}
+
+    def act(self, step):
+        if step.action == "navigate":
+            self.url = step.value
+        elif step.action == "type":
+            self.typed.append(step.value)
+        else:
+            self.clicked.append(step.name)
+            self.url = self.goes.get(step.name, self.url)
+
+
+TYPE_USER = {"role": "textbox", "name": "User name", "action": "type",
+             "value": "<secret>site_username</secret>", "why": "sign in"}
+TYPE_PASS = {"role": "textbox", "name": "Password", "action": "type",
+             "value": "<secret>site_password</secret>", "why": "sign in"}
+SIGN_IN = {"role": "button", "name": "Sign in", "action": "click", "why": "sign in"}
+
+
+def sign_in_run(url, reqs, *, hook=None, **page_kw):
+    page = SignInPage(url, **page_kw)
+    p = B.plan("sign in", "signin-test", [dict(r) for r in reqs], read=page.read)
+    B._clear_waiting("signin-test")
+    out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
+                secrets=hook or WT.make_secrets(gate_says(True)))
+    return page, out
+
+
+logins(True)
+HOME = {"Sign in": "https://evergreenbeauty.example/account"}
+FULL = [TYPE_USER, TYPE_PASS, SIGN_IN]
+
+page, res = sign_in_run("http://evergreenbeauty.example/members", FULL)
+check("a saved login is never typed on an http page",
+      res["ok"] is False and page.typed == [] and page.clicked == [], repr((page.typed, res)))
+check("...and the reason says it is not a secure page",
+      "https" in res.get("reason", ""), res.get("reason", ""))
+page, res = sign_in_run("http://evergreenbeauty.example/members", [TYPE_PASS],
+                        hook=lambda name, host: PW)
+check("no saved secret of any kind is typed on an http page",
+      res["ok"] is False and page.typed == [], repr(page.typed))
+page, res = sign_in_run("http://evergreenbeauty.example/login", FULL)
+check("an http sign-in page still stops and waits for the owner",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+
+for path in ("/login", "/signin", "/sign-in", "/log-in"):
+    page, res = sign_in_run("https://evergreenbeauty.example" + path, FULL, goes=HOME)
+    check(f"a saved login signs in on an https {path} page",
+          res["ok"] is True and page.typed == [USER, PW] and page.clicked == ["Sign in"],
+          repr((page.typed, res.get("reason"))))
+
+page, res = sign_in_run("https://evergreenbeauty.example/start",
+                        [{"action": "navigate",
+                          "value": "https://evergreenbeauty.example/login"}] + FULL, goes=HOME)
+check("...also when the plan goes to the sign-in page itself",
+      res["ok"] is True and page.typed == [USER, PW], repr((page.typed, res.get("reason"))))
+
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL)
+check("still on the sign-in page after signing in: it waits for the owner",
+      res.get("code") == "needs_owner" and page.typed == [USER, PW], repr(res))
+
+page, res = sign_in_run("https://evergreenbeauty.example/login",
+                        [TYPE_USER, SIGN_IN, TYPE_PASS, SIGN_IN])
+check("...but a second step typing the password goes on",
+      page.typed == [USER, PW] and page.clicked == ["Sign in", "Sign in"], repr(page.typed))
+
+page, res = sign_in_run("https://evergreenbeauty.example/login",
+                        [{"role": "button", "name": "Sign in with Other", "action": "click",
+                          "why": "x"}] + FULL)
+check("any other click on a sign-in page still stops",
+      res.get("code") == "needs_owner" and page.clicked == [] and page.typed == [], repr(res))
+page, res = sign_in_run("https://evergreenbeauty.example/login", [SIGN_IN])
+check("a sign-in page with no saved login to type still stops",
+      res.get("code") == "needs_owner" and page.clicked == [], repr(res))
+page, res = sign_in_run("https://evergreenbeauty.example/login",
+                        [dict(TYPE_USER, value="boss")])
+check("...also for typing ordinary words",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+
+for what, kw in (("a captcha", {"title": "Complete the CAPTCHA"}),
+                 ("a two-factor check", {"extra": [("textbox", "Verification code")]})):
+    page, res = sign_in_run("https://evergreenbeauty.example/login", FULL, **kw)
+    check(f"{what} on a sign-in page still stops before anything is typed",
+          res.get("code") == "needs_owner" and page.typed == [], repr(res))
+for url in ("https://evergreenbeauty.example/auth/login",
+            "https://evergreenbeauty.example/sso/signin",
+            "https://okta.com/login",
+            "https://evergreenbeauty.example/account?next=/login",
+            "https://evergreenbeauty.example/login/challenge"):
+    page, res = sign_in_run(url, FULL, hook=lambda name, host: PW)
+    check(f"still stops at {url}", res.get("code") == "needs_owner" and page.typed == [],
+          repr((page.typed, res)))
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL,
+                        hook=lambda name, host: PW)
+check("a secret hook that is not the website logins still stops",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+
+cards.clear()
+WT.forget_login("evergreenbeauty.example")
+WT.store_login("evergreenbeauty.example", USER, PW)
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL,
+                        hook=WT.make_secrets(gate_says(False)))
+check("the first-use card refused: nothing typed, and the page waits for the owner",
+      res.get("code") == "needs_owner" and page.typed == []
+      and len(cards) == 1, repr(res))
+logins(False)
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL)
+check("logins switched off: the sign-in page stops as before",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+logins(True)
+B._clear_waiting("signin-test")
+
 TS._STORE_FACTORY = None
 
 # == Part 3: tools that turn on by themselves for the task =======================
