@@ -293,6 +293,7 @@ fn main() {
             // sentence built from fixed words in the chat box. Sends nothing,
             // starts nothing, no card. Brain only.
             "brain_bench_in_chat",
+            "brain_ask_about_update",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",

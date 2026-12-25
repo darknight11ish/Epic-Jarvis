@@ -1674,6 +1674,16 @@ class MainActivity : FragmentActivity() {
             nav.resetTo(Screen.HOME)
         }
 
+        // "Ask Atlas about this" on the change log: the question goes in the
+        // box, after anything already typed there. The owner taps Send.
+        val asked by JarvisRuntime.askInChat.collectAsState()
+        LaunchedEffect(asked) {
+            val words = asked ?: return@LaunchedEffect
+            draft = listOf(draft.trim(), words).filter { it.isNotEmpty() }.joinToString(" ")
+            JarvisRuntime.askInChat.value = null
+            nav.resetTo(Screen.HOME)
+        }
+
         // "Rewrite with Atlas": the same Shared text chip, plus a suggested
         // question in the box when the box is empty. The owner still taps Send.
         LaunchedEffect(processText.value) {

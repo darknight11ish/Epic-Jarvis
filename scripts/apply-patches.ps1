@@ -2420,6 +2420,7 @@ $SHIPPED = @(
     'jarvis_schedule_upcoming.py'
     'jarvis_recent_changes.py'   # "what changed in your last update?" answered from the shipped record (2026-11-07) - generated from CHANGELOG.md + changelog.d/ because the live folder has no CHANGELOG.md; jarvis_quick.py and jarvis_agent.py read it, no patch
     'jarvis_atlas_facts.py'      # the facts a question about Atlas is about (features, changes, live readings), for the model and "what is new since ..."; no patch
+    'jarvis_changelog.py'        # the dated "What's new" log both apps show, plus the owner's added skills and plug-ins (jarvis_brain_reads.py, jarvis_atlas_facts.py; no patch)
     'jarvis_settings_registry.py' # "open"/"adjust" any setting by voice or chat, 2026-09-27; jarvis_quick.py (above) calls it, no patch of its own
     'jarvis_setup.py'            # the owner's setup questionnaire (2026-10-20): a guided path through the settings that already exist, through the registry's own setters; setup.patch adds the three routes, nothing new is on by itself
     'jarvis_standby_schedule.py' # the standby schedule ("standby from 01:00 to 07:00"): a kind of job on the one scheduler, no patch

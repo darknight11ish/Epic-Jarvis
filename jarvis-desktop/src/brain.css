@@ -4213,6 +4213,56 @@ mark.find-current {
   color: var(--text-muted);
 }
 
+/* The dated change log: filter row, a fold per date, a fold per change. */
+.change-log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.change-log-filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.change-log-days {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.change-day > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+.change-entry {
+  margin: 0 0 4px 14px;
+  border-left: 3px solid var(--border);
+  padding-left: 8px;
+}
+
+.change-entry > summary {
+  cursor: pointer;
+}
+
+.change-yours {
+  border-left: 3px dashed var(--accent);
+}
+
+.change-tag {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 0.85em;
+}
+
+.change-detail {
+  margin: 4px 0;
+  color: var(--text-muted);
+}
+
 /* ==========================================================================
    Windows high-contrast (forced-colors)
    --------------------------------------------------------------------------

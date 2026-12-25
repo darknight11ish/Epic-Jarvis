@@ -13268,6 +13268,18 @@ _WAKE_WORD_ACTIVATE = re.compile(
     r"(?:android\s+app|android|phone|handset))?")
 
 
+#: "Does Hey Atlas work on my phone / in the background?" (2026-12-24). No
+#: fixed answer matched it, so the model guessed, and told the owner it was a
+#: PC-only feature. It is not: WakeWordService is the phone's own listener.
+_WAKE_WORD_PHONE = re.compile(
+    r"(?:does|will|can|is)\s+(?:(?:you|atlas|the)\s+)?(?:hear\s+)?"
+    r"(?:hey\s+(?:atlas|jarvis)|(?:the\s+)?wake\s+word)"
+    r"(?:\s+(?:feature|thing))?"
+    r"(?:\s+(?:work|working|available|supported|listen|a\s+pc\s+only\s+feature|pc\s+only))?"
+    r"(?:\s+(?:on|in|for|with|when|while)\b.*?"
+    r"\b(?:phone|android|app|background|closed|screen\s+(?:is\s+)?off|locked)\b.*)")
+
+
 #: THE STANDING CLOUD-ESCALATION SWITCH, SAID OUT LOUD (2026-11-07).
 #:
 #: WHY THIS EXISTS. The model tool from PR #1209 (`cloud_escalation`) is the
@@ -14410,6 +14422,8 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     # answer is the catalogue's own where/asks, never the model's invention.
     if _WAKE_WORD_ACTIVATE.fullmatch(s):
         return Intent("wake_word_howto", {"id": "wake-word"})
+    if _WAKE_WORD_PHONE.fullmatch(s):
+        return Intent("wake_word_phone", {"id": "wake-word"})
     m = _WAKE_WORD.fullmatch(s)
     if m:
         on = ((m.group("on") or m.group("on2") or "") == "on"
@@ -48797,6 +48811,20 @@ def _run_wake_word_howto() -> Result:
     return Result(said, "wake_word_howto")
 
 
+_WAKE_WORD_ON_PHONE = (
+    "Yes. \"Hey Atlas\" works in the Atlas app on your Android phone, not only on the "
+    "PC, and it keeps listening when the app is in the background or the screen is "
+    "off. Android shows a notification and the microphone dot while it does. "
+    "To turn it on: in the phone app open Settings, Voice, then tap "
+    "\"Listen on this phone\". The PC's wake word must be on too (one approval card). "
+    "It stops after a phone restart or if Android closes the app, so tap Listen "
+    "again then. It needs your PC reachable to answer.")
+
+
+def _run_wake_word_phone() -> Result:
+    return Result(_WAKE_WORD_ON_PHONE, "wake_word_phone")
+
+
 def _run_settings_browser_mode(f: dict, peer, local,
                                conversation: Optional[str] = None) -> Result:
     """"Set the browser to headless" (2026-10-26).
@@ -50746,6 +50774,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "settings_wake_word":
         return _run_settings_wake_word(f, peer, local,
                                        conversation=conversation)
+    if n == "wake_word_phone":
+        return _run_wake_word_phone()
     if n == "wake_word_howto":
         # "How do I activate Hey Jarvis?" - a read of the catalogue row. No
         # card, no write, no model (2026-11-13).
@@ -51981,6 +52011,7 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # catalogue row and the phone's own rule, with no write and no state read.
     # A private chat gets that answer rather than the model's invented one.
     "wake_word_howto",
+    "wake_word_phone",
     # Q3.3 (2026-11-08): the honest "no such setting or feature" answer reads
     # nothing but this PC's own lists and writes nothing, so a private chat gets
     # it from local code too - the model has no list to read.
@@ -52077,6 +52108,7 @@ READ_ONLY_INTENTS = frozenset({
     # only reads the catalogue row and says its where/asks, so it must not take
     # away what "cancel that" would undo.
     "wake_word_howto",
+    "wake_word_phone",
     # The two pre-push review gates (2026-11-10, wave 16E): the review packet
     # and the record check read a checkout on this PC and write nothing, so
     # neither may take away what "cancel that" would undo.

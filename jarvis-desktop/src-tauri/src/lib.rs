@@ -1654,6 +1654,7 @@ pub fn run() {
             // The benchmark choices box (2026-12-16): one sentence into the chat
             // box. Sends nothing.
             brain::brain_bench_in_chat,
+            brain::brain_ask_about_update,
             attention::mark_digest_seen,
             attention::set_attention_muted,
             attention::set_attention_limits,

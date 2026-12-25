@@ -1179,7 +1179,7 @@ class AvatarOverlayService : Service() {
         private const val CLOSE_SIZE_DP = 72
         private const val CLOSE_FROM_BOTTOM_DP = 112
         private const val CLOSE_REACH_DP = 80
-        private const val CLOSED_WORDS = "Floating icon turned off. Turn it on again in Atlas, in Settings."
+        private const val CLOSED_WORDS = "Floating icon turned off. Turn it on again in Atlas: Settings, or Face studio, Moving about."
         /** Dimmed, not hidden, while nothing is actually listening - still there to tap. */
         private const val DIM_ALPHA = 0.45f
 

@@ -44,7 +44,51 @@ object WhatsNew {
         val versionLine: String,
         val bullets: List<String>,
         val words: String,
+        /** The dated log. Empty from an older PC, which sends only bullets. */
+        val days: List<Day> = emptyList(),
     )
+
+    /** One change. [yours] is something the owner added: a skill or a plug-in. */
+    data class Entry(val title: String, val detail: String, val yours: Boolean)
+
+    data class Day(val date: String, val entries: List<Entry>)
+
+    enum class Filter(val label: String) {
+        ALL("All"), ATLAS("Atlas updates"), YOURS("Added by you")
+    }
+
+    const val YOURS_TAG = "Added by you"
+    const val NO_DATE = "No date on record"
+    const val ASK = "Ask Atlas about this"
+    const val NONE_OF_KIND = "Nothing of that kind is logged yet."
+
+    /** The days that still have something under [filter], in the PC's order. */
+    fun filtered(days: List<Day>, filter: Filter): List<Day> = days.mapNotNull { day ->
+        val kept = day.entries.filter { filter == Filter.ALL || it.yours == (filter == Filter.YOURS) }
+        if (kept.isEmpty()) null else day.copy(entries = kept)
+    }
+
+    /**
+     * The question "Ask Atlas about this" puts in the message box. The same
+     * sentence the PC app builds (`brain_ask_about_update`) and
+     * `jarvis_atlas_facts.py` recognises.
+     */
+    fun question(title: String, date: String): String =
+        "Tell me about the change log entry \"$title\" (${date.ifEmpty { "no date" }})."
+
+    private fun days(element: Any?): List<Day> = (element as? JsonArray).orEmpty().mapNotNull { row ->
+        val day = row as? JsonObject ?: return@mapNotNull null
+        val entries = (day["items"] as? JsonArray).orEmpty().mapNotNull { item ->
+            val o = item as? JsonObject
+            val title = text(o?.get("title"))
+            if (o == null || title.isEmpty()) {
+                null
+            } else {
+                Entry(title, text(o["detail"]), text(o["kind"]) == "yours")
+            }
+        }
+        if (entries.isEmpty()) null else Day(text(day["date"]), entries)
+    }
 
     /**
      * The PC's answer, as the screen shows it. `available: false` or a missing
@@ -67,6 +111,7 @@ object WhatsNew {
             versionLine = if (version.isEmpty()) "" else "$VERSION_LEAD $version.",
             bullets = bullets,
             words = if (bullets.isEmpty()) empty.ifEmpty { EMPTY } else "",
+            days = days(obj["days"]),
         )
     }
 

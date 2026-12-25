@@ -64,7 +64,9 @@ internal class LooseFace(hangs: Boolean) {
 
     fun DrawScope.paint() {
         val face = now() ?: return
-        val f = host.snapshot()
+        // Whole: with nothing round it, the close-up for small pictures
+        // looked like the legs had been cut off (the owner, 2026-12-24).
+        val f = host.snapshot().copy(whole = true)
         if (f.faceId != null && f.faceId != face.id) return
         drawFace(f, face, notches = 0, glow = null, background = GROUND, glowScale = 0f, floating = true)
     }

@@ -11,6 +11,10 @@ and before): when a decision is theirs, offer it as a multiple-choice
 question, not an open one and not a wall of text. Lead with the recommended
 option. The rules below say how to keep it short.
 
+**Make the choices clickable** (the owner, 2026-12-24): ask with the
+question tool that shows buttons (`AskUserQuestion`), not a numbered list
+typed into the reply. Use a typed list only where no such tool exists.
+
 ## Keep multiple-choice questions SHORT
 
 This is the rule that gets broken most. A question with long options is a
