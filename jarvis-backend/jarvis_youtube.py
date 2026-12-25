@@ -634,6 +634,9 @@ def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, les
         try:
             lines = fetch_timed(parsed["video_id"], languages)
         except YouTubeError as e:
+            if e.code == "too_little_text":      # nobody asked for a quiz
+                return _set(r, "failed", error=e.code,
+                            message="There is too little said in that video for me to follow it.")
             return _fail(r, e.code)
         except Exception:
             return _fail(r, "youtube_failed")
