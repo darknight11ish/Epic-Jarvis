@@ -26,6 +26,7 @@ import {
   emailDetail,
   isEmailCard,
   MISSING,
+  NOTE,
   readSending,
   TIDY_DETAIL,
 } from "../src/email-sending.js";
@@ -59,6 +60,11 @@ function emailCard(text = CASES.example_card, id = "e1") {
 }
 
 /* ── The words ────────────────────────────────────────────────────────── */
+
+await check("Settings says what may be attached, and that the card names each file", async () => {
+  assert.match(NOTE, /attach files you name/i);
+  assert.match(NOTE, /card names each one/i);
+});
 
 await check("readSending passes the PC's own line on, and a PC without it says so", async () => {
   for (const [name, view] of Object.entries(CASES.cases)) {

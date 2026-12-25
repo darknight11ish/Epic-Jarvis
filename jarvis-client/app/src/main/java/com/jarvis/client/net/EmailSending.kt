@@ -38,7 +38,8 @@ object EmailSending {
     const val NOTE =
         "Atlas can send an email from your own account, but only after you have read all of it " +
             "on an approval card and said yes - one card per email, and there is no \"always allow\". " +
-            "It uses the same account as reading email, set up on the PC."
+            "It uses the same account as reading email, set up on the PC. It can attach files you name " +
+            "from your listed folders, and the card names each one."
     const val MISSING = "Your PC's Atlas cannot send email yet - run apply-patches.ps1 on the PC."
 
     data class View(val ready: Boolean, val said: String, val state: String)

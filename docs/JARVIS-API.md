@@ -9729,6 +9729,24 @@ email" (`email_sending.rs` `get_email_sending`, Settings window only;
 `tools/gen_email_sending_cases.py` from the real code - the route's answers
 and one real card.
 
+### 26.0 Attachments (added 2026-12-24)
+
+The owner approved attachments on 2026-12-24, changing the first version's
+"no attachments". The model tool `send_email` takes `attachments`, a list of
+file names. `jarvis_email_send.plan` attaches a file only when it is in a
+listed folder (`jarvis_send_file.candidates`), exactly one file matches, and
+its name (or its name without the ending, 4 characters or more) is in the
+owner's newest typed or said words. At most 5 files and 10 MB together;
+pictures, PDFs, office documents and plain text only; never a name Jarvis
+never opens; never a text file holding what looks like a key or password.
+Any one refusal refuses the whole email, with no card. The card lists each
+file's exact name, size in bytes and folder in place of "No attachments";
+there is no preview. `run()` reads each file again and sends nothing if one
+changed or may no longer be read. `GET /api/email/sending` now answers
+`limits.attachments: true`. Drafts still take no attachments. Both apps show
+the card's text as before, so neither needed a new screen; there is no file
+picker button.
+
 ### 26.1 The card
 
 Gate action `send_email`, tier `ask` in the shipped `jarvis-framework.toml`

@@ -1147,7 +1147,7 @@
     {
      "asks": "Yes, every time",
      "id": "email_send",
-     "line": "Sends one email at a time from your own account, only after you approve a card showing the recipients, the subject and every word. No attachments.",
+     "line": "Sends one email at a time from your own account, only after you approve a card showing the recipients, the subject and every word. It can attach files you name from your listed folders.",
      "name": "Email (sending)",
      "on": true,
      "state": "on",

@@ -104,6 +104,12 @@ class EmailSendingTest {
         assertFalse(notice.approveOk)
     }
 
+    @Test
+    fun `the line in Mind says what may be attached`() {
+        assertTrue(EmailSending.NOTE.contains("attach files you name"))
+        assertTrue(EmailSending.NOTE.contains("card names each one"))
+    }
+
     private fun <T> assertNotNullAndGet(value: T?): T {
         assertNotNull(value)
         return value!!
