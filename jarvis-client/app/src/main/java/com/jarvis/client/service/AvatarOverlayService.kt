@@ -43,6 +43,7 @@ import com.jarvis.client.LinkState
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.data.ActivityPanelMode
+import com.jarvis.client.data.CardShield
 import com.jarvis.client.data.FLOATING_FPS
 import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.data.FloatingClose
@@ -259,6 +260,9 @@ class AvatarOverlayService : Service() {
                     updateAvatar(facts.link, facts.security, facts.listening, facts.pipUp)
                 }
         }
+        // An approval card is on screen: everything of this service steps away,
+        // and comes back when the card leaves ([CardShield]).
+        scope.launch { CardShield.onScreen.collect { showOrHide() } }
         out = scope.launch { hangOut() }
         val settings = JarvisRuntime.settings
         looker = scope.launch {
@@ -536,9 +540,11 @@ class AvatarOverlayService : Service() {
         val icon = JarvisRuntime.settings.floatingAvatar.value == FloatingAvatarMode.OVERLAY
         // The face also steps aside for its own app, a full screen and a shared one.
         val away = faceShown && (covering || shared || JarvisRuntime.inSight.value)
-        val show = !pipUpNow && awake.value && !away && !outOfPicture && (faceShown || icon)
+        val show = !pipUpNow && !CardShield.onScreen.value &&
+            awake.value && !away && !outOfPicture && (faceShown || icon)
         root.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) closePanel()
+        if (CardShield.onScreen.value) hideCloseTarget()
         moveIcon()
     }
 
@@ -842,7 +848,7 @@ class AvatarOverlayService : Service() {
      * look-only settings instead of the live activity lines.
      */
     private fun openPanel(menu: Boolean = false) {
-        if (panelView != null || pipUpNow) return
+        if (panelView != null || pipUpNow || CardShield.onScreen.value) return
         val anchor = avatarParams ?: return
         val metrics = resources.displayMetrics
         val width = minOf(dp(PANEL_WIDTH_DP), metrics.widthPixels - dp(16))
@@ -944,7 +950,7 @@ class AvatarOverlayService : Service() {
     }
 
     private fun showCloseTarget() {
-        if (closeTarget != null) return
+        if (closeTarget != null || CardShield.onScreen.value) return
         val view = text("\u2715\nClose", titleColor, 14f).apply {
             gravity = Gravity.CENTER
         }

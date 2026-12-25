@@ -194,6 +194,11 @@
          the owner picks Overlay, never at launch and never for Bubble. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- While an approval card is on screen, ask Android to hide every
+         overlay window so nothing sits over it (ui/approval/
+         ShieldApprovalCard.kt). A normal permission: no prompt. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
     <!-- The service returns START_STICKY, and a sticky restart happens with the app
          in the background - which is not on the FGS background-start exemption list,
          so startForeground throws and the link ends permanently. A battery-optimisation

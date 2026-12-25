@@ -243,6 +243,8 @@ fun ApprovalCard(
     moreLabel: String = CardSummary.MORE_LABEL,
     lessLabel: String = CardSummary.LESS_LABEL,
 ) {
+    // Nothing may sit over a card while it can be seen (2026-12-24).
+    ShieldApprovalCard()
     val scope = rememberCoroutineScope()
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
