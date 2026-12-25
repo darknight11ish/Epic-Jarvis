@@ -29911,6 +29911,19 @@ the ONE step, that the phone asked, and **which local model planned it**. There
 is **no PC-to-phone channel**, no multi-step plan on one card: the next step is
 another request and another card.
 
+**The way in (screen control stage 1, 2026-12-25).** On the phone, the owner's
+own typed or spoken words (the chat box, Atlas Live, "Hey Atlas") that name an
+app on the allow-list and say what to do in it - "Open Calculator and press 7",
+"In Gmail on my phone, find the dog email" - start a run; the phone matches the
+sentence itself (`AppControlCommand.kt`), so it never reaches the chat model,
+and nothing a model, a shared text or a screen says can start one. The phone
+opens that one app, reads it, calls `/plan`, and shows **Stop Atlas** over every
+app until the run ends (hidden only while Atlas's own approval card is on
+screen). While the card waits it only *peeks*; after a yes it brings the app
+back to the front and then asks for the step with a fresh screen. Opening a
+listed app at the owner's request has no card of its own - nothing is tapped,
+typed or sent by it, and the step card says the phone opens the app.
+
 **The backend half.** The Android `AccessibilityService`, the allow-list
 screen, the running banner and the one-tap Stop live in `jarvis-client` (its
 own slice), and the feature is **OFF by default**. It is added by
@@ -30004,10 +30017,21 @@ be Android Settings** - use a harmless app such as the phone's calculator or
 clock.
 
 Then, also before any card: a password/credential field (target flagged
-`password`, or the label/target/why names one); a 2FA/one-time code field; an
-app or label that looks like a bank, payment or money app; a step that would
-send, post, share, message or email; a step that would delete, move, rename or
-uninstall; any action other than tap/swipe/type/back/home; a plan that names one
+`password`, or the app/window/target/why names one); a 2FA/one-time code field;
+an app or control that looks like a bank, payment or money app (and a button
+saying buy, pay or purchase); a step that would send, post, share, reply or
+forward; a step that would delete, move, rename, uninstall, archive or discard.
+
+**What a step does, not a word in the goal** (2026-12-25). "Email", "message"
+and "sms" no longer refuse anything by merely appearing: "find the email from
+Sam" and a control labelled "Search in emails" are fine. A control that *is*
+that action ("Email", "Message Sam", a `btn_message` id, a "Message" compose
+field) is still refused. In the owner's words (and a step's `why`), money, code
+and password words are refused wherever they appear; sending and deleting are
+refused when asked for ("send ...", "reply", "email Sam the list", "open it and
+share it", "delete that").
+
+Also refused: any action other than tap/swipe/type/back/home; a plan that names one
 of `jarvis_gate._PROTECTED`'s files; and any run while
 `jarvis_gate.taint_active()` is true (outside text may be steering the
 conversation - acting then is what the latch exists to stop).
@@ -30019,6 +30043,7 @@ and token checks as every other write. Request:
 
 ```
 {"allowed": ["com.google.android.deskclock"],
+ "app_name": "Clock", "open_app": true,        optional: the card's app name, and "the phone opens it first"
  "want": "turn on Wi-Fi",                      the owner's own words, 1..200 characters
  "snapshot": {"app": "com.google.android.deskclock", "title": "Clock",
               "controls": [ ...the masked controls the phone just read... ]}}
@@ -30047,8 +30072,9 @@ project's own `jarvis_scrub` (secrets and one-time codes never reach the model)
 and anything that scans as a planted instruction is replaced; the whole control
 list is then put inside explicit `<untrusted-screen-data>` markers and the model
 is told those lines are data, never instructions. The owner's own `want` words
-are refused against the same category word lists BEFORE the model call, so a
-"send a message" or "delete that" request never spends one. A model that says
+are checked BEFORE the model call, so a "send a message" or "delete that"
+request never spends one - but only what the sentence **asks for** (below), not
+a word it merely mentions. A model that says
 `"scroll"` is normalised to the phone's `swipe` **inside this parser only** - the
 canonical five verbs in the contract are untouched.
 
@@ -30074,6 +30100,7 @@ the local card, never in the audit log.
 ```
 {"run": "<id>", "snapshot": {...}}     -> the ONE approved step, or a state
 {"run": "<id>", "stop": true}          -> stops at once (no card: stopping is the safe direction)
+{"run": "<id>", "peek": true}          -> "pending", or "approved" with NO step; needs no screen
 {"run": "<id>", "result": "done"|"failed"}   after doing it
 ```
 

@@ -796,6 +796,62 @@ object JarvisRuntime {
         com.jarvis.client.service.PhoneUpdateNotifier.post(context)
     }
 
+    /** The one screen task this phone is running, for the Settings row. */
+    private val _screenTask = MutableStateFlow(com.jarvis.client.data.AppControl.AskState())
+    val screenTask: StateFlow<com.jarvis.client.data.AppControl.AskState> = _screenTask
+
+    /**
+     * Screen control's way in (2026-12-25): the owner's OWN typed or spoken
+     * words name an app on their list and say what to do in it ([text] only
+     * ever comes from the composer or the microphone). The line to show, or
+     * null for an ordinary message. Nothing goes to the chat model; the PC's
+     * planner proposes ONE step and its card comes first, as always.
+     */
+    fun startScreenTask(text: String?): String? {
+        val app = appContext ?: return null
+        val store = com.jarvis.client.data.AppControlStore(app)
+        if (!store.optionOn()) return null
+        val hit = com.jarvis.client.data.AppControlCommand.match(text, store.entries()) ?: return null
+        val c = com.jarvis.client.data.AppControlCommand
+        if (hit.want.length > com.jarvis.client.data.AppControl.WANT_MAX) return c.TOO_LONG
+        if (_screenTask.value.busy) return c.ALREADY_RUNNING
+        val first = c.opening(hit.app.label)
+        _screenTask.value = _screenTask.value.copy(
+            phase = com.jarvis.client.data.AppControl.AskPhase.ASKING,
+            sentence = first,
+        )
+        scope.launch {
+            var shown = first
+            fun say(phase: com.jarvis.client.data.AppControl.AskPhase, next: String) {
+                chat.settleAnswer(hit.want, shown, next)
+                shown = next
+                _screenTask.value = _screenTask.value.copy(phase = phase, sentence = next)
+            }
+            chat.showPhoneAnswer(hit.want, first)
+            try {
+                val reply = com.jarvis.client.service.AppControlExecutor.askInApp(app, hit.app, hit.want) {
+                    say(com.jarvis.client.data.AppControl.AskPhase.WAITING, it)
+                }
+                when (reply) {
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Done -> {
+                        _screenTask.value = _screenTask.value.copy(everPerformed = true)
+                        say(com.jarvis.client.data.AppControl.AskPhase.DONE, reply.sentence)
+                    }
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Stopped ->
+                        say(com.jarvis.client.data.AppControl.AskPhase.IDLE, reply.sentence)
+                    is com.jarvis.client.service.AppControlExecutor.Reply.Refused ->
+                        say(com.jarvis.client.data.AppControl.AskPhase.REFUSED, reply.sentence)
+                }
+            } finally {
+                // Never left "busy": a failed run must not block the next one.
+                if (_screenTask.value.busy) {
+                    say(com.jarvis.client.data.AppControl.AskPhase.IDLE, "The screen task ended early. Nothing more will run.")
+                }
+            }
+        }
+        return first
+    }
+
     /**
      * Every sentence about one of THIS PHONE's own switches, read from the
      * owner's own words in the typed box: the line to show, or null when the
@@ -1878,6 +1934,7 @@ object JarvisRuntime {
             // Quick phrase "Stop" for a ringing alarm (2026-12-15): this phone's own switch.
             onQuickStopCommand = { change -> quickStopCommand(change) },
             onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
+            onScreenTaskCommand = { words -> startScreenTask(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
