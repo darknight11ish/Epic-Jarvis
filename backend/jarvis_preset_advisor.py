@@ -482,7 +482,9 @@ def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_to
     last = _SHOWN.get(conversation)
     if respect_spacing and last and now - last[0] < SPACING_SECONDS:
         return {"offered": False, "why": "spaced"}
-    order = list(_TOOL_TARGETS)
+    # General Uncensored is never pushed at the owner (2026-12-24): its offer
+    # landed under an unrelated question. He asks for it, or nothing does.
+    order = [t for t in _TOOL_TARGETS if t != "general_uncensored"]
     if kind == TOOL_TROUBLE:
         # After a tool step went wrong, only a preset with a RECORDED tool test
         # is worth the switch - or General, when the active preset is a small

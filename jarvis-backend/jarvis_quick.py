@@ -4187,6 +4187,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if github_comment_ask(text):
         return None
 
+    # The owner's wake word and sub-agent sentences (2026-12-24): early, so no
+    # routine, app or feature reader takes "if I say hey atlas ...".
+    got = _wake_talk_intent(s, text)
+    if got is not None:
+        return got
+
     # --- watching a video together (jarvis_watch_along.py, 2026-12-23) ----------
     # "watch this with me <link>", and while one is on: "I'm at 3:20", "save this
     # moment", "quiz me on the last 5 minutes", "stop watching". Whole sentences only,
@@ -13101,6 +13107,9 @@ def _settings_follow_up(s, said):
         return None
     want = on == "on"
     named = _named_setting_in(said)
+    # The wake word is no settings row, so it is looked for by name.
+    if _WK_OWN_ANSWER.search(said) or (named is None and _WK_MENTION.search(said)):
+        return Intent("settings_wake_word", {"on": want})
     if named is None:
         return None
     kind, key = named
@@ -13354,6 +13363,53 @@ _WAKE_WORD_ACTIVATE = re.compile(
     r"|hey)"
     r"(?:\s+(?:on|in)\s+(?:(?:my|the|this)\s+)?"
     r"(?:android\s+app|android|phone|handset))?")
+
+
+#: THE OWNER'S PHONE CHAT OF 2026-12-24. Four sentences the local model got
+#: wrong (it said it only knew "Hey Jarvis"), so they are answered from this
+#: PC's own settings. Whole sentences only.
+_WK_NAME = (r"(?:(?:the\s+|my\s+|your\s+)?wake\s+word"
+            r"|\"?hey[\s,]+(?:atlas|jarvis)\"?(?:\s+wake\s+word)?)")
+_WK_PHONE = (r"(?:(?:my|the)\s+)?(?:android(?:\s+(?:app|phone))?|phone(?:\s+app)?)")
+_WK_ASK = re.compile(
+    r"is\s+(?P<name>" + _WK_NAME + r")\s+(?:(?:turned|switched|currently)\s+)?on"
+    r"(?:\s+(?:right\s+)?now)?"
+    r"(?P<then>[\s?.,;!]+(?:(?:and|if\s+not)[\s,]+)?(?:(?:can|could|will|would)\s+you\s+)?"
+    r"(?:please\s+)?(?:turn|switch)\s+(?:(?:it|that)\s+on|on\s+(?:it|that)))?")
+_WK_ON_PHONE = re.compile(
+    r"(?:(?:does|will)\s+" + _WK_NAME + r"\s+(?:also\s+)?work|can\s+i\s+(?:use|say)\s+"
+    + _WK_NAME + r")\s+(?:on|in|with)\s+" + _WK_PHONE + r"(?:\s+(?:too|as\s+well|also))?")
+_WK_BACKGROUND = re.compile(
+    r"(?:what\s+(?:happens|will\s+happen|would\s+happen)\s+(?:if|when)\s+i\s+say\s+"
+    + _WK_NAME + r"\s+(?:on|to|into)\s+" + _WK_PHONE + r"\b.*"
+    r"|(?:if|when)\s+i\s+say\s+" + _WK_NAME + r"\s+(?:on|to|into)\s+" + _WK_PHONE +
+    r"\b.*\bwhat\s+(?:happens|will\s+happen|would\s+happen)\b.*)")
+_SUBAGENT = re.compile(
+    r"(?:get\s+rid\s+of|remove|delete|kill|stop|shut\s+down|turn\s+off|disable|dismiss)\s+"
+    r"(?:(?:all\s+)?(?:the|your|my|that|those)\s+)?"
+    r"(?:sub[\s-]?agents?|mini[\s-]?agents?|(?:mini\s+|little\s+)?helper\s+(?:agents?|bots?)"
+    r"|(?:mini\s+|little\s+)?helpers)"
+    r"(?:\s+(?:that\s+)?(?:you(?:'ve)?\s+(?:have\s+got|have|got)|underneath|under|below|"
+    r"working\s+for|running)\b.*)?")
+#: A wake answer of this module's own, or any sentence naming the wake word.
+_WK_OWN_ANSWER = re.compile(r"turn on the wake word|your wake word is \"", re.I)
+_WK_MENTION = re.compile(r"\bwake[\s-]+(?:word|phrase)\b|\bhey[\s,]+(?:atlas|jarvis)\b", re.I)
+
+
+def _wake_talk_intent(s: str, text) -> Optional[Intent]:
+    m = _WK_ASK.fullmatch(s)
+    # "is the wake word on" alone keeps the feature list's own answer.
+    if m and (m.group("then") or "hey" in m.group("name")):
+        return Intent("wake_ask_on" if m.group("then") else "wake_ask", {})
+    # One phone answer: `wake_word_phone`'s, which also takes these shapes.
+    if _WK_ON_PHONE.fullmatch(s):
+        return Intent("wake_word_phone", {"id": "wake-word"})
+    if _WK_BACKGROUND.fullmatch(s):
+        return Intent("wake_background", {})
+    # "stop the helpers" keeps the helpers lane's own words.
+    if _SUBAGENT.fullmatch(s) and not _HL_STOP.match(str(text or "").strip()):
+        return Intent("subagent", {})
+    return None
 
 
 #: "Does Hey Atlas work on my phone / in the background?" (2026-12-24). No
@@ -48873,6 +48929,91 @@ _WAKE_WORD_NOT_SELF_ACTIVATING = (
     'Saying "Hey Jarvis" out loud does not switch it on.')
 
 
+def _wake_facts() -> tuple:
+    """(configured phrase or "", its title, the PC switch: True/False/None)."""
+    data = _read_voice_source()
+    phrase = str(data.get("phrase") or "").strip().lower()
+    on = _wake_word_now()
+    if on is None:
+        on = data.get("wake_enabled")
+    return phrase, " ".join(phrase.replace("_", " ").split()).title(), on
+
+
+def _wake_switch_words(on) -> str:
+    if on is None:
+        return "I cannot read the PC's wake word switch, so I will not say whether it is on."
+    return f"The PC's wake word switch is {'on' if on else 'off'} right now."
+
+
+def _wake_phrase_words(phrase: str, title: str) -> str:
+    if not phrase:
+        return ("I cannot read which wake phrase this PC is set to ([voice] wake_phrase "
+                "in jarvis-framework.toml).")
+    return f'Your wake word is "{title}" on this PC.'
+
+
+def _run_wake_ask(turn_on: bool, peer, local, conversation) -> Result:
+    """"Is Hey Atlas on? Can you turn it on?" - the switch's real state, and,
+    only when asked, the ordinary setter with its own approval card."""
+    phrase, title, on = _wake_facts()
+    said = [_wake_phrase_words(phrase, title), _wake_switch_words(on)]
+    if turn_on and on is not True:
+        said.append(_run_settings_wake_word({"on": True}, peer, local,
+                                            conversation=conversation).reply)
+    elif not turn_on and on is False:
+        said.append('Say "turn it on" and I will put up the approval card.')
+    said.append("The phone has its own Listen switch (Settings, Voice on the phone), "
+                "which I cannot see from here.")
+    return Result(" ".join(said), "wake_ask_on" if turn_on else "wake_ask")
+
+
+def _wake_phone_mismatch(phrase: str, title: str) -> str:
+    if not phrase or phrase == "hey_atlas":
+        return ""
+    return (f' But this PC is set to "{title}", so it would refuse a phone wake on "Hey '
+            'Atlas". To fix that, set wake_phrase = "hey_atlas" in the [voice] section of '
+            "jarvis-framework.toml.")
+
+
+def _run_wake_background() -> Result:
+    """What happens when the phone hears "Hey Atlas" in the background - what
+    `WakeWordService.kt` does, plus this PC's real switch and phrase."""
+    phrase, title, on = _wake_facts()
+    said = ('With Listen on, the phone keeps listening with the app in the background: a '
+            '"Listening for Hey Atlas" notification and Android\'s microphone dot stay '
+            'up. When it hears "Hey Atlas" it buzzes, records until you pause and sends '
+            "that to your PC over your private network. The PC checks the phrase and that "
+            "it is your voice, then answers, and the phone reads the answer aloud (a "
+            "sensitive one stays on screen). Nothing leaves the phone before it hears the "
+            "phrase. If the PC cannot be reached, nothing is sent. The phone only listens "
+            "while the PC's wake word switch is on and you have tapped Listen on the phone "
+            "(Settings, Voice). Listen is off again after a restart, or if Android closes "
+            "the app. " + _wake_switch_words(on))
+    return Result(said + _wake_phone_mismatch(phrase, title), "wake_background")
+
+
+def _run_subagent() -> Result:
+    """"Get rid of the sub-agent underneath you" - what there really is: helpers.
+    Stopping a running job needs no card, because it only ever does less."""
+    try:
+        import jarvis_helpers as HL
+        stopped, enabled = HL.stop("chat"), HL.enabled()
+    except Exception:                       # noqa: BLE001 - older PC
+        return Result("This backend has no helpers or sub-agents, so there is nothing to "
+                      "remove. If you meant something else, tell me which.", "subagent")
+    said = [stopped or "No helper is running right now.",
+            "I have no sub-agent that stays running underneath me. What I have is helpers: "
+            'when you ask ("use helpers: <job>"), one long job is split into a few short '
+            "read-only runs of the same model, after one approval card, and they end with "
+            "the job."]
+    said.append('To switch helpers off altogether, set enabled to "off" in the [helpers] '
+                "section of jarvis-framework.toml." if enabled
+                else "Helpers are already switched off.")
+    said.append("If you meant something else, such as a routine or a background job, tell "
+                "me which.")
+    return Result(" ".join(said), "subagent")
+
+
 def _run_wake_word_howto() -> Result:
     """"How do I activate Hey Jarvis on my Android app?" (2026-11-13).
 
@@ -48904,7 +49045,7 @@ def _run_wake_word_howto() -> Result:
         _WAKE_WORD_PHONE_RULE,
         _WAKE_WORD_NOT_SELF_ACTIVATING,
     ) if part)
-    return Result(said, "wake_word_howto")
+    return Result(FG.live_words(said), "wake_word_howto")
 
 
 _WAKE_WORD_ON_PHONE = (
@@ -48918,7 +49059,10 @@ _WAKE_WORD_ON_PHONE = (
 
 
 def _run_wake_word_phone() -> Result:
-    return Result(_WAKE_WORD_ON_PHONE, "wake_word_phone")
+    """The phone answer, with this PC's real switch and phrase after it."""
+    phrase, title, on = _wake_facts()
+    return Result(_WAKE_WORD_ON_PHONE + " " + _wake_switch_words(on)
+                  + _wake_phone_mismatch(phrase, title), "wake_word_phone")
 
 
 def _run_settings_browser_mode(f: dict, peer, local,
@@ -50878,6 +51022,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "settings_wake_word":
         return _run_settings_wake_word(f, peer, local,
                                        conversation=conversation)
+    if n in ("wake_ask", "wake_ask_on"):
+        return _run_wake_ask(n == "wake_ask_on", peer, local, conversation)
+    if n == "wake_background":
+        return _run_wake_background()
+    if n == "subagent":
+        return _run_subagent()
     if n == "wake_word_phone":
         return _run_wake_word_phone()
     if n == "wake_word_howto":
@@ -52656,7 +52806,9 @@ READ_ONLY_INTENTS = frozenset({
     "tools_switched_on", "tools_waiting_count", "tool_can_do",
     "notes_comprehension_help", "notes_read_aloud_help", "tool_how_use",
     "notes_todo",
-    "wake_phrase_state", "home_lights_help"})
+    "wake_phrase_state", "home_lights_help",
+    # 2026-12-24: reads of the wake switches. "subagent" only stops helpers.
+    "wake_ask", "wake_background", "subagent"})
 
 
 def _settings_undone_recently(conversation, now: float) -> Optional[Result]:
@@ -53260,7 +53412,10 @@ MULTI_REQUEST_CAP = 4
 _MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag",
                                  # "when I say X, A, then B" saves ONE routine
                                  # (2026-12-13); its steps must not run now.
-                                 "routine_save", "calendar_add"})
+                                 "routine_save", "calendar_add",
+                                 # One question with commas or two halves (2026-12-24).
+                                 "wake_ask", "wake_ask_on",
+                                 "wake_background"})
 #: A part that deletes or asks for "all"/"every" is never run as one of several.
 _MULTI_BULK_RX = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?(?:my|the)|every|everything)\b", re.I)
 
