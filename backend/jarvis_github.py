@@ -854,7 +854,7 @@ CAPABILITIES = (
      "short": "open one new issue",
      "words": "open ONE new issue on a repository, as you",
      "card_fields": ("the repository", "the title", "the whole body"),
-     "limit": "title 200 characters, body 2,000; it cannot close or edit it",
+     "limit": "title 200 characters, body 2,000; this tool cannot close or edit it",
      "default_state": "off",
      "absolute_bans": (), "two_stage_kind": None},
     {"tool": "github_rerun_workflow", "kind": "write", "gate": ACTION_RERUN,
@@ -1709,9 +1709,11 @@ def describe(r: Request) -> str:
                      "and nowhere else; it is never shown.")
     if r.action not in (ACTION_INSPECT, ACTION_MERGE, ACTION_FIX_PUSH,
                         ACTION_FIX_WRITE, ACTION_OPEN_PR, ACTION_WORKFLOW,
-                        ACTION_ISSUE_LABELS, ACTION_EDIT_PR, ACTION_PR_REVIEW):
+                        ACTION_ISSUE_LABELS, ACTION_EDIT_PR, ACTION_PR_REVIEW,
+                        ACTION_ISSUE_STATE):
         # The old sentence is still exactly true of these actions: they post or
-        # start something, and none of them merges, pushes or deletes.
+        # start something, and none of them merges, pushes, deletes or closes.
+        # The close/reopen card is left out: ISSUE_STATE_TOUCHES says what it does.
         lines.append("Nothing is merged, pushed, committed, deleted or closed by "
                      "this - Atlas cannot do any of those here.")
     elif r.action == ACTION_MERGE:
@@ -5537,8 +5539,9 @@ def plan_open_issue(args: Optional[dict] = None) -> Request:
         (Step("POST", f"{_repo_path(repo)}/issues"),),
         body=payload,
         shows=shows,
-        touches=("Your GitHub account opens one new issue. Atlas cannot close, "
-                 "edit or delete it afterwards, and nothing else changes."),
+        touches=("Your GitHub account opens one new issue. Closing or editing it "
+                 "later needs its own approval card. Atlas cannot delete it, and "
+                 "nothing else changes."),
         repo=repo,
     )
 
