@@ -48,10 +48,12 @@ THE THREE THINGS THIS FILE WILL NEVER DO
     tier line is refused IN WORDS before a card exists, so a settings edit
     cannot turn this into "updates install themselves". Nothing in the module
     can approve in bulk or clear a rush latch - it raises one card, one time.
-  * It never downloads or installs anything itself. It does not fetch an
-    installer, does not run one, and does not patch anything: every one of those
-    is the script's job, and its own header says what it checks first. Nothing
-    is downloaded before the yes.
+  * It never installs anything itself. It does not fetch an installer, does not
+    run one, and does not patch anything: every one of those is the script's
+    job, and its own header says what it checks first. The one thing it fetches
+    is the published release's source, to move an unedited, out-of-date program
+    folder forward so the script it runs is not an old one
+    (`bring_folder_to_release`). Nothing is downloaded before the yes.
   * It never invents an argument. The child is built in `_updater_argv` from
     values this module resolved: `powershell -NoProfile -ExecutionPolicy Bypass
     -File <the one script> -BackendPath <the folder it found> -Force`. The
@@ -1563,6 +1565,61 @@ def _release_helper_lock() -> None:
         _delete(helper_lock_path())
 
 
+#: The tag the desktop release is published under - the desktop's own
+#: `backend_update.rs` `RELEASE_REF`. The program folder goes to it, not to
+#: `main`, which may be further on.
+RELEASE_REF = "refs/tags/desktop-latest"
+GIT_SECONDS = 180
+
+
+def _git(repo: Path, *args: str):
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], env=child_env(), capture_output=True,
+        text=True, errors="replace", timeout=GIT_SECONDS,
+        creationflags=(getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                       if os.name == "nt" else 0))
+
+
+def bring_folder_to_release(repo, *, git: Optional[Callable] = None) -> str:
+    """Move the program folder forward to the published release, if it is safe.
+
+    The updater script that does the work is read FROM that folder. Measured
+    2026-12-25: a phone's yes ran a script 130 commits old, which updated the
+    backend, never touched the desktop app, and reported success. The desktop's
+    own "Update everything" already moves the folder first; this is the same
+    rule for the phone's route. Only a git checkout with no edited files that is
+    strictly behind the release is moved (a detached checkout: no branch is moved
+    and nothing is deleted). Anything else is left alone, in one sentence.
+    "" when there was nothing to do.
+    """
+    repo = Path(repo)
+    if not (repo / ".git").exists():
+        return ""
+    run = git or _git
+    try:
+        if run(repo, "fetch", "--quiet", "origin", RELEASE_REF).returncode != 0:
+            return ("The newest code could not be fetched, so the program folder "
+                    "was not moved.")
+        if run(repo, "merge-base", "--is-ancestor", "HEAD",
+               "FETCH_HEAD").returncode != 0:
+            return ""                       # at it, ahead of it, or another line
+        heads = run(repo, "rev-parse", "HEAD", "FETCH_HEAD").stdout.split()
+        if len(heads) != 2 or heads[0] == heads[1]:
+            return ""
+        status = run(repo, "status", "--porcelain", "--untracked-files=no")
+        if status.returncode != 0 or status.stdout.strip():
+            return ("The program folder has edited files, so it was not moved to "
+                    "the newest code.")
+        if run(repo, "checkout", "--quiet", "--detach",
+               "FETCH_HEAD").returncode != 0:
+            return ("The program folder could not be moved to the newest code, so "
+                    "it stays where it was.")
+    except Exception as exc:                            # noqa: BLE001
+        return (f"The program folder could not be brought up to date "
+                f"({type(exc).__name__}).")
+    return "The program folder was moved to the newest published code first."
+
+
 def helper_main(argv=None) -> int:
     """The detached worker: run the one updater, report progress, exit.
 
@@ -1624,6 +1681,10 @@ def helper_main(argv=None) -> int:
                      from_version=args.from_version,
                      to_version=args.to_version, request_id=request_id)
         beat.start()
+        # Before the script is read: an old folder means an old updater.
+        moved = bring_folder_to_release(Path(args.script).parent.parent)
+        if moved:
+            tail.append(moved)
         # The same allowlist the detached helper itself was given: the script
         # needs PATH and the settings named in `CHILD_ENV_NAMES`, and nothing
         # else this process inherited (`HUD_TOKEN` included) rides along.
@@ -2029,6 +2090,30 @@ def ratings_card_text(rows: dict) -> str:
     )
 
 
+#: The gate keeps only the first 4000 characters of a card's detail, and a card
+#: cut off there can never be approved. So a card lists only what fits.
+CARD_DETAIL_ROOM = 3900
+
+
+def ratings_detail(rows: dict, more: int = 0) -> dict:
+    text = ratings_card_text(rows)
+    if more:
+        text += f"\n\n{more} more will be asked about on a later card."
+    return {"text": text, "count": len(rows), "leaves_this_pc": False,
+            "raised_by": "update"}
+
+
+def ratings_that_fit(rows: dict) -> dict:
+    """The first of `rows` (by name) whose card is not cut off. At least one."""
+    fits: dict = {}
+    for name in sorted(rows):
+        trial = dict(fits, **{name: rows[name]})
+        if fits and len(json.dumps(ratings_detail(trial, len(rows)))) > CARD_DETAIL_ROOM:
+            break
+        fits = trial
+    return fits
+
+
 def add_ratings(backend, rows: dict) -> str:
     """Append exactly `rows` to the installed gate. "" on success, else why not."""
     path = Path(backend) / "jarvis_gate.py"
@@ -2071,15 +2156,14 @@ def ask_ratings(*, backend=None, repo=None, gate=None, tier_of=None) -> str:
         return "declined before"
     if (tier_of or _tier_of)(RATINGS_ACTION) != "ask":
         return "the action is not tier ask"
-    text = ratings_card_text(rows)
-    verdict = (gate or _gate)(RATINGS_ACTION, {
-        "text": text, "count": len(rows), "leaves_this_pc": False,
-        "raised_by": "update"}, text)
+    batch = ratings_that_fit(rows)
+    detail = ratings_detail(batch, len(rows) - len(batch))
+    verdict = (gate or _gate)(RATINGS_ACTION, detail, detail["text"])
     if not _person_said_yes(verdict):
         if getattr(verdict, "outcome", "") != "timed_out":
             _write_json(_care_path(backend), dict(care, ratings_declined=names))
         return "not approved"
-    return add_ratings(backend, rows) or f"added {len(rows)}"
+    return add_ratings(backend, batch) or f"added {len(batch)}"
 
 
 # -- a fix for what failed -----------------------------------------------------

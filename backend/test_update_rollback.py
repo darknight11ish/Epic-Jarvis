@@ -278,6 +278,37 @@ def t_missing_ratings_are_listed_on_a_card_and_added_only_on_a_yes():
           == [original], (got, ratings))
 
 
+def t_a_long_list_of_ratings_is_split_so_each_card_can_be_approved():
+    """Field test 2026-12-25: 15 ratings made a card the gate cut off."""
+    import jarvis_update as J
+    root = T._make_root()
+    live = _live(root)
+    repo = root / "repo"
+    (repo / "jarvis-backend").mkdir(parents=True)
+    names = [f"action_{i:02d}" for i in range(30)]
+    (repo / "jarvis-backend" / "jarvis_gate.py").write_text(
+        "_RISK = {%s}\n" % ", ".join(
+            f"{n!r}: ('no', 'outbound', {'words ' * 40!r})" for n in names),
+        encoding="utf-8")
+    (live / "jarvis_gate.py").write_text(
+        '_RISK = {"a": ("no", "local", "mine")}\n', encoding="utf-8")
+    seen: list = []
+    yes = SimpleNamespace(allowed=True, tier="ask", outcome="approved")
+    for _ in range(30):
+        if J.ask_ratings(backend=live, repo=repo, tier_of=lambda a: "ask",
+                         gate=lambda *a: seen.append(a) or yes) == "nothing missing":
+            break
+    check("every card is short enough for the gate to keep it whole",
+          len(seen) > 1 and all(len(json.dumps(a[1])) <= 4000 for a in seen),
+          [len(json.dumps(a[1])) for a in seen])
+    check("... each card names exactly what it adds, and nothing is lost",
+          sum(a[1]["count"] for a in seen) == len(names)
+          and all(n in J.read_ratings(live / "jarvis_gate.py") for n in names),
+          [a[1]["count"] for a in seen])
+    check("... and says that more will follow",
+          "later card" in seen[0][2] and "later card" not in seen[-1][2])
+
+
 def t_a_failed_check_is_remembered_and_the_choice_is_honoured():
     import jarvis_update as J
     for choice in ("warn", "undo"):

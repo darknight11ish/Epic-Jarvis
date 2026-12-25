@@ -49,6 +49,7 @@ import shutil
 import sys
 import tempfile
 import traceback
+from types import SimpleNamespace
 from pathlib import Path
 
 # Hermetic, like the rest of the suite: this suite's state file, its locks and
@@ -247,17 +248,17 @@ def t_nothing_downloads_or_runs_before_the_yes():
           code.count("urllib") == 1
           and "from urllib.parse import urlsplit" in code,
           [l.strip() for l in code.splitlines() if "urllib" in l])
-    check("'subprocess' starts the helper at two places, and runs the read-only "
-          "fix check at one more", code.count("subprocess.Popen(") == 2
-          and code.count("subprocess.run(") == 1,
+    check("'subprocess' starts the helper at two places, runs the read-only "
+          "fix check at one and git on the program folder at one", code.count("subprocess.Popen(") == 2
+          and code.count("subprocess.run(") == 2,
           [l.strip() for l in code.splitlines() if "subprocess." in l])
     tree = ast.parse(src)
     starts = [n for n in ast.walk(tree)
               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
               and n.func.attr in ("Popen", "run", "call") and isinstance(
                   n.func.value, ast.Name) and n.func.value.id == "subprocess"]
-    check("... two Popen and one run, none with a shell or check=True",
-          sorted(n.func.attr for n in starts) == ["Popen", "Popen", "run"]
+    check("... two Popen and two run, none with a shell or check=True",
+          sorted(n.func.attr for n in starts) == ["Popen", "Popen", "run", "run"]
           and not any(k.arg in ("shell", "check") for n in starts for k in n.keywords),
           [n.func.attr for n in starts])
 
@@ -939,6 +940,44 @@ def t_the_helper_leaves_the_desktop_apps_job_or_does_not_start():
 # 7. the helper, the locks, and the updater's own words
 # ---------------------------------------------------------------------------
 
+def t_an_old_program_folder_is_moved_before_the_updater_is_read():
+    """Field test 2026-12-25: a phone's yes ran a 130-commit-old script."""
+    root = Path(tempfile.mkdtemp())
+    (root / ".git").mkdir()
+
+    def fake(codes, outs=None):
+        calls = []
+
+        def git(repo, *args):
+            calls.append(args[0])
+            return SimpleNamespace(returncode=codes.get(args[0], 0),
+                                   stdout=(outs or {}).get(args[0], ""))
+        return git, calls
+
+    try:
+        git, calls = fake({}, {"rev-parse": "aaa\nbbb\n"})
+        said = U.bring_folder_to_release(root, git=git)
+        check("a clean folder behind the release is moved",
+              calls[-1] == "checkout" and "moved to the newest" in said, (calls, said))
+        git, calls = fake({}, {"rev-parse": "aaa\nbbb\n", "status": " M x.py\n"})
+        said = U.bring_folder_to_release(root, git=git)
+        check("an edited folder is never moved, and that is said",
+              "checkout" not in calls and "edited files" in said, (calls, said))
+        git, calls = fake({"merge-base": 1})
+        check("a folder ahead of the release is left alone, silently",
+              U.bring_folder_to_release(root, git=git) == "" and "checkout" not in calls,
+              calls)
+        git, calls = fake({"fetch": 1})
+        said = U.bring_folder_to_release(root, git=git)
+        check("no network: said, and nothing moved",
+              "could not be fetched" in said and calls == ["fetch"], (calls, said))
+        (root / ".git").rmdir()
+        check("not a git checkout: nothing is run",
+              U.bring_folder_to_release(root, git=fake({})[0]) == "")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def t_the_helper_argv_is_fixed_and_owned_by_this_module():
     argv = U._updater_argv(Path("C:/repo/scripts/update-jarvis.ps1"),
                            Path("C:/backend"))
@@ -1287,6 +1326,7 @@ if __name__ == "__main__":
             t_the_status_and_the_request_cannot_disagree,
             t_a_finished_update_is_reported_from_the_state_file,
             t_the_helper_leaves_the_desktop_apps_job_or_does_not_start,
+            t_an_old_program_folder_is_moved_before_the_updater_is_read,
             t_the_helper_argv_is_fixed_and_owned_by_this_module,
             t_no_child_of_the_updater_is_given_the_pairing_token,
             t_the_locks_are_shared_and_never_stolen,
