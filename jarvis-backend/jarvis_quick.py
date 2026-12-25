@@ -4698,10 +4698,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # A bare "1" / "two" is the owner's PICK when Atlas's own last words offered
     # a numbered list (B20, field test 2026-12-11: "1" set a stray 01:00
     # reminder). The pending choice wins, so the sentence goes to the model.
-    # A number alone is never a time (field test 2026-12-24 round 3: a quiz
-    # answer "7" set a 07:00 reminder), unless Atlas just asked for one.
-    if not _answers_numbered_choice(s, said) and (
-            not _only_a_number(s) or _ASKED_FOR_A_TIME.search(said or "")):
+    # Nor is a number that answers Atlas's question (field test 2026-12-24
+    # round 3: a quiz answer "7" set a 07:00 reminder).
+    if not _answers_numbered_choice(s, said) and not (
+            _only_a_number(s) and _answers_a_question(said)):
         got = _bare_when(s, now)
         if got is not None:
             return got
@@ -8046,6 +8046,17 @@ def _answers_numbered_choice(s: str, said: Optional[str]) -> bool:
 
 _ASKED_FOR_A_TIME = re.compile(
     r"\b(?:what time|when (?:should|shall|do|would)|which time|how long|how many minutes)\b", re.I)
+
+
+def _answers_a_question(said: Optional[str]) -> bool:
+    """Do Atlas's newest words ask something a bare number would answer? A quiz
+    question, or a closing question that does not ask for a time."""
+    words = str(said or "").strip()
+    if not words or _ASKED_FOR_A_TIME.search(words):
+        return False
+    if re.search(r"\bquestion\s+\d+\b", words, re.I):
+        return True
+    return words.rstrip(" *_\"')").endswith("?")
 
 
 def _only_a_number(s: str) -> bool:
