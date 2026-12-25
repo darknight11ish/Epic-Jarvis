@@ -359,6 +359,26 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
 
+            <!-- One document or recording shared from another app
+                 (2026-12-24; net/SharedFile.kt). Held under the chat box by
+                 the "Attach a file" row's own path, with its kinds and size
+                 cap; never sent on its own. A .txt file arrives through the
+                 text/plain filter above. One file only: SEND, not
+                 SEND_MULTIPLE. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+
             <!-- Makes this app a candidate for the older, plain-intent style
                  of Settings -> Apps -> Default apps -> Digital assistant app
                  some OEMs still use. Picking Jarvis here just means a
