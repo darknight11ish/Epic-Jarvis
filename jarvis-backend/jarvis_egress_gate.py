@@ -54,6 +54,9 @@ WHAT IT DECIDES
     so the next reader cannot mistake it for a general bypass. If this shape is
     ever needed by a second kind of caller, that is a new decision, not a new
     name in the list.
+    (2026-12-25, decisions.d: a second name, jarvis_live_gemini - Google's free
+    Live voice, which has no charge and so no cap either. Before that day it
+    asked this gate nothing at all, so the name only tightens it.)
 
 FAIL CLOSED, AND WHAT "CLOSED" MEANS HERE
 Closed means REFUSED. A missing switch file is off; an unreadable or corrupt
@@ -75,6 +78,8 @@ WHAT IT NEVER DOES
 """
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import ipaddress
 import urllib.parse
 from dataclasses import dataclass
@@ -88,6 +93,7 @@ LOCAL_ONLY = "local_only"
 LOCKDOWN = "lockdown"
 OFFLINE = "offline"
 ESCALATE_OFF = "escalate_off"
+NO_DECISION = "no_router_decision"
 MONEY_LIMIT = "money_limit"
 UNKNOWN_SERVICE = "unknown_service"
 BAD_TARGET = "bad_target"
@@ -99,7 +105,9 @@ CONFIG_UNREADABLE = "config_unreadable"
 #: `jarvis_chatbot_web.py` asks with this claim (it is the module every website
 #: driver sends through); a caller not named here is refused exactly as if it
 #: had never asked. Adding a name here is a decision, not an edit.
-NO_MONEY_CAP_CALLERS = frozenset({"jarvis_chatbot_web"})
+NO_MONEY_CAP_CALLERS = frozenset({"jarvis_chatbot_web",
+                                  # Gemini's FREE Live voice (2026-12-25)
+                                  "jarvis_live_gemini"})
 
 #: A refusal's plain words when the module itself could not finish the check.
 _CANNOT_READ = ("Nothing was sent: Jarvis could not read the cloud settings on this PC, "
@@ -134,6 +142,46 @@ class Decision:
 
     def __bool__(self) -> bool:
         return self.allowed
+
+
+# ---------------------------------------------------------------------------
+#   The main chat's cloud lane (2026-12-25)
+#
+# The chat route sends a question to a cloud lane only when the router
+# (jarvis_router.choose) decided "escalate" for THIS turn: the standing switch,
+# the owner's tap for this one question, their yes for this session, or Atlas
+# Live's own setting. The router writes that down here; the gate reads it back.
+# A sender cannot claim it for itself: nothing but the router calls
+# note_router_yes (test_cloud_one_check.py proves it). No note means no send.
+# ---------------------------------------------------------------------------
+_ROUTER_YES: contextvars.ContextVar = contextvars.ContextVar("jarvis_router_yes", default="")
+
+
+def note_router_yes(lane: str) -> None:
+    """Called by jarvis_router only: it decided this turn may use `lane`."""
+    _ROUTER_YES.set(str(lane or ""))
+
+
+def clear_router_yes() -> None:
+    """Called by jarvis_router at the start of every decision."""
+    _ROUTER_YES.set("")
+
+
+def router_yes() -> str:
+    """The lane the router allowed for this turn, or ""."""
+    return _ROUTER_YES.get()
+
+
+@contextlib.contextmanager
+def keep_router_yes():
+    """For a caller that asks the router "what WOULD you allow" and sends
+    nothing (jarvis_auto_router's advice): the question must not leave a yes
+    behind, or take away the turn's own."""
+    before = _ROUTER_YES.get()
+    try:
+        yield
+    finally:
+        _ROUTER_YES.set(before)
 
 
 def _refuse(reason: str, words: str, **where) -> Decision:
@@ -192,7 +240,8 @@ def _money_refusal(pid: str, chars: int, **where) -> Optional[Decision]:
 
 def check_egress(caller, target_url, payload, surface,
                  local_only: Optional[bool] = None,
-                 no_money_cap: str = "") -> Decision:
+                 no_money_cap: str = "",
+                 chat_lane: Optional[str] = None) -> Decision:
     """May this request leave this PC? A Decision; never an exception.
 
     `caller` and `surface` are names for the record ("jarvis_chatbot_api",
@@ -208,6 +257,12 @@ def check_egress(caller, target_url, payload, surface,
     where the address belongs to no service this PC has settings for, and it
     skips neither Lockdown nor the standing switch. A caller not named there is
     refused exactly as it would be without the claim.
+
+    `chat_lane` is given by ONE sender, the main chat's lane resolver
+    (jarvis_chatbot_api.lane_state). It changes step 4 and nothing else: instead
+    of reading the standing switch, the router's own decision for that lane in
+    this turn must be on record (the router only decides "escalate" with the
+    switch on or the owner's own yes). No record, or a different lane, refuses.
 
     The order below is the order a person would ask:
       1. Is this PC itself (loopback)? Then yes, always.
@@ -265,10 +320,20 @@ def check_egress(caller, target_url, payload, surface,
             return _refuse(LOCKDOWN, "Nothing was sent: Lockdown is on, so Jarvis is not "
                                       "using a cloud service.", **where)
 
+        # 4. The main chat: the router's decision for this lane, this turn.
+        if chat_lane is not None:
+            if not chat_lane or router_yes() != chat_lane:
+                return _refuse(NO_DECISION,
+                               "Nothing was sent: Jarvis has no record that this question "
+                               "was allowed to use the cloud, so it stays on this PC.",
+                               **where)
+            on = True
+        else:
+            on = None
         # 4. The standing cloud switch. Absent, unreadable or corrupt is OFF.
         try:
             import jarvis_presets as presets
-            on = bool(presets.escalate_on())
+            on = on or bool(presets.escalate_on())
         except Exception:
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if not on:

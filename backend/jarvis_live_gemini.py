@@ -454,12 +454,14 @@ class GeminiVoice:
                  gate_check: Optional[Callable] = None,
                  stays_here: Optional[Callable] = None,
                  lockdown: Optional[Callable] = None,
+                 egress: Optional[Callable] = None,
                  clock: Callable = time.time):
         self._opener = opener or _open_tls
         self._read_key = read_key or globals()["read_key"]
         self._gate = gate_check
         self._stays_here = stays_here
         self._lockdown = lockdown
+        self._egress = egress
         self._clock = clock
         self.ws: Optional[WsClient] = None
         self.open = False
@@ -477,6 +479,22 @@ class GeminiVoice:
             return bool(R.lockdown_on())
         except Exception:                                       # noqa: BLE001
             return None
+
+    def _egress_refusal(self) -> str:
+        """THE ONE CHECK (jarvis_egress_gate), asked before the connection
+        opens and before every piece of sound: "" when it may go. It needs the
+        standing cloud switch on, Lockdown and Offline mode off and a chat that
+        is not private. A gate that cannot be asked is a refusal."""
+        try:
+            check = self._egress
+            if check is None:
+                import jarvis_egress_gate                       # noqa: PLC0415
+                check = jarvis_egress_gate.check_egress
+            d = check("jarvis_live_gemini", f"https://{HOST}{WS_PATH}", "", "live_voice",
+                      no_money_cap="jarvis_live_gemini")
+            return "" if d.allowed else str(d.words)
+        except Exception:                                       # noqa: BLE001
+            return WORDS["no_check"]
 
     def _private(self, text: str) -> str:
         if self._stays_here is not None:
@@ -508,6 +526,9 @@ class GeminiVoice:
             return self._no(WORDS["key_unreadable"])
         if not key:
             return self._no(WORDS["no_key"])
+        no = self._egress_refusal()
+        if no:
+            return self._no(no)
         card = False
         rule = LC.setting("approval")
         if rule == "each_time" or (rule == "once_per_session" and not LC.session_yes(session)):
@@ -518,6 +539,10 @@ class GeminiVoice:
                 return self._no(WORDS["refused_card"], card=True)
             if rule == "once_per_session":
                 LC.grant_session(session)
+        # Again: the card can wait a long time, and a switch can change meanwhile.
+        no = self._egress_refusal()
+        if no:
+            return self._no(no, card=card)
         try:
             sock = self._opener(CONNECT_TIMEOUT_S)
             ws = WsClient(sock)
@@ -559,6 +584,9 @@ class GeminiVoice:
         """Forward one piece of 16 kHz mono int16 audio. False (and nothing
         sent) while a private turn is being answered here, or when closed."""
         if not self.open or self.ws is None or self._muted:
+            return False
+        if self._egress_refusal():
+            self.close()
             return False
         for i in range(0, len(pcm), MAX_SEND_BYTES):
             self.ws.send_json(audio_message(pcm[i:i + MAX_SEND_BYTES]))

@@ -7,6 +7,17 @@ egress gate (`backend/jarvis_egress_gate.py`) is one door in it, and it only DEC
 whether a cloud call may go; it records nothing. The list the apps show comes from
 `backend/jarvis_outside_log.py`.*
 
+## Which AI-service sends ask the gate (2026-12-25)
+
+- Main chat cloud lane: the address and key come only from
+  `jarvis_chatbot_api.lane_state()`, which asks `check_egress`.
+- Gemini Live voice (not connected yet): asks before connecting and before each
+  piece of sound.
+- The phone's free cloud (PC off): cannot ask the PC; one check of its own,
+  `CloudPermit` in `PhoneCloud.kt`.
+- `tools/check_egress_gate.py` also reads the phone and desktop sources for AI
+  service hosts. It reads text: an address built while running is invisible to it.
+
 ## How the list is made
 
 `jarvis_outside_log.start()` hooks Python's own `socket.connect` in the backend

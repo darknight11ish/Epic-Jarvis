@@ -54,15 +54,23 @@ object PhoneCloudAndroid {
     fun answerCard(answer: CloudGrant.Answer): Ask? {
         val held = _ask.value ?: return null
         _ask.value = null
-        grant.answer(answer)
+        grant.answer(answer, held.question)
         return held
     }
 
-    /** Sends one question the owner approved, trying the services in order. */
-    suspend fun answer(context: Context, question: String): PhoneCloudBackup.Result {
+    /** Sends one question, if the one check ([CloudPermit]) allows it, trying the services in order. */
+    suspend fun answer(context: Context, question: String, incognito: Boolean): PhoneCloudBackup.Result {
         val k = keys(context)
         val client = PhoneCloudClient(k)
-        return PhoneCloudBackup(roster, { k.has(it.id) }, { route, q -> client.send(route, q) }).answer(question)
+        val s = settings(context)
+        val result = PhoneCloudBackup(
+            roster,
+            { k.has(it.id) },
+            { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q)) },
+            client::send,
+        ).answer(question)
+        grant.spend()
+        return result
     }
 
     fun setEnabled(context: Context, on: Boolean) {

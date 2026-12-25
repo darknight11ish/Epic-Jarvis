@@ -2468,9 +2468,11 @@ object JarvisRuntime {
             is ApiResult.Ok -> {
                 _version.value = result.value
                 _powerWhy.value = result.value.powerWhy()
-                _lockdown.value = com.jarvis.client.net.AsksFirst.lockdownFrom(
+                val heardLockdown = com.jarvis.client.net.AsksFirst.lockdownFrom(
                     result.value.detail("lockdown"),
-                ) ?: false
+                )
+                heardLockdown?.let(::noteLockdownForCloud)
+                _lockdown.value = heardLockdown ?: false
                 _notice.value = null
                 // A new handshake may be a different (or upgraded) server:
                 // ask it about the appearance route afresh.
@@ -3194,7 +3196,7 @@ object JarvisRuntime {
             // Lockdown turned on or off (`{"on": bool}`, 2026-09-28): Home's
             // line follows it; "What asks first" reads itself again when shown.
             "lockdown" -> com.jarvis.client.net.AsksFirst.lockdownFrom(event.data as? JsonObject)
-                ?.let { _lockdown.value = it }
+                ?.let { _lockdown.value = it; noteLockdownForCloud(it) }
             "trusted" -> _trusted.value =
                 com.jarvis.client.net.AsksFirst.trustedFrom(event.data as? JsonObject)
             // A focus session started, changed (locked on, a drift began or
@@ -4904,7 +4906,10 @@ object JarvisRuntime {
         val r = api.lockdownOn()
         return when (r) {
             is ApiResult.Ok -> {
-                if (r.value is com.jarvis.client.net.DesktopWrite.Outcome.Done) _lockdown.value = true
+                if (r.value is com.jarvis.client.net.DesktopWrite.Outcome.Done) {
+                    _lockdown.value = true
+                    noteLockdownForCloud(true)
+                }
                 com.jarvis.client.net.AsksFirst.said(r.value)
             }
             is ApiResult.Failed ->
@@ -13022,6 +13027,12 @@ object JarvisRuntime {
         firstWord.join()
     }
 
+    /** Keeps the PC's Lockdown for the free cloud's check, which runs when the PC is off. */
+    private fun noteLockdownForCloud(on: Boolean) {
+        val app = appContext ?: return
+        com.jarvis.client.cloud.PhoneCloudAndroid.settings(app).notePcLockdown(on)
+    }
+
     /** The free cloud service a card would name for [question], or null when none may be offered. */
     private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): com.jarvis.client.cloud.CloudRoute? {
         val app = appContext ?: return null
@@ -13034,6 +13045,8 @@ object JarvisRuntime {
             hasFile = hasFile,
             question = question,
             anyUsable = route != null,
+            pcLockdown = cloud.settings(app).pcLockdown,
+            incognito = chat.temporary.value,
         )
         return route.takeIf { ok }
     }
@@ -13065,7 +13078,7 @@ object JarvisRuntime {
     private suspend fun cloudAnswerLine(question: String, kept: String?): String {
         val app = appContext ?: return com.jarvis.client.cloud.CloudWords.ALL_FAILED
         setNotice(com.jarvis.client.cloud.CloudWords.WORKING)
-        val result = runCatching { com.jarvis.client.cloud.PhoneCloudAndroid.answer(app, question) }.getOrNull()
+        val result = runCatching { com.jarvis.client.cloud.PhoneCloudAndroid.answer(app, question, chat.temporary.value) }.getOrNull()
         if (_notice.value == com.jarvis.client.cloud.CloudWords.WORKING) _notice.value = null
         val line = when (result) {
             is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered ->

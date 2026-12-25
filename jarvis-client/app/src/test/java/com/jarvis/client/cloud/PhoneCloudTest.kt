@@ -23,6 +23,8 @@ class PhoneCloudTest {
         override fun writeBoolean(key: String, value: Boolean) { values[key] = value }
     }
 
+    private val open = CloudState(enabled = true, pcLockdown = false, incognito = false, granted = true)
+
     private fun source(name: String) = File("src/main/java/com/jarvis/client/cloud/$name").readText()
 
     @Test
@@ -68,13 +70,13 @@ class PhoneCloudTest {
     @Test
     fun theCardIsOfferedOnlyWhenEveryRuleHolds() {
         val q = "How tall is Everest?"
-        assertTrue(PhoneCloudPolicy.offer(true, true, false, false, q, true))
-        assertFalse(PhoneCloudPolicy.offer(false, true, false, false, q, true))
-        assertFalse(PhoneCloudPolicy.offer(true, false, false, false, q, true))
-        assertFalse(PhoneCloudPolicy.offer(true, true, true, false, q, true))
-        assertFalse(PhoneCloudPolicy.offer(true, true, false, true, q, true))
-        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, q, false))
-        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, "read my emails", true))
+        assertTrue(PhoneCloudPolicy.offer(true, true, false, false, q, true, false, false))
+        assertFalse(PhoneCloudPolicy.offer(false, true, false, false, q, true, false, false))
+        assertFalse(PhoneCloudPolicy.offer(true, false, false, false, q, true, false, false))
+        assertFalse(PhoneCloudPolicy.offer(true, true, true, false, q, true, false, false))
+        assertFalse(PhoneCloudPolicy.offer(true, true, false, true, q, true, false, false))
+        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, q, false, false, false))
+        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, "read my emails", true, false, false))
     }
 
     @Test
@@ -124,7 +126,8 @@ class PhoneCloudTest {
         var now = 0L
         val roster = CloudRoster { now }
         val tried = mutableListOf<String>()
-        val backup = PhoneCloudBackup(roster, { true }) { route, _ ->
+        val backup = PhoneCloudBackup(roster, { true }, { open }) { permit ->
+            val route = permit.route
             tried += route.id
             when (route.id) {
                 "groq" -> CloudOutcome.TooMany
@@ -148,8 +151,8 @@ class PhoneCloudTest {
     @Test
     fun aServiceWithNoKeyIsNeverTriedAndAPrivateQuestionIsNeverSent() = runBlocking {
         val tried = mutableListOf<String>()
-        val backup = PhoneCloudBackup(CloudRoster { 0L }, { it.id == "cerebras" }) { route, _ ->
-            tried += route.id; CloudOutcome.Failed("down")
+        val backup = PhoneCloudBackup(CloudRoster { 0L }, { it.id == "cerebras" }, { open }) { permit ->
+            tried += permit.route.id; CloudOutcome.Failed("down")
         }
         val r = backup.answer("What is a lemur?")
         assertEquals(listOf("cerebras"), tried)
@@ -158,7 +161,7 @@ class PhoneCloudTest {
         val p = backup.answer("check my inbox")
         assertTrue(tried.isEmpty())
         assertEquals(PhoneCloudBackup.Result.NoAnswer(CloudWords.stays("email")), p)
-        val none = PhoneCloudBackup(CloudRoster { 0L }, { false }) { _, _ -> CloudOutcome.Answered("x") }
+        val none = PhoneCloudBackup(CloudRoster { 0L }, { false }, { open }) { CloudOutcome.Answered("x") }
         assertEquals(PhoneCloudBackup.Result.NoAnswer(CloudWords.NONE_READY), none.answer("hello there"))
     }
 
@@ -203,11 +206,56 @@ class PhoneCloudTest {
         val cloud = runtime.substring(start, end)
         // The only send is PhoneCloudAndroid.answer(app, question): the question alone.
         assertEquals(1, Regex("PhoneCloudAndroid\\.answer\\(").findAll(cloud).count())
-        assertTrue(cloud.contains("PhoneCloudAndroid.answer(app, question)"))
+        assertTrue(cloud.contains("PhoneCloudAndroid.answer(app, question, chat.temporary.value)"))
         assertFalse(cloud.contains("history"))
         assertFalse(cloud.contains("KeyFacts"))
         // Without a session yes, the card goes up and nothing is sent.
         assertTrue(cloud.contains("if (cloud.sessionGranted)"))
         assertTrue(cloud.contains("cloud.showCard("))
+    }
+
+    @Test
+    fun theOneCheckRefusesUnlessEverythingAllows() {
+        val q = "How tall is Everest?"
+        fun allowed(s: CloudState, question: String = q, route: CloudRoute = CloudRoutes.GROQ) =
+            CloudPermit.check(route, question, s) is CloudPermit.Verdict.Allowed
+        assertTrue(allowed(open))
+        assertFalse(allowed(open.copy(enabled = false)))
+        assertFalse(allowed(open.copy(pcLockdown = true)))
+        assertFalse(allowed(open.copy(incognito = true)))
+        assertFalse(allowed(open.copy(granted = false)))
+        assertFalse(allowed(open, "check my inbox"))
+        assertFalse("a made-up route", allowed(open, q, CloudRoutes.GROQ.copy(host = "example.com")))
+        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, q, true, true, false))
+        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, q, true, false, true))
+    }
+
+    @Test
+    fun aRefusedCheckSendsNothing() = runBlocking {
+        var sent = 0
+        val backup = PhoneCloudBackup(CloudRoster { 0L }, { true }, { open.copy(pcLockdown = true) }) {
+            sent++
+            CloudOutcome.Answered("x")
+        }
+        assertEquals(PhoneCloudBackup.Result.NoAnswer(CloudWords.LOCKDOWN), backup.answer("What is a lemur?"))
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun sendOnceCoversOnlyThoseWordsAndOnlyOnce() {
+        val g = CloudGrant { 0L }
+        assertFalse(g.allows("a"))
+        g.answer(CloudGrant.Answer.ONCE, "a")
+        assertTrue(g.allows("a"))
+        assertFalse(g.allows("b"))
+        g.spend()
+        assertFalse(g.allows("a"))
+    }
+
+    @Test
+    fun onlyAPermitReachesTheNetwork() {
+        val client = source("PhoneCloudClient.kt")
+        assertTrue(client.contains("suspend fun send(permit: CloudPermit)"))
+        assertTrue(source("PhoneCloud.kt").contains("class CloudPermit private constructor("))
     }
 }
