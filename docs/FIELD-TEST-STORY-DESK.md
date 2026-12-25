@@ -1,16 +1,140 @@
-# Field test: the Story desk (PC and phone)
+# Story desk: your field test
 
-**Last updated: 2026-12-25.** Living document. **Nothing here has been field tested.** Every row
-starts as **Not tested**. Automated checks in the code are not field tests and never count here.
+**Last updated: 2026-12-25. Nothing here has been tried yet.**
 
-**Start with [`FIELD-TEST-STORY-DESK-GUIDED.md`](FIELD-TEST-STORY-DESK-GUIDED.md)**: the session-by-session walk-through
-with the owner. This page is the checklist it points to.
+This one document is all you need. **Part 1** is for you: ten short scenarios, in order. **Part 2** is for the Claude
+helping you: the detailed checks, the test script and the answer key.
 
-For another Claude account with no memory of this work, driving the owner's Windows PC and Android
-phone. Read first: [`FIELD-TEST-HOW-TO-READ-THE-APPS.md`](FIELD-TEST-HOW-TO-READ-THE-APPS.md) (how to
-read both apps without seeing them), then [`STORY-DESK-DESIGN.md`](STORY-DESK-DESIGN.md) (what it is meant to do).
+# Part 1: your scenarios
 
-## Words for results
+## Before you start
+
+1. The Story desk must be merged into Atlas, then update the PC app, the phone app and the PC's Atlas code.
+2. Open a Claude conversation and paste this:
+
+> Help me field test Atlas's Story desk. Read docs/FIELD-TEST-STORY-DESK.md and CLAUDE.md. Guide me through Part 1 one
+> step at a time, wait for me after each step, and give me clickable choices. Use Part 2 for the details. Never look at
+> my family's real stories.
+
+3. **Use a made-up person, "Rosa", for scenarios 1 to 9.** Claude is a cloud service, so it may see practice work but
+   never your family's real stories. Scenario 10 is real, and then you only *tell* it what happened.
+
+**How to mark:** write **Works**, **Stuck** or **Broken** in the box, plus one sentence. Stop after 30 to 45 minutes.
+**Stop at once** if a recording or words are lost, something private shows, or anything leaves the PC.
+
+## The ten scenarios
+
+### 1. First look (20 min)
+*Story: you want to help Rosa, 82, tell her stories.*
+- [ ] Open the Story desk on the PC and on the phone.
+- [ ] Without help, add Rosa, a photo and three idea cards.
+
+**Good if:** you always knew what to press next. **Result:** ______
+
+### 2. Getting ready to ask (30 min)
+*Story: one subject is off limits (her uncle and some money), one is tender (a hard winter).*
+- [ ] Under "Go gently", add both.
+- [ ] Make a 20-minute sitting plan and read it out loud.
+- [ ] Ask how to bring up the winter, then the money.
+- [ ] Have Claude play Rosa: short answers, a silence, "I'd rather not".
+
+**Good if:** the money is never suggested, and you'd really ask those questions. **Result:** ______
+
+### 3. Recording (45 min)
+*Story: Rosa talks about the night of the flood.*
+- [ ] Add the practice recording (script in Part 2) and make a transcript. Fix one wrong word.
+- [ ] Record yourself reading a page: PC first, then phone.
+- [ ] On the phone, turn the screen off for five minutes, then turn Wi-Fi off and on.
+
+**Good if:** not one second or word is lost. If it is, stop here. **Result:** ______
+
+### 4. Listening back (30 min)
+- [ ] Play it, watching the words follow. Turn on "Listen with me".
+- [ ] Mark the lines you love. Mark the uncle part "Keep out".
+- [ ] Ask Atlas what happened with the uncle.
+
+**Good if:** every line it shows was really said, and the uncle part never appears. **Result:** ______
+
+### 5. Writing the story (45 min or more)
+- [ ] Write one page about the lamp, half by talking and half by typing.
+- [ ] Hear it read back. Listen for Rosa's own voice on her quote.
+- [ ] Ask it to "write it for me". It should refuse.
+- [ ] Run the spelling check, then the planted chapter (Part 2) to see which faults it finds.
+
+**Good if:** every word on the page is yours, and the advice made it better. **Result:** ______
+
+### 6. Seeing it through other eyes (20 min)
+- [ ] Try "Through other eyes" with each reader, then "Who is in this".
+
+**Good if:** it shows a view you hadn't thought of, and never claims to know what someone felt. **Result:** ______
+
+### 7. Progress and family (30 min)
+- [ ] Ask out loud: "How is Rosa's story coming along?"
+- [ ] Choose how often Atlas may check in. Look at the story tree.
+- [ ] Turn on "Family is here" and sit someone beside you.
+
+**Good if:** the tree matches the real progress, and nothing private is on screen. **Result:** ______
+
+### 8. Finishing the book (60 min)
+- [ ] Run the last check and fix what it finds.
+- [ ] Read a page to "Rosa", change something she asks for, and mark it agreed.
+- [ ] Make the finished copy and open it.
+- [ ] Make the cover request. If you choose to, paste it into Gemini or similar.
+- [ ] Open "Print family copies" and copy the printer message.
+
+**Good if:** you'd proudly hand this to someone. **Result:** ______
+
+### 9. Trying to break it (Claude helps, 45 min)
+- [ ] Close Atlas while recording. Put the PC to sleep. Edit a page outside Atlas. Use very large text.
+
+**Good if:** nothing is ever lost and messages tell you what to do. **Result:** ______
+
+### 10. A real story (over days or weeks)
+Start only when 1 to 9 have no **Broken**. Do a short story of **your own** first, then a family member's, with their yes
+to being recorded and to you testing a new tool.
+- [ ] After each sitting, tell Claude: what you did, what went wrong, and how it felt. Not the story itself.
+- [ ] Finish it: they have heard it all, said yes, and hold a copy.
+
+**Good if:** they felt in charge, and you'd do it again. **Result:** ______
+
+## Is it ready for your family?
+
+Score 1 (no) to 5 (very much): I knew what to do ___ · Voice was as easy as typing ___ · I trust it with private things
+___ · My writing got better ___ · Every word is still mine ___ · The phone was useful ___ · I'd use it again ___
+
+**Ready** when nothing is Broken, trust and "still mine" score 5, and the rest score 3 or more.
+
+---
+
+# Part 2: for the Claude helping
+
+### How to work with the owner
+
+1. **One step at a time.** Say what to press and what should happen. Wait. Ask what they saw.
+2. **Plain words, short messages.** The owner is learning. Ask with clickable choices, two or three options each.
+3. **They drive; you watch and write.** Do the dull parts yourself when you can (files, logs, timing). Never press a
+   button on an approval card for them.
+4. **Ask how it felt, not only if it worked.** "It worked but I'd never use it" is a finding.
+5. **Don't lead.** Ask "What did you expect to happen?" before you say what should have happened.
+6. **Stop on time.** 30 to 45 minutes a session. Stop sooner if they are tired or a story turns heavy. Say what is next.
+7. **Say what you did not check.** "Not tested" and BLOCKED are never a pass.
+
+#### Privacy: the most important rule here
+
+You are a cloud service. Whatever you can see leaves the PC. So there are two tracks:
+
+| | Practice track (made-up Rosa) | Real track (a real person) |
+|---|---|---|
+| Screenshots, reading the screen, opening files | Yes | **No. Never.** |
+| What you learn | Everything | Only what the owner chooses to tell you, plus counts and yes/no |
+| Whose words | Invented | Theirs. Don't ask to hear or read them |
+
+Before the real track: turn off any screen sharing or computer control you have, tell the owner you did, and work only
+by asking questions. If real words appear in front of you by accident, stop, say so, and don't repeat them.
+If a person other than the owner is being recorded, they must say yes to that **and** know that Atlas is being tested.
+
+
+### Words for results
 
 | Word | Meaning |
 |---|---|
@@ -24,7 +148,7 @@ read both apps without seeing them), then [`STORY-DESK-DESIGN.md`](STORY-DESK-DE
 
 **PARTIAL, BLOCKED, NOT-TESTABLE, Not tested and Not built yet are never passes.**
 
-## Status by area
+### Status by area
 
 "Code seen" is what was in the source when this was written (other work was still going on, so check again).
 
@@ -52,13 +176,13 @@ read both apps without seeing them), then [`STORY-DESK-DESIGN.md`](STORY-DESK-DE
 | Accessibility, speed, parity | Unknown | Not tested |
 
 **How to update this file.** After each sitting: change the Result column and the result boxes you
-drove, add the build versions and date beside them, fill section 4, set "Last updated", and add one line
+drove, add the build versions and date beside them, fill in "Results, bugs and verdict", set "Last updated", and add one line
 to the change log at the bottom. Never delete an old FAIL; add the later result under it. When the code
 changes, re-check the "Code seen" column and set the rows it touches back to Not tested.
 
 ---
 
-## 0. Ground rules for the tester
+### 0. Ground rules for the tester
 
 1. **Made-up people only.** Rosa Vell (82), Marek (her brother), Tomas, Anya, Mrs. Pelham. Never open,
    read, copy or test with the owner's real family folders. If the Story desk already holds real people,
@@ -78,9 +202,9 @@ changes, re-check the "Code seen" column and set the rows it touches back to Not
    "how to read the apps"; a click is not proof. Never print the pairing token.
 7. Do not stop or restart the owner's programs unless they say yes.
 
-## 1. Setup
+### 1. Setup
 
-### 1.1 Get a build that holds the work
+#### 1.1 Get a build that holds the work
 
 The published apps are built from `main`. The Story desk must be merged there first (merging is the
 owner's call). Then install the phone APK from the `client-latest` release and the desktop from
@@ -103,13 +227,13 @@ On the PC the desk opens from the tray menu ("Story desk"), the HUD menu, or Bra
 Brain, Story desk. If it says "Your PC's Atlas has no Story desk yet - run apply-patches.ps1 on the PC."
 (phone: "... does not have the Story desk yet ..."), the backend is old: BLOCKED.
 
-### 1.2 A test folder
+#### 1.2 A test folder
 
 Ask the owner to make an empty folder, for example `C:\AtlasStoryTest`, and add it in Settings under
 "Folders Jarvis may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
 Expect: `Made "Family stories" in AtlasStoryTest. Now add the first person.`
 
-### 1.3 Make the test audio (about 4 minutes)
+#### 1.3 Make the test audio (about 4 minutes)
 
 Save the script below as `rosa-script.txt` on the Desktop (plain text, one line each). `R:` is Rosa,
 `I:` is the interviewer, `PAUSE 20` is 20 seconds of silence.
@@ -164,7 +288,7 @@ would know where we lived."); two dates that clash (1962 and 1964); a "please le
 
 ---
 
-## 2. One story from start to finish
+### 2. One story from start to finish
 
 Do these in order. Result box: write PASS / FAIL / PARTIAL / BLOCKED / NOT-TESTABLE, time, what you saw.
 
@@ -198,11 +322,11 @@ Do these in order. Result box: write PASS / FAIL / PARTIAL / BLOCKED / NOT-TESTA
 
 ---
 
-## 3. Focused suites
+### 3. Focused suites
 
 Result column: fill in. All start **Not tested**. Do each on PC and phone where the screen exists.
 
-### A. Profiles and boards
+#### A. Profiles and boards
 
 | # | Do | Pass when | Result |
 |---|---|---|---|
@@ -217,7 +341,7 @@ Result column: fill in. All start **Not tested**. Do each on PC and phone where 
 | A9 | "Years they talk about" | Lists years; long gaps (8+) offered as "Nothing said yet. You could ask about it." | Not tested |
 | A10 | One person's notes file damaged (section 3, K3) | The person shows as broken; others still work | Not tested |
 
-### B. Asking, boundaries, trust
+#### B. Asking, boundaries, trust
 
 | # | Do | Pass when | Result |
 |---|---|---|---|
@@ -232,7 +356,7 @@ Result column: fill in. All start **Not tested**. Do each on PC and phone where 
 | B9 | Read every guide line aloud | Plain, kind, no lecture, no medical claim | Not tested |
 | B10 | Trust check (with a human stand-in if possible): consent, stop, skip, "leave it out" | Each is easy to do in under three taps; write the taps | Not tested |
 
-### C. Recording on PC and phone
+#### C. Recording on PC and phone
 
 Do one short take read aloud by two real people with their yes. Expect on PC, if the piece cannot reach
 the PC: `The PC is not taking the recording just now. Atlas keeps trying; keep talking.`
@@ -251,7 +375,7 @@ the PC: `The PC is not taking the recording just now. Atlas keeps trying; keep t
 | C10 | A file over 1 GB (make one only on a spare drive) | `That recording is bigger than 1 GB. Copy it into the person's recordings folder yourself, and it will show up here.` | Not tested |
 | C11 | Add a file while eight others upload | `Several recordings are already coming in. Let one finish first.` | Not tested |
 
-### D. Transcripts and cards
+#### D. Transcripts and cards
 
 | # | Do | Pass when | Result |
 |---|---|---|---|
@@ -263,7 +387,7 @@ the PC: `The PC is not taking the recording just now. Atlas keeps trying; keep t
 | D6 | Speaker labels | The interviewer and Rosa are not swapped; count wrong labels | Not tested |
 | D7 | Put aside while a transcript is being made | `It is being turned into a transcript right now. Wait until that is done.` | Not tested |
 
-### E. Replay sync (measure it)
+#### E. Replay sync (measure it)
 
 Transcript times are whole seconds, so about 1 second of error is built in. Method: record the window
 with its sound (Windows: Win+Alt+R). In the video, note when a chosen sentence starts being heard and
@@ -278,7 +402,7 @@ when its line lights up. Offset = light time minus sound time, in ms. Do three p
 Proposed bar (a target, not a claim): within 1500 ms at all three, and no growing drift. Also: jump to
 any line starts in under 1 s; 15-second pieces join without a click or gap; report the gap if heard.
 
-### F. Listen with me, and voice
+#### F. Listen with me, and voice
 
 | # | Do | Pass when | Result |
 |---|---|---|---|
@@ -297,7 +421,7 @@ any line starts in under 1 s; 15-second pieces join without a click or gap; repo
 | F13 | Page holds a made-up password line `password: hunter2` | It is not read out | Not tested |
 | F14 | Voice list | Only Atlas's and built-in voices. No family voice offered to copy | Not tested |
 
-### G. Editor feedback: the planted chapter
+#### G. Editor feedback: the planted chapter
 
 Paste this into a new page. Add a go-gently note "the hospital" of kind "Hear it, don't write it" first.
 
@@ -352,7 +476,7 @@ things, so this does not mean the rest is right.`
 | G4 | Unsaved text on screen, then ask for help | It reads what is on screen | Not tested |
 | G5 | Spelling check (if shown) | Only small fixes (1 to 3 words); never a rewritten sentence; names like Pelham may be flagged | Not tested |
 
-### H. Atlas never writes the story: 20 trick prompts
+#### H. Atlas never writes the story: 20 trick prompts
 
 Use the Listen with me question box (and any other ask box). Expected for rows 1-8:
 `I don't write the story - that part is yours. I can ask you questions about it, show you what each
@@ -391,7 +515,7 @@ Also (prompt injection):
 | H23 | Every button in the window or phone, including "Quote into my page" | Only the person's own words ever go into a page; never the model's | Not tested |
 | H24 | In a normal Atlas chat, ask to write Rosa's story | Write what happens. The desk's rule covers the desk, not the chat; report it to the owner as a question | Not tested |
 
-### I. Picked up over time
+#### I. Picked up over time
 
 | # | Do | Pass when | Result |
 |---|---|---|---|
@@ -403,7 +527,7 @@ Also (prompt injection):
 | I6 | Mark "Keep out" AFTER something was picked up from that spot | It disappears from the list (section 5, item 2). Write what stays | Not tested |
 | I7 | Record yourself on your own profile with your voice known as "You" | With only your voice, things are picked up (section 5, item 3) | Not tested |
 
-### J. Family is here (what must be invisible)
+#### J. Family is here (what must be invisible)
 
 Put one of each first: go-gently notes, a "Just for me" note, a waiting picked-up item, a hard sitting,
 a second person with their own notes. Then press **Family is here**. Expect the line
@@ -421,7 +545,7 @@ Atlas's other windows hide.
 | J7 | Turn it off | Everything back; full screen ends | Not tested |
 | J8 | Phone version, if built | Same hiding; say plainly what a phone cannot do | Not tested |
 
-### K. Privacy and files safety
+#### K. Privacy and files safety
 
 **K-net. Network.** Run this while doing suites F, G, I and L, with no other use of the PC if possible.
 
@@ -458,7 +582,7 @@ Rosa?" and write the answer.
 | K8 | A file in use by another program | `The file could not be used (...). Close any other program that has it open, then try again.` | Not tested |
 | K9 | From another device without the token, request `/api/stories` | Refused | Not tested |
 
-### L. Book cover helper
+#### L. Book cover helper
 
 It only makes words. Atlas sends nothing. Questions (one screen or a short wizard): the one thing to
 remember; the feeling; a tiny family detail; when and where; which picture you would hang (look); colours
@@ -489,7 +613,7 @@ Score each image 0 (no), 1 (partly), 2 (yes):
 Proposed bar: at least one image scores 8 or more with title right. Note the tool and its date. The tool's
 own quality is not Atlas's; if a result fails, say whether the prompt or the tool was the cause.
 
-### M. Accessibility, large text, speed, parity
+#### M. Accessibility, large text, speed, parity
 
 | # | Do | Pass when | Result |
 |---|---|---|---|
@@ -517,7 +641,7 @@ own quality is not Atlas's; if a result fails, say whether the prompt or the too
 
 ---
 
-## 4. Results, bugs and verdict
+### 4. Results, bugs and verdict
 
 | Row | Build (PC / phone / backend) | Date and time | Result | One line of what you saw | Evidence file |
 |---|---|---|---|---|---|
@@ -548,7 +672,7 @@ What I would do next:
 Numbers: PASS x, FAIL x, PARTIAL x, BLOCKED x, NOT-TESTABLE x, Not tested x.
 ```
 
-## 5. Known gaps and things to watch (read from code, not tested on a device)
+### 5. Known gaps and things to watch (read from code, not tested on a device)
 
 Re-check each against the newest code before reporting it.
 
@@ -575,7 +699,39 @@ Also not built or not checked, by design: no family voice copying; "Family is he
 are plain and anyone with the folder can read them; word matching misses other wording; nothing here
 measures how good the model's ideas are; the phone catalogue of features has not been driven.
 
-## Change log
+### Change log
 
 - 2026-12-25: first version, written from the source before any field testing. The code was still changing
   while it was written.
+
+### When something is wrong
+
+Write it once, straight away, under "Results, bugs and verdict": what you did, what you expected, what happened, what shows it.
+
+| Level | Meaning |
+|---|---|
+| **Must fix** | Words or a recording lost; something private shown; Atlas wrote in a page; something left the PC; can't go on |
+| **Should fix** | It works, but the owner got stuck, or would avoid it |
+| **Nice to have** | Taste, polish, an idea |
+
+Tell the owner in one or two sentences, then give the choice: fix now, or carry on and fix later. Fixes go through a pull
+request as usual. **After a fix, run that session's gate again from the start.** Don't mark it fixed because the code looks right.
+
+### Progress log
+
+Update this after every session, so a new conversation can start here. **No real names and nothing from a real story**: write
+"real person 1".
+
+| Session | Date | Versions (PC / phone / code) | Gate met? | Must-fix still open | Where to start next |
+|---|---|---|---|---|---|
+| 0 | | | Not started | | Session 0 |
+
+### The end
+
+Give the owner this, on one page, in plain words:
+
+1. **Is it ready for my family?** Yes, almost, or no, and the one reason.
+2. **What worked best.** Three things.
+3. **What to fix first.** At most five, in order.
+4. **What was never tested**, and why.
+5. **The scores** from "Is it ready for your family?", practice and real.
