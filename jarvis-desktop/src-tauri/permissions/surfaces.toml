@@ -675,6 +675,9 @@ permissions = [
   # own settings file and cannot run anything by itself.
   "allow-update-both",
   "allow-backend-update-status",
+  # The update choice and the last failed check (2026-12-24, JARVIS-API 158.6).
+  "allow-get-update-care",
+  "allow-set-update-care",
   "allow-set-update-folders",
   "allow-get-api-settings",
   "allow-set-api-settings",

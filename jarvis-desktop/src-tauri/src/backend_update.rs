@@ -1544,7 +1544,61 @@ pub fn notes_of(text: &str) -> Vec<String> {
     notes.extend(beside_lines(text));
     notes.extend(tool_defaults_lines(text));
     notes.extend(lane_lines(text));
+    notes.extend(undo_lines(text));
     notes
+}
+
+/// What the update tool said about undoing an update (`UNDO: ...`) and about
+/// what it proved after a restart (`AFTER RESTART: ...`), verbatim.
+pub fn undo_lines(tail: &str) -> Vec<String> {
+    tail.lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("UNDO:") || line.starts_with("AFTER RESTART:"))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Set by the automatic finish for its one run: the tool then refuses to retry,
+/// on its own, a release it already undid here. A button press never sets it.
+pub static AUTOMATIC_RUN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Asks the update tool whether the backend this app just started really came
+/// back. When it did not, the tool puts the previous version back and says so.
+/// It does nothing unless an update is still waiting to be seen running.
+pub async fn confirm_start(app: &AppHandle) -> Vec<String> {
+    let here = locate(app);
+    let (Some(repo), Some(backend)) = (here.repo, here.backend) else {
+        return Vec::new();
+    };
+    let tool = Path::new(&repo).join(TOOL_REL);
+    // Only an update tool that records its updates knows `--confirm`.
+    let records = Path::new(&repo).join("tools/update_rollback.py");
+    if !deploy_managed(Path::new(&backend)) || !tool.is_file() || !records.is_file() {
+        return Vec::new();
+    }
+    let probe = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(python) = update_python(&probe) else {
+            return Vec::new();
+        };
+        let mut command = std::process::Command::new(python);
+        command
+            .arg("-B")
+            .arg(&tool)
+            .args(["--confirm", "--repo", &repo, "--backend", &backend])
+            .current_dir(&repo);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        match command.output() {
+            Ok(out) => undo_lines(&String::from_utf8_lossy(&out.stdout)),
+            Err(_) => Vec::new(),
+        }
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// The backend half's own ending sentence when it did not finish.
@@ -1923,6 +1977,16 @@ pub async fn run(
         ..Run::default()
     });
     finished.stopped = stopped;
+    // An undone update leaves the previous version on disk: start it again now.
+    if stopped && finished.notes.iter().any(|line| line.starts_with("UNDO:")) {
+        if let Err(err) = crate::sidecar::ensure_backend(app).await {
+            crate::logfile::log(&format!(
+                "[jarvis] backend update: the previous version could not be started ({err})"
+            ));
+        } else {
+            finished.stopped = false;
+        }
+    }
     finished
 }
 
@@ -1994,8 +2058,12 @@ fn run_script(
     let desktop_version = app.package_info().version.to_string();
     let version_before = read_version_marker(backend);
 
+    let automatic = AUTOMATIC_RUN.swap(false, std::sync::atomic::Ordering::SeqCst);
     let mut command = if let Some(program) = python {
         let mut command = std::process::Command::new(program);
+        if automatic {
+            command.env("JARVIS_UPDATE_AUTOMATIC", "1");
+        }
         command.args(tool_args(
             &working_dir.to_string_lossy(),
             &backend.to_string_lossy(),

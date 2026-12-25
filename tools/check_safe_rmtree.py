@@ -92,7 +92,13 @@ BACKEND_DIR = "backend"
 #: flagged site, and every flagged site must either be fixed, be provably
 #: confined, or be listed here; `backend/test_check_safe_rmtree.py` asserts that
 #: every entry has a reason.
-ALLOWLIST: dict[tuple, str] = {}
+ALLOWLIST: dict[tuple, str] = {
+    ("tools/update_rollback.py", "trim_backups", "live / name"):
+        "the owner's confirmed trim of old deploy backups, not scratch cleanup: "
+        "`name` comes only from a fresh trim_plan(), which lists a folder only "
+        "with the deploy tool's prefix and date stamp and journal, not a link "
+        "or junction, not in use, not one of the newest, and old enough",
+}
 
 CONFINED, DANGER, UNKNOWN = "confined", "danger", "unknown"
 
