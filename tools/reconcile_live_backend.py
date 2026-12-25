@@ -3413,6 +3413,7 @@ CROSS_FILE_DEPENDENCIES = (
     CrossFileDependency("jarvis_models.py", "ollama_url_on_this_pc"),
     CrossFileDependency("jarvis_gate.py", "check"),
     CrossFileDependency("jarvis_gate.py", "pending"),
+    CrossFileDependency("jarvis_gate.py", "history"),
     CrossFileDependency("jarvis_models.py", "discover"),
     CrossFileDependency("jarvis_models.py", "probe_refusal"),
     CrossFileDependency("jarvis_models.py", "rollback"),

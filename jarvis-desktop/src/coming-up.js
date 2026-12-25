@@ -32,8 +32,8 @@
 /** The section, both apps' words. */
 export const COMING_UP_TITLE = "Coming up";
 export const COMING_UP_DETAIL =
-  "Timers, alarms and reminders, kept on your PC. They go off on both apps " +
-  "while they are connected. A repeating reminder or alarm is set up at once, with no " +
+  "Timers, alarms and reminders, kept on your PC. They go off on both apps, " +
+  "and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no " +
   "card; a repeating briefing or \"tell me when\" waits for your yes on an approval card.";
 export const TODO_TITLE = "To-do list";
 
