@@ -1618,9 +1618,6 @@
       "goal",
       "check-in"
     ],
-    "gate": [
-      "change_own_config"
-    ],
     "lesson_id": "projects"
   },
   {
