@@ -1,0 +1,1 @@
+- **The README has been checked over and updated (2026-12-25).** The front page now says exactly which things wait for an approval card and which just happen, what the one cloud check covers, and adds newer things such as watching videos together, the new characters, offline mode and reminders that ring with the PC off.
