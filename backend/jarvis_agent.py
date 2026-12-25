@@ -1440,6 +1440,11 @@ def tool_failure_line(name: str, result) -> str:
     why = ""
     if isinstance(result, dict):
         why = " ".join(str(result.get("error") or "").split())
+        # "text_too_short" is a code, not words for the owner: say the words
+        # the tool gave with it (field test 2026-12-24 round 3).
+        if re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)+", why):
+            why = " ".join(str(result.get("say") or result.get("why")
+                               or result.get("message") or "").split())
     why = re.sub(r"^(?:refused:\s*|[A-Za-z_]*(?:Error|Exception):\s*)", "", why).strip()
     if len(why) > 160:
         why = why[:159].rstrip() + "\u2026"
@@ -24241,11 +24246,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # on). Off: exactly as before.
     if enabled_tools is not None and not private and not watch.crisis:
         enabled_tools = _auto_tools_for_task(watch, enabled_tools, checker, announce)
+    # A comment on a GitHub issue is not offered the note writers.
+    if enabled_tools is not None:
+        enabled_tools = _github_comment_tools(_newest_user_text(messages), enabled_tools)
     # A request for a tool that is switched off: tell the model BEFORE it
     # writes, so the answer opens with the switch, not with a refusal.
     if enabled_tools is not None and not private and not watch.crisis:
         _off_hint = _off_tool_hint(_newest_user_text(messages),
-                                   enabled=set(offered_tools(enabled_tools)))
+                                   enabled=set(offered_tools(enabled_tools)),
+                                   raw=enabled_tools)
         if _off_hint:
             convo = list(convo) + [{"role": "system", "content": _off_hint}]
     # SEVERAL REQUESTS IN ONE MESSAGE (2026-12-11): the quick path hands a message
@@ -24273,6 +24282,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             convo = list(convo) + [{"role": "system", "content": _facts}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
+    if _seen_ok and not watch.crisis:
+        convo = _with_project_block(convo)
     if _seen_ok:
         convo, _seen_tainted, _seen = with_seen_note(convo, _seen_id)
         if _seen:
@@ -27064,7 +27075,99 @@ def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
     return out
 
 
-def _off_tool_hint(owner_words: str, enabled=None) -> str:
+def _with_project_block(convo: list) -> list:
+    """`convo` with this turn's project block before the newest message, when the
+    chat names a project and nothing has added it yet. A PC whose jarvis_hud.py
+    is older than project chats shows the "Project chat" label and tells the
+    model nothing (field test 2026-12-24 round 3); the quick path, which every
+    PC runs, has already resolved the project on this thread."""
+    try:
+        import jarvis_projects
+        import jarvis_quick
+        pid = getattr(jarvis_projects._TURN, "project", None)
+        mark = "This chat belongs to the owner's project"
+        if not pid or any(isinstance(m, dict) and str(m.get("content") or "").startswith(mark)
+                          for m in convo):
+            return convo
+        text = jarvis_quick.project_prompt({"ok": True, "id": pid})
+    except Exception:                                        # noqa: BLE001 - no block
+        return convo
+    if not text:
+        return convo
+    return convo[:-1] + [{"role": "system", "content": text}] + convo[-1:]
+
+
+#: A request to fill in or book something on a website (not "how do I book").
+_FORM_ASK = re.compile(
+    r"(?:^|\b(?:please|can you|could you|and)\s+)book\s+(?:me\s+)?(?:a|an|the|my)\b"
+    r"|\bfill\s+(?:(?:in|out)\s+(?:the|that|this|a|their|its)\s+(?:\w+\s+){0,2}?form\b"
+    r"|(?:it|that)\s+(?:in|out)\b)", re.I)
+
+#: An answer that says something is off and needs turning on.
+_SAYS_OFF = re.compile(
+    r"\b(?:not\s+(?:yet\s+)?(?:turned|switched)\s+on|not\s+enabled|is\s+off\b|switched\s+off"
+    r"|turned\s+off|must\s+(?:first\s+)?be\s+(?:turned|switched)\s+on"
+    r"|needs?\s+to\s+be\s+(?:turned|switched)\s+on|turn(?:ed)?\s+(?:it\s+)?on\s+first)\b", re.I)
+
+
+def _form_after_search_on() -> bool:
+    try:
+        import jarvis_limits as JL
+        return JL.value_of(JL.find("web_book_after_search")) is True
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
+def _browser_missing(raw) -> str:
+    """Why this PC cannot work a web page right now, in plain words, or "".
+    `raw`: the switched-on tool names before anything is dropped."""
+    raw = set(raw or ())
+    if "browser_control" in offered_tools(raw):
+        return ""
+    label = _settings_tool_label("browser_control", "Browser control")
+    if "browser_control" not in raw:
+        return (f"I cannot fill in or book on a website right now: \"{label}\" is "
+                "switched off (Settings, What asks first).")
+    more = ""
+    try:
+        import jarvis_browser_engine as E
+        more = str(E.ready()[1] or "")
+    except Exception:                                        # noqa: BLE001
+        pass
+    return (f"I cannot fill in or book on a website right now: \"{label}\" is switched on, "
+            "but the browser it needs is not set up on this PC. It needs the second "
+            "graphics card's browser or the headless browser program. " + more).strip()
+
+
+def _github_comment_tools(owner_words: str, enabled) -> set:
+    """`enabled` without the note and to-do writers when the owner asks for a
+    comment on a GitHub issue: the field test's model wrote it into a note."""
+    try:
+        import jarvis_quick
+        if not jarvis_quick.github_comment_ask(owner_words):
+            return enabled
+    except Exception:                                        # noqa: BLE001
+        return enabled
+    return set(enabled) - {"vault_write", "vault_delete", "append_obsidian_daily",
+                           "append_logseq_journal", "create_joplin_note", "notes_app_add",
+                           "todo_add"}
+
+
+def _wrong_off_lines(answer: str, owner_words: str, enabled) -> list:
+    """A line under an answer that says a switch is off when it is on."""
+    text = str(answer or "")
+    if not _SAYS_OFF.search(text):
+        return []
+    out = []
+    low = text.lower()
+    if "github_comment" in set(enabled or ()) and "comment" in low:
+        out.append("That was wrong: the GitHub comment tool is switched on.")
+    if "after a web search" in low and _form_after_search_on():
+        out.append("That was wrong: \"Fill in a form after a web search\" is switched on.")
+    return out
+
+
+def _off_tool_hint(owner_words: str, enabled=None, raw=None) -> str:
     """ONE system line for the model when the owner's newest words ask for a
     tool that is switched off this turn, or "".
 
@@ -27082,6 +27185,12 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
         if enabled is None:
             enabled = set(offered_tools(enabled_tools_for_turn()))
         enabled = set(enabled)
+        if _FORM_ASK.search(words):
+            why = _browser_missing(enabled if raw is None else raw)
+            if why:
+                return ("The owner asks you to fill in or book something on a website, and "
+                        f"you cannot. Your FIRST sentence must be this, unchanged: \"{why}\" "
+                        "Do not give any other reason.")
         if "web_search" in enabled and _wants_fresh(words):
             import jarvis_search
             if jarvis_search.settings().get("enabled") is False:
@@ -27318,6 +27427,10 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
         for line in _off_tool_lines(words, steps, enabled=enabled):
             if not _already_said_off(text, line):
                 out.append(line)
+    except Exception:
+        pass
+    try:
+        out.extend(_wrong_off_lines(text, words, enabled))
     except Exception:
         pass
     return out

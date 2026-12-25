@@ -4118,6 +4118,23 @@ _CHAT_PICTURE_SAVE = re.compile(
     r"(?:pc|computer|desktop|laptop)")
 
 
+#: "Make study cards about the planets" (field test 2026-12-24 round 3: the model
+#: wrote three cards as plain text and saved nothing). No model-callable tool
+#: makes a card (the study decks' rule), so code says so and says how.
+_STUDY_CARDS_ASK = re.compile(
+    r"(?:make|create|write|build|generate|add|save|give)\s+(?:me\s+)?"
+    r"(?:(?:some|a|an|the|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?"
+    r"(?:new\s+)?(?:study|flash)[\s-]?(?:cards?|deck)\b.*")
+STUDY_CARDS_SAY = (
+    "Nothing was saved: I can't make study cards from chat, only your own tap in the app "
+    "does. Take a quiz on the text first (Brain, then \"Quiz me on a text\"), then keep the "
+    "questions you want as cards. They show up under \"My study decks\".")
+#: "Chat inside my project X": the app, not a sentence, picks a chat's project.
+_PROJECT_CHAT_ASK = re.compile(
+    r"(?:(?:start|open)\s+(?:a\s+)?(?:new\s+)?)?(?:chat|talk)\s+(?:inside|in|within)\s+"
+    r"(?:my\s+|the\s+)?project\s+(?P<name>.+)")
+
+
 def _chat_picture_save(s):
     """The intent for "transfer this screenshot to my PC", or None."""
     if _CHAT_PICTURE_SAVE.fullmatch(s):
@@ -4156,6 +4173,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _safety_intent(s)
     if got is not None:
         return got
+    # A comment on a GitHub issue goes to the model and its GitHub tool: no note
+    # grammar below may claim it.
+    if github_comment_ask(text):
+        return None
 
     # --- watching a video together (jarvis_watch_along.py, 2026-12-23) ----------
     # "watch this with me <link>", and while one is on: "I'm at 3:20", "save this
@@ -4164,6 +4185,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _watch_video(text)
     if got is not None:
         return got
+
+    # After the video: with one on, its own cards sentence is read above.
+    if _STUDY_CARDS_ASK.fullmatch(s):
+        return Intent("study_cards_ask")
+    m = _PROJECT_CHAT_ASK.fullmatch(s)
+    if m:
+        return Intent("project_chat_ask", {"name": m.group("name").strip()})
 
     # --- "stop everything", said plainly (2026-11-16) -----------------------
     # RIGHT AFTER the safety refusals and before every other grammar, because
@@ -4671,7 +4699,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # A bare "1" / "two" is the owner's PICK when Atlas's own last words offered
     # a numbered list (B20, field test 2026-12-11: "1" set a stray 01:00
     # reminder). The pending choice wins, so the sentence goes to the model.
-    if not _answers_numbered_choice(s, said):
+    # Nor is a number that answers Atlas's question (field test 2026-12-24
+    # round 3: a quiz answer "7" set a 07:00 reminder).
+    if not _answers_numbered_choice(s, said) and not (
+            _only_a_number(s) and _answers_a_question(said)):
         got = _bare_when(s, now)
         if got is not None:
             return got
@@ -8012,6 +8043,44 @@ def _answers_numbered_choice(s: str, said: Optional[str]) -> bool:
         return False
     listed = {int(n) for n in _NUMBERED_LINE.findall(str(said))}
     return len(listed) >= 2 and pick in listed
+
+
+_ASKED_FOR_A_TIME = re.compile(
+    r"\b(?:what time|when (?:should|shall|do|would)|which time|how long|how many minutes)\b", re.I)
+
+
+def _answers_a_question(said: Optional[str]) -> bool:
+    """Do Atlas's newest words ask something a bare number would answer? A quiz
+    question, or a closing question that does not ask for a time."""
+    words = str(said or "").strip()
+    if not words or _ASKED_FOR_A_TIME.search(words):
+        return False
+    if re.search(r"\bquestion\s+\d+\b", words, re.I):
+        return True
+    return words.rstrip(" *_\"')").endswith("?")
+
+
+def _only_a_number(s: str) -> bool:
+    """"7", "seven", "12": a number with no "at", "pm", day or unit."""
+    word = str(s or "").strip(" .!?")
+    return word.isdigit() or _small(word) is not None
+
+
+#: "Add a comment to issue 4 in me/repo" is GitHub's, never a note's (field test
+#: round 3: it was read as a line for the note "Github.md").
+_GITHUB_COMMENT = re.compile(
+    r"\bcomment(?:ing)?\b[^\n]{0,80}?\b(?:issue|pull request|pr)\b(?:\s+number)?\s*#?\s*\d+"
+    r"|\b(?:issue|pull request|pr)\b(?:\s+number)?\s*#?\s*\d+[^\n]{0,80}?\bcomment\b"
+    r"|\buse\b[^\n]{0,20}?\bgithub comment tool\b", re.I)
+
+
+def github_comment_ask(text) -> bool:
+    """Does the owner ask for a comment on a GitHub issue or pull request?
+    A sentence that names a note, a list or a reminder keeps those."""
+    words = str(text or "")
+    if re.search(r"\b(?:notes?|obsidian|logseq|joplin|remind|reminder|to-?do)\b", words, re.I):
+        return False
+    return _GITHUB_COMMENT.search(words) is not None
 
 
 def _bare_when(s: str, now: float) -> Optional[Intent]:
@@ -50619,6 +50688,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_screenshot_set(f)
     if n == "menu_visibility":
         return _run_menu_visibility(f)
+    if n == "study_cards_ask":
+        return Result(STUDY_CARDS_SAY, n)
+    if n == "project_chat_ask":
+        name = f.get("name") or "that project"
+        return Result(f"I can't move this chat into a project from words. Press \"Chat about "
+                      f"this project\" in the chat and pick {name}, then ask me there.", n)
     if n == "settings_bool":
         return _run_settings_bool(f, peer, local, live=live, conversation=conversation)
     # How long Jarvis Live waits before it turns itself off (2026-11-01). The
@@ -53405,6 +53480,11 @@ def answer(text, *, sched=None, now: Optional[float] = None,
               local=local, messages=messages, desktop=desktop,
               client_surface=client_surface, live=live, project=project)
     t = time.time() if now is None else now
+    quiz = _quiz_turn(text, messages, t, conversation)
+    if quiz is _MULTI_TO_MODEL:
+        return None
+    if quiz is not None:
+        return quiz
     if not private and _multi_clauses(text):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
@@ -53419,6 +53499,49 @@ def answer(text, *, sched=None, now: Optional[float] = None,
     if out is None:
         out = _ask_before_big_task(text, messages)
     return out
+
+
+_QUIZ_SKIP = re.compile(r"(?:skip(?: (?:this|it|that)(?: one| question)?)?|pass|next(?: question)?)")
+_QUIZ_STOP = re.compile(r"(?:stop|end|finish|quit|cancel)(?: the| this)?(?: quiz)?|that'?s enough")
+
+
+def _quiz_turn(text, messages, now: float, conversation=None):
+    """The owner's answer while a quiz question is the last thing Atlas said.
+
+    Returns the marked answer, `_MULTI_TO_MODEL` when the model must have it (it
+    is asking the quiz itself, or the owner asks about the question), or None
+    when this is no quiz turn. Field test 2026-12-24 round 3: "7" set a
+    reminder and "Mars" was never marked."""
+    said = newest_jarvis_words(messages) or ""
+    if not re.search(r"\bquestion\s+\d+", said, re.I):
+        return None
+    words = " ".join(str(text or "").split())
+    plain = words.lower().strip(" .!?")
+    if not plain or len(words) > 400:
+        return None
+    got = match(words, now, conversation, said=said)
+    bare = _bare_when(normalise(words), now) is not None
+    if got is not None and not bare:
+        return None                         # a real command still runs
+    try:
+        import jarvis_quiz_tool as QT
+        prompt = QT.open_prompt()
+    except Exception:                       # noqa: BLE001 - no quiz tool here
+        prompt = ""
+    if not prompt or " ".join(prompt.split()) not in " ".join(said.split()):
+        # Not the quiz tool's question: the model is asking. A number is its
+        # answer, never a time.
+        return _MULTI_TO_MODEL if bare or _only_a_number(plain) else None
+    if _QUIZ_STOP.fullmatch(plain):
+        out = QT.finish({})
+    elif _QUIZ_SKIP.fullmatch(plain):
+        out = QT.skip({})
+    elif words.endswith("?"):
+        return _MULTI_TO_MODEL
+    else:
+        out = QT.answer({"answer": words})
+    reply = str((out or {}).get("say") or "").strip()
+    return Result(reply, "quiz_answer") if reply else _MULTI_TO_MODEL
 
 
 def _ask_before_big_task(text, messages) -> Optional[Result]:
@@ -54231,6 +54354,13 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
     if project is None:
         raw = body.get("project") if isinstance(body, dict) else None
         if raw in (None, ""):
+            # This thread may have answered a project chat before: forget it, so
+            # jarvis_agent never adds that project to an ordinary turn.
+            try:
+                import jarvis_projects as _pj
+                _pj.chat_scope({})
+            except Exception:                      # noqa: BLE001 - no projects store
+                pass
             project = {"given": False, "ok": True, "project": None, "id": None,
                        "name": "", "error": ""}
         else:
