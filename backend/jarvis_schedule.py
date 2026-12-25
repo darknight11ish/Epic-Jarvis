@@ -2331,6 +2331,28 @@ def _default_tier(action: str) -> str:
         return f"unreadable ({type(exc).__name__})"
 
 
+def _default_withdraw(jid: str) -> None:
+    """Take the card an earlier run raised for this repeat off the list. Its
+    waiting thread is gone, so a yes on it would set nothing up, and while it
+    is there the gate would refuse the same question as already asked. A
+    withdrawal is not a no."""
+    import jarvis_gate
+    withdraw = getattr(jarvis_gate, "withdraw", None)
+    if withdraw is None:
+        return
+    for row in jarvis_gate.pending():
+        if row.get("action") != ACTION:
+            continue
+        detail = row.get("detail")
+        if isinstance(detail, str):
+            try:
+                detail = json.loads(detail)
+            except ValueError:
+                continue
+        if isinstance(detail, dict) and detail.get("job") == jid:
+            withdraw(row["id"], "the PC restarted, so it is asked again")
+
+
 def _spawn(fn: Callable[[], None]) -> None:
     threading.Thread(target=fn, name="jarvis-schedule-card", daemon=True).start()
 
@@ -2380,13 +2402,15 @@ class Scheduler:
     def __init__(self, path: Optional[Path] = None, *, clock: Callable[[], float] = time.time,
                  gate: Callable = _default_gate, tier_of: Callable[[str], str] = _default_tier,
                  spawn: Callable[[Callable[[], None]], None] = _spawn,
-                 publish: Callable[[str, dict], None] = _publish):
+                 publish: Callable[[str, dict], None] = _publish,
+                 withdraw: Callable[[str], None] = _default_withdraw):
         self.path = Path(path) if path else db_path()
         self.now = clock
         self._gate = gate
         self._tier_of = tier_of
         self._spawn = spawn
         self._publish = publish
+        self._withdraw = withdraw
         self._lock = threading.RLock()
         self._wake = threading.Event()
         self._stop = threading.Event()
@@ -2436,6 +2460,12 @@ class Scheduler:
                     c.execute(f"ALTER TABLE jobs ADD COLUMN {name} {typ}")
                 self._backfill_ranks(c)
                 self._backfill_created_dates(c)
+        # Repeats that were already waiting for their card when this process
+        # opened the file: whatever was waiting for the answer is gone (see
+        # `resume_cards`). Read now, so a card raised later is never included.
+        with self._db() as c:
+            self._stranded = [r[0] for r in c.execute(
+                "SELECT id FROM jobs WHERE state = 'waiting'").fetchall()]
 
     def _backfill_ranks(self, c) -> None:
         """One-time rank backfill (HUD Reminders Phase 2, 2026-10-22).
@@ -2928,6 +2958,34 @@ class Scheduler:
         view = self.job(jid)
         self._spawn(lambda: self._ask(jid))
         return view
+
+    def resume_cards(self) -> None:
+        """Ask again for each repeat an earlier run left waiting for its card.
+
+        Only the boot line calls this (`start()` below), never `get()`: a
+        second process opening the list must not take over the card a running
+        Jarvis is waiting on. It asks; it never answers.
+        """
+        stranded, self._stranded = self._stranded, []
+        now = self.now()
+        for jid in stranded:
+            with self._lock, self._db() as c:
+                row = self._row(c, jid)
+            if row is None or row["state"] != "waiting" or row["kind"] not in KINDS:
+                continue
+            try:
+                self._withdraw(jid)
+            except Exception as exc:                        # noqa: BLE001
+                _audit("schedule.withdraw_failed", {"id": jid,
+                                                    "error": type(exc).__name__})
+            ends = json.loads(row["rule"]).get("ends")
+            if ends is not None and float(ends) <= now:
+                # Its end date passed while the PC was off: nothing to ask.
+                with self._lock, self._db() as c:
+                    c.execute("DELETE FROM jobs WHERE id = ? AND state = 'waiting'", (jid,))
+                self._changed(jid, row["kind"])
+                continue
+            self._spawn(lambda jid=jid: self._ask(jid))
 
     # ---- the card ---------------------------------------------------------------
 
@@ -5481,7 +5539,12 @@ def start() -> Scheduler:
         jarvis_offline.install()     # offline mode's block, from start-up on
     except Exception:
         pass
-    return get()
+    sched = get()
+    try:
+        sched.resume_cards()
+    except Exception as exc:                                # noqa: BLE001
+        _audit("schedule.resume_failed", {"error": type(exc).__name__})
+    return sched
 
 
 def set_todo_mode_here(mode) -> str:

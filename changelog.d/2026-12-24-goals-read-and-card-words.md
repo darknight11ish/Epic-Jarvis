@@ -1,0 +1,1 @@
+- **Asking about your goals in chat works, and Atlas no longer says accepting one raises a card (2026-12-24).** "What are my goals?" answered that the goals store could not be read; it now lists them. Atlas and the feature list also said accepting a drafted goal raises an approval card. It never has, since your 2026-09-28 choice.

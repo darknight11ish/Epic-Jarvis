@@ -505,6 +505,29 @@ def _reclaim(c: sqlite3.Connection) -> dict:
     return {"requeued": back, "failed": dead}
 
 
+#: How many jobs THIS process is running right now. A tick takes back stale
+#: `running` rows only while it is zero, so a long job with no progress report
+#: is never taken from under the thread that is running it.
+_RUNNING_HERE = 0
+_RUNNING_LOCK = threading.Lock()
+
+
+def register_shipped_bodies() -> None:
+    """Register every job body this repository ships. Registering starts nothing.
+
+    A job row holds only a NAME, so a process that ticks the queue before the
+    names are registered fails the job for good. Both tickers call this first:
+    the heartbeat (`jarvis_initiative.jobs_tick`) and `--tick` below. A module
+    that is not there is skipped.
+    """
+    for name in ("jarvis_watch", "jarvis_overnight"):
+        try:
+            __import__(name).register_job()
+        except Exception as exc:                        # noqa: BLE001
+            _audit("jobs.register_failed", {"module": name,
+                                            "error": type(exc).__name__})
+
+
 def _stale_seconds() -> float:
     try:
         return max(30.0, float(_cfg("stale_running_seconds", 900)))
@@ -1556,7 +1579,10 @@ def _claim(c: sqlite3.Connection, job_id: str, now: float) -> Optional[dict]:
     real = time.time()
     cur = c.execute(
         "UPDATE jobs SET state='running', started=COALESCE(started,?), "
-        " heartbeat=?, attempts=attempts+1 "
+        # Looking again at a job that is waiting for a yes is not an attempt:
+        # `attempts` counts starts from `queued`, which is where every job
+        # that died is put back.
+        " heartbeat=?, attempts=attempts+(state='queued') "
         "WHERE id=? AND cancel=0 AND due<=? "
         " AND state IN ('queued','waiting_approval')",
         (real, real, job_id, now))
@@ -1701,7 +1727,14 @@ def run_due(now: Optional[float] = None, limit: Optional[int] = None) -> dict:
     caps how many jobs this tick takes, exactly as before: a priority changes
     who goes first, never how many run.
     """
+    global _RUNNING_HERE
     _init()
+    # Every tick, not only the first open: a restart inside
+    # `stale_running_seconds` finds the cut-off job still looking alive, and
+    # nothing would ever look at it again. Before `now` is read, so a job put
+    # back here runs on this same tick.
+    if not _RUNNING_HERE:
+        _write(_reclaim)
     now = time.time() if now is None else now
     if limit is None:
         try:
@@ -1733,6 +1766,8 @@ def run_due(now: Optional[float] = None, limit: Optional[int] = None) -> dict:
             out["failed"].append(jid)
             continue
         ctx = JobContext(row)
+        with _RUNNING_LOCK:
+            _RUNNING_HERE += 1
         try:
             result = fn(ctx, dict(row["params"]))
         except Cancelled:
@@ -1754,6 +1789,9 @@ def run_due(now: Optional[float] = None, limit: Optional[int] = None) -> dict:
             _finish(jid, "failed", error=f"{type(exc).__name__}: {exc}")
             out["failed"].append(jid)
             continue
+        finally:
+            with _RUNNING_LOCK:
+                _RUNNING_HERE -= 1
         final = _finish(jid, "done", result=result)
         (out["cancelled"] if final and final["state"] == "cancelled"
          else out["done"]).append(jid)
@@ -2241,7 +2279,11 @@ if __name__ == "__main__":
         print("cancelled" if cancel(a.cancel, by="cli") else "no such job, or "
               "it had already finished")
     elif a.tick:
-        print(json.dumps(run_due(), indent=1))
+        # Through the module by its own name: run as a script this file is
+        # `__main__`, and the job bodies register on `jarvis_jobs`.
+        import jarvis_jobs
+        jarvis_jobs.register_shipped_bodies()
+        print(json.dumps(jarvis_jobs.run_due(), indent=1))
     elif a.list:
         for j in jobs():
             flag = " [local only]" if j["tainted"] else ""

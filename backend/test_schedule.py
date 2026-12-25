@@ -548,6 +548,28 @@ def t_one_card_for_a_repeat_that_reads():
           S.KINDS["asktest"].plain_repeat is False and S.KINDS["alarm"].plain_repeat
           and S.KINDS["reminder"].plain_repeat)
 
+def t_a_repeat_waiting_for_its_card_is_asked_again_after_a_restart():
+    now = local(2026, 9, 25, 12, 0)
+    S.register_kind("resumetest", "resume test", "Resume test", has_text=True,
+                    repeatable=True)
+    w = World(now, name="resume")
+    w.s._spawn = lambda fn: None          # the PC stops while the card is up
+    j = w.s.add_repeat("resumetest", {"every": "day", "at": "08:00"}, "stretch")
+    gone = []
+    again = S.Scheduler(w.s.path, clock=w.clock, gate=w.gate, tier_of=lambda a: "ask",
+                        spawn=lambda fn: fn(), publish=lambda k, d: None,
+                        withdraw=gone.append)
+    check("opening the file alone asks nothing",
+          w.cards == [] and again.job(j["id"])["state"] == "waiting")
+    again.resume_cards()
+    check("after a restart the old card is withdrawn and the question asked once more",
+          gone == [j["id"]] and len(w.cards) == 1, (gone, w.cards))
+    check("... and a yes on it sets the repeat up",
+          again.job(j["id"])["state"] == "active", again.job(j["id"]))
+    again.resume_cards()
+    check("... only once per start", len(w.cards) == 1, len(w.cards))
+
+
 # --------------------------------------------------------------------------
 #   The fast path: the grammar
 # --------------------------------------------------------------------------
