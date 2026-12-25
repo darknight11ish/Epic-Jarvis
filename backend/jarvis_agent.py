@@ -1096,6 +1096,10 @@ FORM_REVIEW_OUTSIDE = ("refused: this plan ends in a click that sends a form, an
                        "or added by the app), so the words it would type could be someone "
                        "else's. Nothing was opened and nobody was asked. Ask for it again in "
                        "a new message you type yourself.")
+FORM_REVIEW_MEMORY = ("refused: this plan ends in a click that sends a form, and Atlas used your "
+                      "saved memories for this message, so the words it would type could be "
+                      "private. Nothing was opened and nobody was asked. Ask again in a "
+                      "temporary chat, which uses no saved memories.")
 FORM_REVIEW_NOT_LOCAL = ("refused: a form may only be filled in by the model on this PC (rule "
                          "1), and this turn's model is not on this PC. Nothing was opened and "
                          "nobody was asked.")
@@ -1105,6 +1109,32 @@ FORM_REVIEW_OTHER_SITE = ("refused: Jarvis read a different website earlier in t
                           "you type yourself.")
 FORM_REVIEW_IN_PLAN = ("a form that ends in a final click cannot be a step of a plan - ask for "
                        "the form on its own instead.")
+
+
+def _browser_site_check(state, watch: "_TurnWatch") -> tuple:
+    """(refusal, lines for the first card) for a browser plan that types,
+    chooses or sends a form: every site it may do that on must be one the
+    owner named or this turn's search found (jarvis_web_tasks.form_site_check).
+    Run every time, before any card. A plan that does none of those: ("", [])."""
+    steps = getattr(state, "steps", None) or []
+    if not any(getattr(s, "action", "") in ("type", "select") or getattr(s, "final", False)
+               for s in steps):
+        return "", []
+    try:
+        import jarvis_browser_control as B
+        import jarvis_web_tasks as WT
+        addresses = [a for s in steps
+                     for a in (s.value if s.action == "navigate" else "", s.url)
+                     if isinstance(a, str) and a.startswith(("http://", "https://"))]
+        hosts = {WT._host(a) for a in addresses}
+        addresses += [h for h in B._plan_hosts(state) if h not in hosts]
+        addresses += [str(d) for d in (getattr(state, "allowed_domains", None) or [])]
+        return WT.form_site_check(addresses,
+                                  owner_words=getattr(watch, "newest_own_words", "") or "",
+                                  sources=getattr(watch, "sources", None) or [])
+    except Exception as exc:                                  # noqa: BLE001 - fail closed
+        return (f"refused: the website could not be checked ({type(exc).__name__}). Nothing "
+                "was typed and nobody was asked.", [])
 
 
 def _has_final_request(args) -> bool:
@@ -1124,6 +1154,10 @@ def _form_review_refusal(args: dict, watch: "_TurnWatch") -> str:
     other_reads = any(n != "browser_control" for n in watch.read)
     if watch.tainted or watch.provenance or watch.app_context:
         return FORM_REVIEW_OUTSIDE
+    # Memories the chat route recalled into this turn are a private read too,
+    # though no tool ran for them (2026-12-24).
+    if watch.memory:
+        return FORM_REVIEW_MEMORY
     if other_reads:
         # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): with its
         # switch on, a form may follow PUBLIC web reads only - a search or a
@@ -3834,6 +3868,13 @@ def _plan_step_dispatch(tools: dict, names: list, checker, watch: "_TurnWatch",
         except Exception:
             pass
         action_name = _sandbox_action_for(step.tool, action_name, checked_args)
+        if step.tool == "browser_control":
+            # The same site check as a direct call, for a plan step that types.
+            refused, found_lines = _browser_site_check(state, watch)
+            if refused:
+                return refuse(refused)
+            if found_lines:
+                plan_text = "\n".join(found_lines) + "\n\n" + plan_text
         # DEF-018 finding 5 (fixed 2026-10-31): the shaped-turn belts the direct
         # path already applies must apply to a PLAN STEP too, or a plan that
         # starts with a reading tool could run a script (Gap 2), or fetch a URL
@@ -29357,6 +29398,17 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # this line stays the card's very FIRST one when both apply (rule 1 is
         # the older promise, and test_browser_engine pins it; 2026-10-30).
         browser_top = browser_card_lines(state, watch)
+        # Every plan that types or sends is held to "a site you named, or a
+        # search found" (2026-12-24), before any card.
+        refused, found_lines = _browser_site_check(state, watch)
+        if refused:
+            convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                          "content": _tool_content({"ok": False, "error": refused})})
+            steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+            say_step("tool_refused", name)
+            return
+        if found_lines:
+            plan_text = "\n".join(found_lines) + "\n\n" + plan_text
     if name in ("read_web_page", "read_web_pages", "web_archive", "browser_control",
                 PRODUCT_CHECK_TOOL):
         # Gap 1 (Gemini's S-2, 2026-10-30): the same rule web_search already

@@ -2293,8 +2293,15 @@ CARD_WEIGHT_LINE = (
 
 #: The line a plan's card carries when its last step is a `final` one.
 FINAL_CARD_LINE = ("The last step sends a form. Jarvis fills in the earlier steps, then STOPS, "
-                   "shows you the form and asks a SECOND time - nothing is sent unless you "
-                   "approve that second card as well.")
+                   "shows you the form and asks a SECOND time - the form is not sent unless "
+                   "you approve that second card as well.")
+
+#: The line at the top of a plan's card when it types or chooses anything: a
+#: page's scripts see each key, so the FIRST yes is the one that hands the
+#: words over (2026-12-24).
+TYPING_CARD_LINE = ("BEFORE YOU SAY YES: typing into a page already gives that website the "
+                    "words, even if you say no to sending the form later. Nothing is typed "
+                    "until you approve this card. Website: {hosts}.")
 
 
 def describe(p: Plan) -> str:
@@ -2307,6 +2314,8 @@ def describe(p: Plan) -> str:
             lines += [E.card_line(p.engine, p.engine_why), ""]
         except Exception:
             lines += [f"Browser: {p.engine.upper()}.", ""]
+    if any(s.action in ("type", "select") for s in p.steps):
+        lines += [TYPING_CARD_LINE.format(hosts=", ".join(_plan_hosts(p)) or "unknown"), ""]
     lines.append(f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}")
     has_final = any(s.final for s in p.steps)
     if has_final:
@@ -2347,7 +2356,8 @@ def describe(p: Plan) -> str:
             if s.final:
                 lines.append("     FINAL STEP: Jarvis stops before this click and asks you again "
                              "on a second card, with a picture of the filled-in form and every "
-                             "word it typed. Nothing is sent unless you approve that card too.")
+                             "word it typed. The form is not sent unless you approve that "
+                             "card too.")
             if _secret_names(s.value):
                 uses_secret = True
                 lines.append("     (the <secret> part is filled in from your saved secrets "
@@ -2719,8 +2729,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
         if not isinstance(verdict, dict) or verdict.get("approved") is not True:
             why = str((verdict or {}).get("reason") or "") if isinstance(verdict, dict) else ""
             return no("you did not approve sending the form" + (f" ({why})" if why else "")
-                      + " - nothing was sent. The filled-in form is still open in the browser "
-                      "for you", approved=False)
+                      + " - nothing was sent by Atlas, though the website may already have seen "
+                      "what was typed. The filled-in form is still open in the browser for you",
+                      approved=False)
         reviewed["approved"] = True
         signal = check()
         if signal in ("stop", "pause"):

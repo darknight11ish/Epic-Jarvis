@@ -20,6 +20,7 @@ Runs anywhere: no model, no browser, no network. What it proves:
    it asks), the shipped settings files carry it, chat and Atlas Live can turn
    it on and off, and "is it on?" reads the same line back.
 """
+import copy
 import os
 import shutil
 import sys
@@ -856,6 +857,122 @@ check("typing into a card box is refused, by its name or its autocomplete mark",
       and all("card" in u["reason"] for u in p.unmatched), repr(p.unmatched))
 check("...and the refusal never repeats the number",
       "4242424242424242" not in json.dumps(p.unmatched))
+
+# -- 9. three weak points (2026-12-24): typing, memory, the site check ----------
+
+FACTS = {"role": "system", "content": "About the owner:\n---FACTS---\n"
+         "Recalled for this question:\n- [2026-12-01] the owner's phone is 555 0100\n"
+         "---END FACTS---"}
+
+
+def fwatch(words, *, facts=False, sources=()):
+    msgs = [{"role": "user", "content": words}]
+    w = AG._TurnWatch(([FACTS] if facts else []) + msgs,
+                      {"messages": [dict(msgs[0], provenance="typed")]}, tainted=False)
+    w.lane = LOCAL
+    w.sources = list(sources)
+    return w
+
+
+TYPE_ONLY = [dict(REQS[0])]
+CLICK_ONLY = [{"role": "button", "name": "Book", "action": "click", "why": "look"}]
+
+
+def turn(w, requests, url=SITE, yes=False, domains=None):
+    """One browser_control call through the agent's own path, on a fake page."""
+    typed, cards = [], []
+    form = Form(url)
+    saved = (B._default_read, B._default_act, B._default_observe)
+    B._default_read = form.read
+    B._default_act = lambda step: typed.append((step.action, step.value))
+    B._default_observe = lambda session: {"url": form.url, "events": []}
+    args = {"goal": "book", "session": "s", "requests": [dict(r) for r in requests]}
+    if domains:
+        args["allowed_domains"] = domains
+    convo, stp = [], []
+    tool = copy.copy(AG.TOOLS["browser_control"])
+
+    def prepare(a):
+        p = B.plan(a["goal"], a["session"], a["requests"],
+                   allowed_domains=a.get("allowed_domains"), read=form.read)
+        return p, B.describe(p)
+    tool.prepare = prepare
+
+    def gate(action, detail, prompt):
+        cards.append(detail.get("text", ""))
+        if yes:
+            return Yes()
+        no = Yes()
+        no.allowed, no.outcome = False, "denied"
+        return no
+    try:
+        AG._one_call({"id": "1", "function": {"name": "browser_control",
+                                              "arguments": json.dumps(args)}},
+                     ["browser_control"], convo, stp, gate, None,
+                     AG._Out(lambda b: None, sse=False), lambda *a, **k: None, watch=w,
+                     tools={"browser_control": tool})
+    finally:
+        B._default_read, B._default_act, B._default_observe = saved
+    result = json.loads(convo[-1]["content"]) if convo else {}
+    return cards, typed, result
+
+
+NAMED = "book me at evergreenbeauty.example"
+TYPING = "typing into a page already gives that website the words"
+
+# (1) the first card says it, and nothing is typed before that yes
+cards, typed, out = turn(fwatch(NAMED), REQS)
+check("the first card says plainly that typing gives the site the words",
+      len(cards) == 1 and TYPING in cards[0] and "evergreenbeauty.example" in cards[0], repr(cards))
+check("...above the steps", bool(cards) and 0 <= cards[0].find(TYPING) < cards[0].find("step(s)"))
+check("a no on the first card: nothing was typed", typed == [], repr(typed))
+check("...and it never says that nothing is sent without the second card",
+      bool(cards) and "nothing is sent unless" not in cards[0])
+check("a plan that types nothing carries no typing line",
+      TYPING not in B.describe(B.plan("look", "s", CLICK_ONLY, read=Form().read)))
+second = FR.card_text({"site": "evergreenbeauty.example", "steps": [],
+                       "final": {"role": "button", "name": "Book"}}, has_picture=False)
+check("the second card does not claim the site has seen nothing",
+      "nothing was sent" not in second and "nothing is sent" not in second
+      and "may already have seen" in second, second)
+
+# (2) recalled memories are a private read
+w = fwatch(NAMED, facts=True)
+check("recalled memories refuse a form",
+      AG._form_review_refusal(ARGS, w) == getattr(AG, "FORM_REVIEW_MEMORY", None))
+w.read["web_search"] = 1
+check("...also after a public search with the switch on",
+      AG._form_review_refusal(ARGS, w) == getattr(AG, "FORM_REVIEW_MEMORY", None))
+cards, typed, out = turn(fwatch(NAMED, facts=True), REQS, yes=True)
+check("...with no card and nothing typed", cards == [] and typed == []
+      and "saved memories" in out.get("error", ""), repr((cards, typed, out)))
+
+# (3) the site check runs every time, before the first card
+cards, typed, out = turn(fwatch("book a haircut"), REQS, yes=True)
+check("no search, a site you did not name: refused before any card",
+      cards == [] and typed == [] and "did not come from your own words" in out.get("error", ""),
+      repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("book a haircut"), TYPE_ONLY, yes=True)
+check("...also a plan that only types, with no final click",
+      cards == [] and typed == [], repr((cards, typed, out)))
+cards, typed, out = turn(fwatch(NAMED), TYPE_ONLY, yes=True, domains=[
+    "evergreenbeauty.example", "elsewhere.test"])
+check("...also a site the plan adds to the allowed list",
+      cards == [] and typed == [] and "elsewhere.test" in out.get("error", ""),
+      repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("book a haircut"), CLICK_ONLY)
+check("a plan that types nothing is not held to it", len(cards) == 1, repr((cards, out)))
+cards, typed, out = turn(fwatch(NAMED), TYPE_ONLY, yes=True)
+check("a site you named: one card, typed after the yes, no search line",
+      len(cards) == 1 and len(typed) == 1 and "web search" not in cards[0],
+      repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("book a haircut", sources=src), TYPE_ONLY)
+check("a site a search found: allowed, and the first card shows the address and says so",
+      len(cards) == 1 and SITE in cards[0] and "A web search found" in cards[0]
+      and "you did not name" in cards[0] and typed == [], repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("fill in the form at 127.0.0.1:8099"), TYPE_ONLY,
+                         url="http://127.0.0.1:8099/f")
+check("a local address you typed counts as named", len(cards) == 1, repr((cards, out)))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

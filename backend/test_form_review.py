@@ -140,7 +140,8 @@ def t_a_final_click_is_planned_and_the_card_says_it_waits_for_a_second_card():
           [s.final for s in p.steps] == [False, False, True] and p.steps[2].heavy)
     card = B.describe(p)
     check("the plan card says the last step waits for a SECOND card",
-          "SECOND" in card and "FINAL STEP" in card and "nothing is sent unless you approve" in card.lower(),
+          "SECOND" in card and "FINAL STEP" in card and "the form is not sent unless you approve" in card.lower()
+          and "typing into a page already gives that website the words" in card,
           card)
     check("the step dict carries final", p.steps[2].as_dict()["final"] is True)
 
@@ -426,7 +427,8 @@ def t_the_second_card_shows_the_site_every_word_and_the_button():
           'Jarvis will now click button "Submit". It cannot be undone.' in card, card)
     check("it says the picture is unhidden and to check every detail",
           "nothing in it is hidden" in card, card)
-    check("it says what a no does", "If you say no: nothing is sent" in card, card)
+    check("it says what a no does", "If you say no: the form is not sent" in card
+          and "may already have seen what was typed" in card, card)
 
 
 def t_the_hook_raises_the_card_with_the_picture_id_and_drops_the_picture_after():
@@ -784,7 +786,7 @@ LOCAL = {"url": "http://127.0.0.1:11434", "model": "qwen3:8b"}
 
 
 def _watch(AG, *, tainted=False, lane=LOCAL, provenance="typed"):
-    msgs = [{"role": "user", "content": "book me a visit"}]
+    msgs = [{"role": "user", "content": "book me a visit at clinic.example"}]
     w = AG._TurnWatch(msgs, {"messages": [dict(msgs[0], provenance=provenance)]}, tainted=tainted)
     w.lane = lane
     return w
