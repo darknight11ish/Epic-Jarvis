@@ -117,6 +117,8 @@ def main() -> int:
                       "add a comment to the issue number 4 on github: hi"):
             got = Q.match(words)
             check(f"not a note: {words!r}", got is None or not got.name.startswith("note_"), got)
+        got = Q.match("turn on the github comment tool")
+        check("the tool's own switch is still read", got is not None, got)
         got = Q.match("add to my Github note: ask about issue 4")
         check("a sentence that says note still writes the note", got is not None
               and got.name.startswith("note_"), got)
