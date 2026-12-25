@@ -2096,6 +2096,11 @@ object JarvisRuntime {
             _watchAlong.map { it?.wantsClock == true }.distinctUntilChanged()
                 .collectLatest { if (it) sayWhereTheVideoIs() }
         }
+        // ...and, after a one-sentence request's yes, takes its own steps once.
+        scope.launch {
+            _watchAlong.map { it?.phoneSteps == true }.distinctUntilChanged()
+                .collect { if (it) takeWatchSteps() }
+        }
 
         // "Watch with me" on the face too (FaceExtras.kt): the PC's or this
         // phone's own. The plain sign is what says it; this is only extra.
@@ -3280,6 +3285,11 @@ object JarvisRuntime {
             // moment is a small move of the face; anything else is a doorbell.
             com.jarvis.client.net.WatchAlong.EVENT -> {
                 val data = event.data as? JsonObject
+                if (!replayed && com.jarvis.client.net.WatchAlong.finished(data) &&
+                    _watchAlong.value?.where == "phone"
+                ) {
+                    appContext?.let { com.jarvis.client.service.WatchSteps.sayFinished(it) }
+                }
                 // While you watch together the face watches too, instead of moving to music.
                 (data?.get("on") as? JsonPrimitive)?.booleanOrNull?.let { com.jarvis.client.face.MusicNow.video = it }
                 val react = com.jarvis.client.net.WatchAlong.reaction(data).takeUnless { replayed }
@@ -11393,6 +11403,23 @@ object JarvisRuntime {
             }
             is ApiResult.Failed -> com.jarvis.client.net.WatchAlong.Answer(false, describe(r.error), null)
         }
+    }
+
+    /**
+     * The steps of a one-sentence request that only this phone can take. Taken from
+     * the PC once, and what really happened is told back. Held on a stale link
+     * (rule 4): the PC then says this phone did not answer.
+     */
+    private suspend fun takeWatchSteps() {
+        val context = appContext ?: return
+        if (actionBlocker() != null) return
+        val path = com.jarvis.client.net.WatchAlong.PATH
+        val got = api.quizCall(path, com.jarvis.client.net.WatchAlong.takeStepsBody())
+        if (got !is ApiResult.Ok || got.value.code !in 200..299) return
+        val steps = com.jarvis.client.net.WatchAlong.steps(got.value.body) ?: return
+        val (open, icon) = com.jarvis.client.service.WatchSteps.run(context, steps)
+        api.quizCall(path, com.jarvis.client.net.WatchAlong.didBody(open, icon))
+        refreshWatchAlong()
     }
 
     /**

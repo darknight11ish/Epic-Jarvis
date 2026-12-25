@@ -894,6 +894,194 @@ def t_the_routes():
     check("every other path goes on", h.other == "get")
 
 
+# -- one sentence, several steps (2026-12-25) ------------------------------------------
+OWNERS = ("turn on the floating icon and load this YouTube video on my phone and watch it with me "
+          "and help me comprehend it and create a questionnaire " + LINK)
+
+
+def t_one_sentence_is_read():
+    got = WA.compound(OWNERS)
+    check("the owner's own sentence", got == {"url": LINK, "device": "phone", "open": True, "icon": True,
+                                              "quiz": True}, got)
+    for said, device, want in (
+        (f"Hey Atlas, open {LINK} on my PC, watch it with me and quiz me when it ends", "pc", "open quiz"),
+        (f"{LINK} - load it on my phone, then watch it together", "phone", "open"),
+        (f"watch this with me and make me a quiz at the end {LINK}", "", "quiz"),
+        (f"can you play this video {LINK} on this computer and help me understand it please", "pc", "open"),
+        (f"please watch {LINK} with me on my phone and show the floating icon", "phone", "icon"),
+        (f"watch this with me on my phone {LINK}", "phone", ""),
+        (f"load this video on my phone and after that ask me some questions about it {LINK}", "phone", "open quiz"),
+    ):
+        got = WA.compound(said) or {}
+        have = " ".join(k for k in ("open", "icon", "quiz") if got.get(k))
+        check(f"read: {said[:60]!r}", bool(got) and got["device"] == device and have == want, got)
+    for said in (
+        f"don't turn on the floating icon, just watch this with me {LINK}",
+        f"watch this with me and then email it to Sam {LINK}",
+        f"open {LINK}",                                    # a link to open is not ours
+        f"quiz me on this video {LINK}",                   # the quiz's own, without watching
+        f"open this on my phone and on my pc and watch it with me {LINK}",
+        f"watch this with me and {LINK} and https://youtu.be/dQw4w9WgXcQ and quiz me",
+        "watch this with me and quiz me https://example.com/watch?v=dQw4w9WgXcQ",
+        f"she said watch it with me and quiz me {LINK}",
+        "turn on the floating icon and watch this with me",   # no link
+    ):
+        check(f"left alone: {said[:60]!r}", WA.compound(said) is None, WA.compound(said))
+    got = WA.compound(f"watch this with me on my phone with the floating icon on {LINK}") or {}
+    check("\"with the floating icon on\"", got.get("icon") is True and got.get("device") == "phone", got)
+    got = WA.compound(f"turn the floating icon on and watch this with me {LINK}") or {}
+    check("\"turn the floating icon on\"", got.get("icon") is True, got)
+    odd = f"turn on the floating icon and watch this with me on my phone and order a pizza {LINK}"
+    check("a part it does not know: answered here, nothing done", WA.hear(odd) == {"do": "unsure"}, WA.hear(odd))
+    said = WA.act({"do": "unsure"})["said"]
+    check("and it never says it is only on the PC", "phone or your PC" in said and "haven't done anything" in said, said)
+    check("a no is left to the model", WA.hear(f"don't watch this with me on my phone, just tell me the title {LINK}") is None)
+    for said in (f"watch this with me on my phone {LINK} and quiz me on it after",
+                 f"{LINK} watch it with me",
+                 f"hey can you uh put this video up on my phone and kinda go through it with me {LINK}",
+                 f"now open {LINK} on my phone",
+                 f"open this on my phone, watch it with me and explain it to me {LINK}"):
+        check(f"the field test's wording: {said[:50]!r}", (WA.hear(said) or {}).get("do") == "start", WA.hear(said))
+    check("the same ask with no link says to send one, and that the phone works",
+          WA.hear("watch it with me and make me a questionnaire") == {"do": "how"}
+          and "phone or your PC" in WA.act({"do": "how"})["said"])
+    check("the plain ask is unchanged", WA.hear(f"watch this with me {LINK}") == {"do": "start", "url": LINK})
+    spoken = WA.with_link("turn on the floating icon and watch this with me and quiz me at the end",
+                          [{"role": "user", "provenance": "shared", "content": LINK},
+                           {"role": "user", "provenance": "voice", "content": "..."}])
+    check("said aloud after sharing the link", spoken.endswith(LINK) and WA.compound(spoken) is not None, spoken)
+
+
+def _steps(yes=True, plan=None, where="pc", opens=True):
+    wd = World(yes=yes, where=where)
+    wd.w.stop("owner")          # World starts one of its own: take that card down first
+    wd.run_card.clear()
+    wd.cards.clear()
+    wd.events.clear()
+    wd.opened = []
+    wd.w.opener = lambda url: wd.opened.append(url) or opens
+    wd.w.spawn = lambda fn: fn()
+    wd.w.start(LINK, where, plan=plan)
+    return wd
+
+
+def _yes_card(wd):
+    wd.run_card.pop()()
+    wd.w.tick()
+
+
+def t_one_card_lists_the_steps():
+    plan = {"open": "pc", "icon": True, "quiz": True}
+    wd = _steps(plan=plan)
+    check("nothing is done before the yes", wd.opened == [] and wd.w.status()["phone_steps"] is False)
+    _yes_card(wd)
+    check("one card", len(wd.cards) == 1, wd.cards)
+    text = wd.cards[0][2]
+    check("the card lists every step", all(s in text for s in ("web browser", "floating icon", "captions", "quiz"))
+          and "1. Open" in text and "4. When it ends" in text, text)
+    check("the PC opened the video's own address, once", wd.opened == [LINK], wd.opened)
+    st = wd.w.status()
+    check("the phone's step is owed, not claimed", st["phone_steps"] is True
+          and "Waiting for your phone to show" in st["message"]
+          and "icon is on" not in st["message"], st["message"])
+    check("an ordinary card has no step list", "several things" not in YT.card(YT.parse_link(LINK), watch=True))
+    no = _steps(yes=False, plan=plan)
+    _yes_card(no)
+    check("a no does none of it", no.opened == [] and no.w.status()["state"] == "idle"
+          and no.w.take_steps()["ok"] is False and "None of the steps" in no.w.status()["message"],
+          no.w.status()["message"])
+    bad = _steps(plan={"open": "pc", "icon": False, "quiz": False}, opens=False)
+    _yes_card(bad)
+    check("a browser that did not open is said", "couldn't open the video on this PC" in bad.w.status()["message"],
+          bad.w.status()["message"])
+
+
+def t_the_phone_takes_its_steps():
+    wd = _steps(plan={"open": "phone", "icon": True, "quiz": False}, where="phone")
+    _yes_card(wd)
+    check("the PC opens nothing for the phone", wd.opened == [])
+    code, out = WA.handle_post({"do": "nonsense"})
+    check("an unknown verb is still a 400", code == 400)
+    got = wd.w.take_steps()
+    check("the phone gets an id and no address", got["steps"] == {"video_id": "dQw4w9WgXcQ", "icon": True}, got)
+    check("once only", wd.w.take_steps()["ok"] is False)
+    check("a word it was not offered is ignored", wd.w.did({"open": "played", "quiz": "ready"})["ok"] is False)
+    wd.w.did({"open": "tap", "icon": "permission"})
+    msg = wd.w.status()["message"]
+    check("said as they really went", "Tap its notification" in msg and "needs your permission" in msg
+          and "Your phone opened" not in msg, msg)
+    wd.w.did({"open": "opened", "icon": "shown"})
+    msg = wd.w.status()["message"]
+    check("a tap later counts, a settled step does not change", "Your phone opened the video" in msg
+          and "needs your permission" in msg, msg)
+
+    silent = _steps(plan={"open": "phone", "icon": True, "quiz": False}, where="phone")
+    _yes_card(silent)
+    silent.t += WA.PHONE_STEPS_S + 1
+    silent.w.tick()
+    st = silent.w.status()
+    check("a phone that never answers is not claimed", st["phone_steps"] is False
+          and "Your phone didn't answer" in st["message"], st["message"])
+    check("and gets nothing later", silent.w.take_steps()["ok"] is False)
+
+    stopped = _steps(plan={"open": "phone", "icon": True, "quiz": True}, where="phone")
+    _yes_card(stopped)
+    stopped.w.stop("owner")
+    check("stop takes the steps back", stopped.w.take_steps()["ok"] is False
+          and stopped.w.status()["phone_steps"] is False and "Waiting" not in stopped.w.status()["message"])
+
+
+def t_the_quiz_when_it_ends():
+    wd = _steps(plan={"open": "", "icon": False, "quiz": True}, where="pc")
+    _yes_card(wd)
+    made = []
+
+    def learn(what, span="", minutes=None):
+        if wd.w.quiz_out:
+            return type(wd.w).learn(wd.w, what, span, minutes)
+        made.append((what, span))
+        return {"ok": True, "said": "Question 1: what doubles?"}
+
+    wd.w.learn = learn
+    wd.w.at("5:00")
+    wd.w.tick()
+    check("not before the end", made == [])
+    wd.w.at("9:55")
+    wd.w.tick()
+    wd.w.tick()
+    check("once, at the end, on the whole video", made == [("quiz", "all")], made)
+    st = wd.w.status()
+    check("said, and no question or caption in the status", "questions are ready" in st["message"]
+          and st["quiz_ready"] is True and "Question 1" not in json.dumps(st), st)
+    check("an event tells the apps", ("watch_along", {"state": "finished", "on": True}) in wd.events)
+    out = type(wd.w).learn(wd.w, "quiz", "far")
+    check("\"quiz me\" hands those over, made once", out["said"] == "Question 1: what doubles?"
+          and wd.w.status()["quiz_ready"] is False, out)
+
+    failed = _steps(plan={"open": "", "icon": False, "quiz": True})
+    _yes_card(failed)
+    failed.w.learn = lambda *a, **k: {"ok": False, "said": "no model"}
+    failed.w.at("9:55")
+    failed.w.tick()
+    check("a quiz that could not be made is said", "couldn't make the questions" in failed.w.status()["message"])
+
+
+def t_no_place_yet_is_not_a_missing_approval():
+    was, WA.ENGINE = WA.ENGINE, World(where="phone").answer().w
+    try:
+        msgs, info = WA.with_video([{"role": "user", "content": "what is this video about?"}],
+                                   "what is this video about?")
+        said = json.dumps(msgs)
+        check("the model is told the card is approved, with no caption",
+              info == {"read": False} and "ALREADY approved" in said and "Line 3" not in said, said[:300])
+        WA.ENGINE.stop("owner")
+        msgs, info = WA.with_video([{"role": "user", "content": "what is this video about?"}],
+                                   "what is this video about?")
+        check("and told nothing once it has stopped", "Atlas" not in json.dumps(msgs))
+    finally:
+        WA.ENGINE = was
+
+
 def t_the_switches():
     p = WA.settings_path()
     for bad in ("", "[]", "{\"looks\": \"yes\", \"react\": 3, \"look_every\": 1}"):
@@ -910,7 +1098,9 @@ if __name__ == "__main__":
     for t in (t_one_card_then_captions, t_it_keeps_pace, t_the_right_player, t_a_video_left_open_is_not_the_one,
               t_paused_and_playing_keep_the_player, t_the_captions_go_when_it_stops, t_a_quiz_does_not_start_over_a_lesson, t_the_phone_and_the_owner_say_where,
               t_no_spoilers, t_the_moments, t_nothing_leaks, t_it_always_ends, t_learning_uses_the_tools_there_are,
-              t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_reactions_by_asking, t_the_routes, t_the_switches):
+              t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_reactions_by_asking, t_the_routes, t_one_sentence_is_read,
+              t_one_card_lists_the_steps, t_the_phone_takes_its_steps, t_the_quiz_when_it_ends,
+              t_no_place_yet_is_not_a_missing_approval, t_the_switches):
         print(f"\n# {t.__name__[2:].replace('_', ' ')}")
         t()
     print(f"\n{PASS} passed, {FAIL} failed")

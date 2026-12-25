@@ -121,4 +121,37 @@ class WatchAlongTest {
         assertEquals("sad" to 1, WatchAlong.kindAndLevel(obj("{\"kind\":\"sad\"}")))
         assertEquals(null to 1, WatchAlong.kindAndLevel(null))
     }
+
+    // ------------------------------------- one sentence, several steps ----
+
+    @Test fun onlyAYoutubeVideoIdIsEverOpened() {
+        val got = WatchAlong.steps(obj("{\"steps\":{\"video_id\":\"dQw4w9WgXcQ\",\"icon\":true}}"))!!
+        assertEquals(WatchAlong.Steps("dQw4w9WgXcQ", true), got)
+        assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ", WatchAlong.videoAddress(got.videoId))
+        val bad = WatchAlong.steps(obj("{\"steps\":{\"video_id\":\"https://evil.example\",\"icon\":true}}"))!!
+        assertEquals("", bad.videoId)
+        assertNull(WatchAlong.videoAddress("a&list=123456"))
+        assertNull(WatchAlong.steps(obj("{\"steps\":{\"video_id\":\"\",\"icon\":false}}")))
+        assertNull(WatchAlong.steps(obj("{\"ok\":true}")))
+    }
+
+    @Test fun whatReallyHappenedIsTold() {
+        assertEquals("{\"do\":\"did\",\"open\":\"tap\",\"icon\":\"permission\"}", WatchAlong.didBody("tap", "permission"))
+        assertEquals("{\"do\":\"did\",\"icon\":\"shown\"}", WatchAlong.didBody(null, "shown"))
+    }
+
+    @Test fun aBackgroundPhoneWithoutThePermissionAsksForATap() {
+        assertEquals("open", WatchAlong.howToOpen(locked = false, inFront = true, drawOverApps = false))
+        assertEquals("open", WatchAlong.howToOpen(locked = false, inFront = false, drawOverApps = true))
+        assertEquals("tap", WatchAlong.howToOpen(locked = false, inFront = false, drawOverApps = false))
+        assertEquals("tap", WatchAlong.howToOpen(locked = true, inFront = true, drawOverApps = true))
+    }
+
+    @Test fun theCueAndTheEnding() {
+        val v = WatchAlong.view(obj("{\"state\":\"on\",\"message\":\"m\",\"phone_steps\":true}"))!!
+        assertTrue(v.phoneSteps)
+        assertFalse(WatchAlong.read(Quiz.Reply(200, obj(status)))!!.phoneSteps)
+        assertTrue(WatchAlong.finished(obj("{\"state\":\"finished\",\"on\":true}")))
+        assertFalse(WatchAlong.finished(obj("{\"state\":\"changed\"}")))
+    }
 }

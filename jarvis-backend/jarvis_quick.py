@@ -53504,12 +53504,14 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
     if not clauses:
         return None
     # A sentence one lane already owns whole ("create a note called X, pin it, and
-    # add Y" is one note_create) is never split.
+    # add Y" is one note_create) is never split. Nor is "turn on the floating icon,
+    # open this video on my phone and watch it with me" (2026-12-25): one card.
     try:
         whole = match(text, now, conversation, said=newest_jarvis_words(kw.get("messages")))
     except Exception:                           # noqa: BLE001
         whole = None
     if whole is not None and (whole.name in _MULTI_WHOLE_OWNERS
+                              or (whole.name == "watch_video" and whole.f.get("do") == "start")
                               or whole.name.startswith(("feature_", "capab"))):
         return None
     if whole is not None and whole.name.startswith("note"):
