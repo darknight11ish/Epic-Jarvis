@@ -1,0 +1,1 @@
+- **Field-test fixes: one copy of the model, and honest words.** The preset's big model is now unloaded from the everyday lane when the three-card lane already holds it; "I'll keep this stored here" with nothing saved is removed like other false claims; after a refused card or failed captions, asking about the video gives the reason.

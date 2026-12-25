@@ -644,6 +644,7 @@ class Together:
         self.notes_id = ""
         self.title = ""
         self.warning = ""
+        self.failed_at = None
 
     # -- starting and stopping -------------------------------------------------
     def start(self, link, where: str = "pc", *, tainted: bool = False) -> dict:
@@ -793,6 +794,7 @@ class Together:
                 self._clear()
                 self.gen += 1
                 self.said = said
+                self.failed_at = self.mono()
             else:
                 self.lines, self.beats, self.warning = lines, moments(lines), warning
                 self.state = "on"
@@ -1442,6 +1444,10 @@ _PLAYING = re.compile(rf"(?:i(?:'ve|\s+have)?\s+(?:pressed\s+play|unpaused|resum
 _MARK = re.compile(r"(?:save|bookmark|mark|clip)\s+(?:this|that)\s+(?:moment|part|bit|spot)|bookmark\s+(?:this|that)", re.I)
 _WHERE = re.compile(rf"(?:where\s+(?:are\s+we|am\s+i)\s+in\s+{_V}|are\s+you\s+(?:still\s+)?(?:following|watching)\s+"
                     rf"{_V}|how\s+far\s+(?:in|into\s+{_V})\s+are\s+we)", re.I)
+_ABOUT = re.compile(rf"what(?:'s|\s+is)?\s+(?:happens|happening|going\s+on)\s+in\s+{_V}"
+                    rf"|what(?:'s|\s+is)\s+{_V}\s+about|are\s+we\s+watching(?:\s+{_V}|\s+something|\s+anything)?", re.I)
+#: How long a failed or refused start is still the answer to "are we watching?".
+FAILED_HELD_S = 600
 _JUST = re.compile(r"what\s+did\s+(?:he|she|they|it|the\s+(?:video|guy|man|woman|speaker|narrator))\s+just\s+say"
                    r"|what\s+was\s+(?:just\s+said|that)|say\s+that\s+(?:last\s+)?(?:part|bit)\s+again", re.I)
 _SPAN = (rf"(?:(?P<all>(?:the\s+)?(?:whole|entire|full)\s+(?:video|thing))|(?P<marks>(?:my|the)\s+saved\s+(?:moments|parts|bits))"
@@ -1660,6 +1666,12 @@ def hear(text) -> Optional[dict]:
             return {"do": "drop"}
         if _NOTES_BARE.fullmatch(s) and _held():
             return {"do": "held_notes"}
+        # The card was refused or the captions failed: say so, not "send a link"
+        # (field test 2026-12-24).
+        failed = ENGINE.failed_at
+        if (failed is not None and ENGINE.mono() - failed < FAILED_HELD_S
+                and (_WHERE.fullmatch(s) or _STILL.fullmatch(s) or _ABOUT.fullmatch(plain))):
+            return {"do": "where"}
         return None
     if _STOP.fullmatch(s) or _DONE.fullmatch(s):
         return {"do": "stop"}

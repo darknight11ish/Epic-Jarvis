@@ -568,6 +568,17 @@ CLAIMS_DELEGATED = re.compile(
     r"[^.!?\n]{0,60}?\b(?:to\s+)?(?:open|start|listen|turn|switch|enable|set|"
     r"send|play|launch|run|show|read|wake|arm|lock)\b", re.I)
 
+#: "I'll keep this stored here." with nothing saved (field test 2026-12-24):
+#: a promise to KEEP the owner's text is a claim that it is kept. It needs a
+#: word for where it is kept, so "I'll keep it short" and "I'll keep that in
+#: mind" are not claims.
+_CLAIMS_KEPT = re.compile(
+    r"\bi(?:'ll|\u2019ll|\s+will|'ve|\u2019ve|\s+have)?\s+(?:now\s+|also\s+)?"
+    r"(?:keep|kept|store|stored)\s+(?:this|that|these|those|it)\s+"
+    r"(?:(?:all|one)\s+)?(?:(?:safely\s+)?(?:stored|saved|noted|filed)\b|on\s+file\b)"
+    r"|\bi(?:'ve|\u2019ve|\s+have)\s+(?:now\s+)?(?:kept|stored)\s+(?:this|that|these|those|it)\b",
+    re.I)
+
 #: How many words a subjectless confirmation may have. Longer than this is a
 #: sentence, not a confirmation, and the risk of reading a description as a
 #: claim goes up with every word.
@@ -684,7 +695,8 @@ def sentence_claims_action(sentence: str) -> bool:
             or CLAIMS_GITHUB_DONE.search(sentence)
             or _CLAIMS_DRAFTED.search(sentence)
             or delegated
-            or _passive_claim(sentence)):
+            or _passive_claim(sentence)
+            or _CLAIMS_KEPT.search(sentence)):
         return False
     if _EARLIER.search(sentence) or _memory_sentence(sentence):
         return False
