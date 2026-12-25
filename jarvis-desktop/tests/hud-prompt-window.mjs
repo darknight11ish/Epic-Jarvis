@@ -63,7 +63,7 @@ const send = (state, messages) => {
 };
 
 check("a short conversation is sent whole", () => {
-  const six = exchanges(6);                        // exactly the window
+  const six = exchanges(KEEP / 2);                 // exactly the window
   assert.deepEqual(send({ drop: 0 }, six), six);
   const one = exchanges(1);
   assert.deepEqual(send({ drop: 0 }, one), one);
@@ -72,9 +72,9 @@ check("a short conversation is sent whole", () => {
 
 check("a conversation past the window is trimmed, never grown", () => {
   const sent = send({ drop: 0 },
-    exchanges(6).concat([{ role: "user", content: "question 7" }]));
+    exchanges(KEEP / 2).concat([{ role: "user", content: "one more" }]));
   assert.ok(sent.length <= KEEP,
-    `13 messages went out as ${sent.length}; the window is ${KEEP}`);
+    `${KEEP + 1} messages went out as ${sent.length}; the window is ${KEEP}`);
   assert.ok(sent.length >= SMALL - 1,
     `it trimmed to ${sent.length}, below the small window ${SMALL}`);
 });
@@ -85,13 +85,13 @@ check("the boundary holds still between drops, so messages are reused", () => {
   // still there, unchanged, at the front of this turn's. A sliding window
   // keeps ZERO - its first message is a different one every single turn.
   const state = { drop: 0 };
-  let msgs = exchanges(6);
+  let msgs = exchanges(KEEP / 2);
   let previous = send(state, msgs).map((m) => JSON.stringify(m));
-  const turns = 14;
+  const turns = KEEP;
   let totalReused = 0;
   let total = 0;
   let quietTurns = 0;
-  for (let i = 7; i <= 6 + turns; i += 1) {
+  for (let i = KEEP / 2 + 1; i <= KEEP / 2 + turns; i += 1) {
     msgs = msgs.concat([
       { role: "user", content: `question ${i}` },
       { role: "assistant", content: `answer ${i}` },
@@ -113,8 +113,8 @@ check("the boundary holds still between drops, so messages are reused", () => {
 });
 
 check("the newest message and whole exchanges survive every size", () => {
-  for (let n = 13; n <= 40; n += 1) {
-    const all = exchanges(20).slice(0, n);
+  for (let n = KEEP + 1; n <= KEEP * 2; n += 1) {
+    const all = exchanges(KEEP).slice(0, n);
     const sent = send({ drop: 0 }, all);
     assert.equal(sent[sent.length - 1], all[n - 1], `the newest message was dropped (n=${n})`);
     if (sent.length !== all.length) {
@@ -127,7 +127,7 @@ check("the newest message and whole exchanges survive every size", () => {
 });
 
 check("a leading system turn is kept, and the trim starts after it", () => {
-  const withSystem = [{ role: "system", content: "rules" }].concat(exchanges(10));
+  const withSystem = [{ role: "system", content: "rules" }].concat(exchanges(KEEP));
   const sent = send({ drop: 0 }, withSystem);
   assert.equal(sent[0].role, "system", "the conversation's opening instruction must survive");
   assert.equal(sent[0].content, "rules");

@@ -5417,8 +5417,11 @@ function newConversationId(){
  * is one (the caller adds its own system turns, and one here would be the
  * conversation's opening instruction).
  */
-const KEEP_MESSAGES = 12;   // the window that is always sent
-const DROP_TO_MESSAGES = 8; // once past the window, fall back to this
+// The bar's and the phone's own limits, counted here in messages (60 and 40
+// exchanges). It was 12 and 8 until 2026-12-25, so this window alone forgot a
+// chat after four to six questions; the PC trims to fit the model anyway.
+const KEEP_MESSAGES = 120;   // the window that is always sent
+const DROP_TO_MESSAGES = 80; // once past the window, fall back to this
 
 /**
  * `{ window, drop }` for a conversation, given how many messages the last call
