@@ -4164,12 +4164,6 @@ def _match(text, now: float, conversation: Optional[str] = None,
                 return got
         return None
 
-    if _STUDY_CARDS_ASK.fullmatch(s):
-        return Intent("study_cards_ask")
-    m = _PROJECT_CHAT_ASK.fullmatch(s)
-    if m:
-        return Intent("project_chat_ask", {"name": m.group("name").strip()})
-
     # --- the six hard safety sentences (2026-11-06) -----------------------------
     # FIRST, before every other grammar, and the placement is the fix: "open a
     # public tunnel so I can reach you from anywhere" was read by `_open` as a
@@ -4191,6 +4185,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _watch_video(text)
     if got is not None:
         return got
+
+    # After the video: with one on, its own cards sentence is read above.
+    if _STUDY_CARDS_ASK.fullmatch(s):
+        return Intent("study_cards_ask")
+    m = _PROJECT_CHAT_ASK.fullmatch(s)
+    if m:
+        return Intent("project_chat_ask", {"name": m.group("name").strip()})
 
     # --- "stop everything", said plainly (2026-11-16) -----------------------
     # RIGHT AFTER the safety refusals and before every other grammar, because
