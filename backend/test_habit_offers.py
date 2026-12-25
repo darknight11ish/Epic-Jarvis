@@ -105,9 +105,20 @@ check("an ordinary chat's asks are counted through the chat path",
 
 # --- 4. where the offer shows ------------------------------------------------------
 res = Q.answer_turn(body("what time is it"), now=NOW + 5)
-check("the next fast-path reply ends with the offer, once",
-      res is not None and "By the way: You've asked for shorter answers 3 times lately" in res.reply
-      and "yes to the habit offer" in res.reply, res and res.reply)
+check("the next fast-path reply no longer ends with the offer",
+      res is not None and "By the way" not in res.reply, res and res.reply)
+import jarvis_backoff as BO  # noqa: E402
+import jarvis_offers as OF  # noqa: E402
+
+BO.get().quiet = lambda now: False
+OF._in_the_middle = lambda: ""
+OF.new_turn("chat-habits", "hello", now=NOW + 6)
+Q.hold_offers(OF, "chat-habits", NOW + 7)
+OF.note_turn("chat-habits", answer="Hi.", now=NOW + 7)
+got = OF.pause({"conversation_id": "chat-habits"}, NOW + 9)["offer"]
+check("it is offered at the pause after it, once",
+      got is not None and "By the way: You've asked for shorter answers 3 times lately" in got["text"]
+      and [b["send"] for b in got["buttons"]] == ["Yes to the habit offer", "No to the habit offer"], got)
 res = Q.answer_turn(body("what time is it"), now=NOW + 10)
 check("... and not again", res is not None and "By the way" not in res.reply, res and res.reply)
 sec = H.briefing_section(NOW + 20)

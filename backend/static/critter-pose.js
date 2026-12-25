@@ -565,6 +565,11 @@
       // The fifteen characters' own (critter-council.js): how much of the orb
       // there is, and what is worn (its id).
       orb: w(o.orb), worn: o.worn || "",
+      // ...and a video's (or a chat's: chatLook) latest moment: [kind, the clock it came at, how strong, the clock
+      // it was let go at]. `ackVideo`: the nod (1) and the glow (2) above are that video's.
+      watch: o.watch ? [o.watch[0], at(o.watch[1]), o.watch[2], o.watch[3] >= 0 ? at(o.watch[3]) : NEVER] : null, ackVideo: +o.ackVideo || 0,
+      // How far it is moving to music (critter-music.js), when its own idle moves rest.
+      music: w(o.music),
       _n: 1,
     };
   }
@@ -723,6 +728,53 @@
   function ackGlowOf(t, o) {
     const x = t - o.glowAt;
     return x > 0 && x < GLOW_S ? o.acks * newOf(o) * bump(x / GLOW_S) : 0;
+  }
+  /* ------------------------------------------------------------------ *
+   * Reacting to what you talk about (the owner, 2026-12-24: "All of them", to a
+   * laugh at a joke and a softer look on a hard day; jarvis_chat_react.py picks
+   * it). An animal's own three, the same small way on all nine, laid on whatever
+   * its state is doing: [how long, how fast it comes in, how long it takes to go].
+   * The host hands it in as `watch`, the fifteen characters' own way in
+   * (critter-council.js WATCH, whose order the numbers are); a video's moments
+   * it keeps from an animal, whose answer to those is the nod and the glow.
+   * Nothing on the mouth, nothing while waiting on you or at an error, and only
+   * a little over half as much while Atlas listens, thinks or talks.
+   * ------------------------------------------------------------------ */
+  const CHAT_T = { 0: [2.8, 0.40, 0.9], 1: [3.0, 0.40, 0.9], 7: [7, 1.1, 1.6] };
+  const CHAT_GO = 0.5;
+  /** The soft one is nearly still in the middle, so it needs no full frame rate there. */
+  function chatBusy(o) {
+    const T = o.watch && o.acks > 0 ? CHAT_T[o.watch[0]] : null, x = o.watch ? -o.watch[1] : 0, g = o.watch ? -o.watch[3] : -1;
+    return !!T && (g > 0 ? g < CHAT_GO : x > 0 && x < T[0] && (o.watch[0] !== 7 || x < 3.4 || x > T[0] - T[2]));
+  }
+  function chatLook(P, state, t, o) {
+    const T = o.watch && AWAKE[state] ? CHAT_T[o.watch[0]] : null;
+    if (!T) return P;
+    const x = t - o.watch[1], k = o.watch[0];
+    if (!(x > 0 && x < T[0])) return P;
+    const full = o.watch[2] ? clamp(2 * o.life - 1, 0, 1) : 0;
+    const w = ease(x / T[1]) * ease((T[0] - x) / T[2]) * (1 - ease((t - o.watch[3]) / CHAT_GO)) * o.acks * newOf(o) * (1 - petOf(o))
+      * (state === "idle" ? 1 : 0.55) * (0.65 + 0.35 * full) * (0.70 + 0.10 * o.watch[2]);
+    if (!(w > 0)) return P;
+    const add = (key, v) => { if (key in P) P[key] += v * w; };
+    const eyes = (v) => { P.eyeL *= 1 + v * w; P.eyeR *= 1 + v * w; };
+    const up = "bob" in P ? "bob" : "posY", lit = "orbGlow" in P ? "orbGlow" : "glow";
+    if (k === 0) {
+      // A small laugh: the eyes close up, and it shakes a little, less and less.
+      const s = Math.sin(12 * x) * Math.exp(-0.7 * x);
+      eyes(-0.36); add("brow", 0.35); add("headRoll", 0.055); add("headPitch", 0.02 + 0.028 * s); add(up, 0.007 * s);
+      add("earL", 0.35 * bump(x / 0.7)); add("earR", 0.35 * bump(x / 0.7)); add("fluff", 0.03);
+      if ("happy" in P) P.happy += (1 - P.happy) * Math.min(1, w);
+    } else if (k === 1) {
+      // Good news: it looks up, ears up, with two small hops.
+      eyes(0.06); add("brow", 0.5); add("headPitch", 0.05); add(up, 0.022 * bump((x - 0.15) / 0.55) + 0.014 * bump((x - 0.8) / 0.5));
+      add("earL", 0.4); add("earR", 0.4); add("fluff", 0.03); add(lit, 0.25 * bump(x / T[0]));
+    } else {
+      // Something hard: the head to one side, the eyes half soft, one slow blink.
+      eyes(-0.16 - 0.55 * bump((x - 2.2) / 1.1)); add("brow", 0.18); add("headRoll", 0.085); add("headPitch", -0.035);
+      add("earL", -0.18); add("earR", -0.18);
+    }
+    return P;
   }
   /** The small stretch as a focus session ends (o.focusEndAt): 0..1. */
   const FOCUS_END_S = 3.2;
@@ -1051,7 +1103,7 @@
     // (Worked out at clock 0, each moment's clock is minus its "seconds since".)
     const on = (at, len) => -at > 0 && -at < len;
     if (AWAKE[state] && ((o.pet > 0 && o.petting > 0)
-        || (o.acks > 0 && (on(o.nodAt, ACK_S) || on(o.glowAt, GLOW_S))))) return true;
+        || (o.acks > 0 && (on(o.nodAt, ACK_S) || on(o.glowAt, GLOW_S))) || chatBusy(o))) return true;
     return state === "idle" && o.focusBuddy > 0 && on(o.focusEndAt, FOCUS_END_S);
   }
   /**
@@ -1784,7 +1836,8 @@
   const turn = (a) => a - TAU * Math.round(a / TAU);
   // The same angle, somewhere in (c - 2pi, c].
   const below = (a, c) => a - TAU * Math.ceil((a - c) / TAU);
-  function makePose(targets, keys, halflives, moves) {
+  // `own`: it plays `watch` itself (the fifteen characters), so chatLook does not.
+  function makePose(targets, keys, halflives, moves, own) {
     const HL = keys.map((k) => (halflives[k] ? halflives[k][0] : HL_BODY));
     const B = keys.map((k) => (halflives[k] ? halflives[k][1] : 0));
     // An angle (a third entry, a number c): settles round the circle the way
@@ -1825,9 +1878,10 @@
       // The state's pose at clock tt, `sn` seconds into it, dx seconds after now.
       const at = (tt, sn, dx) => {
         const x = cr ? cr[0] + dx : len;
-        if (x >= len) return lidCalm(targets(state, tt, amp, look, sn, o), o);
-        const P = targets(state, tt, amp, look, sn, withQuiet(o, state === "standby" ? 0 : quietOf(x)));
-        moves(P, state, x, far, ex, tt, F);
+        const oo = x >= len ? o : withQuiet(o, state === "standby" ? 0 : quietOf(x));
+        const P = targets(state, tt, amp, look, sn, oo);
+        if (!own) chatLook(P, state, tt, oo);
+        if (x < len) moves(P, state, x, far, ex, tt, F);
         return lidCalm(P, o);
       };
       const cur = at(t, since, 0);

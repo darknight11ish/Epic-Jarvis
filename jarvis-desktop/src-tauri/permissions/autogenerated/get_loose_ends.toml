@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-loose-ends"
+description = "Enables the get_loose_ends command without any pre-configured scope."
+commands.allow = ["get_loose_ends"]
+
+[[permission]]
+identifier = "deny-get-loose-ends"
+description = "Denies the get_loose_ends command without any pre-configured scope."
+commands.deny = ["get_loose_ends"]

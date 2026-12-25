@@ -214,12 +214,12 @@ EXTRA_FACTS = (
      "One card for each batch of requests.",
      "Brokers decide whether to act; check the replies.",
      "remove my name from data broker sites, data brokers"),
-    ("Helpers",
-     "Atlas splits one long job into a few smaller pieces.",
-     "Say \"use helpers: <your job>\".",
-     "Every piece is shown on one card before anything starts.",
-     "Two to three pieces, up to five in the settings file.",
-     "split a long job into pieces"),
+    ("Mini agents (helpers)",
+     "Atlas splits one long job into a few smaller pieces, each done by a mini agent that only reads.",
+     "Say \"use mini agents: <your job>\", then \"how are the mini agents doing?\" or \"stop Moth\".",
+     "At most two questions: every piece and search word, then the web pages.",
+     "Two to three pieces, up to five in the settings file. They take turns on one model.",
+     "split a long job into pieces, helpers, sub agents"),
     ("Bring in a skill from ClawHub or Hermes",
      "Atlas downloads one skill, scans it and pins the exact version.",
      "Say \"check clawhub:<name>\" or \"check hermes:<category>/<name>\", then \"install clawhub:<name>\".",
@@ -311,7 +311,13 @@ _NEW = re.compile(
     r"\b(what('s| is| has|s)?( been)? (new|changed|added|different)\b"
     r"|any (new|recent)|new(est)? features?|(learn|learned|learnt)\b.*\b(recently|lately)"
     r"|what (was|got) (added|changed)|recent(ly)? (changes|added|updates)"
-    r"|changed (recently|lately)|what have you (added|changed|learned))")
+    r"|changed (recently|lately)|what have you (added|changed|learned)|change ?log)")
+#: "what did I add?", "which skills have I installed" - the owner's own additions.
+_MINE = re.compile(
+    r"\b(what|which)\b.*\b(did i|have i|i have|i've)\b.*\b(add|added|install|installed)\b"
+    r"|\b(skills?|plug-?ins?)\b.*\bi (added|installed)\b")
+#: The title in the apps' "Ask Atlas about this" sentence.
+_QUOTED = re.compile(r'\bchange log entry "(.+)" \(')
 #: A question about Atlas itself, not about the world.
 _ABOUT = re.compile(
     r"\b(you|your|yourself|atlas|jarvis|preset|presets|model|models|setting|"
@@ -533,10 +539,29 @@ _READINGS = (
 )
 
 
+def _yours(s: str) -> str:
+    """What the owner added, when the question asks (or names a logged one)."""
+    if not (_MINE.search(s) or "change log entry" in s or "changelog" in s
+            or "change log" in s):
+        return ""
+    try:
+        import jarvis_changelog
+        rows = jarvis_changelog.lines_for_model()
+    except Exception:                                   # noqa: BLE001
+        return ""
+    if not rows:
+        return "The change log has no skill or plug-in the owner added." if _MINE.search(s) else ""
+    text = "Added or removed by the owner, newest first: " + " ".join(rows)
+    if _MINE.search(s) or "added the" in s or "removed the" in s or "updated the" in s:
+        return text
+    new = whats_new(s)
+    return f"{new}\n- {text}" if new else ""
+
+
 def note_for(question: str) -> str:
     """The system line for this question, or "" for none."""
     s = " ".join(str(question or "").lower().replace("’", "'").split())
-    if not s or len(s) > 400 or "\n" in str(question or "").strip():
+    if not s or len(s) > 500 or "\n" in str(question or "").strip():
         return ""
     try:
         import jarvis_rules as RULES
@@ -545,7 +570,16 @@ def note_for(question: str) -> str:
         rules = ""
     if rules:
         return (HEAD + "\n- " + rules)[:MAX_CHARS]
+    quoted = _QUOTED.search(s)
+    if quoted:
+        wanted = _norm(quoted.group(1))
+        for entry in _changes():
+            if _norm(entry[1]) == wanted:
+                return (HEAD + "\n- " + _change_text(entry))[:MAX_CHARS]
     new = whats_new(s)
+    mine = _yours(s)
+    if mine:
+        return (HEAD + "\n- " + mine)[:MAX_CHARS]
     about = bool(_ABOUT.search(s))
     if not (new or about or _ASKS.search(s)):
         return ""

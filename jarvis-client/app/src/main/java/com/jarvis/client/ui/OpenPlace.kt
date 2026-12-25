@@ -115,7 +115,7 @@ object OpenPlace {
         // changes the PC's own eight notification settings in its "Notifications
         // from Jarvis" row (SettingsScreen.kt's PcNotifySection, every line saying
         // "(on your PC)"). So "open notifications" lands on that row rather than
-        // answering "only in Jarvis on your PC" - which is what it used to do
+        // answering "only in Atlas on your PC" - which is what it used to do
         // while `notifications` sat in PC_ONLY.
         "notifications" to Where.Go(Screen.SETTINGS, "jarvis-notify"),
         // "Look at this and Watch with me": picture mode's switch (2026-09-29).
@@ -265,7 +265,7 @@ object OpenPlace {
         // (BrainScreen.kt `item(key = "spending")`, menu "settings.spending",
         // which `contract/menu-cases.json` marks available on the phone). It
         // sat in [PC_ONLY] instead, so "open spending" answered "only in
-        // Jarvis on your PC" with the plate one tap away.
+        // Atlas on your PC" with the plate one tap away.
         "spending" to Where.Go(Screen.BRAIN, "spending"),
         // "Pictures" (the owner's decision of 2026-09-27; JARVIS-API section
         // 129): the registry's Section for "Making pictures" is a CARD on the
@@ -287,7 +287,7 @@ object OpenPlace {
         // android app should be a direct button thr main screen if the app").
         // Its phone home is the Brain's own "people-and-things" plate
         // (`PeopleAndThingsSection`, EntitiesPlate.kt), so "open the galaxy"
-        // goes there rather than answering "only in Jarvis on your PC" - the
+        // goes there rather than answering "only in Atlas on your PC" - the
         // same defect the "spending" line above was added to fix. The plate
         // itself carries the "Hide memory lists and chat history" guard, so
         // this opens the prompt while the lists are hidden and never shows a

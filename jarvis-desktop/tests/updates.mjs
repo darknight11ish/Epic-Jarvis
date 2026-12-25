@@ -1053,8 +1053,8 @@ await check("a banner at the top of Settings says when the backend half is behin
 });
 
 await check("the banner stays away when there is nothing to act on", async () => {
-  // Equal halves: the ruling's own clearing state. A newer backend: safe, and
-  // "Update everything" would be the wrong instruction. Unreachable: the card
+  // Equal halves: the ruling's own clearing state. A newer backend with no newer
+  // version on offer: "Update everything" would do nothing. Unreachable: the card
   // says so in its own sentence, and a banner cannot compare what it cannot
   // read. None of these is a reason to put a banner at the top of Settings.
   for (const versionSync of [
@@ -1064,7 +1064,8 @@ await check("the banner stays away when there is nothing to act on", async () =>
     { desktop: "0.2.486", backend: null, state: "unreachable",
       words: "Jarvis Desktop 0.2.486: backend unreachable." },
   ]) {
-    const page = await open({ update: { ...K.UPDATE_NONE, ...FOUND }, versionSync });
+    const found = versionSync.state === "backend-newer" ? {} : FOUND;
+    const page = await open({ update: { ...K.UPDATE_NONE, ...found }, versionSync });
     await page.waitForTimeout(350);
     const hidden = await page.evaluate(() =>
       document.getElementById("settings-update-banner").hidden);
@@ -1072,6 +1073,25 @@ await check("the banner stays away when there is nothing to act on", async () =>
     assert.equal(hidden, true,
       `a banner appeared for state "${versionSync.state}"`);
   }
+});
+
+await check("a backend ahead of this app, with a version on offer, is said at the top", async () => {
+  const page = await open({
+    update: { ...K.UPDATE_NONE, ...FOUND },
+    versionSync: { desktop: "0.2.486", backend: "0.2.490", state: "backend-newer",
+      words: "The backend 0.2.490 is newer than Jarvis Desktop 0.2.486." },
+  });
+  await page.waitForTimeout(400);
+  const seen = await page.evaluate(() => ({
+    hidden: document.getElementById("settings-update-banner").hidden,
+    words: document.getElementById("settings-update-banner-words").textContent,
+  }));
+  await page.close();
+  assert.equal(seen.hidden, false, "half an update said nothing");
+  assert.match(seen.words, /Out of step/, seen.words);
+  assert.match(seen.words, /0\.2\.490/, seen.words);
+  assert.match(seen.words, /0\.2\.486/, seen.words);
+  assert.match(seen.words, /Update everything/, seen.words);
 });
 
 await check("the banner clears in place when the read-back says IN SYNC (no reload)", async () => {

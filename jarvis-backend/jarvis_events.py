@@ -561,7 +561,7 @@ def end_work() -> None:
 
 
 def set_activity(state: str, detail: str = "") -> None:
-    """What Jarvis is doing right now. Called by jarvis_hud._activity.
+    """What Atlas is doing right now. Called by jarvis_hud._activity.
 
     Deduplicated through note(), because this is called around every turn and
     an unchanged "idle" does not need to wake a sleeping phone's radio.
@@ -1311,7 +1311,7 @@ def hello(client: str = "") -> dict:
             "ring": RING,
             "latest": BUS.latest,
         },
-        # What Jarvis is doing right now. docs/JARVIS-API.md says /api/version
+        # What Atlas is doing right now. docs/JARVIS-API.md says /api/version
         # "also carries activity", and the desktop reads it from here at
         # connect time - but it was never sent, so a client connecting
         # mid-turn showed "idle". The state word only; `detail` stays on the

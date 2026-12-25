@@ -230,7 +230,7 @@ class Scenery {
         val h = size.height
         val k = min(w, h)
         if (k < 1f) return
-        val near = face.framing(k / density)
+        val near = face.framingFor(f, k / density)
         val g = drawContext.canvas.nativeCanvas
         g.save()
         g.translate((w - k) / 2, (h - k) / 2)
@@ -255,12 +255,16 @@ class Scenery {
     }
 
     private fun drawCrew(g: Canvas, s: SceneScript, x: ExtraFrame, k: Float) {
-        val day = Math.floorMod(System.currentTimeMillis() / 86_400_000L, 6L).toInt()
-        val text = s.call("crew", x.t, x.crewN, x.crewKind, x.working, day, x.nap) as? String ?: return
+        val text = if (x.agents != null) {
+            s.call("agents", x.t, ArrayList(x.agents.map { mapOf("look" to it.look, "state" to it.state) }), x.agentsStill)
+        } else {
+            val day = Math.floorMod(System.currentTimeMillis() / 86_400_000L, 6L).toInt()
+            s.call("crew", x.t, x.crewN, x.crewKind, x.working, day, x.nap)
+        } as? String ?: return
         g.save()
         g.scale(k / 400f, k / 400f)
         // One helper out by itself is drawn twice as big: there is nothing else to see.
-        if (x.hide > 0.5f && x.crewN == 1) { g.scale(2f, 2f); g.translate(-25f, -200f) }
+        if (x.agents == null && x.hide > 0.5f && x.crewN == 1) { g.scale(2f, 2f); g.translate(-25f, -200f) }
         SvgDraw.draw(g, text, x.crew)
         g.restore()
     }

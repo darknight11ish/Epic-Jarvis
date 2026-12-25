@@ -1,0 +1,1 @@
+- **Atlas can attach files to an email you send.** Name a file from your listed folders in your message. The approval card shows each file's exact name, size and folder. There is no preview, and drafts still have no attachments.

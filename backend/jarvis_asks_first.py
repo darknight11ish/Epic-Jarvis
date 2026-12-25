@@ -216,7 +216,7 @@ PATH = "/api/asks_first"
 # ---------------------------------------------------------------------------
 
 TITLE = "What asks first"
-DETAIL = ("Everything Jarvis can do that might need your OK, and whether it asks you first. "
+DETAIL = ("Everything Atlas can do that might need your OK, and whether it asks you first. "
           "The PC writes this list from its own settings - the AI model does not write it. "
           "\"Ask me first\" makes one ask every time, at once, from either app. Letting one "
           "go ahead without asking is only for the short list below, only on the PC, and "
@@ -294,7 +294,7 @@ NOTE_SUPPORT_OFFER = ("Always asks, one card per offer, showing the exact reply 
                       "accepted without it. This cannot be changed from an app.")
 NOTE_READ = ("Asking first also leaves it out of the morning briefing and \"tell me when\", "
              "which cannot stop to ask.")
-NOTE_NOTE = "After Jarvis has read outside text in a chat, a note still waits for your yes."
+NOTE_NOTE = "After Atlas has read outside text in a chat, a note still waits for your yes."
 #: One line for a row the list grew by on 2026-10-08, used for the row AND for
 #: the loosening card's last line (the same string twice, exactly as the three
 #: note writes already do with NOTE_NOTE). NOTE_READ and NOTE_NOTE above were
@@ -1746,8 +1746,8 @@ GROUPS = (
                       # Overnight research (jarvis_overnight.py, 2026-12-15): ONE card
                       # names tonight's question; the search runs after it is approved.
                       "overnight_research",
-                      # Helpers (jarvis_helpers.py, 2026-12-19): ONE card per job.
-                      "helpers_start",
+                      # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
+                      "helpers_start", "helpers_start_web", "helpers_read",
                       # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
                       "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):
@@ -2012,7 +2012,7 @@ GROUPS = (
         # page must name it because rule 3 of docs/RULE-FLEXIBILITY.md asks for
         # every relaxation to be findable in one place. Entry 003 there is the
         # written record: a rejection carries none of the owner's words, so the
-        # rule is Jarvis's guess, marked as one, for the owner to Keep or
+        # rule is Atlas's guess, marked as one, for the owner to Keep or
         # Discard. It sits in this group because what it changes is what Jarvis
         # may learn, beside the other learning settings.
         "fixed:playbook_rejection"]),
@@ -2911,7 +2911,7 @@ LIGHTS_LABEL = "Lights, plugs and fans without a card"
 LIGHTS_DETAIL = ("When you name a light, plug or fan yourself - \"turn off the kitchen light\" "
                  "- Jarvis switches it without an approval card. Locks, doors, alarms, covers "
                  "and garage doors always ask, each with a card of its own, and so does "
-                 "everything after Jarvis has read outside text in the chat. Turning this on "
+                 "everything after Atlas has read outside text in the chat. Turning this on "
                  "shows you an approval card first; turning it off happens at once.")
 LIGHTS_NOTE = "Asks first unless you turn on the switch below (off by default)."
 LIGHTS_WAITING = "Waiting for your yes on the approval card, on your PC or phone."
@@ -2924,7 +2924,7 @@ LIGHTS_CARD = "\n".join([
     "that message.",
     "",
     "Locks, doors, alarms, covers, garage doors, valves, cameras, scenes and scripts always "
-    "get a card of their own. So does every change after Jarvis has read outside text (an "
+    "get a card of their own. So does every change after Atlas has read outside text (an "
     "email, a web page, a file) in the chat, and anything you pasted or shared.",
     "",
     "Nothing leaves this PC except the switch itself, sent to your own Home Assistant. You "
@@ -3114,6 +3114,8 @@ TEMPLATE_TOOLS = (
     # to offer the model none of them, so a reminder the fast lane missed was
     # answered "set" with no row written.
     "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
+    # The four goal tools (the owner's choice, 2026-12-24).
+    "goals_list", "goal_add", "goal_progress", "goal_done",
 )
 #: The tools this build added on top of what the owner's live file named on
 #: 2026-11-05/06. A name here that is NOT in the live list is offered with the
@@ -3127,6 +3129,8 @@ NEW_IN_THIS_BUILD = ("approval_policy", "pack_list", "pack_inspect",
                      "project_create", "project_seed_plan", "project_decompose_plan",
                          "work_item_add", "work_item_update_status", "work_item_link_dependency",
                          "project_checkpoint_reflect", "project_export_obsidian_hub",
+                     # The four goal tools, shipped on from 2026-12-24.
+                     "goals_list", "goal_add", "goal_progress", "goal_done",
                      )
 #: The pill's exact words, from the ruling. Both apps draw this string.
 NEW_OFF_LABEL = "New — currently off"

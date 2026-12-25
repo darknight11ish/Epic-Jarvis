@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-ask-about-update"
+description = "Enables the brain_ask_about_update command without any pre-configured scope."
+commands.allow = ["brain_ask_about_update"]
+
+[[permission]]
+identifier = "deny-brain-ask-about-update"
+description = "Denies the brain_ask_about_update command without any pre-configured scope."
+commands.deny = ["brain_ask_about_update"]

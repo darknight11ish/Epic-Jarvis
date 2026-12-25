@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -91,7 +92,7 @@ def test_capability_and_list():
         # the guide does not claim - and must still name its card rule.
         r = ask("how does goal tracking work?")
         check("the feature explanation names the card rule", r is not None and r.intent == "goal_about"
-              and "one" in r.reply.lower() and "card" in r.reply.lower(), r.reply if r else "model")
+              and "raise no card" in r.reply.lower(), r.reply if r else "model")
     finally:
         Q._goal_rows = _ORIG_ROWS
 
@@ -142,12 +143,29 @@ def test_prompt_and_catalogue():
                                                   "jarvis-client/app/src/main/assets/features.json")}) == 1)
 
 
+def test_the_real_read():
+    """Every other test here replaces `_goal_rows`, which is how a wrong call
+    in the real read went unseen: this one reads a real store."""
+    old = G._ONE
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        G._ONE = G.Goals(Path(tmp) / "goals.db")
+        try:
+            G._ONE.create("run a marathon", start=True)
+            r = ask("what goals am I working on?")
+            check("the real store is read and the goal named",
+                  r is not None and "run a marathon" in r.reply, r.reply if r else "model")
+            check("... and no card is claimed for accepting one",
+                  r is not None and "raises no card" in r.reply, r.reply if r else "model")
+        finally:
+            G._ONE = old
+
+
 _ORIG_ROWS = Q._goal_rows
 
 
 def main():
     tests = [test_source_truth, test_capability_and_list, test_empty_and_phone,
-             test_over_capture, test_prompt_and_catalogue]
+             test_over_capture, test_prompt_and_catalogue, test_the_real_read]
     for t in tests:
         print("\n-- " + t.__name__ + " " + "-" * 50)
         try:

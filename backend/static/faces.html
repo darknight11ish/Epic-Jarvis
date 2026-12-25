@@ -310,6 +310,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%;object-fi
 <script src="critter-robot.js"></script>
 <script src="critter-cubs.js"></script>
 <script src="critter-council.js"></script>
+<script src="critter-music.js"></script>
 <script src="critters-gen.js"></script>
 <script src="critters-council-gen.js"></script>
 <script src="lipsync.js"></script>
@@ -1566,6 +1567,20 @@ function councilSource(id, kind){
   }
   return [key, COUNCIL_SRC.get(key)];
 }
+/** The animals' orb, put away (the PC's `orb_animals`, jarvis_face_extras.py
+ * ORB_ANIMALS and ORB_MOVES). The monkey's is its banana and the robot has
+ * none, so neither is here. It comes out for the move that plays with it. */
+const ORB_ANIMALS = ["redpanda", "pygmyowl", "seaotter", "cat", "penguin", "axolotl", "dragon"];
+const ORB_MOVES = { redpanda: 1, seaotter: 1, cat: 2, penguin: 3, axolotl: 3, dragon: 2 };
+/** The pose's orb at `a` of its size (1: as posed, 0: gone). The radius goes a
+ * little below nothing, so no ray meets it and the lens moves up beside the head. */
+function orbAway(U, a){
+  if(a >= 1 || !U.uOrb) return U;
+  const [x, y, z, r] = U.uOrb;
+  U.uOrb = [x, y, z, r * a - 0.08 * (1 - a)];
+  U.uOrbGlow = [U.uOrbGlow[0] * a];
+  return U;
+}
 /** Which drawings to try for this surface, best first; the last is always the small one. */
 function councilKinds(id, level, big){
   if(!big || level === "low") return ["small"];
@@ -1606,14 +1621,18 @@ function wearsHere(s){ return DISPLAY_MODE || (typeof SOLO !== "undefined" && s 
 function paintPlace(s, g, w, h, state){
   // `lookAs`: one of the Face studio's small pictures, always dressed so.
   const now = performance.now() / 1000, as = s.lookAs, L = as || faceLook(s.theme.id);
-  const m = s.placeMem || (s.placeMem = { id: L.place, r: L.place ? 1 : 0, hol: as ? as.hol : "", hr: as && as.hol ? 1 : 0, clock: as ? 4 : now % 1e4, at: now,
+  // A place nobody picked (it follows the day, or Atlas chose it) is for the face
+  // itself: the grid's cards stay plain, as the phone's do - and two dozen
+  // painted places are not kept in memory for them.
+  const spot = as || wearsHere(s) || !FACE_EXTRAS || FACE_EXTRAS.v.place !== "atlas" ? L.place : "";
+  const m = s.placeMem || (s.placeMem = { id: spot, r: spot ? 1 : 0, hol: as ? as.hol : "", hr: as && as.hol ? 1 : 0, clock: as ? 4 : now % 1e4, at: now,
                                           worn: as ? as.item : "", wr: as && as.item ? 1 : 0 });
   const dt = Math.min(0.25, Math.max(0, now - m.at)); m.at = now;
   const grave = state === "approval" || state === "error" || faceSerious();
   if(!(grave || FACE_STILL || CALM.matches || (FACE_EXTRAS && FACE_EXTRAS.v.place_moves === false))) m.clock += dt;
   // One place fades out before the next fades in; the same for what is worn.
   const step = (id, r, want, sec) => id !== want ? (r - dt / sec > 0 && id ? [id, r - dt / sec] : [want, 0]) : [id, want ? Math.min(1, r + dt / sec) : 0];
-  [m.id, m.r] = step(m.id, m.r, L.place, 0.35);
+  [m.id, m.r] = step(m.id, m.r, spot, 0.35);
   [m.worn, m.wr] = step(m.worn, m.wr, as || wearsHere(s) ? L.item : "", 0.3);
   if(m.hol !== L.hol){ m.hol = L.hol || m.hol; }
   m.hr = L.hol && !grave ? Math.min(1, m.hr + dt / 0.8) : Math.max(0, m.hr - dt / 0.8);
@@ -1666,9 +1685,15 @@ function paintFront(s, g, w, h, state){
  *
  * HELPERS: shown in front of the face while Atlas works, and in the floating
  * window for as long as "Hang out on my screen" says so. Never during an
- * approval, an error or a serious moment. */
-let FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
-const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "" };
+ * approval, an error or a serious moment.
+ *
+ * MINI AGENTS (2026-12-24): while a job runs, one small character for each real
+ * mini agent, in the state the PC last said (jarvis-link.js faceAgents), and the
+ * little helpers stand aside. They stay up during an approval, held still: the
+ * one raising its hand is what the card is about. Never during an error or a
+ * serious moment. "Mini agents at work": Lively, Calm (no movement) or Off. */
+let FACE_AGENTS = null, FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
+const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "", mini: null, still: false };
 // "Movement: Gentle" - how much of "Alive at rest" (critter-pose.js) is left.
 const LIFE_GENTLE = 0.5;
 const fxv = (id) => FACE_EXTRAS ? FACE_EXTRAS.v[id] : undefined;
@@ -1696,13 +1721,18 @@ function lifeStep(s, state){
   const n = Math.max(0, Math.min(3, Number(fxv("helpers")) || 0)), who = fxv("hang_who");
   const stay = hanging() && (who === "helper" || who === "both"), alone = hanging() && who === "helper";
   // (Not on the bar's forty pixels: nobody could see them.)
-  const want = !grave && FACE_EXTRAS && innerWidth >= 90 && (n > 0 && now - LIFE.work < 4 || stay) ? 1 : 0;
-  to("crew", want, 0.4); to("hide", alone && !grave ? 1 : 0, 0.4);
+  const mini = FACE_AGENTS && FACE_AGENTS.length && fxv("agents") !== "off" && state !== "error" && !faceSerious() ? FACE_AGENTS : null;
+  // The mini agents fade out before a little helper comes back.
+  const want = !FACE_EXTRAS || innerWidth < 90 ? 0 : mini ? 1 : !LIFE.mini && !grave && (n > 0 && now - LIFE.work < 4 || stay) ? 1 : 0;
+  to("crew", want, 0.4);
+  if(mini) LIFE.mini = mini; else if(LIFE.crew <= 0.01) LIFE.mini = null;
+  LIFE.still = held || grave || fxv("agents") === "gentle";
+  to("hide", alone && !grave ? 1 : 0, 0.4);
   LIFE.n = stay ? Math.max(1, n) : n;
   LIFE.working = now - LIFE.work < 4;
   LIFE.nap = !LIFE.working && state === "standby";
   s.view.turn = Math.PI * LIFE.back * LIFE.back * (3 - 2 * LIFE.back);
-  window.__faceLife = { k: LIFE.k, back: LIFE.back, open: LIFE.open, soon: LIFE.soon, crew: LIFE.crew > 0 ? LIFE.n : 0, hide: LIFE.hide };
+  window.__faceLife = { k: LIFE.k, back: LIFE.back, open: LIFE.open, soon: LIFE.soon, crew: LIFE.crew > 0 && !LIFE.mini ? LIFE.n : 0, hide: LIFE.hide, agents: LIFE.crew > 0 && LIFE.mini ? LIFE.mini.map((a) => a.state) : [], still: LIFE.still };
 }
 /** Over the face: the lens and the clock on its picture, the helpers on theirs. */
 function lifeDraw(s, g, w, h){
@@ -1725,6 +1755,13 @@ function lifeDraw(s, g, w, h){
     document.body.appendChild(LIFE.el);
   }
   const day = Math.floor(Date.now() / 864e5) % 6;
+  if(LIFE.mini){
+    const next = JarvisScene.agents(LIFE.t, LIFE.mini, LIFE.still);
+    LIFE.el.setAttribute("viewBox", "0 0 400 400"); LIFE.el.style.opacity = LIFE.crew.toFixed(2);
+    // Held still, the same picture is not written into the page sixty times a second.
+    if(next !== LIFE.was) LIFE.el.innerHTML = LIFE.was = next;
+    return;
+  }
   LIFE.was = JarvisScene.crew(LIFE.t, LIFE.n, JarvisScene.KINDS[fxv("helper_kind")] ? fxv("helper_kind") : "mix", LIFE.working, day, LIFE.nap);
   // One helper out by itself is drawn twice as big: there is nothing else to see.
   LIFE.el.setAttribute("viewBox", LIFE.hide > 0.5 && LIFE.n === 1 ? "25 200 200 200" : "0 0 400 400");
@@ -1741,6 +1778,58 @@ function wearSway(m, U){
     for(let i = 0; i < 3; i++){ q.v[i] += ((at[i] - q.p[i]) * 120 - q.v[i] * 9) * e; q.p[i] += q.v[i] * e; }
   }
   return at.map((v, i) => Math.max(-0.07, Math.min(0.07, (q.p[i] - v) * 0.8)));
+}
+/* MOVING TO YOUR MUSIC (critter-music.js; the owner, 2026-12-24: on unless
+ * switched off). The beat comes from the window around this frame, which asks
+ * Rust (face-music.js, music.rs): a speed and the time of a beat, never sound.
+ * Only the one face on its own dances, never the grid's cards.
+ *
+ * It rests - and says so, so nothing goes on listening - while the switch is
+ * off, under Still and reduced motion, in a serious moment, for an approval or
+ * an error, asleep, and while a video is watched together: then the face
+ * watches the video. While Atlas is busy, or you are in a focus session, only a
+ * foot keeps time. */
+const MUSIC = { heard: null, video: false, told: false, toldAt: -1e9, at: 0, clock: null, moves: null, now: "" };
+const MUSIC_BUSY = new Set(["listening", "thinking", "speaking"]);
+function musicMay(id, st){
+  const M = typeof CritterPose !== "undefined" && CritterPose.music;
+  if(!M || !M.HOW[id] || !DISPLAY_MODE || fxv("music_pc") !== true) return false;
+  return !FACE_STILL && !CALM.matches && !faceSerious() && !FACE_WATCH && !MUSIC.video && (st === "idle" || MUSIC_BUSY.has(st));
+}
+/** One step for the face on show: `held` says something else is playing (a trick, a stroke, a reaction). */
+function musicStep(id, st, held, ready){
+  const M = typeof CritterPose !== "undefined" && CritterPose.music, now = performance.now() / 1000;
+  if(!M || !M.HOW[id]) return null;
+  const dt = Math.min(0.25, Math.max(0, now - MUSIC.at)), may = musicMay(id, st);
+  if(now - MUSIC.at > 1 || !MUSIC.moves || MUSIC.id !== id){ MUSIC.moves = M.REST; MUSIC.clock = MUSIC.clock || M.START; MUSIC.id = id; }
+  MUSIC.at = now;
+  if(DISPLAY_MODE && window.parent !== window && (may !== MUSIC.told || may && now - MUSIC.toldAt > 2)){
+    MUSIC.told = may; MUSIC.toldAt = now;
+    try { window.parent.postMessage({ type: "jarvis-face-music-want", on: may }, location.origin); } catch(e) { /* no window around it */ }
+  }
+  const s = MUSIC.moves, still = s.tap + s.play + s.dance < 0.001, late = { none: 0, little: 0.12, more: 0.24 }[fxv("music_late")] || 0;
+  const r = MUSIC.heard && { ...MUSIC.heard, at: MUSIC.heard.at + late };
+  const c = MUSIC.clock = M.clockStep(MUSIC.clock, r, now, dt, still), m = M.beat(c.b, c.bpm, c.e), gentle = fxv("movement") === "gentle";
+  let want = "";
+  if(may && c.on && !held){
+    const pick = fxv("music_do");
+    want = pick === "tap" || pick === "play" || pick === "dance" ? pick : M.choose(id, c.b, gentle ? Math.min(c.e, 0.3) : c.e);
+    if(st !== "idle" || FACE_MOMENTS.focusOn) want = "tap";
+    // An instrument is only taken up once it can be drawn (ready also builds it).
+    if(M.HOW[id].inst && !ready() && want === "play") want = "tap";
+  }
+  MUSIC.moves = M.movesStep(s, id, m, dt, want, may ? 0.6 : 0.35);
+  MUSIC.now = want;
+  const w = MUSIC.moves, k = Math.max(w.tap, w.play, w.dance);
+  if(DISPLAY_MODE) window.__faceMusic = { may, on: c.on, want, bpm: c.bpm, b: c.b, k };   // for tests
+  return { moves: w, m, k, size: gentle ? 0.6 : 1 };
+}
+/** The instrument `inst` over this character, as wearSource() has a hat; built when first asked about. */
+function bandSource(id, full){
+  const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, inst = CritterPose.music.HOW[id].inst, key = "band:" + id + (full ? ":full" : "");
+  if(!W || !W.council || !W.council.band || !W.council.band[inst]) return null;
+  if(!WEAR_SRC.has(key)) WEAR_SRC.set(key, W.head + (full ? JARVIS_COUNCIL.full[id] : W.base[id]) + W.council.fit[id] + W.council.band[inst][full ? 1 : 0] + W.council.bandTail + W.main);
+  return [key, WEAR_SRC.get(key)];
 }
 const WEAR_SRC = new Map();
 /** One animal's one item as a whole shader (gen_critters.py wear_whole).
@@ -1762,7 +1851,14 @@ function wearSource(id, item, full){
  * the pose is handed "seconds since", as it asks. A fact's nod is never
  * relayed while App lock or "Hide memory lists and chat history" is on -
  * the sender holds it back (the owner's rule). */
-const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0 };
+const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0,
+  // A video watched together: the fifteen characters' reaction (CritterPose.watchTell's
+  // record), and whether the last nod (1) and glow (2) above were that video's - the
+  // animals' answer, which a character with a reaction of its own leaves out.
+  watch: null, ackVideo: 0,
+  // What you are talking about (jarvis_chat_react.py): a laugh, a cheer or a softer look,
+  // until its moment comes (CritterPose.chatStep). Then it is `watch` too.
+  chat: null };
 // The closest two of each may come (the pose's own lengths): a second one
 // sooner is dropped rather than restarting the first half way through.
 const ACK_NOD_GAP_S = 1.2, ACK_GLOW_GAP_S = 1.8;
@@ -1772,18 +1868,38 @@ const FOCUS_END_WAIT_S = 60;
 // The other twenty faces' answer to the same moments (2026-12-12): one soft
 // ring from the middle (drawMomentRing), no closer together than this.
 const MOMENT_RING_GAP_S = 1.2;
+const CHAT_KINDS = ["laugh", "cheer", "soft"];
+/** Each frame of a character's: whether the chat's moment has come. */
+function stepChat(st, now){
+  const d = FACE_MOMENTS.chat;
+  if(!d) return;
+  const todo = CritterPose.chatStep(d, st, now);
+  if(todo === "wait") return;
+  FACE_MOMENTS.chat = null;
+  if(todo === "play") FACE_MOMENTS.watch = CritterPose.watchTell(FACE_MOMENTS.watch, now, d.kind, d.level, true);
+}
 function faceMoment(m){
   if(!m || typeof m !== "object") return;
   const now = performance.now();
+  const CP = typeof CritterPose !== "undefined" && CritterPose.WATCH ? CritterPose : null;
+  if(m.kind === "watch-end"){ if(CP) FACE_MOMENTS.watch = CP.watchEnd(FACE_MOMENTS.watch, now / 1000); return; }
+  if(m.kind === "chat"){
+    if(CP && CHAT_KINDS.includes(m.chat)) FACE_MOMENTS.chat = { kind: m.chat, level: m.level, at: now / 1000, quiet: -1, seen: false };
+    return;
+  }
+  const video = !!CP && CP.WATCH.kinds.includes(m.watch);
+  if(video) FACE_MOMENTS.watch = CP.watchTell(FACE_MOMENTS.watch, now / 1000, m.watch, m.level);
+  const by = (bit) => { FACE_MOMENTS.ackVideo = video ? FACE_MOMENTS.ackVideo | bit : FACE_MOMENTS.ackVideo & ~bit; };
   const nod = () => {
-    if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S) FACE_MOMENTS.factAt = now;
+    if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S){ FACE_MOMENTS.factAt = now; by(1); }
   };
   const glow = () => {
-    if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S) FACE_MOMENTS.glowAt = now;
+    if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S){ FACE_MOMENTS.glowAt = now; by(2); }
   };
   if(m.kind === "fact" || m.kind === "glow" || m.kind === "cheer"){
     if(!FACE_MOMENTS.ringAt || (now - FACE_MOMENTS.ringAt) / 1000 >= MOMENT_RING_GAP_S) FACE_MOMENTS.ringAt = now;
   }
+  if(m.kind === "video"){ MUSIC.video = m.on === true; return; }
   if(m.kind === "fact"){
     nod();
   } else if(m.kind === "glow"){
@@ -2034,6 +2150,7 @@ function critterFace(o){
               cuteR: FACE_ANIMAL.cute_moments ? 1 : 0, focusR: FACE_MOMENTS.focusOn ? 1 : 0,
               heard: null, phrase: null, phraseOn: false, ahead: null, lookahead: false,
               attR: attentionWant(st, now) ? 1 : 0, orbR: fxv("orb") === true ? 1 : 0,
+              orbA: fxv("orb_animals") === false ? 0 : 1,
               fullR: fxv("movement") === "gentle" ? 0 : 1,
               petR: 0, petX: 0, petDir: 0, focusEndAt: 0 };
         this.mem.set(VIEW, m);
@@ -2092,6 +2209,7 @@ function critterFace(o){
         if((now * 1000 - FACE_MOMENTS.focusEndDue) / 1000 <= FOCUS_END_WAIT_S) m.focusEndAt = now;
         FACE_MOMENTS.focusEndDue = 0;
       }
+      stepChat(st, now);
       // The pauses in the owner's talking (the microphone) while listening,
       // and in Jarvis's real voice (the lip-sync track's own level) while
       // speaking. Both the levels as heard, not the face's enveloped ones:
@@ -2120,6 +2238,9 @@ function critterFace(o){
         : age(m.phrase);
       // A character's orb: taken up and put away over a third of a second.
       m.orbR = ramp(m.orbR, fxv("orb") === true, snap ? 1 : dt / 0.35);
+      // An animal's: the same, and out again while its orb move plays.
+      m.orbA = ramp(m.orbA, fxv("orb_animals") !== false || !!(VIEW.trick && VIEW.trick[0] === ORB_MOVES[this.id]), snap ? 1 : dt / 0.35);
+      VIEW.orbA = ORB_ANIMALS.includes(this.id) ? m.orbA : 1;
       // The owner's Movement (Full or Gentle), eased like every other option; an
       // older PC has no such option, and that is Full.
       m.fullR = ramp(m.fullR, fxv("movement") !== "gentle", stored);
@@ -2163,8 +2284,18 @@ function critterFace(o){
       o.attention = e(m.attR);
       o.life = LIFE_GENTLE + (1 - LIFE_GENTLE) * e(m.fullR);
       if(this.council){ o.orb = e(m.orbR); o.worn = VIEW.wear ? VIEW.wear.item : ""; }
+      // Moving to your music, on the one face on show.
+      m.music = this.council && DISPLAY_MODE
+        ? musicStep(this.id, m.st, !!(VIEW.trick || m.petR > 0 || VIEW.react), () => this.bandReady()) : null;
+      if(m.music) o.music = m.music.k;
       if(FACE_MOMENTS.factAt) o.ackNod = now - FACE_MOMENTS.factAt / 1000;
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;
+      if(FACE_MOMENTS.watch){
+        // (An animal's answer to a video is the nod and the glow above; to a chat, its own.)
+        const r = CritterPose.watchStep(FACE_MOMENTS.watch, now);
+        if(this.council || r.chat) o.watch = CritterPose.watchNow(r, now);
+        if(this.council) o.ackVideo = FACE_MOMENTS.ackVideo;
+      }
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }
       // A trick: a tap on it, or "do a trick" - the next of its own, in turn.
@@ -2200,8 +2331,16 @@ function critterFace(o){
       m.opts = o;
       // For tests: what display mode's one face was last handed.
       if(DISPLAY_MODE) window.__faceOpts = o;
-      return this.species.pose(st, m.prev, this.since(m, st), t, amp, this.look(m),
-                              { past: m.past }, o);
+      const P = this.species.pose(st, m.prev, this.since(m, st), t, amp, this.look(m),
+                                  { past: m.past }, o), u = m.music;
+      return u ? CritterPose.music.groove(this.id, P, u.moves, u.m, { turn: u.moves.turn, notch: u.moves.notch, size: u.size }) : P;
+    },
+    /** Can its instrument be drawn now? Asking has it built, ahead of its turn. */
+    bandReady(){
+      const src = typeof GPU !== "undefined" && !GPU.dead && bandSource(this.id, VIEW.drawnFull === true);
+      if(!src) return false;
+      if(GPU.built(src[0]) === "") GPU.pass(src[0], src[1], 8, 8, () => {});
+      return GPU.built(src[0]) === "ready";
     },
     // How long the face has been in its state, as the pose and the frame
     // pacer are told it. Idle: how long it has RESTED, which a face that
@@ -2243,6 +2382,7 @@ function critterFace(o){
       // - see LIP-SYNC. The pose scales it by how much it is speaking.
       const U = big && this.species.fullUniforms ? this.species.fullUniforms(P, FACE_MOUTH) : this.species.uniforms(P, FACE_MOUTH);
       if(this.skin) Object.assign(U, skinUniforms(this.skin, fxv("skin_" + this.id)));
+      orbAway(U, VIEW.orbA);
       VIEW.orb = U.uOrb;
       // The robot has no mouth: the same mouth track makes its eyes pulse
       // (its uniforms' uEyes2.w), so what it was handed is recorded the same.
@@ -2293,7 +2433,7 @@ function critterFace(o){
         const c = councilSource(this.id, kind);
         if(c && (out = GPU.pass(c[0], c[1], rw, rw, set))){ drawn = kind; break; }
       }
-      VIEW.ultra = drawn === "ultra";
+      VIEW.ultra = drawn === "ultra"; VIEW.drawnFull = drawn === "full" || drawn === "ultra";
       if(DISPLAY_MODE) window.__faceDrawn = drawn || this.id;   // for tests
       if(!out) return false;
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
@@ -2317,10 +2457,26 @@ function critterFace(o){
         if(worn) blit(worn);
         window.__faceWorn = worn ? src[0] : null;
       }
+      // What it plays, over all of it the same way; it takes its place from the hands.
+      const mm = this.mem.get(VIEW), play = mm && mm.music ? mm.music.moves.play : 0;
+      const band = play > 0.35 && CritterPose.music.HOW[this.id].inst ? bandSource(this.id, VIEW.drawnFull) : null;
+      if(band && GPU.built(band[0]) === "ready"){
+        const shown = GPU.pass(band[0], band[1], rw, rw, (G, L) => {
+          set(G, L);
+          if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, 1);
+          const k = Math.min(1, (play - 0.35) / 0.4);
+          G.uniform1f(L.uWear, k * k * (3 - 2 * k)); G.uniform1f(L.uTint, 0);
+        });
+        if(shown) blit(shown);
+        window.__faceBand = shown ? band[0] : null;
+      } else window.__faceBand = null;
       return true;
     },
     // How close the frame is: only the characters come closer, when small.
+    // Never on the floating face (CLEAR_BG): with nothing round it, the
+    // close-up looks like the legs were cut off.
     frame(){
+      if(CLEAR_BG) return [1, 0];
       const s = VIEW.owner;
       return this.council && s && s.css && CritterPose.councilFrame ? CritterPose.councilFrame(s.css) : [1, 0];
     },
@@ -2344,7 +2500,8 @@ function critterFace(o){
       const hushed = !!o && (o.focus * o.focus_buddy >= 0.99 || o.serious >= 0.99);
       VIEW.busy = !!(sp && m && (
         (sp.busy && !FACE_STILL && !CALM.matches && !hushed && sp.busy(st, t, this.since(m, st), o))
-        || (typeof CritterPose !== "undefined" && CritterPose.momentsBusy && CritterPose.momentsBusy(st, o))));
+        || (typeof CritterPose !== "undefined" && CritterPose.momentsBusy && CritterPose.momentsBusy(st, o))
+        || o && o.music > 0));
       // How opaque the face switch draws it (display mode's switchFace): 1
       // while the animal plays its own goodbye or hello; a gentle cross-fade
       // under Still, calm motion or a serious moment - and while waiting on
@@ -2364,10 +2521,12 @@ function critterFace(o){
       window.__faceVoice.lastMouth = Array.from(M);
       // No pose script (it failed to load): a still, neutral pose rather
       // than an empty square.
-      if(P && this.species.uniforms && LIFE.k > 0) VIEW.orb = this.species.uniforms(P, null).uOrb;
+      if(P && this.species.uniforms && LIFE.k > 0) VIEW.orb = orbAway(this.species.uniforms(P, null), VIEW.orbA).uOrb;
       g.save();
       if(fz !== 1){ g.translate(w / 2, h / 2); g.scale(fz, fz); g.translate(-w / 2, -h / 2 + fy * h / 2); }
-      this.flat(g, w, h, st, P || this.restPose(st), M);
+      // The flat drawing has no fade: its orb is there or it is not.
+      const F = P || this.restPose(st);
+      this.flat(g, w, h, st, VIEW.orbA < 0.5 ? { ...F, orbR: 0, orbGlow: -0.2 } : F, M);
       g.restore();
       this.dimOver(g, w, h, BG);
       this.drawZs(g, w, h, t, st, P);
@@ -8154,8 +8313,16 @@ async function bootDisplay() {
   // arrives: that first one is not a switch the owner made, so it is worn at
   // once, with no goodbye or hello.
   let faceSettled = !FROM_PARENT || !!params.get("face");
-  function switchFace(next) {
+  function switchFace(next, atOnce) {
     if (!FACE[next]) return;
+    // The Face studio's preview: the new face now, saying hello.
+    if (atOnce && faceSettled) {
+      SWITCH.queued = null;
+      if (next === faceId && SWITCH.phase !== "bye") return;
+      if (next !== faceId) swapTo(next);
+      SWITCH.phase = isCharacter(THEME[next]) ? "hello" : null; SWITCH.at = 0;
+      return;
+    }
     if (!faceSettled) {
       faceSettled = true;
       if (next !== faceId) { SWITCH.phase = null; swapTo(next); }
@@ -8408,6 +8575,12 @@ async function bootDisplay() {
       // What just happened, for the animals (face-moments.js): a fact saved,
       // a long answer ready, a focus session on or off.
       if (data && data.type === "jarvis-face-moment") { faceMoment(data); return; }
+      // The beat of what this PC plays (face-music.js): a speed and a time.
+      if (data && data.type === "jarvis-face-music") {
+        const now = performance.now() / 1000;
+        MUSIC.heard = data.bpm > 0 ? { bpm: data.bpm, at: now - data.ago, e: data.energy, heard: now } : null;
+        return;
+      }
       if (!data || data.type !== "jarvis-hud-face") return;
       // The floating window was tapped: the drag strip over it kept the tap.
       if (data.trick === true) { if (FACE_EXTRAS && FACE_EXTRAS.v.tricks !== false) faceTrick(); return; }
@@ -8423,6 +8596,7 @@ async function bootDisplay() {
       // frame's `serious` on (section 38.1). Absent: unchanged.
       if (typeof data.serious === "boolean") setSerious(data.serious);
       if (data.watch === null || (data.watch && typeof data.watch.state === "string")) FACE_WATCH = data.watch;
+      if (data.agents === null || Array.isArray(data.agents)) FACE_AGENTS = data.agents;
       // Out of its box, walking about the window: no place behind it then.
       if (typeof data.roaming === "boolean") CLEAR_BG = FLOATING || data.roaming;
       // How many things are waiting - banked's notches. Only a number counts.
@@ -8431,7 +8605,7 @@ async function bootDisplay() {
         try {
           mergeBindings(data.appearance);
           const next = data.appearance.face;
-          if (typeof next === "string" && FACE[next]) switchFace(next);
+          if (typeof next === "string" && FACE[next]) switchFace(next, data.atOnce === true);
         } catch (error) { console.error("[faces] could not apply the HUD's appearance", error); }
       }
     });
@@ -8457,7 +8631,7 @@ async function bootDisplay() {
       // while Jarvis cannot be reached, never "approval" while Approve is
       // blocked (rule 4), and banked's waiting count.
       const f = typeof faceSignal === "function" ? faceSignal(link) : { state: specState(link), offline: false, waiting: 0 };
-      FACE_WATCH = f.watch || null;
+      FACE_WATCH = f.watch || null; FACE_AGENTS = f.agents || null;
       LIVE_STATE = f.state; LIVE_OFFLINE = f.offline; LIVE_FOCUS = f.focus === true; HUD.waiting = f.waiting;
     });
     start();

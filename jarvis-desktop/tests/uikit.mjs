@@ -2498,7 +2498,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_quiz_finish":
           case "brain_quiz_stop": {
             const z = window.__quiz;
-            if (!z) throw new Error("Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC.");
+            if (!z) throw new Error("Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC.");
             z.calls.push({ cmd, ...args });
             if (cmd !== "brain_quiz_get" && state.stale) throw new Error("the event stream is stale");
             const no = (error) => ({ ok: false, error, message: "the PC's own words for " + error });
@@ -2676,7 +2676,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "brain_review_rate":
           case "brain_review_more": {
             const d = window.__decks;
-            if (!d) throw new Error("Your PC's Jarvis does not have study decks yet - run apply-patches.ps1 on the PC.");
+            if (!d) throw new Error("Your PC's Atlas does not have study decks yet - run apply-patches.ps1 on the PC.");
             d.calls.push({ cmd, ...args });
             const writes = !["brain_decks", "brain_decks_cards", "brain_review"].includes(cmd);
             if (writes && state.stale) throw new Error("the event stream is stale");

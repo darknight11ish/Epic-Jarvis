@@ -33,8 +33,9 @@ THE RULES IT KEEPS
   * Nothing in a deck is memory, a fact, chat history or context. It is never
     read into the learner, the model, a search or a cloud lane. This module
     imports none of those.
-  * No model-callable tool makes a deck or a card: only an app's tap does (the
-    routes below), or the owner's own words naming answered questions of a
+  * A model-callable tool makes a card only through ONE approval card that shows
+    every card (quiz_me op=cards, the owner's choice of 2026-12-24). Otherwise
+    only an app's tap does (the routes below), or the owner's own words naming answered questions of a
     video's quiz ("keep questions 1 and 3", jarvis_watch_along._keep; the
     owner's choice of 2026-12-24).
   * No streaks, no guilt words, no points. A day with nothing ready is neutral.

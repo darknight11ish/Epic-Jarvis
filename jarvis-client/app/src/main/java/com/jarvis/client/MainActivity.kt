@@ -77,6 +77,7 @@ import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.ApprovalRefusal
 import com.jarvis.client.net.AttachFile
+import com.jarvis.client.net.SharedFile
 import com.jarvis.client.net.ChatPicture
 import com.jarvis.client.net.PhotoReminder
 import com.jarvis.client.net.CustomVoices
@@ -208,6 +209,13 @@ class MainActivity : FragmentActivity() {
      * ([ChatPicture.sharedRefusal]). Consumed once, like [sharedText].
      */
     private val sharedPicture = mutableStateOf<Uri?>(null)
+
+    /**
+     * A document or recording handed to this app by another app's share
+     * sheet, waiting to be read into the chat box's attachment
+     * ([attachSharedFile]). Consumed once, like [sharedText].
+     */
+    private val sharedFile = mutableStateOf<Uri?>(null)
 
     /**
      * Set when the [com.jarvis.client.widget.QuickLinkWidget]'s Mic action
@@ -753,6 +761,31 @@ class MainActivity : FragmentActivity() {
             }
         }.getOrNull() ?: return AttachFile.Picked.Refused(AttachFile.UNREADABLE)
         return AttachFile.picked(bytes, name, info.mime)
+    }
+
+    /**
+     * One document or recording from another app's Share menu (2026-12-24),
+     * read exactly as a pick from "Attach a file" is - same kinds, same size
+     * cap, same chip - and NOT sent: the owner types a question and taps Send.
+     * A photo that arrives this way takes the picture path, as a pick does.
+     *
+     * Runs in `lifecycleScope`, not in the effect that calls it: clearing
+     * [sharedFile] restarts that effect, which would cancel the read.
+     */
+    private fun attachSharedFile(uri: Uri) {
+        lifecycleScope.launch {
+            val info = withContext(Dispatchers.IO) { readPickInfo(uri) }
+            if (AttachFile.goesToPicture(info.name, info.mime)) {
+                attachPickedPicture(uri)
+                return@launch
+            }
+            attachBusy.value = true
+            when (val out = withContext(Dispatchers.IO) { readAttachFile(uri, info) }) {
+                is AttachFile.Picked.Ok -> attachedFile.value = out.file
+                is AttachFile.Picked.Refused -> JarvisRuntime.setNotice(SharedFile.refused(out.why))
+            }
+            attachBusy.value = false
+        }
     }
 
     // ------------------------------------- phone upload (2026-11-05) ---------
@@ -1333,29 +1366,31 @@ class MainActivity : FragmentActivity() {
         if (intent.component?.className?.endsWith(SHARE_TO_LIVE) == true) {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
             if (fresh && !text.isNullOrEmpty()) liveSharedText.value = text
+            else if (fresh && intent.hasExtra(Intent.EXTRA_STREAM)) {
+                JarvisRuntime.setNotice(SharedFile.LIVE_TAKES_WORDS)
+            }
             return
         }
-        if (intent.type == "text/plain") {
+        // A shared .txt file is "text/plain" too, but carries a stream.
+        val stream = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        if (intent.type == "text/plain" && stream == null) {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-            // `fresh` matters here too: a rotation rebuilds the activity from
-            // the SAME launch intent, so without it the shared text is re-applied
-            // and joined onto the held chip a second time (it doubles, and posts
-            // twice). The Live alias above already honoured it (the 2026-10-24
-            // round-2 audit, M2).
+            // Not on a rotation, or the held chip doubles (audit M2).
             if (fresh && !text.isNullOrEmpty()) sharedText.value = text
             return
         }
-        // One photo. Its words, if the other app sent some, become the
-        // Shared text chip; the photo is attached only if the Photo button would be
-        // offered (see the LaunchedEffect on sharedPicture in App()).
-        if (!ChatPicture.isSharedImage(intent.type)) return
-        val uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: return
-        // Same reason as the text branch: a rotation must not re-attach a photo
-        // the owner already sent or removed (M2).
+        // One photo, document or recording; its words become the Shared text chip.
+        if (stream == null) return
+        // Not on a rotation (M2), nor a replay from Recents.
         if (!fresh) return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { sharedText.value = it }
-        sharedPicture.value = uri
+        if (!SharedFile.mayOpen(stream.scheme, stream.authority, packageName)) {
+            JarvisRuntime.setNotice(SharedFile.NOT_OPENED)
+            return
+        }
+        if (ChatPicture.isSharedImage(intent.type)) sharedPicture.value = stream else sharedFile.value = stream
     }
 
     /**
@@ -1674,6 +1709,16 @@ class MainActivity : FragmentActivity() {
             nav.resetTo(Screen.HOME)
         }
 
+        // "Ask Atlas about this" on the change log: the question goes in the
+        // box, after anything already typed there. The owner taps Send.
+        val asked by JarvisRuntime.askInChat.collectAsState()
+        LaunchedEffect(asked) {
+            val words = asked ?: return@LaunchedEffect
+            draft = listOf(draft.trim(), words).filter { it.isNotEmpty() }.joinToString(" ")
+            JarvisRuntime.askInChat.value = null
+            nav.resetTo(Screen.HOME)
+        }
+
         // "Rewrite with Atlas": the same Shared text chip, plus a suggested
         // question in the box when the box is empty. The owner still taps Send.
         LaunchedEffect(processText.value) {
@@ -1692,9 +1737,22 @@ class MainActivity : FragmentActivity() {
             val uri = sharedPicture.value ?: return@LaunchedEffect
             sharedPicture.value = null
             nav.resetTo(Screen.HOME)
-            JarvisRuntime.refreshSecondCard()
-            val refusal = ChatPicture.sharedRefusal(JarvisRuntime.secondCard.value)
-            if (refusal != null) JarvisRuntime.setNotice(refusal) else attachPicture(uri)
+            // Its own coroutine: clearing sharedPicture above restarts this
+            // effect, which would cancel the question to the PC half way.
+            lifecycleScope.launch {
+                JarvisRuntime.refreshSecondCard()
+                val refusal = ChatPicture.sharedRefusal(JarvisRuntime.secondCard.value)
+                if (refusal != null) JarvisRuntime.setNotice(refusal) else attachPicture(uri)
+            }
+        }
+
+        // A document or recording shared from another app: held under the
+        // chat box like a picked one, or refused in words. Nothing is sent.
+        LaunchedEffect(sharedFile.value) {
+            val uri = sharedFile.value ?: return@LaunchedEffect
+            sharedFile.value = null
+            nav.resetTo(Screen.HOME)
+            attachSharedFile(uri)
         }
 
         var memoryDecideBusyId by remember { mutableStateOf<Long?>(null) }
@@ -1806,6 +1864,7 @@ class MainActivity : FragmentActivity() {
         var phoneSaver by remember { mutableStateOf(false) }
         var phoneHeat by remember { mutableIntStateOf(0) }
         DisposableEffect(Unit) {
+            FaceQuality.battery = { PowerWatch.battery(applicationContext) }
             val stop = PowerWatch.watch(this@MainActivity) { saver, heat ->
                 phoneSaver = saver
                 phoneHeat = heat
@@ -2535,6 +2594,16 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.jobCard == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(jobCard = on))
                 }
+                "visual_extras" -> {
+                    val nowLook = appearance.look.value
+                    val wantLook = nowLook.copy(
+                        glass = com.jarvis.client.data.GlassPref.byId(change.value),
+                        tabDots = on,
+                        jobCard = on,
+                    )
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
+                }
                 "task_board" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.taskBoard == on) JarvisRuntime.setNotice(already)
@@ -2554,6 +2623,14 @@ class MainActivity : FragmentActivity() {
                     val nowLook = appearance.look.value
                     if (nowLook.needsYouCard == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(needsYouCard = on))
+                }
+                // A Quick Settings tile's job (2026-12-24): the same save the
+                // Quick Settings tiles screen makes. "none" empties the slot.
+                "quick_tile_1", "quick_tile_2", "quick_tile_3" -> {
+                    val slot = change.key.removePrefix("quick_tile_").toInt() - 1
+                    val want = com.jarvis.client.data.TileAction.fromWire(change.value)
+                    if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
+                    else settings.setQuickTile(slot, want)
                 }
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
@@ -2742,44 +2819,7 @@ class MainActivity : FragmentActivity() {
         val faceTuningTarget by chat.faceTuningChange.collectAsState()
         LaunchedEffect(faceTuningTarget) {
             val change = faceTuningTarget ?: return@LaunchedEffect
-            // "Make the face smaller", "slow the face down" (owner,
-            // 2026-12-12): this phone's Appearance size and its "All speeds".
-            if (change in com.jarvis.client.net.AnimalOptions.LOOK_CHANGES) {
-                val tuning = appearance.faceTuning.value
-                val size = appearance.faceSize.value.id
-                val look = com.jarvis.client.net.AnimalOptions.offLadder(size, change)
-                    ?.copy(speed = tuning.speed)
-                    ?: com.jarvis.client.net.AnimalOptions.stepLook(size, tuning.speed, change)
-                if (look.size != size) {
-                    appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(look.size))
-                }
-                if (look.speed != tuning.speed) appearance.setFaceTuning(tuning.copy(speed = look.speed))
-                if (!look.changed && look.line.isNotBlank()) {
-                    JarvisRuntime.setNotice(look.line.replace("{device}", "this phone"))
-                }
-                chat.consumeFaceTuningChange()
-                return@LaunchedEffect
-            }
-            // What only this phone's face has: battery saver, glow, hidden, full screen.
-            if (change in com.jarvis.client.net.AnimalOptions.PHONE_CHANGES) {
-                val was = com.jarvis.client.net.AnimalOptions.PhoneFace(
-                    appearance.faceTuning.value.batterySaver, appearance.look.value.glow, appearance.faceSize.value.id,
-                )
-                val (now, line) = com.jarvis.client.net.AnimalOptions.stepPhone(was, change)
-                if (now.saver != was.saver) appearance.setFaceTuning(appearance.faceTuning.value.copy(batterySaver = now.saver))
-                if (now.glow != was.glow) appearance.setLook(appearance.look.value.copy(glow = now.glow))
-                if (now.size != was.size) appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(now.size))
-                if (line.isNotBlank()) JarvisRuntime.setNotice(line.replace("{device}", "this phone"))
-                chat.consumeFaceTuningChange()
-                return@LaunchedEffect
-            }
-            val step = com.jarvis.client.net.AnimalOptions.step(appearance.faceTuning.value, change)
-            if (step.changed) {
-                appearance.setFaceTuning(step.tuning)
-            } else if (step.line.isNotBlank()) {
-                JarvisRuntime.setNotice(step.line.replace("{device}", "this phone"))
-            }
-            chat.consumeFaceTuningChange()
+            com.jarvis.client.face.FaceTuningAsked.apply(change)
         }
         // "Label my chat about the boiler as Home" (X-Jarvis-Route
         // `open_brain: "history"` with `file_under` and `history_q`,
@@ -4351,7 +4391,7 @@ class MainActivity : FragmentActivity() {
                             // audit row 16, 2026-09-27), where the old
                             // "Settings" group moved to.
                             onOpenSettings = { nav.go(Screen.SETTINGS) },
-                            // "Everything Jarvis can do" (docs/FEATURES-LIST-
+                            // "Everything Atlas can do" (docs/FEATURES-LIST-
                             // DESIGN.md, the owner's request of 2026-10-08):
                             // its own read-only screen, opened from the row
                             // beside Tutorials.
@@ -4665,7 +4705,7 @@ class MainActivity : FragmentActivity() {
                         onOpenFind = if (paired) ({ nav.go(Screen.FIND) }) else null,
                     )
 
-                    // "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md,
+                    // "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md,
                     // the owner's request of 2026-10-08): every feature, in
                     // plain words, read from this app's own copy of
                     // features/features.json. Read-only, no card, no request to
@@ -5722,7 +5762,7 @@ class MainActivity : FragmentActivity() {
                                 // name of one it has not got ("Install", which
                                 // raises an install card, and no download until
                                 // it is approved) - sits at the bottom of the
-                                // "Jarvis on your PC" heading, behind its own
+                                // "Atlas on your PC" heading, behind its own
                                 // menu. So it lands on the plate, the same way
                                 // "open the galaxy" lands on the Galaxy: the
                                 // section is named for this screen only, and the
@@ -6589,10 +6629,18 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         com.jarvis.client.ui.Haptics.appVisible = true
         JarvisRuntime.setInSight(true)
+        FaceQuality.used(SystemClock.uptimeMillis())
         if (JarvisRuntime.isInitialized) {
+            JarvisRuntime.voice.appReturned()
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
         }
+    }
+
+    /** Any touch or key anywhere in Atlas: the face is not alone ([com.jarvis.client.face.FaceEase]). */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        FaceQuality.used(SystemClock.uptimeMillis())
     }
 
     override fun onStop() {

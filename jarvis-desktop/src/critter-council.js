@@ -34,9 +34,9 @@
  * come from this file (tools/gen_critters.py). The PC draws each from a fuller
  * drawing with a few more numbers: fullUniforms().
  *
- * Left for later, on purpose: reacting to music or a video. The PC's drawings
- * already take the feet (uFootL, uFootR) and a turn away from you (uAway); the
- * numbers here are the only place that would have to fill them in.
+ * Reacting to a video is WATCH, below. Moving to music is critter-music.js,
+ * on top of the finished pose; what it adds here is where the body is over
+ * its feet (Dx, Dy, Dz, fL, fR) and `away`.
  */
 (function (root) {
   "use strict";
@@ -44,7 +44,7 @@
   const { makePose, clamp, smooth, ease, rx, ry, rz, mul, apply, add: plus, wave, bump, happeningV, cuteAt,
           cuteBusy, cuteOf, cuteQuiet, focusOf, focusEndOf, petOf, optsOf, mods, phaseOf, fullTurn, overlayAt, invRow, TAU,
           switchE, pandaWake, pandaHalf, mouthOf, AWAKE, S_CUTE, S_EVENT,
-          noise, breathWave, lifeOf, settleAt, headLook, N_LIFE, N_BREATH } = X;
+          noise, breathWave, lifeOf, settleAt, headLook, N_LIFE, N_BREATH, newOf, extras } = X;
   const PANDA = C.species.redpanda;
 
   // What a character's pose has besides the panda's: its hands (where, how
@@ -249,7 +249,7 @@
   });
 
   add("prism", {
-    off: 1033, live: [0.8, 1.4, 1, 1.5, 1.5], sh: [0.235, 1.09, 0], arm: [0.250, 0.270], neck: 1.170, hands: 1, orbR: 0.054, turn: [0, TAU / 11, 0, 0], chance: 0.45, wave: 1,
+    off: 1033, float: 1, live: [0.8, 1.4, 1, 1.5, 1.5], sh: [0.235, 1.09, 0], arm: [0.250, 0.270], neck: 1.170, hands: 1, orbR: 0.054, turn: [0, TAU / 11, 0, 0], chance: 0.45, wave: 1,
     names: ["Unfolds its ring", "Sends light through", "Lines up its facets"], lens: [5.4, 4, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -402,7 +402,7 @@
   });
 
   add("moonherald", {
-    off: 2503, both: 1, live: [0.8, 1.2, 1, 0.8, 0.8], sh: [0.165, 1.08, 0], arm: [0.240, 0.235], neck: 1.180, hands: 1.1, orbR: 0.040, turn: [1, TAU, 0, 0], chance: 0.45, wave: 1,
+    off: 2503, both: 1, float: 1, live: [0.8, 1.2, 1, 0.8, 0.8], sh: [0.165, 1.08, 0], arm: [0.240, 0.235], neck: 1.180, hands: 1.1, orbR: 0.040, turn: [1, TAU, 0, 0], chance: 0.45, wave: 1,
     names: ["Goes through its phases", "Lights its robe", "Turns the crescent"], lens: [6.4, 4.4, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -563,6 +563,360 @@
   for (const k of HANDS.concat(["ox", "oy", "oz"])) HALF[k] = [0.15, 0];
   for (const k of ["slant", "wide"]) HALF[k] = [0.07, 0];
 
+  /* ------------------------------------------------------------------ *
+   * Reacting to a video (the owner, 2026-12-24: each of the fifteen in its own
+   * way). The PC finds the moments in the captions (jarvis_watch_along.KINDS);
+   * a host hands the latest one in as `opts.watch`: [kind, seconds ago, level 0
+   * to 3 (0: the owner asked for small ones, so as on Gentle), seconds since it was let go or -1] (watchTell, watchEnd, watchNow).
+   *
+   * Each of the kinds is a FACE everyone shares (WATCH.all) and something
+   * only that character does (WATCH.ways). While Atlas listens, thinks or
+   * talks only the face answers; waiting on you, at an error, dozing and asleep
+   * nothing does. Gentle keeps the hands where they are and the rest smaller.
+   * The mouth stays shut: it moves only with Atlas's voice. The PC's eighth kind,
+   * "music", is not here.
+   *
+   * WHAT YOU TALK ABOUT uses the same way in (2026-12-24, jarvis_chat_react.py): its
+   * laugh and its cheer are these two, and "soft" - for a hard day - is the last kind
+   * below. No video sends that one.
+   *
+   * One word is one small change, done by how much of the reaction there is:
+   *   key=v  toward v        key+v, key-v  added        key*v  times v
+   *   key~size,speed,dying   a sway: size * sin(speed * x) * exp(-dying * x)
+   *   key^size,start,long    one bump
+   *   key@units,long         turned right round, by a whole unit it repeats after
+   *   L:x,y,z  R:..  B:..    a hand's place (B: both, the left one mirrored)
+   *   gL:f,f,f,n,n,n,curl    how it is held (GL, GR, GG)
+   * q1..q3 are what a character holds: the Whiz's gadget (across, up, back), and
+   * the Headliner's strumming hand and the hand on the neck. `brolly` is the
+   * Rainmaker's f0, opened by the hand that lifts it.
+   *
+   * The phone reads the same table (WatchMoves.kt, made by tools/gen_critters.py).
+   * ------------------------------------------------------------------ */
+  const OPEN_L = "gL:-.12,.62,-.78,.2,.72,.66,.08", ASK_L = "gL:-.10,.45,-.89,.33,.84,.42,.14", ASK_R = "gR:.10,.45,-.89,-.33,.84,.42,.14";
+  const CHIN_L = "gL:.45,.84,-.1,.15,-.3,.94,.64", CHIN_R = "gR:-.45,.84,-.1,-.15,-.3,.94,.64", HEART_L = "gL:.96,.20,-.05,0,0,1,.10", HEART_R = "gR:-.96,.20,-.05,0,0,1,.10";
+  const WATCH = {
+    kinds: ["laugh", "cheer", "wow", "tense", "sad", "think", "question", "soft"],
+    // How long it lasts, how fast the face and then the body come in, how long it takes to go.
+    times: { laugh: [3.6, 0.35, 0.60, 0.9], cheer: [4, 0.40, 0.75, 0.9], wow: [3, 0.18, 0.46, 0.9], tense: [9, 0.7, 0.95, 1.4],
+             sad: [5, 0.9, 1.1, 1.2], think: [4.6, 0.8, 0.95, 1.0], question: [3.4, 0.4, 0.75, 0.9], soft: [7, 1.1, 1.3, 1.6] },
+    all: {
+      laugh: "wide+1.3 br+.35 eL*.80 eR*.80 hr+.06 hp-.03 hp~.012,13,.8 y~.006,13,.8",
+      cheer: "wide+1.1 br+.5 eL+.06 eR+.06 hp+.05 y^.014,.15,.6 y^.009,.8,.55",
+      wow: "br+1 eL+.28 eR+.28 ln+.045 hp+.06 wide-.3 hr*.3 y^.020,.05,.5",
+      tense: "ln-.05 hp-.02 br+.25 slant+.16 eL+.14 eR+.14 wide-.4 hy*.5",
+      sad: "hp-.07 hr+.07 ly-.35 br+.25 slant+.26 eL*.80 eR*.80 wide-.35 ln-.015",
+      think: "hr+.11 hp+.02 hp~-.035,1.6,0 br+.15 slant-.06 eL*.88 eR*.88 ly+.2",
+      question: "hr-.10 hp+.015 br+.6 eL+.10 eR+.10 lx*.2 ly*.2 wide+.15",
+      // (Kind, not sorry for itself: the head to one side, looking at you, a little nearer.)
+      soft: "hr+.09 hp-.025 hp~.008,1.2,0 ln+.028 br+.28 slant+.10 eL*.88 eR*.88 lx*.3 ly*.3",
+    },
+    ways: {
+      steward: {
+        laugh: "R:.020,1.185,-.300 gR:-.55,.72,.1,-.2,-.2,.95,.85",
+        cheer: "L:-.052,.960,-.300 R:.052,.950,-.300 gB:-.30,.80,-.50,-1,.05,.1,.10 Lx~-.034,9,.25 Rx~.034,9,.25",
+        wow: "R:.020,.985,-.225 " + HEART_R,
+        tense: "L:-.050,.850,-.235 R:.055,.838,-.263 gL:.95,-.2,-.1,0,.1,1,.55 gR:-.95,-.2,-.1,0,.1,1,.55",
+        sad: "R:.030,.950,-.215 " + HEART_R + " ln-.05 hp-.05",
+        think: "R:.085,1.120,-.265 " + CHIN_R,
+        question: "R:.270,.880,-.250 " + ASK_R,
+        soft: "R:.030,.950,-.215 " + HEART_R + " ln+.015",
+      },
+      archivist: {
+        laugh: "f0=.75 f1=3.0 f2=.2 hp-.04 ln+.03",
+        cheer: "f0=.05 f1=1.0 f1~.45,9,.3 f2=.3",
+        wow: "f0=.01 f1=.5 f2=0",
+        tense: "f0=0 f1=.55 f2=0 L:-.070,.905,-.318 R:.070,.905,-.318 gB:-.62,.55,-.35,-.35,.1,.93,.20",
+        sad: "f0=.04 f1=-.35 f2=0",
+        think: "f0=.75 f1=.5 f2=.9 ly=-.5 hp-.06",
+        question: "f0=.55 f1=.1 f2=.5 hp-.13 ly=.9 br+.4",
+        soft: "f0=.06 f1=.05 f2=0 L:-.070,.905,-.318 R:.070,.905,-.318 gB:-.62,.55,-.35,-.35,.1,.93,.20",
+      },
+      navigator: {
+        laugh: "f3=.75 f3~.35,8,.3",
+        cheer: "f1@1,3.2 f3=.95 L:-.330,1.150,-.240 gL:0,.98,-.18,0,-.18,-.98,.04",
+        wow: "f3=1.4 L:-.300,.980,-.250 " + OPEN_L,
+        tense: "f3=.05 L:-.105,1.500,-.265 gL:.96,.06,-.22,.05,-.95,.30,.04 eL-.30 eR-.30",
+        sad: "f3=0 L:-.030,.965,-.235 " + HEART_L,
+        think: "f1~.5,.8,0 f3=.7 L:-.085,1.105,-.285 " + CHIN_L,
+        question: "f1~.35,1.8,0 f3=.5 L:-.270,.930,-.255 " + ASK_L,
+        soft: "f3=.15 L:-.030,.965,-.235 " + HEART_L,
+      },
+      oracle: {
+        laugh: "f2=.22 f2~.13,9,.4 f3=.6",
+        cheer: "f0@1,3.4 f2=.55 f3=.9 B:.370,.820,-.265 gB:-.15,.25,-.95,0,.97,.2,.12",
+        wow: "f2=1.05 f3=1.1",
+        tense: "f0=0 f1=0 f2=0 f3=.85 B:.300,.700,-.230 gB:-.20,-.75,-.63,-1,0,.3,.85",
+        sad: "f0=0 f1=0 f2=0 f3=.03 y-.012 hp-.05",
+        think: "f0~.30,.7,0 f1~-.30,.7,0 f2=.35 f3=.9",
+        question: "f2=.20 f3=.6 R:.370,.840,-.265 gR:-.1,.35,-.93,-.25,.9,.2,.20",
+        soft: "f0=0 f1=0 f2=.05 f3=.28 y-.006",
+      },
+      prism: {
+        laugh: "f0=.30 f2=1.0 f2~.45,8,.4",
+        cheer: "f0=.75 f1@1,3 f2=1.5 y+.02 B:.370,.900,-.200 gB:.45,.80,-.3,0,.3,-.95,.04",
+        wow: "f0=1.12 f2=1.8",
+        tense: "f0=-.22 f2=.12 B:.150,.770,-.240 gB:-.62,.30,-.72,-.35,.80,.45,.30",
+        sad: "f0=-.15 f2=.06 y-.020",
+        think: "f0=.45 f1@1,3.6 f2=.9",
+        question: "f0=.28 f2=.6 yaw~.12,1.8,0",
+        soft: "f0=-.06 f2=.32 y-.008",
+      },
+      knight: {
+        laugh: "hr~.05,10,.6 rl~.014,10,.6 glow+.4",
+        cheer: "R:.205,1.420,-.190 gR:-.80,.58,-.05,-.40,-.55,.72,.04 hp+.04 glow+.2",
+        wow: "f0=.60 eL+.1 eR+.1",
+        tense: "f0=.92 glow+.5",
+        sad: "hp-.11 glow-.35",
+        think: "hr+.06 glow+.2",
+        question: "f0=.06 hy+.22 hr-.05 glow+.2",
+        soft: "hp-.045 glow-.10",
+      },
+      breakwater: {
+        laugh: "f0=.75 f0~.35,8,.4",
+        cheer: "f0=1.2 f2=1 R:.330,1.350,-.200 gR:0,1,0,-.3,0,-.95,.95",
+        wow: "f0=1.5 f2=1.2 B:.330,1.000,-.290 gB:.12,.62,-.78,-.2,.72,.66,.10",
+        tense: "f0=1.0 f0~.3,8,0 L:-.050,1.105,-.310 R:.070,1.030,-.330 gB:-.55,.82,0,0,0,1,.95",
+        sad: "f0=.10 f2=.05 R:.040,1.000,-.270 " + HEART_R,
+        think: "f0=.8 R:.085,1.200,-.280 " + CHIN_R,
+        question: "f0=.7 R:.330,.950,-.290 " + ASK_R,
+        soft: "f0=.25 f2=.10 R:.040,1.000,-.270 " + HEART_R,
+      },
+      keystone: {
+        laugh: "f1=.30 f1~.10,9,.3",
+        cheer: "f0@1,3.6 f1=.9 B:.400,1.050,-.230 gB:.10,.55,-.83,-.10,.83,.55,.22",
+        wow: "f1=1.20 f2+.40 B:.350,.960,-.275 gB:.12,.62,-.78,-.2,.72,.66,.14",
+        tense: "f1=-.05 B:.300,.820,-.250 gB:-.10,-.80,-.55,-1,0,-.10,.98",
+        sad: "f1=-.04 f2=0 B:.200,.770,-.190 gB:-.80,-.35,-.45,-.45,0,.89,.35",
+        think: "f1=.55 L:-.075,1.200,-.285 Ly~-.02,2.4,0 " + CHIN_L,
+        question: "f1=.35 L:-.315,.950,-.285 " + ASK_L,
+        soft: "f1=.02 f2=0 B:.200,.770,-.190 gB:-.80,-.35,-.45,-.45,0,.89,.35",
+      },
+      diver: {
+        laugh: "f1@1,3.4 hr~.05,9,.6",
+        cheer: "f2=1.5 f0~.35,3.4,0 R:.330,1.250,-.300 lx+.5",
+        wow: "f1@2,2.6 f0~.4,6,1.0 L:-.300,.990,-.300 " + OPEN_L,
+        tense: "f2=1.5 R:.300,1.180,-.320",
+        sad: "f2=.10 y-.012 R:.300,.770,-.200",
+        think: "f2=.7 L:-.085,1.135,-.330 " + CHIN_L,
+        question: "L:-.165,1.395,-.365 gL:.42,.78,.10,.05,-.10,1,.62 Lz^.040,1.0,.35 Lz^.040,1.45,.35",
+        soft: "f2=.45 y-.006",
+      },
+      whiz: {
+        laugh: "f0=.7 f0~.3,9,.5 f2=1.0 f2~.2,8,.4",
+        cheer: "f0=1.3 f2=1.4 q2+.17 q1~.03,6,0 y^.030,.7,.5",
+        wow: "f0=1.35 f2=1.5 q2+.10 q3-.015",
+        tense: "f0=0 f2=1.3 q2+.285 q3-.055",
+        sad: "f0=0 f2=.25 q2-.06",
+        think: "f0=.45 f2=1.1 q2+.09 q3-.025 ly=-.5",
+        question: "f0=1 f2=1 q2+.06 yaw~.12,1.8,0",
+        soft: "f0=0 f2=.5 q2-.03",
+      },
+      moonherald: {
+        laugh: "f1~.28,5,.5 f2=1",
+        cheer: "f2=1.7 y+.03 B:.400,.990,-.140 gB:.80,.45,-.35,0,.5,-.86,.05",
+        wow: "f2=1.8 B:.270,.960,-.270 gB:.12,.62,-.78,-.2,.72,.66,.08",
+        tense: "f0=.20 f2=.10",
+        sad: "f0=.29 f2=.05 y-.020",
+        think: "f0=.20 f2=.8 R:.095,1.140,-.290 gR:-.40,.88,-.1,-.2,-.3,.93,.55",
+        question: "f1~.2,1.8,0 f2=.8 R:.265,.900,-.255 " + ASK_R,
+        soft: "f0=.10 f2=.35 y-.010",
+      },
+      rainmaker: {
+        laugh: "f1=0 f2=0 hr~.07,6,.4",
+        cheer: "brolly=1 f1=0 f2=0 R:.215,.960,-.270 hp+.05",
+        wow: "f1=0 f2=0 glow+.6 L:-.250,.980,-.250 " + OPEN_L,
+        tense: "f1=1 f2=.85",
+        sad: "f1=.75 f2=.35",
+        think: "f1=.45 f2=.45 L:-.110,1.010,-.255 gL:.55,.75,-.2,.1,-.3,.95,.60",
+        question: "f1=.08 f2=0 L:-.240,.900,-.235 " + ASK_L,
+        soft: "brolly=1 f1=.12 f2=0 R:.215,.960,-.270",
+      },
+      headliner: {
+        laugh: "f2=.9 q1~.034,9,.2",
+        cheer: "f1+.20 f2=1.5 q1~.032,12,0 q2~.060,5.3,0 ln+.05 hp+.05",
+        wow: "f2=1.6 L:-.360,1.300,-.180 gL:-.10,.95,-.1,.35,0,-.93,.15",
+        tense: "f1-.10 f2=.7 q1~.010,14,0 ln-.03",
+        sad: "f1-.06 f2=.25 q1~.030,2.2,0 q2-.04",
+        think: "f2=.55 q1~.006,2,0 q2-.03",
+        question: "f1+.06 f2=.5 q2+.05",
+        soft: "f2=.40 q1~.022,1.8,0",
+      },
+      olympian: {
+        laugh: "f0=1.0 f0~.35,8,.4",
+        cheer: "f0=1.7 f1=1 f2=.12 hy+.08",
+        wow: "f0=1.9 f1=1.2 L:-.300,.980,-.270 " + OPEN_L,
+        tense: "f0=.15 f1=.15",
+        sad: "f0=.30 f1=1.6 L:-.100,1.010,-.265 gL:.88,.40,-.1,0,-.1,1,.10",
+        think: "f0=1.0 f1=1 L:-.075,1.195,-.300 gL:.50,.80,-.1,.1,-.35,.93,.60",
+        question: "f0=.95 f1=.7 L:-.320,.930,-.265 " + ASK_L,
+        soft: "f0=.55 f1=1.2 L:-.100,1.010,-.265 gL:.88,.40,-.1,0,-.1,1,.10",
+      },
+      vanguard: {
+        laugh: "f1~.28,8,.4 f2=.9",
+        cheer: "f0=.6 f1@2,3.2 f2=1.1 y+.02 B:.360,1.010,-.200 gB:.60,.30,-.70,0,-.90,-.40,.04",
+        wow: "f0=1.1 f2=1.3 B:.330,1.030,-.260 gB:.12,.62,-.78,-.2,.72,.66,.10",
+        tense: "f0=-.10 f2=.25",
+        sad: "f0=-.05 f2=.08 y-.012",
+        think: "f2=1 f3=.87 f3~-.75,1.7,0,1.5708",
+        question: "f0=.3 f2=.8 R:.275,.990,-.265 " + ASK_R,
+        soft: "f0=-.02 f2=.32 y-.006",
+      },
+    },
+  };
+  // The table as numbers, nine to a change: what to do, to which key, and the rest.
+  const WATCH_KEYS = ["hy", "hp", "hr", "ln", "rl", "eL", "eR", "br", "lx", "ly", "glow", "slant", "wide", "yaw", "x", "y", "f0", "f1", "f2", "f3",
+                      "q1", "q2", "q3", "Lx", "Ly", "Lz", "Rx", "Ry", "Rz", "f0"], BROLLY = 29;
+  const WATCH_OPS = { "=": 0, "+": 1, "-": 1, "*": 2, "~": 3, "^": 4, "@": 5, L: 6, R: 7, gL: 8, gR: 9 };
+  function watchOps(text) {
+    const out = [], row = (op, a) => { for (let i = 0; i < 8; i++) a[i] = a[i] || 0; out.push(op, ...a); };
+    for (const w of text.split(" ")) {
+      const h = /^(g?)([LRB]):(.+)$/.exec(w), m = h || /^([a-zA-Z]+\d?)([=+\-*~^@])(.+)$/.exec(w);
+      if (!m) throw new Error("critter-council.js WATCH: " + w);
+      const v = (h ? h[3] : m[3]).split(",").map(Number);
+      if (h) {
+        // (B: both hands. The left one is the right one's mirror.)
+        const left = h[1] ? [-v[0], v[1], v[2], -v[3], v[4], v[5], v[6]] : [-v[0], v[1], v[2]];
+        if (h[2] !== "R") row(WATCH_OPS[h[1] + "L"], h[2] === "B" ? left : v.slice());
+        if (h[2] !== "L") row(WATCH_OPS[h[1] + "R"], v.slice());
+      } else {
+        const k = m[1] === "brolly" ? BROLLY : WATCH_KEYS.indexOf(m[1]);
+        if (k < 0 || v.some((x) => !isFinite(x))) throw new Error("critter-council.js WATCH: " + w);
+        row(WATCH_OPS[m[2]], [k, m[2] === "-" ? -v[0] : v[0], ...v.slice(1)]);
+      }
+    }
+    return out;
+  }
+  const watchTable = (o) => WATCH.kinds.map((k) => watchOps(o[k]));
+  C.WATCH = { kinds: WATCH.kinds, times: WATCH.kinds.map((k) => WATCH.times[k]), all: watchTable(WATCH.all), ways: {} };
+  for (const id in WATCH.ways) C.WATCH.ways[id] = watchTable(WATCH.ways[id]);
+
+  /**
+   * A list of changes, x seconds in. Two goes: the face, the body and what it
+   * holds first (`hands` false), by k; then its hands' places, by kL and kR.
+   * `turn`: what each turning part repeats after; `go`: 1, less once let go.
+   */
+  function doWatch(P, ops, x, hands, k, kL, kR, turn, go) {
+    for (let i = 0; i < ops.length; i += 9) {
+      const op = ops[i], a = ops[i + 2], b = ops[i + 3], c = ops[i + 4], d = ops[i + 5];
+      if ((op >= 6 || ops[i + 1] >= 23) !== hands) continue;
+      if (op >= 6) {
+        const kh = op % 2 ? kR : kL;
+        if (op === 6) L3(P, ops[i + 1], a, b, kh); else if (op === 7) R3(P, ops[i + 1], a, b, kh);
+        else (op === 8 ? GL : GR)(P, ops[i + 1], a, b, c, d, ops[i + 6], ops[i + 7], kh);
+        continue;
+      }
+      const key = WATCH_KEYS[ops[i + 1]], w = ops[i + 1] >= 26 ? kR : ops[i + 1] >= 23 ? kL : k;
+      if (op === 0) P[key] += (a - P[key]) * w;
+      else if (op === 1) P[key] += a * w;
+      else if (op === 2) P[key] *= 1 + (a - 1) * w;
+      else if (op === 3) P[key] += a * Math.sin(b * x + d) * Math.exp(-c * x) * w;
+      else if (op === 4) P[key] += a * bump((x - b) / c) * w;
+      else P[key] += a * go * turn[key.charCodeAt(1) - 48] * ease(x / b);
+    }
+  }
+  /* What each holds in fixed hands: where they are for its f0..f3 and q1..q3
+     (the same sums as in its pose), so the hands go exactly where it goes. */
+  const HOLDS = {
+    archivist(P, H) {
+      const a = 0.08 + 1.16 * P.f0, sa = Math.sin(a), ca = Math.cos(a), cx = sa * 0.150 + ca * 0.056, cz = -0.345 + ca * 0.150 - sa * 0.056, y = 0.800 + 0.10 * P.f1;
+      L3(H, -cx, y, cz); R3(H, cx, y, cz); GG(H, -sa, 0.16, -ca, -ca, 0, sa, 0.14); O3(H, 0, 1.055 + 0.09 * P.f1, -0.315);
+    },
+    knight(P, H) {
+      const up = P.f0, y = 0.370 + 0.40 * up + 0.05, z = -0.330 - 0.05 * up, k = smooth(clamp((up - 0.2) / 0.4, 0, 1));
+      L3(H, -0.080, y + 0.418, z + 0.022); R3(H, 0.075, y + 0.426, z + 0.012); GG(H, -0.92, -0.16, -0.36, -0.12, -0.96, 0.22, 0.30);
+      GG(H, -0.35, 0.90, -0.2, -0.2, 0, -0.98, 0.85, k); L3(H, -0.120, y + 0.06, z + 0.115, k); R3(H, 0.120, y + 0.12, z + 0.115, k); O3(H, 0, y + 0.100, z - 0.045);
+    },
+    whiz(P, H) { const a = 0.110 * P.f0; L3(H, P.q1, P.q2, P.q3); R3(H, P.q1, P.q2, P.q3); O3(H, P.q1, P.q2 + 0.90 * a, P.q3 + 0.43 * a); },
+    headliner(P, H) {
+      const a = 0.42 + P.f1, ca = Math.cos(a), sa = Math.sin(a), b = 0.012 + P.q1, fret = 0.335 + P.q2;
+      R3(H, -0.03 + ca * fret + sa * 0.036, 0.76 + sa * fret - ca * 0.036, -0.172); GR(H, 0.25 * ca - 0.30 * sa, 0.25 * sa + 0.30 * ca, -0.92, -sa, ca, -0.12, 0.72);
+      L3(H, -0.03 - ca * 0.055 - sa * b, 0.76 - sa * 0.055 + ca * b, -0.268); GL(H, 0.80, -0.52, 0.10, 0.05, 0.20, 1, 0.42);
+    },
+    olympian(P, H) { H.Ry = P.f2; H.oy = P.f2; },
+  };
+  const HELD = HANDS.concat(["ox", "oy", "oz"]);
+  function heldNow(id, P) { if (!HOLDS[id]) return null; const H = {}; for (const k of HELD) H[k] = 0; HOLDS[id](P, H); return H; }
+  // The hands the orb takes, for the ones that carry it in a hand: 1 the left, 2 the right.
+  const ORB_IN = { steward: 2, navigator: 2, prism: 3, breakwater: 3, keystone: 2, moonherald: 2, rainmaker: 1, vanguard: 2 };
+
+  /** The reaction at clock t: [kind, seconds in, the face's share, the body's, let go or not], or null. */
+  function watchAt(o, t) {
+    const w = o.watch;
+    if (!w) return null;
+    const x = t - w[1], T = C.WATCH.times[w[0]];
+    if (!(x > 0 && x < T[0])) return null;
+    const go = 1 - ease((t - w[3]) / WATCH_REST), out = go * ease((T[0] - x) / T[3]);
+    return [w[0], x, out * ease(x / T[1]), out * ease(x / T[2]), go];
+  }
+  /** Plays it on P (after the character's own pose, before the panda's movements join); how much of the body it has, 0..1. `by`: a move asked for by hand, which goes first. */
+  function watched(id, K, P, state, t, o, by) {
+    const r = watchAt(o, t);
+    if (!r || !AWAKE[state]) return 0;
+    const x = r[1], idle = state === "idle", full = o.watch[2] ? clamp(2 * o.life - 1, 0, 1) : 0, lv = 0.70 + 0.10 * o.watch[2];
+    const face = r[2] * o.acks * newOf(o) * (1 - by) * (idle ? 1 : 0.55) * (0.65 + 0.35 * full) * lv;
+    doWatch(P, C.WATCH.all[r[0]], x, false, face, 0, 0, K.turn, 1);
+    const body = idle ? r[3] * o.acks * extras(o) * (1 - by) * (1 - focusOf(o)) * (1 - petOf(o)) : 0;
+    if (body <= 0) return 0;
+    const ops = C.WATCH.ways[id][r[0]], hands = body * full, orb = ORB_IN[id] || 0;
+    const from = heldNow(id, P), lx = P.Rx + 0.12 * P.f0, ly = P.Ry, lz = P.Rz;
+    doWatch(P, ops, x, false, body * (0.60 + 0.40 * full) * lv, 0, 0, K.turn, r[4]);
+    if (from) { const to = heldNow(id, P); for (const q of HELD) P[q] += to[q] - from[q]; }
+    doWatch(P, ops, x, true, 0, orb & 1 ? hands * (1 - o.orb) : hands, orb & 2 ? hands * (1 - o.orb) : hands, K.turn, 1);
+    // (The Diver's lamp hangs from the hand that has moved.)
+    if (id === "diver") { P.ox += P.Rx + 0.12 * P.f0 - lx; P.oy += P.Ry - ly; P.oz += P.Rz - lz; }
+    return body;
+  }
+  /** How much its small moves at rest wait: while it reacts, and for a moment after, so that none is picked up again half way through. */
+  function watchHush(o, t) {
+    if (!o.watch) return 0;
+    const x = t - o.watch[1], T = C.WATCH.times[o.watch[0]][0];
+    return x > 0 ? o.acks * extras(o) * ease(x / 0.3) * (1 - ease((x - T - WATCH_AFTER) / 1)) : 0;
+  }
+  /** Whether it is moving for a video now, for the frame pacer: not while a held breath is only held. */
+  function watchBusy(o, t) {
+    if (!o.watch || o.acks <= 0) return false;
+    const x = t - o.watch[1], T = C.WATCH.times[o.watch[0]], g = t - o.watch[3];
+    if (g > 0) return g < WATCH_REST;
+    return x > 0 && x < T[0] && (!/^(tense|soft)$/.test(C.WATCH.kinds[o.watch[0]]) || x < 2 || x > T[0] - T[3]);
+  }
+
+  /* The host's side: one record per face page, handed back each time.
+     A new moment while one is still playing lets that one go first (WATCH_REST),
+     so a skip through a video never makes it jump. `now` is any clock in seconds. */
+  const WATCH_REST = 0.5, WATCH_AFTER = 2.5, WATCH_KEEP = WATCH_AFTER + 1.5;
+  /** Where the record is now: the one waiting takes over once the one before has gone. */
+  C.watchStep = (r, now) => (r && r.next && now - r.gone >= WATCH_REST ? { i: r.next.i, level: r.next.level, at: Math.max(r.next.at, r.gone + WATCH_REST), gone: -1, next: null, chat: r.next.chat } : r);
+  /** A moment of `kind` (WATCH.kinds; any other changes nothing), 1 to 3 strong. `chat`: of a chat, not a video, so an animal is handed it too. */
+  C.watchTell = (r, now, kind, level, chat) => {
+    const i = WATCH.kinds.indexOf(kind), n = { i, level: level === 0 || level === 2 || level === 3 ? level : 1, at: now, gone: -1, next: null, chat: !!chat };
+    if (i < 0) return r;
+    r = C.watchStep(r, now);
+    if (!r || now - r.at >= C.WATCH.times[r.i][0] || (r.gone >= 0 && now - r.gone >= WATCH_REST)) return n;
+    return { i: r.i, level: r.level, at: r.at, gone: r.gone >= 0 ? r.gone : now, next: n, chat: r.chat };
+  };
+  /** The video was paused, stopped or skipped, or its reactions switched off: whatever plays is let go. */
+  C.watchEnd = (r, now) => { r = C.watchStep(r, now); return r && { i: r.i, level: r.level, at: r.at, gone: r.gone >= 0 ? r.gone : now, next: null, chat: r.chat }; };
+  /** What the pose is handed (`opts.watch`), or null. */
+  C.watchNow = (r, now) => (r && now - r.at < C.WATCH.times[r.i][0] + WATCH_KEEP ? [r.i, now - r.at, r.level, r.gone >= 0 ? now - r.gone : -1] : null);
+
+  /* A chat's moment waiting to play. A laugh belongs AFTER the joke: it waits until
+     Atlas has stopped talking (or writing) for CHAT_REST; the soft look comes at once.
+     One nobody saw arrive, one still waiting after CHAT_LATE, and one overtaken by
+     your next question, a card or an error is dropped. */
+  const CHAT_REST = 0.35, CHAT_LATE = 90, CHAT_SEEN = 3, CHAT_THINK = 1.5;
+  /** `d`: {kind, level, at, quiet, seen}. What to do with it now: "play", "wait" or "drop". */
+  C.chatStep = (d, state, now) => {
+    if (now - d.at > CHAT_LATE || (!d.seen && now - d.at > CHAT_SEEN)) return "drop";
+    d.seen = true;
+    if (d.kind === "soft") return AWAKE[state] ? "play" : "drop";
+    if (state === "speaking") { d.quiet = -1; return "wait"; }
+    if (state === "thinking") return now - d.at < CHAT_THINK ? "wait" : "drop";
+    if (state !== "idle" && state !== "listening") return "drop";
+    if (d.quiet < 0) d.quiet = now;
+    return now - d.quiet >= CHAT_REST ? "play" : "wait";
+  };
+
   function makeOne(id, K) {
     const half = Object.assign({}, HALF), cute = [K.lens[0], K.lens[1]];
     K.turn.forEach((T, i) => { if (T) half["f" + i] = [0.18, 0, "short"]; });
@@ -570,10 +924,15 @@
     function targets(state, t, amp, look, since, o) {
       if (typeof since !== "number") since = 1e9;
       o = optsOf(o, t);
-      const P = PANDA.stateTargets(state, t, amp, look, since, Object.assign({}, o, { plain: 1, cute: 0 }));
+      // (A video's nod and glow are the animals': these fifteen have the reaction instead.)
+      const acks = { plain: 1, cute: 0 };
+      if (o.ackVideo & 1) acks.nodAt = -1e9;
+      if (o.ackVideo & 2) acks.glowAt = -1e9;
+      const P = PANDA.stateTargets(state, t, amp, look, since, Object.assign({}, o, acks));
       for (const k of OWN) P[k] = 0;
+      P.q1 = P.q2 = P.q3 = 0;
       const m = mods(o), q = [], lens = K.lens;
-      let mw = 0;
+      let mw = 0, asked = 0;
       const play = (mv, x, W) => { if (W > 0) { const w = env(x, lens[mv]) * W; q.push(mv, x, w, W); mw = Math.max(mw, w); } };
       if (state === "idle") {
         // Its moves: one asked for by hand, one of its rare longer moments, or
@@ -582,16 +941,19 @@
         const by = trickOf(o, t, lens), own = by ? 1 - cuteQuiet(by[1], lens[by[0]]) : 1;
         const cu = cuteAt(t, since, S_CUTE, cute), cw = cu[0] >= 0 ? cuteOf(o) : 0;
         const ev = happeningV(t, SLOT, 0.5, 5.5, S_EVENT, K.chance, 3, o.attention);
-        const w = m[0] * (1 - focusOf(o)) * (1 - focusEndOf(t, o)) * (1 - petOf(o));
+        // (None of its own accord while it moves to music: `music`, 0..1.)
+        const quiet = 1 - clamp(o.music || 0, 0, 1), w = m[0] * (1 - focusOf(o)) * (1 - focusEndOf(t, o)) * (1 - petOf(o)), rest = 1 - watchHush(o, t);
+        asked = 1 - own;
         if (by) play(by[0], by[1], w);
-        if (cu[0] >= 0) play(cu[0], cu[1], cw * own);
+        if (cu[0] >= 0) play(cu[0], cu[1], cw * own * quiet * rest);
         if (ev[0] >= 0 && ev[1] >= 0 && ev[1] < lens[ev[0]])
           // (Played at its full size or not at all: a hand has to arrive where it is going.)
-          play(ev[0], ev[1], own * w * clamp(ev[3] / 0.75, 0, 1) * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], cute[cu[0]]) : 0)));
+          play(ev[0], ev[1], own * quiet * rest * w * clamp(ev[3] / 0.75, 0, 1) * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], cute[cu[0]]) : 0)));
       }
       base(P, state);
       P.orb = o.orb;
       K.pose(P, state, t, o.orb, m[2], o.still, q);
+      mw = Math.max(mw, watched(id, K, P, state, t, o, asked));
       if (K.worn) K.worn(P, o.worn);
 
       // The panda's own movements, on top.
@@ -642,7 +1004,7 @@
       if (K.turn[3]) P.f3 *= TAU / K.turn[3];
       return P;
     }
-    const inner = makePose(targets, KEYS, half, pandaWake);
+    const inner = makePose(targets, KEYS, half, pandaWake, true);
     function pose(state, prev, since, t, amp, look, hist, opts) {
       const o = Object.assign({}, optsOf(opts, t + K.off));
       if (opts && opts.trick) o.trick = [opts.trick[0], t + K.off - opts.trick[1]];
@@ -652,7 +1014,14 @@
     /** The body's turn, and where a point of the body is in the picture's space. */
     const turned = (P) => mul(ry(-P.yaw), mul(rx(-P.lean), rz(-P.bodyRoll)));
     const headTurn = (P) => mul(ry(-P.headYaw), mul(rx(P.headPitch), rz(-P.headRoll)));
-    const seat = (P) => [P.x, SEAT_Y + P.y + P.bob, P.z];
+    // (Dx, Dy, Dz: where moving to music has it, over feet that stay put. critter-music.js)
+    const seat = (P) => [P.x + (P.Dx || 0), SEAT_Y + P.y + P.bob + (P.Dy || 0), P.z + (P.Dz || 0)];
+    /** A foot beside where the body would carry it (x, y, z), and how far its toes are up. */
+    function foot(P, M, f) {
+      if (!f || K.float) return [0, 0, 0, 0];
+      const D = [P.Dx, P.Dy, P.Dz];
+      return [f[0] - dot(D, invRow(M, 0)), f[1] - P.Dy, f[2] - dot(D, invRow(M, 2)), f[3]];
+    }
     const breath = (P) => clamp(0.5 + (P.breath - 1) / 0.036, 0, 1);
 
     function uniforms(P, mouth) {
@@ -671,6 +1040,8 @@
         uMid: [mid[0], mid[1], mid[2], 0.5 * dot(mid, plus(hL, hR))],
         uOrb: [...plus(pos, apply(M, [P.ox, P.oy, P.oz])), on > 0.02 ? K.orbR * on : -9],
         uOrbGlow: [on * (0.55 + 0.4 * P.glow) * (0.4 + 0.6 * smooth(clamp((P.glow - 0.3) / 0.4, 0, 1)))],
+        // Moving to music (critter-music.js): the feet, and the thing in its hands put away for an instrument.
+        uFootL: foot(P, M, P.fL), uFootR: foot(P, M, P.fR), uAway: [P.away || 0],
       };
       hand(U, "L", -1, hL, axes(P.qL0, P.qL1, P.qL2, P.qL3), P.cL, br, s);
       hand(U, "R", 1, hR, axes(P.qR0, P.qR1, P.qR2, P.qR3), P.cR, br, s);
@@ -707,6 +1078,7 @@
     const overlay = (P, view) => point(P, [0.45, 0.92, 0.0], view);
     function busy(state, t, since, opts) {
       const u = t + K.off;
+      if (AWAKE[state] && opts && opts.watch && watchBusy(optsOf(opts, u), u)) return true;
       if (state === "idle" && opts && opts.trick && opts.trick[1] < K.lens[opts.trick[0]]) return true;
       if (state !== "idle") return false;
       const ev = happeningV(u, SLOT, 0.5, 5.5, S_EVENT, K.chance, 3, opts ? optsOf(opts, u).attention : 1);
@@ -717,6 +1089,9 @@
                       council: true };
   }
   for (const [id, K] of LIST) makeOne(id, K);
+  // For critter-music.js, which moves these same bodies to a beat.
+  C.councilUtil = { L3, R3, O3, GL, GR, GG, HANDS, TURN: Object.fromEntries(LIST.map(([id, K]) => [id, K.turn])),
+                    ARM: Object.fromEntries(LIST.map(([id, K]) => [id, { sh: K.sh, arm: K.arm }])) };
 
   /**
    * How a character is framed when its picture is `size` wide (CSS pixels, the

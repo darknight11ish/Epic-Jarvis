@@ -23,7 +23,7 @@ import java.io.File
  *     catch it, because every one of them read the screen's text instead of
  *     building its list. This one builds the list.
  *  2. **A heading's plates are drawn between it and the next heading.** The
- *     first build put them at the bottom of the list, under "Jarvis on your PC",
+ *     first build put them at the bottom of the list, under "Atlas on your PC",
  *     however far down the tapped heading was.
  *  3. **"N inside" is what the tap will show.** The first build showed the length
  *     of a declared list, so "Money and time" said 6 and drew 5.
@@ -372,7 +372,7 @@ class BrainListTest {
      *
      * This is the source half of the test above. It has to be here as well as
      * there because the driver can only record the plates the screen is DECLARED
-     * to draw: put `plate("attention")` back inside "What Jarvis is doing" and the
+     * to draw: put `plate("attention")` back inside "What Atlas is doing" and the
      * driver would still emit its own correct list, while the screen quietly
      * stopped drawing the budget at the top. Reading the screen's own text is what
      * catches that, and it is checked by character offset, so a wider
@@ -401,7 +401,7 @@ class BrainListTest {
             assertFalse(
                 "the plate \"$name\" was put under a heading: always-drawn ids may not be inside a " +
                     "brainSection( call, because a heading can be shut. attention was inside " +
-                    "\"What Jarvis is doing\" on 2026-10-10, and that heading was one of the two " +
+                    "\"What Atlas is doing\" on 2026-10-10, and that heading was one of the two " +
                     "that crashed when tapped.",
                 calls.any { call -> screen.substring(call.first, call.last).contains("plate(\"$name\")") },
             )

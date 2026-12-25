@@ -390,10 +390,10 @@ def t_a_non_feature_question_still_reaches_the_model():
     check("'what can you do?' is the feature OVERVIEW, not only sayable examples",
           got is not None and got.intent == "feature_overview",
           got.intent if got else "the model")
-    check("... naming the list's groups and pointing at Everything Jarvis can do",
+    check("... naming the list's groups and pointing at Everything Atlas can do",
           got is not None and "features in" in (got.reply or "")
           and "groups" in (got.reply or "")
-          and "Everything Jarvis can do" in (got.reply or ""),
+          and "Everything Atlas can do" in (got.reply or ""),
           (got.reply or "")[:220])
 
 
@@ -494,7 +494,7 @@ def t_ruling_d_owner_words_map_to_catalogue_rows():
               FG.CAPABILITY_NOT_A_FEATURE not in out.get("words", ""),
               out.get("words", "")[:220])
         check(f"... and points at the whole feature list",
-              "Everything Jarvis can do" in out.get("words", ""))
+              "Everything Atlas can do" in out.get("words", ""))
     # Through the real fast path: the same mapping must hold, with no model.
     got = ask("what can you do with obsidian?")
     check("the fast path maps 'obsidian' to the notes rows",
@@ -522,7 +522,7 @@ def t_ruling_d_hard_sentence_only_on_zero_overlap_or_unsupported():
           and FG.CAPABILITY_NOT_A_FEATURE in zero.get("words", ""),
           zero.get("words", "")[:200])
     check("... and it still points at the whole list",
-          "Everything Jarvis can do" in zero.get("words", ""))
+          "Everything Atlas can do" in zero.get("words", ""))
     for phrase in ("system permissions", "notification history",
                    "calendar invitations"):
         out = FG.capabilities(phrase)
@@ -541,7 +541,7 @@ def t_ruling_d_hard_sentence_only_on_zero_overlap_or_unsupported():
           and FG.CAPABILITY_NOT_A_FEATURE not in partial.get("words", ""),
           (partial.get("kind"), partial.get("words", "")[:220]))
     check("... with the whole-list pointer",
-          "Everything Jarvis can do" in partial.get("words", ""))
+          "Everything Atlas can do" in partial.get("words", ""))
     check("'permissions' maps to protection while 'system permissions' stays "
           "unsupported",
           any(f["id"] == "protected-items"
@@ -667,8 +667,8 @@ def t_group_overview_answers_by_group_and_points_at_the_list():
           got.intent if got else "the model")
     check("... naming the group counts", "features in" in reply
           and "groups" in reply and "Talking" in reply, reply[:260])
-    check("... and pointing at Everything Jarvis can do",
-          "Everything Jarvis can do" in reply, reply[:260])
+    check("... and pointing at Everything Atlas can do",
+          "Everything Atlas can do" in reply, reply[:260])
     got = ask("list what you can do")
     check("'list what you can do' is the same overview",
           got is not None and got.intent == "feature_overview"
@@ -680,7 +680,7 @@ def t_group_overview_answers_by_group_and_points_at_the_list():
           and "The Safety group has" in reply, reply[:260])
     check("... capped, with a count and the whole-list pointer",
           "and 6 more" in reply or "and " in reply
-          and "Everything Jarvis can do" in reply, reply[:300])
+          and "Everything Atlas can do" in reply, reply[:300])
 
 
 def t_comparison_quotes_both_rows_side_by_side():
@@ -696,7 +696,7 @@ def t_comparison_quotes_both_rows_side_by_side():
     reply = got.reply if got is not None else ""
     check("two real rows are quoted side by side",
           got is not None and got.intent == "feature_difference"
-          and "Galaxy" in reply and "The wiki Jarvis builds" in reply,
+          and "Galaxy" in reply and "The wiki Atlas builds" in reply,
           reply[:360])
     check("... each with its own limit",
           "Drawn from the same memory lists" in reply, reply[:500])
@@ -937,7 +937,7 @@ def t_the_owners_own_sentence_finds_the_two_doors():
     check("... quoting the phone door he can actually use",
           "Bring in a Notion export" in words, words[:400])
     check("... and pointing at the whole feature list",
-          "Everything Jarvis can do" in words, words[-300:])
+          "Everything Atlas can do" in words, words[-300:])
 
 
 def main() -> int:

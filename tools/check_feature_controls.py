@@ -413,7 +413,7 @@ def main(argv=None):
         phone_sec = sections.get(phone.get("section"))
         desk_ok = bool(desk_sec and in_html(desk_sec.id, list(desk_sec.names))) or \
             bool(desk.get("section") is None and (row.get("name", "").lower() in html
-                 or "everything jarvis can do" in html))
+                 or "everything atlas can do" in html or "everything jarvis can do" in html))
         phone_ok = feat.get("surface") in ("both", "phone") and (
             bool(phone_sec and in_phone(list(phone_sec.names)) and phone_sec.app in ("both", "phone")) or
             bool(phone.get("section") is None and row.get("name", "").lower() in phone_text))
@@ -827,8 +827,9 @@ def main(argv=None):
     # Merged with the rows above: 55 + 4 -> 59 Switchable, 18 - 3 -> 15 PC-Only,
     # 105 - 1 -> 104 Command-Only.
     # 2026-12-23: watching a video together joined as Command-Only, 104 -> 105.
+    # 2026-12-24: when Atlas speaks up joined as Switchable, 60 -> 61.
     expected_label_counts = {
-        LAB_SWITCH: 60, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_SWITCH: 61, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

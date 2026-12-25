@@ -905,7 +905,7 @@ LIMITS: tuple = (
                "but finds an unusual tool more often."),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a browser plan that
     # ends in the click that sends a form may follow a web search or a web page
-    # in the same request - never a mail, a file or a note - and only on a site
+    # in the same request - never a mail, a file, a note or memory - and only on a site
     # the owner or the search named. The form still waits on its own Submit
     # card. Turning it ON is a loosening and asks one card; OFF is at once.
     Limit("web_book_after_search", "web_tasks", "book_after_search",
@@ -913,8 +913,8 @@ LIMITS: tuple = (
           loosening="up", app="both",
           note="Off by default. On lets one request like \"find the school and book "
                "me in\" search the web and then fill in the form. Only after a web "
-               "search or a web page, never after a mail, a file or a note, and only "
-               "on a site you or the search named. The form still waits for your yes "
+               "search or a web page, never after a mail, a file, a note or your "
+               "saved memories, and only on a site you or the search named. The form still waits for your yes "
                "on its own card.",
           card_more="Atlas could then fill in a form on a website it found with a web "
                     "search. The form itself still waits for your yes."),
@@ -1363,10 +1363,11 @@ LIMITS: tuple = (
     # timers always go off. FEWER is never a loosening and MORE lets Atlas
     # start nothing it could not already offer, so neither direction asks.
     Limit("nudges_per_day", "nudges", "per_day",
-          "Suggestions Atlas makes on its own", "int", 3,
+          "Suggestions Atlas makes on its own", "int", 1,
           low=0, high=3, choices=(0, 1, 3), loosening="none", app="both",
-          note="Only what Atlas offers by itself, like tidying memory or a "
-               "reminder idea. Your own reminders and alarms always go off.",
+          note="Everything Atlas offers by itself, counted together: a question "
+               "about a new feature, a tool that fits, a card about its memory. "
+               "Your own reminders and alarms always go off.",
           says=_nudges_says),
 ) + _notify_rows() + _STANDBY_ROWS
 
@@ -1725,7 +1726,7 @@ def _loosening_card(limit: Limit, old, new) -> tuple:
     entry's own when it names one, so the card cannot promise "Jarvis does more"
     about a lower bar, which lets more CLIPS through instead."""
     action = limit.asked_action
-    if limit.always_asks:
+    if limit.always_asks or limit.kind == "bool":
         prompt = (f"{limit.title}: change it from {_change_words(limit, old)} to "
                   f"{_change_words(limit, new)}? {limit.card_more or RAISE_MORE}")
     else:

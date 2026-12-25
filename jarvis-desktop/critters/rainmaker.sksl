@@ -3,7 +3,7 @@
 // The orb is a bit of sun it keeps by.
 // uFx: x how far the umbrella is open, y how hard it rains, z how dark the
 // cloud is, w the cloud's top curls (0 under a hat).
-const int MARCH_STEPS = 34;
+const int MARCH_STEPS = 33;
 const float ID_COAT = 1.0;
 const float ID_CLOUD = 2.0;
 const float ID_BOOT = 3.0;

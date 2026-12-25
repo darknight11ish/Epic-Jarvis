@@ -438,7 +438,7 @@ data class HomeState(
      */
     val focusApproval: String?,
     /**
-     * What Jarvis is doing right now, in words, or null. Shown under the link
+     * What Atlas is doing right now, in words, or null. Shown under the link
      * label while the stream is live; a sentence about a step that may have
      * finished is not shown over a link that cannot confirm it.
      */
@@ -1035,7 +1035,7 @@ data class HomeActions(
      * owner reported on 2026-10-13 that the button "doesn't take me to a list
      * to actually choose from", and it did not - it opened the Brain at its
      * first section with nothing scrolled to and nothing opened, while the
-     * Models plate is at the bottom of the "Jarvis on your PC" heading, behind
+     * Models plate is at the bottom of the "Atlas on your PC" heading, behind
      * its own menu. This one opens the Brain AT that plate.
      *
      * Since 2026-10-27 it is also the lane pill's own action on Home
@@ -1660,8 +1660,6 @@ fun HomeScreen(
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         HomeWebJobStrip()
-        // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
-        AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
         }
 
         val listState = rememberLazyListState()
@@ -6319,10 +6317,19 @@ private fun Composer(
     state.promiseOffer?.let {
         PromiseOfferCard(it, actions.onAcceptPromiseOffer, actions.onDeclinePromiseOffer)
     }
+    // The one thing Atlas brings up by itself, at a pause (net/Offers.kt).
+    OfferCard(typing = text.isNotBlank(), dots = state.tabDots.isNotEmpty())
     // The free cloud asks first, every question (cloud/PhoneCloud.kt).
     val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
     cloudAsk?.let { CloudAskCard(it) }
     VoiceStrips(state, actions)
+    // With the keyboard up the staged strips are one short line (field test
+    // 2026-12-24 round 3: they hid the typing box and Send).
+    val stripIme = WindowInsets.ime
+    val stripDensity = LocalDensity.current
+    val typing by remember(stripIme, stripDensity) {
+        derivedStateOf { stripIme.getBottom(stripDensity) > 0 }
+    }
     // A picture waiting to go with the next question. Remove drops it.
     if (state.pictureBusy) {
         VoiceStrip("Preparing the picture…", tone = chrome.textMid)
@@ -6330,7 +6337,7 @@ private fun Composer(
         // The owner's own photo, waiting for the next question - so its action
         // is Remove, not the Dismiss a notice gets (2026-11-02).
         VoiceStrip(
-            state.pictureLine,
+            com.jarvis.client.net.StagedLine.shown(state.pictureLine, typing),
             tone = chrome.textMid,
             onDismiss = actions.onRemovePicture,
             dismissLabel = com.jarvis.client.net.StagedLine.REMOVE,
@@ -6354,7 +6361,7 @@ private fun Composer(
         // The owner's own file, waiting for the next question: Remove, not
         // Dismiss (2026-11-02).
         VoiceStrip(
-            state.attachLine,
+            com.jarvis.client.net.StagedLine.shown(state.attachLine, typing),
             tone = chrome.textMid,
             onDismiss = actions.onRemoveAttach,
             dismissLabel = com.jarvis.client.net.StagedLine.REMOVE,
@@ -6460,6 +6467,27 @@ private fun Composer(
     // tap the mic, start a second recorder over the window, and neither would
     // hear a clean "confirm".
     val handsfreeNow by com.jarvis.client.JarvisRuntime.handsfreeNow.collectAsState()
+    // While Atlas answers, the words in the box can wait in line. Queue is on
+    // its own line: beside Stop and the microphone it squeezed the box to a few
+    // letters wide (phone field test, 2026-12-24).
+    if (state.streaming && canQueue) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Box(
+                Modifier
+                    .height(48.dp)
+                    .clip(radii.controlShape)
+                    .background(accent)
+                    .pressable(enabled = true, onClick = { sendNow() })
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+            }
+        }
+    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
@@ -6516,22 +6544,6 @@ private fun Composer(
             )
         }
         Spacer(Modifier.width(10.dp))
-        // While Atlas answers, the words in the box can wait in line. Stop stays
-        // where it was; Queue is its own button so neither can be hit by mistake.
-        if (state.streaming && canQueue) {
-            Box(
-                Modifier
-                    .height(48.dp)
-                    .clip(radii.controlShape)
-                    .background(accent)
-                    .pressable(enabled = true, onClick = { sendNow() })
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
-            }
-            Spacer(Modifier.width(8.dp))
-        }
         Box(
             Modifier
                 .height(48.dp)

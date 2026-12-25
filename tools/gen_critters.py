@@ -62,7 +62,7 @@ ANIMALS += COUNCIL
 # The pose code, in load order: critter-pose.js holds the shared helpers and
 # the panda; each other animal's file registers itself with it.
 POSE_JS = [ROOT / "jarvis-desktop" / "src" / f
-           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js", "critter-council.js")]
+           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js", "critter-council.js", "critter-music.js")]
 OUT_JS = ROOT / "jarvis-desktop" / "src" / "critters-gen.js"
 # The fifteen characters' two drawings each, for the PC (see the top).
 OUT_COUNCIL_JS = ROOT / "jarvis-desktop" / "src" / "critters-council-gen.js"
@@ -84,6 +84,8 @@ OUT_GOLDEN = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources"
 # The sleeping Zs (critter-pose.js `zs`): its numbers and its answers at
 # fixed moments, which the phone's CritterPoseTest checks its copy against.
 OUT_ZS = OUT_GOLDEN.with_name("critter-zs-golden.json")
+# The fifteen characters' reactions to a video (critter-council.js WATCH), as numbers for the phone.
+OUT_WATCH_KT = OUT_KT.with_name("WatchMoves.kt")
 # Whether an idle happening is playing (each pose file's `busy`), which the
 # frame pacer on both apps reads: one line of 0s and 1s per animal, four
 # samples a second over the first 320 seconds and around a day-long clock.
@@ -347,6 +349,76 @@ def golden_cases(species):
                           "t": 44.0 + since, "amp": 0.0, "look": {}, "hist": {"prevAmp": 0.0}})
     for sp in council:
         cases.extend(council_cases(sp))
+    # Their reactions to a video.
+    for sp in council:
+        cases.extend(watch_cases(sp))
+    # The animals' answer to what you talk about.
+    for sp in species:
+        cases.extend(chat_cases(sp))
+    return cases
+
+
+def chat_cases(sp):
+    """An animal reacting to a chat (critter-pose.js chatLook): the laugh, the cheer and the
+    softer look as each comes in, held and going; kept small, on Gentle, let go, under every
+    option, while Atlas is busy, in the quiet states, and a video's own kind, which it leaves alone."""
+    cases = []
+
+    def add(k, ago, state="idle", level=1, gone=-1, prev=None, since=99.0, **o):
+        cases.append({"species": sp, "state": state, "prev": prev or state, "since": since, "t": 910.3 + 1.7 * k + ago, "amp": 0.2, "look": {},
+                      "opts": {"watch": [k, ago, level, gone], "attention": 0, **o}})
+
+    for k in (0, 1, 7):
+        for ago in (0.25, 1.1, 2.6):
+            add(k, ago, level=2 if k == 1 else 1)
+        add(k, 1.2, level=0)
+        add(k, 1.2, life=0.5)
+    add(7, 6.1)
+    add(1, 1.2, gone=0.3)
+    add(3, 1.2)
+    # (The rest is the same code for all nine: the panda, the owl and the robot keep the most different numbers.)
+    if sp not in ("redpanda", "pygmyowl", "robot"):
+        return cases
+    for k, s in ((0, "listening"), (1, "listening"), (7, "thinking"), (7, "speaking")):
+        add(k, 1.2, state=s)
+    add(0, 0.9, state="idle", prev="speaking", since=0.3)
+    for o in ({"calm": 1}, {"serious": 1}, {"still": 1}, {"acks": 0}, {"focus": 1}, {"pet": 1, "petX": 0.5}):
+        add(0, 1.2, **o)
+        add(7, 2.7, **o)
+    for s in ("approval", "error", "banked", "standby"):
+        add(0, 1.2, state=s)
+        add(7, 2.7, state=s)
+    return cases
+
+
+def watch_cases(sp):
+    """A character's reactions to a video (critter-council.js WATCH): each kind as it
+    comes in, held and going; on Gentle, with the orb, let go, under the options, while
+    Atlas is busy, in the quiet states, over a move, and with the video's own nod left out."""
+    cases = []
+
+    def add(k, ago, state="idle", level=3, gone=-1, t=720.3, **o):
+        cases.append({"species": sp, "state": state, "prev": state, "since": 99.0, "t": t + 1.7 * k + ago, "amp": 0.2, "look": {},
+                      "opts": {"watch": [k, ago, level, gone], "attention": 0, **o}})
+
+    for k in range(8):
+        for ago in (0.4, 1.9):
+            add(k, ago)
+        add(k, 1.4, level=1 + k % 2, life=(0.5, 0.8)[k % 2])
+        add(k, 1.4, orb=(1, 0.4)[k % 2])
+    add(3, 8.2)
+    add(7, 6.0)
+    add(1, 2.0, gone=0.3)
+    add(0, 1.5, level=0)
+    if sp not in ("steward", "knight", "whiz", "vanguard"):
+        return cases
+    for k, s in enumerate(("listening", "thinking", "speaking")):
+        add(k + 3, 1.3, state=s)
+    for o in ({"calm": 1}, {"serious": 1}, {"still": 1}, {"acks": 0}, {"focus": 1}, {"pet": 1, "petX": 0.5}, {"trick": [0, 1.4]}, {"trick": [1, 2.9]},
+              {"ackNod": 0.4, "ackGlow": 0.9, "ackVideo": 3}, {"ackNod": 0.4, "ackGlow": 0.9, "ackVideo": 1}, {"worn": "party"}):
+        add(0, 1.4, **o)
+    for s in ("approval", "error", "banked", "standby"):
+        add(2, 0.9, state=s)
     return cases
 
 
@@ -644,13 +716,51 @@ const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const out = cases.map(c => {
   const api = C.species[c.species];
   const P = api.pose(c.state, c.prev, c.since, c.t, c.amp, c.look, c.hist, c.opts);
-  return { ...c, uniforms: api.uniforms(P, c.mouth), overlay: api.overlay(P, c.view) };
+  const uniforms = api.uniforms(P, c.mouth);
+  // Only music lifts a foot or moves the book (critter-music.js), and no case here plays any.
+  for (const k of ['uFootL', 'uFootR', 'uAway']) if (uniforms[k] !== undefined && [].concat(uniforms[k]).every(v => !v)) delete uniforms[k];
+  return { ...c, uniforms, overlay: api.overlay(P, c.view) };
 });
 // Six decimals: the Kotlin copies run in 32-bit floats and are checked to
 // within a thousandth, so more digits would only be noise in the diff.
 process.stdout.write(JSON.stringify(out, (k, v) =>
   typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v, 1) + '\n');
 """
+
+
+WATCH_NODE = r"""
+for (const f of process.argv.slice(1)) require(f);
+process.stdout.write(JSON.stringify(globalThis.CritterPose.WATCH));
+"""
+
+
+def watch_kt(pose_files):
+    """The phone's copy of the table: WatchMoves.kt."""
+    w = json.loads(subprocess.run(["node", "-e", WATCH_NODE, *pose_files], capture_output=True, text=True, check=True).stdout)
+
+    def num(v):
+        return f"{v:.6g}f"
+
+    def moves(rows):
+        out = []
+        for kind, ops in zip(w["kinds"], rows):
+            lines = [", ".join(num(v) for v in ops[i:i + 9]) for i in range(0, len(ops), 9)]
+            out.append(f"        // {kind}\n        floatArrayOf(\n" + "".join(f"            {ln},\n" for ln in lines) + "        ),\n")
+        return "arrayOf(\n" + "".join(out) + "    )"
+
+    kt = ("// GENERATED by tools/gen_critters.py from WATCH in jarvis-desktop/src/critter-council.js.\n"
+          "// Do not edit: edit that table and re-run `python3 tools/gen_critters.py`.\n"
+          "package com.jarvis.client.face\n\n"
+          "/** The fifteen characters' reactions to a video, nine numbers to a change ([CouncilWatch] reads them). */\n"
+          "internal object WatchMoves {\n"
+          "    val KINDS = arrayOf(" + ", ".join(json.dumps(k) for k in w["kinds"]) + ")\n"
+          "    /** For each kind: how long it lasts, how fast the face and then the body come in, how long it takes to go. */\n"
+          "    val TIMES = arrayOf(\n" + "".join("        floatArrayOf(" + ", ".join(num(v) for v in t) + "),\n" for t in w["times"]) + "    )\n"
+          f"    val ALL = {moves(w['all'])}\n")
+    # (One property each, made when first read: one big initialiser is a slow start for every face.)
+    for face_id, const in COUNCIL:
+        kt += f"    val {const} by lazy {{ {moves(w['ways'][face_id])} }}\n"
+    return kt + "}\n"
 
 
 def zs_cases():
@@ -693,7 +803,9 @@ MOMENT_CASES = [
     for st in ("idle", "speaking", "approval", "standby")
     for o in ({}, {"pet": 0.4}, {"pet": 1, "petting": 0}, {"ackNod": 0.5}, {"ackNod": 1.3}, {"ackNod": 0.5, "acks": 0},
               {"ackGlow": 1.7}, {"ackGlow": 1.9}, {"focusEnd": 3.1}, {"focusEnd": 3.3}, {"focusEnd": 1, "focus_buddy": 0},
-              {"pet": 1, "still": 1}, {"ackNod": 0.5, "serious": 1}, {"ackNod": 0.5, "calm": 1})
+              {"pet": 1, "still": 1}, {"ackNod": 0.5, "serious": 1}, {"ackNod": 0.5, "calm": 1},
+              {"watch": [0, 1, 1, -1]}, {"watch": [0, 3, 1, -1]}, {"watch": [1, 1, 2, 0.3]}, {"watch": [1, 1, 2, 0.7]}, {"watch": [7, 3, 1, -1]},
+              {"watch": [7, 4.5, 1, -1]}, {"watch": [7, 6, 1, -1]}, {"watch": [3, 1, 1, -1]}, {"watch": [0, 1, 1, -1], "acks": 0})
 ]
 
 # The slow wander (critter-pose.js noise(), breathWave()) and the host's side
@@ -890,13 +1002,21 @@ def council_wear(shared, fits, items, lens, tail, tight):
     star = swap(items["starfish"], "normalize(float3(-0.60, 0.74, -0.34))", "normalize(float3(0.0, 0.50, -0.86))")
     star = swap(star, "h - n * 0.236", "(h - float3(0.0, 0.34, 0.0) - n * W_STAR) * 0.72")
     own_items = {"starfish": star + lens["none"], "glasses": items["glasses"] + lens["glasses"].replace("toHead(", "wHeadAt(")}
+    # What they play (band.sksl), each written for the phone's hands and the PC's;
+    # the ray reaches as far as the hands do, not only round the neck.
+    text = (CRITTERS / "wear" / "band.sksl").read_text(encoding="utf-8")
+    none = lens["none"].replace("toHead(", "wHeadAt(")
+    band = {m.group(1): [tight((m.group(2) + none).replace("uGripL", "uHandL.xyz").replace("uGripR", "uHandR.xyz")), tight(m.group(2) + none)]
+            for m in re.finditer(r"^//@band (\w+)\n(.*?)(?=^//@)", text, re.M | re.S)}
+    reach = swap(t, "sphereSpan(ro, rd, uNeck - 0.12 * uBodyR1, 0.36)", "sphereSpan(ro, rd, uBodyPos + 1.10 * uBodyR1 - 0.26 * uBodyR2, 0.50)")
     tints = {}
     for face_id, _ in COUNCIL:
         tints[face_id] = {} if face_id in LIVELY else {k: list(v) for k, v in QUIET.items()}
         if face_id in OWN_TINT:
             tints[face_id][OWN[face_id]] = list(OWN_TINT[face_id])
     return {"fit": {k: tight(shared + v + head) for k, v in fits.items()},
-            "item": {k: tight(v) for k, v in own_items.items()}, "tail": tight(skull + t), "tint": tints}
+            "item": {k: tight(v) for k, v in own_items.items()}, "tail": tight(skull + t), "tint": tints,
+            "band": band, "bandTail": tight(skull + reach)}
 
 
 def wear_whole(w, animal, item, glsl):
@@ -970,7 +1090,9 @@ def build():
         "window.JARVIS_WEAR = Object.freeze("
         + json.dumps({**w, "head": GLSL_HEAD, "main": GLSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + ");\n"
     )
-    phone_wear = json.dumps({**w, "main": AGSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + "\n"
+    # (The phone has only the smaller drawings, so only their instruments go to it.)
+    c = {**w["council"], "band": {k: v[0] for k, v in w["council"]["band"].items()}}
+    phone_wear = json.dumps({**w, "council": c, "main": AGSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + "\n"
     pose_files = [str(f) for f in POSE_JS if f.exists()]
     res = subprocess.run(["node", "-e", NODE, *pose_files],
                          input=json.dumps(golden_cases([a for a, _, _ in animals()])),
@@ -982,7 +1104,7 @@ def build():
     drift = subprocess.run(["node", "-e", DRIFT_NODE, *pose_files],
                            input=json.dumps({"times": DRIFT_TIMES, "ahead": AHEAD_STEPS}),
                            capture_output=True, text=True, check=True)
-    return {OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
+    return {OUT_WATCH_KT: watch_kt(pose_files), OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
 
 
 def main():

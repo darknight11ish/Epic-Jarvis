@@ -49,6 +49,27 @@ class WhatsNewTest {
     }
 
     @Test
+    fun the_dated_log_is_read_marked_and_filtered() {
+        val shown = WhatsNew.parse(
+            json(
+                """{"ok": true, "available": true, "bullets": ["x"], "days": [
+                   {"date": "2026-12-22", "items": [
+                     {"kind": "atlas", "title": "A change", "detail": "d"},
+                     {"kind": "yours", "title": "Added the skill", "detail": "e"},
+                     {"kind": "atlas", "title": " "}]}]}""",
+            ),
+        )
+        assertEquals(2, shown.days.single().entries.size)
+        val mine = WhatsNew.filtered(shown.days, WhatsNew.Filter.YOURS)
+        assertEquals("Added the skill", mine.single().entries.single().title)
+        assertTrue(mine.single().entries.single().yours)
+        assertEquals(
+            "Tell me about the change log entry \"A change\" (2026-12-22).",
+            WhatsNew.question("A change", "2026-12-22"),
+        )
+    }
+
+    @Test
     fun a_pc_without_the_record_is_not_shown_as_no_changes() {
         val shown = WhatsNew.parse(
             json("""{"ok": false, "available": false, "why": "Run apply-patches.", "bullets": []}"""),

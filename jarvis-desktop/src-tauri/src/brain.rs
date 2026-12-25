@@ -55,6 +55,8 @@ pub mod history;
 pub mod history_import;
 pub mod inbox_tidy;
 pub mod life_log;
+pub mod loose_ends;
+pub mod offers;
 pub mod people;
 pub mod photo_reminder;
 pub mod pictures;
@@ -1104,6 +1106,55 @@ fn bench_chat_words(text: &str) -> Result<String, String> {
         return Err("that is not a benchmark the choices box builds".to_string());
     }
     Ok(t)
+}
+
+/// "Ask Atlas about this" on one entry of the change log ("What's new"): opens
+/// the chat window and puts the question in its box. Like
+/// [`brain_bench_in_chat`] it sends nothing; the owner presses Send. The
+/// sentence is built here from the entry's title and date, so the page cannot
+/// put any other words there.
+#[tauri::command]
+pub fn brain_ask_about_update(app: AppHandle, title: String, date: String) -> Result<(), String> {
+    use tauri::Emitter;
+    let words = change_log_question(&title, &date)?;
+    crate::windows::show_hud(&app)?;
+    app.emit_to(crate::HUD_LABEL, crate::events::PREFILL_CHAT, words)
+        .map_err(|e| format!("could not put that in the chat box: {e}"))
+}
+
+/// The question about one change-log entry, or why not. The same sentence the
+/// phone builds (`WhatsNew.question`) and `jarvis_atlas_facts.py` recognises.
+fn change_log_question(title: &str, date: &str) -> Result<String, String> {
+    let title = title
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let date_ok = date.len() <= 10 && date.chars().all(|c| c.is_ascii_digit() || c == '-');
+    if title.is_empty() || title.chars().count() > 300 || !date_ok {
+        return Err("that is not an entry of the change log".to_string());
+    }
+    let date = if date.is_empty() { "no date" } else { date };
+    Ok(format!(
+        "Tell me about the change log entry \"{title}\" ({date})."
+    ))
+}
+
+#[cfg(test)]
+mod change_log_question_tests {
+    use super::change_log_question;
+
+    #[test]
+    fn builds_one_line_and_refuses_junk() {
+        assert_eq!(
+            change_log_question("Test\nthis model", "2026-12-21").unwrap(),
+            "Tell me about the change log entry \"Test this model\" (2026-12-21)."
+        );
+        assert!(change_log_question("  ", "2026-12-21").is_err());
+        assert!(change_log_question("A title", "tomorrow").is_err());
+    }
 }
 
 /// What one advisor action sends, checked before a request is built: the exact

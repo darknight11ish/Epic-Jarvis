@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 194 rows from features/features.json.
+The owner's feature list, as data: 195 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 08786ad88360ff20a95d1456c7774310c0f2d54b05ed39f37196ca63253d3c81); the apps' Features pages read their own
+`features/features.json` (sha256 f0537ea40cb78b1246ca9ef07f67d1da3fbf5166973a5df3fe85f7fbcb23e3d7); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "08786ad88360ff20a95d1456c7774310c0f2d54b05ed39f37196ca63253d3c81"
+SOURCE_SHA256 = "f0537ea40cb78b1246ca9ef07f67d1da3fbf5166973a5df3fe85f7fbcb23e3d7"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -289,7 +289,7 @@ FEATURES = (
         "what": "Jarvis keeps your timers, alarms, reminders, to-do lists and the standby schedule on this PC, and shows them to the phone too.",
         "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Work, Coming up and the HUD's Reminders panel (#rail-reminders).",
         "asks": "A plain timer, a one-time reminder, a repeating reminder, an alarm and the standby schedule need no card. The morning briefing and \"tell me when\" raise one.",
-        "limit": "The PC is the clock. When one goes off, while Jarvis is running on the PC it shows a Windows notification: an alarm keeps ringing, a reminder or timer shows once. With the Jarvis app fully closed no notification appears then, but the job is kept and shows when it opens; a late alarm rings only if at most 10 minutes late, after that it is a quiet missed note. While the phone is connected to the PC the same job also shows an Android notification; the phone sets no alarm of its own. The morning briefing and \"tell me when\" raise one approval card.",
+        "limit": "The PC is the clock. When one goes off, while Jarvis is running on the PC it shows a Windows notification: an alarm keeps ringing, a reminder or timer shows once. With the Jarvis app fully closed no notification appears then, but the job is kept and shows when it opens; a late alarm rings only if at most 10 minutes late, after that it is a quiet missed note. The phone shows the same job as an Android notification while connected, and also rings its own copy with the PC off - only of what it saw when it was last connected. The morning briefing and \"tell me when\" raise one approval card.",
         "surface": "both",
         "covers": ["brain.work.coming-up", "timers-reminders"],
     },
@@ -300,7 +300,7 @@ FEATURES = (
         "what": "A reminder can ask you a question in your own words, with up to three buttons you wrote yourself - each one records the answer, marks the reminder done, or snoozes it - and the answer is written where you chose: the reminder's own history, today's Obsidian note, a goal's progress or a habit tick.",
         "where": "HUD, Reminders (or Brain, Work, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
         "asks": "No card, either way: answering is a log line, like ticking a to-do item, and it decides nothing about anything else.",
-        "limit": "The PC is the clock and it draws the question; your phone shows it with the same buttons only while it is connected, so a question that goes off while the phone is away appears when it links again and is not pushed later. Answering from the phone needs it unlocked, because the answer writes a personal record; a locked screen shows a generic phrase. A button cannot open a file or a page yet. The Obsidian note is written only when a vault is set up, and goal progress and habit ticks wait for those two records to exist on this PC - each says so in one sentence and the answer is still kept.",
+        "limit": "The PC is the clock and it draws the question; your phone shows its buttons only while it is connected. With the PC out of reach the phone rings its own copy with the question and no buttons. Answering from the phone needs it unlocked, because the answer writes a personal record; a locked screen shows a generic phrase. A button cannot open a file or a page yet. The Obsidian note is written only when a vault is set up, and goal progress and habit ticks wait for those two records to exist on this PC - each says so in one sentence and the answer is still kept.",
         "surface": "both",
         "aliases": ["reminder buttons", "ask me a question", "reminder answer"],
         "covers": ["timers-reminders"],
@@ -345,7 +345,7 @@ FEATURES = (
         "group": "Talking",
         "title": "Background jobs",
         "what": "The long jobs Jarvis is running, whether they finished, and the one button that stops a running one.",
-        "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Jarvis is doing, Background jobs.",
+        "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
         "asks": "No card to look; stopping one never asks.",
         "limit": "Only jobs the PC itself started; closing the list does not stop one, and stopping a running job never asks.",
         "surface": "both",
@@ -354,9 +354,9 @@ FEATURES = (
     {
         "id": "now",
         "group": "Talking",
-        "title": "What Jarvis is doing right now",
+        "title": "What Atlas is doing right now",
         "what": "The state Jarvis is in, each step it is taking, and anything it noticed by itself, from the PC's own modules.",
-        "where": "PC: Brain, Now. Phone: Brain, What Jarvis is doing, Doing.",
+        "where": "PC: Brain, Now. Phone: Brain, What Atlas is doing, Doing.",
         "asks": "No card.",
         "limit": "Only what the PC's own modules report; it does not predict what will happen next.",
         "surface": "both",
@@ -375,11 +375,23 @@ FEATURES = (
         "covers": ["brain.now.budget", "work-and-attention"],
     },
     {
+        "id": "speaks-up",
+        "group": "Talking",
+        "title": "When Atlas speaks up",
+        "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
+        "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+        "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
+        "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
+        "surface": "both",
+        "aliases": ["feature questions", "tool suggestions", "atlas asking if i like something"],
+        "covers": [],
+    },
+    {
         "id": "focus",
         "group": "Talking",
         "title": "Focus session",
         "what": "A timer plus Quiet, with Jarvis naming a distraction out loud and a report at the end.",
-        "where": "PC: Brain, Work, Focus session. Phone: Brain, What Jarvis is doing, Focus session. Snooze, \"I'm doing research\", pause and stop by voice.",
+        "where": "PC: Brain, Work, Focus session. Phone: Brain, What Atlas is doing, Focus session. Snooze, \"I'm doing research\", pause and stop by voice.",
         "asks": "No card - it is off unless you start it.",
         "limit": "It watches which app is in front on the PC only, and keeps counts, never what it saw. The report has no streak line.",
         "surface": "both",
@@ -526,7 +538,7 @@ FEATURES = (
     {
         "id": "wiki",
         "group": "Memory",
-        "title": "The wiki Jarvis builds",
+        "title": "The wiki Atlas builds",
         "what": "A wiki built from documents you give Jarvis, with pages it keeps up to date as you add more.",
         "where": "PC: Brain, Memory, Wiki. Phone: Brain, What Jarvis knows about you, Wiki.",
         "asks": "Adding a document raises one card.",
@@ -539,7 +551,7 @@ FEATURES = (
         "group": "Memory",
         "title": "Deep questions",
         "what": "Slow, deeper questions and the answers they produced.",
-        "where": "PC: Brain, Memory, Deep questions. Phone: Brain, Jarvis on your PC, Deep questions.",
+        "where": "PC: Brain, Memory, Deep questions. Phone: Brain, Atlas on your PC, Deep questions.",
         "asks": "No card per question - the switch was approved once. Asking is held while the connection is catching up.",
         "limit": "The questions and answers are your own words, so they hide with the memory lists.",
         "surface": "both",
@@ -738,8 +750,8 @@ FEATURES = (
         "id": "watch-together",
         "group": "Screen and pictures",
         "title": "Watch a video together",
-        "what": "Give Atlas a YouTube link and it follows the captions as the video plays on your PC or phone, through pauses and skips. Talk about it while it plays, save a moment, and turn it into a quiz, study notes or a lesson. The face reacts to big moments.",
-        "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"stop looking at my screen\", \"stop watching\".",
+        "what": "Give Atlas a YouTube link and it follows the captions as the video plays on your PC or phone, through pauses and skips. Talk about it while it plays, save a moment, and turn it into a quiz, study notes or a lesson. The face reacts to big moments, and each of the fifteen characters does it its own way.",
+        "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"make your video reactions smaller\", \"stop reacting to videos\", \"stop looking at my screen\", \"stop watching\".",
         "asks": "One card for each video, because its captions are read from YouTube. \"Look at the screen now and then\" is off until you turn it on, with a card of its own. Saving study notes asks too.",
         "limit": "It breaks YouTube's terms and may be blocked. Only the caption text is read, never the video or its sound, and it is dropped when you stop. A video with no captions cannot be followed. On the phone, following by itself needs Android's Notification access; without it you type the time.",
         "surface": "both",
@@ -834,7 +846,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Tutorials and the FAQ",
         "what": "Step-by-step tutorials with your place kept, and the usual questions answered.",
-        "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Jarvis can do\" button.",
+        "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Atlas can do\" button.",
         "asks": "No card - reading works even while the connection is catching up.",
         "limit": "The two apps answer different questions, because they run into different problems. On the PC the two halves are drawn on one page: the questions both apps answer, then the ones only this computer's program has.",
         "surface": "both",
@@ -903,7 +915,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Talk to a chatbot for me",
         "what": "Jarvis holds a conversation with another AI - Gemini, ChatGPT, Claude, Copilot, Perplexity and others - and brings back what it said.",
-        "where": "PC: Brain, Work, Talk to a chatbot for me. Phone: Brain, What Jarvis is doing, Talk to a chatbot for me. \"Ask several and compare\" puts one question to several at once.",
+        "where": "PC: Brain, Work, Talk to a chatbot for me. Phone: Brain, What Atlas is doing, Talk to a chatbot for me. \"Ask several and compare\" puts one question to several at once.",
         "asks": "One card lists every chatbot it will ask. New limits raise a new card. Stop never asks.",
         "limit": "Nothing private - email, files, credentials, memory - goes into those chats. Each card names that company's terms risk, and a monthly money limit stops a paid service when it is reached.",
         "surface": "both",
@@ -914,7 +926,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Deal with customer support for me",
         "what": "Jarvis runs a customer-support chat on your behalf and brings back what they offered.",
-        "where": "PC: Brain, Work, Chat with customer support for me. Phone: Brain, What Jarvis is doing, Chat with customer support for me.",
+        "where": "PC: Brain, Work, Chat with customer support for me. Phone: Brain, What Atlas is doing, Chat with customer support for me.",
         "asks": "One card before the chat lists exactly which personal details Jarvis may give. Every offer (refund, cancellation, change) gets its own card. If the agent asks whether they are talking to a bot, Jarvis never claims to be human - it hands that question to you.",
         "limit": "Jarvis writes in your name, at human speed. Identity checks - card digits, security questions, codes - are always handed to you. The transcript can be exported as a file that is not encrypted.",
         "surface": "both",
@@ -938,7 +950,7 @@ FEATURES = (
         "title": "Goals",
         "what": "Goals kept on this PC: your own words plus a short editable plan of at most 7 steps, with a weekly deterministic check-in.",
         "where": "PC: Brain, Projects, Goals. Phone: Brain, Your projects and goals, Goals. Ask in chat for a short plan if you want one drafted first.",
-        "asks": "Accepting a drafted goal raises one approval card under change_own_config; ticking a step and the weekly check-in raise no card. Every acting step still needs its own card.",
+        "asks": "Accepting a drafted goal, ticking a step and the weekly check-in raise no card. Every acting step still needs its own card.",
         "limit": "No automatic progress tracking: a step is met when you tick it, or where it names a project benchmark, when that number reaches its target on a read/check-in - nothing is ticked silently. At most 9 steps and 20 goals; the plan is a nudge, not a scheduler entry.",
         "surface": "both",
         "covers": ["brain.work.goals", "projects"],
@@ -1503,10 +1515,10 @@ FEATURES = (
         "id": "face-studio",
         "group": "The PC itself",
         "title": "Face studio",
-        "what": "Pick one of 44 faces and dress it up: what it wears, the place behind it, a character's orb and skin tone, a look for each of 12 holidays, hanging out on your screen, how much it moves (Full or Gentle), walking about the app, the little helpers and the small touches.",
-        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"turn off all the extras\", \"move a bit less\", \"be green when you're listening\".",
+        "what": "Pick one of 44 faces and dress it up: what it wears, the place behind it, an orb and skin tone, a look for each of 12 holidays, following the time of day and your weather (a scarf when it is cold), hanging out on your screen, how much it moves (Full or Gentle), small reactions to what you talk about, walking about the app, the characters moving to your music, the little helpers and the small touches.",
+        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"stop following the weather\", \"turn off all the extras\", \"stop dancing to my music\", \"move a bit less\", \"show me how you react to a joke\", \"stop reacting to our chats\", \"be green when you're listening\".",
         "asks": "Nothing here raises a card: it is only how the face looks, so it changes at once on both apps. \"Ask before changing\" makes Atlas ask before it picks something new by itself.",
-        "limit": "The animals, the robot and the characters wear things and have places. Only the fifteen characters hold an orb, and only the seven who are people have a skin tone. Nothing cute happens during an approval, an error or a serious moment. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
+        "limit": "The animals, the robot and the characters wear things and have places. The characters and most animals hold an orb you can put away (not the monkey or the robot), and only the seven characters who are people have a skin tone. Nothing cute happens during an approval, an error or a serious moment. The reactions follow Atlas's own answer, on your PC, and nothing about them is saved; they miss some moments rather than guess, and read English only. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
         "surface": "both",
         "covers": ["faces"],
     },
@@ -1575,7 +1587,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Compute",
         "what": "The plan for your graphics cards, which model runs where, and what the second card is for.",
-        "where": "PC: Brain, Model, Compute. Phone: Brain, Jarvis on your PC, Compute.",
+        "where": "PC: Brain, Model, Compute. Phone: Brain, Atlas on your PC, Compute.",
         "asks": "No card.",
         "limit": "A plan for the graphics cards, not a change; moving a model to another card is the model switch's own card.",
         "surface": "both",
@@ -1586,7 +1598,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Skills",
         "what": "Extra abilities installed for Jarvis, each with a scan verdict.",
-        "where": "PC: Brain, Model, Skills, and Settings, Skills: install one from a folder or a .zip, import your Hermes skills, turn one off and back on, or edit one. Phone: Brain, Jarvis on your PC, Skills - the list is there; installing and editing are the PC's.",
+        "where": "PC: Brain, Model, Skills, and Settings, Skills: install one from a folder or a .zip, import your Hermes skills, turn one off and back on, or edit one. Phone: Brain, Atlas on your PC, Skills - the list is there; installing and editing are the PC's.",
         "asks": "Installing or removing one is its own decision.",
         "limit": "A skill cannot run anything - it is a folder of instructions Jarvis reads. Installing, turning one on and editing happen ONLY on the PC, through the scanner and ONE approval card, and a skill the scanner refuses is never installed at all. A skill that ships a scripts/ folder says so and never runs it. Every load is checked again, and a skill whose file changed since you approved it is scanned again first.",
         "surface": "both",
@@ -1633,7 +1645,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "The Work tab",
         "what": "The container for focus, chatbots, today, widgets, goals, quiz and the rest; each has its own screen and rules.",
-        "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Jarvis is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
+        "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
         "asks": "No card.",
         "limit": "A container of screens, not a permission; every task inside keeps its own cards.",
         "surface": "both",
@@ -1656,7 +1668,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Hardware and models",
         "what": "Your graphics cards and the three setups Jarvis can run in.",
-        "where": "PC: Settings, Hardware and models. Phone: Brain, Jarvis on your PC, Hardware.",
+        "where": "PC: Settings, Hardware and models. Phone: Brain, Atlas on your PC, Hardware.",
         "asks": "Choosing a setup changes nothing by itself; each step it needs is its own card.",
         "limit": "Second-card features are off until that feature has been measured on your PC.",
         "surface": "both",
@@ -1691,7 +1703,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "The second graphics card",
         "what": "The switches that put extra work on the second card, and which card everyday chat runs on.",
-        "where": "PC: Settings, Second graphics card. Phone: Brain, Jarvis on your PC, Second graphics card.",
+        "where": "PC: Settings, Second graphics card. Phone: Brain, Atlas on your PC, Second graphics card.",
         "asks": "Turning a switch on raises one card; turning it off is instant. Pinning everyday chat raises its own card.",
         "limit": "The card is installed, but its features are not measured - every switch stays off until you turn it on.",
         "surface": "both",
@@ -1703,7 +1715,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "The big model (slow)",
         "what": "One bigger model split across both cards, for the hardest questions.",
-        "where": "PC: Settings, Big model (slow). Phone: Brain, Jarvis on your PC, Big model (slow).",
+        "where": "PC: Settings, Big model (slow). Phone: Brain, Atlas on your PC, Big model (slow).",
         "asks": "Turning a switch on raises one card; turning it off is instant.",
         "limit": "Slow, and only worth it with both cards installed.",
         "surface": "both",
@@ -1751,7 +1763,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "What this backend supports",
         "what": "The list of abilities the app checks before offering a button.",
-        "where": "PC: Settings, What this backend supports. Phone: Brain, Jarvis on your PC, This backend.",
+        "where": "PC: Settings, What this backend supports. Phone: Brain, Atlas on your PC, This backend.",
         "asks": "No card - it only reads.",
         "limit": "It lists the names only, never their values.",
         "surface": "both",

@@ -343,8 +343,8 @@ def t_face_keys_match_the_published_base():
     start = order.index(D.FACE_ANCHOR) if D.FACE_ANCHOR in order else len(order)
     check("the tool's face-key list is exactly the base's face section, in order",
           tuple(order[start:]) == D.FACE_KEYS, tuple(order[start:]))
-    check("the face section is 23 keys (16 hand-inserted on 2026-10-25, 7 since)",
-          len(D.FACE_KEYS) == 23)
+    check("the face section is 24 keys (16 hand-inserted on 2026-10-25, 8 since)",
+          len(D.FACE_KEYS) == 24)
 
 
 def _face_folder(name, drop_key=None):

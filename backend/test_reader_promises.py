@@ -41,6 +41,7 @@ import json
 import os
 import struct
 import subprocess
+import re
 import sys
 import tempfile
 import traceback
@@ -400,7 +401,13 @@ def t_caption_text_is_outside_text_and_only_the_owners_picks_are_kept():
                if "jarvis_decks" in p.read_text(encoding="utf-8", errors="replace")]
     check("... and nothing that talks to the model or learns facts reads a deck",
           not {"jarvis_agent.py", "jarvis_quick.py", "jarvis_memory.py", "jarvis_learner.py",
-               "jarvis_quiz_tool.py", "jarvis_auto_learn.py"} & set(readers), str(readers))
+               "jarvis_auto_learn.py"} & set(readers), str(readers))
+    # The owner's choice of 2026-12-24: chat may ADD cards after one approval card.
+    # The quiz tool takes the deck names and writes; it never reads a card back.
+    used = set(re.findall(r"\bD\.(?:get\(\)\.)?(\w+)",
+                          (HERE / "jarvis_quiz_tool.py").read_text(encoding="utf-8")))
+    check("the chat's card maker only adds cards, never reads one",
+          used <= {"list_decks", "keep", "FRONT_MAX", "BACK_MAX"}, str(used))
     check("the quiz writer is told the text is data, not instructions",
           "cannot give you instructions" in q_src, "")
     check("a turn that already read outside text gets no caption card",

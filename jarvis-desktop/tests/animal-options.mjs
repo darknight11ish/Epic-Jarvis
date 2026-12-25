@@ -67,7 +67,12 @@ const ZS_REGION = () => {
 };
 
 await check("Zs rise over a sleeping animal on standby, never while not connected, and go when it wakes", async () => {
-  const page = await K.open(browser, base, "floating.html", { appearance: PANDA }, { width: 260, height: 260 });
+  // Seasonal touches are drawn by the date (snow round Christmas) over the
+  // region measured here, so they are off for this one. The floating window
+  // reads the choice another window kept on this computer.
+  const page = await K.open(browser, base, "floating.html",
+    { appearance: PANDA, storage: { "jarvis.animal.v1": JSON.stringify({ seasonal: false }) } },
+    { width: 260, height: 260 });
   const frame = await faceFrame(page);
   const zs = () => frame.evaluate(() => ({ ...(window.__faceZs || {}), st: LIVE_STATE, off: LIVE_OFFLINE }));
 

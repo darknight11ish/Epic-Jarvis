@@ -200,7 +200,7 @@ class FindAnythingTest {
             //
             // 121 -> 122 (2026-10-20, F5 S2 / #641): `settings.media-index` is
             // a desktop-only menu (the searchable recordings card; the phone
-            // has no card yet and answers "only in Jarvis on your PC"). It IS
+            // has no card yet and answers "only in Atlas on your PC"). It IS
             // in the generated catalogue like every other desktop-only entry,
             // so the catalogue is one larger - the phone's findable list and
             // MenuVisibilityTest stay unchanged because `phone = false`.
@@ -264,7 +264,7 @@ class FindAnythingTest {
             //
             // 130 -> 131 (2026-11-02, the skills menu): `settings.skills-menu` is
             // the PC's Settings card (JARVIS-API section 178). It is DESKTOP-only
-            // and the phone's OpenPlace.kt answers "only in Jarvis on your PC" for
+            // and the phone's OpenPlace.kt answers "only in Atlas on your PC" for
             // it, but it is still a name the catalogue carries, so the count moved
             // and the finder must be able to say where it is.
             //
@@ -272,7 +272,7 @@ class FindAnythingTest {
             // the PC's Settings card (JARVIS-API section 191). It is DESKTOP-only
             // for the same reason `settings.skills-menu` was: the phone's own
             // hands-free row is the Android lane's separate change, and until it
-            // lands OpenPlace.kt answers "only in Jarvis on your PC" for this id.
+            // lands OpenPlace.kt answers "only in Atlas on your PC" for this id.
             // It is still a name the catalogue carries, so the count moves.
             // 132 -> 133 (2026-11-08, the Wave-10 Wi-Fi guardrails): the new
             // `settings.wifi-reconnect` card is DESKTOP ONLY (the phone neither
@@ -288,7 +288,7 @@ class FindAnythingTest {
             // `jarvis_bench`). Both are DESKTOP ONLY because they are measured
             // from the PC itself, so `phone` is false and there is no phone place
             // to add; the catalogue still carries both names so the finder can
-            // say "only in Jarvis on your PC" for them, which is the same reason
+            // say "only in Atlas on your PC" for them, which is the same reason
             // `settings.skills-menu` and `settings.wifi-reconnect` moved it.
             //
             // 135 -> 136 (2026-11-13, the VoiceStudio card): the awareness

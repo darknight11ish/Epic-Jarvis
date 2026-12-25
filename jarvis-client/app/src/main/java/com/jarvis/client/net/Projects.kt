@@ -73,6 +73,19 @@ object Projects {
         "work_list_none" to "No work list.",
         "work_list_under" to "A named list in Coming up. Add to it there, or say \"add ... to the {name}\".",
         "benchmarks" to "Benchmarks",
+        "facts" to "Facts in this project",
+        "facts_under" to "Saved facts filed under this project. Chats in other projects do not use them.",
+        "facts_empty" to "No facts here yet.",
+        "facts_hidden_words" to "Hidden - this fact's topic is switched off.",
+        "facts_forgotten" to "No longer in use.",
+        "facts_auto" to "File facts from project chats",
+        "facts_auto_under" to "When you tell Atlas something about yourself in a project chat, the saved fact is listed under that project. Health, money and other private things still wait for your yes first.",
+        "facts_outside" to "Use project facts in ordinary chats",
+        "facts_outside_under" to "On: ordinary chats can use facts from every project. Off: a project's facts are only used in that project's chats. This switch covers all projects.",
+        "fact_move" to "Move to",
+        "fact_unlabel" to "Remove from project",
+        "fact_forget" to "Forget",
+        "fact_forget_q" to "Forget this fact? Atlas stops using it in every chat. You cannot undo this.",
         "benchmarks_empty" to "No benchmarks yet. Add one to track a number over time.",
         "add_benchmark" to "Add a benchmark",
         "bench_name" to "What you measure",
@@ -225,6 +238,9 @@ object Projects {
         val projects: List<Project>,
         val empty: String,
         val max: Int,
+        /** Whether facts from project chats are filed by themselves; null from a PC that cannot. */
+        val fileFacts: Boolean? = null,
+        val factsOutside: Boolean? = null,
     )
 
     // ------------------------------------------------------------ reading ---
@@ -394,6 +410,8 @@ object Projects {
             projects = raw.mapNotNull { parseProject(it as? JsonObject) },
             empty = body.text("empty").orEmpty(),
             max = body.whole("max") ?: 30,
+            fileFacts = (body["file_facts"] as? JsonPrimitive)?.booleanOrNull,
+            factsOutside = (body["facts_outside"] as? JsonPrimitive)?.booleanOrNull,
         )
     }
 
@@ -922,13 +940,20 @@ object Projects {
         bid: String? = null,
         rid: String? = null,
         task: String? = null,
+        fact: Long? = null,
     ): String? {
         val p = pid?.takeIf { isId(it) }
+        val f = fact?.takeIf { it > 0 }
         val t = task?.takeIf { isTaskId(it) }
         val b = bid?.takeIf { isId(it) }
         val r = rid?.takeIf { isId(it) }
         return when (action) {
             "create" -> PATH
+            "filing" -> "/api/projects/filing"
+            "outside" -> "/api/projects/outside"
+            "fact_move" -> if (p != null && f != null) "/api/projects/$p/facts/$f/move" else null
+            "fact_unlabel" -> if (p != null && f != null) "/api/projects/$p/facts/$f/unlabel" else null
+            "fact_forget" -> if (p != null && f != null) "/api/projects/$p/facts/$f/forget" else null
             "update" -> p?.let { "/api/projects/$it" }
             "delete" -> p?.let { "/api/projects/$it/delete" }
             "shareable" -> p?.let { "/api/projects/$it/shareable" }
@@ -949,6 +974,20 @@ object Projects {
             else -> null
         }
     }
+
+    /** The ids of the facts filed under a project; their words come from memory. */
+    fun factsPath(pid: String): String? = if (isId(pid)) "/api/projects/$pid/facts" else null
+
+    /** `GET /api/projects/<id>/facts`: its ids, or null when it is not that answer. */
+    fun factIds(reply: Reply): List<Long>? {
+        if (reply.code !in 200..299) return null
+        val raw = reply.body?.get("ids") as? JsonArray ?: return null
+        return raw.mapNotNull { (it as? JsonPrimitive)?.content?.toLongOrNull()?.takeIf { n -> n > 0 } }
+    }
+
+    fun moveBody(to: String): String = buildJsonObject { put("to", to) }.toString()
+
+    fun filingBody(on: Boolean): String = "{\"on\":$on}"
 
     /** What the phone leaves to the PC (the PC refuses them from here too). */
     val PC_ONLY: Set<String> = setOf("folder", "command", "app_create", "app_task_start", "app_task_files")

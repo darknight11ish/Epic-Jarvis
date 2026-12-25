@@ -1,0 +1,125 @@
+{
+  "_made_by": "beat.rs: ATLAS_BEAT_CASES=write cargo test beat::",
+  "cases": [
+    {
+      "at": 0.13,
+      "bpm": 124,
+      "felt": 124,
+      "fps": 50,
+      "got": {
+        "ago": 0.3062,
+        "bpm": 124.01,
+        "energy": 0.869,
+        "first": 4.5
+      },
+      "name": "house",
+      "second": 1,
+      "secs": 14,
+      "seed": 5
+    },
+    {
+      "at": 0.31,
+      "bpm": 92,
+      "felt": 92,
+      "fps": 50,
+      "got": {
+        "ago": 0.62,
+        "bpm": 91.86,
+        "energy": 0.61,
+        "first": 4.5
+      },
+      "name": "rock",
+      "second": 0.7,
+      "secs": 14,
+      "seed": 82
+    },
+    {
+      "at": 0.05,
+      "bpm": 72,
+      "felt": 144,
+      "fps": 50,
+      "got": {
+        "ago": 0.1824,
+        "bpm": 143.67,
+        "energy": 0.993,
+        "first": 4.5
+      },
+      "name": "slow with busy in-between notes (it keeps time with those)",
+      "second": 0.8,
+      "secs": 14,
+      "seed": 159
+    },
+    {
+      "at": 0.2,
+      "bpm": 108,
+      "felt": 108,
+      "fps": 100,
+      "got": {
+        "ago": 0.455,
+        "bpm": 107.83,
+        "energy": 0.739,
+        "first": 4.51
+      },
+      "name": "march at a hundred hops",
+      "second": 0.8,
+      "secs": 14,
+      "seed": 236
+    },
+    {
+      "at": 0.0,
+      "bpm": 168,
+      "felt": 84,
+      "fps": 50,
+      "got": {
+        "ago": 0.405,
+        "bpm": 83.92,
+        "energy": 0.545,
+        "first": 4.5
+      },
+      "name": "quick",
+      "second": 0.9,
+      "secs": 14,
+      "seed": 313
+    },
+    {
+      "at": 0,
+      "bpm": 0,
+      "felt": 0,
+      "fps": 50,
+      "name": "talk 1",
+      "second": 0,
+      "secs": 30,
+      "seed": 1000
+    },
+    {
+      "at": 0,
+      "bpm": 0,
+      "felt": 0,
+      "fps": 50,
+      "name": "talk 2",
+      "second": 0,
+      "secs": 30,
+      "seed": 1037
+    },
+    {
+      "at": 0,
+      "bpm": 0,
+      "felt": 0,
+      "fps": 50,
+      "name": "talk 3",
+      "second": 0,
+      "secs": 30,
+      "seed": 1074
+    },
+    {
+      "at": 0,
+      "bpm": 0,
+      "felt": 0,
+      "fps": 50,
+      "name": "talk 4",
+      "second": 0,
+      "secs": 30,
+      "seed": 1111
+    }
+  ]
+}

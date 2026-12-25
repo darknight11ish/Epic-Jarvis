@@ -3,6 +3,8 @@ package com.jarvis.client
 import com.jarvis.client.face.AnimalFeed
 import com.jarvis.client.face.AnimalNow
 import com.jarvis.client.face.CritterPose
+import com.jarvis.client.face.WatchMoves
+import com.jarvis.client.net.ChatReact
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,6 +34,9 @@ class AnimalFeedTest {
         AnimalNow.ringAt = 0L
         AnimalNow.focusOn = false
         AnimalNow.focusEndDue = 0L
+        AnimalNow.watching = null
+        AnimalNow.chatDue = null
+        AnimalNow.ackVideo = 0
     }
 
     private fun json(text: String) = Json.parseToJsonElement(text)
@@ -63,6 +68,119 @@ class AnimalFeedTest {
         val o = AnimalFeed().opts(0f, 0f, 0f, now = 22 * s + s / 4)
         assertEquals(10.25f, o.ackNod, 1e-3f)
         assertEquals(0.25f, o.ackGlow, 1e-3f)
+    }
+
+    @Test
+    fun aVideosMomentReachesThePoseWithItsKindAndStrength() {
+        val f = AnimalFeed()
+        fun at(t: Long) = f.opts(0f, 0f, 0f, now = t)
+        assertEquals(-1, at(9 * s).watch)
+        AnimalNow.videoMoment("cheer", "laugh", 3, now = 10 * s)
+        val o = at(11 * s)
+        assertEquals(0, o.watch)
+        assertEquals(3, o.watchLevel)
+        assertEquals(1f, o.watchAgo, 1e-3f)
+        assertEquals(CritterPose.NEVER, o.watchGone)
+        assertEquals("the animals still nod and glow for it", 1f, o.ackNod, 1e-3f)
+        assertEquals("and a character knows both were the video's", 3, o.ackVideo)
+        // A fact saved after it is the owner's own: its nod is not left out.
+        AnimalNow.factSaved(14 * s)
+        assertEquals(2, at(14 * s).ackVideo)
+        // The next moment lets the one before go first.
+        AnimalNow.videoMoment("cheer", "tense", 1, now = 30 * s)
+        AnimalNow.videoMoment("cheer", "wow", 2, now = 32 * s)
+        assertEquals(3, at(32 * s + s / 4).watch)
+        assertEquals(0.25f, at(32 * s + s / 4).watchGone, 1e-3f)
+        assertEquals(2, at(33 * s).watch)
+        assertEquals(0.5f, at(33 * s).watchAgo, 1e-3f)
+        // Paused, stopped or switched off: it goes, and is then forgotten.
+        AnimalNow.videoChanged(34 * s)
+        assertEquals(0.5f, at(34 * s + s / 2).watchGone, 1e-3f)
+        assertEquals(-1, at(60 * s).watch)
+    }
+
+    @Test
+    fun aMomentWithNoReactionOfItsOwnKeepsTheSmallOne() {
+        AnimalNow.videoMoment("glow", "music", 1, now = 10 * s)
+        val o = AnimalFeed().opts(0f, 0f, 0f, now = 11 * s)
+        assertEquals(-1, o.watch)
+        assertEquals(1f, o.ackGlow, 1e-3f)
+        assertEquals(0, o.ackVideo)
+        AnimalNow.videoChanged(12 * s)
+        assertNull(AnimalNow.watching)
+    }
+
+    private fun chat(kind: String, level: Int = 1) = json("""{"state": "moment", "kind": "$kind", "level": $level}""")
+
+    @Test
+    fun onlyAChatsOwnThreeWordsAreRead() {
+        assertEquals("laugh" to 1, ChatReact.moment(chat("laugh")))
+        assertEquals("cheer" to 2, ChatReact.moment(chat("cheer", 2)))
+        assertEquals("kept small", "soft" to 0, ChatReact.moment(chat("soft", 0)))
+        assertEquals("nothing stronger than that", "laugh" to 1, ChatReact.moment(chat("laugh", 3)))
+        for (bad in listOf("""{"state": "over"}""", """{"state": "moment", "kind": "wow", "level": 1}""", """{"kind": "laugh"}""", """[1]""", """{"state": "moment", "kind": 3}""")) {
+            assertNull(bad, ChatReact.moment(json(bad)))
+        }
+        assertNull(ChatReact.moment(null))
+    }
+
+    @Test
+    fun aLaughWaitsForAtlasToStopTalkingAndTheSoftLookDoesNot() {
+        val f = AnimalFeed()
+        fun step(st: FaceState, t: Long) = f.stepFrame(0.016f, st, 0f, null, now = t)
+        AnimalNow.chatEvent(chat("laugh"), replayed = false, now = 10 * s)
+        step(FaceState.SPEAKING, 10 * s)
+        step(FaceState.SPEAKING, 20 * s)
+        assertNull("not over the joke", AnimalNow.watching)
+        step(FaceState.IDLE, 21 * s)
+        step(FaceState.IDLE, 21 * s + s / 5)
+        assertNull(AnimalNow.watching)
+        step(FaceState.IDLE, 21 * s + s / 2)
+        val o = f.opts(0f, 0f, 0f, now = 22 * s)
+        assertEquals(0, o.watch)
+        assertEquals(0.5f, o.watchAgo, 1e-3f)
+        assertTrue("an animal answers a chat, not a video", o.watchChat)
+        assertEquals("no nod and no glow of its own", CritterPose.NEVER, o.ackNod)
+        assertNull("played once", AnimalNow.chatDue)
+        AnimalNow.chatEvent(chat("soft"), replayed = false, now = 40 * s)
+        step(FaceState.SPEAKING, 40 * s)
+        assertEquals("soft", WatchMoves.KINDS[f.opts(0f, 0f, 0f, now = 41 * s).watch])
+        AnimalNow.videoMoment("cheer", "wow", 2, now = 60 * s)
+        assertFalse(f.opts(0f, 0f, 0f, now = 61 * s).watchChat)
+    }
+
+    @Test
+    fun aChatsMomentNobodySawOrThatIsOverIsDropped() {
+        val f = AnimalFeed()
+        fun after(kind: String, vararg steps: Pair<FaceState, Double>): Boolean {
+            AnimalNow.watching = null
+            AnimalNow.chatDue = null
+            AnimalNow.chatEvent(chat(kind), replayed = false, now = 100 * s)
+            for ((st, at) in steps) f.stepFrame(0.016f, st, 0f, null, now = ((100 + at) * s).toLong())
+            return AnimalNow.watching != null
+        }
+        assertFalse("no face was showing when it came", after("laugh", FaceState.IDLE to 5.0, FaceState.IDLE to 6.0))
+        assertFalse("the next question", after("laugh", FaceState.THINKING to 0.1, FaceState.THINKING to 2.0, FaceState.IDLE to 3.0, FaceState.IDLE to 4.0))
+        assertFalse("something waits on you", after("cheer", FaceState.APPROVAL to 0.1, FaceState.IDLE to 1.0, FaceState.IDLE to 2.0))
+        assertFalse("asleep", after("soft", FaceState.STANDBY to 0.1, FaceState.IDLE to 1.0))
+        assertFalse("too late", after("laugh", FaceState.SPEAKING to 0.1, FaceState.IDLE to 95.0, FaceState.IDLE to 96.0))
+        assertTrue("the last of the thinking", after("cheer", FaceState.THINKING to 0.1, FaceState.IDLE to 0.5, FaceState.IDLE to 1.0))
+        AnimalNow.watching = null
+        AnimalNow.chatEvent(chat("laugh"), replayed = true, now = 200 * s)
+        assertNull("a replayed one is old news", AnimalNow.chatDue)
+    }
+
+    @Test
+    fun theFullFrameRateIsOnlyForWhileItMoves() {
+        val f = AnimalFeed()
+        fun at(t: Double) = f.momentPlaying((t * s).toLong())
+        AnimalNow.chatEvent(chat("soft"), replayed = false, now = 10 * s)
+        assertFalse("not while it waits", at(10.0))
+        f.stepFrame(0.016f, FaceState.IDLE, 0f, null, now = 10 * s)
+        assertTrue(at(11.0))
+        assertFalse("held nearly still", at(14.5))
+        assertTrue("going", at(16.5))
+        assertFalse(at(17.5))
     }
 
     @Test

@@ -2035,6 +2035,21 @@ def topic_blocked(c, kind: str = "use") -> frozenset:
         return frozenset()
 
 
+def project_hidden() -> Optional[frozenset]:
+    """The facts kept inside a project right now ("Use project facts in
+    ordinary chats" off; jarvis_projects.kept_inside). Empty when the switch is
+    on or there are no projects; None when it cannot be told, which readers
+    treat as every fact."""
+    try:
+        import jarvis_projects
+    except ImportError:
+        return frozenset()
+    try:
+        return jarvis_projects.kept_inside()
+    except Exception:
+        return None
+
+
 def take_left_out() -> int:
     """How many facts this thread's last topic-filtered search kept out of
     its candidates, and forget the number (so a later turn that never
@@ -3205,7 +3220,8 @@ class MemoryStore:
                known_at: Optional[float] = None,
                word_floor: Optional[float] = None,
                entities: bool = False, rerank: bool = False,
-               said_again: bool = False, topics: str = "use") -> list[dict]:
+               said_again: bool = False, topics: str = "use",
+               every_project: bool = False) -> list[dict]:
         """Words and meaning, fused with reciprocal rank fusion.
 
         at          VALID time: only facts true at that moment (default now).
@@ -3247,6 +3263,9 @@ class MemoryStore:
                     model (duplicate checks, the chatbot leak check) - each
                     is listed in test_topics_leaks.py. With every topic on
                     "both" the result is identical to before.
+
+        every_project  for the owner's own search page only: show project facts
+                    even while they are kept out of chats (project_hidden).
         """
         at_given = at is not None
         if topics not in _TOPIC_KINDS:
@@ -3262,10 +3281,16 @@ class MemoryStore:
             # to zero to turn recall OFF still got a fact in every request.
             return []
         at = time.time() if at is None else at
+        # Asked before the lock: it may file waiting labels, which reads here.
+        inside = (project_hidden() if topics == "use" and not every_project
+                  else frozenset())
+        if inside is None:
+            return []
         with _LOCK, closing(self._connect()) as c:
             ranks: dict[int, float] = {}
             roots: list = []
-            blocked = topic_blocked(c, topics)
+            by_topic = topic_blocked(c, topics)
+            blocked = by_topic | inside
             # Over-fetch by the blocked count (capped: sqlite-vec allows 4096)
             # so the blocked ones cannot use up the slots.
             more = min(len(blocked), max(0, 4000 - candidates)) if blocked else 0
@@ -3364,7 +3389,8 @@ class MemoryStore:
                     pass
 
             if topics != "all":
-                _TLS.left_out = len(seen_blocked)
+                # The number is about topic settings only.
+                _TLS.left_out = len(seen_blocked - (inside - by_topic))
             if not ranks:
                 return []
             ids = sorted(ranks, key=lambda i: -ranks[i])
@@ -3914,6 +3940,9 @@ class MemoryStore:
         end date or has its words erased drops out here at once, with
         nothing to clean up. Its pin row stays, holding an id and nothing
         else; no fact comes back to life, so it is never read again."""
+        inside = project_hidden() if topics == "use" else frozenset()
+        if inside is None:
+            return []
         with _LOCK, closing(self._connect()) as c:
             rows = [dict(r) for r in c.execute(self._PROFILE_SQL, (time.time(),))]
             # topics="use" is what a chat turn reads (with_profile): a pin in
@@ -3921,6 +3950,7 @@ class MemoryStore:
             # own view, topics="all" - but is not read (owner's answer,
             # 2026-09-30: the topic wins).
             hide = topic_blocked(c, topics) if topics != "all" else frozenset()
+        hide = hide | inside
         return [r for r in rows if r["id"] not in hide] if hide else rows
 
     def is_pinned(self, fact_id: int) -> bool:

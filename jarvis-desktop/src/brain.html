@@ -927,7 +927,7 @@
             </div>
             <div class="card card-wide" id="coming-up-card" data-menu-id="brain.work.coming-up">
               <h2>Coming up</h2>
-              <p class="note">Timers, alarms and reminders, kept on your PC. They go off on both apps while they are connected. A repeating reminder or alarm is set up at once, with no card; a repeating briefing or "tell me when" waits for your yes on an approval card.</p>
+              <p class="note">Timers, alarms and reminders, kept on your PC. They go off on both apps, and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no card; a repeating briefing or "tell me when" waits for your yes on an approval card.</p>
               <div id="went-off-part" hidden>
                 <h3 class="subhead">Just went off</h3>
                 <p class="note">In the last 24 hours. Snooze sets it to go off again in 10 minutes - a repeating one keeps its usual times.</p>
@@ -945,6 +945,9 @@
               </label>
               <p class="note" id="promise-hint"></p>
               <p class="note" id="promise-state" aria-live="polite"></p>
+              <h3 class="subhead">Loose ends</h3>
+              <p class="note">Things that stopped half way. You look when you like; nothing here runs or approves anything.</p>
+              <div id="loose-ends"></div>
               <h3 class="subhead">Photo to reminder</h3>
               <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
               <div>
@@ -976,8 +979,8 @@
             </div>
             <div class="card card-wide" id="quiz-card" data-menu-id="brain.work.quiz" data-menu-group="study">
               <h2>Quiz me on a text</h2>
-              <p class="note" id="quiz-intro">Paste some text and Jarvis writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.</p>
-              <p class="note" id="quiz-outside">This text is treated as outside text: Jarvis never learns facts from it.</p>
+              <p class="note" id="quiz-intro">Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.</p>
+              <p class="note" id="quiz-outside">This text is treated as outside text: Atlas never learns facts from it.</p>
               <form id="quiz-start-form" autocomplete="off">
                 <div class="quiz-mode" role="radiogroup" aria-label="Quiz mode" id="quiz-mode">
                   <label class="quiz-mode-opt"><input type="radio" name="quiz-mode" value="text" checked> <span>Text</span></label>

@@ -13,7 +13,10 @@ server:
   - plan() opens no socket; describe() shows From, To, Cc, Subject and the
     WHOLE text; addresses are checked (no names, no commas, no line breaks),
     and the caps hold (10 people, a 200-character subject, a 2,500-character
-    body, no attachments, no invisible characters);
+    body, no invisible characters);
+  - a file is attached only when the owner named it, from a listed folder:
+    exact name and size on the card, capped, nothing secret, and nothing is
+    sent if it changed after the card;
   - nothing is sent without a person's yes: denied, timed out, and a gate
     that lets it through at "auto" or "notify" all send nothing; "never"
     and a tier that is not "ask" raise no card at all;
@@ -72,7 +75,8 @@ sys.path.insert(0, str(HERE))
 from _where import REPO, require_shipped  # noqa: E402
 
 require_shipped("jarvis_email_send.py", "jarvis_email.py", "jarvis_agent.py",
-                "jarvis_local_http.py", "jarvis_scrub.py", "jarvis_child_env.py")
+                "jarvis_local_http.py", "jarvis_scrub.py", "jarvis_child_env.py",
+                "jarvis_send_file.py", "jarvis_documents.py")
 
 if str(HERE / "rebuilt") not in sys.path:
     sys.path.append(str(HERE / "rebuilt"))
@@ -448,8 +452,6 @@ def t_addresses_and_caps():
           "Bcc" not in good
           and [str(v) for v in good.get_all("To")] == [ALEX]
           and [str(v) for v in good.get_all("Cc")] == [SAM], good.as_string())
-    check("the plan function takes no attachment",
-          "attach" not in SEND.plan.__code__.co_varnames)
 
 
 def t_settings():
@@ -704,7 +706,7 @@ EMAIL_ARGS = {"to": [ALEX], "cc": [SAM], "subject": "Dinner on Friday",
 
 def _turn(calls, *, gate=APPROVE, provenance="typed", tainted=False, app_system=False,
           enabled=("send_email", "email_check"), model="m", tier="ask", tools_before=None,
-          capture=None):
+          capture=None, words="email Alex about Friday"):
     """One turn in which the model asks for `calls` [(tool, args)]. Returns
     (gate calls, what the model was told, turn summary, steps)."""
     gate_calls, steps = [], []
@@ -721,7 +723,7 @@ def _turn(calls, *, gate=APPROVE, provenance="typed", tainted=False, app_system=
     def post(url, payload):
         sent.append(payload)
         return next(it)
-    req = [{"role": "user", "content": "email Alex about Friday", "provenance": provenance}]
+    req = [{"role": "user", "content": words, "provenance": provenance}]
     if app_system:
         req.insert(0, {"role": "system", "content": "clipboard: something"})
     saved = (AG._conversation_tainted, AG._tier_of)
@@ -729,7 +731,7 @@ def _turn(calls, *, gate=APPROVE, provenance="typed", tainted=False, app_system=
     AG._tier_of = lambda a: tier if a == SEND.ACTION else saved[1](a)
     try:
         summary = AG.run_local_turn(
-            [{"role": "user", "content": "email Alex about Friday"}], model,
+            [{"role": "user", "content": words}], model,
             ollama_url="http://127.0.0.1:11434", stream_out=lambda b: None, post=post,
             gate_check=watching, enabled_tools=set(enabled), record_chain=lambda s: None,
             on_step=steps.append, context_length=16384,
@@ -996,7 +998,7 @@ def t_the_settings_line():
           and v["port"] == 465 and "always allow" in v["said"], v)
     check("the line says whether a password is set, never what it is",
           v["password_set"] is True and FAKE_PW not in json.dumps(v))
-    check("no attachments, in the limits", v["limits"]["attachments"] is False)
+    check("the limits say files can be attached", v["limits"]["attachments"] is True)
     code, out = SEND.handle_get()
     check("handle_get answers 200 with the same shape", code == 200 and "said" in out)
 
@@ -1101,6 +1103,131 @@ def t_both_apps_read_the_current_contract():
           "(python3 tools/gen_email_sending_cases.py)", r.returncode == 0, r.stdout + r.stderr)
 
 
+# --------------------------------------------------------------------------
+#   Attachments: only files the owner named, every one on the card
+# --------------------------------------------------------------------------
+
+PICTURE = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 8
+
+
+def _listed_folder():
+    """A listed folder holding made-up files, the way Settings would save it."""
+    import jarvis_documents as DOCS
+    folder = _TMP / "allowed"
+    (folder / "old").mkdir(parents=True, exist_ok=True)
+    (folder / "taco receipt.png").write_bytes(PICTURE)
+    (folder / "menu.pdf").write_bytes(b"%PDF-1.4\nmade-up menu\n")
+    (folder / "old" / "menu.pdf").write_bytes(b"%PDF-1.4\nolder menu\n")
+    (folder / "keys.txt").write_text("-----BEGIN " + "PRIVATE KEY-----\nAAAA\n"
+                                     "-----END " + "PRIVATE KEY-----\n", encoding="utf-8")
+    (folder / "mine.txt").write_text("pw: " + FAKE_PW + "\n", encoding="utf-8")
+    (folder / "bundle.zip").write_bytes(b"PK\x03\x04made-up")
+    (folder / "empty.txt").write_bytes(b"")
+    (_TMP / "outside").mkdir(exist_ok=True)
+    (_TMP / "outside" / "diary.txt").write_text("not listed\n", encoding="utf-8")
+    where = DOCS.settings_path()
+    where.parent.mkdir(parents=True, exist_ok=True)
+    where.write_text(json.dumps({"folders": [{"path": str(folder), "name": "mine",
+                                              "added": 1}], "changed": 1}),
+                     encoding="utf-8")
+    return folder
+
+
+def _with_files(names, words):
+    return SEND.plan([ALEX], None, "Refund please", "Hi, please see the file.",
+                     attachments=names, owner_words=words)
+
+
+def t_attachments_only_what_the_owner_named():
+    set_env(**{SEND.IMAP_HOST_ENV: "imap.gmail.com"})
+    folder = _listed_folder()
+    words = "email alex@example.com the taco receipt.png from my folder"
+    p = _with_files(["taco receipt.png"], words)
+    card = SEND.describe(p)
+    check("a named file is planned", p.ready and len(p.attachments) == 1, p.problem)
+    for part in ("taco receipt.png", f"{len(PICTURE):,} bytes", os.path.realpath(folder),
+                 "No preview"):
+        check(f"the card shows {part[-40:]!r}", part in card, card)
+    check("... and no longer says there are no attachments", "No attachments" not in card, card)
+    check("an email with none still says so", "No attachments" in SEND.describe(
+        SEND.plan([ALEX], None, "s", "b")))
+    check("named without the ending is still named",
+          _with_files(["taco receipt.png"], "send him the taco receipt").ready)
+    for label, names, said, why in (
+            ("a file the owner never named", ["taco receipt.png"], "email alex", "did not name"),
+            ("no words of the owner's at all", ["taco receipt.png"], "", "did not name"),
+            ("a path, not a name", [str(_TMP / "outside" / "diary.txt")], "diary.txt",
+             "name, not a path"),
+            ("a file outside the listed folders", ["diary.txt"], "attach diary.txt", "no file"),
+            ("two files with that name", ["menu.pdf"], "attach menu.pdf", "more than one"),
+            ("a private key inside", ["keys.txt"], "attach keys.txt", "private key"),
+            ("a password this PC holds", ["mine.txt"], "attach mine.txt", "credential"),
+            ("a type that cannot be checked", ["bundle.zip"], "attach bundle.zip", "kind"),
+            ("an empty file", ["empty.txt"], "attach empty.txt", "empty"),
+            ("too many", ["taco receipt.png"] * (SEND.MAX_ATTACHMENTS + 1), words, "at most"),
+            ("not a list of names", {"a": 1}, words, "list")):
+        bad = _with_files(names, said)
+        check(f"{label}: refused", not bad.ready and why in bad.problem.lower()
+              and bad.attachments == (), bad.problem)
+    saved = SEND.MAX_ATTACHMENT_BYTES
+    SEND.MAX_ATTACHMENT_BYTES = len(PICTURE) - 1
+    try:
+        bad = _with_files(["taco receipt.png"], words)
+    finally:
+        SEND.MAX_ATTACHMENT_BYTES = saved
+    check("over the size cap: refused", not bad.ready and "too big" in bad.problem, bad.problem)
+
+
+def t_attachments_arrive_exactly_and_a_changed_file_is_not_sent():
+    set_env(**{SEND.IMAP_HOST_ENV: "imap.gmail.com"})
+    folder = _listed_folder()
+    words = "send alex the taco receipt.png"
+    p = _with_files(["taco receipt.png"], words)
+    with Sent() as s:
+        out = SEND.run(p, approved=True)
+    check("approved: sent once", out.get("sent") is True and len(s.emails) == 1, out)
+    if s.emails:
+        m = email.message_from_bytes(s.emails[0][1], policy=email_policy.default)
+        got = [(a.get_filename(), a.get_content()) for a in m.iter_attachments()]
+        check("exactly that file, byte for byte", got == [("taco receipt.png", PICTURE)],
+              [g[0] for g in got])
+        check("... and the text is still the card's",
+              m.get_body(("plain",)).get_content().strip() == p.body)
+    with Sent() as s:
+        out = SEND.run(p, approved=False)
+    check("not approved: nothing sent", s.emails == [] and out["sent"] is False, out)
+    for label, change in (("changed", lambda f: f.write_bytes(PICTURE[::-1])),
+                          ("deleted", lambda f: f.unlink())):
+        _listed_folder()
+        p = _with_files(["taco receipt.png"], words)
+        change(folder / "taco receipt.png")
+        with Sent() as s:
+            out = SEND.run(p, approved=True)
+        check(f"the file {label} after the card: nothing sent", s.emails == []
+              and out["sent"] is False and "file" in out["error"], out)
+
+
+def t_attachments_through_the_chat_loop():
+    set_env(**{SEND.IMAP_HOST_ENV: "imap.gmail.com"})
+    _listed_folder()
+    args = dict(EMAIL_ARGS, attachments=["taco receipt.png"])
+    with Sent() as s:
+        gates, told, summary, steps = _turn([("send_email", args)],
+                                            words="email Alex the taco receipt.png")
+    card = gates[0][1]["text"] if gates else ""
+    check("one card, naming the file and its size", [g[0] for g in gates] == ["send_email"]
+          and "taco receipt.png" in card and f"{len(PICTURE):,} bytes" in card, card)
+    check("approved: sent with it", len(s.emails) == 1
+          and len(s.emails[0][0].attachments) == 1, told)
+    for label, kw in (("not named by the owner", {}),
+                      ("named only in pasted text", {"words": "email Alex the taco receipt.png",
+                                                     "provenance": "pasted"})):
+        with Sent() as s:
+            gates, told, summary, steps = _turn([("send_email", args)], **kw)
+        check(f"{label}: no card, nothing sent", gates == [] and s.emails == []
+              and "did not name" in told[-1]["content"], told)
+
+
 if __name__ == "__main__":
     saved_env = {n: os.environ.get(n) for n in ENV_NAMES}
     try:
@@ -1113,6 +1240,9 @@ if __name__ == "__main__":
                    t_refused_with_no_card_when_there_is_nothing_to_ask,
                    t_the_card_says_when_outside_text_shaped_it,
                    t_rule_1_only_the_model_on_this_pc_writes_an_email,
+                   t_attachments_only_what_the_owner_named,
+                   t_attachments_arrive_exactly_and_a_changed_file_is_not_sent,
+                   t_attachments_through_the_chat_loop,
                    t_the_password_goes_only_to_the_mail_server,
                    t_the_settings_line, t_the_patch,
                    t_both_apps_read_the_current_contract):

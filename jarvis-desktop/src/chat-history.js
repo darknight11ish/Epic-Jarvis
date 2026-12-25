@@ -328,7 +328,7 @@ export function continuedSkipped(n) {
     : `${count} earlier questions were left out: their answers were not kept.`;
 }
 export const CONTINUED_TAINTED =
-  "Jarvis read outside text earlier in this chat, so writing notes and some other actions ask " +
+  "Atlas read outside text earlier in this chat, so writing notes and some other actions ask " +
   "you first.";
 export const CONTINUED_NOTHING =
   "None of its answers were kept, so Jarvis has nothing to read back. New questions are still " +

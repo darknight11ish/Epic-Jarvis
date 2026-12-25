@@ -23,19 +23,61 @@ object FaceStudio {
     const val MISSING = "Your PC's Atlas is older than this app, so it has none of this yet. Update Atlas on " +
         "the PC, then open this screen again."
 
-    /** A tab: the PC's sections (and single options) it shows. The desktop's TABS, one for one. */
-    data class Tab(val id: String, val label: String, val sections: List<String> = emptyList(), val pictures: String? = null, val also: List<String> = emptyList(), val say: String = "")
+    /**
+     * The sections/pictures one screenful shows: the PC's sections (and single
+     * options). [group] is the tab it sits under - there are four ([GROUPS],
+     * the owner, 2026-12-24), and a tab with more than one of these shows a
+     * second row to pick between them. The desktop's TABS, one for one.
+     */
+    data class Tab(val id: String, val label: String, val sections: List<String> = emptyList(), val pictures: String? = null, val also: List<String> = emptyList(), val say: String = "", val group: String = id)
+
+    /** The four tabs across the top, in order. */
+    val GROUPS = listOf("face" to "Face", "look" to "Look", "person" to "Orb and skin", "more" to "More")
 
     val TABS = listOf(
         Tab("face", "Face"),
+        Tab("wear", "Wear", pictures = "item", say = "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\".", group = "look"),
+        Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go to your home\", \"remove the background\".", group = "look"),
+        Tab("holidays", "Holidays", listOf("holidays"), say = "\"Turn off the Halloween look\", \"turn off holiday looks\".", group = "look"),
         Tab("person", "Orb and skin", listOf("person"), say = "\"Hold your orb\", \"put the orb away\", \"make your skin darker\", \"change the steward's skin tone to deep warm\"."),
-        Tab("wear", "Wear", pictures = "item", say = "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"."),
-        Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go to your home\", \"remove the background\"."),
-        Tab("choose", "Let Atlas choose", listOf("choose"), say = "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"."),
-        Tab("holidays", "Holidays", listOf("holidays"), say = "\"Turn off the Halloween look\", \"turn off holiday looks\"."),
-        Tab("moving", "Moving about", listOf("moves", "hang"), say = "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"."),
-        Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"."),
+        Tab("choose", "Let Atlas choose", listOf("day", "choose"), say = "\"Follow the weather\", \"stop following the weather\", \"you choose the outfit\", \"you choose the background\", \"why are you wearing that?\".", group = "more"),
+        Tab("music", "Music", listOf("music"), say = "\"Stop dancing to my music\", \"just tap your foot\", \"play along with the song\", \"you're dancing too early\".", group = "more"),
+        Tab("moving", "Moving about", listOf("moves", "hang"), say = "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\".", group = "more"),
+        Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\".", group = "more"),
     )
+
+    /** The tabs to draw for [shown], as id to words: "Orb and skin" is just "Orb" where there is no skin. */
+    fun groups(shown: List<Tab>): List<Pair<String, String>> = GROUPS.mapNotNull { (id, label) ->
+        val first = shown.firstOrNull { it.group == id } ?: return@mapNotNull null
+        id to (if (id == "person") first.label else label)
+    }
+
+    /** A skin tone's id: "5w" is shade 5 of 10, warm (w), neutral (n) or cool (c). */
+    private val SKIN_ID = Regex("(\\d+)([wnc])")
+
+    /** The shade's number and undertone, or null for "Their own". */
+    fun skinParts(id: String): Pair<Int, String>? = SKIN_ID.matchEntire(id)?.let { it.groupValues[1].toInt() to it.groupValues[2] }
+
+    /** The first step: the ten shades, in the picked one's undertone (neutral when it is their own). */
+    fun skinShades(o: Option): List<Choice> {
+        val undertone = skinParts(o.picked)?.second ?: "n"
+        return o.choices.filter { skinParts(it.id)?.second == undertone }
+            .sortedBy { skinParts(it.id)!!.first }
+            .map { it.copy(label = it.label.substringBeforeLast(", ")) }
+    }
+
+    /** The second step: warm, neutral or cool for the picked shade. None while it is their own. */
+    fun skinUndertones(o: Option): List<Choice> {
+        val depth = skinParts(o.picked)?.first ?: return emptyList()
+        return o.choices.filter { skinParts(it.id)?.first == depth }
+            .map { it.copy(label = it.label.substringAfterLast(", ").replaceFirstChar(Char::uppercase)) }
+    }
+
+    /** Tabs offered only while there is something in them for the face on show. */
+    val SOME_FACES = setOf("person", "music")
+
+    /** The orb tab's sentences for a face with no skin to pick. */
+    private const val ORB_SAY = "\"Put the orb away\", \"hold your orb\"."
 
     data class Section(val id: String, val title: String, val detail: String)
     /** [swatch]: "#rrggbb", for a choice that is a colour. */
@@ -47,6 +89,16 @@ object FaceStudio {
         val picked: String get() = value as? String ?: ""
         fun suits(face: String): Boolean = faces == null || face in faces
     }
+
+    const val CLOSED_HERE = "You turned it off on this phone. Switch it on to bring it back."
+
+    /**
+     * An option as this phone should show it. "Hang out" turned off here by
+     * hand reads off, although the shared choice is still on: a switch saying
+     * "on" with no face on the screen looked broken (the owner, 2026-12-24).
+     */
+    fun shownHere(o: Option, closedHere: Boolean): Option =
+        if (o.id == "hang" && closedHere && o.on) o.copy(value = false, detail = CLOSED_HERE) else o
 
     data class View(
         val intro: String,
@@ -60,8 +112,13 @@ object FaceStudio {
         fun option(id: String): Option? = options.firstOrNull { it.id == id }
         fun of(section: String): List<Option> = options.filter { it.section == section }
 
-        /** The tabs with something in them for this face: "Orb and skin" is the fifteen characters' alone. */
-        fun tabs(face: String): List<Tab> = TABS.filter { t -> t.id != "person" || of("person").any { it.suits(face) } }
+        /**
+         * The screenfuls with something in them for this face: "Music" is the fifteen
+         * characters' alone, and the orb tab is theirs and the animals' with an
+         * orb. It is called "Orb and skin" only where there is skin to pick.
+         */
+        fun tabs(face: String): List<Tab> = TABS.filter { t -> t.id !in SOME_FACES || of(t.id).any { it.suits(face) } }
+            .map { t -> if (t.id == "person" && of("person").none { it.id.startsWith("skin_") && it.suits(face) }) t.copy(label = "Orb", say = ORB_SAY) else t }
     }
 
     private fun JsonObject.text(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

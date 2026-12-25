@@ -20,6 +20,7 @@ Runs anywhere: no model, no browser, no network. What it proves:
    it asks), the shipped settings files carry it, chat and Atlas Live can turn
    it on and off, and "is it on?" reads the same line back.
 """
+import copy
 import os
 import shutil
 import sys
@@ -533,6 +534,135 @@ res = B.run(p, read=page.read, act=page.act, observe=page.observe, approved=True
 check("the real username is typed on the page", page.typed == [USER], repr(page.typed))
 check("the result never holds it", USER not in json.dumps(res), json.dumps(res)[:300])
 
+# -- saved logins: https only, and the sign-in page they are for (2026-12-24) ---
+
+FOCUS = [("textbox", "User name"), ("textbox", "Password"), ("button", "Sign in"),
+         ("button", "Sign in with Other")]
+
+
+class SignInPage:
+    """A test page: `goes` says where each click leads. Nothing real is opened."""
+
+    def __init__(self, url, goes=None, title="Welcome", extra=()):
+        self.url, self.goes, self.title, self.extra = url, goes or {}, title, list(extra)
+        self.typed, self.clicked = [], []
+
+    def read(self, session):
+        names = FOCUS + self.extra
+        return {"url": self.url, "title": self.title, "events": [], "elements": [
+            {"role": r, "name": n, "text": n, "enabled": True,
+             "password": n == "Password"} for r, n in names]}
+
+    def act(self, step):
+        if step.action == "navigate":
+            self.url = step.value
+        elif step.action == "type":
+            self.typed.append(step.value)
+        else:
+            self.clicked.append(step.name)
+            self.url = self.goes.get(step.name, self.url)
+
+
+TYPE_USER = {"role": "textbox", "name": "User name", "action": "type",
+             "value": "<secret>site_username</secret>", "why": "sign in"}
+TYPE_PASS = {"role": "textbox", "name": "Password", "action": "type",
+             "value": "<secret>site_password</secret>", "why": "sign in"}
+SIGN_IN = {"role": "button", "name": "Sign in", "action": "click", "why": "sign in"}
+
+
+def sign_in_run(url, reqs, *, hook=None, **page_kw):
+    page = SignInPage(url, **page_kw)
+    p = B.plan("sign in", "signin-test", [dict(r) for r in reqs], read=page.read)
+    B._clear_waiting("signin-test")
+    out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
+                secrets=hook or WT.make_secrets(gate_says(True)))
+    return page, out
+
+
+logins(True)
+HOME = {"Sign in": "https://evergreenbeauty.example/account"}
+FULL = [TYPE_USER, TYPE_PASS, SIGN_IN]
+
+page, res = sign_in_run("http://evergreenbeauty.example/members", FULL)
+check("a saved login is never typed on an http page",
+      res["ok"] is False and page.typed == [] and page.clicked == [], repr((page.typed, res)))
+check("...and the reason says it is not a secure page",
+      "https" in res.get("reason", ""), res.get("reason", ""))
+page, res = sign_in_run("http://evergreenbeauty.example/members", [TYPE_PASS],
+                        hook=lambda name, host: PW)
+check("no saved secret of any kind is typed on an http page",
+      res["ok"] is False and page.typed == [], repr(page.typed))
+page, res = sign_in_run("http://evergreenbeauty.example/login", FULL)
+check("an http sign-in page still stops and waits for the owner",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+
+for path in ("/login", "/signin", "/sign-in", "/log-in"):
+    page, res = sign_in_run("https://evergreenbeauty.example" + path, FULL, goes=HOME)
+    check(f"a saved login signs in on an https {path} page",
+          res["ok"] is True and page.typed == [USER, PW] and page.clicked == ["Sign in"],
+          repr((page.typed, res.get("reason"))))
+
+page, res = sign_in_run("https://evergreenbeauty.example/start",
+                        [{"action": "navigate",
+                          "value": "https://evergreenbeauty.example/login"}] + FULL, goes=HOME)
+check("...also when the plan goes to the sign-in page itself",
+      res["ok"] is True and page.typed == [USER, PW], repr((page.typed, res.get("reason"))))
+
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL)
+check("still on the sign-in page after signing in: it waits for the owner",
+      res.get("code") == "needs_owner" and page.typed == [USER, PW], repr(res))
+
+page, res = sign_in_run("https://evergreenbeauty.example/login",
+                        [TYPE_USER, SIGN_IN, TYPE_PASS, SIGN_IN])
+check("...but a second step typing the password goes on",
+      page.typed == [USER, PW] and page.clicked == ["Sign in", "Sign in"], repr(page.typed))
+
+page, res = sign_in_run("https://evergreenbeauty.example/login",
+                        [{"role": "button", "name": "Sign in with Other", "action": "click",
+                          "why": "x"}] + FULL)
+check("any other click on a sign-in page still stops",
+      res.get("code") == "needs_owner" and page.clicked == [] and page.typed == [], repr(res))
+page, res = sign_in_run("https://evergreenbeauty.example/login", [SIGN_IN])
+check("a sign-in page with no saved login to type still stops",
+      res.get("code") == "needs_owner" and page.clicked == [], repr(res))
+page, res = sign_in_run("https://evergreenbeauty.example/login",
+                        [dict(TYPE_USER, value="boss")])
+check("...also for typing ordinary words",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+
+for what, kw in (("a captcha", {"title": "Complete the CAPTCHA"}),
+                 ("a two-factor check", {"extra": [("textbox", "Verification code")]})):
+    page, res = sign_in_run("https://evergreenbeauty.example/login", FULL, **kw)
+    check(f"{what} on a sign-in page still stops before anything is typed",
+          res.get("code") == "needs_owner" and page.typed == [], repr(res))
+for url in ("https://evergreenbeauty.example/auth/login",
+            "https://evergreenbeauty.example/sso/signin",
+            "https://okta.com/login",
+            "https://evergreenbeauty.example/account?next=/login",
+            "https://evergreenbeauty.example/login/challenge"):
+    page, res = sign_in_run(url, FULL, hook=lambda name, host: PW)
+    check(f"still stops at {url}", res.get("code") == "needs_owner" and page.typed == [],
+          repr((page.typed, res)))
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL,
+                        hook=lambda name, host: PW)
+check("a secret hook that is not the website logins still stops",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+
+cards.clear()
+WT.forget_login("evergreenbeauty.example")
+WT.store_login("evergreenbeauty.example", USER, PW)
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL,
+                        hook=WT.make_secrets(gate_says(False)))
+check("the first-use card refused: nothing typed, and the page waits for the owner",
+      res.get("code") == "needs_owner" and page.typed == []
+      and len(cards) == 1, repr(res))
+logins(False)
+page, res = sign_in_run("https://evergreenbeauty.example/login", FULL)
+check("logins switched off: the sign-in page stops as before",
+      res.get("code") == "needs_owner" and page.typed == [], repr(res))
+logins(True)
+B._clear_waiting("signin-test")
+
 TS._STORE_FACTORY = None
 
 # == Part 3: tools that turn on by themselves for the task =======================
@@ -856,6 +986,122 @@ check("typing into a card box is refused, by its name or its autocomplete mark",
       and all("card" in u["reason"] for u in p.unmatched), repr(p.unmatched))
 check("...and the refusal never repeats the number",
       "4242424242424242" not in json.dumps(p.unmatched))
+
+# -- 9. three weak points (2026-12-24): typing, memory, the site check ----------
+
+FACTS = {"role": "system", "content": "About the owner:\n---FACTS---\n"
+         "Recalled for this question:\n- [2026-12-01] the owner's phone is 555 0100\n"
+         "---END FACTS---"}
+
+
+def fwatch(words, *, facts=False, sources=()):
+    msgs = [{"role": "user", "content": words}]
+    w = AG._TurnWatch(([FACTS] if facts else []) + msgs,
+                      {"messages": [dict(msgs[0], provenance="typed")]}, tainted=False)
+    w.lane = LOCAL
+    w.sources = list(sources)
+    return w
+
+
+TYPE_ONLY = [dict(REQS[0])]
+CLICK_ONLY = [{"role": "button", "name": "Book", "action": "click", "why": "look"}]
+
+
+def turn(w, requests, url=SITE, yes=False, domains=None):
+    """One browser_control call through the agent's own path, on a fake page."""
+    typed, cards = [], []
+    form = Form(url)
+    saved = (B._default_read, B._default_act, B._default_observe)
+    B._default_read = form.read
+    B._default_act = lambda step: typed.append((step.action, step.value))
+    B._default_observe = lambda session: {"url": form.url, "events": []}
+    args = {"goal": "book", "session": "s", "requests": [dict(r) for r in requests]}
+    if domains:
+        args["allowed_domains"] = domains
+    convo, stp = [], []
+    tool = copy.copy(AG.TOOLS["browser_control"])
+
+    def prepare(a):
+        p = B.plan(a["goal"], a["session"], a["requests"],
+                   allowed_domains=a.get("allowed_domains"), read=form.read)
+        return p, B.describe(p)
+    tool.prepare = prepare
+
+    def gate(action, detail, prompt):
+        cards.append(detail.get("text", ""))
+        if yes:
+            return Yes()
+        no = Yes()
+        no.allowed, no.outcome = False, "denied"
+        return no
+    try:
+        AG._one_call({"id": "1", "function": {"name": "browser_control",
+                                              "arguments": json.dumps(args)}},
+                     ["browser_control"], convo, stp, gate, None,
+                     AG._Out(lambda b: None, sse=False), lambda *a, **k: None, watch=w,
+                     tools={"browser_control": tool})
+    finally:
+        B._default_read, B._default_act, B._default_observe = saved
+    result = json.loads(convo[-1]["content"]) if convo else {}
+    return cards, typed, result
+
+
+NAMED = "book me at evergreenbeauty.example"
+TYPING = "typing into a page already gives that website the words"
+
+# (1) the first card says it, and nothing is typed before that yes
+cards, typed, out = turn(fwatch(NAMED), REQS)
+check("the first card says plainly that typing gives the site the words",
+      len(cards) == 1 and TYPING in cards[0] and "evergreenbeauty.example" in cards[0], repr(cards))
+check("...above the steps", bool(cards) and 0 <= cards[0].find(TYPING) < cards[0].find("step(s)"))
+check("a no on the first card: nothing was typed", typed == [], repr(typed))
+check("...and it never says that nothing is sent without the second card",
+      bool(cards) and "nothing is sent unless" not in cards[0])
+check("a plan that types nothing carries no typing line",
+      TYPING not in B.describe(B.plan("look", "s", CLICK_ONLY, read=Form().read)))
+second = FR.card_text({"site": "evergreenbeauty.example", "steps": [],
+                       "final": {"role": "button", "name": "Book"}}, has_picture=False)
+check("the second card does not claim the site has seen nothing",
+      "nothing was sent" not in second and "nothing is sent" not in second
+      and "may already have seen" in second, second)
+
+# (2) recalled memories are a private read
+w = fwatch(NAMED, facts=True)
+check("recalled memories refuse a form",
+      AG._form_review_refusal(ARGS, w) == getattr(AG, "FORM_REVIEW_MEMORY", None))
+w.read["web_search"] = 1
+check("...also after a public search with the switch on",
+      AG._form_review_refusal(ARGS, w) == getattr(AG, "FORM_REVIEW_MEMORY", None))
+cards, typed, out = turn(fwatch(NAMED, facts=True), REQS, yes=True)
+check("...with no card and nothing typed", cards == [] and typed == []
+      and "saved memories" in out.get("error", ""), repr((cards, typed, out)))
+
+# (3) the site check runs every time, before the first card
+cards, typed, out = turn(fwatch("book a haircut"), REQS, yes=True)
+check("no search, a site you did not name: refused before any card",
+      cards == [] and typed == [] and "did not come from your own words" in out.get("error", ""),
+      repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("book a haircut"), TYPE_ONLY, yes=True)
+check("...also a plan that only types, with no final click",
+      cards == [] and typed == [], repr((cards, typed, out)))
+cards, typed, out = turn(fwatch(NAMED), TYPE_ONLY, yes=True, domains=[
+    "evergreenbeauty.example", "elsewhere.test"])
+check("...also a site the plan adds to the allowed list",
+      cards == [] and typed == [] and "elsewhere.test" in out.get("error", ""),
+      repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("book a haircut"), CLICK_ONLY)
+check("a plan that types nothing is not held to it", len(cards) == 1, repr((cards, out)))
+cards, typed, out = turn(fwatch(NAMED), TYPE_ONLY, yes=True)
+check("a site you named: one card, typed after the yes, no search line",
+      len(cards) == 1 and len(typed) == 1 and "web search" not in cards[0],
+      repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("book a haircut", sources=src), TYPE_ONLY)
+check("a site a search found: allowed, and the first card shows the address and says so",
+      len(cards) == 1 and SITE in cards[0] and "A web search found" in cards[0]
+      and "you did not name" in cards[0] and typed == [], repr((cards, typed, out)))
+cards, typed, out = turn(fwatch("fill in the form at 127.0.0.1:8099"), TYPE_ONLY,
+                         url="http://127.0.0.1:8099/f")
+check("a local address you typed counts as named", len(cards) == 1, repr((cards, out)))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

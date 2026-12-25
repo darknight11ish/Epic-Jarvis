@@ -53,6 +53,7 @@
     "mic-press-read",
     "mic-press-write",
     "wifi-reconnect-read",
-    "wifi-reconnect-write"
+    "wifi-reconnect-write",
+    "offers-switches"
   ]
 }

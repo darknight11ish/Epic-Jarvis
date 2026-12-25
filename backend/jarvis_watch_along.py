@@ -60,6 +60,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import urllib.parse
@@ -114,8 +115,12 @@ SETTINGS = {
     "enabled": {"title": "Watch videos together",
                 "detail": "Off: Atlas will not follow a video, and one that is running stops."},
     "react": {"title": "The face reacts to the video",
-              "detail": "A small nod, glow or cheer when the captions reach a laugh, applause, a "
-                        "surprise or a key point."},
+              "detail": "When the captions reach a laugh, applause, a surprise, a tense or sad part, a "
+                        "key point or a question. Each of the fifteen characters does it its own way. "
+                        "The other faces nod or glow."},
+    "react_small": {"title": "Keep the reactions small",
+                    "detail": "The characters react with the face and a little of the body. The hands "
+                              "stay where they are."},
     "looks": {"title": "Look at the screen now and then",
               "detail": "While a video plays on this PC, Atlas also reads the words on your screen "
                         "every so often, for slides and text the captions miss. The \"Atlas is "
@@ -165,7 +170,33 @@ WORDS = {
 #   The switches (the only thing written to disk)
 # --------------------------------------------------------------------------
 
-DEFAULTS = {"enabled": True, "react": True, "looks": False, "look_every": 60}
+#: What jarvis_offers may ask about, once, after three days of use (the owner, 2026-12-24:
+#: optional features start on, and Atlas asks now and then whether they are liked).
+CHECK_INS = ({
+    "id": "video-reactions",
+    "family": "video",
+    "since": "2026-12-24",
+    "ask": "I've been reacting to the videos we watch. Do you like it?",
+    "keys": ("react", "react_small"),
+    "words": ("video reactions", "reactions"),
+    "keep": "Great, I'll keep reacting.",
+    "off": "stop reacting to videos",
+    "tweaks": (("Smaller", "smaller|less|calmer|subtle|gentler", "make your video reactions smaller"),),
+},)
+
+
+def _offers(call: str, *args) -> None:
+    """jarvis_offers.<call>(...), once it is running here. Looked up, not imported:
+    it is not in the repository yet, and the base's imports must close."""
+    try:
+        offers = sys.modules.get("jarvis_offers")
+        if offers:
+            getattr(offers, call)(*args)
+    except Exception:
+        pass
+
+
+DEFAULTS = {"enabled": True, "react": True, "react_small": False, "looks": False, "look_every": 60}
 _FILE_LOCK = threading.RLock()
 
 
@@ -193,7 +224,7 @@ def settings() -> dict:
         doc = {}
     doc = doc if isinstance(doc, dict) else {}
     out = dict(DEFAULTS)
-    for k in ("enabled", "react"):
+    for k in ("enabled", "react", "react_small"):
         if isinstance(doc.get(k), bool):
             out[k] = doc[k]
     out["looks"] = doc.get("looks") is True
@@ -290,7 +321,9 @@ KINDS = ("laugh", "cheer", "wow", "tense", "sad", "think", "question", "music")
 REACT = {"laugh": "cheer", "cheer": "cheer", "wow": "cheer", "tense": "glow", "sad": "glow",
          "think": "fact", "question": "fact", "music": "glow"}
 #: The four video moods the new characters are drawn for ("" - none of them), so a character
-#: can act on the event with no list of its own. "tense" lasts until the next moment.
+#: can act on the event with no list of its own. (The fifteen go by the KIND: each has a
+#: reaction of its own to all but "music", critter-council.js WATCH. A tense one is held for
+#: nine seconds at most, or until the next moment.)
 MOOD = {"laugh": "amused", "cheer": "amused", "wow": "surprised", "tense": "tense", "sad": "thoughtful",
         "think": "thoughtful", "question": "thoughtful", "music": ""}
 
@@ -611,6 +644,7 @@ class Together:
         self.notes_id = ""
         self.title = ""
         self.warning = ""
+        self.failed_at = None
 
     # -- starting and stopping -------------------------------------------------
     def start(self, link, where: str = "pc", *, tainted: bool = False) -> dict:
@@ -722,10 +756,13 @@ class Together:
             return
         if changed:
             self._emit("changed")
-        if fire and settings()["react"]:
+        on = settings() if fire else {}
+        if fire and on["react"]:
             # The KIND and how strong, and nothing else: no word, time or title.
-            self._emit("moment", kind=fire["kind"], level=fire["level"], react=REACT[fire["kind"]],
+            self._emit("moment", kind=fire["kind"], level=0 if on["react_small"] else fire["level"], react=REACT[fire["kind"]],
                        mood=MOOD[fire["kind"]])
+            if fire["kind"] != "music" and _shown_face() in WAYS:
+                _offers("note_use", "video-reactions")
         self._maybe_look(gen)
 
     def _poll_card(self, gen: int) -> None:
@@ -757,6 +794,7 @@ class Together:
                 self._clear()
                 self.gen += 1
                 self.said = said
+                self.failed_at = self.mono()
             else:
                 self.lines, self.beats, self.warning = lines, moments(lines), warning
                 self.state = "on"
@@ -1309,14 +1347,20 @@ LOOK_CARD = "\n".join([
 def set_option(key: str, value, *, gate: Optional[Callable] = None, tier_of: Optional[Callable] = None,
                spawn: Optional[Callable] = None) -> tuple:
     """(code, body). Everything is immediate except turning the looks ON: one card."""
-    if key in ("enabled", "react") and isinstance(value, bool):
+    if key in ("enabled", "react", "react_small") and isinstance(value, bool):
         _save(**{key: value})
         if key == "enabled" and not value:
             ENGINE.stop("off")
         ENGINE._emit("changed")
+        if key != "enabled":
+            _offers("changed", (key,))
         said = {("enabled", True): "Watch videos together is on.", ("enabled", False): WORDS["ended_off"],
                 ("react", True): "I'll react to the video.",
-                ("react", False): "I'll keep still while you watch."}[(key, value)]
+                ("react", False): "I'll keep still while you watch.",
+                ("react_small", True): "I'll keep my reactions to videos small.",
+                ("react_small", False): "I'll react to videos in full again."}[(key, value)]
+        if key == "react_small" and not settings()["react"]:
+            said += " They are switched off just now. Say \"react to videos\" to turn them on."
         return 200, {"ok": True, "said": said}
     if key == "look_every" and value in LOOK_EVERY and not isinstance(value, bool):
         _save(look_every=value)
@@ -1400,6 +1444,10 @@ _PLAYING = re.compile(rf"(?:i(?:'ve|\s+have)?\s+(?:pressed\s+play|unpaused|resum
 _MARK = re.compile(r"(?:save|bookmark|mark|clip)\s+(?:this|that)\s+(?:moment|part|bit|spot)|bookmark\s+(?:this|that)", re.I)
 _WHERE = re.compile(rf"(?:where\s+(?:are\s+we|am\s+i)\s+in\s+{_V}|are\s+you\s+(?:still\s+)?(?:following|watching)\s+"
                     rf"{_V}|how\s+far\s+(?:in|into\s+{_V})\s+are\s+we)", re.I)
+_ABOUT = re.compile(rf"what(?:'s|\s+is)?\s+(?:happens|happening|going\s+on)\s+in\s+{_V}"
+                    rf"|what(?:'s|\s+is)\s+{_V}\s+about|are\s+we\s+watching(?:\s+{_V}|\s+something|\s+anything)?", re.I)
+#: How long a failed or refused start is still the answer to "are we watching?".
+FAILED_HELD_S = 600
 _JUST = re.compile(r"what\s+did\s+(?:he|she|they|it|the\s+(?:video|guy|man|woman|speaker|narrator))\s+just\s+say"
                    r"|what\s+was\s+(?:just\s+said|that)|say\s+that\s+(?:last\s+)?(?:part|bit)\s+again", re.I)
 _SPAN = (rf"(?:(?P<all>(?:the\s+)?(?:whole|entire|full)\s+(?:video|thing))|(?P<marks>(?:my|the)\s+saved\s+(?:moments|parts|bits))"
@@ -1410,8 +1458,48 @@ _TEACH = re.compile(rf"(?:can\s+you\s+|please\s+)?teach\s+me\s+(?:about\s+|from\
 _NOTES = re.compile(rf"(?:can\s+you\s+|please\s+)?(?:make|take|write)\s+(?:me\s+)?(?:some\s+|study\s+)*notes\s+"
                     rf"(?:from|on|about|of|for)\s+{_SPAN}", re.I)
 _SAVE_NOTES = re.compile(r"(?:save|keep)\s+(?:the|those|these|my)\s+(?:study\s+|video\s+)?notes", re.I)
-_REACT_OFF = re.compile(rf"(?:stop|don'?t)\s+react(?:ing)?\s+to\s+(?:{_V}|videos)|(?:turn|switch)\s+off\s+(?:the\s+)?video\s+reactions", re.I)
-_REACT_ON = re.compile(rf"(?:you\s+can\s+)?react\s+to\s+(?:{_V}|videos)(?:\s+again)?|(?:turn|switch)\s+on\s+(?:the\s+)?video\s+reactions", re.I)
+_VS = rf"(?:{_V}s?|(?:the\s+|my\s+)?videos|(?:what|whatever)\s+(?:we'?re|we\s+are|i'?m|i\s+am|we|i)\s+watch(?:ing)?)"
+_RS = rf"(?:(?:the|your|its|my|all)\s+)*(?:video\s+reactions|reactions\s+to\s+{_VS})"
+_SMALL = r"(?:smaller|small|subtler|subtle|gentler|gentle|calmer|calm|softer|quieter|tiny|toned\s+down|less\s+big)"
+_FULL = r"(?:bigger|big|full|fuller|livelier|lively|normal|larger|stronger)"
+_REACT_OFF = re.compile(rf"(?:stop|quit|don'?t|do\s+not|no\s+more)\s+react(?:ing|ions?)?\s+to\s+{_VS}(?:\s+any\s*more)?"
+                        rf"|(?:turn|switch)\s+off\s+{_RS}|(?:turn|switch)\s+{_RS}\s+off|(?:stop|no\s+more)\s+{_RS}", re.I)
+_REACT_ON = re.compile(rf"(?:you\s+can\s+|start\s+)?react(?:ing)?\s+to\s+{_VS}(?:\s+again)?"
+                       rf"|(?:turn|switch)\s+(?:back\s+)?on\s+{_RS}|(?:turn|switch)\s+{_RS}\s+(?:back\s+)?on", re.I)
+_REACT_SMALL = re.compile(rf"(?:make|keep)\s+{_RS}\s+(?:a\s+(?:bit|little)\s+|more\s+|much\s+)?{_SMALL}|tone\s+down\s+{_RS}|tone\s+{_RS}\s+down"
+                          rf"|react\s+(?:less|(?:a\s+(?:bit|little)\s+)?(?:less|more\s+(?:gently|quietly|calmly|softly)))\s+to\s+{_VS}"
+                          rf"|{_SMALL}\s+{_RS}|your\s+{_RS}\s+are\s+(?:too|a\s+bit)\s+(?:big|much)", re.I)
+_REACT_FULL = re.compile(rf"make\s+{_RS}\s+(?:a\s+(?:bit|little)\s+|more\s+|much\s+)?{_FULL}(?:\s+again)?|react\s+(?:more|fully|in\s+full)\s+to\s+{_VS}"
+                         rf"|{_FULL}\s+{_RS}", re.I)
+#: "How do you react to videos?", and "show me your laugh at a video": it plays one now, video or not.
+_REACT_HOW = re.compile(rf"(?:(?:how|what)\s+(?:do|does|will|would)\s+(?:you|it|the\s+face|your\s+face|this\s+face)\s+(?:do\s+(?:to\s+|when\s+you\s+)?)?react(?:ing)?\s+to\s+{_VS}"
+                        rf"|(?:do|can|are|will)\s+you\s+react(?:ing)?\s+to\s+{_VS}|what\s+are\s+{_RS}|(?:are\s+{_RS}|is\s+your\s+reacting)\s+on|tell\s+me\s+about\s+{_RS})", re.I)
+_REACT_SHOW = re.compile(rf"(?:show|give|let)\s+me\s+(?:see\s+)?(?:(?:your|a|the|its)\s+)?(?:(?P<a>[a-z ]{{3,24}}?)\s+(?:video\s+)?reaction|video\s+reactions?(?:\s+(?:to|for)\s+(?P<b>.{{3,40}}))?"
+                         rf"|how\s+you(?:'?d|\s+would)?\s+react\s+to\s+(?P<c>.{{3,40}}?)(?:\s+in\s+(?:a|the)\s+video)?)", re.I)
+_CHAT_ONE = re.compile(r"\b(?:chats?|conversation|jokes?|(?:good|bad|sad)\s+news|(?:hard|bad)\s+day|(?:i|we)\s+(?:say|talk))\b", re.I)
+_SHOWN = (("laugh", r"laugh\w*|funny|joke|amused|giggl\w*"), ("cheer", r"cheer\w*|applau\w*|clap\w*|win|goal|celebrat\w*|happy"),
+          ("wow", r"wow|surpris\w*|shock\w*|amaz\w*|gasp|astonish\w*"), ("tense", r"tense|suspense\w*|scary|scared|held\s+breath|nervous|cliffhanger"),
+          ("sad", r"sad\w*|cry\w*|moving"), ("think", r"think\w*|thoughtful|key\s+point|important\s+point|interesting"),
+          ("question", r"question\w*|curious|puzzl\w*|confus\w*"))
+_SHOWN = tuple((k, re.compile(rf"\b(?:{v})\b", re.I)) for k, v in _SHOWN)
+#: In words, for "how do you react to videos?": the drawings are critter-council.js WATCH.
+WAYS = {
+    "steward": "I hide a laugh behind my hand, clap politely for a cheer and put a hand to my heart when it is sad",
+    "archivist": "I hide a smile behind my open book, hug it closed when it gets tense and look up over it for a question",
+    "navigator": "my compass spins for a cheer, I shade my eyes when it gets tense and a hand goes to my chin for a key point",
+    "oracle": "my brow stone spins right round for a cheer, my stones jump apart in surprise and lock when it gets tense",
+    "prism": "my shards ripple at a laugh, fly out in surprise and pull in close when it gets tense",
+    "knight": "I salute a cheer, stand behind my shield when it gets tense and bow my helmet when it is sad",
+    "breakwater": "I throw up a fist for a cheer, press fist to palm when it gets tense and rub my chin for a key point",
+    "keystone": "my stones jiggle at a laugh, burst outward in surprise and pull in when it gets tense",
+    "diver": "I swing my lamp up for a cheer, lift it to look when it gets tense and tap my helmet for a question",
+    "whiz": "I bounce my gadget for a cheer, the aerial shoots up in surprise and I hide behind it when it gets tense",
+    "moonherald": "I rise with my arms spread for a cheer, my crescent rocks at a laugh and half of me goes dark when it is sad",
+    "rainmaker": "I pop my umbrella open for a cheer, pour with rain when it gets tense and drizzle softly when it is sad",
+    "headliner": "I rock out for a cheer, throw a hand up in surprise and strum slow and low when it is sad",
+    "olympian": "my flame dances at a laugh, I lift my torch for a cheer and the flame shrinks when it gets tense",
+    "vanguard": "my ring spins for a cheer, flies out in surprise and draws in when it gets tense",
+}
 _LOOK_OFF = re.compile(rf"(?:stop|don'?t)\s+look(?:ing)?\s+at\s+(?:my|the)\s+screen\s+(?:during|while)\s+.{{1,40}}"
                        r"|(?:turn|switch)\s+off\s+(?:the\s+)?(?:video\s+)?screen\s+looks", re.I)
 #: "Stop looking at my screen" with the timed looks switched on: they end, whatever else does.
@@ -1544,10 +1632,22 @@ def hear(text) -> Optional[dict]:
         return {"do": "start", "url": url.group(0).rstrip(".,!?)")} if _START_LINK.fullmatch(s) else None
     if _START_BARE.fullmatch(s):
         return {"do": "how"}
+    plain = _POLITE_END.sub("", _POLITE_FRONT.sub("", s.replace("\u2019", "'"), count=1))
     for rx, key, val in ((_ALL_OFF, "enabled", False), (_ALL_ON, "enabled", True), (_REACT_OFF, "react", False), (_REACT_ON, "react", True),
+                         (_REACT_SMALL, "react_small", True), (_REACT_FULL, "react_small", False),
                          (_LOOK_OFF, "looks", False), (_LOOK_ON, "looks", True)):
-        if rx.fullmatch(s):
+        if rx.fullmatch(s) or (key.startswith("react") and rx.fullmatch(plain)):
             return {"do": "set", "key": key, "value": val}
+    if _REACT_HOW.fullmatch(plain):
+        return {"do": "reactions"}
+    m = _REACT_SHOW.fullmatch(plain)
+    if m and _CHAT_ONE.search(plain) and "video" not in plain.lower():
+        m = None                            # reacting to a chat: jarvis_chat_react's
+    if m:
+        about = m.group("a") or m.group("b") or m.group("c") or ""
+        kind = next((k for k, rx in _SHOWN if rx.search(about)), None)
+        if kind or m.group(0).lower().endswith(("video reactions", "video reaction")):
+            return {"do": "show", "kind": kind or "laugh", "all": not kind}
     if _LOAD.fullmatch(s):
         return {"do": "load"}
     if _EYES_OFF.fullmatch(s) and (settings()["looks"] or _ASKING["on"]):
@@ -1566,6 +1666,12 @@ def hear(text) -> Optional[dict]:
             return {"do": "drop"}
         if _NOTES_BARE.fullmatch(s) and _held():
             return {"do": "held_notes"}
+        # The card was refused or the captions failed: say so, not "send a link"
+        # (field test 2026-12-24).
+        failed = ENGINE.failed_at
+        if (failed is not None and ENGINE.mono() - failed < FAILED_HELD_S
+                and (_WHERE.fullmatch(s) or _STILL.fullmatch(s) or _ABOUT.fullmatch(plain))):
+            return {"do": "where"}
         return None
     if _STOP.fullmatch(s) or _DONE.fullmatch(s):
         return {"do": "stop"}
@@ -1637,6 +1743,56 @@ def _keep(ns: Optional[list]) -> str:
     return f"Kept {n} study card{'s' if n != 1 else ''} in your \"{DECK}\" deck."
 
 
+def _shown_face() -> str:
+    try:
+        import jarvis_face_extras
+        return jarvis_face_extras.shown_face()
+    except Exception:
+        return ""
+
+
+def reactions_words() -> str:
+    """"How do you react to videos?": this face's own way, whether it is on, and what to say to change it."""
+    s, way = settings(), WAYS.get(_shown_face())
+    said = (f"As this character, {way}." if way else
+            "This face nods or glows at the big moments. Each of the fifteen characters has its own reactions.")
+    if not s["react"]:
+        return said + " My video reactions are off. Say \"react to videos\" to turn them on."
+    return said + (" They are set to small. Say \"make your video reactions bigger\" for all of it."
+                   if s["react_small"] else
+                   " Say \"make your video reactions smaller\" or \"stop reacting to videos\" to change that.")
+
+
+SHOW_AFTER_S = 1.5            # so that the answer is said, or read, before the face moves
+SHOW_WORDS = {"laugh": "a laugh", "cheer": "a cheer", "wow": "a surprise", "tense": "a tense part",
+              "sad": "a sad part", "think": "a key point", "question": "a question"}
+
+
+def show_reaction(kind: str, every: bool = False, *, later: Optional[Callable] = None) -> str:
+    """Plays one reaction now, asked for by the owner: the same event a video's moment sends."""
+    if kind not in SHOW_WORDS:
+        return WORDS["failed"]
+    def go():
+        ENGINE._emit("moment", kind=kind, level=0 if settings()["react_small"] else 3, react=REACT[kind], mood=MOOD[kind])
+    try:
+        import jarvis_animal
+        still = bool(jarvis_animal.values().get("still"))
+    except Exception:
+        still = False
+    if still:
+        return "I'm set to keep still, so there is nothing to see. Say \"stop keeping still\", then ask me again."
+    if later is None:
+        t = threading.Timer(SHOW_AFTER_S, go)
+        t.daemon = True
+        t.start()
+    else:
+        later(go)
+    said = f"Here is how I react to {SHOW_WORDS[kind]}."
+    if every:
+        said += " You can also ask to see my surprised, tense, sad, thinking, question or cheer reaction."
+    return said
+
+
 def _held_notes() -> dict:
     """Study notes from the part a quiz or lesson used, asked for just after the video stopped."""
     QT = _held()
@@ -1706,6 +1862,10 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
                         + (" I'm still following the video's captions." if ENGINE.state == "on" else "")}
     if do == "keep":
         return {"said": _keep(f.get("ns"))}
+    if do == "reactions":
+        return {"said": reactions_words()}
+    if do == "show":
+        return {"said": show_reaction(f["kind"], bool(f.get("all")))}
     if do == "set":
         return {"said": set_option(f["key"], f["value"], gate=gate, tier_of=tier_of)[1]["said"]}
     if do == "learn":

@@ -1,0 +1,1 @@
+- **"The preset is ready" is now an ordinary notification.** Finished preset loads and finished long jobs were sent as reminders, so the phone and PC offered "Snooze 10 minutes" and "Stop". They are now plain notifications you swipe away, and so is the trash heads-up on the phone. Real reminders, alarms and timers are unchanged.

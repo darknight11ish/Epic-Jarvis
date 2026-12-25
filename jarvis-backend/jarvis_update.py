@@ -8,6 +8,8 @@ fingerprint.
     GET  /api/update/status     what is installed, what is published, and
                                 whether an update is running - read-only
     POST /api/update/request    raise the ONE card and return; nothing else
+    POST /api/update/setting    what to do when a check fails (and switching
+                                the automatic backup trim off)
 
 THE ACTION IS THE ONE THAT ALREADY EXISTS. `desktop_update`
 (`jarvis_quick.UPDATE_ACTION`) is the gate's name for "update Jarvis itself",
@@ -904,7 +906,7 @@ def request(body=None, *, gate: Optional[Callable] = None,
             installed_now: Optional[Callable[[], dict]] = None,
             published_now: Optional[Callable[[], dict]] = None,
             spawn_helper: Optional[Callable[[dict], None]] = None,
-            state: Optional[dict] = None) -> tuple:
+            state: Optional[dict] = None, note: str = "") -> tuple:
     """POST /api/update/request. Returns (http_status, payload).
 
     Refuses, in words, when there is nothing newer, when an update is already
@@ -949,7 +951,7 @@ def request(body=None, *, gate: Optional[Callable] = None,
         _PENDING = {"id": pid, "from": here_version, "to": there_version,
                     "script": str(script()), "backend": str(backend()),
                     "since": time.time(), "since_m": time.monotonic(),
-                    "timeout": _timeout()}
+                    "timeout": _timeout(), "note": str(note or "")[:400]}
 
     def work():
         try:
@@ -985,7 +987,11 @@ def _decide(pid: str, *, gate: Callable, spawn_helper: Optional[Callable]) -> No
             return
         here, there = p.get("from"), p.get("to")
         script, backend = p.get("script"), p.get("backend")
+        note = p.get("note") or ""
     text = describe(here, there)
+    if note:
+        # `request()`'s own body cannot set this: only `offer_fix` passes it.
+        text = f"{note}\n\n{text}"
     detail = {"text": text, "from": here, "to": there, "what": CARD_WHAT,
               # The update fetches the signed release from GitHub, so this card
               # does leave this PC - the same public read the app's own check
@@ -1475,6 +1481,13 @@ def outcome_from(exit_code: int, output: str) -> tuple:
     """
     tail = str(output or "")
     low = tail.lower()
+    # The updater's own plain sentences come first: they say WHICH half failed,
+    # or that the update was undone, where the banners below only say "problems".
+    for line in reversed(tail.splitlines()):
+        for start in ("UNDO: Update undone", "UNDO: UNDO DID NOT FINISH", "HALF DONE: "):
+            at = line.find(start)
+            if at >= 0:
+                return FAILED, line[at:].replace("UNDO: ", "").strip()[:200]
     if "done with problems" in low:
         return FAILED, ("the update ran into problems - the script's own last "
                         "screen says which, and its log has the detail")
@@ -1492,6 +1505,25 @@ def outcome_from(exit_code: int, output: str) -> tuple:
         return FAILED, (f"the update script stopped with exit code {code} - its "
                         "own log says why")
     return DONE, ""
+
+
+def half_done_words(backend, installed_now=None) -> str:
+    """"" unless the backend and the desktop app are on different versions.
+
+    A second look after the script says it finished, because a script that
+    updated only one half has said "done" before (measured 2026-12-24). A
+    version that cannot be read is not called a mismatch here.
+    """
+    try:
+        backend_version = (Path(backend) / "VERSION").read_text(
+            encoding="utf-8").strip()
+        app_version = str((installed_now or installed)().get("version") or "").strip()
+    except Exception:                                   # noqa: BLE001
+        return ""
+    if not backend_version or not app_version or backend_version == app_version:
+        return ""
+    return (f"HALF DONE: the backend is on {backend_version} but the desktop app "
+            f"is on {app_version}. The desktop half was not updated.")
 
 
 def _claim_helper_lock() -> bool:
@@ -1622,6 +1654,9 @@ def helper_main(argv=None) -> int:
         ending = _last_line(output)
         phase, reason = outcome_from(
             int(exit_code if exit_code is not None else 1), output)
+        half = half_done_words(args.backend) if phase == DONE else ""
+        if half:
+            phase, reason = FAILED, half
     except Exception as exc:                            # noqa: BLE001
         phase, reason = FAILED, (f"the update helper could not run the script "
                                  f"({type(exc).__name__})")
@@ -1635,6 +1670,34 @@ def helper_main(argv=None) -> int:
         release_shared_lock(os.getpid())
         _release_helper_lock()
     return 0 if phase == DONE else 1
+
+
+def backend_version(folder) -> Optional[str]:
+    """What `VERSION` beside the backend says, or None when it cannot be read."""
+    if folder is None:
+        return None
+    try:
+        text = (Path(folder) / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return text or None
+
+
+def out_of_step_words(backend_ver, desktop_ver, newer: Optional[bool]) -> str:
+    """"" unless the PC's two halves are on different versions - then one plain
+    sentence saying which is behind and what finishes it. A version that cannot
+    be read or compared is never called a mismatch."""
+    behind = compare(desktop_ver, backend_ver)
+    ahead = compare(backend_ver, desktop_ver)
+    if behind is None or ahead is None or not (behind or ahead):
+        return ""
+    head = (f"Your PC is half updated: its backend is {backend_ver} and its desktop "
+            f"app is {desktop_ver}.")
+    if ahead:
+        return f"{head} Restart Atlas on the PC and it finishes the backend."
+    if newer:
+        return f"{head} Ask to update again to finish it."
+    return f"{head} The next release brings them into step."
 
 
 # --------------------------------------------------------------------------
@@ -1706,6 +1769,20 @@ def status(*, state: Optional[dict] = None,
         "reason": reason,
         "tail": str(st.get("tail") or "")[-TAIL_CHARS:],
     }
+    try:
+        out.update(update_preferences(backend()))
+    except Exception:                                   # noqa: BLE001
+        pass
+    out["backend_version"] = None
+    out["out_of_step"] = ""
+    try:
+        found = backend()
+        out["backend_version"] = backend_version(found)
+        if not live:
+            out["out_of_step"] = out_of_step_words(out["backend_version"],
+                                                   here_version, newer)
+    except Exception:                                   # noqa: BLE001
+        pass
     with _PENDING_LOCK:
         pending = _PENDING
         last = dict(_LAST) if _LAST is not None else None
@@ -1732,7 +1809,355 @@ def status(*, state: Optional[dict] = None,
 
 
 # --------------------------------------------------------------------------
-#   The two routes - a drop-in folder, so there is no patch and no core change
+#   Looking after updates: what failed, old backups, missing ratings (2026-12-24)
+# --------------------------------------------------------------------------
+#
+# Three things, each ending at a card the owner answers. Nothing here approves,
+# installs or deletes anything by itself:
+#   * a failed update check is remembered and explained; when a newer release
+#     passes that check, the ORDINARY update card is raised and says so;
+#   * old update backups are deleted only after a card says which, and that the
+#     same trim will then follow each later update;
+#   * approval ratings the newest release has and this PC lacks are listed on a
+#     card and added only on a yes. Existing ratings are never changed.
+# The two cards use actions that are already rated on every install, so neither
+# reads "Unclassified action".
+
+SETTING_PATH = "/api/update/setting"
+TRIM_ACTION = "delete_file"
+RATINGS_ACTION = "change_own_config"
+ON_FAILED = ("warn", "undo")
+CARE_EVERY_SECONDS = 6 * 3600.0
+CARE_FIRST_SECONDS = 120.0
+_CARE_LOCK = threading.Lock()
+
+
+def _tool(name: str):
+    """A module from the program folder's tools/, or None when it is not there."""
+    repo = repo_folder()
+    path = Path(repo) / "tools" / f"{name}.py" if repo else None
+    if path is None or not path.is_file():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"jarvis_tool_{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _care_path(backend) -> Path:
+    return Path(backend) / "_jarvis-logs" / "update-care.json"
+
+
+def _person_said_yes(verdict) -> bool:
+    return (getattr(verdict, "allowed", False) is True
+            and getattr(verdict, "tier", "") == "ask"
+            and getattr(verdict, "outcome", "approved") in (None, "approved"))
+
+
+def update_preferences(backend=None) -> dict:
+    """The owner's two update choices and the remembered problem, for the apps."""
+    out = {"on_failed_check": "warn", "trim_backups": False, "problem": None}
+    try:
+        backend = backend or backend_folder()
+        if backend is None:
+            return out
+        logs = Path(backend) / "_jarvis-logs"
+        settings = _read_json(logs / "update-settings.json")
+        if settings.get("on_failed_check") == "undo":
+            out["on_failed_check"] = "undo"
+        out["trim_backups"] = settings.get("trim_backups") is True
+        problem = _read_json(logs / "update-problem.json")
+        if problem.get("plain"):
+            out["problem"] = {"plain": str(problem.get("plain")),
+                              "report": str(problem.get("report") or "")[:6000],
+                              "version": str(problem.get("version") or ""),
+                              "undone": problem.get("undone") is True}
+    except Exception:                                   # noqa: BLE001
+        pass
+    return out
+
+
+def _save_setting(backend, **values) -> None:
+    path = Path(backend) / "_jarvis-logs" / "update-settings.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_json(path, dict(_read_json(path), **values))
+
+
+def change_setting(body, *, backend=None) -> tuple:
+    """POST /api/update/setting. Returns (http_status, payload).
+
+    `on_failed_check` is "warn" or "undo"; neither loosens anything, so there is
+    no card. `trim_backups` may only be switched OFF here: switching it on means
+    deleting files for good, which is the card's job. `ask_again` forgets an
+    earlier "no" so the cards are offered once more.
+    """
+    backend = backend or backend_folder()
+    if backend is None:
+        return _refusal(409, "I cannot find the Jarvis backend folder on this PC")
+    body = body if isinstance(body, dict) else {}
+    values = {}
+    if "on_failed_check" in body:
+        if body["on_failed_check"] not in ON_FAILED:
+            return _refusal(400, "the choice for a failed check must be warn or undo")
+        values["on_failed_check"] = body["on_failed_check"]
+    if "trim_backups" in body:
+        if body["trim_backups"] is not False:
+            return _refusal(400, "trimming old update copies is turned on only by "
+                                 "approving its card")
+        values["trim_backups"] = False
+    if body.get("ask_again") is True:
+        _care_path(backend).unlink(missing_ok=True)
+    elif not values:
+        return _refusal(400, "nothing to change")
+    if values:
+        _save_setting(backend, **values)
+    return 200, dict(update_preferences(backend), ok=True)
+
+
+# -- old update backups ----------------------------------------------------
+
+def trim_card_text(plan: dict, rules) -> str:
+    """The card's words: what goes, what stays, and that the yes is remembered."""
+    days = [rules.backup_day(n) for n in plan["remove"]]
+    size = plan["bytes"] / (1024 ** 3)
+    listed = ", ".join(d.strftime("%d %b %H:%M") for d in days)
+    return (
+        f"Delete {len(days)} old update copies on this PC, and keep trimming them?\n\n"
+        f"If you say yes: {len(days)} saved copies of older program files are "
+        f"deleted for good (made {days[0]:%d %b %Y} to {days[-1]:%d %b %Y}, about "
+        f"{size:.1f} GB). The newest {rules.KEEP_BACKUPS} and everything from the "
+        f"last {rules.KEEP_DAYS} days are kept ({plan['kept']} stay).\n\n"
+        "Atlas will also do the same trim after every later update WITHOUT asking "
+        "again. You can switch that off in the update settings.\n\n"
+        "Your memory, chats, settings and data backups are not touched.\n\n"
+        "If you say no: nothing is deleted.\n\n"
+        f"The copies, by when they were made: {listed}."
+    )
+
+
+def ask_trim(*, backend=None, gate=None, tier_of=None, rules=None) -> str:
+    """Raise the trim card when there is something to trim; do it on a yes."""
+    backend = backend or backend_folder()
+    rules = rules or _tool("update_rollback")
+    if backend is None or rules is None:
+        return "unavailable"
+    if rules.trim_approved(backend):
+        return "approved already"
+    care = _read_json(_care_path(backend))
+    if care.get("trim_answer") == "no":
+        return "declined before"
+    plan = rules.trim_plan(backend)
+    if not plan["remove"]:
+        return "nothing to trim"
+    if (tier_of or _tier_of)(TRIM_ACTION) != "ask":
+        return "the action is not tier ask"
+    text = trim_card_text(plan, rules)
+    verdict = (gate or _gate)(TRIM_ACTION, {
+        "text": text, "count": len(plan["remove"]), "replaces": True,
+        "leaves_this_pc": False, "raised_by": "update"}, text)
+    if not _person_said_yes(verdict):
+        if getattr(verdict, "outcome", "") != "timed_out":
+            _write_json(_care_path(backend), dict(care, trim_answer="no"))
+        return "not approved"
+    got = rules.trim_backups(backend, plan["remove"])
+    _save_setting(backend, trim_backups=True)
+    return f"deleted {len(got['deleted'])}"
+
+
+# -- missing approval ratings ------------------------------------------------
+
+def read_ratings(path) -> dict:
+    """{action: (verdict, scope, words)} from a gate file, read without running it.
+
+    Reads the `_RISK` table and every `_RISK.update({...})`, the way Python
+    would build it. {} when the file cannot be read or parsed.
+    """
+    import ast
+    try:
+        tree = ast.parse(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, SyntaxError):
+        return {}
+    found: dict = {}
+    for node in tree.body:
+        table = None
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(getattr(t, "id", "") == "_RISK" for t in targets):
+                table = node.value
+        elif (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+              and getattr(node.value.func, "attr", "") == "update"
+              and getattr(getattr(node.value.func, "value", None), "id", "") == "_RISK"
+              and node.value.args):
+            table = node.value.args[0]
+        if table is None:
+            continue
+        try:
+            found.update(ast.literal_eval(table))
+        except ValueError:
+            return {}
+    return {k: tuple(v) for k, v in found.items()
+            if isinstance(v, (tuple, list)) and len(v) == 3
+            and all(isinstance(part, str) for part in v)
+            and v[0] in ("yes", "hard", "no") and v[1] in ("local", "outbound")}
+
+
+def missing_ratings(backend, repo) -> dict:
+    """Ratings the program folder's gate has and the installed one lacks."""
+    live = read_ratings(Path(backend) / "jarvis_gate.py")
+    if not live:
+        return {}
+    newest = read_ratings(Path(repo) / "jarvis-backend" / "jarvis_gate.py")
+    return {k: newest[k] for k in sorted(newest) if k not in live}
+
+
+def ratings_card_text(rows: dict) -> str:
+    undo_words = {"yes": "easy to undo", "hard": "hard to undo", "no": "cannot be undone"}
+    listed = "\n".join(
+        f"* {name}: {undo_words[v]}, "
+        f"{'leaves this PC' if scope == 'outbound' else 'stays on this PC'} - {words}"
+        for name, (v, scope, words) in rows.items())
+    return (
+        f"Add {len(rows)} missing approval ratings on this PC?\n\n"
+        "A rating tells Atlas how careful to be with one kind of action. Without "
+        "one, Atlas treats the action as the riskiest kind. Adding a rating can "
+        "therefore make its card easier to approve.\n\n"
+        "If you say yes: exactly these are added, no existing rating or setting "
+        "changes, a copy of the file is kept, and they apply the next time Atlas "
+        "starts.\n\n"
+        "If you say no: nothing changes.\n\n" + listed
+    )
+
+
+def add_ratings(backend, rows: dict) -> str:
+    """Append exactly `rows` to the installed gate. "" on success, else why not."""
+    path = Path(backend) / "jarvis_gate.py"
+    raw = path.read_bytes()
+    eol = "\r\n" if b"\r\n" in raw else "\n"
+    block = ["", "", "# Ratings added with the owner's yes on a card (jarvis_update.py,",
+             f"# {time.strftime('%Y-%m-%d')}). Copied from jarvis-backend/jarvis_gate.py.",
+             "_RISK.update({"]
+    block += [f"    {name!r}: {tuple(rows[name])!r}," for name in rows]
+    block += ["})", ""]
+    new = raw.rstrip() + eol.encode() + eol.join(block).encode("utf-8")
+    copy = path.with_name(f"jarvis_gate.py.before-ratings-{time.strftime('%Y%m%d-%H%M%S')}")
+    temp = path.with_name("jarvis_gate.py.ratings-tmp")
+    try:
+        compile(new, "jarvis_gate.py", "exec")
+        copy.write_bytes(raw)
+        temp.write_bytes(new)
+        got = read_ratings(temp)
+        if any(got.get(k) != tuple(v) for k, v in rows.items()):
+            temp.unlink()
+            return "the new file did not read back as expected, so nothing changed"
+        os.replace(temp, path)
+    except (OSError, SyntaxError, ValueError) as exc:
+        return f"the file could not be changed ({type(exc).__name__})"
+    return ""
+
+
+def ask_ratings(*, backend=None, repo=None, gate=None, tier_of=None) -> str:
+    """Raise the ratings card when some are missing; add them on a yes."""
+    backend = backend or backend_folder()
+    repo = repo or repo_folder()
+    if backend is None or repo is None:
+        return "unavailable"
+    rows = missing_ratings(backend, repo)
+    if not rows:
+        return "nothing missing"
+    care = _read_json(_care_path(backend))
+    names = sorted(rows)
+    if care.get("ratings_declined") == names:
+        return "declined before"
+    if (tier_of or _tier_of)(RATINGS_ACTION) != "ask":
+        return "the action is not tier ask"
+    text = ratings_card_text(rows)
+    verdict = (gate or _gate)(RATINGS_ACTION, {
+        "text": text, "count": len(rows), "leaves_this_pc": False,
+        "raised_by": "update"}, text)
+    if not _person_said_yes(verdict):
+        if getattr(verdict, "outcome", "") != "timed_out":
+            _write_json(_care_path(backend), dict(care, ratings_declined=names))
+        return "not approved"
+    return add_ratings(backend, rows) or f"added {len(rows)}"
+
+
+# -- a fix for what failed -----------------------------------------------------
+
+def _run_check_fix(repo, backend) -> int:
+    return subprocess.run(
+        [sys.executable, "-B", str(Path(repo) / "tools" / "update_backend.py"),
+         "--check-fix", "--repo", str(repo), "--backend", str(backend)],
+        cwd=str(repo), env=child_env(), capture_output=True, timeout=3600,
+        creationflags=(getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                       if os.name == "nt" else 0)).returncode
+
+
+def offer_fix(*, backend=None, repo=None, published_now=None, check=None,
+              ask=None) -> str:
+    """When a newer release passes what failed, raise the ordinary update card.
+
+    Once per release. The card is `request()`'s own, with one more line; nothing
+    installs unless it is approved.
+    """
+    backend = backend or backend_folder()
+    repo = repo or repo_folder()
+    if backend is None or repo is None:
+        return "unavailable"
+    path = Path(backend) / "_jarvis-logs" / "update-problem.json"
+    problem = _read_json(path)
+    if not problem.get("checks"):
+        return "nothing failed"
+    there = (published_now or published)()
+    version = str((there or {}).get("version") or "")
+    if not version or version in (problem.get("version"), problem.get("asked_version")):
+        return "nothing newer to look at"
+    if (check or _run_check_fix)(repo, backend) != 0:
+        return "not shown to be fixed"
+    note = (f"This release passes what failed last time. {problem.get('plain') or ''}"
+            ).strip()
+    code, _out = (ask or request)({}, note=note)
+    if code != 202:
+        return "the card could not be raised"
+    _write_json(path, dict(problem, asked_version=version))
+    return "card raised"
+
+
+def look_after_updates() -> None:
+    """One pass: each job at most one card, one after another."""
+    if not _CARE_LOCK.acquire(blocking=False):
+        return
+    try:
+        for job in (ask_ratings, ask_trim, offer_fix):
+            try:
+                if running() or desktop_lock_words():
+                    return
+                job()
+            except Exception:                           # noqa: BLE001 - never a crash
+                pass
+    finally:
+        _CARE_LOCK.release()
+
+
+def _start_care() -> None:
+    """Only in an installed, deploy-managed backend: never from a checkout."""
+    here = Path(__file__).resolve().parent
+    live = backend_folder()
+    if (live is None or Path(live).resolve() != here
+            or not (here / "DEPLOY-MANIFEST").is_file()):
+        return
+
+    def loop():
+        time.sleep(CARE_FIRST_SECONDS)
+        while True:
+            look_after_updates()
+            time.sleep(CARE_EVERY_SECONDS)
+
+    threading.Thread(target=loop, name="jarvis-update-care", daemon=True).start()
+
+
+# --------------------------------------------------------------------------
+#   The routes - a drop-in folder, so there is no patch and no core change
 # --------------------------------------------------------------------------
 
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
@@ -1776,7 +2201,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
     def do_POST(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
-        if parts.path.rstrip("/") != REQUEST_PATH:
+        route = parts.path.rstrip("/")
+        if route not in (REQUEST_PATH, SETTING_PATH):
             return post0(self)
         if not _allowed(self):
             return None
@@ -1786,7 +2212,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         except Exception:                       # noqa: BLE001 - it is read for nothing
             body = {}
         try:
-            code, out = request(body if isinstance(body, dict) else {})
+            if route == SETTING_PATH:
+                code, out = change_setting(body)
+            else:
+                code, out = request(body if isinstance(body, dict) else {})
         except Exception as exc:                # noqa: BLE001 - never a traceback page
             code, out = 500, {"error": f"{type(exc).__name__}: {exc}"}
         return self._send(code, out)
@@ -1795,6 +2224,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_update = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    try:
+        _start_care()
+    except Exception:                                   # noqa: BLE001
+        pass
     return "update       GET status, POST request - one card, nothing before it"
 
 

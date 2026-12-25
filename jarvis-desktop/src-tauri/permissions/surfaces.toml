@@ -37,6 +37,9 @@ permissions = [
   # every window. The faces never nod at a saved fact while either is on
   # (face-moments.js, the owner's rule of 2026-09-28).
   "allow-get-lock-flags",
+  # "Move to your music": the beat of what this PC plays, for the face this
+  # window shows (face-music.js, music.rs). A speed and a time, never sound.
+  "allow-follow-music",
 ]
 
 # Reading the theme and nothing else: the first-run window paints the
@@ -335,6 +338,8 @@ permissions = [
   # Two yes/no answers - App lock and "Hide memory lists" - so the HUD's
   # face never nods at a saved fact while either is on (face-moments.js).
   "allow-get-lock-flags",
+  # The beat of what this PC plays, for its face (face-music.js): never sound.
+  "allow-follow-music",
   # The owner-secret hand-off card (2026-10-26): fill or cancel ONE card. The
   # secret is typed by the owner into the page and crosses Rust once; it is
   # never logged, and the host-only backend route does the typing.
@@ -670,6 +675,9 @@ permissions = [
   # own settings file and cannot run anything by itself.
   "allow-update-both",
   "allow-backend-update-status",
+  # The update choice and the last failed check (2026-12-24, JARVIS-API 158.6).
+  "allow-get-update-care",
+  "allow-set-update-care",
   "allow-set-update-folders",
   "allow-get-api-settings",
   "allow-set-api-settings",
@@ -1333,6 +1341,7 @@ permissions = [
   # sentence put in the chat box for them to read and send. It sends nothing and
   # starts nothing; the PC's own chat door checks every size when it is sent.
   "allow-brain-bench-in-chat",
+  "allow-brain-ask-about-update",
 ]
 
 # Changing what Jarvis remembers about the owner.
@@ -1920,6 +1929,28 @@ permissions = [
   "allow-photo-add-reminder",
 ]
 
+# When Atlas speaks up by itself (2026-12-24; jarvis_offers.py, the ready
+# plug-in `offers`): a few seconds after an answer the bar asks the PC once
+# whether it has one thing to bring up. Nothing here accepts an offer: a button
+# on the card types ordinary words into the chat.
+[[set]]
+identifier = "offers-pause"
+description = "Ask the PC once, at the pause after an answer, for one offer or nothing, and whether the bar's own project question may be shown."
+permissions = [
+  "allow-offers-pause",
+  "allow-offers-claim",
+]
+
+# The two switches for it in Settings: immediate either way and no card, since
+# they only decide whether a question is asked.
+[[set]]
+identifier = "offers-switches"
+description = "Read and change what Atlas may bring up by itself: questions about new features, and tools that fit (no card either way)."
+permissions = [
+  "allow-offers-status",
+  "allow-set-offers",
+]
+
 # Reminder offers for a promise in chat (2026-12-13; jarvis_promise.py,
 # the ready plug-in promise-offer): the bar sends the ONE line the owner just
 # typed, the PC reads it with plain code and PROPOSES a reminder; only the
@@ -1943,6 +1974,17 @@ description = "Read whether reminder offers for promises are on, and turn them o
 permissions = [
   "allow-promise-status",
   "allow-set-promise-offers",
+]
+
+# Loose ends (2026-12-24; jarvis_loose_ends.py), under Coming up in the Brain:
+# read the list, and change only that list (a setting, Done, Drop, Keep, Clear).
+# No card; nothing on it runs or approves anything.
+[[set]]
+identifier = "loose-ends"
+description = "Read the Loose ends list and change it (a setting, Done, Drop, Keep or Clear)."
+permissions = [
+  "allow-get-loose-ends",
+  "allow-change-loose-ends",
 ]
 
 # "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek" (history-import.patch; the
@@ -2089,6 +2131,8 @@ identifier = "face-studio"
 description = "The Face studio in the Faces window (backend/jarvis_face_extras.py): read what the face wears, its place, holidays, helpers and how free it is to move, and change ONE of them. Cosmetic, no card; adding something is held on a stale link."
 permissions = [
   "allow-get-face-extras",
+  # The preview moves to your music too (face-music.js): a speed and a time.
+  "allow-follow-music",
   "allow-set-face-extra",
 ]
 

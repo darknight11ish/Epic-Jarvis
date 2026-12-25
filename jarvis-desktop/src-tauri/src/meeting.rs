@@ -561,7 +561,7 @@ fn base64_encode(bytes: &[u8]) -> String {
 
 /// One source's samples as they arrive, at the device's own rate, one channel.
 #[derive(Clone, Default)]
-struct Feed(Arc<Mutex<Vec<f32>>>);
+pub(crate) struct Feed(Arc<Mutex<Vec<f32>>>);
 
 impl Feed {
     fn push(&self, data: &[f32], channels: usize) {
@@ -572,7 +572,7 @@ impl Feed {
             .extend_from_slice(&mono);
     }
 
-    fn take(&self) -> Vec<f32> {
+    pub(crate) fn take(&self) -> Vec<f32> {
         std::mem::take(&mut *self.0.lock().unwrap_or_else(|p| p.into_inner()))
     }
 }
@@ -656,27 +656,38 @@ fn capture_and_send(app: &AppHandle, run: &Run, session: &str) -> (Option<String
 }
 
 /// An open source: the stream (kept alive by being held) and its rate.
-struct Source {
+pub(crate) struct Source {
     #[cfg(windows)]
     _stream: cpal::Stream,
-    rate: u32,
+    pub(crate) rate: u32,
+}
+
+/// What this PC plays, and nothing else: the default speakers' loopback. The
+/// beat finder (music.rs) opens this one alone, never the microphone.
+#[cfg(windows)]
+pub(crate) fn open_pc_sound(pc: &Feed) -> Result<Source, String> {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let device = cpal::default_host()
+        .default_output_device()
+        .ok_or_else(|| "no speakers were found".to_string())?;
+    let config = device
+        .default_output_config()
+        .map_err(|e| format!("could not read the speakers' format: {e}"))?;
+    // WASAPI hears what a device PLAYS when an input stream is built on an
+    // output device: this is Windows' own loopback.
+    open_on(&device, config, pc.clone(), "the PC's sound")
+}
+
+#[cfg(not(windows))]
+pub(crate) fn open_pc_sound(_pc: &Feed) -> Result<Source, String> {
+    Err(NOT_WINDOWS.to_string())
 }
 
 #[cfg(windows)]
 fn open_sources(pc: &Feed, mic: &Feed) -> (Result<Source, String>, Result<Source, String>) {
     use cpal::traits::{DeviceTrait, HostTrait};
     let host = cpal::default_host();
-    let loopback = host
-        .default_output_device()
-        .ok_or_else(|| "no speakers were found".to_string())
-        .and_then(|device| {
-            let config = device
-                .default_output_config()
-                .map_err(|e| format!("could not read the speakers' format: {e}"))?;
-            // WASAPI hears what a device PLAYS when an input stream is built
-            // on an output device: this is Windows' own loopback.
-            open_on(&device, config, pc.clone(), "the PC's sound")
-        });
+    let loopback = open_pc_sound(pc);
     let microphone = host
         .default_input_device()
         .ok_or_else(|| "no microphone was found".to_string())

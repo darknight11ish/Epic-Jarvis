@@ -1040,10 +1040,10 @@ pub fn show_faces(app: &AppHandle) -> Result<(), String> {
     show_restored(window, "Faces")
 }
 
-/// Label of "Everything Jarvis can do".
+/// Label of "Everything Atlas can do".
 pub const FEATURES_LABEL: &str = "features";
 
-/// Opens "Everything Jarvis can do" (`features.html`): the whole feature set,
+/// Opens "Everything Atlas can do" (`features.html`): the whole feature set,
 /// in plain words, in nine groups, each row extending to what it does, how to
 /// reach it, whether it asks first, and one real limit - the owner's request of
 /// 2026-10-08, designed in docs/FEATURES-LIST-DESIGN.md.

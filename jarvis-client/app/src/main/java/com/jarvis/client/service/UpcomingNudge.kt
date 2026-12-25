@@ -28,10 +28,9 @@ import java.util.concurrent.TimeUnit
  * ring at a second (the Clock app). This is a quiet reminder about a list, so
  * it is a PERIODIC WorkManager job: Android batches it with the phone's other
  * work and may run it a minute or two late. [Upcoming.NUDGE_LEEWAY] is the
- * sentence the screen shows about that. `AlarmManager.setExact` and
- * `setAlarmClock` are deliberately absent from this app - the screen's own
- * tests pin that - because an exact alarm here would be a promise this nudge
- * cannot keep and a permission the owner never asked for.
+ * sentence the screen shows about that. The exact alarms the app does set
+ * ([PhoneAlarms], 2026-12-24) are for the moment something is due, not for
+ * this early heads-up, and `UpcomingTest` holds every other file to none.
  *
  * It reads the CACHED copy (the same document the screen shows), so the worker
  * needs no network, no token and no live PC; a nudge is skipped when the cache

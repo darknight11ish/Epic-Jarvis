@@ -306,6 +306,7 @@ const OPEN_READS = new Set([
   "get_hotkeys",
   "update_status",
   "backend_update_status",
+  "get_update_care",
   "get_security_settings",
   "supervisor_status",
   "get_second_card",
@@ -1602,7 +1603,7 @@ $("open-faces").addEventListener("click", async () => {
   }
 });
 
-// "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the owner's request
+// "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the owner's request
 // of 2026-10-08) used to be opened from a button in this window, in the "Help
 // and FAQ" card. Both moved to the Brain's "Tutorials and the FAQ" on
 // 2026-10-08: the card was the second way in to help, and the owner chose to
@@ -2601,6 +2602,11 @@ function updateStateWords(status, sync) {
 function versionBannerWords(sync) {
   const desktop = String(sync.desktop || "this app");
   const backend = String(sync.backend || "an older one");
+  if (sync.state === "backend-newer" && !sync.running) {
+    return `Out of step: the backend is ${backend} but Atlas Desktop on this PC is ` +
+      `still ${desktop}. A newer version is ready - press Update everything on the ` +
+      `Updates card to finish the update.`;
+  }
   if (sync.running) {
     const head = sync.state === "backend-older"
       ? "Finishing the backend half now."
@@ -2621,13 +2627,18 @@ function paintVersionBanner(sync) {
   // reached are the card's business, not a banner's: "Update everything" is not
   // what fixes any of them.
   const behind = state === "backend-older";
+  // Half an update, the other way round (field test 2026-12-25: backend new,
+  // this app not, and nothing on screen said so). Only when a newer version is
+  // really on offer, so the press the banner names does something.
+  const appBehind = state === "backend-newer" &&
+    Boolean(lastUpdateStatus && lastUpdateStatus.available);
   // MID-UPDATE IS NOT A CLAIM OF SYNC, even when the version read-back already
   // says IN SYNC: the file half writes VERSION before the run's own checks
   // finish (measured 2026-11-21), so a run in flight still clears only when it
   // ends and a fresh read-back says IN SYNC with nothing running. That is the
   // ruling's own clearing condition, and `bannerPoll` below re-reads it.
   const midUpdate = Boolean(sync && sync.running);
-  if (!sync || (!behind && !midUpdate)) {
+  if (!sync || (!behind && !appBehind && !midUpdate)) {
     dom.updateBanner.hidden = true;
     delete dom.updateBanner.dataset.tone;
     stopBannerPoll();
@@ -2730,6 +2741,8 @@ function paintUpdateState() {
 function paintUpdate(status) {
   if (!status) return;
   lastUpdateStatus = status;
+  // The banner needs both reads, and they land in either order.
+  if (lastVersionSync) paintVersionBanner(lastVersionSync);
   // About's version, from the same read as everything else here - never a
   // second, separately-maintained copy of the number that could drift from
   // the one actually running.
@@ -2769,7 +2782,39 @@ function paintUpdate(status) {
   paintUpdateState();
 }
 
+/** The update choice and the last failed check (JARVIS-API 158.6). */
+function paintUpdateCare(care) {
+  const box = $("update-care");
+  if (!box) return;
+  if (!care || typeof care !== "object" || !care.on_failed_check) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  $("update-care-choice").value = care.on_failed_check === "undo" ? "undo" : "warn";
+  const problem = care.problem && care.problem.plain ? care.problem : null;
+  $("update-care-problem").hidden = !problem;
+  $("update-care-problem").textContent = problem ? problem.plain : "";
+  $("update-care-report").hidden = !problem;
+  $("update-care-report-text").textContent = problem ? String(problem.report || problem.plain) : "";
+  $("update-care-stop-trim").hidden = care.trim_backups !== true;
+}
+
+async function loadUpdateCare(change) {
+  try {
+    paintUpdateCare(await invoke(change ? "set_update_care" : "get_update_care", change));
+  } catch (error) {
+    if (change) report($("update-care-status"), String(error.message || error), "bad");
+  }
+}
+
+$("update-care-choice")?.addEventListener("change", (event) =>
+  loadUpdateCare({ onFailedCheck: event.target.value }));
+$("update-care-stop-trim")?.addEventListener("click", () =>
+  loadUpdateCare({ stopTrimming: true }));
+
 async function loadUpdate() {
+  loadUpdateCare();
   try {
     paintUpdate(await invoke("update_status"));
   } catch (error) {

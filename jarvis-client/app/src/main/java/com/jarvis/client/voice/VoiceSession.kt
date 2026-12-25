@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -291,10 +292,11 @@ class VoiceSession(
         WakeWord.of(a, s)
     }.stateIn(scope, SharingStarted.Eagerly, WakeWord.UNKNOWN)
 
-    private val _transcript = MutableStateFlow<String?>(null)
+    private val heardLine =
+        HeardLine(scope, _phase.map { it == Phase.OFF }, { SystemClock.elapsedRealtime() })
 
     /** What the desktop heard, shown so a mis-hearing is visible rather than acted on silently. */
-    val transcript: StateFlow<String?> = _transcript.asStateFlow()
+    val transcript: StateFlow<String?> = heardLine.text
 
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice.asStateFlow()
@@ -705,7 +707,7 @@ class VoiceSession(
     // write rather than to one.
     //
     // Only `begin`'s `finally` carried it. Everything in `deliver` and
-    // `speakStreamed` wrote `_phase`/`_notice`/`_transcript` unconditionally,
+    // `speakStreamed` wrote `_phase`/`_notice`/the transcript unconditionally,
     // and those run on Dispatchers.Default with long stretches that have no
     // suspension point - so `Job.cancel()` cannot interrupt them. A turn
     // whose `api.utterance` had already returned would run on while the owner
@@ -722,7 +724,7 @@ class VoiceSession(
     }
 
     private fun setTranscript(t: Turn, text: String?) {
-        if (current === t) _transcript.value = text
+        if (current === t) heardLine.show(text)
     }
 
     private fun setMicLevel(t: Turn, level: Float?) {
@@ -818,7 +820,7 @@ class VoiceSession(
         // the turn itself starting.
         turnStarting()
         _notice.value = null
-        _transcript.value = null
+        heardLine.clear()
         var verdict: Heard? = null
         val running = scope.launch {
             try {
@@ -880,7 +882,7 @@ class VoiceSession(
         }
         current = turn
         _notice.value = null
-        _transcript.value = null
+        heardLine.clear()
         val launched = scope.launch {
             try {
                 answer(turn, heard, text)
@@ -1080,7 +1082,11 @@ class VoiceSession(
 
     fun clearNotice() { _notice.value = null }
 
-    fun clearTranscript() { _transcript.value = null }
+    /** Another message was sent, or another chat is on screen ([HeardLine]). */
+    fun clearTranscript() = heardLine.clear()
+
+    /** The app came back into sight ([HeardLine.returned]). */
+    fun appReturned() = heardLine.returned()
 
     /**
      * "Try it" on the Voices screen: the PC says one fixed line in that
@@ -1325,7 +1331,7 @@ class VoiceSession(
         // A "Try it" clip playing stops before the microphone opens.
         turnStarting()
         _notice.value = null
-        _transcript.value = null
+        heardLine.clear()
 
         job = scope.launch {
             // Whatever escapes below — a throw from AudioTrack, a cancelled

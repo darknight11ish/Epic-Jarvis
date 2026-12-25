@@ -14,6 +14,7 @@ import { currentLink, faceSignal, noteWatch, onEvent, onLink, onSerious, start a
 import { faceWords } from "./face-words.js";
 import { relayFaceVoice } from "./face-voice.js";
 import { relayFaceMoments } from "./face-moments.js";
+import { relayFaceMusic } from "./face-music.js";
 import { startSkyFeed } from "./sky-feed.js";
 
 const TAURI = globalThis.__TAURI__;
@@ -97,6 +98,8 @@ relayFaceVoice(frame, listen);
 // A fact saved, a long answer ready, a focus session on or off, for the
 // animal's nod, glow and focus buddy (face-moments.js) - the same road.
 relayFaceMoments(frame, listen, IS_TAURI ? (command) => TAURI.core.invoke(command) : null);
+// The beat of what this PC plays, for a character that moves to it (face-music.js).
+relayFaceMusic(frame, IS_TAURI ? (command) => TAURI.core.invoke(command) : null);
 onLink(() => postFace());
 // A serious moment starting or ending (the `wellbeing` event) is not a link
 // change, so it has its own call to post again.

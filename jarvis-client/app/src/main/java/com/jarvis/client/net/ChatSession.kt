@@ -83,6 +83,9 @@ class ChatSession(
      * test and any caller without a scope.
      */
     private val onNoteWaiting: ((jobId: String, question: String, waiting: String) -> Unit)? = null,
+    /** The chat on screen was replaced by [newConversation] (not by the idle
+     *  wait inside [send], where the new question may be a spoken one). */
+    private val onOtherChat: () -> Unit = {},
 ) {
 
     /**
@@ -364,8 +367,10 @@ class ChatSession(
             projectNamesAt = now
         }
         if (_project.value != null || _temporary.value) return
-        _projectOffer.value =
-            ProjectOffer.match(message, projectNames.filter { it.id !in declinedProjects })
+        val pick = ProjectOffer.match(message, projectNames.filter { it.id !in declinedProjects }) ?: return
+        // It counts as the one thing Atlas brings up today, so the PC says yes or no.
+        val may = (api.offers(Offers.claimBody()) as? ApiResult.Ok)?.let { Offers.mayShow(it.value) } ?: true
+        if (may && _project.value == null && !_temporary.value) _projectOffer.value = pick
     }
 
     /** The owner tapped "Chat inside it": the same new chat as choosing the project. */
@@ -1552,6 +1557,7 @@ class ChatSession(
      * does not touch it.
      */
     fun newConversation() {
+        onOtherChat()
         declinedProjects.clear()
         _projectOffer.value = null
         conversation++

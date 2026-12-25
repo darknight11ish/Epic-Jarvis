@@ -6,7 +6,7 @@ package com.jarvis.client.net
  * small card under it says what the PC is doing for it - the PC's own title
  * ("GitHub: merging pull request #2191"), "Step 2 of 5" with a bar when the PC
  * counts steps, and the time so far - and when the answer ends it closes to
- * "Done · took 48 s". Off by default ([com.jarvis.client.data.Look.jobCard]).
+ * "Done · took 48 s". On by default since 2026-12-24 ([com.jarvis.client.data.Look.jobCard]).
  *
  * The words are the PC's: the `answer` item of `GET /api/task`'s `now` list,
  * which this phone already reads every few seconds ([PresetLoading],

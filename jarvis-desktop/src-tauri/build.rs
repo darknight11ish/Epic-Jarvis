@@ -293,6 +293,7 @@ fn main() {
             // sentence built from fixed words in the chat box. Sends nothing,
             // starts nothing, no card. Brain only.
             "brain_bench_in_chat",
+            "brain_ask_about_update",
             // Memory: one decision per fact, and the switch that governs
             // whether facts are proposed at all.
             "brain_memory_decide",
@@ -621,6 +622,10 @@ fn main() {
             "set_animal",
             "get_face_extras",
             "set_face_extra",
+            // "Move to your music" (music.rs): the beat of what this PC plays,
+            // asked for by a window with a face that can dance. A speed and a
+            // time, never sound; asking is what keeps it listening.
+            "follow_music",
             "migrate_animal_still",
             // Settings' "What asks first" (backend/asks-first.patch): every
             // action and whether it asks, in the PC's words; "Ask me first"
@@ -993,6 +998,8 @@ fn main() {
             // startup path and no setting can call any of these three.
             "update_both",
             "backend_update_status",
+            "get_update_care",
+            "set_update_care",
             "set_update_folders",
             // The version handshake (2026-11-03, the owner's ask that an
             // Update press leaves both halves in step): this executable's
@@ -1242,6 +1249,13 @@ fn main() {
             // card, held on a stale link. The Jarvis bar and the Brain.
             "photo_scan",
             "photo_add_reminder",
+            // When Atlas speaks up by itself (2026-12-24): the bar asks once
+            // at the pause after an answer, and Settings has the two switches.
+            // No card: a button on that card only types words into the chat.
+            "offers_pause",
+            "offers_claim",
+            "offers_status",
+            "set_offers",
             // Reminder offers for a promise in chat (2026-12-13): the bar
             // asks whether one typed line holds a promise (a read), the
             // owner's tap adds ONE reminder (held on a stale link) or says
@@ -1251,6 +1265,9 @@ fn main() {
             "promise_not_now",
             "promise_status",
             "set_promise_offers",
+            // Loose ends (2026-12-24; jarvis_loose_ends.py, GET/POST /api/loose-ends).
+            "get_loose_ends",
+            "change_loose_ends",
             // "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek"
             // (history-import.patch, 2026-09-28): where a run is (a read),
             // the Windows "Open" dialog then start (held on a stale link;

@@ -108,7 +108,7 @@ object PlainErrors {
             NONE,
         ),
         "server_error" to Kind(
-            "Jarvis on your PC ran into a problem.",
+            "Atlas on your PC ran into a problem.",
             "Try again. If it keeps happening, restart Jarvis on the PC and send the Details with a bug " +
                 "report.",
             RETRY,

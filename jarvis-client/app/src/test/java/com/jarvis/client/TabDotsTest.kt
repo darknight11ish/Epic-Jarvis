@@ -9,12 +9,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Dots on the tabs row and thumbs under answers (2026-12-19): off by default, and only where something waits. */
+/** Dots on the tabs row and thumbs under answers (2026-12-19): on by default since 2026-12-24, and only where something waits. */
 class TabDotsTest {
 
     @Test
     fun bothOffByDefaultAndReachableByChat() {
-        assertFalse(Look().tabDots)
+        assertTrue(Look().tabDots)
         assertFalse(Look().answerThumbs)
         assertEquals(listOf("on", "off"), AppSettingRoute.PHONE_KEYS.getValue("tab_dots"))
         assertEquals(listOf("on", "off"), AppSettingRoute.PHONE_KEYS.getValue("answer_thumbs"))

@@ -2571,8 +2571,8 @@ def t_a_caller_that_cannot_approve_is_told_so_and_never_waits():
     check("... it is refused outright (403, pc_only), and nothing is left waiting",
           code == 403 and resp.get("pc_only") is True and B._R_STATE["pending"] == {}
           and B._R_STATE["latest"] == {}, (code, resp, B._R_STATE))
-    check("... in plain words that say where a restore IS done ('in Jarvis on your PC')",
-          "Jarvis on your PC" in resp.get("error", ""), resp.get("error"))
+    check("... in plain words that say where a restore IS done ('in Atlas on your PC')",
+          "Atlas on your PC" in resp.get("error", ""), resp.get("error"))
     check("... and the preview route says the same, so the two cannot drift apart",
           pcode == 403 and presp.get("error") == resp.get("error"), (pcode, presp))
     check("... with no address, no port and no number at all in the sentence",
@@ -2617,7 +2617,7 @@ def t_the_owner_reads_plain_words_and_the_diagnosis_is_kept():
           "tier" not in shown.lower() and "gate" not in shown.lower()
           and "which is not a person" not in shown, shown)
     check("... and it says what to do instead: restore in Jarvis on the PC",
-          "Jarvis on your PC" in shown and "Backups" in shown, shown)
+          "Atlas on your PC" in shown and "Backups" in shown, shown)
     check("... and that nothing changed", "Nothing was restored" in shown, shown)
     check("the diagnosis is KEPT for a bug report in the record's own `why` - which tier "
           "the gate answered at, and the gate's own sentence about why",

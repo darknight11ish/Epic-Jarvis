@@ -288,7 +288,7 @@ def not_running(runtime: str) -> str:
 #: are the labels the screens need.
 WORDS = {
     "title": "Pictures",
-    "under": "Ask for a picture in your own words. Jarvis draws it on this PC and keeps it here.",
+    "under": "Ask for a picture in your own words. Atlas draws it on this PC and keeps it here.",
     "make": "Make a picture",
     "another": "Make another",
     "save_phone": "Save to my phone",
@@ -305,7 +305,7 @@ WORDS = {
     "made_label": "Made",
     "no_folder": "That folder is not there any more. Choose another folder in Settings, under Pictures.",
     "too_long": "That is a very long request for a picture. Keep it under {max} characters.",
-    "no_words": "Say what the picture should show, and Jarvis will draw it.",
+    "no_words": "Say what the picture should show, and Atlas will draw it.",
     "unknown_model": ("That is not one of the picture models on this PC, so "
                       "Jarvis will not guess at a graph that cannot load it."),
     "folder_size": "{count} pictures, {size} on disk, in {folder}.",

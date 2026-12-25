@@ -342,6 +342,19 @@ await check("on an older PC the two choices still send exactly {manner}", async 
   assert.deepEqual(calls, [{ cmd: "set_manner", args: { manner: "plain" } }]);
 });
 
+await check("a change made somewhere else is re-read while the page is open", async () => {
+  const page = await pageFor(pcAnswer());
+  await page.evaluate(() => {
+    window.__p.payload.personality = "dry_wit";
+    window.__emit("jarvis-event", { kind: "manner", id: 1, data: {} });
+  });
+  await page.waitForTimeout(300);
+  const active = await page.evaluate(() => [...document.querySelectorAll("#mn-presets .mn-use")]
+    .filter((b) => b.dataset.active === "true").map((b) => b.dataset.use));
+  await page.close();
+  assert.deepEqual(active, ["dry_wit"]);
+});
+
 /* ── 6. The page never holds a token and never talks about a yes ───────── */
 
 await check("the page module never mentions a card or an approval", async () => {

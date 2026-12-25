@@ -854,7 +854,7 @@
            place, the Brain's own "Tutorials and the FAQ" tab (brain.html,
            tutorials.js): the card's questions moved there word for word
            (jarvis-desktop/src/desktop-help.js keeps them, and tests/faq.mjs
-           pins every one), and the "Everything Jarvis can do" button moved with
+           pins every one), and the "Everything Atlas can do" button moved with
            them. Nothing was deleted: the card was a second way in to help, and
            the owner chose to fold it properly rather than keep two. The
            questions BOTH apps answer were never here - the backend serves those
@@ -1800,30 +1800,34 @@
               <span class="status" id="asf-status" role="status"></span>
             </div>
           </div>
-      <!-- Gentle tips (the owner's choice of 2026-12-11, "Tip only when it fits
-           what I'm doing"). A choice about THIS window's own screen: kept on
-           this computer in localStorage by ability-tips.js, never sent to the
-           PC, so it changes at once and raises no approval card. -->
-      <div id="ability-tips">
-        <h3>Gentle tips</h3>
+      <!-- When Atlas speaks up by itself (2026-12-24; offers-settings.js). The
+           first switch is this window's own (localStorage, offers.js); the two
+           below it are the PC's (GET/POST /api/offers), shared with the phone.
+           No approval card: each only decides whether a question is asked. -->
+      <div id="atlas-offers">
+        <h3>When Atlas speaks up</h3>
         <p class="note">
-          Now and then Atlas can point out one thing it can do that is close to
-          what you just asked. This is for this computer only, and it changes
-          at once.
+          Now and then, after an answer, Atlas may ask whether you like a new
+          feature or point out a tool that fits what you're doing. It waits for
+          a quiet moment, and never does it in a private chat.
         </p>
+        <p class="note" id="atlas-offers-count"></p>
         <!-- class order matters: tools/gen_settings_cases.py counts rows that START
-             with "toggle" and each of those is a PC setting in the backend's
-             registry. This one is a local choice, so "tips-toggle" comes first. -->
-        <label class="tips-toggle toggle">
-          <input id="ability-tips-switch" type="checkbox" />
-          <span>
-            Show a short tip now and then
-            <span class="toggle-detail" id="ability-tips-detail"></span>
-          </span>
+             with "toggle" and each of those is a generated settings row. These are
+             painted by offers-settings.js, so "offers-toggle" comes first. -->
+        <label class="offers-toggle toggle">
+          <input id="atlas-offers-questions" type="checkbox" />
+          <span>Ask whether I like new features</span>
         </label>
-        <p class="note" id="ability-tips-progress"></p>
-        <button class="ghost" id="ability-tips-reset" type="button">Show tips from the start again</button>
-        <p class="note" id="ability-tips-status" role="status"></p>
+        <label class="offers-toggle toggle">
+          <input id="atlas-offers-ideas" type="checkbox" />
+          <span>Suggest a tool when it clearly fits</span>
+        </label>
+        <label class="offers-toggle toggle">
+          <input id="atlas-offers-here" type="checkbox" />
+          <span>Show these on this computer</span>
+        </label>
+        <p class="note" id="atlas-offers-status" role="status"></p>
       </div>
         </section>
         <section id="voiceprint" class="block"></section>
@@ -4257,6 +4261,28 @@
              replacement for that guard. -->
         <p class="state" id="update-phase" role="status" hidden></p>
 
+        <!-- What to do when a check fails after an update, and what failed last
+             time (2026-12-24). Hidden until the PC answers. -->
+        <div id="update-care" hidden>
+          <label class="row">
+            <span class="label">If an extra check fails after an update</span>
+            <select id="update-care-choice">
+              <option value="warn">Keep the update and tell me</option>
+              <option value="undo">Undo the update</option>
+            </select>
+          </label>
+          <p class="hint">A failed safety check always undoes the update.</p>
+          <p class="state" id="update-care-problem" role="status" hidden></p>
+          <details id="update-care-report" hidden>
+            <summary>Report to copy</summary>
+            <pre id="update-care-report-text"></pre>
+          </details>
+          <div class="row">
+            <button class="btn" id="update-care-stop-trim" type="button" hidden>Stop trimming old update copies</button>
+            <span class="status" id="update-care-status" role="status"></span>
+          </div>
+        </div>
+
         <div class="progress-track" id="update-progress" hidden>
           <div class="progress-fill" id="update-progress-fill"></div>
         </div>
@@ -4632,7 +4658,7 @@
            Mind shows the same page, with stricter switches only. -->
       <section class="card" id="asks-first">
         <h2>What asks first</h2>
-        <p class="note">Everything Jarvis can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
+        <p class="note">Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
         <p class="note" id="af-search-words">On this page: lights without asking, the tiered "Let the AI use this" tool switches, and the short lists above.</p>
         <p class="state" id="af-state" role="status">Asking Atlas…</p>
         <div id="af-body" hidden>
@@ -5105,7 +5131,7 @@
     <script type="module" src="menu-visibility-settings.js"></script>
     <script type="module" src="progress-box-settings.js"></script>
     <script type="module" src="hud-window-settings.js"></script>
-    <script type="module" src="ability-tips-settings.js"></script>
+    <script type="module" src="offers-settings.js"></script>
     <script type="module" src="read-aloud-settings.js"></script>
     <script type="module" src="mic-press-settings.js"></script>
     <script type="module" src="wifi-reconnect-settings.js"></script>

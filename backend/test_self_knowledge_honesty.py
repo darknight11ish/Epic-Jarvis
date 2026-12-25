@@ -548,6 +548,12 @@ def test_wake_word_activation_answer_is_the_catalogues_own():
     import jarvis_feature_guide as G
     row = G.row_by_id("wake-word")
     assert row is not None, "the catalogue has no wake-word row"
+    for ask in ("does hey atlas work on my phone",
+                "does hey atlas work in the background",
+                "is hey atlas a pc only feature on my phone"):
+        got = Q.match(ask)
+        assert got is not None and got.name == "wake_word_phone", (ask, got)
+    assert Q._run_wake_word_phone().reply.startswith("Yes.")
     out = Q._run_wake_word_howto()
     words = str(out.reply)
     low = words.lower()

@@ -573,6 +573,11 @@ def _recent_changes_answer() -> tuple:
         return 501, {"ok": False, "available": False, "why": UPDATE,
                      "version": "", "bullets": [], "empty_words": ""}
     try:
+        import jarvis_changelog
+        dated = jarvis_changelog.days()
+    except Exception:
+        dated = []          # an older PC, or unreadable: the plain list stands
+    try:
         version = str(RC.version() or "")[:80]
         bullets = []
         for item in RC.bullets(limit=MAX_RECENT_BULLETS) or ():
@@ -585,7 +590,7 @@ def _recent_changes_answer() -> tuple:
                      "why": "The changes could not be read, so nothing was returned.",
                      "version": "", "bullets": [], "empty_words": ""}
     return 200, {"ok": True, "available": True, "version": version,
-                 "bullets": bullets,
+                 "bullets": bullets, "days": dated,
                  "empty_words": empty[:MAX_RECENT_BULLET_CHARS],
                  "source": SOURCE_NAME}
 
@@ -603,8 +608,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     if path == RECENT_CHANGES_PATH:
         # "What's new in Jarvis" (Task-50): the module's own bullets, or the
         # module's own sentence for a record that carries none. Behind the
-        # token, because every read on this module is; nothing personal is in
-        # it (the changelog is already public).
+        # token, because every read on this module is. `days` also names the
+        # skills and plug-ins the owner added (jarvis_changelog.py).
         return _recent_changes_answer()
     if path == PEOPLE_DOSSIER_PATH:
         # Owner-only FIRST, before the name is looked at or the module that

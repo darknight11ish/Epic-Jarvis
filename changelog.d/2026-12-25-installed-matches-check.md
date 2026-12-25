@@ -1,0 +1,1 @@
+- **A read-only check that the installed server matches the tested one (2026-12-25).** `py -3 -B tools/check_installed_matches.py` compares each installed file with `origin/main` and names what differs or is missing. It writes nothing. Limit: the five files the patches edit in place can only be compared with the published copy, and a difference there does not show they are wrong.

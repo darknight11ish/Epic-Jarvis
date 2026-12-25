@@ -477,7 +477,7 @@ def t_annotate_marks_the_card_and_drops_nothing():
 
 def t_a_denials_proposal_is_marked_as_a_guess_on_the_card():
     """The owner's decision of 2026-10-10: a Reject click may be written down
-    only as Jarvis's guess, marked as one WHERE THE OWNER REVIEWS IT.
+    only as Atlas's guess, marked as one WHERE THE OWNER REVIEWS IT.
 
     The proposal text says it in its own words (test_gate_denial_rule.py), and
     this is the other half: `guessed`, plus the same words in `auto_reason` -

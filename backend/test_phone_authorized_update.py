@@ -247,18 +247,19 @@ def t_nothing_downloads_or_runs_before_the_yes():
           code.count("urllib") == 1
           and "from urllib.parse import urlsplit" in code,
           [l.strip() for l in code.splitlines() if "urllib" in l])
-    check("'subprocess' is used at the two places that start the helper, and "
-          "nowhere else", code.count("subprocess.Popen(") == 2,
+    check("'subprocess' starts the helper at two places, and runs the read-only "
+          "fix check at one more", code.count("subprocess.Popen(") == 2
+          and code.count("subprocess.run(") == 1,
           [l.strip() for l in code.splitlines() if "subprocess." in l])
     tree = ast.parse(src)
     starts = [n for n in ast.walk(tree)
               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
               and n.func.attr in ("Popen", "run", "call") and isinstance(
                   n.func.value, ast.Name) and n.func.value.id == "subprocess"]
-    check("... and both are Popen (no shell, no check=True, no captured pipe "
-          "from a request)", len(starts) == 2 and all(
-              isinstance(n.func, ast.Attribute) and n.func.attr == "Popen"
-              for n in starts), [n.func.attr for n in starts])
+    check("... two Popen and one run, none with a shell or check=True",
+          sorted(n.func.attr for n in starts) == ["Popen", "Popen", "run"]
+          and not any(k.arg in ("shell", "check") for n in starts for k in n.keywords),
+          [n.func.attr for n in starts])
 
 
 def t_the_request_body_cannot_change_what_runs():
@@ -575,51 +576,37 @@ def t_the_phone_may_approve_it_and_the_pc_still_asks_windows_hello():
           and got[1].get("error") ==
           __import__("jarvis_devices").SIGN_WORDS["no_approval_key"], got)
 
-    # On the PC the same card still asks Windows Hello - no Windows Hello is a
-    # refusal, not a pass.
+    # On the PC the card alone approves it (the owner, 2026-12-24: "Card only,
+    # no Hello"): no prompt is raised, so none can fail.
+    asked = []
+    _fresh_stamps()
+    OC.set_verifier(lambda message, seconds: asked.append(message) or OC.UNAVAILABLE)
+    try:
+        got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
+                               pending=lambda: [row], own=())
+    finally:
+        OC.set_verifier(None)
+    check("on the PC the card alone approves it, with no Windows Hello",
+          got is None and asked == [], (got, asked))
+
+    # A rushed card keeps the check, and no Windows Hello is a refusal.
     _fresh_stamps()
     OC.set_verifier(lambda message, seconds: OC.UNAVAILABLE)
     try:
         got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
-                               pending=lambda: [row], own=())
+                               pending=lambda: [dict(row, raised=True)], own=())
     finally:
         OC.set_verifier(None)
-    check("the PC refuses it when Windows Hello is not set up (403)",
-          got is not None and got[0] == 403
-          and got[1].get("owner_check") == "not_set_up", got)
-
-    _fresh_stamps()
-    OC.set_verifier(lambda message, seconds: OC.CANCELLED_)
-    try:
-        got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
-                               pending=lambda: [row], own=())
-    finally:
-        OC.set_verifier(None)
-    check("the PC refuses it when the Hello prompt is dismissed (403)",
-          got is not None and got[0] == 403
-          and got[1].get("owner_check") == "cancelled", got)
-
-    _fresh_stamps()
-    OC.set_verifier(lambda message, seconds: OC.CONFIRMED)
-    try:
-        got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
-                               pending=lambda: [row], own=())
-        stamped = OC.take_stamp("c1", U.ACTION)
-    finally:
-        OC.set_verifier(None)
-    check("on the PC, Windows Hello confirmed is what approves it",
-          got is None and stamped is True, (got, stamped))
+    check("a rushed update card is still refused without Windows Hello (403)",
+          got is not None and got[0] == 403, got)
 
 
 def _update_card_row() -> dict:
     """The `/api/pending` row the gate sends for this action, as it sends it.
 
-    The risk half is read from the PUBLISHED BASE rather than typed here: the
-    action has no `_RISK` row today, so the gate gives it its worst case
-    (`_UNKNOWN_RISK`: permanent and outbound, `classified` False), and if a
-    later change gives it a row this helper follows that instead of pinning a
-    wart. What the suite then asserts is the invariant either way: the row is
-    RISKY, and a swipe cannot decide it.
+    The risk half is read from the PUBLISHED BASE rather than typed here: its
+    `_RISK` row (permanent, outbound). The invariant: the row is RISKY, and a
+    swipe cannot decide it.
     """
     text = BASE_GATE.read_text(encoding="utf-8")
     found = re.search(r'"desktop_update"\s*:\s*\("(yes|no)",\s*"(local|outbound)"',
@@ -800,6 +787,37 @@ def t_the_status_route_reads_and_changes_nothing():
           got.get("why_not"))
     check("... and repeats the detail that says what to fix",
           "no recorded version" in got.get("why_not_detail", ""), got)
+
+
+def t_the_status_says_when_the_two_halves_differ():
+    """Field test 2026-12-25: backend 0.2.1038, app 0.2.1031, nothing said so."""
+    words = U.out_of_step_words
+    check("app behind with a release on offer: say so and what finishes it",
+          "half updated" in words("0.2.1038", "0.2.1031", True)
+          and "update again" in words("0.2.1038", "0.2.1031", True))
+    check("app behind with nothing on offer: no press is promised",
+          "next release" in words("0.2.1038", "0.2.1031", False))
+    check("backend behind: restarting the PC app finishes it",
+          "Restart Atlas" in words("0.2.1031", "0.2.1038", False))
+    check("the same version says nothing", words("0.2.1", "0.2.1", True) == "")
+    check("a version that cannot be read is never called a mismatch",
+          words(None, "0.2.1", True) == "" and words("0.2.1", None, True) == "")
+
+    clean_files()
+    reset_module()
+    folder = Path(tempfile.mkdtemp())
+    try:
+        (folder / "VERSION").write_text("0.2.9999\n", encoding="utf-8")
+        installed_now, published_now = versions()
+        got = U.status(installed_now=installed_now, published_now=published_now,
+                       backend=lambda: folder,
+                       script=lambda: Path("C:/fake/repo/scripts/update-jarvis.ps1"),
+                       state={})
+        check("GET /api/update/status carries both the backend version and the sentence",
+              got.get("backend_version") == "0.2.9999"
+              and "0.2.9999" in got.get("out_of_step", ""), got)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def t_the_status_and_the_request_cannot_disagree():
@@ -1265,6 +1283,7 @@ if __name__ == "__main__":
             t_the_card_says_exactly_what_a_person_reads,
             t_only_a_persons_yes_reaches_the_start,
             t_the_status_route_reads_and_changes_nothing,
+            t_the_status_says_when_the_two_halves_differ,
             t_the_status_and_the_request_cannot_disagree,
             t_a_finished_update_is_reported_from_the_state_file,
             t_the_helper_leaves_the_desktop_apps_job_or_does_not_start,

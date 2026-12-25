@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * taps Write questions, then answers ONE question at a time by TYPING (a
  * client must not do speech-to-text). Check my answer shows the mark
  * (Got it / Partly / Not yet), the model's one-sentence comment and the
- * passage it was marked against; "Jarvis's guess" stays beside a mark until
+ * passage it was marked against; "Atlas's guess" stays beside a mark until
  * the PC has measured its grader. Finish shows "Look at these again"; Stop
  * and forget this quiz ends it at once. No card is raised: it is the owner's
  * own pasted words, the local model only, and nothing leaves the PC.

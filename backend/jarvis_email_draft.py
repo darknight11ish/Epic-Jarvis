@@ -51,7 +51,8 @@ thing: `"attach" not in plan.__code__.co_varnames`). jarvis_agent.py's
 `_prepare_draft_email` reads only `to`, `cc`, `subject`, `body` and
 `reply_to_message_id` out of the model's arguments; an "attachments" key the
 model adds anyway is simply never looked at, by either this module or the
-tool wiring - the same reason jarvis_email_send.py has no attachments today.
+tool wiring. (Sending can attach files the owner named since 2026-12-24;
+drafts still cannot.)
 
 WHY THIS IS AN IMAP WRITE, NOT A NEW LANE (docs/ARCHITECTURE.md section 4).
 Reading email (jarvis_email.py) and sending it (jarvis_email_send.py) both

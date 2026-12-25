@@ -176,10 +176,10 @@ UNLABELLED = ("Jarvis has no written words for this action yet, so it will not a
 #: The owner took it out on 2026-11-18 - "the phone should be able to ask for
 #: that same update, with the phone's own fingerprint" - and the two halves of
 #: the rule are unchanged, exactly as for the raise above:
-#:   * on the PC it still asks Windows Hello: the action has no `_RISK` row, so
-#:     `is_risky` gives it the worst case (permanent, outbound) and sends it to
-#:     the prompt - the same answer this list used to give for a different
-#:     reason, and `jarvis_quick` keeps raising it at tier "ask";
+#:   * on the PC the card alone approves it, with no Windows Hello, since the
+#:     owner's choice of 2026-12-24 (CARD_ONLY_AT_THIS_PC_ACTIONS below; the
+#:     "every approval" settings still ask), and `jarvis_quick` keeps raising
+#:     it at tier "ask";
 #:   * on the phone it needs that phone's signed approval (a fingerprint or PIN
 #:     over a one-use challenge); a phone with no approval key is refused with
 #:     "no_approval_key" so it can offer to turn signing on.
@@ -562,6 +562,29 @@ CARD_ONLY_ACTIONS = frozenset({
     "github_issue_labels",
     "github_issue_state",
 })
+
+
+#: THE OWNER'S CHOICE OF 2026-12-24 ("Card only, no Hello": "One click on
+#: Approve updates Atlas. Anyone at your unlocked PC could do that."): the
+#: self-update card needs no Windows Hello ON THIS PC. A list of its own
+#: because the phone is unchanged: from a phone the same card still needs that
+#: phone's signed approval. The card itself stays, and a rushed or
+#: unclassified one keeps the check.
+CARD_ONLY_AT_THIS_PC_ACTIONS = frozenset({"desktop_update"})
+
+
+def is_card_only_at_this_pc(row: Optional[dict]) -> bool:
+    """True when `row` is on the list above, classified and not rushed. The
+    caller also checks that the approval comes from this PC."""
+    if not isinstance(row, dict):
+        return False
+    action = row.get("action")
+    if not isinstance(action, str) or action not in CARD_ONLY_AT_THIS_PC_ACTIONS:
+        return False
+    risk = row.get("risk")
+    if not isinstance(risk, dict) or risk.get("classified") is not True:
+        return False
+    return not _raised(row)
 
 
 def _everyday_home(row: dict) -> bool:
@@ -2127,7 +2150,8 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     # is the same card this PC will not ask Windows Hello for. The owner's own
     # `windows_hello` for this action (2026-11-05) overrides it: a check the
     # owner asked for is never skipped as "small".
-    small_skips = ((is_small(row) or is_card_only(row))
+    small_skips = ((is_small(row) or is_card_only(row)
+                    or here and is_card_only_at_this_pc(row))
                    and not asks_for_small() and not need_hello)
     if not here and (must_sign or is_risky(row) and not small_skips):
         # `_signed_check` passes the shared key and an unknown caller through,
