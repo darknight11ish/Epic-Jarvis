@@ -449,6 +449,25 @@ def t_the_brain_window_and_its_places_are_named_as_jarvis_windows():
               and "notes are in the Brain window" in reply, reply)
 
 
+def t_reminders_help_and_approvals_are_not_programs():
+    # 2026-12-25: all three answered "I have asked this PC to open ..." and
+    # nothing opened.
+    for said, place, words in (("open help", "tutorials", "tutorials and the FAQ"),
+                               ("open reminders", "brain", "under Work, in Coming up"),
+                               ("open my reminders", "brain", "under Work, in Coming up")):
+        got = where(said)
+        check(f"{said!r} is a place of ours, not a program",
+              got is not None and got[:2] == ("brain", place), got)
+        reply = O.words(O.resolve(O.parse(said)[0], O.parse(said)[1]))
+        check(f"{said!r} says what opens", words in reply, reply)
+    for said in ("open approvals", "open the approval cards", "open my approvals"):
+        r = Q.run(Q.match(said), None, 0.0)
+        route = Q.route_fields(r)
+        check(f"{said!r} opens nothing and claims nothing",
+              "open_app" not in route and "asked this PC" not in r.reply
+              and r.reply.startswith(("I did not open anything.", "Opening")), r.reply)
+
+
 def t_the_route_carries_the_brain_place_the_apps_already_open():
     def route(said):
         return Q.route_fields(Q.run(Q.match(said), None, 0.0))
