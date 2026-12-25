@@ -313,7 +313,7 @@
            remembered in localStorage under `jarvis.setup.seen`, following
            `commands.rs`'s ONBOARDING_VERSION pattern (a version number, not a
            yes/no, so a later card can be shown once more). -->
-      <section class="card" id="first-run" data-search-words="setup wizard tutorial intro getting started walkthrough onboarding">
+      <section class="card" id="first-run">
         <h2>Set up Atlas</h2>
         <p class="note" id="fr-body-plain">
           The few choices that matter on the first run, in the order you would
@@ -425,7 +425,7 @@
 
            It is written by hand rather than generated: it is not a toggle row.
         -->
-      <section class="card" id="setup-questionnaire" data-search-words="quiz questions setup preferences onboarding customize">
+      <section class="card" id="setup-questionnaire">
         <span id="personalize-jarvis" class="place-anchor"></span>
         <h2 id="sq-title">Personalize Atlas</h2>
         <p class="note" id="sq-kicker">
@@ -495,7 +495,7 @@
         <span class="status" id="sq-status" role="status"></span>
       </section>
 
-      <section class="card" id="connection" data-search-words="server address token pairing QR code Tailscale Meshnet NordVPN network keep PC awake sleep">
+      <section class="card" id="connection">
         <h2>Connection</h2>
         <p class="note">
           Where Atlas is running. A token you type here is kept in Windows
@@ -672,7 +672,7 @@
            page never holds the text inside it. The approval itself is an
            ordinary card (the "Open the card" line at the top of this page),
            never approved here. -->
-      <section class="card" id="devices" data-search-words="pair phone laptop browser paired devices remove device key clipboard">
+      <section class="card" id="devices">
         <h2>Devices</h2>
         <p class="note">
           Each phone gets its own key, and you can remove any one of them
@@ -859,7 +859,7 @@
            the owner chose to fold it properly rather than keep two. The
            questions BOTH apps answer were never here - the backend serves those
            (`GET /api/faq`), and the phone still reads them exactly as before. -->
-      <section class="card" id="appearance-card" data-search-words="dark mode light mode theme colors colours font text size background glow floating face avatar bubble window progress box look">
+      <section class="card" id="appearance-card">
         <h2>Appearance</h2>
 
         <h3 class="subhead">On this computer</h3>
@@ -1124,7 +1124,7 @@
            Plus a way to the animal's voice, and where calm motion comes
            from. A new behaviour is one entry in jarvis_animal.SWITCHES: its
            switch appears here by itself. -->
-      <section class="card" id="animal-options" data-search-words="animal pet face avatar animations motion frame rate fps sharpness quality battery weather sun moon sky town">
+      <section class="card" id="animal-options">
         <h2 id="animal-title">Animal options</h2>
         <p class="note" id="animal-intro">
           Everything about the animal and robot faces, in one place. You can
@@ -1269,7 +1269,7 @@
            the wake word, and the phone's "Train my voice" for THIS PC's
            microphone (voice-panel.js; the recordings are held by the app,
            voice_training.rs, never by this page). -->
-      <section class="card" id="voice" data-search-words="hey Atlas wake word wake phrase always listening microphone mic voice print speaker recognition talk to type dictation interrupt barge in hands free Atlas Live strictness false wake">
+      <section class="card" id="voice">
         <h2>Voice</h2>
         <p class="note">
           What Atlas on this PC says about listening to you: whether it
@@ -1495,7 +1495,7 @@
            remembers - so neither choice raises an approval card. Held on a
            stale link like every change sent to the PC. The phone's Settings has
            the same, in the same words. -->
-      <section class="card" id="manner" data-search-words="bold bullets markdown headings lists formatting layout short answers long answers length personality tone humour humor jokes style wording teaching thumbs answer buttons confidence thinking em dashes tips suggestions">
+      <section class="card" id="manner">
         <h2>How Jarvis talks</h2>
         <p class="note" id="mn-detail">Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks you, or what it remembers.</p>
         <p class="state" id="mn-state" role="status">Asking Atlas…</p>
@@ -1850,7 +1850,7 @@
            decision of 2026-09-28 is unchanged - the old conversation stays in
            History, and "Continue this chat" brings it back. The phone's
            Settings has the same five, in the same words. -->
-      <section class="card" id="idle-new" data-search-words="new chat new conversation context window chat full timeout idle">
+      <section class="card" id="idle-new">
         <h2 id="in-heading">A new conversation starts after</h2>
         <p class="note" id="in-detail">The next message starts a new conversation after this long with nothing said. The old one stays in History, and Continue brings it back.</p>
         <fieldset class="theme-list" id="in-list">
@@ -1904,7 +1904,7 @@
            that one Python tuple. An older backend that answers without them
            leaves this box empty and hidden, and the switch alone is drawn,
            exactly as before. -->
-      <section class="card" id="prompt-coach" data-search-words="rewrite my question better prompt">
+      <section class="card" id="prompt-coach">
         <h2>Prompt coach</h2>
         <p class="note">Advice on a question before you send it.</p>
 
@@ -1934,7 +1934,7 @@
            and Esc twice ends the job. OFF by default. Both controls move AT
            ONCE with no card and are never held on a stale link: ON only adds a
            way to stop Atlas. Drawn by the JS from the PC's own answer. -->
-      <section class="card" id="hands-off" aria-label="Hands off, you take over settings" data-search-words="mouse keyboard take over pause automation computer control">
+      <section class="card" id="hands-off" aria-label="Hands off, you take over settings">
         <h2>Hands off, you take over</h2>
         <p class="note">While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say "stop", to end the job. Atlas listens to the mouse and keyboard only while a job runs, and keeps nothing it hears.</p>
         <p class="state" id="hof-state" role="status">Asking Atlas…</p>
@@ -1958,7 +1958,7 @@
            program the owner was just using. It never clicks. The switch moves
            AT ONCE with no card and is never held on a stale link. It is drawn
            by the JS from the PC's own answer. -->
-      <section class="card" id="show-where" aria-label="Show me where to click settings" data-search-words="point highlight where to click help">
+      <section class="card" id="show-where" aria-label="Show me where to click settings">
         <h2>Show me where to click</h2>
         <p class="note">Say "show me where to click to save" or "highlight the print button" in chat or Atlas Live, and Atlas outlines that button in the program you were just using so you can press it yourself. It never clicks for you, and it skips the same windows Look at this does. "Hide the outline" takes it away.</p>
         <p class="state" id="sw-state" role="status">Asking Atlas…</p>
@@ -1980,7 +1980,7 @@
            delete move AT ONCE with no card and are never held on a stale link:
            each step still raises its own card when it runs, and off keeps
            every routine. The list is drawn by the JS from the PC's own answer. -->
-      <section class="card" id="routines" aria-label="Routines settings" data-search-words="macros shortcuts phrases saved steps automation">
+      <section class="card" id="routines" aria-label="Routines settings">
         <h2>Routines</h2>
         <p class="note">Say "when I say movie night, turn on quiet hours, then set a timer for 2 hours" in chat or Atlas Live to save a routine. Saying "movie night" later does each step in order, as if you typed it, and a step that needs your approval still asks.</p>
         <p class="state" id="rt-state" role="status">Asking Atlas…</p>
@@ -2003,7 +2003,7 @@
            never touches an alarm, timer or reminder. The labels and reasons
            are the PC's own (jarvis_coaching.LABEL / WHY), so the phone and a
            chat sentence ("pause coaching for a week") read the same words. -->
-      <section class="card" id="coaching" data-search-words="nudges push reminders motivation suggestions pause">
+      <section class="card" id="coaching">
         <h2 id="co-title">Coaching</h2>
         <p class="note" id="co-detail">How hard Atlas nudges you about your habits and goals. Alarms, timers and reminders are never affected.</p>
         <fieldset class="theme-list" id="co-list">
@@ -2039,7 +2039,7 @@
            briefing itself is read in the Brain (Work tab), never here.
            "Show who new emails are from" (set_briefing_senders): off at once,
            on through ONE approval card on the PC, held on a stale link. -->
-      <section class="card" id="briefing-settings" data-search-words="morning briefing daily summary news time">
+      <section class="card" id="briefing-settings">
         <h2>Morning briefing</h2>
         <p class="note">Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval card that lists the next three times; nothing is set up until you approve the card. Stopping it is immediate. You can also say "brief me every weekday at 7", or "brief me now" at any time.</p>
 
@@ -2096,7 +2096,7 @@
            that rather than letting it be discovered. The command drops the
            calendar's events, titles, places and counts in Rust, so this page
            draws one switch and can never read the owner's day. -->
-      <section class="card" id="calendar" data-search-words="events appointments month schedule">
+      <section class="card" id="calendar">
         <h2>Atlas Calendar</h2>
         <p class="note">
           Atlas's own calendar, kept on this PC: the events you add in the HUD are never
@@ -2113,7 +2113,7 @@
         </div>
       </section>
 
-      <section class="card" id="notifications" data-search-words="do not disturb quiet hours sounds alarm reminders alerts quotes check-ins toast popups">
+      <section class="card" id="notifications">
         <h2>Notifications</h2>
         <p class="note">
           Choose what Atlas notifies you about on this PC. Decisions waiting for your yes
@@ -2323,7 +2323,7 @@
            the last one in that place row, which is what
            backend/test_settings_registry.py's t_jump_list_matches_the_page
            means by "the page's own order". -->
-      <section class="card" id="todo-carryover" data-search-words="to do tasks list next day rollover">
+      <section class="card" id="todo-carryover">
         <h2 id="tc-heading">To-do list carry-over</h2>
         <p class="note" id="tc-detail">Whether yesterday's unfinished items join today's list, each one saying how old it is, or each day keeps its own list.</p>
         <fieldset class="theme-list" id="tc-list">
@@ -2336,7 +2336,7 @@
         </div>
       </section>
 
-      <section class="card" id="menu-visibility" data-search-words="hide cards show menus declutter fold">
+      <section class="card" id="menu-visibility">
         <h2>Show or hide menus</h2>
         <p class="note">
           Hiding a menu only tidies it away. Nothing is turned off, and Atlas
@@ -2376,7 +2376,7 @@
            the HUD window's injected bootstrap reads the same key. The phone
            has no such row - the registry marks this section "desktop", and
            OpenPlace.kt says so there. -->
-      <section class="card" id="hud-window" data-search-words="read aloud speak answers out loud mute silent mic button while busy HUD layout bar overlay">
+      <section class="card" id="hud-window">
         <h2>The big HUD window</h2>
         <p class="note">
           The big "Atlas" window has its own chat box, and a button beside it
@@ -2515,7 +2515,7 @@
         <p class="status" id="hud-edit-open-status" role="status"></p>
       </section>
 
-      <section class="card" id="shortcuts" data-search-words="hotkeys keyboard shortcut Alt Space keybinding">
+      <section class="card" id="shortcuts">
         <h2>Shortcuts</h2>
         <p class="note">
           Keyboard shortcuts that work in any program. Only one program can
@@ -2565,7 +2565,7 @@
            it: this page asks set_security_settings, which asks Windows Hello
            before anything is loosened. Tightening is instant. The phone has
            its own fingerprint settings for itself. -->
-      <section class="card" id="security" data-search-words="password lock fingerprint face unlock PIN Windows Hello privacy screenshots screen capture chat history delete history encryption private files">
+      <section class="card" id="security">
         <h2>Security</h2>
         <p class="note">
           Windows Hello is how Windows checks it is you: your Windows PIN, a
@@ -2680,7 +2680,7 @@
            nothing here is worked out by the page. The rest of the learning
            controls - "Learn automatically" and "Saved automatically" - stay
            in the Brain, where the fact list is. -->
-      <section class="card" id="learning" data-search-words="memory remember forget saved facts learn automatically sensitive topics">
+      <section class="card" id="learning">
         <h2>Learning</h2>
         <p class="note">
           Atlas learns facts about you and your projects from your own words
@@ -2766,7 +2766,7 @@
            stale link, the prompt coach's shape: it only narrows or restores
            what a private, screen-only search reads. The same four answer
            "leave my files out of search everywhere" in chat. -->
-      <section class="card" id="search-everywhere" data-search-words="find old chats files notes">
+      <section class="card" id="search-everywhere">
         <h2>Search everywhere</h2>
         <p class="note">Say "search everywhere for" and a word in chat or Atlas Live, and Atlas looks through your old chats, saved facts, files and notes on this PC at once. Answers stay on your screen: chats, files and notes are listed by name only, nothing is read aloud, and nothing is sent anywhere. Turn off a place below to leave it out.</p>
         <p class="state" id="se-state" role="status">Asking Atlas…</p>
@@ -2793,7 +2793,7 @@
            The page never shows a network name, a password or a key, and it
            never asks the PC to connect to anything - the two-hourly attempt
            belongs to the PC. -->
-      <section class="card" id="wifi-reconnect" data-search-words="internet wireless network reconnect">
+      <section class="card" id="wifi-reconnect">
         <h2>Wi-Fi reconnect</h2>
         <p class="note">
           While this PC has no internet, Atlas asks Windows every 2 hours to
@@ -2830,7 +2830,7 @@
 
            The words are the feature list's own `voicestudio` row, so the page,
            the feature list and the chat answer cannot drift apart. -->
-      <section class="card" id="voicestudio" data-search-words="voice program clone voice studio">
+      <section class="card" id="voicestudio">
         <h2>A second voice program (VoiceStudio)</h2>
         <p class="note">
           VoiceStudio is a separate voice program on this PC that Atlas may ask
@@ -2863,7 +2863,7 @@
            back to the built-in voice and deleting a voice happen at once.
            A recording made here is the sentence shown, read aloud - this
            app turns no speech into text. -->
-      <section class="card" id="voices" data-search-words="change voice male female voice speaking speed custom voice accent pronunciation text to speech TTS">
+      <section class="card" id="voices">
         <h2>Atlas's voice</h2>
         <p class="note">
           Atlas can speak in a voice you recorded, instead of its built-in
@@ -3057,7 +3057,7 @@
            DeepSeek keys
            go straight into Credential Manager on this PC - the phone has no
            key box at all. -->
-      <section class="card" id="web-search" data-search-words="internet search google DuckDuckGo SearXNG Brave Tavily Exa API key online">
+      <section class="card" id="web-search">
         <h2>Web search</h2>
         <p class="note">Choose where Atlas searches the web. Only the search words are sent, to the search you choose, and never quietly to another one: if it is not working, Atlas says so and offers to switch.</p>
 
@@ -3142,7 +3142,7 @@
            DOCKER-INTEGRATION-DESIGN.md). Start and Stop through the same
            approval gate as everything else; "Start web search by itself" is
            one card to turn on and instant to turn off. -->
-      <section class="card" id="docker" data-search-words="containers">
+      <section class="card" id="docker">
         <h2>Docker</h2>
         <p class="state" id="dk-state" role="status">Asking Atlas…</p>
         <div id="dk-body" hidden>
@@ -3184,7 +3184,7 @@
            accounts.json beside web-search.json, and SHOWN back here. The
            matching environment variable, if the owner already has one, keeps
            winning either way - saving here never touches it. -->
-      <section class="card" id="account-secrets" data-search-words="accounts passwords credentials login keys server addresses">
+      <section class="card" id="account-secrets">
         <h2>Accounts</h2>
         <p class="note">
           The IMAP username and password (for reading and sending email), the
@@ -3229,7 +3229,7 @@
            backend never reads would say "Saved" forever and do nothing, so
            backend/test_chatbot_keys.py and token_store.rs's own test pin the
            two tables to one generated fixture. -->
-      <section class="card" id="chatbot-api-keys" data-search-words="API key ChatGPT Claude Gemini chatbot cloud AI tokens">
+      <section class="card" id="chatbot-api-keys">
         <h2>Chatbot API keys</h2>
         <p class="note">
           The six services Atlas can ask through their official API:
@@ -3264,7 +3264,7 @@
            nothing changes until the one "Use this preset" button is pressed,
            and that raises the backend's one approval card. The card never
            applies anything on load. -->
-      <section class="card" id="focus-presets" data-search-words="presets modes work coding study gaming model">
+      <section class="card" id="focus-presets">
         <h2 id="focus-presets-title">Focus presets</h2>
         <p class="note" id="focus-presets-kicker">Reading the PC's presets…</p>
         <p class="note" id="focus-presets-how"></p>
@@ -3296,7 +3296,7 @@
            change_own_config card and nothing is written before the yes;
            clearing is instant. The select is never the source of the current
            value - the "Now:" line is. -->
-      <section class="card" id="startup-preset" data-search-words="preset to load at start-up model">
+      <section class="card" id="startup-preset">
         <h2>Startup preset</h2>
         <p class="note">
           A preset is a ready-made way Atlas can run - everyday chat, coding, and
@@ -3328,7 +3328,7 @@
            docs/HARDWARE-PROFILES.md is the design. -->
       
 
-      <section class="card" id="hardware" data-search-words="model graphics card GPU memory VRAM computer help measure">
+      <section class="card" id="hardware">
         <h2>Hardware and models</h2>
         <p class="note" id="hw-intro">
           Atlas works out three setups for the graphics cards in this
@@ -3448,7 +3448,7 @@
            turned on once Jarvis sees a capable second card. Turning one ON
            raises an approval card and changes nothing by itself; turning
            one OFF happens at once. docs/SECOND-CARD.md is the owner's guide. -->
-      <section class="card" id="second-card" data-search-words="GPU graphics card third card VRAM model Ollama">
+      <section class="card" id="second-card">
         <h2>Second graphics card</h2>
         <p class="note">
           An extra graphics card can take on longer conversations, pictures and
@@ -3612,7 +3612,7 @@
            Jarvis has found everything it needs (`detected.capable`). Turning
            one ON raises an approval card and changes nothing by itself;
            turning one OFF happens at once. docs/BIG-MODEL.md is the guide. -->
-      <section class="card" id="big-model" data-search-words="slow large model coder colibri GPU">
+      <section class="card" id="big-model">
         <h2>Big model (slow)</h2>
         <p class="note">
           A much bigger model than your graphics card can hold, for jobs
@@ -3709,7 +3709,7 @@
            registers it and raises the same send_file_to_phone card the chat
            route uses. Nothing is fetchable before that yes, and the phone
            finds it under "File from your PC". -->
-      <section class="card" id="folders" data-search-words="Obsidian Logseq Joplin Notion vault documents files trash access">
+      <section class="card" id="folders">
         <h2>Folders Jarvis may look in</h2>
         <p class="note" id="fo-detail"></p>
         <p class="state" id="fo-state" role="status">Asking Atlas…</p>
@@ -3784,7 +3784,7 @@
            approval card on the PC, whichever app asks. The pickers run in
            Rust: this window gets only the chosen path, never a file system of
            its own. No raw JSON editing, no bulk import. -->
-      <section class="card" id="protection" data-search-words="block read only protected folders files programs off limits">
+      <section class="card" id="protection">
         <h2>Protected from Atlas</h2>
         <p class="note" id="pr-detail">
           Folders, files and programs Atlas must leave alone. Each one is
@@ -3841,7 +3841,7 @@
            the categories read-only). No approval card. This card is one
            member of the Finance menu group (docs/MENU-VISIBILITY-DESIGN.md
            section 4): its id, `spending`, is the stable menu id. -->
-      <section class="card" id="spending" data-search-words="money bank budget expenses transactions categories">
+      <section class="card" id="spending">
         <h2 id="spd-title">Spending</h2>
         <p class="note" id="spd-detail"></p>
         <p class="state" id="spd-state" role="status">Asking Atlas…</p>
@@ -3920,7 +3920,7 @@
            words, and the "Never look at" list: programs and websites Jarvis
            never looks at. Adding is at once; taking one off is ONE approval
            card on this PC. The keys are under Shortcuts. -->
-      <section class="card" id="screen-look" data-search-words="camera screenshot screen watch with me picture never look list">
+      <section class="card" id="screen-look">
         <h2 id="sl-title">Look at this and Watch with me</h2>
         <p class="note" id="sl-detail"></p>
         <p class="state" id="sl-state" role="status">Asking Atlas…</p>
@@ -3974,7 +3974,7 @@
            ONE approval card; off is at once. The mode list says which browser
            Jarvis uses by default. There is NO proxy field and no address
            field here, and none can be added. The PC gives every word. -->
-      <section class="card" id="browser-engine" data-search-words="headless browser Obscura windowless">
+      <section class="card" id="browser-engine">
         <h2 id="be-title">Browser without a window (Obscura)</h2>
         <!-- The PC replaces the title above with its own words at read time, so
              the feature's ordinary name for Settings search lives HERE, in
@@ -4026,7 +4026,7 @@
            account details - so choosing it is ONE approval card on this PC with
            Windows Hello; choosing "Stop early" again is instant. Every word
            comes from the PC. -->
-      <section class="card" id="handoff" data-search-words="captcha phone does not answer offer">
+      <section class="card" id="handoff">
         <h2 id="ho-title">When the phone does not answer</h2>
         <div id="ho-body" hidden>
           <p class="note" id="ho-detail"></p>
@@ -4052,7 +4052,7 @@
            choosing it is ONE approval card on this PC with Windows Hello;
            choosing "Leave it where it is" again is instant. Every word comes
            from the PC. -->
-      <section class="card" id="handoff-front" data-search-words="captcha sign in page window front">
+      <section class="card" id="handoff-front">
         <h2 id="hf-title">When a captcha stops Atlas</h2>
         <div id="hf-body" hidden>
           <p class="note" id="hf-detail"></p>
@@ -4085,7 +4085,7 @@
            card for any of it: nothing here leaves the PC. With nothing chosen,
            this card shows the PC's OWN one plain sentence naming both programs
            to install - never an error and never a blank. -->
-      <section class="card" id="pictures" data-search-words="images draw generate art folder">
+      <section class="card" id="pictures">
         <h2 id="pc-title">Pictures</h2>
         <p class="note" id="pc-subtitle">Ask for a picture in your own words, and Atlas draws it on this PC and keeps it.</p>
         <p class="state" id="pc-state" role="status">Asking Atlas…</p>
@@ -4127,7 +4127,7 @@
            backup; since 2026-10-24 its own finish tap writes the file (the
            code it holds is the authorisation, the write happens here), and
            the block below is the FALLBACK for a run the phone left waiting. -->
-      <section class="card" id="backup" data-search-words="backups export settings restore recovery code save">
+      <section class="card" id="backup">
         <h2>Backups</h2>
         <p class="note" id="bk-detail"></p>
         <p class="state" id="bk-state" role="status">Asking Atlas…</p>
@@ -4175,7 +4175,7 @@
           <!-- The recovery code, shown once, for a backup THIS session just
                made (either "Back up now" or the automatic safety backup
                before a restore). Never re-shown after this box is left. -->
-          <div class="card" id="bk-code-box" hidden data-search-words="recovery code backup">
+          <div class="card" id="bk-code-box" hidden>
             <h3 class="subhead" id="bk-code-title">Write this down now</h3>
             <p class="note" id="bk-code-warn"></p>
             <p class="sc-line" id="bk-code" style="font-family: monospace; font-size: 1.1em"></p>
@@ -4196,7 +4196,7 @@
         </div>
       </section>
 
-      <section class="card" id="updates" data-search-words="upgrade new version check now release notes install">
+      <section class="card" id="updates">
         <h2>Updates</h2>
         <!-- Which of these two shows depends on this build, not on a guess:
              settings.js paintUpdate() reads `supported`, which is true only
@@ -4460,7 +4460,7 @@
            section 8): checking dependency versions is developer/
            maintenance tooling, the same reason deep config editing stays
            off the phone. -->
-      <section class="card" id="tool-updates" data-search-words="outdated packages dependencies tools">
+      <section class="card" id="tool-updates">
         <h2>Check for tool updates</h2>
         <p class="note" id="tu-detail"></p>
         <p class="state" id="tu-state" role="status">Asking Atlas…</p>
@@ -4484,7 +4484,7 @@
           <span class="more-detail">Letting this app start Atlas, starting with Windows, and the log files.</span>
         </summary>
 
-        <section class="card" id="start-jarvis" data-search-words="autostart start with Windows boot launch program stop">
+        <section class="card" id="start-jarvis">
           <h2>Starting Atlas for you</h2>
           <p class="note">
             Off unless you turn it on here. With it on, this app starts Atlas
@@ -4554,7 +4554,7 @@
           </details>
         </section>
 
-        <section class="card" data-search-words="autostart start with Windows boot launch log folder">
+        <section class="card">
           <h2>Startup and logs</h2>
           <p class="note">
             Atlas Desktop writes what it is doing to
@@ -4588,7 +4588,7 @@
           <p class="state" id="logs-state">—</p>
         </section>
 
-        <section class="card" id="crash-notes" data-search-words="logs crash hang error messages troubleshooting">
+        <section class="card" id="crash-notes">
           <h2>Hang and crash notes</h2>
           <p class="note">
             The newest 10 times this app panicked, or Atlas crashed or
@@ -4626,7 +4626,7 @@
            OpenPlace decision; its text lives in the page so Settings search
            indexes every feature. Its visible name is the name the contract's
            screen paths use. -->
-      <section class="card" aria-labelledby="fd-title" data-search-words="abilities commands what can Atlas do feature list help">
+      <section class="card" aria-labelledby="fd-title">
         <h2 id="fd-title">All features and abilities</h2>
         <p class="note">
           Abilities &amp; commands: every ability Atlas has, in one place. Each
@@ -4656,7 +4656,7 @@
            Hello, on the PC only, held on a stale link. "Lights, plugs and
            fans without a card": on is one card, off at once. The phone's
            Mind shows the same page, with stricter switches only. -->
-      <section class="card" id="asks-first" data-search-words="permissions approve automatically confirmations approval cards ask me first allow block">
+      <section class="card" id="asks-first">
         <h2>What asks first</h2>
         <p class="note">Everything Atlas can do that might need your OK, and whether it asks you first. The PC writes this list from its own settings - the AI model does not write it. "Ask me first" makes one ask every time, at once, from either app. Letting one go ahead without asking is only for the short list below, only on the PC, and takes an approval card and Windows Hello.</p>
         <p class="note" id="af-search-words">On this page: lights without asking, the tiered "Let the AI use this" tool switches, and the short lists above.</p>
@@ -4681,7 +4681,7 @@
            held; Run freely and unblocking show one approval card, held on a
            stale link. A locked choice shows the PC's reason. The phone's Mind
            shows the same screen. -->
-      <section class="card" id="action-rules" data-search-words="permissions allow ask block approve automatically confirmations rules">
+      <section class="card" id="action-rules">
         <h2>Allow, ask or block</h2>
         <p class="note">For each kind of action, choose whether Atlas runs it freely, asks you first, or never does it. Asking first and blocking happen at once. Running freely, or unblocking something, shows one approval card first. A greyed-out choice is not open here, and the line under it says why.</p>
         <p class="state" id="ar-state" role="status">Asking Atlas…</p>
@@ -4699,7 +4699,7 @@
            never by the AI model. Read only: nothing here changes anything,
            so nothing is held on a stale link. The phone's Settings shows the
            same list in the same words. -->
-      <section class="card" id="reach" data-search-words="smart home Home Assistant lights email calendar notes tools access">
+      <section class="card" id="reach">
         <h2>What Jarvis can reach</h2>
         <p class="note">Every way Jarvis can reach something outside itself, and whether each one is on right now. The PC writes this list from its own settings - the AI model does not write it, so it cannot be talked into saying something else. Passwords, keys and private links are never shown.</p>
 
@@ -4734,7 +4734,7 @@
            card at all, and nothing is downloaded from anywhere. A skill's
            scripts/ folder is kept and never run: that is said on the row, on
            the card, and in the picker's own words. -->
-      <section class="card" id="skills-menu" data-search-words="skills plugins add-ons Hermes creator mode">
+      <section class="card" id="skills-menu">
         <h2>Skills</h2>
         <p class="note">A skill is a folder with a SKILL.md in it - instructions Atlas reads and follows when one fits. Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC. A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all. Turning a skill off and removing one - installed or turned off - happen at once. Nothing is downloaded from anywhere: the only places a skill can come from are a folder or a .zip on this PC, or your own Hermes folder.</p>
 
@@ -4823,7 +4823,7 @@
            once; turning one UP that lets Jarvis do more is a loosening the
            BACKEND puts to the owner on an approval card before writing
            anything. -->
-      <section class="card" id="limits" data-search-words="how often maximum frequency undo time wait quotas">
+      <section class="card" id="limits">
         <h2>Limits and frequency</h2>
         <p class="note">How often Atlas does things, and how far it may go. Turning a number down changes at once. Turning one up that lets Atlas do more asks you on this PC first.</p>
         <p class="state" id="limits-state" role="status">Asking Atlas…</p>
@@ -4841,7 +4841,7 @@
            is nothing to change here: the account is the one email reading
            uses, set on the PC, and each email is its own approval card.
            The phone shows the same line (Mind, Sending email). -->
-      <section class="card" id="email-sending" data-search-words="email gmail mail send drafts">
+      <section class="card" id="email-sending">
         <h2 id="es-title">Sending email</h2>
         <p class="note" id="es-note"></p>
         <p class="state" id="es-state" role="status">Checking whether Atlas can send email…</p>
@@ -4859,7 +4859,7 @@
            default. Turning it ON raises ONE normal approval card on the PC;
            turning it OFF is instant. Every word after the row's own label is
            the PC's, so the phone says the same sentence from the same route. -->
-      <section class="card" id="sandbox" data-search-words="Python code maths calculations script">
+      <section class="card" id="sandbox">
         <h2 id="sbx-title">Data and maths sandbox</h2>
         <p class="note" id="sbx-detail">Off by default. Let the AI model run a small Python script for sums, averages and percentages, in its own read-only sandbox with no network and no file writes. Turning it on asks first.</p>
         <div id="sbx-body" hidden>
@@ -4884,7 +4884,7 @@
            raises ONE approval card; turning it OFF is instant and cardless.
            The switch is handsfree-settings.js -> src-tauri/src/handsfree.rs ->
            GET/POST /api/handsfree -> jarvis_handsfree.py (JARVIS-API §191). -->
-      <section class="card" id="handsfree" data-search-words="hands free approval cards read aloud confirm deny">
+      <section class="card" id="handsfree">
         <h2 id="hfm-title">Hands-free mode</h2>
         <p class="note" id="hf-note">Cards are read out to your phone and a spoken yes or no answers them. Off by default. Turning it on raises one approval card; turning it off is instant.</p>
         <p class="state" id="hfm-state" role="status">Asking Atlas…</p>
@@ -4914,7 +4914,7 @@
            src-tauri/src/media_index.rs, backend/jarvis_media_index.py,
            plugins/ready/media-index/). The disclosure under the title is a
            plain fallback so it is readable even when the PC is unreachable. -->
-      <section class="card" id="media-index" data-search-words="recordings videos transcripts search">
+      <section class="card" id="media-index">
         <h2 id="mi-title">Searchable recordings and videos</h2>
         <p class="note" id="mi-disclosure">
           Also called the media index: Atlas can keep the words it reads
@@ -4946,7 +4946,7 @@
            Updates section above already makes, in `paintUpdate()` - never a
            second, separately-maintained copy of the number that could drift
            from the one actually running. -->
-      <section class="card" id="about" data-search-words="version licences licenses credits">
+      <section class="card" id="about">
         <h2>About Atlas</h2>
         <p class="note">
           A local-first personal assistant. A Python backend on this
@@ -4995,7 +4995,7 @@
 
       </section>
 
-      <section class="card" id="backend-supports" data-search-words="capabilities features supported backend">
+      <section class="card" id="backend-supports">
       <!-- What the Jarvis server says it has: GET /api/version's
            capabilities, by name (settings.js, "This backend supports"). The
            same list the phone shows under "This backend". -->

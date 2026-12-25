@@ -117,7 +117,7 @@
     {"q": "home layout", "phone": "edit-hud"},
     {"q": "hide menus", "desktop": "menu-visibility", "phone": "menu-visibility"},
     {"q": "picture in picture", "phone": "pip-mode"},
-    {"q": "what can Atlas do", "desktop": "all-features", "phone": "all-features"},
+    {"q": "what can Atlas do", "desktop": "fd-title", "phone": "all-features"},
     {"q": "how often", "desktop": "limits", "phone": "limits"},
     {"q": "to do list", "desktop": "todo-carryover", "phone": "limits"}
   ]

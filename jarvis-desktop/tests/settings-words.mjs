@@ -17,19 +17,22 @@ await page.waitForTimeout(800);
 const fails = [];
 
 // 1. No card without search words - a new card must bring its own.
-const bare = await page.evaluate(() =>
-  [...document.querySelectorAll("main .card")]
-    .filter((c) => !(c.dataset.searchWords || "").trim())
-    .map((c) => c.id || c.querySelector("h2, h3")?.textContent || "(unnamed)"));
-if (bare.length) fails.push(`cards with no data-search-words: ${bare.join(", ")}`);
+const bare = await page.evaluate(async () => {
+  const { SEARCH_WORDS, cardKey } = await import("./settings-words.js");
+  return [...document.querySelectorAll("main .card")]
+    .map(cardKey)
+    .filter((key) => !(SEARCH_WORDS[key] || "").trim());
+});
+if (bare.length) fails.push(`cards with no entry in settings-words.js: ${bare.join(", ")}`);
 
 // 2. The words a person types find the card.
 for (const c of cases) {
   if (!c.desktop) continue;
   await page.locator("#settings-search-input").fill(c.q);
-  const found = await page.evaluate((id) => {
-    const card = document.getElementById(id);
-    return Boolean(card) && !card.hidden;
+  const found = await page.evaluate(async (want) => {
+    const { cardKey } = await import("./settings-words.js");
+    return [...document.querySelectorAll("main .card")]
+      .some((card) => cardKey(card) === want && !card.hidden);
   }, c.desktop);
   if (!found) fails.push(`"${c.q}" does not show #${c.desktop}`);
 }
