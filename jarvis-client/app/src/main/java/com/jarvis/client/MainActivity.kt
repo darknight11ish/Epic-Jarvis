@@ -6631,6 +6631,7 @@ class MainActivity : FragmentActivity() {
         JarvisRuntime.setInSight(true)
         FaceQuality.used(SystemClock.uptimeMillis())
         if (JarvisRuntime.isInitialized) {
+            JarvisRuntime.voice.appReturned()
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
         }

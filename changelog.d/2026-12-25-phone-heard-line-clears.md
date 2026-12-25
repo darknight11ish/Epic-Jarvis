@@ -1,0 +1,1 @@
+- **The phone no longer keeps your old spoken words above the typing box.** The quoted line showing what was heard now goes a few seconds after the spoken answer finishes, at once when you send another message or start or open another chat, and when you come back to the app after a while.
