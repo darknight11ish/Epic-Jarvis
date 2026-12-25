@@ -110,6 +110,13 @@ pub(crate) const ACTIONS: &[&str] = &[
     "export_hub",
     "work_item_status",
     "work_item_add",
+    // A project's facts (2026-12-24): one fact per change, and the switch
+    // that files them.
+    "fact_move",
+    "fact_unlabel",
+    "fact_forget",
+    "filing",
+    "outside",
 ];
 
 /// The most characters a pasted change may hold (design 7.1).
@@ -199,6 +206,27 @@ pub(crate) fn plan_path(project: Option<&str>) -> Result<String, String> {
     Ok(format!("/api/projects/{}/plan", id(project, "project")?))
 }
 
+/// The GET path for the ids of the facts filed under a project. Their words
+/// come from [`super::used::memory_used`], like every other list of facts.
+pub(crate) fn facts_path(project: Option<&str>) -> Result<String, String> {
+    Ok(format!("/api/projects/{}/facts", id(project, "project")?))
+}
+
+/// A memory fact id in a path: digits only, above 0.
+fn fact_id(v: Option<&str>) -> Result<&str, String> {
+    match v {
+        Some(s)
+            if !s.is_empty()
+                && s.len() <= 18
+                && s.bytes().all(|b| b.is_ascii_digit())
+                && !s.starts_with('0') =>
+        {
+            Ok(s)
+        }
+        _ => Err("That is not a fact id.".to_string()),
+    }
+}
+
 /// The POST path for one change.
 pub(crate) fn write_path(
     action: &str,
@@ -243,6 +271,11 @@ pub(crate) fn write_path(
         // are the phone half's routes; this window calls them cardless (the
         // PC decides the tier) so a status move keeps its receipt and Undo.
         "export_hub" => format!("/api/projects/{}/export", p()?),
+        "fact_move" => format!("/api/projects/{}/facts/{}/move", p()?, fact_id(item)?),
+        "fact_unlabel" => format!("/api/projects/{}/facts/{}/unlabel", p()?, fact_id(item)?),
+        "fact_forget" => format!("/api/projects/{}/facts/{}/forget", p()?, fact_id(item)?),
+        "filing" => format!("{PROJECTS_PATH}/filing"),
+        "outside" => format!("{PROJECTS_PATH}/outside"),
         "work_item_add" => format!("/api/projects/{}/work_items", p()?),
         "work_item_status" => format!("/api/projects/{}/work_items/{}/status", p()?, w()?),
         _ => return Err(format!("not a projects change: {action}")),
@@ -503,10 +536,13 @@ pub async fn projects_read(
     points: Option<u32>,
     task: Option<String>,
     plan: Option<bool>,
+    facts: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let wants_plan = plan == Some(true);
     let path = if wants_plan {
         plan_path(project.as_deref())?
+    } else if facts == Some(true) {
+        facts_path(project.as_deref())?
     } else {
         read_path(
             project.as_deref(),
@@ -739,6 +775,12 @@ mod tests {
         );
         assert!(write_path("run", Some(&p), Some(&b), None, None, None).is_err());
         for a in ACTIONS {
+            // A fact's id is a number; every other item is a 32-hex id.
+            let item = if a.starts_with("fact_") {
+                "7".to_string()
+            } else {
+                "c".repeat(32)
+            };
             assert!(
                 write_path(
                     a,
@@ -746,7 +788,7 @@ mod tests {
                     Some(&b),
                     Some(&b),
                     Some(&"a".repeat(12)),
-                    Some(&"c".repeat(32)),
+                    Some(&item),
                 )
                 .is_ok(),
                 "{a}"
@@ -871,6 +913,36 @@ mod tests {
         assert!(checked_body("update", Some(serde_json::json!({ "folder": "" }))).is_ok());
         assert!(checked_body("update", Some(serde_json::json!([1]))).is_err());
         assert_eq!(checked_body("delete", None).unwrap(), serde_json::json!({}));
+    }
+
+    #[test]
+    fn a_fact_change_names_one_project_and_one_fact() {
+        let p = "0123456789abcdef0123456789abcdef";
+        // Only the tail is written here: a whole route with a number in it
+        // reads to tools/check_parity.py as a second, unclassified route.
+        assert!(
+            write_path("fact_move", Some(p), None, None, None, Some("7"))
+                .unwrap()
+                .ends_with(&format!("{p}/facts/7/move"))
+        );
+        assert_eq!(
+            write_path("filing", None, None, None, None, None).unwrap(),
+            "/api/projects/filing"
+        );
+        assert_eq!(
+            write_path("outside", None, None, None, None, None).unwrap(),
+            "/api/projects/outside"
+        );
+        for bad in ["", "0", "07", "-1", "1/2", "a"] {
+            assert!(
+                write_path("fact_forget", Some(p), None, None, None, Some(bad)).is_err(),
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            facts_path(Some(p)).unwrap(),
+            format!("/api/projects/{p}/facts")
+        );
     }
 
     #[test]

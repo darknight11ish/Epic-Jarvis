@@ -888,6 +888,12 @@ CLASSIFICATION = {
     "/api/memory/forget_range/undo": ("ported", "Forget a time frame: Undo within 10 minutes of the second yes - one tap, no card, never held on a stale link. Both apps."),
     "/api/projects": ("ported", "Projects: the list (GET) and creating one (POST). Both apps; the phone creates life projects only (a coding project's folder, and an app Jarvis builds - new or adopted from the list's unlinked_apps - are set up on the PC: nothing on the phone can fill an app, ARCHITECTURE section 8)."),
     "/api/projects/{id}": ("ported", "One project: read it (GET) or change what the owner typed (POST) - instructions, notes, and clearing the folder. Both apps; choosing the folder is the desktop's (the Windows picker, projects_choose_folder)."),
+    "/api/projects/filing": ("ported", "\"File facts from project chats\" (2026-12-24): the one switch, on unless turned off, no card either way. Both apps, on a project's page under its facts."),
+    "/api/projects/outside": ("ported", "\"Use project facts in ordinary chats\" (2026-12-24): on unless turned off, no card either way. Both apps, on a project's page under its facts, and by asking."),
+    "/api/projects/{id}/facts": ("ported", "The ids of the facts filed under one project (GET); the words come from /api/memory/used. Both apps, on the project's page. Labelling a fact by hand (POST) has no button in either app."),
+    "/api/projects/{id}/facts/{id}/move": ("ported", "Move one fact to another project. Both apps."),
+    "/api/projects/{id}/facts/{id}/unlabel": ("ported", "Take one fact out of a project; the fact stays. Both apps."),
+    "/api/projects/{id}/facts/{id}/forget": ("ported", "Forget one fact from a project, after \"are you sure?\". Both apps."),
     "/api/projects/{id}/delete": ("ported", "Delete one project after \"are you sure?\". Both apps."),
     "/api/projects/{id}/shareable": ("ported", "The Shareable switch: ON is one approval card on the PC, OFF is instant and never held on a stale link. Both apps."),
     # The desktop's one-click hub note (PM4, 2026-11-21): the fourth route of

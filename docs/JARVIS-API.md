@@ -20986,10 +20986,52 @@ lane ships the READ half, and writes no memory at all:
   `[]` for a turn that may leave the PC, and a pinned test proves the HUD
   orders the insert before the cut.
 
-Not built, and said so on the page rather than implied: a fact learned in a
-project chat **labelling itself**. The label table is the owner's own tap
-(2026-10-15); the background learner does not write it. That is the half the
-design's own build note calls "still to come", and it stays out of this PR.
+**Filing by itself (2026-12-24, the owner: "Yes, and show them").** A fact
+learned from words said in a project chat is labelled with that project.
+No new patch: the chat log's live-turn registry records the `project` id of
+each message (in memory only), and `jarvis_auto_learn.py` notes it for each
+proposal in the small table `project_filing`. The label is made once the fact
+is saved: at once, or when the owner accepts its card (filed the next time a
+project's facts are read, which includes every project chat turn). Sensitive
+topics wait for the owner's yes exactly as before.
+
+- **Only when certain.** Every one of the fact's own turns was sent with the
+  same project id. An ordinary chat, a mix of places, the same words sent from
+  two places, a name instead of an id, or a turn this PC did not see arrive:
+  no label.
+- **A corrected or moved fact keeps its label** on the newer wording, once.
+- **Cannot be proved = not used:** if filing or reading the labels fails, a
+  project chat uses no remembered facts for that turn.
+- **A full project** (100 labelled facts) takes no more; the fact stays an
+  ordinary one until there is room.
+- **Ordinary chats use project facts by default** (the owner, 2026-12-24:
+  "Both as options, 1 as default"). Another project's chats always leave a
+  labelled fact out.
+- **"Use project facts in ordinary chats" turned off** keeps every labelled
+  fact inside its project: recall (searched and pinned facts, the model's
+  memory tool, the older fact-file fallback) leaves it out of every other
+  chat. If that cannot be checked, the turn uses no remembered facts. The
+  owner's own memory page and search everywhere still show it. One switch for
+  all projects. It is not an erase: what was already said in a kept chat stays
+  there.
+- **Deleting a project** takes its labels with it; the facts stay, ordinary.
+
+Routes (both apps, a project's page):
+
+| Route | Method | Body | Answers |
+|---|---|---|---|
+| `/api/projects/<id>/facts` | GET | - | `{"ok", "facts": [{"fact", "created"}], "ids", "count", "max", "words_route"}` - words come from `/api/memory/used` |
+| `/api/projects/<id>/facts/<fid>/move` | POST | `{"to": "<project id>"}` | `{"ok", "fact", "moved_to"}` |
+| `/api/projects/<id>/facts/<fid>/unlabel` | POST | `{}` | `{"ok", "fact", "unlabelled": true}` - the fact stays |
+| `/api/projects/<id>/facts/<fid>/forget` | POST | `{}` | `{"ok", "fact", "unlabelled", "forgot"}` |
+| `/api/projects/filing` | GET, POST | `{"on": true\|false}` | `{"ok", "on"}` - on unless turned off; no card either way |
+| `/api/projects/outside` | GET, POST | `{"on": true\|false}` | `{"ok", "on"}` - "use in ordinary chats", on unless turned off; no card either way |
+
+`GET /api/projects` also carries `file_facts` and `facts_outside` (true or
+false). Both switches also change by asking, without a model: "keep project
+facts inside their project", "use project facts in ordinary chats", "stop
+filing facts under projects", "file facts under projects", "do ordinary chats
+use project facts?".
 
 **`X-Jarvis-Route`.** A scoped turn carries, additively and only when it named
 a project: `project` (`{"id", "name"}`), `project_context` (`"added"` or

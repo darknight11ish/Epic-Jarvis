@@ -44,6 +44,19 @@ export const WORDS = {
   work_list_none: "No work list.",
   work_list_under: "A named list in Coming up. Add to it there, or say \"add ... to the {name}\".",
   benchmarks: "Benchmarks",
+  facts: "Facts in this project",
+  facts_under: "Saved facts filed under this project. Chats in other projects do not use them.",
+  facts_empty: "No facts here yet.",
+  facts_hidden_words: "Hidden - this fact's topic is switched off.",
+  facts_forgotten: "No longer in use.",
+  facts_auto: "File facts from project chats",
+  facts_auto_under: "When you tell Atlas something about yourself in a project chat, the saved fact is listed under that project. Health, money and other private things still wait for your yes first.",
+  facts_outside: "Use project facts in ordinary chats",
+  facts_outside_under: "On: ordinary chats can use facts from every project. Off: a project's facts are only used in that project's chats. This switch covers all projects.",
+  fact_move: "Move to",
+  fact_unlabel: "Remove from project",
+  fact_forget: "Forget",
+  fact_forget_q: "Forget this fact? Atlas stops using it in every chat. You cannot undo this.",
   benchmarks_empty: "No benchmarks yet. Add one to track a number over time.",
   add_benchmark: "Add a benchmark",
   bench_name: "What you measure",
@@ -702,11 +715,34 @@ export function readList(answer) {
     why: "",
     projects: Array.isArray(answer.projects) ? answer.projects.map(readProject).filter((p) => p.id) : [],
     unlinked: readUnlinked(answer),
+    // null: this PC does not file facts by itself yet, so no switch is drawn.
+    fileFacts: typeof answer.file_facts === "boolean" ? answer.file_facts : null,
+    factsOutside: typeof answer.facts_outside === "boolean" ? answer.facts_outside : null,
     hidden: false,
     hiddenCount: 0,
     empty: text(answer.empty),
     max: Number.isInteger(answer.max) ? answer.max : 30,
   };
+}
+
+/**
+ * A project's facts: the ids the PC lists (`GET /api/projects/<id>/facts`)
+ * with the words `memory_used` read for them (`used`, a `readUsed` answer).
+ */
+export function projectFacts(listed, used) {
+  const ids = listed && Array.isArray(listed.ids)
+    ? listed.ids.filter((id) => Number.isInteger(id) && id > 0) : [];
+  const byId = new Map(((used && used.facts) || []).map((f) => [f.id, f]));
+  return ids.map((id) => {
+    const f = byId.get(id);
+    return {
+      id,
+      text: f ? f.text : "",
+      current: Boolean(f && f.current),
+      leftOut: Boolean(f && f.leftOut),
+    };
+  // A fact whose words were erased, or that is gone, has nothing to show.
+  }).filter((f) => f.text || f.leftOut);
 }
 
 /** The lines under a project's name in the list. */

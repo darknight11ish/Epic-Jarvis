@@ -150,6 +150,7 @@ import math
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
 import uuid
@@ -862,6 +863,92 @@ def _forget_fact(fid: int) -> bool:
 
 
 # --------------------------------------------------------------------------
+#   "File facts from project chats under the project" (2026-12-24)
+#
+#   ON unless the owner turns it off; a file that cannot be read is OFF. No
+#   approval card either way: a label only narrows where a fact is used, it
+#   saves nothing that would not be saved anyway.
+# --------------------------------------------------------------------------
+
+FILING_FILE = "project-filing.json"
+
+
+def _filing_path() -> Path:
+    return _config_dir() / FILING_FILE
+
+
+def _switch(key: str) -> bool:
+    """One of the two switches. No file (or no line) is ON, today's behaviour; a
+    file that cannot be read is OFF - the narrower choice for both."""
+    try:
+        doc = json.loads(_filing_path().read_text(encoding="utf-8"))
+        return doc.get(key, True) is True
+    except FileNotFoundError:
+        return True
+    except Exception:
+        return False
+
+
+def _set_switch(key: str, on) -> dict:
+    if not isinstance(on, bool):
+        raise ValueError('say {"on": true} or {"on": false}')
+    path = _filing_path()
+    both = {"on": _switch("on"), "outside": _switch("outside")}
+    both[key] = on
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(both), encoding="utf-8")
+    tmp.replace(path)
+    _audit("projects.filing" if key == "on" else "projects.facts_outside", {"on": on})
+    return {"ok": True, "on": _switch(key)}
+
+
+def filing_on() -> bool:
+    """"File facts from project chats under the project"."""
+    return _switch("on")
+
+
+def set_filing(on) -> dict:
+    return _set_switch("on", on)
+
+
+def outside_on() -> bool:
+    """"Use project facts in ordinary chats" (the owner, 2026-12-24: "Both as
+    options, 1 as default"). Off keeps a project's facts inside its chats."""
+    return _switch("outside")
+
+
+def set_outside(on) -> dict:
+    return _set_switch("outside", on)
+
+
+#: The project of the chat turn this thread is answering (chat_scope sets it).
+#: Unset reads as an ordinary chat, which is the narrower answer.
+_TURN = threading.local()
+
+
+def kept_inside() -> Optional[frozenset]:
+    """The ids of the facts that recall must leave out right now because they
+    are kept inside a project: every labelled fact except those of the project
+    whose chat this is. Empty while "use in ordinary chats" is on. None means
+    it cannot be told, and the caller then uses NO remembered facts."""
+    if outside_on():
+        return frozenset()
+    try:
+        store = get()
+        if not store.exists():
+            return frozenset()
+        store._catch_up()
+        with store._lock, store._db() as c:
+            rows = c.execute("SELECT project, fact FROM project_facts").fetchall()
+        here = getattr(_TURN, "project", None)
+        mine = {int(r["fact"]) for r in rows if r["project"] == here}
+        return frozenset(int(r["fact"]) for r in rows) - mine
+    except Exception:
+        return None
+
+
+# --------------------------------------------------------------------------
 #   The store
 # --------------------------------------------------------------------------
 
@@ -930,6 +1017,11 @@ CREATE TABLE IF NOT EXISTS project_facts (
     PRIMARY KEY (project, fact)
 );
 CREATE INDEX IF NOT EXISTS project_facts_by_fact ON project_facts (fact);
+-- Labelled facts whose newer wording has already been given the same label,
+-- so it happens once (a label the owner takes off afterwards stays off).
+CREATE TABLE IF NOT EXISTS fact_carried (
+    fact INTEGER PRIMARY KEY
+);
 -- The plan store (2026-11-19, PM1; docs/JARVIS-API.md section 88.7). Four NEW
 -- tables appended after the five this file already had: a milestone a project
 -- works towards, a work item that can be started, a typed link between two
@@ -1950,6 +2042,128 @@ class Projects:
                              "ORDER BY created, fact", (pid,)).fetchall()
         return [{"fact": int(r["fact"]), "created": r["created"]} for r in rows]
 
+    # ---- filing automatically (2026-12-24, the owner: "Yes, and show them") --------
+    #
+    # The learner (jarvis_auto_learn.py) notes, for each proposal whose own
+    # words were said in ONE project chat, that project's id. Once the fact is
+    # saved - at once, or later when the owner says yes to its card - the label
+    # is made here. A correction of a labelled fact carries the label to the
+    # new wording. Still ids only; no fact's words are read.
+
+    def file_fact(self, pid: str, fact: int) -> str:
+        """Label a fact the learner saved from this project's chat. Returns
+        "filed", "gone" (no such project or fact: nothing to try again) or
+        "full" (the project already labels MAX_FACTS: try again later)."""
+        fid = _fact_id(fact)
+        with self._lock, self._db() as c:
+            try:
+                self._project_row(c, pid)
+            except KeyError:
+                return "gone"
+        store = _memory_store()
+        if store is None:
+            raise Unavailable(MEMORY_UNAVAILABLE)
+        if store.get(fid) is None:
+            return "gone"
+        now = self.clock()
+        with self._lock, self._db() as c:
+            if c.execute("SELECT 1 FROM project_facts WHERE project = ? AND fact = ?",
+                         (pid, fid)).fetchone() is not None:
+                return "filed"
+            n = c.execute("SELECT COUNT(*) FROM project_facts WHERE project = ?",
+                          (pid,)).fetchone()[0]
+            if n >= MAX_FACTS:
+                return "full"
+            c.execute("INSERT INTO project_facts (project, fact, created) VALUES (?,?,?)",
+                      (pid, fid, now))
+            c.execute("UPDATE projects SET changed = ? WHERE id = ?", (now, pid))
+        _audit("projects.fact.filed", {"project": pid, "fact": fid})
+        return "filed"
+
+    def _catch_up(self) -> None:
+        """File what was saved since the last look, then carry labels over to
+        corrected wordings. Raises when either cannot be done: a project chat
+        that cannot prove its labels then uses no remembered facts."""
+        # Only when memory is already open in this process (it is whenever a
+        # chat is being answered or a card has just been accepted): a list of
+        # ids must never be what builds the memory store.
+        opened = getattr(sys.modules.get("jarvis_memory"), "_store", None)
+        learner = sys.modules.get("jarvis_auto_learn")
+        if learner is None and opened is not None:
+            try:
+                import jarvis_auto_learn as learner
+            except ImportError:
+                learner = None
+        if opened is not None and learner is not None and filing_on():
+            learner.file_project_facts(self)
+        self._carry_labels()
+
+    def _carry_labels(self) -> None:
+        """A labelled fact that was corrected or moved: its newer wording gets
+        the same label, ONCE (so a label the owner then takes off stays off).
+        A fact filed as older news (the successor is the OLDER row) carries
+        nothing."""
+        with self._lock, self._db() as c:
+            rows = c.execute("SELECT project, fact FROM project_facts WHERE fact NOT IN "
+                             "(SELECT fact FROM fact_carried)").fetchall()
+        if not rows:
+            return
+        store = _memory_store()
+        if store is None:
+            return                      # no memory layer: nothing is recalled anyway
+        for r in rows:
+            fid = int(r["fact"])
+            old = store.get(fid)
+            after = old.get("retired_by") if isinstance(old, dict) else None
+            if not isinstance(after, int) or isinstance(after, bool) or after <= fid:
+                continue
+            with self._lock, self._db() as c:
+                # Every project that labels the old wording gets the new one.
+                c.execute("INSERT OR IGNORE INTO project_facts (project, fact, created) "
+                          "SELECT project, ?, ? FROM project_facts WHERE fact = ?",
+                          (after, self.clock(), fid))
+                c.execute("INSERT OR IGNORE INTO fact_carried (fact) VALUES (?)", (fid,))
+
+    def _labelled(self, c, pid: str, fid: int) -> None:
+        self._project_row(c, pid)
+        if c.execute("SELECT 1 FROM project_facts WHERE project = ? AND fact = ?",
+                     (pid, fid)).fetchone() is None:
+            raise FactGone(FACT_NOT_LABELLED)
+
+    def unlabel_fact(self, pid: str, fact) -> dict:
+        """Take this project's label off one fact. The fact itself stays, and
+        ordinary and other-project chats may use it again."""
+        fid = _fact_id(fact)
+        with self._lock, self._db() as c:
+            self._labelled(c, pid, fid)
+            c.execute("DELETE FROM project_facts WHERE project = ? AND fact = ?", (pid, fid))
+            c.execute("UPDATE projects SET changed = ? WHERE id = ?", (self.clock(), pid))
+        _audit("projects.fact.unlabel", {"project": pid, "fact": fid})
+        return {"ok": True, "fact": fid, "unlabelled": True}
+
+    def move_fact(self, pid: str, fact, to) -> dict:
+        """Move one fact's label from this project to another, in one step."""
+        fid = _fact_id(fact)
+        if not isinstance(to, str) or not _ID.fullmatch(to):
+            raise ValueError("say which project to move it to")
+        if to == pid:
+            raise ValueError("it is already in that project")
+        now = self.clock()
+        with self._lock, self._db() as c:
+            self._labelled(c, pid, fid)
+            self._project_row(c, to)
+            there = c.execute("SELECT 1 FROM project_facts WHERE project = ? AND fact = ?",
+                              (to, fid)).fetchone() is not None
+            if not there and c.execute("SELECT COUNT(*) FROM project_facts WHERE project = ?",
+                                       (to,)).fetchone()[0] >= MAX_FACTS:
+                raise OverflowError(f"a project labels at most {MAX_FACTS} facts")
+            c.execute("INSERT OR IGNORE INTO project_facts (project, fact, created) "
+                      "VALUES (?,?,?)", (to, fid, now))
+            c.execute("DELETE FROM project_facts WHERE project = ? AND fact = ?", (pid, fid))
+            c.execute("UPDATE projects SET changed = ? WHERE id IN (?,?)", (now, pid, to))
+        _audit("projects.fact.move", {"from": pid, "to": to, "fact": fid})
+        return {"ok": True, "fact": fid, "moved_to": to}
+
     def fact_labels(self, pid: str) -> dict:
         """The IDS of the facts this project labels, and the ids OTHER
         projects label: {"own": [...], "others": [...]}.
@@ -1958,6 +2172,8 @@ class Projects:
         A project-scoped chat uses this to keep one project's facts out of
         another project's turn (`jarvis_hud.py` asks, `jarvis_quick.py` says
         what to keep) and to let this project's own labelled facts in."""
+        if self.exists():
+            self._catch_up()
         own = [f["fact"] for f in self.facts(pid)]
         if not self.exists():
             return {"own": own, "others": []}
@@ -4361,6 +4577,7 @@ def chat_scope(body, *, store: Optional[Projects] = None) -> dict:
     closed: an unscoped turn must never be turned into a guessed one)."""
     out = {"given": False, "ok": True, "project": None, "id": None, "name": "",
            "error": "", "why": "No project was named, so this turn is an ordinary one."}
+    _TURN.project = None
     if not isinstance(body, dict):
         return out
     try:
@@ -4381,6 +4598,7 @@ def chat_scope(body, *, store: Optional[Projects] = None) -> dict:
             f"The projects store could not be read ({type(exc).__name__}), so nothing "
             f"was scoped and nothing was changed.")})
         return out
+    _TURN.project = project["id"]
     out.update({"ok": True, "project": project, "id": project["id"],
                 "name": project.get("name") or "",
                 "why": (f"This turn belongs to the project "
@@ -5693,6 +5911,10 @@ def parse_route(route: str) -> Optional[tuple]:
         ("result_delete", pid, bid, rid)            .../benchmarks/<bid>/results/<rid>/delete
         ("facts", pid)                              /api/projects/<pid>/facts
         ("fact_forget", pid, fid)                   .../facts/<fid>/forget
+        ("fact_unlabel", pid, fid)                  .../facts/<fid>/unlabel
+        ("fact_move", pid, fid)                     .../facts/<fid>/move      {"to"}
+        ("filing",)                                 /api/projects/filing      {"on"}
+        ("outside",)                                /api/projects/outside     {"on"}
         ("plan", pid)                               /api/projects/<pid>/plan        (GET)
         ("work_items", pid)                         /api/projects/<pid>/work_items  (POST)
         ("work_item_status", pid, wid)              .../work_items/<wid>/status     (POST)
@@ -5703,6 +5925,10 @@ def parse_route(route: str) -> Optional[tuple]:
         return None
     if route == PATH:
         return ("list",)
+    if route == PATH + "/filing":
+        return ("filing",)
+    if route == PATH + "/outside":
+        return ("outside",)
     if route == PATH + "/mode":
         # Project Mode itself: which project is active. Not a project id, and
         # it must be read before anything treats the first segment as one.
@@ -5733,10 +5959,10 @@ def parse_route(route: str) -> Optional[tuple]:
         # PM4: ONE status change through the store's own existing path, with its
         # receipt/Undo. Never a second write route.
         return ("work_item_status", pid, p[2])
-    if len(p) == 4 and p[1] == "facts" and p[2] and p[3] == "forget":
+    if len(p) == 4 and p[1] == "facts" and p[2] and p[3] in ("forget", "unlabel", "move"):
         # One fact per request, exactly as the memory routes are: there is no
         # list form of Forget (jarvis_memory's own "used" note says the same).
-        return ("fact_forget", pid, p[2])
+        return ("fact_" + p[3], pid, p[2])
     if len(p) == 2 and p[1] in ("delete", "shareable", "benchmarks", "context",
                                 "auto-route", "map"):
         return ({"delete": "project_delete", "shareable": "shareable",
@@ -5794,6 +6020,8 @@ def handle_get(route: str, query: str = "", *, store: Optional[Projects] = None)
             items = store.list()
             return 200, {"ok": True, "available": True, "title": TITLE, "projects": items,
                          "empty": EMPTY if not items else "", "max": MAX_PROJECTS,
+                         "file_facts": filing_on(),
+                         "facts_outside": outside_on(),
                          "unlinked_apps": store.unlinked_apps()}
         if hit[0] == "project":
             return 200, {"ok": True, "project": store.get(hit[1])}
@@ -5808,12 +6036,21 @@ def handle_get(route: str, query: str = "", *, store: Optional[Projects] = None)
             # knows how to show a forgotten fact as "no longer in use" and to
             # leave an Off topic out - and `ids` is ready to hand to it.
             # MAX_FACTS == that route's own cap, so this is one more call.
+            try:
+                if store.exists():
+                    store._catch_up()
+            except Exception:            # noqa: BLE001 - the list is still shown
+                pass
             items = store.facts(hit[1])
             return 200, {"ok": True, "available": True,
                          "facts": items, "count": len(items), "max": MAX_FACTS,
                          "empty": EMPTY_FACTS if not items else "",
                          "ids": [f["fact"] for f in items],
                          "words_route": "/api/memory/used"}
+        if hit[0] == "filing":
+            return 200, {"ok": True, "on": filing_on()}
+        if hit[0] == "outside":
+            return 200, {"ok": True, "on": outside_on()}
         if hit[0] == "mode":
             pid = active_project_id()
             return 200, {"ok": True, "active_project_id": pid,
@@ -5905,6 +6142,14 @@ def handle_post(route: str, body, *, here: bool = False,
             return 200, store.label_fact(hit[1], body.get("id"))
         if kind == "fact_forget":
             return 200, store.forget_fact(hit[1], hit[2])
+        if kind == "fact_unlabel":
+            return 200, store.unlabel_fact(hit[1], hit[2])
+        if kind == "fact_move":
+            return 200, store.move_fact(hit[1], hit[2], body.get("to"))
+        if kind == "filing":
+            return 200, set_filing(body.get("on"))
+        if kind == "outside":
+            return 200, set_outside(body.get("on"))
         if kind == "bench":
             return 200, {"ok": True,
                          "benchmark": store.update_benchmark(hit[1], hit[2], body, here=here)}

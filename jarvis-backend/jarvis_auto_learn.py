@@ -2832,6 +2832,94 @@ def _note_card(c, pid: int, reason: str, provenance: Optional[str] = None,
                else None))
 
 
+# --------------------------------------------------------------------------
+#   Filing a fact under the project it was said in (2026-12-24)
+#
+#   `project_filing` is its own small table beside `proposals`: which project a
+#   proposal's words were said in. `proposal_created` is kept so a proposal id
+#   used again later can never inherit it. The label itself is made by
+#   jarvis_projects (`file_fact`), only for a proposal that was ACCEPTED - by
+#   itself, or by the owner's yes on its card.
+# --------------------------------------------------------------------------
+
+def _project_of(texts: list, conversation_id) -> Optional[str]:
+    """The ONE project every one of these owner turns was sent in, or None
+    (an ordinary chat, two different places, or a turn this PC did not see)."""
+    found = set()
+    for text in texts or []:
+        entry = _live(conversation_id, text)
+        found.add(entry.get("project") if isinstance(entry, dict) else None)
+    return found.pop() if len(found) == 1 else None
+
+
+def _init_filing(c) -> None:
+    c.execute("CREATE TABLE IF NOT EXISTS project_filing (proposal_id INTEGER PRIMARY KEY,"
+              " project TEXT NOT NULL, proposal_created REAL)")
+
+
+def _note_project(c, pid: int, project: Optional[str]) -> None:
+    """Remember (or forget) which project a proposal came from. Never raises:
+    a fact that cannot be noted is an ordinary fact, as before."""
+    try:
+        _init_filing(c)
+        c.execute("DELETE FROM project_filing WHERE proposal_id = ?", (int(pid),))
+        if project:
+            c.execute("INSERT INTO project_filing (proposal_id, project, proposal_created)"
+                      " SELECT id, ?, created FROM proposals WHERE id = ?",
+                      (project, int(pid)))
+        c.commit()
+    except Exception as exc:                                  # noqa: BLE001
+        note_failure("project_filing", exc)
+
+
+def file_project_facts(projects=None, *, store=None) -> int:
+    """Label every accepted, not-yet-filed fact with its project. Returns how
+    many. Called right after a save, and by jarvis_projects before it answers
+    which facts a project has (which is how a card accepted by hand is filed
+    without a change to the accept path). Raises when the database cannot be
+    read, so the caller can fail closed."""
+    st = store or _store()
+    filed = 0
+    with closing(st._connect()) as c:
+        have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"project_filing", "proposals"} <= have:
+            return 0
+        rows = [tuple(r) for r in c.execute(
+            "SELECT f.proposal_id, f.project, p.fact_id FROM project_filing f"
+            " JOIN proposals p ON p.id = f.proposal_id AND p.created = f.proposal_created"
+            " WHERE p.state = 'accepted' AND p.fact_id IS NOT NULL ORDER BY p.fact_id")]
+        if not rows:
+            return 0
+        if projects is None:
+            import jarvis_projects
+            if not jarvis_projects.filing_on():
+                return 0
+            projects = jarvis_projects.get()
+        for pid, project, fid in rows:
+            done = projects.file_fact(project, int(fid))
+            if done == "full":
+                continue
+            c.execute("DELETE FROM project_filing WHERE proposal_id = ?", (pid,))
+            c.commit()
+            filed += done == "filed"
+    return filed
+
+
+def _file_now() -> None:
+    try:
+        file_project_facts()
+    except Exception as exc:                                  # noqa: BLE001
+        note_failure("project_filing", exc)
+
+
+def _filing_wanted() -> bool:
+    try:
+        import jarvis_projects
+        return jarvis_projects.filing_on()
+    except Exception:
+        return False
+
+
 def card_notes(ids) -> dict:
     """{proposal id: {"auto_reason", "provenance", "topic_ask"}} for these proposals."""
     ids = [int(i) for i in ids or [] if isinstance(i, int) and not isinstance(i, bool)]
@@ -3143,6 +3231,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
         paraphrase_here = paraphrase_on and not any(p.get("why") for p in pairs)
         reworded_left = REWORDED_MAX_PER_PASS
         st = _store()
+        filing = _filing_wanted()
         with closing(st._connect()) as c:
             rows = _rows(c, pids)
             decisions = {}
@@ -3156,6 +3245,10 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 if row is None or row.get("state") != "pending":
                     continue
                 fact = str(row.get("text") or "")
+                # The project the fact's own turns were said in, noted before
+                # any check below so a card accepted by hand is filed too.
+                _note_project(c, pid, _project_of(source_turns(fact, texts), conversation_id)
+                              if filing and texts else None)
                 # Topic controls (docs/TOPIC-CONTROLS-DESIGN.md 4.1, 4.3): a fact
                 # sure to belong to a topic set to not learn is not saved, and
                 # not a card either - dropped and counted (the intake hook
@@ -3363,6 +3456,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 if fid not in result["saved"]:
                     result["saved"].append(fid)
         if result["saved"]:
+            _file_now()
             publish(result["saved"])
             if not by_rule:
                 _entity_model_pass(result["saved"], ollama, model)
@@ -3565,6 +3659,8 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
             # "in your own words" only for words typed or said to this PC
             # (GUARDS L3). No reason is noted while automatic learning is off.
             _note_card(c, pid, "" if off else why, prov, conversation_id=conversation_id)
+            _note_project(c, pid, _project_of([content], conversation_id)
+                          if _filing_wanted() else None)
         if why:
             result["cards"][pid] = why
             return result
@@ -3582,6 +3678,7 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
         result["saved"].append(fid)
         if fix is not None:
             _apply_move(st, fid, fix)
+        _file_now()
         try:
             import jarvis_intake
             if isinstance(jarvis_intake._remember_last, dict):

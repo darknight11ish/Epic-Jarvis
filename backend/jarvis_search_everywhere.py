@@ -261,7 +261,12 @@ def _search_chats(q: str) -> dict:
 
 def _search_facts(q: str) -> dict:
     import jarvis_memory
-    found = jarvis_memory.store().search(q, k=SHOWN_EACH + 1, topics="use") or []
+    store = jarvis_memory.store()
+    try:
+        # The owner's own search page: project facts show here either way.
+        found = store.search(q, k=SHOWN_EACH + 1, topics="use", every_project=True) or []
+    except TypeError:               # a memory module from before projects
+        found = store.search(q, k=SHOWN_EACH + 1, topics="use") or []
     items = []
     for f in found[:SHOWN_EACH]:
         try:
