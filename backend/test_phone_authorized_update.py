@@ -673,7 +673,7 @@ def t_the_action_is_desktop_update_at_tier_ask():
 
 EXPECTED_CARD = """Update Jarvis on the PC from 0.2.456 to 0.2.460?
 
-If you say yes: Jarvis on the PC closes while the update is applied - a few minutes, because every change is tried on a throwaway copy first and the tests run - and then starts again on the new version. This phone's link drops while that happens and comes back by itself; you do not need to pair again.
+If you say yes: Jarvis on the PC closes while the update is applied - it can take half an hour, because every change is tried on a throwaway copy first and the tests run - and then starts again on the new version. This phone's link drops while that happens and comes back by itself; you do not need to pair again.
 
 The desktop app's installer is checked against Jarvis's own signing key before it is run, and the backend folder is changed only by this repository's own update script, which keeps a backup and refuses to leave it half done.
 
@@ -1386,6 +1386,23 @@ def _fresh_stamps():
         pass
 
 
+def t_a_kept_update_with_a_failed_check_never_reads_as_all_clear():
+    out = ("x\nDONE - kept, but NOT fully proven: these extra checks failed: schedule\n"
+           "ALL DONE - the backend is patched and the desktop app is up to date")
+    phase, reason = U.outcome_from(0, out)
+    check("the update counts as finished", phase == U.DONE, phase)
+    check("... and names the check that failed", "failed: schedule" in reason, reason)
+
+
+def t_running_words_say_how_long_and_the_second_pass():
+    words = U.running_words({"phase": "patching", "started_at": 1000.0}, now=1000.0 + 720)
+    check("a long update says how long it has been", words.endswith("Started 12 minutes ago."), words)
+    said = U.progress_for_line(U._EVENT_PREFIX + '{"phase": "testing", "done": 0, '
+                               '"total": 1, "passLabel": "second pass (safe mode)"}')
+    check("... and the second pass says it is only the failed checks",
+          said == "Running the failed checks again: 0 of 1 done.", said)
+
+
 if __name__ == "__main__":
     for fn in (
             t_the_request_raises_one_card_under_the_action_that_exists,
@@ -1421,6 +1438,8 @@ if __name__ == "__main__":
             t_a_second_ask_while_running_says_how_far,
             t_an_update_started_at_the_pc_shows_as_running,
             t_a_half_update_with_nothing_newer_can_still_be_finished,
+            t_a_kept_update_with_a_failed_check_never_reads_as_all_clear,
+            t_running_words_say_how_long_and_the_second_pass,
             t_every_phase_the_helper_can_report_has_words,
             t_the_step_markers_are_the_scripts_own_titles,
             t_a_failure_is_never_reported_as_done,
