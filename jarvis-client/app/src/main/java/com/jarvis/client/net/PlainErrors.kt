@@ -120,7 +120,7 @@ object PlainErrors {
         ),
         "timeout" to Kind(
             "Atlas took too long to answer.",
-            "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
+            "Try in a moment: a card may be waiting in Approvals, or the model may still be loading. If it keeps happening, restart Atlas on the PC.",
             RETRY,
         ),
         "model_missing" to Kind(
