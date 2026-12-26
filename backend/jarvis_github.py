@@ -1654,7 +1654,183 @@ def tier_for_action(action: str) -> Optional[str]:
     return write_tier(tool)
 
 
+# --------------------------------------------------------------------------
+#   Plain words on every card (the owner, 2026-12-26): "explain all better ...
+#   assume that a user who uses Atlas may not have any experience with GitHub
+#   even though they want to do projects. Also, I don't want to annoy more
+#   experience users". So a card starts with a short plain block unless the
+#   owner says they know GitHub. It only ADDS words above the card: every
+#   address, every line of the change and every card itself stays as it was,
+#   at both levels.
+# --------------------------------------------------------------------------
+EXPLAIN_BEGINNER = "beginner"
+EXPLAIN_EXPERIENCED = "experienced"
+EXPLAIN_LEVELS = (EXPLAIN_BEGINNER, EXPLAIN_EXPERIENCED)
+EXPLAIN_DEFAULT = EXPLAIN_BEGINNER
+PREFS_NAME = "github-prefs.json"
+
+_PR_IS = "A pull request is a set of changes waiting to be added to a project."
+_REPO_IS = "A repository is one project's folder on GitHub, with its history."
+_ISSUE_IS = "An issue is a note on a project about a bug or an idea."
+_COPY_IS = "Nothing on GitHub changes; this is a spare copy on your PC."
+
+
+def prefs_path() -> str:
+    """The Atlas settings folder's `github-prefs.json`."""
+    folder = ""
+    try:
+        import jarvis_framework
+        folder = str(getattr(jarvis_framework, "CONFIG_DIR", "") or "")
+    except Exception:                        # noqa: BLE001 - older install
+        folder = ""
+    if not folder:
+        folder = (os.environ.get("OPENJARVIS_CONFIG_DIR")
+                  or os.environ.get("JARVIS_CONFIG_DIR")
+                  or os.path.join(os.path.expanduser("~"), ".openjarvis"))
+    return os.path.join(os.path.expanduser(folder), PREFS_NAME)
+
+
+def explain_level() -> str:
+    """"beginner" (the default, also for a missing or damaged file) or
+    "experienced"."""
+    try:
+        with open(prefs_path(), encoding="utf-8") as fh:
+            value = json.load(fh).get("explain")
+    except Exception:                        # noqa: BLE001 - nothing saved
+        return EXPLAIN_DEFAULT
+    return value if value in EXPLAIN_LEVELS else EXPLAIN_DEFAULT
+
+
+def set_explain_level(value: str) -> tuple:
+    """Save the level. -> (status, body). Words only, so no card either way."""
+    value = str(value or "").strip().lower()
+    if value not in EXPLAIN_LEVELS:
+        return 400, {"ok": False, "error": "Say beginner or experienced."}
+    said = ("GitHub cards will start with a plain explanation."
+            if value == EXPLAIN_BEGINNER else
+            "GitHub cards will leave out the plain explanation. Everything else "
+            "on them stays, and you are still asked the same way.")
+    path = prefs_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump({"explain": value}, fh)
+        os.replace(path + ".tmp", path)
+    except OSError as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    return 200, {"ok": True, "said": said, "explain": value}
+
+
+def _plain_parts(r: Request) -> tuple:
+    """(what a yes does, can it be undone, the GitHub words used) for one card,
+    or () for a request that needs no explaining."""
+    a = r.action
+    if a == ACTION_COMMENT:
+        return ("Your words are posted on GitHub under your name. If the project "
+                "is public, anyone can read them.",
+                "Atlas cannot take it back. You can delete it yourself on github.com.",
+                _PR_IS + " " + _ISSUE_IS)
+    if a == ACTION_OPEN_ISSUE:
+        return ("A new issue is added to the project under your name.",
+                "Atlas can close it later (it asks again), but cannot delete it.",
+                _ISSUE_IS)
+    if a == ACTION_RERUN:
+        return ("GitHub runs the project's tests again. No code changes.",
+                "There is nothing to undo.", "")
+    if a == ACTION_CREATE_REPO:
+        return ("A new, empty project is made on your GitHub account. Private "
+                "means only you and people you invite can see it.",
+                "Atlas cannot delete it. You can, in its Settings on github.com.",
+                _REPO_IS)
+    if a == ACTION_MERGE:
+        return (f"The changes in this pull request become part of the project's "
+                f"\"{r.base_ref or 'main'}\" branch (its main copy).",
+                "Atlas cannot undo it. On github.com the pull request has a Revert "
+                "button that takes the change back with a new one.",
+                _PR_IS)
+    if a == ACTION_FIX_WRITE:
+        return ("One file is changed in a spare copy of the project on your PC. "
+                "Nothing is sent to GitHub; sending asks you again.",
+                "Yes: the copy can simply be thrown away.", "")
+    if a == ACTION_FIX_PUSH:
+        if r.fix_stage == "check":
+            return ("The project's own tests run on the copy. This runs the "
+                    "project's code on your PC.",
+                    "There is nothing on GitHub to undo.",
+                    "Tests are small programs that check the code still works.")
+        if r.fix_stage == "push":
+            return ("The fix is sent to GitHub, into that pull request only. The "
+                    "project itself does not change until someone adds (merges) "
+                    "the pull request.",
+                    "Atlas cannot take it back. A new change can reverse it.",
+                    _PR_IS)
+        return ("Atlas makes a spare copy of the pull request on your PC so it "
+                "can work on it.", _COPY_IS, _PR_IS)
+    if a == ACTION_OPEN_PR:
+        if r.open_stage == "open":
+            return ("Your new changes are sent to GitHub, and GitHub is asked to "
+                    "add them to the project. Nothing is added until someone "
+                    "presses Merge.",
+                    "You can close the pull request on github.com.", _PR_IS)
+        return ("Atlas makes a spare copy of the project on your PC to work on.",
+                _COPY_IS, _PR_IS)
+    if a == ACTION_WORKFLOW:
+        if r.workflow_op == "cancel":
+            return ("One test run that is going now is stopped.",
+                    "You can run it again.", "")
+        return ("Only the tests that failed are run again.",
+                "There is nothing to undo.", "")
+    if a == ACTION_ISSUE_LABELS:
+        return ("Tags (GitHub calls them labels) are added to or removed from "
+                "one item.", "Yes, easily.", _ISSUE_IS)
+    if a == ACTION_EDIT_PR:
+        noun = "issue" if r.item_kind == "issue" else "pull request"
+        return (f"The title or description of one {noun} is replaced with the "
+                f"text below.", "Yes, it can be changed back.",
+                _ISSUE_IS if noun == "issue" else _PR_IS)
+    if a == ACTION_PR_REVIEW:
+        return ("Your review of the changes is posted under your name. Atlas "
+                "never approves changes for you.",
+                "Atlas cannot take it back.", _PR_IS)
+    if a == ACTION_ISSUE_STATE:
+        what = ("marked done (closed)" if r.issue_state == "closed"
+                else "opened again")
+        return (f"One issue is {what}.", "Yes, it can be switched back.", _ISSUE_IS)
+    if a == ACTION_INSPECT:
+        return ("Atlas only looks at your GitHub. Nothing on it changes.",
+                "There is nothing to undo.", "")
+    return ()
+
+
+def plain_words(r: Request) -> str:
+    """The short block a beginner sees above a card, or ""."""
+    if r is None or explain_level() != EXPLAIN_BEGINNER:
+        return ""
+    parts = _plain_parts(r)
+    if not parts:
+        return ""
+    does, undo, words = parts
+    lines = [f"IN PLAIN WORDS: {does}",
+             "If you say no: nothing happens.",
+             f"Can it be undone? {undo}"]
+    if words:
+        lines.append(f"New to GitHub? {words}")
+    return "\n".join(lines)
+
+
 def describe(r: Request) -> str:
+    """The card's words, with the plain block above them when it fits.
+
+    The block is left out rather than let a long card pass MAX_CARD_LENGTH, so
+    it can never turn an action that fitted into one that is refused."""
+    card = _describe_card(r)
+    plain = plain_words(r)
+    if plain and len(plain) + len(card) + 2 <= MAX_CARD_LENGTH:
+        return plain + "\n\n" + card
+    return card
+
+
+def _describe_card(r: Request) -> str:
     """The approval card's words: what, where, and what changes.
 
     Every address is printed LITERALLY, and the text of a comment or an issue is
@@ -7335,7 +7511,7 @@ def _retry_after(headers) -> str:
 
 
 def _plain_failure(status: int, *, token: Optional[str] = None,
-                   retry_after: str = "") -> str:
+                   retry_after: str = "", body: str = "") -> str:
     """A failure sentence with NO HTTP code in it, and what to do about it.
 
     The owner reads this, so "HTTP 403" tells them nothing they can act on. Each
@@ -7360,7 +7536,12 @@ def _plain_failure(status: int, *, token: Optional[str] = None,
         return (f"GitHub asked Atlas to wait {retry_after} before asking again, "
                 f"because too many requests came from this address in the last "
                 f"hour. Nothing was changed - ask again after that.")
-    if status == 403:
+    if status == 403 and "not accessible" in _github_message(body).lower():
+        # GitHub's own words for a key without the permission or the repository.
+        return ('The GitHub token saved on this PC is not allowed to do this. Say '
+                '"connect GitHub" and save a new token that includes this '
+                'repository and the permissions the card lists.')
+    if status == 403 and "rate limit" not in _github_message(body).lower():
         return ("GitHub said no for now. Either the token is not allowed to do "
                 "this, or too many requests were made from this address in the "
                 "last hour; it works again when GitHub's own limit resets.")
@@ -7372,7 +7553,7 @@ def _plain_failure(status: int, *, token: Optional[str] = None,
     if status == 422:
         return ("GitHub would not accept that, because something in it is not "
                 "valid to GitHub (an empty body, or a name it does not allow).")
-    if status == 429:
+    if status in (403, 429):
         return ("Too many requests were made from this address in the last hour. "
                 "It works again when GitHub's own limit resets.")
     if 500 <= status <= 599:
@@ -7463,8 +7644,8 @@ def _merge_failure(status: int, text: str, token: str,
         return ("GitHub refused to merge because this pull request is not "
                 "mergeable right now (required checks, review gate, or merge "
                 "queue). Nothing was merged.")
-    return _plain_failure(status, token=token,
-                          retry_after=retry_after) + " Nothing was merged."
+    return _plain_failure(status, token=token, retry_after=retry_after,
+                          body=text) + " Nothing was merged."
 
 
 def _push_refusal(why: str) -> str:
@@ -7811,7 +7992,8 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
                 # on and a generic sentence would hide it.
                 return {"ok": False, "error": _github_refusal(status, text, token)}
             return {"ok": False, "error": _plain_failure(
-                status, token=token, retry_after=_retry_after(answer_headers))}
+                status, token=token, retry_after=_retry_after(answer_headers),
+                body=text)}
         answers.append((status, _scrub(text, token)))
         if "{commit}" not in "".join(s.path for s in r.steps):
             continue
@@ -8848,6 +9030,7 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
         said += f" as {sha}."
     else:
         said += "; GitHub did not send the merge commit back."
+    said += f" See it: https://github.com/{r.repo}/pull/{r.number}"
     if plan.get("plan_limited"):
         # The 2026-11-13 field test: say plainly WHY the generic rule applied,
         # so the owner can check the reasoning, not just the outcome.
@@ -10016,7 +10199,7 @@ def _run_workflow(r: Request, fetch: Callable, token: str, headers: dict) -> dic
     if status_code < 200 or status_code >= 300:
         said_err = _scrub(_github_message(text), token)
         return {"ok": False, "error": _plain_failure(
-            status_code, token=token,
+            status_code, token=token, body=text,
             retry_after=_retry_after(answer_headers))
                 + (" GitHub said: " + said_err + "." if said_err else "")
                 + " Nothing was changed."}
@@ -10227,7 +10410,8 @@ def _run_issue_labels(r: Request, fetch: Callable, token: str,
     if status < 200 or status >= 300:
         said = _scrub(_github_message(text), token)
         return {"ok": False, "error": _plain_failure(
-            status, token=token, retry_after=_retry_after(answer_headers))
+            status, token=token, body=text,
+            retry_after=_retry_after(answer_headers))
                 + (" GitHub said: " + said + "." if said else "")
                 + " Nothing was changed."}
     answer = _payload(_scrub(text, token))
@@ -10286,7 +10470,8 @@ def _run_edit_pr(r: Request, fetch: Callable, token: str,
     if status < 200 or status >= 300:
         said = _scrub(_github_message(text), token)
         return {"ok": False, "error": _plain_failure(
-            status, token=token, retry_after=_retry_after(answer_headers))
+            status, token=token, body=text,
+            retry_after=_retry_after(answer_headers))
                 + (" GitHub said: " + said + "." if said else "")
                 + " Nothing was changed."}
     parts = []
@@ -10635,21 +10820,25 @@ def _said(r: Request, answers: list) -> str:
         return CUT_ANSWER
     doc = _payload(text)
     if r.action == ACTION_COMMENT:
-        return "The comment was posted."
+        return "The comment was posted." + _see_it(doc)
     if r.action == ACTION_OPEN_ISSUE:
         number = ""
         if isinstance(doc, dict):
             number = str(doc.get("number") or "")
-        return ("The issue was opened" + (f" as number {number}" if number else "") + ".")
+        return ("The issue was opened" + (f" as number {number}" if number else "")
+                + "." + _see_it(doc))
     if r.action == ACTION_RERUN:
+        run_id = re.search(r"/actions/runs/(\d+)/rerun$", path)
+        watch = (f" You can watch it at https://github.com/{r.repo}/actions/runs/"
+                 f"{run_id.group(1)}" if run_id else "")
         return ("GitHub accepted the re-run. It starts in a moment, and the newest "
-                "run's result is what github_ci_status will show.")
+                "run's result is what github_ci_status will show." + watch)
     if r.action == ACTION_PR_REVIEW:
         verdict = ""
         if isinstance(doc, dict):
             verdict = _clean_github_text(doc.get("state"), wrap=False)
         return ("The review was posted" + (f" as {verdict}" if verdict else "")
-                + ". It cannot be edited or taken back by Atlas.")
+                + ". It cannot be edited or taken back by Atlas." + _see_it(doc))
     if r.action == ACTION_CREATE_REPO:
         return _created_repo_words(doc)
     if r.action != ACTION_INSPECT:
@@ -10675,6 +10864,17 @@ def _said(r: Request, answers: list) -> str:
     # The fallback is a raw GitHub answer too: clean it, and wrap it as data.
     return (_clean_github_text(_cut(text), wrap=True)
             or "GitHub answered, and there was nothing to show.")
+
+
+def _see_it(doc) -> str:
+    """" See it: <address>" from the answer's own `html_url`, or "" - only ever
+    a github.com address."""
+    if not isinstance(doc, dict):
+        return ""
+    url = _clean_github_text(doc.get("html_url"), wrap=False)
+    if not url.startswith("https://github.com/") or " " in url:
+        return ""
+    return f" See it: {url}"
 
 
 def _list(doc):

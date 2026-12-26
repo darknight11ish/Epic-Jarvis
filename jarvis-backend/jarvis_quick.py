@@ -14093,6 +14093,31 @@ _CARD_SHORTER = re.compile(
     r"(shorter|less\s+detailed|smaller|longer|more\s+detailed|fuller)")
 
 
+#: "I know GitHub already" / "I'm new to GitHub" (the owner, 2026-12-26):
+#: the everyday ways to say which GitHub explanations you want. Whole
+#: sentences only; "set github explanations to ..." goes through the settings
+#: table like every other choice.
+_GITHUB_KNOWS = re.compile(
+    r"(?:i\s+(?:already\s+)?know\s+(?:git\s*hub|how\s+git\s*hub\s+works)(?:\s+(?:already|well))?"
+    r"|i(?:'?m|\s+am)\s+(?:experienced|an?\s+expert)\s+(?:with|at|in)\s+git\s*hub"
+    r"|(?:stop|don'?t)\s+explain(?:ing)?\s+git\s*hub(?:\s+to\s+me)?"
+    r"|turn\s+off\s+(?:the\s+)?git\s*hub\s+explanations?)")
+_GITHUB_NEW = re.compile(
+    r"(?:i(?:'?m|\s+am)\s+new\s+to\s+git\s*hub"
+    r"|i\s+(?:don'?t|do\s+not)\s+know\s+(?:git\s*hub|how\s+git\s*hub\s+works)"
+    r"|explain\s+git\s*hub\s+(?:to\s+me\s+)?(?:simply|like\s+i(?:'?m|\s+am)\s+(?:new|a\s+beginner))"
+    r"(?:\s+from\s+now\s+on)?"
+    r"|turn\s+on\s+(?:the\s+)?git\s*hub\s+explanations?)")
+
+
+def _github_explain_intent(s: str) -> Optional[Intent]:
+    if _GITHUB_KNOWS.fullmatch(s):
+        return Intent("settings_choice", {"key": "github_explain", "value": "experienced"})
+    if _GITHUB_NEW.fullmatch(s):
+        return Intent("settings_choice", {"key": "github_explain", "value": "beginner"})
+    return None
+
+
 def _settings_only(s: str) -> Optional[Intent]:
     """The owner's two Settings-only exceptions, refused deterministically."""
     if _SETTINGS_ONLY_RESTORE.fullmatch(s):
@@ -14563,6 +14588,9 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
     cards = _card_mode_intent(s)
     if cards is not None:
         return cards
+    knows = _github_explain_intent(s)
+    if knows is not None:
+        return knows
     # The Anti-Slop filter's own three sentences (2026-10-28). BEFORE the
     # on/off block: "turn on anti-slop for code" must not be read as the whole
     # switch, and "set anti-slop mode to after" is a value, not a state.
@@ -17349,6 +17377,10 @@ def _adding_howto_question(raw) -> Optional[Intent]:
     if not _ADDING_HOW_RX.search(text):
         return None
     if _ADDING_KEY_RX.search(text):
+        # A GitHub token is not a paid AI key (2026-12-26: "how do I get a
+        # GitHub token" was answered with the chatbot-key steps).
+        if re.search(r"\bgit\s*hub\b", text):
+            return Intent("adding_key_howto", {"service": "github"})
         return Intent("adding_key_howto")
     if _ADDING_MODEL_RX.search(text):
         return Intent("adding_model_howto")
@@ -17551,12 +17583,21 @@ def _api_key_route_words() -> tuple:
                 "py -3 jarvis_chatbot_api.py limit <service> 5")
 
 
-def _run_adding_howto(name: str) -> Result:
+def _run_adding_howto(name: str, service: str = "") -> Result:
     """One fixed, read-only answer naming the real feature behind the question.
 
     No card, no write, no model and no route: each of these only says where the
     feature lives, in the words the Settings page or the tool's own row uses
     (the 2026-11-07 options-understanding audit's B2)."""
+    if name == "adding_key_howto" and service == "github":
+        try:
+            import jarvis_connect_account as C
+            steps = C.GITHUB_TOKEN_STEPS
+        except Exception:                    # noqa: BLE001 - older backend
+            steps = ("Say \"connect my GitHub\" on the PC; the card that appears "
+                     "says which token to make.")
+        return Result("A GitHub token is a key that lets Atlas use your GitHub "
+                      "account, only for what you allow. " + steps, "adding_key_howto")
     if name == "adding_key_howto":
         services, key_line, limit_line = _api_key_route_words()
         return Result(
@@ -31058,6 +31099,10 @@ def _connect(s: str) -> Optional[Intent]:
     # tool grammar (which does claim it, earlier) or the model, never the
     # GitHub token card. See `_connect_names_a_tool`.
     if _connect_names_a_tool(s):
+        return None
+    # NOT the token card for the explanation setting (2026-12-26): "set github
+    # explanations to experienced" was read as "set up github".
+    if re.search(r"\b(?:explanations?|help level|explained)\b", s):
         return None
     # NOT the connect card when the sentence puts an APP on the PHONE (2026-12-13):
     # "add Spotify to my phone apps" asks for one row in `[phone_apps]` - the
@@ -50516,7 +50561,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "how do I add a key / a model / a second PC / Telegram" (2026-11-07,
         # the options-understanding audit's B2): one fixed sentence naming the
         # real feature, read-only, listed in READ_ONLY_INTENTS.
-        return _run_adding_howto(n)
+        return _run_adding_howto(n, str((f or {}).get("service") or ""))
     if n in _PLUGIN_INTENTS:
         return _run_plugins(n, f, _client_surface(peer, local, client_surface))
     if n in _SKILL_INTENTS:

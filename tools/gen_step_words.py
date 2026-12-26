@@ -26,12 +26,16 @@ WORDS = {
     "github_create_repo": ("Created a project on GitHub", "Creating a project on GitHub", "create a project on GitHub"),
     "github_pr_scan": ("Checked your open pull requests", "Checking your open pull requests", "check your open pull requests"),
     "github_merge_pr": ("Merged the pull request", "Merging the pull request", "merge the pull request"),
-    "github_fix_and_push": ("Changed files and pushed them", "Changing files", "change files and push them"),
+    # These two tools have several stages (copy, read, edit, check, send) under
+    # one name, and the step view only knows the name. So the finished words
+    # must be true after any stage: "Changed files and pushed them" was shown
+    # after a read that changed nothing.
+    "github_fix_and_push": ("Worked on a pull request fix", "Working on a pull request fix", "fix a pull request"),
     "review_changes": ("Reviewed the changes", "Reviewing the changes", "review the changes"),
     "check_records": ("Checked the records", "Checking the records", "check the records"),
     "github_pr_detail": ("Read the pull request", "Reading the pull request", "read the pull request"),
     "github_pr_read": ("Read pull requests", "Reading pull requests", "read pull requests"),
-    "github_open_pr": ("Opened a pull request", "Opening a pull request", "open a pull request"),
+    "github_open_pr": ("Worked on a new pull request", "Working on a new pull request", "open a pull request"),
     "github_workflow": ("Changed a test run", "Changing a test run", "change a test run"),
     "github_issue_labels": ("Changed labels", "Changing labels", "change labels"),
     "github_issue_edit": ("Changed an issue", "Changing an issue", "change an issue"),
