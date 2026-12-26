@@ -79,9 +79,9 @@ class StoryShotTest {
                         }
                     }
                 }
-                sawFamily = waitFor("Rosa Alvarez")
+                sawFamily = waitFor("Nana")  // the card shows what the family calls her
                 shot("01-desk")
-                press("Rosa Alvarez")
+                press("Nana")
                 waitFor("Board")
                 shot("02-person-talk")
                 for ((i, tab) in listOf("Board", "Listen", "Write", "More").withIndex()) {
