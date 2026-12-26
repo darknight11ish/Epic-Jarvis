@@ -26,6 +26,7 @@ export const VIEW_COPY = {
   waiting: "Waiting for your yes on the approval card.",
   words: "The six words that open it. They are shown only now. Write them down, and send them a different way from the file (say them on the phone).",
   done: "I have them",
+  lost: "The six words are gone, so that file cannot be opened. Make the copy again.",
   copies: "Copies made",
 };
 
@@ -289,6 +290,9 @@ export function mountViewCopy(host, deps, doc = globalThis.document) {
           el(doc, "p", `Saved in ${got.folder}`, "note"),
           button(doc, VIEW_COPY.done, () => passwords.replaceChildren()),
         );
+      } else if (got.file) {
+        // Read too late, or already handed over: never a file with no way in, unsaid.
+        passwords.append(el(doc, "p", VIEW_COPY.lost, "note view-copy-warn"));
       }
       return;
     }
