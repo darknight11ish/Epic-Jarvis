@@ -1,0 +1,64 @@
+package com.jarvis.client.net
+
+/**
+ * The words of Settings' "Reach Atlas from anywhere" (ui/screens/
+ * ReachAtlasPlate.kt), with no Android in them so the tests can read them.
+ */
+object ReachWords {
+    const val TITLE = "Reach Atlas from anywhere"
+    const val ABOUT =
+        "Every way to get to Atlas from outside the app. None of them sends anything " +
+            "or acts until you say so."
+
+    const val HOME_TITLE = "Hold the home button"
+    const val MAKE_ASSISTANT = "Make Atlas the assistant"
+    const val ASSISTANT_SETTINGS = "Open Android's assistant settings"
+    const val SCREEN_SETTING = "Let it read the screen (Security)"
+
+    /** What holding the home button does now. */
+    fun home(assistant: Boolean, readsScreen: Boolean): String = when {
+        !assistant -> "Atlas is not this phone's assistant yet."
+        !readsScreen ->
+            "On: it opens Atlas. It does not read the screen, so you cannot ask about " +
+                "what is in front of you."
+        else ->
+            "On: it opens Atlas with the screen in front, so you can ask about it. " +
+                "\"Show what Atlas sees\" lists what it read."
+    }
+
+    const val SHARE_TITLE = "Share from any app"
+    const val SHARE =
+        "Tap Share, then Atlas. For words, Atlas may also be in the top row of the share " +
+            "sheet. It waits in the chat box until you tap Send."
+
+    const val SELECT_TITLE = "Highlight words"
+    const val SELECT =
+        "Select text in another app, then pick \"Ask Atlas\" or \"Rewrite with Atlas\" " +
+            "in the menu (it can be behind the three dots)."
+
+    const val TILE_TITLE = "Quick Settings tile"
+    const val TILE = "Pull down from the top of the screen and tap Atlas Live."
+    const val ADD_TILE = "Add the Atlas Live tile"
+    const val MORE_TILES = "Set up the other tiles"
+
+    /** What Android answered to "add this tile?" (StatusBarManager's codes; null: it could not ask). */
+    fun tile(result: Int?): String = when (result) {
+        2 -> "The Atlas Live tile was added."
+        1 -> "The Atlas Live tile is already there."
+        0 -> "The tile was not added."
+        else ->
+            "Android could not add the tile from here. Pull the panel down, tap the pencil " +
+                "or Edit, and drag Atlas Live in."
+    }
+
+    const val WIDGET_TITLE = "Home screen widget"
+    const val WIDGET = "A widget on the home screen gets you to Atlas in one tap."
+    const val ADD_WIDGET = "Add an Atlas widget"
+
+    const val ICON_TITLE = "Hold the app icon"
+    const val ICON = "Touch and hold the Atlas icon for Talk, Live, Note and more."
+
+    const val FLOATING_TITLE = "Floating Atlas"
+    const val FLOATING = "A small face that stays on top of other apps."
+    const val FLOATING_SETTING = "Set up Floating Atlas"
+}

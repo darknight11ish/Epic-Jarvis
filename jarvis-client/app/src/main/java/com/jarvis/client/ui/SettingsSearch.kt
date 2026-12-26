@@ -629,6 +629,16 @@ object SettingsSearch {
             quotes = listOf("Show or hide menus"),
             source = JUMP + SCREEN + listOf(PLATES + "MenuVisibilityPlate.kt"),
         ),
+        // "Reach Atlas from anywhere" (2026-12-26, ReachAtlasPlate.kt): the
+        // words live in net/ReachWords.kt.
+        Row(
+            key = "reach-atlas", title = "Reach Atlas from anywhere",
+            label = "shortcuts to Atlas; open Atlas from another app; assistant; " +
+                "home button; hold the home button; share; share sheet; highlight text; " +
+                "select text; Ask Atlas; tile; widget; app icon",
+            quotes = listOf("Hold the home button", "Share from any app", "Highlight words"),
+            source = JUMP + listOf("net/ReachWords.kt", PLATES + "ReachAtlasPlate.kt"),
+        ),
         Row(
             key = "floating-avatar", title = "Floating Jarvis",
             // The live activity panel's settings live in this row too

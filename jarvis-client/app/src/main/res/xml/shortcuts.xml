@@ -105,4 +105,14 @@
             android:targetClass="com.jarvis.client.MainActivity" />
     </shortcut>
 
+    <!-- Atlas in the share sheet's top row (platform/ShareShortcut.kt
+         publishes the matching shortcut at start). Words only; files and
+         pictures still share through Atlas's ordinary entry below the row.
+         It is the same ACTION_SEND into MainActivity, held in the chat box
+         and sent only on the owner's tap. -->
+    <share-target android:targetClass="com.jarvis.client.MainActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.jarvis.client.category.SHARE_TO_ATLAS" />
+    </share-target>
+
 </shortcuts>

@@ -8254,4 +8254,6 @@ a branch off `main` after a merge - `docs/SELF-CODE-MAP.md` has the steps, and
 committed map and main's tree have drifted apart. It adds **no route, no model
 tool, no gate action, no reach row and no permission of any kind**.
 
+**"Reach Atlas from anywhere" and the share-sheet shortcut are the phone's** (2026-12-26): the assistant gesture, Quick Settings tiles, home-screen widgets, the text-selection menu and Android's share sheet have no PC counterpart here, so there is no desktop page, no route and nothing for `tools/check_parity.py` to see.
+
 **The phone notification digest is the phone's own** (2026-12-13): `data/NotificationDigest.kt` counts what `CapturedNotifications` already keeps, by app, for the last day, and names apps and counts only. The chat sentences ("what did I miss on my phone", "turn on the daily digest") are answered by `JarvisRuntime.phoneLocalCommand` before anything is sent, like the Local AI switch, because the PC never sees phone notifications. The daily note is a WorkManager job (`service/NotificationDigestNote.kt`), off by default, with its switch and time in this phone's own preferences. It adds **no route, no PC setting and no model tool**.

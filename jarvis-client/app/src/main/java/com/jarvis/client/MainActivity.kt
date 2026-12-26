@@ -4786,6 +4786,9 @@ class MainActivity : FragmentActivity() {
                         // owner's own file names, so it gets the same
                         // hidden-lists state the Brain's plates do: while it is
                         // on, no name is asked for or shown.
+                        onRequestAssistantRole = { requestAssistantRole() },
+                        onOpenAssistantSettings = ::openAssistantSettings,
+                        assistantRoleNote = assistantRoleNote.value,
                         privateHidden = privateHidden,
                         // "Phone settings backup" (2026-11-13, the copy-over
                         // wave): this phone's OWN settings, sealed into one
