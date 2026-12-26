@@ -1961,6 +1961,10 @@ jobs:
           # now says so when it is missing, so the copy carries it too.
           New-Item -ItemType Directory -Force -Path (Join-Path $repo 'jarvis-desktop\src-tauri') | Out-Null
           Copy-Item jarvis-desktop\src-tauri\Cargo.lock (Join-Path $repo 'jarvis-desktop\src-tauri')
+          # The new-PC step: the drop-in folders and the tool that adds them.
+          New-Item -ItemType Directory -Force -Path (Join-Path $repo 'tools') | Out-Null
+          Copy-Item tools\add_new_pc_plugins.py, tools\reconcile_live_backend.py -Destination (Join-Path $repo 'tools')
+          Copy-Item -Recurse plugins -Destination $repo
           Remove-Item (Join-Path $repo 'backend\*.patch')
           $ps1 = Join-Path $repo 'scripts\apply-patches.ps1'
           $t = [IO.File]::ReadAllText($ps1)
@@ -1997,6 +2001,18 @@ jobs:
           $toml = Join-Path $be 'jarvis-framework.toml'
           if (-not (Test-Path -LiteralPath $toml)) { throw "no jarvis-framework.toml was installed" }
 
+          # A first run on a new folder adds every drop-in, each switched off.
+          $pl = Join-Path $be 'jarvis_plugins'
+          if (-not (Test-Path -LiteralPath $pl)) { throw "no jarvis_plugins folder was made on a first run" }
+          $added = @(Get-ChildItem -Directory -LiteralPath $pl)
+          if ($added.Count -lt 40) { throw "only $($added.Count) drop-in folders were added" }
+          foreach ($d in $added) {
+            if (-not (Test-Path -LiteralPath (Join-Path $d.FullName 'disabled'))) { throw "$($d.Name) was added switched on" }
+          }
+          "$($added.Count) drop-in features were added, all switched off"
+          $switchedOn = Join-Path $added[0].FullName 'disabled'
+          Remove-Item -LiteralPath $switchedOn
+
           # The owner edits it; a second run must leave it exactly as it is.
           Add-Content -LiteralPath $toml -Value "`n[ci_owner_edit]`nkept = true"
           $before = (Get-FileHash $toml).Hash
@@ -2004,6 +2020,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "second run exited $LASTEXITCODE" }
           if ((Get-FileHash $toml).Hash -ne $before) { throw "the second run changed the owner's jarvis-framework.toml" }
           "the owner's settings file was left alone"
+          if (Test-Path -LiteralPath $switchedOn) { throw "the second run switched a feature back off" }
+          "a feature switched on stayed on"
       - name: apply-patches.ps1 in 5.1 replaces an OLDER version of a patch
         run: |
           # The owner may have run the script before some patches were edited
