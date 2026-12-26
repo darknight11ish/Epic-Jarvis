@@ -191,7 +191,7 @@ def t_each_surface_is_scanned():
         root = Path(tmp)
         write(root, "jarvis-desktop/src/hud-demo.js",
               'document.getElementById("x").textContent = '
-              '"HTTP 500 from Jarvis";\n')
+              '"HTTP 500 from Atlas";\n')
         write(root, "jarvis-desktop/src-tauri/src/commands.rs",
               "fn refuse() -> Result<(), String> {\n"
               '    Err(format!("payload missing"))\n'

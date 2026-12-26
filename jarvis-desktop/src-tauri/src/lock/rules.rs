@@ -15,7 +15,7 @@ pub const RELOCK_CHOICES: [u32; 4] = [0, 60, 300, 900];
 
 /// The shortest "away" that counts. "Straight away" still has to survive the
 /// Windows Hello prompt itself taking focus and handing it back, and moving
-/// from one Jarvis window to another - both are a focus change of a few
+/// from one Atlas window to another - both are a focus change of a few
 /// milliseconds that must not read as the owner leaving.
 const GRACE: Duration = Duration::from_secs(3);
 
@@ -36,14 +36,14 @@ pub const NOT_CONFIRMED: &str = "Windows Hello did not confirm it was you";
 pub const COULD_NOT_SHOW: &str =
     "The Windows Hello check could not be shown just now. Wait a moment";
 pub const NOT_SET_UP: &str = "Windows Hello is not set up on this PC, and a lock is on in \
-     Settings, so Jarvis cannot check it is you. Set up Windows Hello in Windows Settings, \
+     Settings, so Atlas cannot check it is you. Set up Windows Hello in Windows Settings, \
      Accounts, Sign-in options - a PIN is enough";
 /// A risky approval on a PC with no Windows Hello, whatever the settings
 /// say: the owner's "no lock, no risky approval" (2026-09-25). The backend
 /// says the same, word for word (`jarvis_owner_check.NOT_SET_UP`, checked by
 /// `backend/test_owner_check.py`), and the phone the same about its screen
 /// lock (`SecurityRules.NO_SCREEN_LOCK`).
-pub const NO_HELLO_NO_RISKY: &str = "Windows Hello is not set up on this PC, so Jarvis cannot \
+pub const NO_HELLO_NO_RISKY: &str = "Windows Hello is not set up on this PC, so Atlas cannot \
      check it is you, and risky approvals are refused until it is. Set up Windows Hello in \
      Windows Settings (Accounts, Sign-in options) to approve risky actions - a PIN is enough";
 /// How the refusal starts on screen, as on the phone (`SecurityRules.
@@ -92,8 +92,8 @@ pub const HUD_APPROVES_IN_BAR: &str = "App lock is on, so approvals are made in 
      not the Atlas HUD. The Atlas bar is opening - approve it there";
 /// Why the widget did not send a note while App lock is on (the owner's
 /// decision of 2026-09-26: App lock covers task notes too, like approval
-/// notes). A note steers what Jarvis does next, so it waits for the unlocked
-/// Jarvis bar.
+/// notes). A note steers what Atlas does next, so it waits for the unlocked
+/// Atlas bar.
 pub const WIDGET_NOTES_IN_BAR: &str = "App lock is on, so notes to Atlas are added in the \
      Atlas bar, not the widget. Open the Atlas bar and confirm it is you to add one";
 /// Whether a note (to a running task, or kept with a card) is refused
@@ -102,7 +102,7 @@ pub fn widget_note_refused(from_widget: bool, app_lock: bool) -> bool {
     from_widget && app_lock
 }
 
-/// Whether the tray's "Update Jarvis to <version>" row must ask Windows Hello
+/// Whether the tray's "Update Atlas to <version>" row must ask Windows Hello
 /// before it runs (DEF-045). That row is the one tray action that patches the
 /// **live backend**, so while App lock is on it is a sensitive action like the
 /// windows themselves: it waits for the lock whenever the owner is away.
@@ -114,13 +114,13 @@ pub fn widget_note_refused(from_widget: bool, app_lock: bool) -> bool {
 pub fn update_needs_unlock(app_lock: bool, owner_here: bool) -> bool {
     app_lock && !owner_here
 }
-pub const PRIVATE_STILL_HIDDEN: &str = "What Jarvis remembers about you is hidden. Press Show \
+pub const PRIVATE_STILL_HIDDEN: &str = "What Atlas remembers about you is hidden. Press Show \
      on the Brain's Memory tab and confirm it is you with Windows Hello first.";
 
 /// What the Windows Hello prompt says, per purpose.
-pub(super) const UNLOCK_MESSAGE: &str = "Unlock Jarvis";
-pub(super) const LOOSEN_MESSAGE: &str = "Confirm it is you to loosen Jarvis's security settings";
-pub(super) const REVEAL_MESSAGE: &str = "Confirm it is you to show what Jarvis remembers about you";
+pub(super) const UNLOCK_MESSAGE: &str = "Unlock Atlas";
+pub(super) const LOOSEN_MESSAGE: &str = "Confirm it is you to loosen Atlas's security settings";
+pub(super) const REVEAL_MESSAGE: &str = "Confirm it is you to show what Atlas remembers about you";
 
 // ---------------------------------------------------------------------------
 // The settings
@@ -141,7 +141,7 @@ pub enum ApprovalCheck {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Security {
-    /// Opening the Jarvis bar, the Brain, Settings or the HUD needs Windows
+    /// Opening the Atlas bar, the Brain, Settings or the HUD needs Windows
     /// Hello, and the widget approves nothing (its Approve opens the bar).
     pub app_lock: bool,
     /// How long away before the lock asks again. One of [`RELOCK_CHOICES`].
@@ -176,7 +176,7 @@ impl Security {
         self.app_lock || self.private_answers || self.approvals == ApprovalCheck::Every
     }
 
-    /// Whether a screen capture of Jarvis's windows must not show their
+    /// Whether a screen capture of Atlas's windows must not show their
     /// content: the desktop's half of the phone's
     /// `SecurityRules.blockScreenCapture`, which is
     /// `s.appLock || s.privateLists` (`jarvis-client/.../data/Security.kt`).
@@ -509,7 +509,7 @@ pub(super) fn approval_message(item: Option<&serde_json::Value>) -> String {
             item.and_then(|i| i["action"].as_str())
                 .map(|a| format!("Approve: {a}"))
         })
-        .unwrap_or_else(|| "Approve a Jarvis action".to_string());
+        .unwrap_or_else(|| "Approve an Atlas action".to_string());
     let why = item
         .and_then(|i| i["risk"]["why"].as_str())
         .filter(|w| !w.trim().is_empty())
@@ -549,7 +549,7 @@ pub fn redact_private(section: &str, body: serde_json::Value) -> serde_json::Val
     serde_json::Value::Object(map)
 }
 
-/// The node groups of `/api/graph` that say what Jarvis IS - the core,
+/// The node groups of `/api/graph` that say what Atlas IS - the core,
 /// models, tool clusters and tools, skills, personas, the "Facts" and
 /// "Documents" sources - not what it knows about the owner. Every other
 /// group ("fact", "entity", "document", or one this list has never heard
@@ -841,7 +841,7 @@ mod tests {
         assert!(!widget_note_refused(true, false));
         assert!(
             !widget_note_refused(false, true),
-            "the Jarvis bar is behind the lock itself"
+            "the Atlas bar is behind the lock itself"
         );
         assert!(WIDGET_NOTES_IN_BAR.starts_with("App lock is on"));
     }
@@ -1302,15 +1302,15 @@ mod tests {
         let item = json!({ "id": "a1", "action": "send_email",
                            "detail": { "to": "someone@example.com" },
                            "prompt": "SECRET BODY",
-                           "notice": { "title": "Jarvis wants to send email" },
+                           "notice": { "title": "Atlas wants to send email" },
                            "risk": { "why": "It leaves this PC." } });
         let said = approval_message(Some(&item));
-        assert!(said.starts_with("Jarvis wants to send email"));
+        assert!(said.starts_with("Atlas wants to send email"));
         assert!(said.contains("It leaves this PC."));
         assert!(!said.contains("SECRET") && !said.contains("example.com"));
         assert_eq!(
             approval_message(None),
-            "Approve a Jarvis action\nCheck the card before you confirm."
+            "Approve an Atlas action\nCheck the card before you confirm."
         );
     }
 }

@@ -16,7 +16,7 @@
 //! (rule 4).
 //!
 //! **Private, screen only.** While "Hide memory lists and chat history" is on,
-//! or App lock has locked Jarvis, the PC is NOT asked at all and the answer is
+//! or App lock has locked Atlas, the PC is NOT asked at all and the answer is
 //! `{"ok": true, "hidden": true, "words": {"hidden": "Retirement what-if
 //! hidden"}}`; the numbers the owner typed are not sent. This app keeps
 //! nothing: no file, no cache, no log line ever carries the typed numbers, the
@@ -86,7 +86,7 @@ pub(crate) fn hidden_answer() -> serde_json::Value {
 }
 
 /// True while the card must neither be read nor drawn: the private lists are
-/// hidden, or App lock has locked Jarvis.
+/// hidden, or App lock has locked Atlas.
 fn card_hidden(app: &AppHandle) -> bool {
     crate::lock::private_hidden(app) || crate::lock::app_locked(app)
 }

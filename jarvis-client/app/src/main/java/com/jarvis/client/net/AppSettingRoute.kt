@@ -125,11 +125,11 @@ object AppSettingRoute {
      */
     const val FLOATING_ICON_NEEDS_OVERLAY =
         "The small floating icon is on, but Android has to let Atlas draw over other apps " +
-            "first. Open Settings, go to Floating Jarvis, and tap Allow \"draw over other apps\"."
+            "first. Open Settings, go to Floating Atlas, and tap Allow \"draw over other apps\"."
 
-    /** Shown when the icon's size changed while Floating Jarvis is not the small icon. */
+    /** Shown when the icon's size changed while Floating Atlas is not the small icon. */
     const val FLOATING_SIZE_SAVED_ONLY =
-        "Saved. You'll see the new size when Floating Jarvis is set to the small icon " +
+        "Saved. You'll see the new size when Floating Atlas is set to the small icon " +
             "(Overlay)."
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */

@@ -15,19 +15,19 @@
   "parts": {
     "voice": {
       "label": "Voice",
-      "text": "Whether Jarvis knows your voice, how strict that check is, and the voice Jarvis answers in."
+      "text": "Whether Atlas knows your voice, how strict that check is, and the voice Atlas answers in."
     },
     "idleNew": {
       "label": "A new conversation starts after",
       "text": "How long a chat can sit idle before the next message starts a new one."
     },
     "notifications": {
-      "label": "Notifications from Jarvis",
-      "text": "Android decides whether this phone shows what Jarvis sends from your PC."
+      "label": "Notifications from Atlas",
+      "text": "Android decides whether this phone shows what Atlas sends from your PC."
     },
     "folders": {
-      "label": "Folders Jarvis may look in",
-      "text": "Which folders Jarvis may read. Obsidian, Logseq and Joplin notes."
+      "label": "Folders Atlas may look in",
+      "text": "Which folders Atlas may read. Obsidian, Logseq and Joplin notes."
     },
     "mail": {
       "label": "Sending email",

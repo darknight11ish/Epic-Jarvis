@@ -446,8 +446,8 @@ def t_enabling_raises_the_existing_modify_own_code_card():
               str(d / MARKER) in card, card[:400])
         check("the card says it is code that runs at start-up",
               "small program folder" in card and "starts" in card, card[:400])
-        check("the card says when it lands and that Jarvis cannot restart",
-              "NEXT time Jarvis starts" in card and "cannot restart" in card, card)
+        check("the card says when it lands and that Atlas cannot restart",
+              "NEXT time Atlas starts" in card and "cannot restart" in card, card)
         check("the card says what a no means",
               "If you say no: nothing changes" in card, card[-200:])
         check("approving removed the marker", not (d / MARKER).exists())
@@ -487,7 +487,7 @@ def t_disabling_is_immediate_cardless_and_says_so():
               sorted(snapshot(box.folder)))
         check("the answer names the plugin", "'news'" in said, said)
         check("the answer says it will not load until it is switched back on",
-              "will not load the next time Jarvis starts" in said, said)
+              "will not load the next time Atlas starts" in said, said)
         check("... and names the sentence that undoes it",
               '"turn the news plugin on"' in said, said)
         check("the registry reads it as switched off",

@@ -11,7 +11,7 @@ same values as `"animal"`. docs/JARVIS-API.md section 60; backend/README.md
 THE OWNER'S DECISIONS (CLAUDE.md, 2026-09-28)
   * "Every animal option lives in one place in both apps' settings (Still,
     sun and moon, weather and its source, resolution, frame rate, and every
-    new one), and Jarvis can change any of them when asked ... cosmetic
+    new one), and Atlas can change any of them when asked ... cosmetic
     options change at once; anything that opens a way out of the PC (online
     weather) still raises its approval card. Look-and-behaviour options are
     shared between the PC and the phone (one request changes both);
@@ -24,13 +24,13 @@ THE OWNER'S DECISIONS (CLAUDE.md, 2026-09-28)
     fifth face, 2026-09-28). Nothing here names a face: each option applies
     to every character face the apps draw, so a new face needs no change.
     "Each is an option in the one animal options place and changeable by
-    asking Jarvis. Still and serious moments switch every one off; calm
+    asking Atlas. Still and serious moments switch every one off; calm
     makes them smaller."
 
 WHAT LIVES WHERE (one home per option - nothing is kept twice)
   * HERE, on the PC, shared by both apps: "Keep the animal still" and the
     behaviour switches (SWITCHES below). Stored in `animal.json` in the
-    Jarvis settings folder, beside appearance.json (the face and the state
+    Atlas settings folder, beside appearance.json (the face and the state
     colours) - its own file, so the Faces window's save (appearance.patch's
     `_appearance_save`, which writes only the face and the colours) can never
     overwrite them, and a change here can never overwrite the face.
@@ -41,7 +41,7 @@ WHAT LIVES WHERE (one home per option - nothing is kept twice)
   * Each device, never sent anywhere: sharpness (the quality level) and the
     frame rate - what one graphics chip can draw says nothing about another's
     (jarvis-desktop/src/face-tuning.js, the phone's data/FaceTuning.kt).
-    Jarvis changes those through the answer's X-Jarvis-Route header
+    Atlas changes those through the answer's X-Jarvis-Route header
     (`face_tuning`, the same road "open web search" uses), so the device the
     request came from changes itself - see DEVICE_CHANGES and step_device().
 
@@ -94,15 +94,15 @@ EXTRAS_PATH = "/api/face-extras"
 # --------------------------------------------------------------------------
 
 TITLE = "Animal options"
-INTRO = ("Everything about the animal and robot faces, in one place. You can also ask Jarvis, "
+INTRO = ("Everything about the animal and robot faces, in one place. You can also ask Atlas, "
          "like \"keep the animal still\" or \"turn off the weather\".")
 SHARED_TITLE = "Shared with your phone"
-SHARED_NOTE = ("Kept on your PC: a change here, on your phone or by asking Jarvis changes both. "
+SHARED_NOTE = ("Kept on your PC: a change here, on your phone or by asking Atlas changes both. "
                "No approval card - these only change how the animal moves.")
 SERIOUS_NOTE = ("\"Keep the animal still\" and serious moments (an approval, an error, a crisis "
                 "answer) switch the behaviours off; calm motion makes them smaller.")
 COMING = "Coming in the next update: saved now, and the animal starts doing it then."
-MISSING = ("Your PC's Jarvis cannot share the animal options yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot share the animal options yet - run apply-patches.ps1 on "
            "the PC.")
 
 
@@ -138,7 +138,7 @@ SWITCHES: tuple = (
     Switch(
         "nods", "Listening nods",
         "Small nods in your pauses while you talk, and gestures that land at the ends of "
-        "Jarvis's sentences.",
+        "Atlas's sentences.",
         True, True,
         ("listening nods", "nods", "nodding", "the animal's nods", "the animal's nodding",
          "the animal nodding", "animal nods"),
@@ -154,7 +154,7 @@ SWITCHES: tuple = (
         "focus buddy is off, on your PC and phone"),
     Switch(
         "acks", "Small acknowledgements",
-        "A small nod when Jarvis saves a fact (not while App lock or \"Hide memory lists\" is "
+        "A small nod when Atlas saves a fact (not while App lock or \"Hide memory lists\" is "
         "on), and a glow when a long answer is ready.",
         True, True,
         ("small acknowledgements", "small acknowledgments", "acknowledgements",
@@ -249,7 +249,7 @@ DEVICE_CHANGES = (
     *(f"frame_rate:{i}" for i, _ in FRAME_RATES if i != "auto"),
 )
 
-#: What Jarvis says for each - the device the request came from makes the
+#: What Atlas says for each - the device the request came from makes the
 #: change, so the answer says "on this device only", never which one.
 DEVICE_SAID = {
     "sharper": "Done - one step sharper, on this device only.",

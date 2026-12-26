@@ -6,9 +6,9 @@ photo-reminder.patch installs its one route, POST /api/photo/scan
 (docs/JARVIS-API.md section 83).
 
 THE OWNER'S CHOICE (2026-09-28, the research audit's idea 11, after Siri's
-Visual Intelligence): the owner gives Jarvis a picture - a screenshot or an
-image file on the PC, a photo or screenshot shared to Jarvis on the phone -
-and Jarvis finds the event in it ("Summer fair, Sat 12 Oct, 2pm") and
+Visual Intelligence): the owner gives Atlas a picture - a screenshot or an
+image file on the PC, a photo or screenshot shared to Atlas on the phone -
+and Atlas finds the event in it ("Summer fair, Sat 12 Oct, 2pm") and
 PROPOSES a reminder. The owner edits it and taps to add it; nothing is set
 up without that tap.
 
@@ -25,7 +25,7 @@ HOW, all on this PC and none of it by the AI model:
 
 OUTSIDE TEXT. Everything read from a picture is outside text (ARCHITECTURE
 section 3): someone else wrote it. So:
-  * nothing in it ever makes Jarvis act. The words are matched against the
+  * nothing in it ever makes Atlas act. The words are matched against the
     date grammar and shown; they never reach a tool, a command, the model or
     the gate. "Delete all my reminders" printed on a flyer is just a title
     suggestion the owner can see and change;
@@ -76,7 +76,7 @@ MAX_URI_CHARS = 4 * 1024 * 1024
 TITLE = "Photo to reminder"
 FIND_LABEL = "Find a date in it"
 OUTSIDE_NOTE = ("Read from a picture on your PC, by plain code - not by the AI model. These "
-                "words count as outside text: Jarvis never acts on them, and nothing is kept "
+                "words count as outside text: Atlas never acts on them, and nothing is kept "
                 "once you close this.")
 NOTHING_FOUND = ("No date or time found in the picture. You can still type one in and add "
                  "the reminder yourself.")
@@ -85,11 +85,11 @@ FOUND_ONE = "Found a date. Check it, change anything, then tap to add it."
 FOUND_MANY = "Found {n} dates. Check the first, or pick another, then tap to add it."
 NO_TIME = "No time found - 09:00 is filled in. Change it if you need to."
 PASSED = "That time has already passed - change the date or time."
-ADD_LABEL = "Add a Jarvis reminder"
+ADD_LABEL = "Add an Atlas reminder"
 CLOSE_LABEL = "Close"
-BAD_IMAGE = "That is not a picture Jarvis can read (a JPEG or PNG, sent as a data: address)."
+BAD_IMAGE = "That is not a picture Atlas can read (a JPEG or PNG, sent as a data: address)."
 TOO_BIG = "The picture is too big. Try a smaller screenshot or photo."
-MISSING = ("Your PC's Jarvis cannot read dates in pictures yet - run apply-patches.ps1 on "
+MISSING = ("Your PC's Atlas cannot read dates in pictures yet - run apply-patches.ps1 on "
            "the PC.")
 
 # ---- finding -------------------------------------------------------------------

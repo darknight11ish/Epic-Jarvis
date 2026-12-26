@@ -25,7 +25,7 @@ import java.util.Locale
  * The phone offers it wherever it offers Forget: Mind -> "Saved
  * automatically" ([com.jarvis.client.ui.screens.SavedAutomaticallySection]).
  * An erased fact is no longer current, so it leaves that list. Mind's
- * "what did Jarvis know on this date?" plate shows one as [erasedLine] -
+ * "what did Atlas know on this date?" plate shows one as [erasedLine] -
  * never its words, and never the marker the PC keeps in their place.
  *
  * The route's answers, as `backend/rebuilt/jarvis_memory.py` `handle_erase`
@@ -91,7 +91,7 @@ object MemoryErase {
      * second question says the same.
      */
     fun chatStays(others: Int, kind: String?): String {
-        val backups = ChatLog.DELETE_STAYS.removePrefix("Facts Jarvis learned stay. ")
+        val backups = ChatLog.DELETE_STAYS.removePrefix("Facts Atlas learned stay. ")
         val stays = if (others > 0) {
             (if (others == 1) "1 other fact" else "$others other facts") +
                 " Atlas learned in that chat ${if (others == 1) "stays" else "stay"}. $backups"
@@ -131,7 +131,7 @@ object MemoryErase {
      * erase, once the reader had gone, left none.
      *
      * The PC is honest about that: it answers `file_clean: false` and puts the
-     * explanation in `note` - "Another part of Jarvis was reading the memory file
+     * explanation in `note` - "Another part of Atlas was reading the memory file
      * at that moment, so it could not be rebuilt: an older copy of these words may
      * stay in memory.db or memory.db-wal until the fact is erased again." Both
      * apps used to print their own "Erased." and never read either field, so the

@@ -280,7 +280,7 @@ class CritterPoseTest {
             val want = busy[sp]!!.jsonPrimitive.content
             val got = times.joinToString("") { if (fn(FaceState.IDLE, it, null)) "1" else "0" }
             assertEquals("$sp: busy differs from the desktop's", want, got)
-            // ...and while the owner is not using Jarvis (`attention` 0): about one in four.
+            // ...and while the owner is not using Atlas (`attention` 0): about one in four.
             val want0 = idle0[sp]!!.jsonPrimitive.content
             val notUsed = CritterPose.Opts(attention = 0f)
             assertEquals("$sp: busy with attention 0 differs from the desktop's", want0,
@@ -288,7 +288,7 @@ class CritterPoseTest {
             for (st in FaceState.entries) if (st != FaceState.IDLE) assertTrue("$sp busy in $st", times.none { fn(st, it, null) })
         }
         // And whether one of its own talking gestures plays - what the host
-        // checks before it hands the pose Jarvis's phrase ends mid-answer.
+        // checks before it hands the pose Atlas's phrase ends mid-answer.
         assertEquals(o["gesture_s"]!!.jsonPrimitive.float, CritterPose.GESTURE_S, 0f)
         val gest = o["gesturing"]!!.jsonObject
         val phoneG = mapOf<String, (Float) -> Boolean>(
@@ -1296,7 +1296,7 @@ class CritterPoseTest {
     }
 
     @Test
-    fun `Jarvis's phrase ends are found in the short quiet between fast sentences, not in a consonant`() {
+    fun `Atlas's phrase ends are found in the short quiet between fast sentences, not in a consonant`() {
         // Voice-speed check (2026-09-28): at the normal pace and faster two
         // sentences back to back leave about 0.1 s of quiet in the level;
         // PHRASE_QUIET was 0.15 s and found none of them.
@@ -1659,7 +1659,7 @@ class CritterPoseTest {
     }
 
     @Test
-    fun `with the owner not using Jarvis about one idle happening in four is left, and attention 1 changes nothing`() {
+    fun `with the owner not using Atlas about one idle happening in four is left, and attention 1 changes nothing`() {
         val faces = mapOf<String, (Float, CritterPose.Opts?) -> Boolean>(
             "redpanda" to { t, o -> CritterPose.busy(FaceState.IDLE, t, null, o) },
             "pygmyowl" to { t, o -> OwlPose.busy(FaceState.IDLE, t, null, o) },

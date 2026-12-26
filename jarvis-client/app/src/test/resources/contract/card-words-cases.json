@@ -5,7 +5,7 @@
     "Deny",
     "Approve"
   ],
-  "no_action": "Jarvis is asking for your approval",
+  "no_action": "Atlas is asking for your approval",
   "voice": {
     "waiting": "I need your OK for that. There's a card on your screen.",
     "approved": "Approved. Carrying on.",
@@ -3252,31 +3252,31 @@
   "fallback": [
     {
       "action": "frobnicate_widget",
-      "title": "Jarvis wants your OK for \"frobnicate widget\""
+      "title": "Atlas wants your OK for \"frobnicate widget\""
     },
     {
       "action": "",
-      "title": "Jarvis is asking for your approval"
+      "title": "Atlas is asking for your approval"
     },
     {
       "action": "   ",
-      "title": "Jarvis is asking for your approval"
+      "title": "Atlas is asking for your approval"
     },
     {
       "action": "a__b",
-      "title": "Jarvis wants your OK for \"a b\""
+      "title": "Atlas wants your OK for \"a b\""
     },
     {
       "action": "Weird-Name!!",
-      "title": "Jarvis wants your OK for \"Weird Name\""
+      "title": "Atlas wants your OK for \"Weird Name\""
     },
     {
       "action": "café_lights",
-      "title": "Jarvis wants your OK for \"caf lights\""
+      "title": "Atlas wants your OK for \"caf lights\""
     },
     {
       "action": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "title": "Jarvis wants your OK for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+      "title": "Atlas wants your OK for \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
     }
   ],
   "voice_script": [

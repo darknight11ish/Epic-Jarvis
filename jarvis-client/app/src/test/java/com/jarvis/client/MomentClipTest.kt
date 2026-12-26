@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The owner's report, 2026-11-01: in Jarvis Live on the phone the "One
+ * The owner's report, 2026-11-01: in Atlas Live on the phone the "One
  * moment." clip was in the default MALE voice while the answer was in the
  * female voice they had chosen.
  *

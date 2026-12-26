@@ -63,7 +63,7 @@ allow_free_tier_models_for_research = true
 # callback lives in OpenJarvis, not in this repo:
 #
 #     python patch_openjarvis.py --dry-run     # see what it would change
-#     python patch_openjarvis.py               # apply, then restart Jarvis
+#     python patch_openjarvis.py               # apply, then restart Atlas
 #     python patch_openjarvis.py --revert      # undo
 #
 # Then set the flag below to true. Leave it false while it is still false -
@@ -83,7 +83,7 @@ unknown_action_tier = "ask"
 approval_timeout_seconds = 900
 
 [autonomy.tiers]
-# Docker (jarvis_docker.py): starting a service gives Jarvis more, so it asks;
+# Docker (jarvis_docker.py): starting a service gives Atlas more, so it asks;
 # stopping one gives it less, so it is instant. Both go through the gate either way.
 docker_service_start = "ask"
 docker_service_stop = "auto"
@@ -132,7 +132,7 @@ page_read                 = "auto"
 # yet, and no real chatbot is built yet.
 chatbot_session           = "ask"
 # A chat with a company's customer support (jarvis_support.py; the owner's
-# decisions of 2026-09-28): ONE card per chat, listing every detail Jarvis
+# decisions of 2026-09-28): ONE card per chat, listing every detail Atlas
 # may give (support_chat), and ONE card per offer - a refund, a credit, a
 # cancellation, a change - showing the exact reply (support_offer). Both
 # must stay "ask": anything else and no support chat starts; "never"
@@ -227,7 +227,7 @@ quiz_cloud_grade          = "ask"
 raise_api_limit           = "ask"
 # LOWERING a chatbot's monthly money limit (jarvis_chatbot_limits.py, the same
 # decision): the one direction that TIGHTENS, so it needs no card - the same
-# "it only makes it stricter" rule every other tightening in Jarvis follows
+# "it only makes it stricter" rule every other tightening in Atlas follows
 # (JARVIS-API.md:700). It carries its own action name precisely so Windows
 # Hello, which the owner-check attaches to the ACTION and not to the
 # direction, lands on the raise alone.
@@ -305,10 +305,10 @@ github_search_run_authenticated = "auto"
 # and the two names must never be merged.
 #
 # All WRITES are ALSO in `jarvis_agent.NEEDS_A_PERSON`, so the config says how much
-# Jarvis asks and that set says a write is never done with nobody asked. They
+# Atlas asks and that set says a write is never done with nobody asked. They
 # cannot be "auto" in any case - `github_comment` and `github_open_issue` post
 # in the owner's name, which cannot be taken back, `github_rerun_workflow`
-# spends CI work, `github_create_repo` makes a repository Jarvis has no delete
+# spends CI work, `github_create_repo` makes a repository Atlas has no delete
 # action for, `github_merge_pr` merges a pull request with a merge commit
 # pinned to one commit (never squash, rebase, admin or auto-merge),
 # `github_fix_and_push` pushes commits to the pull request's own branch, and the
@@ -338,7 +338,7 @@ github_open_issue         = "ask"
 github_rerun_workflow     = "ask"
 # Creating ONE new, empty repository on the owner's own account (2026-11-09,
 # the owner's "create a repository called Fitness Band"). "ask", never "auto":
-# it is a write on GitHub in the owner's name that Jarvis cannot undo, and it
+# it is a write on GitHub in the owner's name that Atlas cannot undo, and it
 # is also in NEEDS_A_PERSON so a loosened line still raises its card.
 github_create_repo        = "ask"
 # The read-only PR cockpit (2026-11-10): every open pull request, whether it can
@@ -349,7 +349,7 @@ github_create_repo        = "ask"
 # Merging ONE pull request (2026-11-10, the owner's "Everything at once").
 # "ask", never "auto": it is a merge commit pinned to the exact head sha the
 # card showed, refused unless the pull request is still that commit, is clean,
-# has no running check and every required check passed. Jarvis cannot squash,
+# has no running check and every required check passed. Atlas cannot squash,
 # rebase, use an admin bypass or turn on auto-merge, and a merge cannot be
 # undone. It is also in NEEDS_A_PERSON, so a loosened line still raises a card.
 github_merge_pr           = "ask"
@@ -419,7 +419,7 @@ github_issue_state        = "ask"
 github_plan               = "ask"
 github_trusted_mode       = "ask"
 # Reading files: the file_read tool, and since 2026-09-26 the my_files tool
-# too (finding, searching and reading files ONLY in "Folders Jarvis may look
+# too (finding, searching and reading files ONLY in "Folders Atlas may look
 # in", which is empty until you add a folder on the PC with an approval
 # card). "ask" gives a card for every look.
 read_files_readonly       = "auto"
@@ -456,7 +456,7 @@ send_email                = "ask"
 # done unasked; "never" switches it off. It is on the never-loosened list
 # (jarvis_asks_first.HARD_LIMITS): no app can make it "auto". The model is
 # offered the tool only once "tidy_inbox" is in [tools].enabled - and only
-# while email_read (above) lets Jarvis look at the inbox without a card of its
+# while email_read (above) lets Atlas look at the inbox without a card of its
 # own, because the card has to list every email.
 tidy_inbox                = "ask"
 edit_calendar_event       = "ask"
@@ -536,7 +536,7 @@ loosen_what_asks_first    = "ask"
 # it comes from this PC, with Windows Hello, whatever this line says.
 enable_reading_tool       = "ask"
 # change_approval_policy - changing what needs a card, how many yeses it takes
-# or whether it needs Windows Hello, by talking to Jarvis (2026-11-05,
+# or whether it needs Windows Hello, by talking to Atlas (2026-11-05,
 # jarvis_approval_policy.py). This line is the ONE CARD a loosening raises: a
 # looser line would make "stop asking" cardless, so it must stay "ask", like
 # its two neighbours above. The two extra dimensions are kept beside this
@@ -550,7 +550,7 @@ change_approval_policy    = "ask"
 # remembers the answer itself (tool_updates.json), not this line.
 check_tool_updates        = "ask"
 modify_own_code           = "ask"        # additional gate — see [self_modification]
-# Updating Jarvis itself from chat (2026-10-26; `jarvis_quick.py`'s
+# Updating Atlas itself from chat (2026-10-26; `jarvis_quick.py`'s
 # `desktop_update` card, run by `jarvis-desktop/src-tauri/src/update.rs`).
 # Always "ask": it replaces the executable and patches the backend folder, so
 # it must never become a standing yes. It is ALSO in
@@ -586,9 +586,9 @@ delete_logseq_page        = "never"
 append_obsidian_daily     = "auto"
 
 # ...except after outside text (owner decision, 2026-09-24, after the safety
-# research). In a turn where Jarvis has read an email, a web page, a file or
+# research). In a turn where Atlas has read an email, a web page, a file or
 # other tool output - or the conversation already had, or your message was
-# pasted, shared or from the clipboard - a note Jarvis wants to write to
+# pasted, shared or from the clipboard - a note Atlas wants to write to
 # Obsidian, Logseq or Joplin is asked under this name instead, and waits for
 # your yes. Must stay "ask": anything else and the note is refused rather
 # than written unasked. A file without this line asks too (unknown_action_tier).
@@ -621,8 +621,8 @@ send_message             = "ask"
 # so it is a risky approval and ON asks every time. OFF is instant and
 # cardless. Keep this line at "ask".
 handsfree_enable         = "ask"
-# "Protected from Jarvis" (jarvis_protection.py, 2026-10-31; the owner's
-# request: a list of folders, files and programs that blocks Jarvis, or makes
+# "Protected from Atlas" (jarvis_protection.py, 2026-10-31; the owner's
+# request: a list of folders, files and programs that blocks Atlas, or makes
 # it read-only). ONE card for a chat add (the model proposes, the owner
 # decides) and ONE card for every removal, whichever app asks; a Settings add
 # is the owner's own direct act and raises none. The gate has no _RISK row for
@@ -644,7 +644,7 @@ unprotect_item            = "ask"
 # it is a deliberate decision rather than a fallback.
 edit_vault_note           = "ask"
 # Deleting notes (jarvis_notes_edit.py, 2026-11-23, Wave 24: the owner's
-# "i want Jarvis to be able to delete obsidian notes ... but it will always
+# "i want Atlas to be able to delete obsidian notes ... but it will always
 # require a card with fingerprint or windows hello confirmation"). Its `_RISK`
 # row is ("no", "local") - the vault's `.trash` keeps every byte, but neither
 # app can put one back - so the card is a risky approval: Windows Hello here,
@@ -720,9 +720,9 @@ schedule_repeat           = "ask"
 schedule_action           = "ask"
 
 # --- Web search (jarvis_search.py, the owner's decisions of 2026-09-25) -----
-# A search straight from your own question, in a conversation where Jarvis
+# A search straight from your own question, in a conversation where Atlas
 # has read nothing from outside, runs WITHOUT a card and does not read this
-# line. After Jarvis has read email, files, notes, saved memories or other
+# line. After Atlas has read email, files, notes, saved memories or other
 # outside text - or with "Ask before every web search" on - the search is a
 # card showing its exact words, asked under this name. Must stay "ask":
 # anything else and such a search is refused rather than sent unasked.
@@ -739,7 +739,7 @@ web_search_enable                         = "ask"
 # "You have full approval to search the web in this conversation" (the owner's
 # ask of 2026-11-01): ONE card, once, that lets the searches in THIS one chat
 # run without a card each time, until the owner says stop, the chat ends, 8
-# hours pass or Jarvis restarts. Search only - every other action keeps its own
+# hours pass or Atlas restarts. Search only - every other action keeps its own
 # card. Must stay "ask": the model may ask for this card, never decide it, and
 # nothing is approved before a person's yes on the card.
 grant_web_search_conversation             = "ask"
@@ -751,7 +751,7 @@ grant_web_search_conversation             = "ask"
 revoke_web_search_grant                   = "auto"
 
 # --- Power: turning the assistant down, at two depths --------------------
-# Putting Jarvis into quiet/standby, or waking it, is the safe direction
+# Putting Atlas into quiet/standby, or waking it, is the safe direction
 # either way, so it does not interrupt you for a yes. Changing the rules
 # that put it under on their OWN (quiet hours, the idle timer) is a config
 # change and waits - see change_own_config above.
@@ -763,7 +763,7 @@ power_manage              = "auto"
 # only (127.0.0.1), on the second card. Turning a switch OFF never asks. Must
 # stay "ask": anything else and the switch refuses to turn on at all.
 second_card_enable        = "ask"
-# "Browser control" has its own line: turning it on also lets Jarvis offer its
+# "Browser control" has its own line: turning it on also lets Atlas offer its
 # browser tool, which works real web pages on the internet (each plan of
 # steps it would take there is its own approval card). Must stay "ask", the
 # same as above. A toml without this line treats it as an unknown action
@@ -785,7 +785,7 @@ second_card_combined_enable = "ask"
 second_card_third_assign = "ask"
 # WHICH CARD EVERYDAY CHAT RUNS ON (owner's decision, 2026-10-05): pinning it
 # to one card instead of leaving the choice to Ollama. Its own line - it
-# widens what Jarvis does on every answer, not only when a second-card
+# widens what Atlas does on every answer, not only when a second-card
 # feature is on, and docs/GPU-SUPPORT-RESEARCH-2026-09-27.md section 1.3 says
 # which card runs which work must always be a real, named choice, never a
 # default and never folded into another action. Turning it ON raises one
@@ -824,24 +824,24 @@ chat_tag_suggest = "ask"
 # the picture of the screen - slowly - on a PC with one graphics card. Off
 # until the owner turns it on (Settings on the PC, or the phone), which is one
 # approval card; turning it off never asks. The model is downloaded by a line
-# the owner pastes themselves, never by Jarvis. Must stay "ask": anything else
+# the owner pastes themselves, never by Atlas. Must stay "ask": anything else
 # and the switch refuses to turn on at all.
 screen_picture_enable = "ask"
 
 # --- The headless browser, Obscura (2026-09-29) ------------------------------
-# Lets Jarvis choose a browser with no window (Obscura, open source,
+# Lets Atlas choose a browser with no window (Obscura, open source,
 # Apache-2.0) instead of the visible one for plain reading and quick lookups.
 # It is a new program on this PC that reaches the web, so turning it on is one
 # approval card (Settings on the PC, or the phone); turning it off never asks
 # and stops the program. Every page, click and box it fills is still listed
 # on its own card first, exactly as for the visible browser. Obscura is
-# downloaded by a line the owner pastes themselves, never by Jarvis. Must stay
+# downloaded by a line the owner pastes themselves, never by Atlas. Must stay
 # "ask": anything else and the switch refuses to turn on at all.
 obscura_enable = "ask"
 
 # --- "Fill in the form, show me, then send it" (2026-09-30) ---------------
 # A browser plan whose last click is marked final (the click that sends a
-# form): Jarvis fills the fields, stops, and raises THIS card - the site,
+# form): Atlas fills the fields, stops, and raises THIS card - the site,
 # every word typed and a picture of the page - before that click. One card
 # per form; never "always allow"; decided by tapping only. Must stay "ask":
 # anything else and the form is not sent at all (jarvis_form_review.py).
@@ -875,7 +875,7 @@ wiki_update               = "ask"
 
 # --- The big model (slow), with colibri (docs/BIG-MODEL.md) --------------
 # Turning on a big-model switch (the desktop's Settings, or the phone's
-# Mind screen) is one approval card. It lets Jarvis start colibri on this PC when a background job needs
+# Mind screen) is one approval card. It lets Atlas start colibri on this PC when a background job needs
 # it, reachable from this PC only (127.0.0.1). Turning a switch OFF never
 # asks. Must stay "ask": anything else and the switch refuses to turn on.
 big_model_enable          = "ask"
@@ -890,7 +890,7 @@ learning_enable           = "ask"
 # become your yes.
 history_enable            = "ask"
 # Automatic learning (docs/JARVIS-API.md section 19). It is ON by default:
-# facts from what you type or say to Jarvis are saved without a card each,
+# facts from what you type or say to Atlas are saved without a card each,
 # and listed in both apps with Forget. Turning it back ON after it was
 # turned off is one card; so is "Also remember sensitive topics
 # automatically" (off by default). Turning either off never asks. Both must
@@ -898,9 +898,9 @@ history_enable            = "ask"
 # line here become your yes.
 learning_auto_enable      = "ask"
 learning_sensitive_enable = "ask"
-# "Save facts even when Jarvis had to reword them" (2026-11-02, option C1 of
+# "Save facts even when Atlas had to reword them" (2026-11-02, option C1 of
 # the memory-card research). Off by default. It relaxes ONE check - "not in
-# your own words" - so a fact whose words are Jarvis's own is saved and marked
+# your own words" - so a fact whose words are Atlas's own is saved and marked
 # instead of waiting; it relaxes none of the others (sensitive, always-asks,
 # pasted text, a tool's reading, provenance, a correction, a forgotten fact),
 # and backend/test_auto_learn.py names each one. Turning it ON is one card;
@@ -912,7 +912,7 @@ learning_paraphrase_enable = "ask"
 # Turning it off never asks. Must stay "ask".
 learning_suggestions_enable = "ask"
 # "Forget a time frame" (docs/JARVIS-API.md section 64, the owner's decision
-# of 2026-09-28): forgetting what Jarvis learned, and deleting your chats,
+# of 2026-09-28): forgetting what Atlas learned, and deleting your chats,
 # from the days you chose - ONE card carrying their count and the days, with
 # every title and date on the checked list, and 10 minutes to Undo
 # afterwards. Must stay "ask": jarvis_forget_range.py
@@ -920,16 +920,16 @@ learning_suggestions_enable = "ask"
 # without this line asks too (unknown_action_tier).
 memory_forget_range       = "ask"
 
-# "Clear one conversation" (2026-11-03, the owner's ask that Jarvis can clear
+# "Clear one conversation" (2026-11-03, the owner's ask that Atlas can clear
 # any conversation on request): deleting ONE kept chat from this PC, named on
-# the card by its title and message count, with the facts Jarvis learned from
+# the card by its title and message count, with the facts Atlas learned from
 # it KEPT. One card, one conversation - there is no bulk form and no cardless
 # form (jarvis_self_portrait.py refuses any other tier rather than let this
 # line become your yes, exactly as Forget a time frame does). A file without
 # this line asks too (unknown_action_tier).
 conversation_clear        = "ask"
 
-# "Tidy up storage" (2026-11-03, the owner's ask that Jarvis be as capable as it
+# "Tidy up storage" (2026-11-03, the owner's ask that Atlas be as capable as it
 # reasonably can be; the storage self-scan module jarvis_storage_health.py, a
 # separate drop-in folder): after a read-only scan and a plan the owner sees,
 # ONE card lists every file the tidy would touch and it runs only on that card.
@@ -952,15 +952,15 @@ history_purge             = "ask"
 
 # --- Custom voices (docs/JARVIS-API.md section 15) -----------------------
 # Adding a voice (a recording of someone reading a sentence, kept on this
-# PC) is one approval card, and switching Jarvis to speak in one is
+# PC) is one approval card, and switching Atlas to speak in one is
 # another. Switching back to the built-in voice, or deleting a voice, never
 # asks. Must stay "ask": anything else and both refuse to go ahead.
 custom_voice              = "ask"
 # The better voice: F5-TTS on the second graphics card, started only when
-# Jarvis speaks in a custom voice. Turning it on is one card; off never
+# Atlas speaks in a custom voice. Turning it on is one card; off never
 # asks. Must stay "ask", the same as above.
 better_voice_enable       = "ask"
-# Letting Jarvis's notifications show on a paired smartwatch too, instead of
+# Letting Atlas's notifications show on a paired smartwatch too, instead of
 # staying on the phone only (the owner's decision, 2026-09-25; reconfirmed
 # 2026-09-27, Q17). Off by default. Turning it on is one card; off never
 # asks. Must stay "ask": jarvis_watch_notify.py refuses any other tier
@@ -971,7 +971,7 @@ watch_notifications_enable = "ask"
 # How long "Solve it here" - the live picture of ONE of the owner's browser
 # windows, offered to their own phone - stays on offer when nobody answers.
 # "Stop early" is the default: about a minute with nobody looking, then the
-# hand-off ends and the PC says which window Jarvis is stuck on, so the owner
+# hand-off ends and the PC says which window Atlas is stuck on, so the owner
 # solves it there. "Keep offering it" leaves it on offer for the full 15-minute
 # ceiling, so the owner can pick their phone up late - MORE exposure for a
 # window that may hold their own account details, so choosing it is ONE card
@@ -984,9 +984,9 @@ handoff_keep_offering = "ask"
 # --- What a captcha does about its browser window (jarvis_handoff_front.py,
 # 2026-10-09) ----------------------------------------------------------------
 # Whether the ONE browser window a captcha or sign-in page is blocking is left
-# exactly where it is, or is raised and activated the moment Jarvis is stuck.
+# exactly where it is, or is raised and activated the moment Atlas is stuck.
 # "Leave it where it is" is the default: the window keeps its size, its place
-# and whatever is in front of it, and the PC says plainly which window Jarvis
+# and whatever is in front of it, and the PC says plainly which window Atlas
 # is stuck on. "Bring it to the front" takes the owner's screen and their
 # keyboard away from whatever they were doing - the window may be showing
 # their own account details - so choosing it is ONE card and
@@ -1027,7 +1027,7 @@ register_approval_key     = "ask"
 # pairing rows must never become a standing yes.
 devices_cleanup           = "ask"
 
-# Adding a task's change to a Jarvis-built app inside Projects (jarvis_apps.py,
+# Adding a task's change to an Atlas-built app inside Projects (jarvis_apps.py,
 # apps-in-projects.patch, docs/APPS-IN-PROJECTS-DESIGN.md): ONE card per
 # change, showing every file and the whole change. A RISKY card (Windows Hello
 # on the PC, the screen lock on the phone), decided on either device; it never
@@ -1047,7 +1047,7 @@ app_merge_change          = "ask"
 # Windows permissions, and its FIRST run downloads the Gradle distribution and
 # the Android Gradle plugin from the internet. Nothing of the owner's is sent.
 # app_install_android runs `adb install -r <the apk that build made>`, exactly,
-# on the phone on this PC's cable, and Jarvis offers no uninstall.
+# on the phone on this PC's cable, and Atlas offers no uninstall.
 #
 # Both must stay "ask": either module refuses any other tier rather than raise
 # a card (503, no card), so a looser line here enables nothing - it only
@@ -1089,7 +1089,7 @@ vault_put                = "ask"
 #
 # Why it needs a line of its own when /api/folders/import has none: that route
 # raises no card AT ALL, and its own docstring says why - the folder it writes
-# into was approved when it was put on the "Folders Jarvis may look in" list.
+# into was approved when it was put on the "Folders Atlas may look in" list.
 # This importer writes a NEW tree of files into a vault that is on no list, so
 # there is nothing already approved to lean on and it asks.
 import_notion_export     = "ask"
@@ -1106,7 +1106,7 @@ organize_obsidian_vault   = "ask"
 # tier but "ask" (jarvis_upload.request_begin), the same shape as
 # phone_notifications_read, and the action is in jarvis_asks_first's HARD_LIMITS
 # and MUST_ASK so no settings line and no app can turn the card into a standing
-# yes. The file lands in a folder already on the "Folders Jarvis may look in"
+# yes. The file lands in a folder already on the "Folders Atlas may look in"
 # list, so this card is the ONLY new permission the feature asks for.
 receive_uploaded_document = "ask"
 # Recording a phone call (backend/jarvis_call_notes.py, 2026-11-04; docs/
@@ -1221,10 +1221,10 @@ live_cloud_voice         = "ask"
 # loosened here: what is sent cannot be taken back.
 live_cloud_tool_result   = "ask"
 
-# Talking to Jarvis changes what needs a card, what needs a second yes, and
+# Talking to Atlas changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still
-# [autonomy.tiers] above - the SAME table every part of Jarvis already reads,
+# [autonomy.tiers] above - the SAME table every part of Atlas already reads,
 # so this feature has one writer, not a second place that could disagree.
 #
 # ONE YES is the default and is stored by having no line at all, so these two
@@ -1284,7 +1284,7 @@ remote_access_method = "tailscale_serve_only"
 # Nothing ever read them. An approved shell command and a file read run
 # directly on this PC, as you; what protects you is the approval card, the
 # tier table in [autonomy], and (since the same audit) a shell command no
-# longer inheriting Jarvis's passwords and tokens. A setting that looks like
+# longer inheriting Atlas's passwords and tokens. A setting that looks like
 # protection and gives none is worse than no setting (ARCHITECTURE.md,
 # invariant 6), so they were taken out. If your own copy of this file still
 # has them, they do nothing there either; you can delete them.
@@ -1449,7 +1449,7 @@ max_rag_chars_per_file = 2000
 # kept as they are). Leave empty for no Obsidian. JARVIS_OBSIDIAN_VAULT, if
 # set, wins. Read as plain files on this PC - no Obsidian plugin, no API key.
 # #obs adds to today's daily note (Obsidian's Daily notes core plugin
-# decides its folder and name); Jarvis's notes search reads the .md files.
+# decides its folder and name); Atlas's notes search reads the .md files.
 # Neither ever creates a vault, and nothing from it goes to a cloud model.
 vault_directory = ""
 
@@ -1506,7 +1506,7 @@ encrypt = false
 #
 # SETUP REQUIRED. This is a working scaffold, not a tuned system: the
 # prompt, the accept threshold, and what counts as "durable" all need
-# tuning against real conversations once Jarvis is actually running.
+# tuning against real conversations once Atlas is actually running.
 # The boot banner will say so until setup_complete is flipped.
 enabled = true
 auto_accept = false
@@ -1579,7 +1579,7 @@ primary_gpu = ""
 # HOW the second card is used, not WHETHER: the on/off switches are not in
 # this file. They are set from the desktop's Settings or the phone's Mind
 # screen, each one through an approval card, and kept in second-card.json next to this file.
-# Everything is off until then, and nothing can be turned on until Jarvis
+# Everything is off until then, and nothing can be turned on until Atlas
 # sees a capable second card (Turing or newer, 10 GB or more).
 [second_card]
 # The second copy of Ollama listens on 127.0.0.1 (this PC only - that part
@@ -1641,7 +1641,7 @@ third_port = 11438
 # ------------------------------------------------------------------------
 # Optional. Obscura is started over standard input and output, so it opens no
 # port; there is NO proxy setting and none can be added here. The owner's
-# install line puts it in <settings folder>\obscura, which is where Jarvis
+# install line puts it in <settings folder>\obscura, which is where Atlas
 # looks. A full path to obscura.exe here overrides that (a relative path is
 # ignored).
 [obscura]
@@ -1652,7 +1652,7 @@ third_port = 11438
 # ------------------------------------------------------------------------
 # Gemini is reached through its website (jarvis_chatbot_gemini.py), in a
 # browser window you can see, with its own browser profile - signed in once,
-# by hand, to the spare Google account used only by Jarvis:
+# by hand, to the spare Google account used only by Atlas:
 #     py -3 jarvis_chatbot_gemini.py sign-in
 # Nothing about that is set in this file.
 [chatbot]
@@ -1663,7 +1663,7 @@ third_port = 11438
 # limited one-card version runs otherwise.
 full_version = false
 # The API adapters (jarvis_chatbot_api.py) each use a cheap model by
-# default; one line changes it (read when Jarvis starts). The key itself
+# default; one line changes it (read when Atlas starts). The key itself
 # is never here - it goes into Windows Credential Manager with:
 #     py -3 jarvis_chatbot_api.py key openai    (or deepseek, mistral, xai,
 #                                                 openrouter, groq)
@@ -1703,7 +1703,7 @@ idle_minutes = 10
 # How much text (in tokens) the model is given room for.
 ctx = 16384
 # "off": colibri never touches a graphics card (the default). "on": it may
-# use the SECOND card only - never the main one - and only when Jarvis sees
+# use the SECOND card only - never the main one - and only when Atlas sees
 # a capable second card whose own features are not running. The prebuilt
 # Windows release has no graphics-card support for RTX 20 cards: see
 # docs/BIG-MODEL.md, "The graphics card" before setting this.
@@ -1714,7 +1714,7 @@ wiki_model = ""
 deep_model = ""
 # Giant models: how much memory colibri may plan to use (GB, at least 16).
 giant_ram_gb = 16
-# How long a deep question's answer may be (tokens), and how long Jarvis
+# How long a deep question's answer may be (tokens), and how long Atlas
 # waits for a model to load and for an answer (minutes).
 deep_max_tokens = 2048
 load_minutes = 20
@@ -1740,7 +1740,7 @@ answer_minutes = 60
 # 10. INITIATIVE - acting without being asked
 # ------------------------------------------------------------------------
 # Every finding or event that turns into an ACTION still goes through the
-# autonomy gate. A proactive Jarvis is not a Jarvis with fewer rules.
+# autonomy gate. A proactive Atlas is not an Atlas with fewer rules.
 [initiative]
 enabled = true
 heartbeat_minutes = 30
@@ -1759,7 +1759,7 @@ gap_watch = true
 # jarvis_initiative.py deliberately does not invent unattended ones. Nothing
 # reads the four settings below, and no HEARTBEAT.md is created. This file
 # used to say "HEARTBEAT.md ... is created with sensible defaults the first
-# time the engine runs" - that was not true. So the apps' "What Jarvis
+# time the engine runs" - that was not true. So the apps' "What Atlas
 # noticed" list stays empty, and the phone now says why.
 watch_folders = []                 # not read yet
 calendar_folder = ""               # not read yet
@@ -1796,7 +1796,7 @@ suggest_count = 3
 # that spills into system RAM and runs at a fraction of the speed.
 vram_margin = 0.10
 # Context length assumed when sizing the KV cache for a model that is not
-# installed yet. Raise it if you routinely feed Jarvis long documents -
+# installed yet. Raise it if you routinely feed Atlas long documents -
 # the cache, not the weights, is what grows.
 assume_context = 8192
 
@@ -1808,7 +1808,7 @@ min_benefit = 0.05          # measured points, 0..1 (e.g. 0.05 = 5 pts HumanEval
 max_download_gb = 12
 
 # ------------------------------------------------------------------------
-# 12. SKILLS - capabilities Jarvis writes for itself, and ones from elsewhere
+# 12. SKILLS - capabilities Atlas writes for itself, and ones from elsewhere
 # ------------------------------------------------------------------------
 # A skill is a folder with a SKILL.md: frontmatter naming it, then a body
 # of instructions the agent reads only when the skill is relevant. That is
@@ -1829,11 +1829,11 @@ max_download_gb = 12
 enabled = true
 # third_party is the strictest trust level: bundled executables are a
 # warning on their own, and warned skills need accept_warnings before they
-# are even offered for approval. self = skills Jarvis wrote; local = ones
+# are even offered for approval. self = skills Atlas wrote; local = ones
 # you wrote by hand.
 default_trust = "third_party"
 max_skill_md_kb = 64            # a skill padded past this is refused as evasion
-auto_write_after_complex_task = false   # Jarvis proposes; you approve each one
+auto_write_after_complex_task = false   # Atlas proposes; you approve each one
 
 # ------------------------------------------------------------------------
 # 12b. CONTENT RISK - what to do about text that arrived from outside
@@ -1868,7 +1868,7 @@ full_reread_drift = 0.35
 # Mail, calendar, browser history and documents. The one rule: reading any
 # of them pins the conversation to the local model (belt: the result is
 # stamped; braces: the gate's timed taint flag is latched), so personal data
-# reaches a cloud lane by no path. Jarvis never signs in to your Google or
+# reaches a cloud lane by no path. Atlas never signs in to your Google or
 # iCloud account - the calendar here is a LOCAL CalDAV server's .ics files.
 # (Separately, the calendar_read tool can read a Google calendar through its
 # private link, when you set one: backend/README.md, "Google Calendar".)
@@ -1914,7 +1914,7 @@ enabled = true
 enabled = false
 
 # ------------------------------------------------------------------------
-# 14. VOICE - who may talk to Jarvis, and how it wakes
+# 14. VOICE - who may talk to Atlas, and how it wakes
 # ------------------------------------------------------------------------
 # Two gates in front of the mic. WAKE: nothing is transcribed until the
 # openWakeWord model for the phrase below fires (CPU-only, never phones
@@ -1945,7 +1945,7 @@ wake_threshold = 0.5
 # Similarity bar for accepting a voice as yours, on the small voice-ID model.
 # Since 2026-09-24 nothing lowers it below that model's own measured floor
 # (training used to lower it to fit your loosest recording - one noisy clip
-# could make Jarvis accept almost anyone). Each model has its own measured
+# could make Atlas accept almost anyone). Each model has its own measured
 # bars in jarvis_voice.py (MODEL_BARS); this can only make them stricter.
 threshold = 0.35
 # How strict ("very_strict", the default, or "balanced") and whether private
@@ -1969,7 +1969,7 @@ awake_timeout_s = 8            # a wake with no speech goes back to sleep
 # Nothing is lost by leaving it off. Both modes post one complete utterance
 # to the same endpoint; the wake word is only a different way to START the
 # capture. Turning it on is gated as change_own_config, because widening
-# where Jarvis listens is a change to its exposure and not a preference.
+# where Atlas listens is a change to its exposure and not a preference.
 wake_word_enabled = false
 
 # Speech to text runs HERE, never on the phone. The owner voice-print gate
@@ -1979,14 +1979,14 @@ wake_word_enabled = false
 # a push-to-talk clip is transcribed after the fact rather than streamed, so
 # spending VRAM to finish a two-second clip sooner is the wrong trade here.
 #
-# sherpa-onnx is the only engine Jarvis has code for. This line used to say
-# "faster-whisper" (with stt_model = "small.en"), which no code in Jarvis
+# sherpa-onnx is the only engine Atlas has code for. This line used to say
+# "faster-whisper" (with stt_model = "small.en"), which no code in Atlas
 # ever spoke - so push-to-talk could never be transcribed. The model is
 # found by its files in <this folder>/voice-models/stt; backend/README.md,
 # "Voice: install the models", has the one-line download for each.
 stt_engine = "sherpa-onnx"
 # sherpa_stt_kind = "nemo_transducer"   # or "sense_voice"; normally guessed from the files
-# sherpa_stt_parakeet_v3 = false        # true: read the local multilingual Parakeet TDT 0.6B v3 out of voice-models/stt/parakeet-tdt-0.6b-v3/; off keeps today's English model. Jarvis never downloads it, so the folder has to be there already.
+# sherpa_stt_parakeet_v3 = false        # true: read the local multilingual Parakeet TDT 0.6B v3 out of voice-models/stt/parakeet-tdt-0.6b-v3/; off keeps today's English model. Atlas never downloads it, so the folder has to be there already.
 # stt_threads = 4                       # CPU threads for speech-to-text (default: 4, or 2 on a small PC)
 # dictation_words = ["Atlas", "Tailscale", "cocoro=Kokoro"]   # your own words for talk-to-type: a plain word fixes its spelling and capitals when the model hears it one letter off (5+ letters); "heard=meant" replaces exactly what it tends to write. Also: say "new line", "new paragraph", "question mark", "exclamation point" or "full stop" while dictating.
 # tts_threads = 4                       # CPU threads for the voice (the same default)
@@ -2003,13 +2003,13 @@ tts_auto = "off"                        # Auto (2026-12-14): "on" uses a graphic
 # zipvoice_steps = 4                    # more is slower and a little smoother
 # zipvoice_dir = ''                     # default: <this folder>\voice-models\zipvoice
 # f5_dir = ''                           # default: <this folder>\voice-models\f5-tts (the better voice)
-# f5_python = ''                        # a Python with PyTorch + f5-tts; default: the one running Jarvis
+# f5_python = ''                        # a Python with PyTorch + f5-tts; default: the one running Atlas
 # f5_idle_minutes = 10                  # the better voice stops after this long with nothing to say
 # f5_steps = 32                         # F5-TTS's steps per sentence
 #
 # The voice flow (jarvis_voice_flow.py, 2026-09-24). All on unless set false
 # here; the apps cannot change these, only use them or not.
-# barge_in_enabled = true               # while Jarvis talks, YOUR voice (or "stop") stops it - never the TV, never its own voice; never transcribed
+# barge_in_enabled = true               # while Atlas talks, YOUR voice (or "stop") stops it - never the TV, never its own voice; never transcribed
 # stop_word_ends_work = true            # a bare "stop" (no "Hey Atlas" first) also ends the running task and the answer being
 #                                       # written, not only the speech (2026-12-15). Never focus, Live or screen watching.
 # aec_barge_in = false                      # Slice F (2026-10-21): the reference-subtraction
@@ -2024,7 +2024,7 @@ tts_auto = "off"                        # Auto (2026-12-14): "on" uses a graphic
 # 15. POWER - sleep, at two depths
 # ------------------------------------------------------------------------
 # A 24/7 assistant does work you ask for and work it does on its own. Sleep
-# turns the second kind down. QUIET stops everything Jarvis does on its own
+# turns the second kind down. QUIET stops everything Atlas does on its own
 # - heartbeat, watchers, background model checks, sleep-time memory work -
 # while still answering you the instant you speak; the model stays loaded,
 # so no wake-up delay. STANDBY adds unloading the local model from the GPU:
@@ -2053,7 +2053,7 @@ enabled = true
 # "standby" is the one that matters to the owner: when the hours begin it
 # unloads EVERY model from every card, and the next question loads it again (a
 # few seconds slower). Both are changeable from either app in plain words,
-# under Settings > Limits: "Keep Jarvis quiet during my hours", "Unload the
+# under Settings > Limits: "Keep Atlas quiet during my hours", "Unload the
 # graphics cards during my hours", "My hours start", "My hours end". Changing
 # any of them asks first (change_own_config) - see jarvis_power.py's docstring
 # for why the RULES wait while the mode itself does not.
@@ -2311,7 +2311,7 @@ marker_commits = true
 secret_scan_kb = 64
 
 # ------------------------------------------------------------------------
-# 20. ATTENTION - how much of your day Jarvis is allowed to spend
+# 20. ATTENTION - how much of your day Atlas is allowed to spend
 # ------------------------------------------------------------------------
 # Every feature here can want you. The heartbeat finds something, a Long Fuse
 # job finishes, the steward spots a newer model, the gate raises a card. Each
@@ -2377,7 +2377,7 @@ enabled = true
 # ------------------------------------------------------------------------
 # 22. STYLE - sounding like you, without changing any weights
 # ------------------------------------------------------------------------
-# Before drafting something in your voice, Jarvis retrieves a few examples of
+# Before drafting something in your voice, Atlas retrieves a few examples of
 # how you have written about similar things and shows them to the model.
 #
 # Two rules make that safe. It goes through the memory store, so it trips the
@@ -2398,7 +2398,7 @@ min_words = 6          # shorter than this carries no style worth copying
 # ------------------------------------------------------------------------
 # 23. WATCH - what is new on GitHub for the things you care about
 # ------------------------------------------------------------------------
-# You name a topic. Jarvis searches GitHub for it, remembers what it has
+# You name a topic. Atlas searches GitHub for it, remembers what it has
 # already shown you, and tells you what is new and what has moved THE NEXT
 # TIME YOU ASK.
 #
@@ -2457,7 +2457,7 @@ star_floor = 25        # ...but never fewer than this many
 # `change_setting` ALSO ships ON, by the owner's own decision of 2026-10-13:
 # "yes turn it on for my pc. it should also be enabled by default". It is the
 # second exception to the rule that everything here is opt-in, and a narrow
-# one: it reaches Jarvis's OWN switches and nothing else - never a file, a
+# one: it reaches Atlas's OWN switches and nothing else - never a file, a
 # folder or a key - and every change still goes through that setting's own
 # approval card, so a cosmetic switch applies at once while anything that
 # loosens a rule or reads more waits for a person's yes. Without it, a request
@@ -2465,7 +2465,7 @@ star_floor = 25        # ...but never fewer than this many
 # change anything and never said so.
 #
 # `feature_guide` ALSO ships ON, by the same decision (the owner asked on
-# 2026-10-19/20 for Jarvis to explain its own features): it is READ-ONLY - it
+# 2026-10-19/20 for Atlas to explain its own features): it is READ-ONLY - it
 # answers from the feature list the Features pages already show, plus each
 # switch's own current on/off - so it changes nothing, asks nobody and opens
 # no way out of the PC. The fixed phrases in jarvis_quick.py answer the same
@@ -2478,7 +2478,7 @@ star_floor = 25        # ...but never fewer than this many
 # on `my_files` (JARVIS-API.md section 149). None of the three is a way out of
 # the PC: the calculator evaluates arithmetic only (no file, no network);
 # memory_search reads only the owner's own saved memories on this PC; and
-# `my_files` is still NOT offered at all until a folder is in "Folders Jarvis
+# `my_files` is still NOT offered at all until a folder is in "Folders Atlas
 # may look in" (`jarvis_agent.offered_tools`), so with no folder listed it
 # costs no tokens and reads nothing.
 #
@@ -2495,15 +2495,15 @@ star_floor = 25        # ...but never fewer than this many
 # that is still `control_phone`, still opt-in below.
 #
 # `plugin_list` and `plugin_switch` ALSO ship ON (2026-11-02, the owner's
-# decision: "Jarvis may list plugins and turn them on/off by chat, one card per
+# decision: "Atlas may list plugins and turn them on/off by chat, one card per
 # change"). Same reason as `phone_apps`: what they manage is the
 # `jarvis_plugins\` folder beside `jarvis_hud.py`, and a feature reachable only
 # by hand-editing THIS list would not be reachable by chat at all. `plugin_list`
 # reads the folder and raises no card; `plugin_switch` turns ONE named plugin on
 # behind ONE `modify_own_code` card (a plugin is program code that runs inside
-# Jarvis at start-up) and off at once with no card, exactly like every other
+# Atlas at start-up) and off at once with no card, exactly like every other
 # switch here. Neither deletes, moves or edits a plugin folder, and neither can
-# restart Jarvis: a change lands the next time Jarvis starts.
+# restart Atlas: a change lands the next time Atlas starts.
 #
 # `self_portrait`, `conversation_find`, `conversation_open` and
 # `refresh_abilities` ALSO ship ON (2026-11-04, Gemini's ruling Q2: turn the
@@ -2511,7 +2511,7 @@ star_floor = 25        # ...but never fewer than this many
 # `conversation_clear` OUT"). All four are READ-ONLY and go through the gate's
 # own `skill_list` action at tier `auto`, so they raise no card: they read only
 # this PC's own registry, its own modules and the conversations it already
-# kept, and they change nothing. A fresh install can therefore say what Jarvis
+# kept, and they change nothing. A fresh install can therefore say what Atlas
 # is made of and reopen an old chat without hand-editing this list.
 # `conversation_clear` is deliberately NOT here: an AI must never have an
 # autonomous tool to wipe a transcript (Gemini ruling 1, 2026-11-03), so
@@ -2574,24 +2574,24 @@ enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calcu
 full_list_fallback = false
 
 # ------------------------------------------------------------------------
-# YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)
+# YOUR PHONE'S OWN APPS - which ones Atlas may open and search in (2026-11-01)
 # ------------------------------------------------------------------------
 # The owner asked for this in these words: "id like jarvis live to be able to
 # open certain apps on my android phone if i ask it (during a live session on my
 # android phone) and to be able to perform certain actions like if i aaid 'hey
 # jarvis open yourube music and play the weekend'". This table is the whole of
-# what Jarvis is allowed to do it to.
+# what Atlas is allowed to do it to.
 #
 # ONE LINE PER APP: a friendly name you would say out loud, and the package name
-# Android knows that app by. The name in quotes is what you say and what Jarvis
+# Android knows that app by. The name in quotes is what you say and what Atlas
 # looks up; the package is what the phone is told to start.
 #
 #   "YouTube Music" = "com.google.android.apps.youtube.music"
 #
 # It ships EMPTY, and empty (or no [phone_apps] table at all) means NOTHING is
-# allowed: asking Jarvis to open an app then gets one plain sentence saying so.
+# allowed: asking Atlas to open an app then gets one plain sentence saying so.
 # Nothing is guessed, and no app on the phone is ever listed or searched for by
-# itself - only the names written here exist as far as Jarvis is concerned.
+# itself - only the names written here exist as far as Atlas is concerned.
 #
 # To find a package name, connect the phone to the PC and run:
 #   adb shell pm list packages | findstr -i youtube
@@ -2599,10 +2599,10 @@ full_list_fallback = false
 # `package:` is what goes here.
 #
 # "open YouTube Music" uses Android's own launcher. "open YouTube Music and play
-# The Weeknd" also needs a search address Jarvis already knows for that app:
+# The Weeknd" also needs a search address Atlas already knows for that app:
 # today that is YouTube Music only (SEARCH_LINKS in
 # backend/jarvis_android_control.py). Any other app can be OPENED and not asked
-# to search, and Jarvis says exactly that instead of pretending.
+# to search, and Atlas says exactly that instead of pretending.
 #
 # Two more switches decide whether any of this is offered at all: `control_phone`
 # must be in [tools].enabled above (it is opt-in - a fresh install offers no tool
@@ -2611,14 +2611,14 @@ full_list_fallback = false
 # the exact adb command - except a plan that only opens an app below that you
 # named in your own words, searches in it, or presses a media or volume key:
 # that runs with no card (your choice, 2026-12-12), unless Lockdown is on.
-# Both files are re-read while Jarvis runs, so an edit here takes effect on the
+# Both files are re-read while Atlas runs, so an edit here takes effect on the
 # next message; a change to the CODE needs the reconciled backend and a restart.
 [phone_apps]
 
 # ------------------------------------------------------------------------
 # ENERGY - what one answer cost the graphics card (jarvis_energy.py)
 # ------------------------------------------------------------------------
-# OFF, and left off. Turned on, Jarvis reads the card's own power draw through
+# OFF, and left off. Turned on, Atlas reads the card's own power draw through
 # nvidia-smi while it writes an answer and puts one row per answer in
 # energy.jsonl beside speed.jsonl: watts, joules, joules per token. Numbers
 # only - never a prompt, an answer or a word of a fact - and nothing leaves
@@ -2695,7 +2695,7 @@ briefing = true
 # A website or support chat has paused at a captcha or sign-in page and is
 # waiting for the owner ("Solve it here").
 handoff = true
-# The "Personalize Jarvis" reminder (Wave B, 2026-11-03): one toast at launch
+# The "Personalize Atlas" reminder (Wave B, 2026-11-03): one toast at launch
 # while the setup questionnaire is still unfinished. Quiet hours hold it, and it
 # stops for good once the quiz is finished.
 setup = true
@@ -2735,7 +2735,7 @@ max_pause_ms = 1500
 ask_after_ms = 500
 # How long Live keeps listening, after it last heard the owner or last spoke,
 # before it turns itself off (SECONDS). The owner can change it by asking ("make
-# Jarvis Live wait three minutes") and in Settings on the PC or the phone; the
+# Atlas Live wait three minutes") and in Settings on the PC or the phone; the
 # one row that owns it is jarvis_limits.LIMITS' "live_idle_seconds", and
 # jarvis_live.quiet_seconds() reads THIS key - so the number written here is the
 # number the engine acts on. 90 is what Live has always used (30 to 600 allowed).
@@ -2813,7 +2813,7 @@ enabled = false
 # card says "(allowed on phone)" so the owner can see where it came from. When
 # this list is non-empty, an app must be on BOTH lists - a run request can
 # never widen it. Whatever either list says, the hard denylist in
-# backend/jarvis_app_control.py still refuses Jarvis itself, Android's system
+# backend/jarvis_app_control.py still refuses Atlas itself, Android's system
 # settings/permission/installer packages, well-known password managers and
 # banking/wallet/payment apps.
 allowed_packages = []
@@ -2841,7 +2841,7 @@ enabled = false
 
 # SEARCHABLE RECORDINGS AND VIDEOS - F5 slice S2 (owner decision, 2026-10-19)
 # ------------------------------------------------------------------------
-# Jarvis can keep the words it reads from the recordings and videos in the
+# Atlas can keep the words it reads from the recordings and videos in the
 # owner's listed folders, as READABLE text on this PC, so "which of my
 # recordings mention X?" can be answered from the words themselves
 # (backend/jarvis_media_index.py; docs/JARVIS-API.md section 149).
@@ -2851,7 +2851,7 @@ enabled = false
 # override of the decision brief's "off by default" recommendation, and it is
 # written down as the owner's choice, not a default somebody inferred.
 #
-# The safeguards are not optional: only folders already listed for Jarvis;
+# The safeguards are not optional: only folders already listed for Atlas;
 # never the audio or video itself; never a learned fact; the index file
 # (media-index.db) is EXCLUDED from backups so the one Delete really deletes;
 # rows for files deleted or moved away leave on the next run; turning it OFF
@@ -3007,8 +3007,8 @@ enabled = false
 # in, types, solves a CAPTCHA, follows a link, stores the page or checks out,
 # and the report has no trust score and no per-review fake/real verdict.
 # On the first read the visible browser window may need the owner to sign in
-# to Amazon once; that sign-in is kept in the browser profile in Jarvis's
-# config folder, and Jarvis never sees or types the password.
+# to Amazon once; that sign-in is kept in the browser profile in Atlas's
+# config folder, and Atlas never sees or types the password.
 [product_check]
 enabled = false
 
@@ -3148,17 +3148,17 @@ folder = ""
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
 #
 # OFF by default, and it stays a SEPARATE program: VoiceStudio is AGPL-3.0, so
-# none of its code is in this repository and none of it is imported. Jarvis
+# none of its code is in this repository and none of it is imported. Atlas
 # sends it a sentence over 127.0.0.1:11439 and gets audio back - the clean
 # arrangement in docs/VOICESTUDIO.md, where nothing is conveyed and nothing
 # derived, and no model weights are shipped or fetched.
 #
 # It is off for a MEASURED reason, not caution: on this PC it needs about
-# 1.95 GB of the 8 GB card, and beside Jarvis's own two resident models the box
+# 1.95 GB of the 8 GB card, and beside Atlas's own two resident models the box
 # had only 382 MiB free at its peak - the driver paged ~1.9 GB into system RAM.
 # The verdict is CONTENTION, so VoiceStudio is DEMAND-ONLY: started when it is
 # needed (tools\voicestudio_sidecar.ps1 -Start), released when it is done, and
-# never resident beside Jarvis.
+# never resident beside Atlas.
 #
 # Turning this on has three doors since 2026-11-13, and all three write this
 # one line: say "turn on voicestudio" (ONE change_own_config card plus Windows
@@ -3167,7 +3167,7 @@ folder = ""
 # this line still works. The read-only questions still answer while it is false
 # - asking is not using - and jarvis_speech.py does not call this module yet, so
 # switching it on alone changes nothing you would hear. The next slice wires the
-# speaking voice, and only then does ON mean "Jarvis may speak with it".
+# speaking voice, and only then does ON mean "Atlas may speak with it".
 #
 # The weights are not covered by this switch and are never shipped: two model
 # licences (k2-fsa/OmniVoice, CC-BY-NC; eustlb/higgs-audio-v2-tokenizer) are
@@ -3178,7 +3178,7 @@ enabled = false
 
 # How much trust ONE trusted-mode window may spend on one GitHub action
 # (2026-11-16: the owner asked to be able to change the cap in settings, by
-# chat or in Jarvis Live). 20 is the design's default and 30 its hard ceiling;
+# chat or in Atlas Live). 20 is the design's default and 30 its hard ceiling;
 # `jarvis_grants.resolve_max_actions()` reads this when a window OPENS, so a
 # change reaches the next window and never one already open. Raising it asks
 # one card, exactly like every other limit; lowering it is instant.

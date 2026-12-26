@@ -30,7 +30,7 @@ const SCENES = [
   { id: "02-quickbar-offline", file: "index.html", vp: { width: 750, height: 220 },
     data: { pending: [], attention: { ...K.ATTENTION_CLEAR, known: false },
             link: { connected: false, stale: true,
-                    error: "could not reach the Jarvis server at http://127.0.0.1:4719" } } },
+                    error: "could not reach the Atlas server at http://127.0.0.1:4719" } } },
 
   { id: "03-quickbar-answer", file: "index.html", vp: { width: 750, height: 620 },
     data: { pending: [], attention: K.ATTENTION_CLEAR, chatReplies: [K.ANSWER_MD] },

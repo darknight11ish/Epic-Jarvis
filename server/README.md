@@ -1,6 +1,6 @@
-# Desktop endpoint for Jarvis Mobile
+# Desktop endpoint for Atlas Mobile
 
-> **Legacy - not used by Jarvis.** Nothing in Jarvis imports or starts
+> **Legacy - not used by Atlas.** Nothing in Atlas imports or starts
 > `jarvis_mobile_ws.py`. It speaks the WebSocket protocol of the older
 > `jarvis-android` app, which the real backend never spoke; `jarvis-client`
 > uses `docs/JARVIS-API.md` instead. It is kept for reference only - whether

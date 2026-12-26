@@ -10,7 +10,7 @@
  *    screen).
  *
  * THE VALUE IS THE PC'S, NOT THIS WINDOW'S. It is not in localStorage and
- * there is no second copy: a chat or Jarvis Live sentence ("stop reading your
+ * there is no second copy: a chat or Atlas Live sentence ("stop reading your
  * replies out loud") changes the SAME value this switch shows and the
  * quickbar's voice answers obey. The state is painted from the PC's answer,
  * never from the click - a save that did not happen reads as not saved.

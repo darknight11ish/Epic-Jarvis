@@ -834,7 +834,7 @@ def t_a_pull_request_ci_answer_cannot_say_passed_while_a_check_is_red():
     green = [check_run(n) for n in GH.REQUIRED_CHECKS]
     red = [check_run("audit", "failure"),
            check_run("backend-shard (3/4)", "failure")] + green
-    passing_first = [{"name": "Jarvis client", "status": "completed",
+    passing_first = [{"name": "Atlas client", "status": "completed",
                       "conclusion": "success", "head_branch": "feature/x"},
                      {"name": "CI", "status": "completed",
                       "conclusion": "failure", "head_branch": "feature/x"}]
@@ -876,14 +876,14 @@ def t_a_pull_request_ci_answer_cannot_say_passed_while_a_check_is_red():
           "passed" not in text.lower() and "CI: failure" in text
           and "one ci run on the head commit failed" in text.lower(), out)
     check("... and the finished run that passed is not called failing",
-          "Jarvis client: success" not in text, out)
+          "Atlas client: success" not in text, out)
     # RULING 5.2 (2026-11-20): a run that has NOT finished is not a failure.
     # Deploy #4 answered this state as "did not finish successfully" with both
-    # runs listed under "2 failing check(s): CI: pending Jarvis client:
+    # runs listed under "2 failing check(s): CI: pending Atlas client:
     # pending"; `gh pr checks` showed them PENDING.
     still_going = [{"name": "CI", "status": "queued",
                     "conclusion": None, "head_branch": "feature/x"},
-                   {"name": "Jarvis client", "status": "in_progress",
+                   {"name": "Atlas client", "status": "in_progress",
                     "conclusion": None, "head_branch": "feature/x"}]
     out = _run_request(r, routes([], still_going))
     text = str(out.get("text", ""))
@@ -892,7 +892,7 @@ def t_a_pull_request_ci_answer_cannot_say_passed_while_a_check_is_red():
           and "did not finish successfully" not in text.lower()
           and "failing check" not in text.lower(), out)
     check("... and both still-going runs are named",
-          "CI" in text and "Jarvis client" in text, out)
+          "CI" in text and "Atlas client" in text, out)
 
 
 def t_the_runs_list_answers_even_when_the_answer_is_cut():

@@ -1,11 +1,11 @@
 //! The voice flow on this PC (docs/JARVIS-API.md section 17): interrupting
-//! Jarvis by talking, the "One moment." clip, and `waited_ms`.
+//! Atlas by talking, the "One moment." clip, and `waited_ms`.
 //!
 //! INTERRUPTING BY TALKING - PAUSE FIRST, DECIDE SECOND
-//! While "hey Jarvis" listening is on, the listener (voice.rs `run_vad_loop`)
-//! keeps hearing the room while Jarvis speaks. When one utterance has held
-//! [`BARGE_ONSET`] of speech, it tells the Jarvis bar (`VOICE_BARGE_ONSET`,
-//! with the utterance's number). The bar decides - is Jarvis talking, past
+//! While "hey Atlas" listening is on, the listener (voice.rs `run_vad_loop`)
+//! keeps hearing the room while Atlas speaks. When one utterance has held
+//! [`BARGE_ONSET`] of speech, it tells the Atlas bar (`VOICE_BARGE_ONSET`,
+//! with the utterance's number). The bar decides - is Atlas talking, past
 //! the first three seconds of the reply, the owner's switch on, the PC able
 //! to tell the owner's voice (src/voice-flow.js) - and if so PAUSES the
 //! reply at once and asks for that utterance to be checked
@@ -16,16 +16,16 @@
 //!
 //! The PC decides whose voice it was (the owner's voice print, or the word
 //! "stop" said by anyone). The clip is NEVER transcribed there - the route
-//! answers "stop or not" and nothing else - and it goes only to the Jarvis
+//! answers "stop or not" and nothing else - and it goes only to the Atlas
 //! server on this PC: the same loopback check as every other clip the
 //! listener sends (`wake_audio_refusal`), and never while the event stream
 //! is stale (rule 4 - then the bar is told "no answer" and carries on).
 //!
 //! The utterance is still sent as `source=wake_word` when it ends, exactly as
-//! before, so "hey Jarvis, ..." said over a reply is still answered and
+//! before, so "hey Atlas, ..." said over a reply is still answered and
 //! "stop" still stops.
 //!
-//! Why the Jarvis bar asks, rather than the listener deciding: only the bar
+//! Why the Atlas bar asks, rather than the listener deciding: only the bar
 //! knows whether a reply is playing and for how long, and the rules are the
 //! phone's word for word (voice-flow.js and VoiceFlow.kt share one list of
 //! cases). The listener never sends `source=barge_in` for an utterance the
@@ -43,7 +43,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::commands::{jarvis_base, jarvis_client, jarvis_headers};
 
-/// Speech in one utterance before the Jarvis bar is told (voice-flow.js
+/// Speech in one utterance before the Atlas bar is told (voice-flow.js
 /// `ONSET_MS`, the phone's `VoiceFlow.ONSET_MS`).
 pub(crate) const BARGE_ONSET: Duration = Duration::from_millis(500);
 /// How much of the utterance, from where the speech started, is sent. The
@@ -55,7 +55,7 @@ const BARGE_TIMEOUT: Duration = Duration::from_secs(4);
 /// `/api/voice/status` and the "One moment." clip are small.
 const FLOW_TIMEOUT: Duration = Duration::from_secs(8);
 
-/// The utterance the Jarvis bar asked to have checked ([`judge_barge_in`]),
+/// The utterance the Atlas bar asked to have checked ([`judge_barge_in`]),
 /// or 0 for none.
 static BARGE_WANTED: AtomicU64 = AtomicU64::new(0);
 /// Numbers the listener's utterances, from 1.
@@ -66,7 +66,7 @@ pub(crate) fn next_utterance_id() -> u64 {
     UTTERANCE_SEQ.fetch_add(1, Ordering::Relaxed) + 1
 }
 
-/// Whether the Jarvis bar asked for utterance `id` to be checked.
+/// Whether the Atlas bar asked for utterance `id` to be checked.
 pub(crate) fn barge_wanted(id: u64) -> bool {
     id != 0 && BARGE_WANTED.load(Ordering::Relaxed) == id
 }
@@ -202,7 +202,7 @@ pub(crate) async fn post_barge_in(
     }
 }
 
-/// The Jarvis bar: check utterance `id` as an interruption (it has just
+/// The Atlas bar: check utterance `id` as an interruption (it has just
 /// paused the reply). Sends nothing itself - the listener sends the clip
 /// when it is long enough. Quickbar only (permissions/surfaces.toml, `voice`).
 #[tauri::command]
@@ -213,7 +213,7 @@ pub fn judge_barge_in(id: u64) -> Result<(), String> {
 
 /// What the PC's `/api/voice/status` says about the voice flow: its `flow`
 /// block as is, or `null` from a PC without one (then nothing here is
-/// used). Quickbar only: the Jarvis bar reads it to know whether it may ask
+/// used). Quickbar only: the Atlas bar reads it to know whether it may ask
 /// for barge-in checks and whether a "One moment." clip exists. A read.
 #[tauri::command]
 pub async fn get_voice_flow(app: AppHandle) -> Result<serde_json::Value, String> {
@@ -295,7 +295,7 @@ pub(crate) fn moment_refusal(status: u16, body: &str) -> String {
         .filter(|w| !w.trim().is_empty());
     match (status, why) {
         (_, Some(why)) => why,
-        (404, None) => "This PC's Jarvis has no \"One moment.\" clip yet.".to_string(),
+        (404, None) => "This PC's Atlas has no \"One moment.\" clip yet.".to_string(),
         (code, None) => format!("the PC answered HTTP {code} for the \"One moment.\" clip"),
     }
 }

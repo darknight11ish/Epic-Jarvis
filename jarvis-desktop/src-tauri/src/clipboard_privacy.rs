@@ -1,6 +1,6 @@
 //! "Private copy" (feasibility I114, docs/FEASIBILITY-AUDIT-2026-09-26.md:
 //! "Windows clipboard sync can carry a copied answer off the PC." / "Needs a
-//! small Rust command."): the Jarvis bar's Copy button keeps what it copies
+//! small Rust command."): the Atlas bar's Copy button keeps what it copies
 //! OUT of Windows Clipboard History (Win+V) and Cloud Clipboard (sync to the
 //! owner's other signed-in devices).
 //!
@@ -33,7 +33,7 @@
 //! it normally, on THIS PC, right now. What is turned off is Windows
 //! remembering it for later (History) or copying it to another of the
 //! owner's own devices (Cloud Clipboard) — exactly the two ways an
-//! answer that never left this PC over Jarvis's own network could still
+//! answer that never left this PC over Atlas's own network could still
 //! leave it through Windows' own clipboard features.
 //!
 //! `read_clipboard` (`commands.rs`) is untouched: reading back what is

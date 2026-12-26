@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * "Photo to reminder" on the phone ([PhotoReminder]; JARVIS-API.md section
  * 83): what the PC found in a shared picture, in boxes the owner can change.
  *
- * Nothing happens until a tap. "Add a Jarvis reminder" is ONE
+ * Nothing happens until a tap. "Add an Atlas reminder" is ONE
  * [onAdd] (a one-off reminder, no card, held on a stale link - [canAct]).
  * "Also on my phone" opens the phone's own calendar with the event filled in
  * ([handToPhone], the same hand-over as Coming up's), and the owner saves it

@@ -1,5 +1,5 @@
 """test_live_hold.py - Live's two opt-in holds ("hold on", and waiting while
-Jarvis thinks). Both OFF by default; both capped.
+Atlas thinks). Both OFF by default; both capped.
 
     python -B backend/test_live_hold.py
 """

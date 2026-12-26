@@ -152,7 +152,7 @@ def test_capability_answers():
 
 #: THE LIVE TURN THAT WAS SWALLOWED (2026-11-22). The owner typed this into the
 #: app and got the canned reminder-closed paragraph - no model, no tools, no
-#: GitHub - because the family's closed regex is a plain "Jarvis ... off"
+#: GitHub - because the family's closed regex is a plain "Atlas ... off"
 #: search: "Epic-Jarvis" and the later "switched off" matched. It names no
 #: reminder, timer, alarm or notification at all, so it is not this family's
 #: question and must reach the model.
@@ -165,7 +165,7 @@ GITHUB_TURN = (
 def test_the_closed_family_needs_reminder_context():
     """The 2026-11-22 fix: "while the app is closed" needs a reminder subject.
 
-    The family's closed regex is a "Jarvis ... off" search, so it used to claim
+    The family's closed regex is a "Atlas ... off" search, so it used to claim
     any sentence that named the app/PC and then said "off" or "closed" - the
     owner's GitHub turn above among them. It now answers only when the sentence
     also carries its own subject (a reminder, timer, alarm, notification, or
@@ -184,7 +184,7 @@ def test_the_closed_family_needs_reminder_context():
     for text in ("can you remind me even if the app is closed?",
                  "does it ring if the PC is off?",
                  "do notifications show when the computer is off?",
-                 "will my timers still run when Jarvis is off?"):
+                 "will my timers still run when Atlas is off?"):
         r, sched = ask(text)
         check(f"a real closed question still answers: {text!r}",
               r is not None and r.intent == "reminder_closed",

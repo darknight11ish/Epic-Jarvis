@@ -54,10 +54,10 @@ object PlainErrors {
             RETRY,
         ),
         "jarvis_not_running" to Kind(
-            "Jarvis isn't running on your PC.",
-            "The PC is on, but Jarvis is not started. On the PC, open Jarvis Desktop's Settings, " +
-                "then More options, and press Start under \"Starting Jarvis for you\" (it needs " +
-                "\"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in PowerShell, the " +
+            "Atlas isn't running on your PC.",
+            "The PC is on, but Atlas is not started. On the PC, open Jarvis Desktop's Settings, " +
+                "then More options, and press Start under \"Starting Atlas for you\" (it needs " +
+                "\"Let Jarvis Desktop start and stop Atlas\" on). Or start it in PowerShell, the " +
                 "way you set it up. Then try again.",
             RETRY,
         ),
@@ -93,29 +93,29 @@ object PlainErrors {
             CONNECTION,
         ),
         "not_jarvis" to Kind(
-            "Something answered at that address, but it isn't Jarvis.",
+            "Something answered at that address, but it isn't Atlas.",
             "Check the PC's name and port in the connection settings.",
             CONNECTION,
         ),
         "backend_too_old" to Kind(
-            "Your PC's Jarvis is too old for this.",
-            "Update it: on the PC, run apply-patches.ps1, then restart Jarvis. The steps are in Help: \"How do I update Jarvis?\"",
+            "Your PC's Atlas is too old for this.",
+            "Update it: on the PC, run apply-patches.ps1, then restart Atlas. The steps are in Help: \"How do I update Atlas?\"",
             NONE,
         ),
         "feature_off" to Kind(
-            "That part of Jarvis isn't running on your PC right now.",
-            "Restart Jarvis on the PC. If it stays off, update it - the steps are in Help: \"How do I update Jarvis?\"",
+            "That part of Atlas isn't running on your PC right now.",
+            "Restart Atlas on the PC. If it stays off, update it - the steps are in Help: \"How do I update Atlas?\"",
             NONE,
         ),
         "server_error" to Kind(
             "Atlas on your PC ran into a problem.",
-            "Try again. If it keeps happening, restart Jarvis on the PC and send the Details with a bug " +
+            "Try again. If it keeps happening, restart Atlas on the PC and send the Details with a bug " +
                 "report.",
             RETRY,
         ),
         "unreadable" to Kind(
             "Your PC answered in a way this app can't read.",
-            "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Jarvis?\"",
+            "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Atlas?\"",
             NONE,
         ),
         "timeout" to Kind(
@@ -124,14 +124,14 @@ object PlainErrors {
             RETRY,
         ),
         "model_missing" to Kind(
-            "The AI model Jarvis uses isn't installed on your PC.",
+            "The AI model Atlas uses isn't installed on your PC.",
             "Choose a model you have (Models, in the Brain on the PC or the phone), or " +
                 "install this one.",
             MODELS,
         ),
         "model_not_running" to Kind(
             "The AI model isn't running on your PC.",
-            "Open Ollama on the PC (or restart Jarvis), then try again.",
+            "Open Ollama on the PC (or restart Atlas), then try again.",
             RETRY,
         ),
         "model_stuck" to Kind(
@@ -272,7 +272,7 @@ object PlainErrors {
 
     /**
      * The network failure's kind, from the exception's class name and
-     * message (OkHttp on Android): refused -> Jarvis not running, a connect
+     * message (OkHttp on Android): refused -> Atlas not running, a connect
      * that timed out or found no route -> the PC is not answering, an
      * unknown name, no network on this device, a read that timed out.
      */
@@ -331,8 +331,8 @@ object PlainErrors {
 
     /**
      * Any request's failure in plain words. [handshake] true for
-     * `GET /api/version`, where a 404 means "not Jarvis at all" rather than
-     * "a Jarvis too old for this route".
+     * `GET /api/version`, where a 404 means "not Atlas at all" rather than
+     * "an Atlas too old for this route".
      */
     fun forApiError(e: ApiError, handshake: Boolean = false): Shown = when (e) {
         is ApiError.Unreachable -> when (e.network) {

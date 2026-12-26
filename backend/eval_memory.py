@@ -1,4 +1,4 @@
-"""eval_memory.py - Jarvis's memory self-test. Does search find the right fact?
+"""eval_memory.py - Atlas's memory self-test. Does search find the right fact?
 
     python eval_memory.py                      # the full run, about 2-10 minutes
     python eval_memory.py --sizes 0,100        # a quick one
@@ -28,7 +28,7 @@ deleted at the end. JARVIS_MEMORY_DB is pointed at that file before the
 memory module is even imported, and the store is opened by that path, so
 your real memory.db is never opened. No chat model is asked anything, and
 nothing is sent anywhere. (The one download it can cause is the meaning model
-itself - the same one Jarvis uses, run directly on ONNX Runtime - if this PC
+itself - the same one Atlas uses, run directly on ONNX Runtime - if this PC
 does not have it yet.)
 
 WHAT IT MEASURES
@@ -43,7 +43,7 @@ WHAT IT MEASURES
                         put in front of the model - and how often none do
   past questions        "where did I live before?": does chat recall bring
                         the retired fact back, labelled (jarvis_past.py)
-  as-of questions       "what did Jarvis believe on 15 January?":
+  as-of questions       "what did Atlas believe on 15 January?":
                         search(known_at=...)
   the word floor        every number above twice: with the word-search
                         floor off (the old behaviour) and on - and a sweep
@@ -130,7 +130,7 @@ PIN_CASES = [
 #: Recorded on every store (MemoryStore.said_again, a day apart after the
 #: fact was told); nothing but the tie-break reads them, so every other
 #: number here is the same with or without them. Only facts still in use -
-#: said_again() refuses a replaced one, as it does in Jarvis.
+#: said_again() refuses a replaced one, as it does in Atlas.
 SAID_AGAIN = {"f11": 3, "f15": 2, "f16": 2, "f20": 1, "f13": 1, "f02": 2,
               "f29": 1, "f32": 1}
 
@@ -958,7 +958,7 @@ def _common_cut_line(res: dict) -> str:
 def markdown(res: dict) -> str:
     sem = res["semantic"] and res["vector_search"]
     lines = [
-        "# Jarvis memory self-test",
+        "# Atlas memory self-test",
         "",
         f"Run {res['ran_at']} on {res['machine']}. Embedder: **{res['embedder']}** - "
         + ("meaning AND words." if sem else
@@ -1111,7 +1111,7 @@ def markdown(res: dict) -> str:
     if sa_rows:
         lines += [
             "",
-            "**\"Said again\" as a tie-breaker** (milestone 12, off in Jarvis until this "
+            "**\"Said again\" as a tie-breaker** (milestone 12, off in Atlas until this "
             "helps on the PC): the entity-layer line, without -> with facts that tie "
             "exactly put in \"said again\" order. Made-up repeats: "
             + ", ".join(f"{g} x{n}" for g, n in SAID_AGAIN.items())
@@ -1319,7 +1319,7 @@ def compare(old: dict, new: dict) -> tuple:
 # A LoCoMo turn is a line of chat, not a saved fact about the owner, so
 # these numbers are NOT comparable with the self-test's own, nor with
 # LoCoMo scores published elsewhere (those mostly judge answers, not
-# retrieval). They are for comparing Jarvis's memory with itself.
+# retrieval). They are for comparing Atlas's memory with itself.
 
 LOCOMO = HERE / "fixtures" / "locomo_multihop.json"
 LOCOMO_KS = (5, 10)
@@ -1402,7 +1402,7 @@ def _locomo_summary(rows: list) -> dict:
 
 def run_locomo(words_only: bool, scratch: Path, fixture: Path = LOCOMO,
                chats: int = None) -> dict:
-    """LoCoMo's multi-hop questions against Jarvis's memory. `chats` keeps
+    """LoCoMo's multi-hop questions against Atlas's memory. `chats` keeps
     only the first so many (the test uses one); None is all of them."""
     M, _P = _load_memory(scratch)
     if hasattr(M, "set_reranker"):
@@ -1453,7 +1453,7 @@ def run_locomo(words_only: bool, scratch: Path, fixture: Path = LOCOMO,
 def locomo_markdown(res: dict) -> str:
     sem = res["semantic"] and res["vector_search"]
     lines = [
-        "# Jarvis memory self-test - LoCoMo multi-hop questions",
+        "# Atlas memory self-test - LoCoMo multi-hop questions",
         "",
         f"Run {res['ran_at']} on {res['machine']}. Embedder: **{res['embedder']}** - "
         + ("meaning search is ON." if sem else

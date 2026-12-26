@@ -102,7 +102,7 @@ fun ReadinessScreen(
     onStartService: () -> Unit,
     onBack: () -> Unit,
     /** Null hides the button entirely - this phone has no assistant role to
-     *  request at all, or Jarvis already holds it. */
+     *  request at all, or Atlas already holds it. */
     onRequestAssistantRole: (() -> Unit)? = null,
     /**
      * Asks Android for local network access. Only ever offered when the
@@ -153,7 +153,7 @@ fun ReadinessScreen(
     voiceStrict: VoiceStrict.View = VoiceStrict.View(),
     /** Opens "Voice check" (how strict, private answers, the repeat test). Null hides the button. */
     onVoiceCheck: (() -> Unit)? = null,
-    /** Opens "Jarvis's voice" (custom voices). Null hides the button. */
+    /** Opens "Atlas's voice" (custom voices). Null hides the button. */
     onVoices: (() -> Unit)? = null,
     /** One line on what Security has on (`SecurityRules.summary`). Null hides the card. */
     securitySummary: String? = null,
@@ -182,7 +182,7 @@ fun ReadinessScreen(
     onCheckUpdate: () -> Unit = {},
     /**
      * Opens the phone's own Settings screen (ease-of-use audit 2026-09-27,
-     * row 16), where "How Jarvis talks", web search and the other settings
+     * row 16), where "How Atlas talks", web search and the other settings
      * that used to sit under Brain's "Settings" group now live, alongside
      * voice, security and appearance. Null draws no way in. Nothing already
      * on this screen moved - the voice and Security cards below still work
@@ -473,7 +473,7 @@ private fun plainReason(detail: String): String = when {
 }
 
 /**
- * Whether Jarvis knows the owner's voice, and the way to teach it.
+ * Whether Atlas knows the owner's voice, and the way to teach it.
  *
  * Here rather than on Home because this is where the phone's other voice
  * setting (the wake word) already lives, and because the talk button on Home
@@ -563,7 +563,7 @@ private fun YourVoiceCard(
         if (onVoices != null) {
             Gap(8)
             Secondary(
-                text = "Jarvis's voice",
+                text = "Atlas's voice",
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onVoices,
             )
@@ -572,7 +572,7 @@ private fun YourVoiceCard(
 }
 
 /**
- * "Wake phrase: Hey Jarvis." on Platform checks: only the STATUS (a check), and a
+ * "Wake phrase: Hey Atlas." on Platform checks: only the STATUS (a check), and a
  * button to Settings, Voice, where the switches now are ([WakeWordSwitchesCard]).
  * Nothing here changes anything. The sentence is the owner's ruling of
  * 2026-11-21: simple and factual, with no promise about an unshipped model
@@ -991,7 +991,7 @@ private fun ThisAppCard(
                     )
                     is UpdateCheck.Download.Ready -> {
                         // Only a file that matched the published SHA-256/size
-                        // AND carried Jarvis's signing certificate gets here.
+                        // AND carried Atlas's signing certificate gets here.
                         Primary(
                             text = "Install update",
                             modifier = Modifier.fillMaxWidth(),

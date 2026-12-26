@@ -28,10 +28,10 @@ use crate::look;
 /// The verbs `sandbox_exec` takes.
 pub(crate) const ACTIONS: &[&str] = &["read", "on", "off"];
 
-pub(crate) const MISSING: &str = "This PC's Jarvis does not have the data sandbox switch yet. \
-     In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox \
-     . Then restart Jarvis.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so turning on the data \
+pub(crate) const MISSING: &str = "This PC's Atlas does not have the data sandbox switch yet. \
+     In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox \
+     . Then restart Atlas.";
+const STALE_HELD: &str = "The connection to Atlas is catching up, so turning on the data \
      sandbox is held until it does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PATH: &str = "/api/sandbox";

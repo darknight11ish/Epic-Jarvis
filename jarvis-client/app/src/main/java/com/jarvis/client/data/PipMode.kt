@@ -9,27 +9,27 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * "Picture-in-picture" (Settings -> This app): a small Jarvis window that stays
+ * "Picture-in-picture" (Settings -> This app): a small Atlas window that stays
  * on screen while the owner uses other apps - the next-turn box in Maps, not a
  * shrunken phone screen.
  *
  * The design is settled: `docs/PIP-DESIGN.md` on `main`, every question in it
  * answered by the owner (§9), and this file is built to it. In one paragraph:
- * Jarvis gets a small window that stays on screen when the owner leaves the
+ * Atlas gets a small window that stays on screen when the owner leaves the
  * app - Android's own picture-in-picture. It shows one of three compact things
  * the owner picks in Settings: the face with the first line of the current
- * answer, the last few messages of the conversation, or Jarvis Live continuing
+ * answer, the last few messages of the conversation, or Atlas Live continuing
  * while he uses another app. It can never approve anything, never show a hidden
  * list or a locked answer, and never becomes a second place to change a
  * setting. Tapping it brings the real app back.
  *
- * WHY A FOURTH MODE, not a third value inside "Floating Jarvis": the two answer
+ * WHY A FOURTH MODE, not a third value inside "Floating Atlas": the two answer
  * different questions. [FloatingAvatarMode] is "how should the floating face
- * appear?", and its values are two ways to TALK to Jarvis without opening it;
+ * appear?", and its values are two ways to TALK to Atlas without opening it;
  * this is "what does the window show when I leave the app?" - a way to SEE
  * something. The owner chose separate rows, and both may be on at once
- * (`docs/PIP-DESIGN.md` §2.2): while the PiP window is up, the Floating Jarvis
- * overlay hides its own window rather than drawing a second Jarvis over it
+ * (`docs/PIP-DESIGN.md` §2.2): while the PiP window is up, the Floating Atlas
+ * overlay hides its own window rather than drawing a second Atlas over it
  * ([PipPresence]).
  *
  * Saved on this phone only ([ClientSettings.pipMode]), like every other display
@@ -108,7 +108,7 @@ enum class PipLayout(val aspectW: Int, val aspectH: Int) {
     /** The last few messages, newest at the bottom, scrollable. */
     THREAD(9, 16),
 
-    /** Jarvis Live at its smallest useful size: is it listening, and mute/end. */
+    /** Atlas Live at its smallest useful size: is it listening, and mute/end. */
     LIVE(16, 9),
 
     /**
@@ -141,7 +141,7 @@ enum class PipLayout(val aspectW: Int, val aspectH: Int) {
     /**
      * Whether a RUNNING voice turn's one word ([PipWords.working]) is drawn over
      * this layout - the owner's ask of 2026-11-02: while the small window is up,
-     * saying "hey Jarvis" should show that it is working.
+     * saying "hey Atlas" should show that it is working.
      *
      * The two layouts that would otherwise say nothing draw it: [FACE] and
      * [THREAD]. It is deliberately NOT drawn for:
@@ -219,7 +219,7 @@ enum class PipLayout(val aspectW: Int, val aspectH: Int) {
  * sentence for the same state.
  *
  * Two of these are the owner's own decisions, quoted exactly:
- *  - [LOCKED] - "Hidden while Jarvis is locked." (§9.1). The reason he gave is
+ *  - [LOCKED] - "Hidden while Atlas is locked." (§9.1). The reason he gave is
  *    the reason it is worded this way: with the content silently gone there is
  *    no way to tell hidden from broken, and this window always says which state
  *    it is in.
@@ -298,7 +298,7 @@ object PipWords {
      *
      * WHY THE WAKE LISTENER IS AN INPUT. A push-to-talk turn has a
      * [VoiceSession.Phase.CAPTURING] stretch, so the phase alone says
-     * "Listening". A "hey Jarvis" turn does NOT: the wake service records the
+     * "Listening". A "hey Atlas" turn does NOT: the wake service records the
      * sentence first and only calls the desktop afterwards, when the phase
      * becomes VERIFYING. While the owner is speaking, the phase is still
      * [VoiceSession.Phase.OFF] - so the listener's own [WakeListen.Heard] is
@@ -310,7 +310,7 @@ object PipWords {
      *
      * @param phase this phone's voice turn, from
      *   [com.jarvis.client.JarvisRuntime.voice]
-     * @param wake what the "hey Jarvis" listener is doing
+     * @param wake what the "hey Atlas" listener is doing
      *   ([com.jarvis.client.service.WakeWordService.state])
      */
     fun working(phase: VoiceSession.Phase, wake: WakeListen): String? = when (phase) {
@@ -347,7 +347,7 @@ object PipText {
     /** The widest one conversation line may be (a couple of lines' worth). */
     const val MAX_THREAD_LINE = 140
 
-    /** One row of the conversation layout: the owner's words, or Jarvis's. */
+    /** One row of the conversation layout: the owner's words, or Atlas's. */
     data class Row(val text: String, val fromOwner: Boolean)
 
     /**
@@ -362,7 +362,7 @@ object PipText {
 
     /**
      * The conversation layout's rows: the last [max] exchanges, oldest first
-     * (the newest at the bottom), the owner's question and Jarvis's answer. The
+     * (the newest at the bottom), the owner's question and Atlas's answer. The
      * answer is clipped to a couple of lines because the window is a short list,
      * not a transcript (§2.3). No input box, no send button, no card.
      */
@@ -405,10 +405,10 @@ object PipText {
 /**
  * Whether a PiP window is up RIGHT NOW, process-wide (2026-10-30).
  *
- * It exists for one thing: the Floating Jarvis overlay is the one that yields
+ * It exists for one thing: the Floating Atlas overlay is the one that yields
  * while the window is up (`docs/PIP-DESIGN.md` §2.2) - it hides its own view
  * with `View.GONE` rather than stopping, so the setting is untouched and the
- * face comes back when PiP ends. One Jarvis on screen, and the one showing real
+ * face comes back when PiP ends. One Atlas on screen, and the one showing real
  * content is the one that stays.
  *
  * Set by [com.jarvis.client.MainActivity]'s `onPictureInPictureModeChanged`,

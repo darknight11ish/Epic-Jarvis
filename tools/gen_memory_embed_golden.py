@@ -51,7 +51,7 @@ CORPUS = [
     "a",
     "",
     "The quick brown fox jumps over the lazy dog.",
-    "Jarvis remembers facts from the owner's own words only.",
+    "Atlas remembers facts from the owner's own words only.",
     "Numbers: 12, 34.5, and the 6th of June 2026.",
     "Unicode: naive cafe, resume, 5 EUR, 20%.",
     "x" * 900,

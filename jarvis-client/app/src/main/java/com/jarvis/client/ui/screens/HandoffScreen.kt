@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
  *   (`repeatOnLifecycle(RESUMED)`), and never behind App lock (the lock
  *   screen replaces this one, so nothing here runs). It is held in memory
  *   for this screen only - never written anywhere - and screenshots of
- *   Jarvis are blocked while this screen shows (MainActivity,
+ *   Atlas are blocked while this screen shows (MainActivity,
  *   SecurityRules.blockScreenCapture).
  * - A tap on the picture goes as fractions of it ([Handoff.fractions]); a
  *   tap on the empty margin goes nowhere. Typing goes as typed (masked for a
@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
  * - Input is held on a stale link, and says so ([Handoff.HELD_STALE]). End
  *   and "Solve it on the PC instead" are never held.
  * - It says plainly that some captchas refuse taps passed on this way.
- * - Jarvis never solves it: nothing here taps or types by itself.
+ * - Atlas never solves it: nothing here taps or types by itself.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -301,7 +301,7 @@ fun HandoffScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // Never held: ending only makes Jarvis do less.
+                    // Never held: ending only makes Atlas do less.
                     Primary(Handoff.PC_BUTTON, onClick = {
                         h?.let { JarvisRuntime.handoffEnd(it) }
                         onBack()

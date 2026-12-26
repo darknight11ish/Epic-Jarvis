@@ -3,7 +3,7 @@
 //! `jarvis_support.py` through `jarvis_chatbot_routes.py`; JARVIS-API.md
 //! section 65).
 //!
-//! Jarvis chats with a company's customer support for the owner, in the
+//! Atlas chats with a company's customer support for the owner, in the
 //! owner's name, in a browser window on the PC. ONE card lists every detail
 //! it may give; EVERY offer gets its own card. The Brain's Work tab is the
 //! only window with these commands:
@@ -15,8 +15,8 @@
 //!   out here ([`hide_words`]).
 //! * [`support_start`] - `POST /api/chatbot/support/start`: ONE approval card
 //!   on the PC; nothing is sent before a yes. Held on a stale link.
-//! * [`support_stop`] - never held: it only makes Jarvis do less.
-//! * [`support_takeover`] - never held: Jarvis stops sending; the owner
+//! * [`support_stop`] - never held: it only makes Atlas do less.
+//! * [`support_takeover`] - never held: Atlas stops sending; the owner
 //!   types in the window.
 //! * [`support_answer`] - the owner's choice about a waiting offer OTHER
 //!   than accepting (accepting is only ever the offer's own card): Decline
@@ -38,7 +38,7 @@ use crate::commands;
 /// A PC whose backend has no support chats. The phone says the same
 /// (`Support.MISSING`).
 pub(crate) const SUPPORT_MISSING: &str =
-    "Your PC's Jarvis cannot chat with customer support yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas cannot chat with customer support yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -231,7 +231,7 @@ pub(crate) fn answer_body(
                 .collect::<Vec<_>>()
                 .join(" ");
             if t.is_empty() {
-                return Err("Type what Jarvis should send.".to_string());
+                return Err("Type what Atlas should send.".to_string());
             }
             if t.chars().count() > MAX_SAY_CHARS {
                 return Err(format!("At most {MAX_SAY_CHARS} characters."));
@@ -340,7 +340,7 @@ pub async fn support_stop(app: AppHandle, id: String) -> Result<serde_json::Valu
     .await
 }
 
-/// Take over: Jarvis stops sending. Never held, never a card.
+/// Take over: Atlas stops sending. Never held, never a card.
 #[tauri::command]
 pub async fn support_takeover(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
     if !valid_id(&id) {

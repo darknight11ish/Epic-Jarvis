@@ -103,7 +103,7 @@ DYNAMIC_BELOW = {
     ("brain.js", "Advisor.ADVISOR_COMMAND"): "the model advisor's one command name is the imported constant ADVISOR_COMMAND from model-advisor.js (that module holds the brain_model_recommend literal); brain.js only forwards it.",
     ("brain.js", "sw.command"): "AUTO_SWITCHES[which].command, from auto-learn.js's own three-entry table (brain_memory_learning_auto, brain_memory_learning_sensitive and brain_memory_learning_paraphrase, all in the brain-memory set granted to this window).",
     ("stories-audio.js", "command"): "the Story desk's call(command, args); its callers pass stories_get or stories_do.",
-    ("main.js", "command"): "the Jarvis bar's invoke(command, args) and invokeStrict(command, args); every caller passes a literal.",
+    ("main.js", "command"): "the Atlas bar's invoke(command, args) and invokeStrict(command, args); every caller passes a literal.",
     ("widget.js", "command"): "the widget's invoke(command, args) and invokeStrict(command, args); every caller passes a literal.",
     ("settings.js", "command"): "the settings window's invoke(command, args); every caller passes a literal.",
     ("learning-settings.js", "command"): "the Learning card's setSwitch picks one of three literals for the shared invoke-budget `call` (brain_memory_learning / brain_memory_learning_sensitive / brain_memory_learning_paraphrase, all granted to settings), so every real name is checked above.",

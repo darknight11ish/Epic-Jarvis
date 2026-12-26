@@ -12,7 +12,7 @@ name: Build Android APK
 # working directory now says the same thing.
 #
 # WHY THE AUTOMATIC TRIGGERS ARE GONE (owner's decision, 2026-10-07, after the
-# bug audit's stream C finding C4). This module cannot talk to Jarvis at all:
+# bug audit's stream C finding C4). This module cannot talk to Atlas at all:
 # it speaks a WebSocket protocol invented before JARVIS-API.md existed, and none
 # of its endpoints are implemented server-side. It also keeps a bearer token and
 # an HMAC signing secret in PLAIN SharedPreferences, which breaks rule 3 - and

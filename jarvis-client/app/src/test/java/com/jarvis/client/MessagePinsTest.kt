@@ -139,7 +139,7 @@ class MessagePinsTest {
     }
 
     @Test
-    fun `no word on screen says Jarvis`() {
+    fun `no word on screen says Atlas`() {
         for (w in listOf(
             MessagePins.PIN, MessagePins.UNPIN, MessagePins.PINNED, MessagePins.DONE, MessagePins.UNDONE,
             MessagePins.ERROR_FALLBACK, MessagePins.HIDDEN, MessagePins.OLD_PC,

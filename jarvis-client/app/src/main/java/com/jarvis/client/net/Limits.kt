@@ -8,7 +8,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * "Limits and how often Jarvis does things" (the PC's `backend/jarvis_limits.py`,
+ * "Limits and how often Atlas does things" (the PC's `backend/jarvis_limits.py`,
  * 2026-10-08; docs/JARVIS-API.md section 121). SEVEN limits the owner can change
  * live in ONE table on the PC and are read and written through two routes:
  *
@@ -93,7 +93,7 @@ object Limits {
      */
     private val TIME_SHAPE = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)$")
 
-    const val TITLE = "Limits and how often Jarvis does things"
+    const val TITLE = "Limits and how often Atlas does things"
     const val DETAIL =
         "How much Atlas does at once, how long you can undo, and how long it waits before it " +
             "reads something of yours. These are the PC's own settings, in the PC's own words."

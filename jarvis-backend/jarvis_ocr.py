@@ -42,7 +42,7 @@ jarvis_secrets.py black out a secret. It uses the languages of the owner's
 Windows profile; with none that Windows can read, it says so plainly
 (NO_LANGUAGE).
 
-HOW MUCH. At most MAX_CHARS characters - about 1,500 tokens by Jarvis's own
+HOW MUCH. At most MAX_CHARS characters - about 1,500 tokens by Atlas's own
 counter (3 characters a token, jarvis_agent.estimate_tokens) - and when
 more was found, the part says how much was left out (the feasibility
 audit's Hardware guardrail: on an 8 GB card a whole screen of text would
@@ -112,14 +112,14 @@ NOT_WINDOWS = "Reading the words in a picture needs Windows' own text recognitio
 NO_POWERSHELL = "Windows PowerShell was not found on this PC, so the words in a picture cannot be read."
 NO_LANGUAGE = ("Windows has no text recognition for your language installed. In Settings -> Time & "
                "language -> Language & region, add your language again with its optional "
-               "features (they include Optical character recognition), then restart Jarvis.")
+               "features (they include Optical character recognition), then restart Atlas.")
 #: Said by whichever reader could not read it. It does NOT name the reader:
 #: Windows' name here would be a lie the moment RapidOCR is the one that
 #: answered (and the reverse), and the app has no way to tell which is in use
 #: from this sentence alone - POST /api/second-card says that separately.
 TOO_BIG = "The picture is too big to read the words in."
-FAILED = "Jarvis could not read the words in the picture."
-TOO_SLOW = "Jarvis took too long to read the words in the picture."
+FAILED = "Atlas could not read the words in the picture."
+TOO_SLOW = "Atlas took too long to read the words in the picture."
 
 #: Said when the chosen reader is RapidOCR and it is not installed here. The
 #: one line that puts it there, and where the switch is.
@@ -188,7 +188,7 @@ def _powershell() -> Optional[str]:
 
 
 #: What the last real read said about the engine, in this process: a PC with
-#: no text-recognition language is said to be unable until Jarvis restarts.
+#: no text-recognition language is said to be unable until Atlas restarts.
 _LAST: dict = {"why": ""}
 
 
@@ -210,7 +210,7 @@ _SETTINGS_CACHE: dict = {"reader": DEFAULT_READER, "at": 0.0, "why": ""}
 
 #: Set only while a measurement runs: the reader to answer with, WITHOUT
 #: reading or writing the owner's settings file at all. None the rest of the
-#: time, which is every moment Jarvis is actually working.
+#: time, which is every moment Atlas is actually working.
 _MEASURE_OVERRIDE: Optional[str] = None
 
 
@@ -471,7 +471,7 @@ class _NoRapid(Exception):
 _RAPID: dict = {}
 
 #: The first read that failed, in this process: a wheel whose models will not
-#: load is said to be broken until Jarvis restarts, rather than retried (and
+#: load is said to be broken until Atlas restarts, rather than retried (and
 #: made to load 31 MB of ONNX) for every picture.
 _RAPID_LAST: dict = {"why": ""}
 
@@ -1041,7 +1041,7 @@ def _reset_for_tests() -> None:
 
 def _rapid_reset_for_tests() -> None:
     """Forget the loaded RapidOCR engine and this process's "it is broken"
-    note, so a test can drive the real package again. Not used while Jarvis
+    note, so a test can drive the real package again. Not used while Atlas
     runs: a broken wheel stays broken until it restarts, rather than being
     made to load 31 MB of ONNX once per picture."""
     _RAPID.pop("engine", None)
@@ -1103,7 +1103,7 @@ def _read_with(which: str, image: bytes) -> dict:
 
     The reader is chosen through _MEASURE_OVERRIDE for the length of the call,
     so a measurement NEVER reads or writes the owner's settings file and can
-    never change which reader the owner's Jarvis uses. That is not
+    never change which reader the owner's Atlas uses. That is not
     hypothetical: the first version called set_reader() on the real settings
     path, so the mere act of measuring wrote ~/.openjarvis/ocr-reader.json and
     left it saying "rapidocr" (found and fixed 2026-10-13)."""

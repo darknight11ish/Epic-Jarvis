@@ -12,11 +12,11 @@
  * checked items for two minutes, and the status then carries `confirm`. This
  * page draws that as one more line and one more tap ("Yes, forget them"),
  * which sends the held id and a literal `yes: true`. Nothing on this page
- * approves a card - the card is answered in the Jarvis bar, like any other.
+ * approves a card - the card is answered in the Atlas bar, like any other.
  *
  * Kept out of brain.js on purpose, so the History tab's other cards and this
  * one never edit the same lines. brain.js only calls `showForgetRange()`
- * when the History tab is shown, and `openForgetRange()` when the Jarvis bar
+ * when the History tab is shown, and `openForgetRange()` when the Atlas bar
  * asked for it ("forget what you learned last week").
  *
  * Rules this page keeps:
@@ -24,7 +24,7 @@
  * - Nothing is removed from here: "Forget these" only asks the PC, which
  *   raises ONE approval card carrying the count and the days (this list holds
  *   every title and date - the owner's ruling of 2026-11-13), answered in the
- *   Jarvis bar like any other. This page never approves anything.
+ *   Atlas bar like any other. This page never approves anything.
  * - The pinned chats the PC is keeping are drawn as KEPT: no tick box, never
  *   in the count on "Forget these", and never in what it sends.
  * - "Forget these" and the second yes are greyed while the link is stale or
@@ -165,7 +165,7 @@ function say(message, tone = "") {
  *  approved, an Undo, the ten minutes over), History's list is read again
  *  (the chat audit, 2026-09-28: it used to wait for its 15-second re-read). */
 let removalSeen = "";
-/** The chats on the card now waiting, for the Jarvis bar once approved. */
+/** The chats on the card now waiting, for the Atlas bar once approved. */
 let pendingChats = [];
 
 function removalMark(s) {
@@ -187,7 +187,7 @@ async function readStatusNow() {
     const first = removalSeen === "";
     removalSeen = mark;
     if (!first) window.dispatchEvent(new CustomEvent(HISTORY_CHANGED));
-    // Approved: the chats on the card are gone - the Jarvis bar, if it is
+    // Approved: the chats on the card are gone - the Atlas bar, if it is
     // in one of them, starts a new chat and says so (the chat audit).
     const last = state.status && state.status.last;
     if (!first && last && last.outcome === "done" && pendingChats.length) {
@@ -268,7 +268,7 @@ export async function showForgetRange() {
 }
 
 /**
- * The Jarvis bar asked for this place (main.js left it under
+ * The Atlas bar asked for this place (main.js left it under
  * BRAIN_PLACE_KEY after "forget what you learned last week"). Taken once
  * and only while fresh; returns whether it was ours, so brain.js can show
  * the History tab first.
@@ -278,7 +278,7 @@ export function takePlace(freshMs = 60_000) {
 }
 
 /**
- * The place the Jarvis bar left (PLACE, or HISTORY_PLACE for "Earlier
+ * The place the Atlas bar left (PLACE, or HISTORY_PLACE for "Earlier
  * chats"), taken once and only while fresh; "" for none.
  */
 export function takeAnyPlace(freshMs = 60_000) {
@@ -293,7 +293,7 @@ export function takeAnyPlace(freshMs = 60_000) {
   if (!left || Date.now() - Number(left.at) >= freshMs) return "";
   // "topics": "switch off my work topic" (topics.js TOPICS_PLACE) - the
   // picker for `topic_id`, a whole number checked again by the Brain.
-  // "tutorials": the Set up Jarvis card's own "Read the FAQ"
+  // "tutorials": the Set up Atlas card's own "Read the FAQ"
   // (first-run-settings.js), which leaves this place and then opens the Brain -
   // the same one Help destination the palette's Help row uses (tutorials.js
   // TUTORIALS_PLACE). Named here as a literal, the way "topics" is, so this
@@ -322,7 +322,7 @@ export function takePlaceExtras() {
 }
 let lastLeft = null;
 
-/** After the History tab is shown for the Jarvis bar's request. */
+/** After the History tab is shown for the Atlas bar's request. */
 export async function openForgetRange() {
   await showForgetRange();
   const card = document.getElementById("forget-range-card");
@@ -713,7 +713,7 @@ function hiddenNode(p) {
 
 onLink(() => syncAllLive());
 
-// The card this page caused is answered in the Jarvis bar; when the queue
+// The card this page caused is answered in the Atlas bar; when the queue
 // changes while it waits, read the status again (approved: the Undo shows,
 // and the list is read again to show what is left).
 let lastQueue = null;

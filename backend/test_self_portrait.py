@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_self_portrait.py - what Jarvis knows about itself, and clearing one chat.
+"""test_self_portrait.py - what Atlas knows about itself, and clearing one chat.
 
     python3 backend/test_self_portrait.py
 
@@ -287,7 +287,7 @@ def tool_counts_are_the_real_tools():
     # ship ON, and the cloud-escalation door (2026-11-06) rides with change_setting
     # rather than adding a switch of its own - so the registered count was 65,
     # wave 13's carded github_create_repo (2026-11-09) made it 66,
-    # project_read (2026-11-09, the read half of "Jarvis takes over dev work",
+    # project_read (2026-11-09, the read half of "Atlas takes over dev work",
     # shipped OFF like file_read) made it 67, wave 16's three GitHub tools
     # (2026-11-10: the PR cockpit, the carded merge and the carded fix-and-push,
     # all shipped OFF) made it 70, and wave 16E's two tools (2026-11-10: the
@@ -1059,7 +1059,7 @@ def audit_fixes_are_in():
     # a value for it (before 2026-11-03 nothing called find_number_setting_words
     # from jarvis_agent at all).
     number = REG.find_number_setting_words(
-        "how long jarvis live waits before it turns off")
+        "how long atlas live waits before it turns off")
     check("the ONE number setting is named by its own words",
           number is not None and number.key == "live_idle_seconds")
     import jarvis_agent as AGENT

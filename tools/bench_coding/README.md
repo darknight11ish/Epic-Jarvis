@@ -20,7 +20,7 @@ answer's words.
 | tokens/s | `~/.openjarvis/speed.jsonl`, whose first line is the schema. Real fields: `prompt_tokens`, `cached_tokens`, `tokens`, `tokens_per_s`, `total_ms`, `first_word_ms`, `prompt_rounds`, `tools`. There is no `completion_tokens` field; `tokens` is the completion count. |
 | cloud `$` | the delta of `~/.openjarvis/chatbot/api-money.json` (`months.<month>.<service>.dollars`). **`daily-budget.json` does not exist** on this PC - there is no daily cap - and the report says so instead of inventing one. |
 | git cleanliness | `git status --short` and `git diff --stat` **inside the disposable repo**, after every coding row, always. |
-| a throwaway repo | every row gets a NEW `git init` repository under `%LOCALAPPDATA%\Jarvis\bench-coding`, with **no remote at all**. Nothing reads or writes this checkout, `origin/main`, or any live Jarvis file. |
+| a throwaway repo | every row gets a NEW `git init` repository under `%LOCALAPPDATA%\Jarvis\bench-coding`, with **no remote at all**. Nothing reads or writes this checkout, `origin/main`, or any live Atlas file. |
 
 Each chat turn is `POST /api/chat` with `stream: false`, `temporary: true` (so
 the run leaves no conversation in the owner's history and depends on no

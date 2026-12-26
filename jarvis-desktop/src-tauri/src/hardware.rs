@@ -1,5 +1,5 @@
 //! Settings -> "Hardware and models": the graphics cards, and the three
-//! setups Jarvis offers for them (backend/hardware.patch,
+//! setups Atlas offers for them (backend/hardware.patch,
 //! backend/jarvis_hardware.py, docs/HARDWARE-PROFILES.md).
 //!
 //! Five commands, settings window only (permissions/surfaces.toml,
@@ -46,11 +46,11 @@ pub(crate) const STEP_ROUTES: [&str; 4] = [
 ];
 
 /// What a backend without `jarvis_hardware.py` is told to do about it.
-pub(crate) const HARDWARE_UPDATE: &str = "This PC's Jarvis does not have the hardware part yet. \
+pub(crate) const HARDWARE_UPDATE: &str = "This PC's Atlas does not have the hardware part yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The words while the event stream is stale.
-const STALE: &str = "The connection to Jarvis is catching up, so nothing can be asked for \
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be asked for \
                      until it does.";
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
@@ -59,7 +59,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(15);
 pub(crate) const PC_HELP_PATH: &str = "/api/pc/help";
 
 /// What a backend without `jarvis_pc_help.py` is told to do about it.
-pub(crate) const PC_HELP_UPDATE: &str = "This PC's Jarvis does not have PC help yet. \
+pub(crate) const PC_HELP_UPDATE: &str = "This PC's Atlas does not have PC help yet. \
      Update the backend by running apply-patches.ps1, then try again.";
 
 /// PC help runs one PowerShell reading of about two seconds on the PC (its

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Goals honesty (2026-10-31): the goals plugin is real; the answers say so.
 
-Live Jarvis said "I don't have a built-in goal-tracking system that updates
+Live Atlas said "I don't have a built-in goal-tracking system that updates
 automatically". False: plugins/ready/goals + backend/jarvis_goals.py keep goals
 on this PC. This suite pins the fast-path answers to a fake goals list, the
 module's real limits, and the catalogue/prompt truth.
@@ -118,7 +118,7 @@ def test_over_capture():
     for text in ("what are the company goals?", "track my package", "what are the goals of this game?",
                  "track my spending", "can you track my sleep?"):
         r = Q.match(text)
-        check(f"not a Jarvis goal-tracking question: {text!r}",
+        check(f"not an Atlas goal-tracking question: {text!r}",
               r is None or not str(r.name).startswith("goal_"), r.name if r else "model")
 
 

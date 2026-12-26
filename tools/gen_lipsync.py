@@ -5,7 +5,7 @@ The mouth movement for the faces is worked out from each spoken reply by
 `jarvis-desktop/src/lipsync.js` on the desktop and by a line-for-line Kotlin
 copy on the phone (`jarvis-client/.../audio/LipSync.kt`). This runs the
 JavaScript under node over the test clips in
-`jarvis-client/app/src/test/resources/lipsync/` (Jarvis's own Kokoro voice:
+`jarvis-client/app/src/test/resources/lipsync/` (Atlas's own Kokoro voice:
 the default voice and the animal voices - docs/LIPSYNC.md says how they were
 made; a few resampled to 8, 16, 22.05 and 44.1 kHz, and one cut off
 mid-word, so both copies are also held to the same numbers at every window

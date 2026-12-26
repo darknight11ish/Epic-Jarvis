@@ -29,7 +29,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Notification styles" on Brain, under "Notifications from Jarvis"
+ * "Notification styles" on Brain, under "Notifications from Atlas"
  * ([NotificationStyle], the owner's ask of 2026-10-30; docs/JARVIS-API.md
  * section 167).
  *

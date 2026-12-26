@@ -4,7 +4,7 @@
  * chat showed. The PC works the list out (backend/jarvis_answer_buttons.py,
  * `GET /api/needs-input`); nothing here is stored.
  *
- * Answering from the list carries that chat on in the Jarvis bar and sends the
+ * Answering from the list carries that chat on in the Atlas bar and sends the
  * words as if typed (brain_continue_chat with `reply`), so the task goes on
  * without retyping. A card only sends words: anything the answer leads to still
  * raises its own approval card.

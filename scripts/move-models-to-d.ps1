@@ -143,7 +143,7 @@ $Stores = @(
     }
     [pscustomobject]@{
         Name   = 'voice'
-        Plain  = "Jarvis's ears and mouth (speech models)"
+        Plain  = "Atlas's ears and mouth (speech models)"
         From   = Join-Path $User '.openjarvis\voice-models'
         To     = 'D:\Jarvis Models\Jarvis-Voice\voice-models'
         Kind   = 'junction'
@@ -151,7 +151,7 @@ $Stores = @(
     }
     [pscustomobject]@{
         Name   = 'mem'
-        Plain  = "Jarvis's memory-search model"
+        Plain  = "Atlas's memory-search model"
         From   = Join-Path $User '.openjarvis\models'
         To     = 'D:\Jarvis Models\Jarvis-Memory-Search\models'
         Kind   = 'junction'
@@ -304,7 +304,7 @@ function Test-QuietWindow {
 # ===========================================================================
 
 Say '============================================================='
-Say 'Jarvis models: move from C: to D:\Jarvis Models'
+Say 'Atlas models: move from C: to D:\Jarvis Models'
 if ($DryRun)      { Say 'MODE: dry run - the plan only, nothing will be changed' }
 elseif ($CopyOnly) { Say 'MODE: copy only - the models are copied to D: and nothing else changes' }
 else              { Say 'MODE: cut over - copy, verify, repoint, delete the C: originals, prove it' }
@@ -315,7 +315,7 @@ $cFreeBefore = (Get-PSDrive C).Free
 $dFreeBefore = (Get-PSDrive D).Free
 Say ("C: free now {0}   D: free now {1}" -f (Format-Gb $cFreeBefore), (Format-Gb $dFreeBefore))
 
-# What does Jarvis itself say it has? This is the baseline to compare after.
+# What does Atlas itself say it has? This is the baseline to compare after.
 $baselineModels = @()
 try {
     $tags = Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 5
@@ -540,7 +540,7 @@ if (Test-Path -LiteralPath $LmSettings) {
 [Environment]::SetEnvironmentVariable('HF_HOME', 'D:\Jarvis Models\HuggingFace\cache', 'User')
 Ok 'saved HF_HOME for the owner''s account -> D:\Jarvis Models\HuggingFace\cache'
 
-# 8f. Voice pack and memory search: leave a link where Jarvis expects them,
+# 8f. Voice pack and memory search: leave a link where Atlas expects them,
 #     so no code change and no config change is needed, and the move stays
 #     reversible by deleting one link.
 foreach ($p in $plan) {
@@ -739,6 +739,6 @@ if (@($lanesDown).Count -gt 0) {
     Say 'Next: run health.ps1 and check both lanes say "up".'
     exit 7
 }
-Say 'Move finished. Everything else Jarvis needs is unchanged.'
+Say 'Move finished. Everything else Atlas needs is unchanged.'
 Say 'Next, if the owner wants: load one model and ask it a question, to prove it answers from D:.'
 exit 0

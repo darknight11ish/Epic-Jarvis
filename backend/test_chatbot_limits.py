@@ -373,7 +373,7 @@ def t_a_raise_that_names_no_more_than_now_is_a_tightening_not_a_card():
 
 def t_the_first_limit_on_a_service_is_a_raise_and_gets_a_card():
     """No limit is not "zero": it means the service cannot be used at all, so
-    setting the first one lets Jarvis spend money it could not before."""
+    setting the first one lets Atlas spend money it could not before."""
     wipe()
     arm(YES)
     code, body = post({"action": "raise_limit", "service": "mistral", "dollars": 5})

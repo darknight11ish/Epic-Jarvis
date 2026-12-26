@@ -582,7 +582,7 @@ def t_every_settings_row_answers_a_state_question():
     bad_numbers = []
     for n in R.NUMBER_SETTINGS:
         ok = False
-        for name in (n.names[0], "the jarvis live timeout", "the live idle timeout"):
+        for name in (n.names[0], "the atlas live timeout", "the live idle timeout"):
             phrase = f"what is {name} set to?"
             intent_name, res = _state_answer(phrase)
             if not _check_state_words(n.key, intent_name, res, name):
@@ -694,7 +694,7 @@ UNKNOWN_GUARD = {
     "turn on the fan": "honest_chat",
     "turn on turbo mode": None,
     "how do i connect you to github": "connect_account",
-    # Device and context questions are not Jarvis settings.
+    # Device and context questions are not Atlas settings.
     "is my phone on": None,
     "is wifi on": None,
     "is the oven on": None,

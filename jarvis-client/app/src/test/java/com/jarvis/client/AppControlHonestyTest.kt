@@ -137,7 +137,7 @@ class AppControlHonestyTest {
     @Test
     fun theServiceHasNoScreenshotOrRawPixelFallback() {
         val service = source(servicePath)
-        // No picture APIs: a screen Jarvis cannot read is REFUSED, and the
+        // No picture APIs: a screen Atlas cannot read is REFUSED, and the
         // PC's action set has no screenshot action by design.
         for (api in listOf(
             "takeScreenshot",

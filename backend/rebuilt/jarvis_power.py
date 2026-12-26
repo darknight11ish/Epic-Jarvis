@@ -1,4 +1,4 @@
-"""jarvis_power.py - is Jarvis awake, quiet, or asleep.
+"""jarvis_power.py - is Atlas awake, quiet, or asleep.
 
 REBUILT. The original is gone; see jarvis_framework.py for the search.
 
@@ -11,7 +11,7 @@ The call sites, and the whole contract:
 
 Everything else here is INFERRED from `[power]` in jarvis-framework.toml and
 from `power_manage = "auto"` in the tier table, whose comment explains the
-design: "Putting Jarvis into quiet/standby, or waking it, is the safe
+design: "Putting Atlas into quiet/standby, or waking it, is the safe
 direction either way, so it does not interrupt you for a yes. Changing the
 rules that put it under on their OWN (quiet hours, the idle timer) is a config
 change and waits."
@@ -277,7 +277,7 @@ def set_mode(mode: str, why: str = "") -> str:
     """Change mode. Tier `power_manage` = auto, so this never asks.
 
     An unknown mode is refused rather than stored: a caller that set
-    "sleeping" and got it back would believe Jarvis was in a state that
+    "sleeping" and got it back would believe Atlas was in a state that
     nothing else in the codebase recognises.
 
     A change made by anything but this module's own clock marks the mode as
@@ -366,7 +366,7 @@ def in_flight(include_tasks: bool = True,
         # `include_activity=False` is for a request made BY a chat turn, whose
         # own busy mark is not a reason to refuse it (jarvis_bench).
         if include_activity and state in _BUSY_ACTIVITY:
-            return f"Jarvis is {state} right now"
+            return f"Atlas is {state} right now"
     except Exception:
         pass
     try:
@@ -556,7 +556,7 @@ def unload_for_exit() -> dict:
     the process is going away regardless.
 
     It asks Ollama to drop the resident model rather than killing anything. A
-    model left resident holds several gigabytes of VRAM after Jarvis has
+    model left resident holds several gigabytes of VRAM after Atlas has
     gone, which shows up as "my graphics card is full and nothing is running".
     """
     freed = []

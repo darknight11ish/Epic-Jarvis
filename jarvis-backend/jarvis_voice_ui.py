@@ -11,7 +11,7 @@ permission:
 
   * the screen read is jarvis_screen.py's own "Look at this" - the same one
     look, the same pause rules (password box, never-look list, private
-    window, Jarvis's own windows, UAC), the same "nothing kept" rule, the
+    window, Atlas's own windows, UAC), the same "nothing kept" rule, the
     same OUTSIDE TEXT label. It is invoked here as the owner asking out
     loud instead of pressing the key.
   * the selection read is jarvis_ui_control.read_selection() - the same
@@ -82,7 +82,7 @@ SELECTION_ASK = (
 
 #: A selection is text off the screen, so it is recorded under the same
 #: existing name a "Look at this" turn is (`read_screen`): the read-aloud
-#: list, the taint rule, the card's "Proposed after Jarvis read: ..." line
+#: list, the taint rule, the card's "Proposed after Atlas read: ..." line
 #: and chat history's tools_ran all already know that name.
 SCREEN_TOOL = "read_screen"
 

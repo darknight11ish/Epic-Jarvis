@@ -1,4 +1,4 @@
-"""jarvis_asks_first.py - "What asks first": every action Jarvis can take and
+"""jarvis_asks_first.py - "What asks first": every action Atlas can take and
 whether it asks you first, in plain words; "make stricter" switches; on the
 PC only, loosening a short safe list; the "lights, plugs and fans without a
 card" setting; and, on the PC only, offering a reading tool to the AI model
@@ -15,7 +15,7 @@ docs/APPROVALS-AUDIT-2026-09-26.md; CLAUDE.md)
     asks, in plain words, with "make stricter" switches. On the PC only,
     the owner may also loosen a short safe list - one card plus Windows
     Hello per change. Nothing outside that list can be loosened from an app.
-  * Lights, plugs and fans: a setting, off by default, lets Jarvis switch
+  * Lights, plugs and fans: a setting, off by default, lets Atlas switch
     devices the owner names without a card. Turning it on raises a card;
     turning it off is immediate. Never after outside text in the turn.
     Locks, doors, alarms and covers always keep a card of their own.
@@ -80,7 +80,7 @@ words (jarvis_card_words.TITLES), so a row says what its card says.
 
 MAKING SOMETHING STRICTER - immediate, no card, from either app
 For an action on SWITCHABLE only (below): its line becomes "ask". It only
-makes Jarvis ask more, like every "turn off" switch in both apps. It also
+makes Atlas ask more, like every "turn off" switch in both apps. It also
 withdraws a waiting card that would loosen the same action.
 
 LOOSENING - the PC only, ONE card plus Windows Hello, SWITCHABLE only
@@ -104,7 +104,7 @@ THE SHORT SAFE LIST, AND WHAT IS LEFT OFF IT
 SWITCHABLE = reading your own calendar, email, notes, home status and files,
 the four note writes (Obsidian daily note, Logseq journal, a new Joplin note,
 a new Logseq page), and the power mode. Each acts only on the owner's own
-things on this PC - the power mode is Jarvis's own state, changed on this PC
+things on this PC - the power mode is Atlas's own state, changed on this PC
 and undone by one tap in either app. After outside text a note still waits
 for a yes (write_notes_after_outside_text, which is not on the list, and see
 NOTE_ROW for the one note write that rule does not name), and a read still
@@ -143,7 +143,7 @@ THE LIGHTS SETTING ("Lights, plugs and fans without a card")
 Off by default. The shape of every setting that trusts more
 (jarvis_briefing.py SENDERS, jarvis_auto_learn.py): OFF is immediate and
 withdraws a waiting ON card; ON is ONE card, action `change_own_config`,
-tier "ask" only. Kept in `asks_first.json` in the Jarvis settings folder:
+tier "ask" only. Kept in `asks_first.json` in the Atlas settings folder:
 {"lights": bool, "changed": epoch}. No file: off. A damaged file: off.
 jarvis_agent.py asks lights_without_card() before it puts a home_control
 call to the gate - see that function for every condition.
@@ -154,7 +154,7 @@ One tap makes every way out of this PC (docs/ARCHITECTURE.md section 4) ask
 first, or stop. It is not a second mechanism: it is this page's own
 "stricter", for every way out at once, and its own "looser" to undo it.
   * ON: at once, no card, from either app (and by voice) - it only makes
-    Jarvis ask more. POST /api/asks_first/tier {"action": "lockdown",
+    Atlas ask more. POST /api/asks_first/tier {"action": "lockdown",
     "ask": true}, the route every "Ask me first" switch already uses.
   * OFF: {"action": "lockdown", "ask": false} - the PC only, ONE card of the
     loosening action itself (LOOSEN_ACTION, so jarvis_owner_check.
@@ -177,7 +177,7 @@ first, or stop. It is not a second mechanism: it is this page's own
     (jarvis_tellme.readiness), and checking for tool updates asks again
     (jarvis_tool_updates). Loosening anything, or turning the lights
     setting on, is refused while it is on.
-  * KEPT in lockdown.json in the Jarvis settings folder: {"on": bool,
+  * KEPT in lockdown.json in the Atlas settings folder: {"on": bool,
     "changed": epoch}. No file: off. A file that cannot be read, or holds
     anything else: ON (fails closed), and the page says why.
 
@@ -221,7 +221,7 @@ DETAIL = ("Everything Atlas can do that might need your OK, and whether it asks 
           "\"Ask me first\" makes one ask every time, at once, from either app. Letting one "
           "go ahead without asking is only for the short list below, only on the PC, and "
           "takes an approval card and Windows Hello.")
-MISSING = ("Your PC's Jarvis cannot show what asks first yet - run apply-patches.ps1 on the "
+MISSING = ("Your PC's Atlas cannot show what asks first yet - run apply-patches.ps1 on the "
            "PC.")
 SWITCH_LABEL = "Ask me first"
 PHONE_LOOSEN = ("To let this go ahead without asking, use the PC: Settings, What asks first. "
@@ -264,7 +264,7 @@ NOTE_FILE = ("There is no switch for this one: going looser is only possible by 
 #: ruling Q2, 2026-10-30). It is the same rule the gate itself enforces: an
 #: unclassified action is given the worst case and is forced to "ask", so no
 #: switch, no app and no settings file may loosen it.
-NOTE_NOT_CLASSIFIED = ("Jarvis has not written down what this action can do, so it always "
+NOTE_NOT_CLASSIFIED = ("Atlas has not written down what this action can do, so it always "
                        "asks you first. No switch can loosen it until somebody adds its own "
                        "line to the gate's risk table.")
 
@@ -288,7 +288,7 @@ NOTE_FORGET_RANGE = ("Always asks, with ONE card giving the count and the days -
                      "and date stays on the screen you ticked - approved by tapping, never by "
                      "voice. For 10 minutes afterwards, Undo puts it all back. This cannot be "
                      "changed from an app.")
-NOTE_SUPPORT = ("Always asks: one card lists every detail Jarvis may give in that chat. "
+NOTE_SUPPORT = ("Always asks: one card lists every detail Atlas may give in that chat. "
                 "This cannot be changed from an app.")
 NOTE_SUPPORT_OFFER = ("Always asks, one card per offer, showing the exact reply - nothing is "
                       "accepted without it. This cannot be changed from an app.")
@@ -312,7 +312,7 @@ NOTE_NOTE = "After Atlas has read outside text in a chat, a note still waits for
 #: hand edit of the settings file.
 NOTE_GITHUB_TOOL = ("One of the GitHub tools in the master switch's group. The AI model is offered it by its own "
                     "switch, and by the master switch that offers all twenty at once, in Settings, "
-                    "What asks first, under \"Let the AI use this\" in \"Jarvis's own tools\". "
+                    "What asks first, under \"Let the AI use this\" in \"Atlas's own tools\". "
                     "This line only decides whether each use asks you first; going looser "
                     "here is only possible by hand in your PC's settings file "
                     "(jarvis-framework.toml).")
@@ -346,7 +346,7 @@ NOTE_EXTRA = {
         "The note it wrote in your vault is a document of its own and is NOT "
         "deleted here; the answer names it so you know what is left. It works "
         "with the feature switched off, because removing something only ever "
-        "narrows what Jarvis keeps."),
+        "narrows what Atlas keeps."),
     "record_call": (
         "It records the phone's microphone with the call on speaker (Android does "
         "not let an app record the call's own audio), keeps the audio on this PC, "
@@ -410,7 +410,7 @@ NOTE_ROW = {
                             "a bank, wallet, password manager, mail or messages app, and never "
                             "after Atlas read outside text in the chat. It ships asking; with "
                             "\"Ask me first\" off, these reads skip their card."),
-    "power_manage": ("Nothing leaves this PC, and Quiet or Standby only make Jarvis do less. "
+    "power_manage": ("Nothing leaves this PC, and Quiet or Standby only make Atlas do less. "
                      "With \"Ask me first\" on, every change - the standby schedule's at its "
                      "start, and waking - waits for a card."),
 }
@@ -421,10 +421,10 @@ NOTE_ROW = {
 #: audit 2026-09-27, #1a).
 SAYS_SEARCH = "Asks only when something private could slip in"
 NOTE_SEARCH = ("A search straight from your own question runs without a card. It asks "
-               "first, showing the exact search words, after Jarvis has read an email, a "
+               "first, showing the exact search words, after Atlas has read an email, a "
                "file, a note, a web page or other outside text in the chat, when your "
                "message was pasted or shared, when the search words repeat something you "
-               "told Jarvis, or when it used a sensitive saved fact. \"Ask before every web "
+               "told Atlas, or when it used a sensitive saved fact. \"Ask before every web "
                "search\" (web search settings) makes it ask every time.")
 NOTE_SEARCH_EVERY = ("\"Ask before every web search\" is on, so every search waits for your "
                      "yes. Turning it off (web search settings) takes an approval card.")
@@ -454,7 +454,7 @@ LOOSE = {
     # The five rows the audit of 2026-10-08 found running without asking and
     # switchable nowhere (the header says which two of the seven are left out,
     # and why). The same test as the seven above: each acts only on the
-    # owner's own things on this PC, or on Jarvis's own power mode, and each
+    # owner's own things on this PC, or on Atlas's own power mode, and each
     # ships "auto" in rebuilt/jarvis-framework.toml - so "Ask me first" is the
     # only thing a switch here can change today, and loosening writes back
     # exactly what this repository ships.
@@ -628,7 +628,7 @@ TIER_EXTRA = (
     # 2026-11-10 23:00 owner decision: ONE issue close/reopen, carded.
     "github_issue_state",
     # Changing what needs a card, a second yes or Windows Hello by talking to
-    # Jarvis (jarvis_approval_policy.py, the owner's ask of 2026-11-05). A
+    # Atlas (jarvis_approval_policy.py, the owner's ask of 2026-11-05). A
     # switch here offers the ability to the model at all; it never changes a
     # policy by itself, and every loosening still needs its own card.
     "approval_policy",
@@ -746,7 +746,7 @@ TOOL_GROUPS = (
     # one on by skimming, and a card still stands in front of every one.
     ("Raw and powerful", tuple(t for t in TIER_C if t not in NOT_A_SWITCH)),
     ("Everyday helpers", TIER_UNLISTED),
-    ("Jarvis's own tools", TIER_EXTRA),
+    ("Atlas's own tools", TIER_EXTRA),
 )
 #: The storage self-scan's own tools, appended ONLY when its module is really
 #: on this PC (it ships since PR #1117 merged: the module is in _where.py's
@@ -935,7 +935,7 @@ GITHUB_MODE_ON = (
 GITHUB_MODE_ON_CHAT = (
     " In THIS chat, the fix loop's file writes now ask once - this approval - "
     "instead of per file. It ends when you turn full GitHub mode off, when this "
-    "chat ends, after 8 hours, or when Jarvis restarts.")
+    "chat ends, after 8 hours, or when Atlas restarts.")
 GITHUB_MODE_ON_NO_CHAT = (
     " The per-file approval was NOT given: turning the mode on from Settings offers "
     "the tools and the cloud offer only, and the fix loop still asks you for "
@@ -984,7 +984,7 @@ def _github_mode_card(with_chat: bool) -> str:
             "In THIS chat, the fix loop stops asking you for each file it changes in a "
             "pull request's scratch copy: this one approval covers those file writes "
             "until you say stop (turn full GitHub mode off), this chat ends, 8 hours "
-            "pass, or Jarvis restarts. It covers nothing but those file writes.")
+            "pass, or Atlas restarts. It covers nothing but those file writes.")
     else:
         per_file = (
             "The per-file approval is NOT part of this: turned on from Settings, the fix "
@@ -1372,7 +1372,7 @@ HARD_LIMITS = frozenset({
     "write_notes_after_outside_text", "change_own_config", "modify_own_code",
     LOOSEN_ACTION, "stop_asking_before_every_web_search", "web_search_enable", "learning_enable",
     # What needs a card, a second yes, or Windows Hello, changed by talking to
-    # Jarvis (jarvis_approval_policy.py, the owner's ask of 2026-11-05). The
+    # Atlas (jarvis_approval_policy.py, the owner's ask of 2026-11-05). The
     # card THAT changes a loosening must itself always ask: a looser line
     # would make "stop asking" cardless, which is the whole rule inverted.
     "change_approval_policy",
@@ -1426,9 +1426,9 @@ HARD_LIMITS = frozenset({
     # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13): ONE card listing every package
     # and the version it goes back to; the module refuses any other tier, so never loosened.
     "tool_update_undo",
-    # Updating Jarvis itself (2026-10-26): the module refuses anything but a
+    # Updating Atlas itself (2026-10-26): the module refuses anything but a
     # person's yes, and the card replaces this PC's executable and patches the
-    # folder Jarvis runs from. It must never become a standing yes.
+    # folder Atlas runs from. It must never become a standing yes.
     "desktop_update",
     "app_merge_change",
     # The app builder's last two steps (2026-10-30): a Gradle build on this PC
@@ -1593,8 +1593,8 @@ GROUPS = (
                             # "Send a file to the phone" (2026-10-31, Gemini Q7):
                             # ONE file a card, up to 2 GB, fetched in 1 MiB
                             # pieces; one completed transfer uses the link up.
-                            # "Protected from Jarvis" (jarvis_protection.py,
-                            # 2026-10-31): adding changes what Jarvis may touch
+                            # "Protected from Atlas" (jarvis_protection.py,
+                            # 2026-10-31): adding changes what Atlas may touch
                             # and removing is loosening, so both are ONE card
                             # every time. Their tier is the shipped "ask" line;
                             # because the gate has no risk row for a drop-in
@@ -1614,7 +1614,7 @@ GROUPS = (
                             "protect_item", "unprotect_item",
                             "edit_vault_note",
                             # Deleting notes (jarvis_notes_edit.py, 2026-11-23;
-                            # the owner's "i want Jarvis to be able to delete
+                            # the owner's "i want Atlas to be able to delete
                             # obsidian notes, even multiple at a time. but it
                             # will always require a card with fingerprint or
                             # windows hello confirmation"): up to twenty notes
@@ -1822,8 +1822,8 @@ GROUPS = (
                       "handoff_bring_to_front",
                       "fixed:handoff"]),
     # Docker (jarvis_docker.py, the owner's request of 2026-10-09,
-    # docs/DOCKER-INTEGRATION-DESIGN.md): the containers on Jarvis's OWN list,
-    # listed and started or stopped on this PC. A start gives Jarvis more, so
+    # docs/DOCKER-INTEGRATION-DESIGN.md): the containers on Atlas's OWN list,
+    # listed and started or stopped on this PC. A start gives Atlas more, so
     # its module refuses any tier but "ask" and it is always ONE card; a stop
     # gives it less and is expected to be instant, but it still goes through
     # the gate and takes tier "ask" on a fresh install (unknown_action_tier),
@@ -1907,15 +1907,15 @@ GROUPS = (
                                       # OFF by default; ON is ONE card, the module refuses any
                                       # tier but "ask"; off, pause and delete need no card.
                                       "screen_history_on"]),
-    # Jarvis Live (the owner's decision of 2026-09-28; jarvis_live.py): the
+    # Atlas Live (the owner's decision of 2026-09-28; jarvis_live.py): the
     # page promises every action, and starting Live is one (the review of
     # 2026-09-28). Decided in the code: no card, ever.
-    ("Talking with Jarvis", ["fixed:live", "fixed:screen",
+    ("Talking with Atlas", ["fixed:live", "fixed:screen",
                             # The switch that lets a spoken yes answer a card
                             # (2026-11-04, JARVIS-API section 191): ON is ONE
                             # ask-tier card, OFF is instant and cardless.
                             "handsfree_enable"]),
-    ("Jarvis's own settings, memory and voice", [
+    ("Atlas's own settings, memory and voice", [
         "change_own_config", "stop_asking_before_every_web_search", "learning_enable",
         "learning_auto_enable", "learning_sensitive_enable",
         "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
@@ -1932,7 +1932,7 @@ GROUPS = (
         "storage_cleanup",
         "user_profile_manage", "custom_voice",
         # Action receipts (jarvis_receipts.py, 2026-10-14): putting ONE recorded
-        # change back - what changed, from the receipt Jarvis wrote before it
+        # change back - what changed, from the receipt Atlas wrote before it
         # changed it. It sits in this group with the other actions over the
         # owner's own data on this PC (`memory_forget_range` is the nearest
         # neighbour), because that is what it acts on. It raises no tier of its
@@ -1961,9 +1961,9 @@ GROUPS = (
         # The interruption budget (attention-settings.patch, 2026-10-08): ONE
         # action, for the raise only - turning the budget DOWN asks nothing and
         # needs no card, so it has no action of its own. The raise is a
-        # loosening (Jarvis speaks up more often), so it raises ONE card; the
+        # loosening (Atlas speaks up more often), so it raises ONE card; the
         # page must name it because a card can. It sits in this group, not
-        # beside `power_manage`, because what it changes is a Jarvis setting on
+        # beside `power_manage`, because what it changes is an Atlas setting on
         # a Settings card - and its tier comes from the gate, not from here.
         "raise_attention_budget",
         # The limits and frequencies (limits-settings.patch, 2026-10-08): ONE
@@ -1984,25 +1984,25 @@ GROUPS = (
         "lower_the_voice_check_bar",
         "modify_own_code", LOOSEN_ACTION, ENABLE_TOOL_ACTION, "restore_backup",
         # What needs a card, a second yes or Windows Hello, changed by talking
-        # to Jarvis (jarvis_approval_policy.py, 2026-11-05). This row is the
+        # to Atlas (jarvis_approval_policy.py, 2026-11-05). This row is the
         # ONE card a loosening raises - the three dimensions themselves are
         # shown under the row they change, and every loosening is approved on
         # this PC with Windows Hello. It sits with the other cards over
-        # Jarvis's own rules and has no switch: it can never become instant.
+        # Atlas's own rules and has no switch: it can never become instant.
         "change_approval_policy",
         # Full GitHub mode (2026-11-25): the owner's "activating github mode
         # needs a card". This row is the page's half of that promise - always
         # asks, no switch, approved on the PC with Windows Hello - and it sits
-        # with the other cards over Jarvis's own rules. Its on/off state and the
+        # with the other cards over Atlas's own rules. Its on/off state and the
         # one-line effect are drawn from the separate `github_mode` payload
         # object (tools_status), not from this row: this one says the CARD
         # exists, that one says whether the mode is on.
         GITHUB_MODE_ID,
         "check_tool_updates",
-        # "Update Jarvis" asked in chat (2026-10-26; jarvis_quick.py's
+        # "Update Atlas" asked in chat (2026-10-26; jarvis_quick.py's
         # `desktop_update` card, run by the desktop's own update.rs): the one
-        # card that replaces this app and patches the folder Jarvis runs from.
-        # It sits here with the other cards over Jarvis's own code. Its module
+        # card that replaces this app and patches the folder Atlas runs from.
+        # It sits here with the other cards over Atlas's own code. Its module
         # refuses any tier but "ask", so it is in MUST_ASK too, and it has no
         # switch on this page for that reason - it can never become instant.
         "desktop_update",
@@ -2013,7 +2013,7 @@ GROUPS = (
         # every relaxation to be findable in one place. Entry 003 there is the
         # written record: a rejection carries none of the owner's words, so the
         # rule is Atlas's guess, marked as one, for the owner to Keep or
-        # Discard. It sits in this group because what it changes is what Jarvis
+        # Discard. It sits in this group because what it changes is what Atlas
         # may learn, beside the other learning settings.
         "fixed:playbook_rejection"]),
     ("Other", ["agent_spawn", "agent_kill", "execute_pending_actions", "unclassified_tool"]),
@@ -2030,10 +2030,10 @@ FIXED = {
                             "Turning it off is instant. Nothing from a project is sent "
                             "anywhere yet."),
     "fixed:project_unmark": ("Take a private mark off a benchmark",
-                             "Asks when Jarvis made the mark",
+                             "Asks when Atlas made the mark",
                              "A mark you added yourself comes off at once. Afterwards its "
                              "numbers may be read aloud."),
-    # An app Jarvis builds, inside a project (jarvis_apps.py): everything short
+    # An app Atlas builds, inside a project (jarvis_apps.py): everything short
     # of adding the change is a copy of the app that nothing runs. Adding it is
     # the card "Add its change to one of your apps" (app_merge_change, above).
     "fixed:app_tasks": ("Start an app task, throw one away, or paste a change in on the PC",
@@ -2066,12 +2066,12 @@ FIXED = {
                     "replaces an earlier one; logging progress, ticking a step and stopping "
                     "are immediate. Accepting a plan sets up a weekly check-in that reads "
                     "nothing and acts on nothing. A step that does something (a search, an "
-                    "email) still asks on its own card in ordinary chat. Nothing Jarvis does "
+                    "email) still asks on its own card in ordinary chat. Nothing Atlas does "
                     "from chat deletes a goal or a progress line."),
     # The plug-in programs (jarvis_mcp.py): a program someone else wrote,
     # running as the owner - every use asks, in code, whatever the file says.
-    "fixed:live": ("Start Jarvis Live (a back-and-forth voice conversation)", SAYS_NO_CARD,
-                   "Your own tap or words (\"Hey Jarvis, let's talk\"). Your voice is checked "
+    "fixed:live": ("Start Atlas Live (a back-and-forth voice conversation)", SAYS_NO_CARD,
+                   "Your own tap or words (\"Hey Atlas, let's talk\"). Your voice is checked "
                    "once per Live session and not again on each sentence; ending Live ends "
                    "that trust. A card that comes up during Live still waits for your tap. "
                    "How far Live is trusted is a Voice setting."),
@@ -2088,11 +2088,11 @@ FIXED = {
                      "at\" list asks with a card."),
     # "Solve it here" (the owner's decision of 2026-09-28; jarvis_handoff.py):
     # the page promises every action. Decided in the code: no card - only
-    # the owner's own taps and typing pass, only while Jarvis is paused there.
+    # the owner's own taps and typing pass, only while Atlas is paused there.
     "fixed:handoff": ("Solve a captcha or sign-in page from your phone (\"Solve it here\")",
                       SAYS_NO_CARD,
                       "Your own taps and typing, passed to that one browser window on the PC "
-                      "only while Jarvis is paused at the page. Jarvis never solves it, and "
+                      "only while Atlas is paused at the page. Atlas never solves it, and "
                       "the picture is never saved. After you solve it, the paused job "
                       "only carries on after you approve a card."),
     "fixed:plugin_use": ("Use a tool from a plug-in program on this PC (MCP)",
@@ -2110,7 +2110,7 @@ FIXED = {
                                  "A Reject click carries none of your words, so the rule is "
                                  "worked out from the action's name and says so. It is a "
                                  "suggestion in Brain, never a saved fact, and it never "
-                                 "changes what Jarvis is allowed to do until you Keep it. "
+                                 "changes what Atlas is allowed to do until you Keep it. "
                                  "Never from a card that timed out."),
 }
 
@@ -2393,7 +2393,7 @@ class TierFileError(Exception):
 
 HAND_EDIT = ("Your settings file (jarvis-framework.toml) is written in a way this page "
              "cannot change safely, so nothing was changed. Edit the line by hand in "
-             "Notepad, under [autonomy.tiers], then restart Jarvis")
+             "Notepad, under [autonomy.tiers], then restart Atlas")
 
 
 def _parse(text: str) -> dict:
@@ -2460,7 +2460,7 @@ def set_tier(action: str, tier: str, *, path: Optional[Path] = None) -> dict:
     {"ok": True, "from": old, "to": tier}. Raises TierFileError."""
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise TierFileError("Jarvis could not find your settings file "
+        raise TierFileError("Atlas could not find your settings file "
                             "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _FILE_LOCK:
@@ -2534,15 +2534,15 @@ LOOSEN_LAST_WORDS = {
 PHONE_APPROVES = ("Approve it on your phone with your fingerprint or PIN, or on the PC "
                   "with Windows Hello")
 
-PC_ONLY = ("Letting Jarvis do this without asking can only be done on the PC (Settings, "
+PC_ONLY = ("Letting Atlas do this without asking can only be done on the PC (Settings, "
            "What asks first), with an approval card and Windows Hello.")
 NOT_ON_LIST = ("Only reading your calendar, email, notes, home status and files, adding to "
                "your notes, and the power mode, can be changed from an app. Everything else "
                "changes only in your settings file (jarvis-framework.toml), and some things "
                "always ask.")
-NO_OWNER_CHECK = ("Your PC's Jarvis cannot ask Windows Hello itself yet, so nothing can be "
+NO_OWNER_CHECK = ("Your PC's Atlas cannot ask Windows Hello itself yet, so nothing can be "
                   "loosened from the app - run apply-patches.ps1 on the PC.")
-TOOLS_NO_OWNER_CHECK = ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no tool can "
+TOOLS_NO_OWNER_CHECK = ("Your PC's Atlas cannot ask Windows Hello itself yet, so no tool can "
                        "be offered to the AI model from the app - run apply-patches.ps1 on "
                        "the PC.")
 
@@ -2581,9 +2581,9 @@ def loosen_card(action: str) -> str:
             "A chat where it reads something still counts as having read outside text, so a "
             "later web search or note in that chat still asks."))
     return "\n".join([
-        f"Let Jarvis {phrase} without asking you first?",
+        f"Let Atlas {phrase} without asking you first?",
         "",
-        f"From now on Jarvis will {phrase} without an approval card{after}. This changes "
+        f"From now on Atlas will {phrase} without an approval card{after}. This changes "
         f"one line of your settings file on this PC: "
         f"{action} = \"{loose}\". Nothing else in it changes.",
         "",
@@ -2735,7 +2735,7 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
         return 409, {"ok": False, "error": "Your settings file switches this off (\"never\"), "
                                           "so the app leaves it alone."}
     if ask:
-        # Stricter: at once, never a card - it only makes Jarvis ask more.
+        # Stricter: at once, never a card - it only makes Atlas ask more.
         with _L_SWITCH:
             with _L_LOCK:
                 p = _L_STATE["pending"]
@@ -2828,7 +2828,7 @@ TOOLS_NOT_SWITCHED_WHY = (
     "Settings, Data sandbox, the two conversation web-search tools ride with "
     "Web search, the product check is offered by its own settings-file line "
     "([product_check] enabled = true), and cloud escalation rides with Change one of "
-    "Jarvis's own settings - its card is the Presets menu's Cloud row. Each is named "
+    "Atlas's own settings - its card is the Presets menu's Cloud row. Each is named "
     "above; turning on its real switch offers it.")
 NO_SWITCH_NOTE = {
     "run_data_script": (
@@ -2862,7 +2862,7 @@ NO_SWITCH_NOTE = {
     # switch here would be one the turn ignored.
     "cloud_escalation": (
         "This one is not a switch of its own: it rides with \"Change one of "
-        "Jarvis's own settings\", and while that tool is offered the AI is "
+        "Atlas's own settings\", and while that tool is offered the AI is "
         "offered this too. Its card is the Presets menu's Cloud row switch, so "
         "nothing was changed here."),
 }
@@ -2879,11 +2879,11 @@ def no_switch_note(tool: str) -> str:
 TOOLS_EXTRA_GROUP = "Also on in your settings file"
 TOOLS_EXTRA_WHY_UNKNOWN = (
     "Your settings file lists this one, but this PC has no row of its own for it - it may "
-    "come from a part added to Jarvis. It is on, so you can turn it off here; to offer it "
+    "come from a part added to Atlas. It is on, so you can turn it off here; to offer it "
     "again, add it back to [tools].enabled in jarvis-framework.toml by hand.")
 TOOLS_EXTRA_WHY_OFF = (
     "Off now. This page has no switch to turn it back on: add it back to [tools].enabled in "
-    "jarvis-framework.toml on this PC by hand, then restart Jarvis.")
+    "jarvis-framework.toml on this PC by hand, then restart Atlas.")
 TOOLS_OFF_A_TOOL_WITH_ITS_OWN_SWITCH = (
     "Done - the line naming it is gone. It has its own switch, which this page does not "
     "change: while Settings, Data sandbox is on, the AI is still offered this tool.")
@@ -2894,7 +2894,7 @@ TOOLS_OFF_A_TOOL_THAT_RIDES_ALONG = (
 #: with Web search (the standing cloud escalation switch, 2026-11-06).
 TOOLS_OFF_A_TOOL_THAT_RIDES_WITH_SETTINGS = (
     "Done - the line naming it is gone. It is not a switch of its own: it rides with "
-    "\"Change one of Jarvis's own settings\", so while that tool is offered the AI is "
+    "\"Change one of Atlas's own settings\", so while that tool is offered the AI is "
     "still offered this too.")
 _TOOLS_HEADER = re.compile(r"^[ \t]*\[[ \t]*tools[ \t]*\][ \t]*(?:#.*)?$")
 _ENABLED_LINE = re.compile(
@@ -2902,23 +2902,23 @@ _ENABLED_LINE = re.compile(
 _QUOTED_ITEM = re.compile(r'"([^"\\]*)"|\'([^\']*)\'')
 TOOLS_HAND_EDIT = ("Your settings file (jarvis-framework.toml) is written in a way this page "
                   "cannot change safely, so nothing was changed. Edit [tools] enabled by hand "
-                  "in Notepad, then restart Jarvis")
+                  "in Notepad, then restart Atlas")
 
 
 LIGHTS_ACTION = "change_own_config"
 LIGHTS_ROW = "Switch lights, plugs and fans you name"
 LIGHTS_LABEL = "Lights, plugs and fans without a card"
 LIGHTS_DETAIL = ("When you name a light, plug or fan yourself - \"turn off the kitchen light\" "
-                 "- Jarvis switches it without an approval card. Locks, doors, alarms, covers "
+                 "- Atlas switches it without an approval card. Locks, doors, alarms, covers "
                  "and garage doors always ask, each with a card of its own, and so does "
                  "everything after Atlas has read outside text in the chat. Turning this on "
                  "shows you an approval card first; turning it off happens at once.")
 LIGHTS_NOTE = "Asks first unless you turn on the switch below (off by default)."
 LIGHTS_WAITING = "Waiting for your yes on the approval card, on your PC or phone."
 LIGHTS_CARD = "\n".join([
-    "Let Jarvis switch lights, plugs and fans without a card?",
+    "Let Atlas switch lights, plugs and fans without a card?",
     "",
-    "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis "
+    "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Atlas "
     "will switch it on or off without an approval card. Only lights, plugs (Home Assistant "
     "switches) and fans; only on, off or toggle; and only the ones your own words named in "
     "that message.",
@@ -2935,7 +2935,7 @@ LIGHTS_CARD = "\n".join([
     "If you say no: nothing changes - every change in your home still asks.",
 ])
 LIGHTS_LAST_WORDS = {
-    "enabled": "You approved the card, so Jarvis switches the lights, plugs and fans you "
+    "enabled": "You approved the card, so Atlas switches the lights, plugs and fans you "
                "name without a card.",
     "denied": "The card was turned down, so every change in your home still asks.",
     "timed_out": "Nobody answered the card in time, so every change in your home still asks.",
@@ -3563,7 +3563,7 @@ def _write_tools_change(change: Callable[[str], str], *,
     """
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise TierFileError("Jarvis could not find your settings file "
+        raise TierFileError("Atlas could not find your settings file "
                             "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _FILE_LOCK:
@@ -3829,7 +3829,7 @@ def _tools_off_said(tool: str) -> str:
 
 
 def _remember_tool_off(tool: str, said: str) -> None:
-    """Keep an unlisted tool's OFF row visible until Jarvis restarts."""
+    """Keep an unlisted tool's OFF row visible until Atlas restarts."""
     with _T_LOCK:
         _T_STATE["off_rows"][tool] = {"outcome": "disabled", "message": said,
                                       "at": time.time()}
@@ -3851,7 +3851,7 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
 
     ON accepts EVERY tool the AI model can be offered (the owner's decision,
     2026-11-04): Tier A and B, the raw Tier C set, the everyday helpers and
-    Jarvis's own tools. The five names in NOT_A_SWITCH are refused with the
+    Atlas's own tools. The five names in NOT_A_SWITCH are refused with the
     sentence naming their real switch, never "does not know that name" - this
     PC does know them. A name it really does not know gets the plain
     "does not know" answer. Nothing is written until the person approves.
@@ -4180,8 +4180,8 @@ def tools_status(*, here: bool = False) -> dict:
         "id": GITHUB_TOOLS_GROUP,
         "title": GITHUB_TOOLS_GROUP_TITLE,
         # The group it is drawn in, read from the same table the per-tool rows
-        # use, so it can never end up somewhere else than "Jarvis's own tools".
-        "group": GROUP_FOR_TOOL.get("github_list", "Jarvis's own tools"),
+        # use, so it can never end up somewhere else than "Atlas's own tools".
+        "group": GROUP_FOR_TOOL.get("github_list", "Atlas's own tools"),
         "what": GITHUB_TOOLS_GROUP_WHAT,
         "tools": list(GITHUB_TOOLS),
         "on": len(group_have) == len(GITHUB_TOOLS),
@@ -4222,7 +4222,7 @@ def tools_status(*, here: bool = False) -> dict:
 
 
 def settings_path() -> Path:
-    """asks_first.json in the Jarvis settings folder."""
+    """asks_first.json in the Atlas settings folder."""
     return _config_dir() / "asks_first.json"
 
 
@@ -4499,12 +4499,12 @@ LOCKDOWN_ACTIONS = frozenset({
     # out of this PC on this list.
     "github_inspect", "github_comment", "github_open_issue", "github_rerun_workflow",
     # The one CREATE (2026-11-09): it makes a new repository on GitHub in the
-    # owner's name, and Jarvis cannot delete it afterwards. It ships as "ask";
+    # owner's name, and Atlas cannot delete it afterwards. It ships as "ask";
     # it is here so a line loosened one day still asks while Lockdown is on.
     "github_create_repo",
     # The two WRITES of 2026-11-10: a merge changes GitHub in the owner's name,
     # and a push adds commits to one of his branches. Both leave this PC through
-    # api.github.com with the saved token, and neither can be undone by Jarvis.
+    # api.github.com with the saved token, and neither can be undone by Atlas.
     # They ship as "ask", so Lockdown changes nothing today; they are listed so
     # that a tier line loosened one day still asks while Lockdown is on, like
     # every other way out of this PC on this list.
@@ -4543,7 +4543,7 @@ LOCKDOWN_DONE = ("Lockdown is on. Everything that would leave this PC asks you f
                  "approval card and Windows Hello.")
 LOCKDOWN_ALREADY = "Lockdown is already on."
 LOCKDOWN_ALREADY_OFF = "Lockdown is already off."
-LOCKDOWN_NO_OWNER_CHECK = ("Your PC's Jarvis cannot ask Windows Hello itself yet, so Lockdown "
+LOCKDOWN_NO_OWNER_CHECK = ("Your PC's Atlas cannot ask Windows Hello itself yet, so Lockdown "
                            "cannot be turned off from the app - run apply-patches.ps1 on the PC.")
 _LOCKDOWN_DAMAGED = ("the Lockdown file on this PC could not be read, so Lockdown counts as ON. "
                      "Turn it off on the PC to rewrite it")
@@ -4580,7 +4580,7 @@ LOCKDOWN_LAST_WORDS = {
 
 
 def lockdown_path() -> Path:
-    """lockdown.json in the Jarvis settings folder."""
+    """lockdown.json in the Atlas settings folder."""
     return _config_dir() / "lockdown.json"
 
 
@@ -4800,7 +4800,7 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
     if not isinstance(on, bool):
         return 400, {"ok": False, "error": 'need {"action": "lockdown", "ask": true|false}'}
     if on:
-        # Stricter: at once, never a card - it only makes Jarvis ask more. A
+        # Stricter: at once, never a card - it only makes Atlas ask more. A
         # card waiting to turn it off is withdrawn.
         with _K_SWITCH:
             with _K_LOCK:
@@ -4886,7 +4886,7 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
 #   * Turning Lockdown on RESETS it: the choice goes back to "ask" and the line
 #     is written back to "ask", so turning Lockdown off later does not bring
 #     it back by itself.
-#   * Kept in browser_trust.json in the Jarvis settings folder:
+#   * Kept in browser_trust.json in the Atlas settings folder:
 #     {"mode": "ask"|"app"|"file", "changed": epoch}. No file: "ask". A
 #     damaged file: "ask", and the page says why.
 # The choice travels on POST /api/asks_first/tier as
@@ -4949,7 +4949,7 @@ _B_SWITCH = threading.Lock()
 
 
 def browser_trust_path() -> Path:
-    """browser_trust.json in the Jarvis settings folder (its own file, so the
+    """browser_trust.json in the Atlas settings folder (its own file, so the
     lights setting's writer never wipes it)."""
     return _config_dir() / "browser_trust.json"
 

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   One command on a new PC: put the backend in place, install its packages, say
-  what is still missing, install the desktop app, and start Jarvis.
+  what is still missing, install the desktop app, and start Atlas.
 
 .DESCRIPTION
   docs\INSTALL.md walks a person through the whole first part in order. This
@@ -10,7 +10,7 @@
     1.3  copy jarvis-backend\ to a folder of your own
     1.5  scripts\install-backend.ps1   writes down where that folder is
          scripts\apply-patches.ps1     Python packages, the settings file, tests
-    1.7  say whether Ollama and Jarvis's model are ready, and print the exact
+    1.7  say whether Ollama and Atlas's model are ready, and print the exact
          command when they are not
     1.8  start the backend
     part 2  the desktop app: scripts\update-jarvis.ps1 installs the published
@@ -68,10 +68,10 @@
 
 .PARAMETER Force
   Passed to both scripts this one runs, where it means two different things:
-  to apply-patches.ps1, "run even while a Jarvis program looks like it is
+  to apply-patches.ps1, "run even while an Atlas program looks like it is
   running" (use it when you know the folder is not in use); to
-  update-jarvis.ps1, "close a running Jarvis rather than asking you to" - which
-  stops the app and the backend process, cutting off anything Jarvis was doing
+  update-jarvis.ps1, "close a running Atlas rather than asking you to" - which
+  stops the app and the backend process, cutting off anything Atlas was doing
   at that moment. It does not mean "overwrite the backend folder": this script
   never overwrites one.
 
@@ -118,7 +118,7 @@ $installScript = Join-Path $PSScriptRoot 'install-backend.ps1'
 $patchScript   = Join-Path $PSScriptRoot 'apply-patches.ps1'
 $modelfile     = Join-Path $repo 'backend\jarvis-primary.Modelfile'
 
-Title "Jarvis - one command"
+Title "Atlas - one command"
 Say "  download   : $repo"
 Say "  backend to : $BackendPath"
 if ($Print) { Say "  mode       : PRINT - nothing will be copied, installed or started" Yellow }
@@ -201,7 +201,7 @@ if (-not $Print) {
 }
 
 # ------------------------------------------------------------- 4. the model
-Step 4 "Ollama and Jarvis's model"
+Step 4 "Ollama and Atlas's model"
 $ollama = Get-Command ollama -ErrorAction SilentlyContinue
 $modelLine = "[Environment]::SetEnvironmentVariable('OLLAMA_KV_CACHE_TYPE', 'q8_0', 'User'); [Environment]::SetEnvironmentVariable('OLLAMA_KEEP_ALIVE', '-1', 'User'); ollama pull qwen3.5:9b; ollama pull qwen3:8b; ollama create jarvis-primary -f `"$modelfile`""
 $modelReady = $false
@@ -209,7 +209,7 @@ if (-not $ollama) {
     Say "  Ollama is not installed. Install it from ollama.com, then click its tray icon once." Red
 } else {
     # Asked for real, in -Print too: `ollama list` only reads, and a plan that
-    # skipped this step said "Jarvis needs its model first" - and printed the
+    # skipped this step said "Atlas needs its model first" - and printed the
     # 5 GB command - on a PC that already had the model.
     Say ("  ollama found: {0}" -f $ollama.Source) Green
     $listed = & ollama list 2>$null
@@ -228,7 +228,7 @@ if ($NoStart) {
     Say "  -NoStart was given. Start it yourself with:" DarkGray
     Say "  $startLine" DarkGray
 } elseif (-not $modelReady) {
-    Say "  not started: Jarvis needs its model first, and the answer would be a confusing" Yellow
+    Say "  not started: Atlas needs its model first, and the answer would be a confusing" Yellow
     Say "  error rather than a working assistant." Yellow
     Say ""
     Say "  Run these two lines, in this order, then run this script again:" White
@@ -237,14 +237,14 @@ if ($NoStart) {
     Say ""
     Say "    $startLine" Cyan
     Say ""
-    Say "  (The first line downloads about 12 GB and builds Jarvis's tuned copy of the" DarkGray
+    Say "  (The first line downloads about 12 GB and builds Atlas's tuned copy of the" DarkGray
     Say "   model. Quit Ollama from its tray icon and start it again afterwards, so it" DarkGray
     Say "   reads the two settings that line sets. docs\INSTALL.md, step 1.7, says the" DarkGray
     Say "   same, and MODEL-TOPOLOGY.md says why this model.)" DarkGray
 } elseif ($Print) {
     Say "  would run : $startLine"
 } else {
-    Say "  starting it in a new window. That window IS Jarvis: close it to stop him." Green
+    Say "  starting it in a new window. That window IS Atlas: close it to stop him." Green
     Start-Process -FilePath 'powershell' -ArgumentList @('-NoExit', '-Command', $startLine) | Out-Null
     Say ""
     Say "  What to look for in that window, at the top (docs\INSTALL.md, step 1.8):" DarkGray
@@ -304,7 +304,7 @@ if ($Print) {
     Say "  changes : that folder, and one environment variable for your account (JARVIS_BACKEND)" Green
     Say "  undone  : delete the folder; the variable is removed by" Green
     Say "            [Environment]::SetEnvironmentVariable('JARVIS_BACKEND', `$null, 'User')" DarkGray
-    if (-not $NoStart -and $modelReady) { Say "  Jarvis is starting in its own window." Green }
+    if (-not $NoStart -and $modelReady) { Say "  Atlas is starting in its own window." Green }
     if (-not $SkipDesktop) {
         Say ""
         Say "  From now on, one command updates both halves - the backend and the desktop app:" White

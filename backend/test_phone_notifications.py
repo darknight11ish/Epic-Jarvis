@@ -7,7 +7,7 @@ The owner's decision (CLAUDE.md, 2026-09-26, queued after the four
 cutting-edge groups and the security audit; built 2026-09-28): "reading
 phone notifications is added as an option. The safe version only: off by
 default, turning it on raises an approval card, turning it off is
-immediate; ... Jarvis never replies to or sends [a notification]."
+immediate; ... Atlas never replies to or sends [a notification]."
 
 Same shape as test_watch_notify.py, which this module's own docstring says
 it deliberately copies: this test proves only the ON/OFF switch and its

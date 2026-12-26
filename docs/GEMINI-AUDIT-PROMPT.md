@@ -46,7 +46,7 @@ not whether a comment claims it does.
 1. **Anything touching email, files, credentials or stored memory stays on the
    local model. The app sends none of it anywhere.**
 2. **The app never opens a public tunnel.** No ngrok, no Cloudflare Tunnel, no
-   Tailscale Funnel, no "share my Jarvis".
+   Tailscale Funnel, no "share my Atlas".
 3. **API keys are allowed (since 2026-09-17), with the same care the pairing
    token gets: never logged, sent only to the one service they authenticate
    against, and never written to disk in plain text.**

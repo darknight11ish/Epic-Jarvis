@@ -1,4 +1,4 @@
-//! "Jarvis is working on your screen, 0:42 - Stop" (owner's choice,
+//! "Atlas is working on your screen, 0:42 - Stop" (owner's choice,
 //! 2026-09-28; docs/RESEARCH-AUDIT-2026-09-28.md idea 17).
 //!
 //! While an approved Windows screen-control plan runs (`control_computer`,
@@ -17,8 +17,8 @@
 //! names, ids and times only - never a step's wording or a window's title -
 //! so nothing private reaches the widget, which sits outside App lock.
 //!
-//! The widget asks only while the event stream says Jarvis is `working`
-//! (widget.js), so an idle Jarvis costs no requests at all.
+//! The widget asks only while the event stream says Atlas is `working`
+//! (widget.js), so an idle Atlas costs no requests at all.
 
 use serde::Serialize;
 use tauri::AppHandle;
@@ -95,7 +95,7 @@ pub fn read_running(task: &serde_json::Value, now: f64) -> ScreenWork {
 /// A backend without the task routes (404) is simply "nothing running" -
 /// it cannot run a plan that Stop would reach through them either. Any
 /// other failure is an error, and the widget keeps what it last knew until
-/// the event stream says Jarvis stopped working.
+/// the event stream says Atlas stopped working.
 #[tauri::command]
 pub async fn screen_work(app: AppHandle) -> Result<ScreenWork, String> {
     const PATH: &str = "/api/task";

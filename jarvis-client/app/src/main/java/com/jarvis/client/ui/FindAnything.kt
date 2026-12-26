@@ -26,7 +26,7 @@ import com.jarvis.client.net.MenuView
  *
  *  - The titles and the one-line descriptions are [MenuCatalog]'s, which
  *    `tools/gen_menu_cases.py` generates from `backend/jarvis_menus.py` - the
- *    same list "Show or hide menus", the desktop's palette and Jarvis's own
+ *    same list "Show or hide menus", the desktop's palette and Atlas's own
  *    voice all read.
  *  - WHERE each one opens is [MenuPlaces]' own answer (`item(key = ...)` on
  *    the phone), so a menu whose place moves moves here too, and
@@ -41,7 +41,7 @@ import com.jarvis.client.net.MenuView
  *  - A feature group ("Study", "Chatbots") is [MenuCatalog.GROUPS]' own title
  *    and one-line description, and its row opens the first member this phone
  *    has ([GROUPS]).
- *  - A menu is also searched by [MenuCatalog.Menu.names], the names Jarvis
+ *  - A menu is also searched by [MenuCatalog.Menu.names], the names Atlas
  *    already answers to ("app lock", "study decks", "the menu list"). Those
  *    are the same aliases the desktop's palette matches, and they reach the
  *    Kotlin catalogue through the same generator that writes it - they used to
@@ -94,7 +94,7 @@ object FindAnything {
      *   or null for the top of it - exactly what "open <a place>" by voice
      *   passes ([OpenPlace]).
      * @param words extra words a search may find it by, always the app's own:
-     *   the names Jarvis already answers to (the catalogue's `names`, e.g.
+     *   the names Atlas already answers to (the catalogue's `names`, e.g.
      *   "app lock" for Security), and for a Settings row the control names,
      *   the switch titles printed on it and the detail sentences
      *   [SettingsSearch] already holds for it.
@@ -250,7 +250,7 @@ object FindAnything {
 
     /**
      * The feature groups themselves ([MenuCatalog.GROUPS]) - the desktop's
-     * palette lists them first, and they are "what Jarvis itself answers to by
+     * palette lists them first, and they are "what Atlas itself answers to by
      * voice". A group is a HIDING unit rather than a place (["Show or hide
      * menus"] hides a whole group as one switch), so a group row opens the
      * first member this phone has - the same thing the desktop's own
@@ -275,7 +275,7 @@ object FindAnything {
 
     /**
      * Every place, in the order it should be read: the feature groups first
-     * (they are what Jarvis itself answers to by voice), then the screens with
+     * (they are what Atlas itself answers to by voice), then the screens with
      * no menu, then every menu this phone has in catalogue order - the same
      * shape and the same order as the desktop's own list.
      */
@@ -297,7 +297,7 @@ object FindAnything {
             // really draws, which is not always the catalogue's own title for
             // the same menu: the catalogue calls `settings.limits` "Limits and
             // frequency" and the phone's screen says "Limits and how often
-            // Jarvis does things" (SettingsJump, SettingsSearch). A finder that
+            // Atlas does things" (SettingsJump, SettingsSearch). A finder that
             // answered with a heading the owner cannot see on the screen would
             // send them looking for it. The one-line description is the
             // catalogue's either way, and both sources are held to the screens
@@ -438,7 +438,7 @@ object FindAnything {
     /**
      * Ranks one row against an already-folded query. Lower is better; -1 is
      * no match. A title that starts with the words beats a title that
-     * contains them, which beats the names Jarvis already answers to, which
+     * contains them, which beats the names Atlas already answers to, which
      * beats the one-line description - the same order, and the same numbers,
      * as the desktop's `scoreItem`.
      *
@@ -504,7 +504,7 @@ object FindAnything {
  * [SAME] carries the words that ARE the desktop's, word for word, read out of
  * `jarvis-desktop/src/palette.js` by the test. [PHONE] carries the two that
  * are the same idea in this phone's own words, each with its reason - the
- * desktop's own sentence names its window (and its Jarvis bar), and this app
+ * desktop's own sentence names its window (and its Atlas bar), and this app
  * has screens instead. Anything the desktop's `WORDS` grows that is in
  * neither is a word this phone has not answered, and the test says so.
  */
@@ -515,7 +515,7 @@ object FindWords {
     const val BUTTON = "Find"
 
     /** The field's own name, for a screen reader. */
-    const val LABEL = "Search what Jarvis can do"
+    const val LABEL = "Search what Atlas can do"
     const val PLACEHOLDER = "Type a few letters - a screen, a setting, an action…"
 
     /**
@@ -530,8 +530,8 @@ object FindWords {
             "It only takes you there: nothing here changes anything."
 
     /** The list with nothing typed: a plain count, not a bare number. */
-    const val ALL_ONE = "1 thing Jarvis can do"
-    const val ALL_MANY = "{n} things Jarvis can do"
+    const val ALL_ONE = "1 thing Atlas can do"
+    const val ALL_MANY = "{n} things Atlas can do"
 
     /** A search that matched nothing. */
     const val NONE_TITLE = "Nothing matches that."
@@ -593,7 +593,7 @@ object FindWords {
         // app's windows are screens, and the phone has none.
         "none_body" to NONE_BODY,
         // ...and the desktop's empty list says "none of them reached this
-        // bar", which is the PC's Jarvis bar.
+        // bar", which is the PC's Atlas bar.
         "empty_body" to EMPTY_BODY,
     )
 

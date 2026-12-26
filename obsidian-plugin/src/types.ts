@@ -1,5 +1,5 @@
 /*
- * Shared shapes for the Jarvis notes bridge plugin.
+ * Shared shapes for the Atlas notes bridge plugin.
  *
  * Nothing here imports `obsidian`: the types are plain data so the same
  * definitions can be used by the bundled plugin and by the node tests.

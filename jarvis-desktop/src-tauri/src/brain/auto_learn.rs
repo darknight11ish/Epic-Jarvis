@@ -1,7 +1,7 @@
 //! Automatic learning - the Brain's three switches and its "Saved
 //! automatically" list (JARVIS-API.md section 19, "Automatic learning").
 //!
-//! The owner decided on 2026-09-24 that Jarvis learns automatically by
+//! The owner decided on 2026-09-24 that Atlas learns automatically by
 //! default: facts about the owner, from the owner's own words only, are
 //! saved without a per-fact yes, and every one is listed with a one-tap
 //! Forget. Five commands, each its own power, like the rest of brain.rs:
@@ -18,7 +18,7 @@
 //!   /api/memory/learning/sensitive`, "Also remember sensitive topics
 //!   automatically".
 //! * [`brain_memory_learning_paraphrase`] - `POST
-//!   /api/memory/learning/paraphrase`, "Save facts even when Jarvis had to
+//!   /api/memory/learning/paraphrase`, "Save facts even when Atlas had to
 //!   reword them" (2026-11-02, off by default).
 //! * [`brain_memory_fault_retry`] - `POST /api/memory/fault/retry`, the one
 //!   button on the one learning-fault banner (2026-11-09). It re-runs the
@@ -28,14 +28,14 @@
 //! Turning any switch ON only raises an approval card (tier `ask`) and is
 //! held while the event stream is stale (rule 4), exactly like the learning
 //! switch ([`super::brain_memory_learning`]). OFF is never held: it only
-//! narrows what Jarvis does, and an off that refuses when the link is unwell
+//! narrows what Atlas does, and an off that refuses when the link is unwell
 //! fails exactly when it is wanted.
 //!
 //! Forget on this list is the existing [`super::brain_memory_forget`] - one
 //! fact per call, held on a stale link. There is no "forget all".
 //!
 //! The Brain window is destroyed when it is closed, so a `memory_saved` event
-//! that arrives while it is closed would never reach its "Jarvis remembered
+//! that arrives while it is closed would never reach its "Atlas remembered
 //! 2 things" line. [`note_saved`] keeps those ids here (ids only, never a
 //! fact's words), and [`brain_memory_saved_unseen`] hands them to the Brain
 //! when it opens and forgets them once the owner has opened the list.
@@ -59,7 +59,7 @@ use crate::commands;
 
 /// What the page says for a backend without automatic learning - the
 /// phone's words. A switch refused by such a backend says it as the error.
-pub(crate) const AUTO_MISSING: &str = "Your PC's Jarvis does not have automatic learning yet.";
+pub(crate) const AUTO_MISSING: &str = "Your PC's Atlas does not have automatic learning yet.";
 
 /// A page of the list: 30 unless asked, never more than 100.
 const DEFAULT_LIMIT: u32 = 30;
@@ -99,7 +99,7 @@ pub(crate) fn switch_path(which: Switch) -> &'static str {
 pub(crate) enum Switch {
     Auto,
     Sensitive,
-    /// "Save facts even when Jarvis had to reword them" (2026-11-02).
+    /// "Save facts even when Atlas had to reword them" (2026-11-02).
     Paraphrase,
 }
 
@@ -179,7 +179,7 @@ pub(crate) fn redact_list(mut list: serde_json::Value) -> serde_json::Value {
 }
 
 // ---------------------------------------------------------------------------
-// "Jarvis remembered 2 things", across the Brain being closed
+// "Atlas remembered 2 things", across the Brain being closed
 // ---------------------------------------------------------------------------
 
 /// How many ids are kept, each way. The phone's `AutoLearn.SEEN_CAP`.
@@ -343,7 +343,7 @@ pub async fn brain_memory_learning_sensitive(
     set(&app, Switch::Sensitive, enabled).await
 }
 
-/// "Save facts even when Jarvis had to reword them" (2026-11-02). ON raises
+/// "Save facts even when Atlas had to reword them" (2026-11-02). ON raises
 /// one approval card and is held on a stale link; OFF is immediate and never
 /// held. It relaxes ONE check on the PC - "not in your own words" - and the
 /// card says so; nothing here reads or writes a fact.
@@ -391,7 +391,7 @@ pub(crate) fn fault_retry_answer(status: u16, body: &str) -> Result<serde_json::
     }
     if status == 404 {
         return Err(
-            "Your PC's Jarvis does not have the learning-fault check yet. \
+            "Your PC's Atlas does not have the learning-fault check yet. \
                     Run apply-patches.ps1 on the PC."
                 .to_string(),
         );
@@ -503,7 +503,7 @@ mod tests {
             switch_path(Switch::Sensitive),
             "/api/memory/learning/sensitive"
         );
-        // 2026-11-02: "Save facts even when Jarvis had to reword them" has its
+        // 2026-11-02: "Save facts even when Atlas had to reword them" has its
         // own route, never the other two.
         assert_eq!(
             switch_path(Switch::Paraphrase),
@@ -530,7 +530,7 @@ mod tests {
     #[test]
     fn the_list_is_passed_on_and_an_older_backend_says_so() {
         let body = r#"{"auto": true, "auto_sensitive": false,
-            "facts": [{"id": 12, "text": "Works on Jarvis.", "saved_at": 1790000300.5,
+            "facts": [{"id": 12, "text": "Works on Atlas.", "saved_at": 1790000300.5,
                        "provenance": "typed", "device": "desktop"}]}"#;
         let got = list_answer(200, body).unwrap();
         assert_eq!(got["facts"][0]["id"], 12);

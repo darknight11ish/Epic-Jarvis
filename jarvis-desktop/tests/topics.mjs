@@ -136,7 +136,7 @@ await check("preview_cases: the sentence is built from the numbers when the PC's
   }
   const p = { ok: true, affected: 0, pinned: 2, stops_learning: true, line: "", card_line: "" };
   assert.equal(T.previewLines(p, "Topic 1").line,
-    "Nothing Jarvis knows about Topic 1 will change in answers. Jarvis will stop saving new things about Topic 1. " +
+    "Nothing Atlas knows about Topic 1 will change in answers. Atlas will stop saving new things about Topic 1. " +
     "2 pinned facts about Topic 1 will pause until you switch it back on.");
   // The PC's own sentence wins when it sent one, and the card line is its own line.
   const pc = T.previewLines({ ok: true, line: "The PC's words.", card_line: W.private_asks }, "Work");
@@ -208,9 +208,9 @@ await check("the row: tags, the sorting line, the guess line and the reading of 
   const notUsed = v.topics[2];
   assert.deepEqual(T.rowTags(notUsed).map((t) => t.text), [W.private_tag, W.not_used_tag]);
   assert.deepEqual(T.rowTags(v.topics[1]), []);
-  assert.equal(T.sortingLine(v), "Jarvis is still sorting 4 of your facts.");
+  assert.equal(T.sortingLine(v), "Atlas is still sorting 4 of your facts.");
   assert.equal(T.sortingLine(T.readTopics(viewBody())), "");
-  assert.equal(T.sortedGuessLine(v), "Jarvis sorted 3 of your 55 facts by guessing from the words. Check them so switching a topic off works as you expect.");
+  assert.equal(T.sortedGuessLine(v), "Atlas sorted 3 of your 55 facts by guessing from the words. Check them so switching a topic off works as you expect.");
   assert.equal(T.checkButtonLabel(3), "Check these (3)");
   assert.equal(T.sortedGuessLine(T.readTopics(viewBody({ topics: [UNSORTED], unchecked: 0 }))), "");
   assert.equal(T.rowSpeech(v, v.topics[1]), "Work, 41 facts, Learn and use, button: change mode");
@@ -471,7 +471,7 @@ if (K) {
     assert.match(money, new RegExp(W.show_them));
     assert.deepEqual(modeLabels, ["Learn and use", "Learn and use", "Learn, but don't use", "Off", "Use, but don't learn"]);
     assert.equal(aria, "Hobbies, 12 facts, Use, but don't learn, button: change mode");
-    assert.match(guess, /Jarvis sorted 3 of your 74 facts by guessing/);
+    assert.match(guess, /Atlas sorted 3 of your 74 facts by guessing/);
     assert.match(guess, /Check these \(3\)/);
     assert.ok(icons >= 5, "an icon on every row: colour is never the only clue");
   });
@@ -533,11 +533,11 @@ if (K) {
     const healthCard = await dialog(page).locator(".topics-card-line").innerText();
     await page.close();
     assert.deepEqual(asked.map((c) => [c.id, c.mode]), [[2, "learn_only"]]);
-    assert.match(line, /41 things Jarvis knows about Work will be left out of answers\./);
+    assert.match(line, /41 things Atlas knows about Work will be left out of answers\./);
     assert.match(line, /1 pinned fact about Work will pause until you switch it back on\./);
     assert.equal(cardLine, "");
     assert.equal(healthCard, W.private_asks);
-    assert.match(healthLine, /Nothing Jarvis knows about Health will change in answers\./);
+    assert.match(healthLine, /Nothing Atlas knows about Health will change in answers\./);
   });
 
   await check("Change sends the topic and mode, shows what happened with Undo, and Undo sends the old mode back", async () => {

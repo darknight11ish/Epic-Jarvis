@@ -137,7 +137,7 @@ class Framework(unittest.TestCase):
         self.assertEqual(FW.action_tier("../../etc/passwd"), "ask")
 
     def test_an_unclassified_action_cannot_be_configured_permissive(self):
-        """"There is no approve-all anywhere in Jarvis; do not build one" is
+        """"There is no approve-all anywhere in Atlas; do not build one" is
         a hard product constraint, and [autonomy].unknown_action_tier used to
         be one config edit away from being exactly that: "auto" or "notify"
         were honoured after a single stderr line, on the reasoning that a
@@ -1518,7 +1518,7 @@ class Small(unittest.TestCase):
 
     def test_the_two_shells_say_they_are_shells(self):
         """Neither was reconstructible. Reporting them as working would be
-        the worst outcome: a Jarvis that looks proactive and is not."""
+        the worst outcome: an Atlas that looks proactive and is not."""
         # The overnight tidy is built since 2026-09-28 - cards only
         # (jarvis_tidy.py) - and says so.
         self.assertTrue(SL.status()["implemented"])

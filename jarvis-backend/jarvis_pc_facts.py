@@ -231,7 +231,7 @@ def answer(shape: str, *, drive: str = "", facts: Optional[dict] = None) -> str:
         if disks is None:
             return _missing("your drives")
         if not disks:
-            return "Jarvis found no fixed drive it could read on this PC."
+            return "Atlas found no fixed drive it could read on this PC."
         parts = [_drive_line(d) for d in disks if isinstance(d, dict)]
         parts = [p for p in parts if p]
         if not parts:

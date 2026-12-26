@@ -23,10 +23,10 @@ import androidx.core.content.ContextCompat
  * the `ClipData` tells the system to show a plain "Content copied" toast
  * instead, with no preview of the words - the same reasoning as the
  * desktop's own change: an answer that never left this PC (or phone) over
- * Jarvis's own network should not casually leave it through the platform's
+ * Atlas's own network should not casually leave it through the platform's
  * own convenience features either.
  *
- * Scope, on purpose: only `HomeScreen.kt`'s own Copy button for a Jarvis
+ * Scope, on purpose: only `HomeScreen.kt`'s own Copy button for an Atlas
  * answer calls this - the phone's direct parity with the desktop's answer
  * Copy button that [copy] mirrors. `CrashScreen.kt`'s own Copy (a crash
  * report to paste into a bug report, not an answer) is untouched: nothing
@@ -38,7 +38,7 @@ object PrivateClipboard {
     /** The clip's plain label, shown nowhere the owner sees a preview -
      *  Android's clipboard inspector (Settings > Privacy) shows the label
      *  next to whichever app pastes it, never the system's own copy toast. */
-    private const val LABEL = "Jarvis answer"
+    private const val LABEL = "Atlas answer"
 
     /**
      * Copies `text` to the system clipboard, marked

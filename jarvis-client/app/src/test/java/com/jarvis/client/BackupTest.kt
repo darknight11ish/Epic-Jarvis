@@ -260,7 +260,7 @@ class BackupTest {
     @Test
     fun theOneTimeCodeIsCountedWhileItIsOnScreenAndTheCaptureBlockFollows() {
         // P-3 (privacy audit 2026-10-27): the recovery code is the whole key to
-        // a backup and Jarvis keeps no copy, so while it is drawn the screen
+        // a backup and Atlas keeps no copy, so while it is drawn the screen
         // must not be capturable. MainActivity asks exactly this
         // (`Backup.codeShown.collectAsState().value > 0` ->
         // SecurityRules.blockScreenCapture's `codeShown`), so the counter is

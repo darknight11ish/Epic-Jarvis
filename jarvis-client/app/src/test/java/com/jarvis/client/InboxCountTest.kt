@@ -15,12 +15,12 @@ import org.junit.Test
  *
  *     Inbox / 3 of 3 spoken interruptions left. 0 waiting.
  *
- * printed directly above a card that itself said "Needs your OK / Jarvis wants
+ * printed directly above a card that itself said "Needs your OK / Atlas wants
  * to switch to a different AI model / Open the card →" - twice, four minutes
  * apart. At that same moment Home said "Connected · 1 waiting", which is the
  * true number: `state.pending.size`, the list the cards come from
  * (`HomeScreen.kt`). The Inbox's "0" was [Attention.pending], the backend's
- * `jarvis_arbiter.pending_count` - queued things Jarvis wants to TELL the
+ * `jarvis_arbiter.pending_count` - queued things Atlas wants to TELL the
  * owner, which decide nothing about whether a card is waiting - so the header
  * said "nothing is waiting" over something that was.
  *

@@ -1,10 +1,10 @@
 # documents
 
-"Folders Jarvis may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part at a time, and bringing in a Notion export.
+"Folders Atlas may look in": finding files by name, searching inside notes and text files, reading PDFs, Word, Excel and PowerPoint files one part at a time, and bringing in a Notion export.
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy
 this folder into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name documents`) and restart Jarvis.
+`scripts\add-plugin.ps1 -Name documents`) and restart Atlas.
 
 - Module the loader calls: `jarvis_documents.install()` (takes the core's Handler)
 - The patch this replaces: `backend/documents.patch`

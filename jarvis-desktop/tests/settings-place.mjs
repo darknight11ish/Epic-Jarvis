@@ -135,11 +135,11 @@ check("Rust and the page spell the event the same way", () => {
     "windows.rs does not emit the event this module listens for",
   );
   // The place and the page must still agree about where it lands. Two places
-  // since Wave B (2026-11-03): the Updates card, and "Personalize Jarvis" -
+  // since Wave B (2026-11-03): the Updates card, and "Personalize Atlas" -
   // the HUD's "Finish now" and the tray's "Setup unfinished" row both ask for
   // that one by name.
   assert.match(rust, /SETTINGS_PLACES: \[&str; 2\] = \["updates", "personalize-jarvis"\]/,
-    "windows.rs no longer names the Updates and Personalize Jarvis places");
+    "windows.rs no longer names the Updates and Personalize Atlas places");
   const html = read("src/settings.html");
   assert.match(html, /<section class="card" id="updates">/,
     "there is no `updates` card for the place to land on");

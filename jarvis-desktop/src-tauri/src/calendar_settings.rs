@@ -1,4 +1,4 @@
-//! Jarvis's own calendar's ONE switch, for Settings (2026-10-30; JARVIS-API
+//! Atlas's own calendar's ONE switch, for Settings (2026-10-30; JARVIS-API
 //! section 168; `backend/jarvis_local_calendar.py`'s `POST /api/calendar/settings`).
 //!
 //! WHY THIS EXISTS. The PHONE has drawn this switch since its own slice
@@ -15,7 +15,7 @@
 //! two write commands belong to that page, not here.
 //!
 //! NO CARD EITHER WAY, and that is the owner's ruling of 2026-10-29 rather
-//! than an omission: OFF only narrows what Jarvis does, ON is the same feature
+//! than an omission: OFF only narrows what Atlas does, ON is the same feature
 //! back in one press, and the switch is a preference he can change back at
 //! once - the same shape as the Anti-Slop filter. **OFF never deletes an
 //! event**: the store keeps every row and the two apps stop drawing it.
@@ -45,7 +45,7 @@ const STATUS_PATH: &str = "/api/calendar?days=1";
 
 /// A PC whose backend predates the calendar (the same words the phone's plate
 /// shows when its route 404s).
-pub(crate) const MISSING: &str = "This PC's Jarvis does not have the calendar yet. \
+pub(crate) const MISSING: &str = "This PC's Atlas does not have the calendar yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// One small write: ten seconds is plenty.

@@ -28,7 +28,7 @@
  *   handed over at all.
  *
  * The approval card itself is not tested here: it is an ordinary card,
- * answered in the Jarvis bar or the widget (decide.mjs, card-words.mjs).
+ * answered in the Atlas bar or the widget (decide.mjs, card-words.mjs).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -95,7 +95,7 @@ await check("the words: the PC's own sentence wins, the design's otherwise", asy
   assert.equal(countdown(0), "This code has run out of time.");
   assert.equal(wordsLine(WORDS), "tulip · anchor · mellow · crane");
   assert.equal(removeQuestion("Pixel 9"),
-    "Remove Pixel 9? It stops reaching Jarvis at once. To use it again, pair it again with the QR code.");
+    "Remove Pixel 9? It stops reaching Atlas at once. To use it again, pair it again with the QR code.");
   const recent = sharedView({ retired: false, last_other_seen: NOW - 7200, last_other_address: "100.101.2.3" });
   assert.match(recent.line, /^Last used from another device \(100\.101\.2\.3\) 2 hours ago\. Pair that device first\.$/);
   assert.match(recent.retireQuestion, /100\.101\.2\.3/);

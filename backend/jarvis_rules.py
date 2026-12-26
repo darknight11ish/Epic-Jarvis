@@ -103,7 +103,7 @@ RULES = (
        "fixed", "It is the second of the five fixed rules. The record I have does not "
        "say what day it was set.", _KEEP,
        ("CLAUDE.md", "The app never opens a public tunnel"),
-       r"tunnels?|public (?:links?|internet|access)|ngrok|cloudflare|share (?:my|your) (?:atlas|jarvis)",
+       r"tunnels?|public (?:links?|internet|access)|ngrok|cloudflare|share (?:my|your) (?:atlas)",
        why_asks=r"(?:open|make|create|use)\b.{0,20}\b(?:public (?:links?|tunnels?)|tunnels?|ngrok)"),
     _r("keys", "fixed", "Keys are kept secret",
        "Atlas may hold keys for services you connect. A key goes only to the service "
@@ -195,9 +195,9 @@ RULES = (
        "Rewording can lose a small word like \"not\" and turn a fact around.",
        "picked", "The check was written on 24 September 2026. On 2 November 2026 you "
        "picked a switch that lets reworded facts save by themselves.",
-       "The switch is in Settings, Learning: \"Save facts even when Jarvis had to reword "
+       "The switch is in Settings, Learning: \"Save facts even when Atlas had to reword "
        "them\". Turning it on asks for your yes.",
-       ("docs/DECISIONS.md", "One memory switch that trusts Jarvis's rewording, and nothing else"),
+       ("docs/DECISIONS.md", "One memory switch that trusts Atlas's rewording, and nothing else"),
        r"reword(?:ed|ing)?(?: facts?)?|exact words|paraphras\w+",
        now=("Saving reworded facts without asking", _learning("auto_paraphrase")),
        changed=(("2026-11-02", "You picked a switch that lets reworded facts save."),)),
@@ -540,9 +540,9 @@ def changeable_words() -> str:
 
 def _norm(text) -> str:
     s = re.sub(r"\s+", " ", str(text or "").replace("\u2019", "'").strip().lower())
-    s = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas|jarvis)[, ]+|(?:please|so|and|but) )+", "", s)
+    s = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas)[, ]+|(?:please|so|and|but) )+", "", s)
     s = re.sub(r"[?.! ]+$", "", s)
-    return re.sub(r"[, ]+(?:please|atlas|jarvis)$", "", s)
+    return re.sub(r"[, ]+(?:please|atlas)$", "", s)
 
 
 def _bare(s: str) -> str:
@@ -749,7 +749,7 @@ def answer(got: dict, chat: str = "", now: Optional[float] = None) -> str:
 
 _ASKS_RULES = re.compile(r"\b(?:rules?|allowed to|not allowed|who decided|why (?:can't|cannot|"
                          r"won't|don't|aren't)|restrict\w*)\b")
-_SELF = re.compile(r"\b(?:you|your|atlas|jarvis)\b")
+_SELF = re.compile(r"\b(?:you|your|atlas)\b")
 
 
 def note_for(question) -> str:

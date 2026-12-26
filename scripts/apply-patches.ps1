@@ -62,13 +62,13 @@
   are affected and the command to run.
 
 .PARAMETER Force
-  By default the script refuses to change anything while the Jarvis that runs
+  By default the script refuses to change anything while the Atlas that runs
   THIS backend folder is still running - a Python program whose command line
   names this folder's own jarvis_hud.py (see Test-NamesThisBackendsHud for the
-  exact rule, and for what it cannot see). It has to: a running Jarvis has the
+  exact rule, and for what it cannot see). It has to: a running Atlas has the
   files open and would go on running the old code. A Python program that is
-  not this folder's Jarvis - another backend folder's, or a test suite - is not
-  a reason to refuse. Close Jarvis and run again; -Force skips that check.
+  not this folder's Atlas - another backend folder's, or a test suite - is not
+  a reason to refuse. Close Atlas and run again; -Force skips that check.
 
 .PARAMETER SkipPackages
   Do not run pip. The packages in the hash-locked backend/requirements.lock are
@@ -347,7 +347,7 @@ $PATCHES = @(
     # big-model's own GET and POST route blocks and its jarvis_gate.py line,
     # so it goes after big-model. Needs jarvis_voices.py (and, for the better
     # voice, jarvis_f5_worker.py) copied in; without it the routes answer 503
-    # and Jarvis speaks in its built-in voice as before.
+    # and Atlas speaks in its built-in voice as before.
     'voices.patch'
     # Turning background learning ON raises an approval card (the owner's
     # decision, 2026-09-24); OFF stays immediate. One line of memory-pane's
@@ -356,7 +356,7 @@ $PATCHES = @(
     # copied in; without it the route answers 503 rather than switching on
     # with no card.
     'learning-asks.patch'
-    # Interrupting Jarvis by talking (?source=barge_in on /api/voice/utterance:
+    # Interrupting Atlas by talking (?source=barge_in on /api/voice/utterance:
     # "stop or not", never transcribed), the app's own wait (?waited_ms=) for
     # the delay's numbers, and GET /api/voice/moment (the "One moment." clip).
     # Its context is voice-mic's lines in the utterance route and voices'
@@ -489,7 +489,7 @@ $PATCHES = @(
     # Needs jarvis_search.py copied in; without it the routes answer 503 and
     # the model is never offered web_search's settings.
     'web-search.patch'
-    # "What Jarvis can reach" (the Muse audit, 2026-09-25): GET /api/reach,
+    # "What Atlas can reach" (the Muse audit, 2026-09-25): GET /api/reach,
     # the list both apps show, written by jarvis_reach.py from the PC's own
     # settings. Its context is the end of web-search's GET /api/search block
     # and schedule's GET /api/schedule line, so it goes after web-search.
@@ -514,7 +514,7 @@ $PATCHES = @(
     # like every new patch. Needs jarvis_email_send.py copied in; without it
     # the route answers 503 and the send_email tool says it is unavailable.
     'email-send.patch'
-    # How Jarvis words things - warm and brief (the default) or plain (the
+    # How Atlas words things - warm and brief (the default) or plain (the
     # owner's decision of 2026-09-25): GET and POST /api/manner, no card
     # either way. Its context is web-search's GET and POST route blocks, so
     # it goes after web-search - last, like every new patch. Needs
@@ -556,7 +556,7 @@ $PATCHES = @(
     # jarvis_asks_first.py copied in; without it the routes answer 503 and
     # every change in the home still asks.
     'asks-first.patch'
-    # "Folders Jarvis may look in" (the owner's decisions of 2026-09-26:
+    # "Folders Atlas may look in" (the owner's decisions of 2026-09-26:
     # asking about PDFs and Word files, and bringing in a Notion export):
     # GET /api/folders, POST /api/folders/add (this PC only, one approval
     # card), /remove (at once) and /import (a Notion export, this PC only),
@@ -613,8 +613,8 @@ $PATCHES = @(
     'draft-email.patch'
     # "Things you can say" (already approved as feasibility I116; the
     # ease-of-use audit's do-first table, row 4, 2026-09-27): GET
-    # /api/sayable - the fixed list of real sentences Jarvis answers
-    # without the model, read by the empty Jarvis bar/Home screen, the
+    # /api/sayable - the fixed list of real sentences Atlas answers
+    # without the model, read by the empty Atlas bar/Home screen, the
     # walkthrough and Help in both apps. Fixed text, not a setting, so no
     # approval card either way, the same shape as reach.patch and
     # manner.patch. Its context is draft-email's own new route block, so it
@@ -676,7 +676,7 @@ $PATCHES = @(
     'memory-shared.patch'
     # "Data health in the preflight" (feasibility I97, docs/FEASIBILITY-AUDIT-
     # 2026-09-26.md: "Small, read-only" / "WARN, never fix"): GET
-    # /api/data-health, read by --preflight's own "Is Jarvis's own data
+    # /api/data-health, read by --preflight's own "Is Atlas's own data
     # healthy?" check. Its jarvis_hud.py context is the route-dispatch chain
     # near /api/reach (original line ~1626), a completely different part of
     # the file from every patch above it in this list (they all touch the
@@ -722,7 +722,7 @@ $PATCHES = @(
     # rest of this feature as ordinary code, needing no patch (they are
     # whole shipped modules, copied in like every other one in this list).
     'second-card-suggest.patch'
-    # The Jarvis rules stay first on a turn with no tools enabled, too: one
+    # The Atlas rules stay first on a turn with no tools enabled, too: one
     # hunk in the relay's _open(), right after chat-history.patch's
     # _chat_client_fields_off lines (so it goes after it, like every new
     # patch), calling jarvis_agent.keep_rules_first() - the same call the
@@ -742,7 +742,7 @@ $PATCHES = @(
     # cleared every other gate on its own.
     'cloud-say-yes.patch'
     # "Goals with one card per step" (the owner's "build it now",
-    # 2026-09-27, after the Jarvis evaluation; design:
+    # 2026-09-27, after the Atlas evaluation; design:
     # docs/creativity-2026-09-25/future.md idea 3). One try/except block,
     # append-only, right after answer-sources.patch's own new route block -
     # jarvis_goals.py is a brand-new whole module, so this adds a route the
@@ -765,7 +765,7 @@ $PATCHES = @(
     'plan-gate.patch'
     # Reading phone notifications (the owner's decision, 2026-09-26; built
     # 2026-09-28, CLAUDE.md): GET and POST /api/notifications/phone - OFF by
-    # default (Jarvis never reads a phone notification), ON is one approval
+    # default (Atlas never reads a phone notification), ON is one approval
     # card (phone_notifications_read), OFF is instant. Three hunks: its
     # jarvis_gate.py "acts only on tier ask" line (context is backup.patch's
     # own restore_backup line, so it goes after it) and its jarvis_gate.py
@@ -853,7 +853,7 @@ $PATCHES = @(
     # without them, or on any error, the banner says so and the routes are
     # simply not there.
     'chatbot-routes.patch'
-    # Jarvis Live (the owner's decision and answers of 2026-09-28;
+    # Atlas Live (the owner's decision and answers of 2026-09-28;
     # docs/LIVE-DESIGN.md, JARVIS-API section 63): GET and POST
     # /api/voice/live - start, stop, extend and resume a Live conversation
     # (no card: the owner's own act). Its jarvis_hud.py context is
@@ -893,7 +893,7 @@ $PATCHES = @(
     # "Chat with customer support for me" (the owner's decisions of
     # 2026-09-28; JARVIS-API section 65): the gate's _RISK lines for
     # `support_chat` (ONE card per support chat, listing every detail
-    # Jarvis may give) and `support_offer` (ONE card per offer; nothing is
+    # Atlas may give) and `support_offer` (ONE card per offer; nothing is
     # accepted without it) - both leave this PC and cannot be taken back,
     # so their approvals are risky ones - and their lines in the "a no is
     # not a standing rule" list. Two hunks in jarvis_gate.py whose context
@@ -919,7 +919,7 @@ $PATCHES = @(
     # in; without it, or on any error, nothing is replaced - only the shared
     # key works, exactly as before - and the banner says so.
     'devices.patch'
-    # An app inside a Jarvis project (the owner's decisions of 2026-09-28 and
+    # An app inside an Atlas project (the owner's decisions of 2026-09-28 and
     # 2026-09-29; docs/APPS-IN-PROJECTS-DESIGN.md, docs/JARVIS-API.md section
     # 92): an app's tasks, a task's whole change, and ONE risky approval card
     # (app_merge_change) before a change is added to the app; a change is
@@ -987,7 +987,7 @@ $PATCHES = @(
     'browser-engine.patch'
     # "Fill in the form, show me, then send it" (the owner's decision of
     # 2026-09-30; docs/FORM-REVIEW-DESIGN.md): a browser plan's last click may
-    # be marked final; Jarvis stops before it and raises a SECOND card
+    # be marked final; Atlas stops before it and raises a SECOND card
     # (browser_form_submit, tier ask, a risky approval) with the site, every
     # word typed and a picture of the page, and GET /api/form-review/picture
     # serves that picture while the card waits. Three hunks: in jarvis_gate.py
@@ -1123,7 +1123,7 @@ $PATCHES = @(
     # _TOOL_ACTIONS entries whose value is a TIER literal ("calculator": "auto"),
     # action_for_tool() returned f"tool:{name}" as the action name. That string
     # is what goes to the checker, into the audit log, and onto the "What can
-    # Jarvis reach" page (jarvis_reach.action_of) - and no config file, page or
+    # Atlas reach" page (jarvis_reach.action_of) - and no config file, page or
     # suite has ever used it. Three suites expected "calculator" and got
     # "tool:calculator". It now returns the bare name.
     #
@@ -1196,7 +1196,7 @@ $PATCHES = @(
     'chatbot-limits.patch'
     # The ADDRESSES of the owner's accounts (the owner's decision of 2026-10-06,
     # CLAUDE.md: "anything needing a key or a sign-in should be settable in the
-    # Jarvis app itself, desktop only, stored under rule 3"): GET and POST
+    # Atlas app itself, desktop only, stored under rule 3"): GET and POST
     # /api/accounts/addresses - the mail server, its port and mailbox, the
     # sending server, its port and how the email is encrypted, the Home
     # Assistant address and the calendar's CalDAV address. TWO hunks in
@@ -1278,7 +1278,7 @@ $PATCHES = @(
     'prompt-coach.patch'
     # More Docker integration, slice 1's missing half (the owner's request of
     # 2026-10-09; docs/DOCKER-INTEGRATION-DESIGN.md sections 3, 4 and 7a): the
-    # containers on Jarvis's OWN list (today SearXNG, the default web-search
+    # containers on Atlas's OWN list (today SearXNG, the default web-search
     # provider) get their two routes. ONE install block in jarvis_hud.py -
     # `jarvis_docker.install(Handler, ...)` - wiring GET /api/docker/containers
     # (the list) and POST /api/docker/service (start or stop one) into the
@@ -1321,7 +1321,7 @@ $PATCHES = @(
     'handoff-mode.patch'
     # What a captcha does about the browser window it is blocking (the owner's
     # OWN decision of 2026-10-09, his words: "1 by default with the option for 2
-    # in the settings of Jarvis"; backend/jarvis_handoff_front.py). TWO hunks in
+    # in the settings of Atlas"; backend/jarvis_handoff_front.py). TWO hunks in
     # jarvis_gate.py ONLY - the new action joins the "acts only on tier ask" list
     # and gets its _RISK line, both right after the last patch that wrote those
     # two tables, so it goes last, like every new patch - and NO jarvis_hud.py
@@ -1382,7 +1382,7 @@ $PATCHES = @(
     # admin and paperwork, long conversations and big documents, quick
     # everyday use, and a coding specialist - each explaining in plain words
     # what it is for, what it costs and what it is honestly worse at, before
-    # the owner starts. Jarvis offers the matching one when the owner talks
+    # the owner starts. Atlas offers the matching one when the owner talks
     # about work they want to do. Needs jarvis_work.py copied in; without it
     # the two routes answer 503 in plain words and nothing else changes.
     #
@@ -1453,7 +1453,7 @@ $PATCHES = @(
     # differs on purpose can skip the patch and paste the four lines by hand;
     # plugins/loader/README.md prints them.
     # --- updates in chat (2026-10-26, update-in-chat.patch) -------------------
-    # "Is there an update?", "what changed in the update?" and "update Jarvis"
+    # "Is there an update?", "what changed in the update?" and "update Atlas"
     # (the owner's request; docs/JARVIS-API.md section 158). The two questions
     # are answered from the same release manifest the app's own updater reads,
     # and starting one raises ONE card (`desktop_update`, tier "ask", PC only
@@ -1534,7 +1534,7 @@ $PATCHES = @(
     # program and unloads/reloads the owner's own chat. Needs jarvis_picture_card.py copied in; without it,
     # or on any error, the banner says so and the routes are simply not there.
     'picture-card.patch'
-    # The 30B coder: both cards, with Jarvis paused (2026-10-11). It only ADDS two
+    # The 30B coder: both cards, with Atlas paused (2026-10-11). It only ADDS two
     # new route blocks to jarvis_hud.py - a GET and a POST on /api/big-coder -
     # anchored on handler lines no other patch here writes, so its position is
     # order-independent; it sits here, before plugin-loader.patch, because that one
@@ -1567,7 +1567,7 @@ $PATCHES = @(
     # up on this PC by the stable half of its name, and then watches the
     # lane's own /api/tags until it answers - "starting" is never reported as
     # "up", and a lane that does not come up leaves the warning standing.
-    # One lane, the one Jarvis talks to (OLLAMA_URL's port), never both.
+    # One lane, the one Atlas talks to (OLLAMA_URL's port), never both.
     #
     # It is no longer the ONLY patch above plugin-loader.patch: the merge of
     # 2026-10-16 kept initiative-payload.patch (2026-10-15) as well, and the
@@ -1969,7 +1969,7 @@ $PATCHES = @(
     # jarvis-backend/jarvis_gate.py: apply, reverse, byte for byte.
     'web-search-grant.patch'
     # github-tools.patch (2026-11-03) - the four gate actions the six GitHub
-    # tools are decided under. The owner's decision: "Read + actions" - Jarvis
+    # tools are decided under. The owner's decision: "Read + actions" - Atlas
     # may read his GitHub (repositories, open pull requests, issues, CI status,
     # one file) and may comment, open an issue and re-run a workflow, each one
     # behind its own card; it may never merge, push, commit, delete or close.
@@ -2197,7 +2197,7 @@ $PATCHES = @(
     # different file. No scan rule is loosened.
     'skill-header-nesting.patch'
     # activity-turn-guard.patch (2026-11-06) - a finished chat turn can no
-    # longer leave the event bus saying Jarvis is still "thinking". FOUR hunks,
+    # longer leave the event bus saying Atlas is still "thinking". FOUR hunks,
     # all in jarvis_hud.py: the one wrapper do_POST every /api/chat request
     # passes through now clears the activity mark and jarvis_bench's exact
     # in-process answer count on every exit (the quick-answer early return and
@@ -2380,14 +2380,14 @@ $SHIPPED = @(
     'jarvis_note_capture.py'     # note-capture.patch
     'jarvis_power_switch.py'     # power-mode.patch
     # --- end task controls ---
-    'jarvis_wakeword.py'         # "hey Jarvis": jarvis_speech.py calls it for wake-word clips
+    'jarvis_wakeword.py'         # "hey Atlas": jarvis_speech.py calls it for wake-word clips
     'jarvis_token_store.py'      # token-store.patch; the pairing token in Credential Manager
     'jarvis_second_card.py'      # second-card.patch; the second graphics card's switches
     'jarvis_wiki.py'             # wiki.patch; the wiki builder (the second card, or the big model)
     'jarvis_big_model.py'        # big-model.patch; the big model (slow) with colibri, background jobs only
     'jarvis_turn.py'             # voice-turn.patch: Smart Turn, "finished, or only paused?"
-    'jarvis_wakebank.py'         # other voices' "hey Jarvis" (numbers): the owner's wake-word verifier trains against it
-    'jarvis_stopword.py'         # the "stop" word's numbers: jarvis_wakeword.spot_stop, to interrupt Jarvis while it talks
+    'jarvis_wakebank.py'         # other voices' "hey Atlas" (numbers): the owner's wake-word verifier trains against it
+    'jarvis_stopword.py'         # the "stop" word's numbers: jarvis_wakeword.spot_stop, to interrupt Atlas while it talks
     'jarvis_local_http.py'       # HTTP to this PC's own services (Ollama, Joplin, the second card) never through a proxy
     'jarvis_child_env.py'        # what the second Ollama and colibri inherit: an allowlist, so no token or key goes with them
     'jarvis_price_sources.py'    # price radar F2: local SearXNG price mentions + dual-persona steering probe (no route yet)
@@ -2428,7 +2428,7 @@ $SHIPPED = @(
     'jarvis_standby_schedule.py' # the standby schedule ("standby from 01:00 to 07:00"): a kind of job on the one scheduler, no patch
     'jarvis_backoff.py'          # briefing.patch: offers nobody asked for - a few at most, not mid-chat, a "no" heard
     'jarvis_briefing.py'         # briefing.patch: the morning briefing, a kind of job on the one scheduler
-    'jarvis_reach.py'            # reach.patch: "What Jarvis can reach", written from the settings, never by the model
+    'jarvis_reach.py'            # reach.patch: "What Atlas can reach", written from the settings, never by the model
     'jarvis_owner_check.py'      # owner-check.patch: Windows Hello for risky approvals from this PC, and the approval stamp
     'jarvis_manner.py'           # manner.patch: warm and brief, or plain - the wording of answers only
     'jarvis_personality_creator.py' # chat co-creation of a personality (2026-10-25): drafts with the LOCAL model in the conversation and saves through jarvis_manner; called from jarvis_quick.py, no patch
@@ -2447,10 +2447,10 @@ $SHIPPED = @(
     'jarvis_cloud_kinds.py'    # a cloud setting for each kind of help, and "yes for this session" (2026-12-19). Its four /api/cloud/ routes come from install(), called by jarvis_presets.install, so no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_job_check.py'      # the "is this job real?" check (2026-12-06): pure, no network. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
     'jarvis_repo_rating.py'    # 1-10 ratings for a scanned repo (2026-12-08): pure, no network. Shipped whole and in backend/_where.SHIPPED
-    'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Jarvis Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
+    'jarvis_read_aloud.py'       # the automatic read-aloud switch (2026-11-07): ON by default so the big HUD window reads finished answers aloud as before, OFF at once by the Settings switch or by saying "stop reading your replies out loud" in chat or Atlas Live. GET/POST /api/read-aloud come from its own install(), called by plugins/ready/read-aloud, so it needs no patch of its own. No card either way, and a model answer can never toggle it; the private-speech rule still keeps a private answer on screen
     'jarvis_mic_press.py'        # what the mic button does while Atlas is busy (2026-12-21): GET/POST /api/mic-press, installed by plugins/ready/mic-press. A chat change raises one card either way
-    'jarvis_local_calendar.py'   # the Jarvis-owned local calendar (2026-10-29): the owner's own events in calendar.db, ON when no settings file says otherwise, OFF keeps every row. GET /api/calendar and the three writes come from its own install(), called by plugins/ready/jarvis-calendar, so it needs no patch. The writes are cardless by the owner's 2026-10-29 ruling (one event, no bulk, ids-only audit)
-    'jarvis_card_words.py'       # approval-notice.patch: every approval card's plain title, and what Jarvis says aloud about a card
+    'jarvis_local_calendar.py'   # the Atlas-owned local calendar (2026-10-29): the owner's own events in calendar.db, ON when no settings file says otherwise, OFF keeps every row. GET /api/calendar and the three writes come from its own install(), called by plugins/ready/jarvis-calendar, so it needs no patch. The writes are cardless by the owner's 2026-10-29 ruling (one event, no bulk, ids-only audit)
+    'jarvis_card_words.py'       # approval-notice.patch: every approval card's plain title, and what Atlas says aloud about a card
     'jarvis_card_summary.py'     # card-prefs.patch (the owner's request of 2026-10-09): the "Start short" / "Always show everything" choice for approval cards - GET/POST /api/card-prefs, kept in card-prefs.json so BOTH apps read the one setting. Cosmetic, so no card either way. The summary's words are jarvis_card_words.py's; this owns the preference and the "what one card shows" rule both apps follow
     # --- the tools jarvis_agent.py offers the model ---
     # Each is imported inside a try, so a missing one never stops anything:
@@ -2483,11 +2483,11 @@ $SHIPPED = @(
     'jarvis_focus.py'            # focus sessions: a timer plus Quiet, drifts named out loud on this PC, counts only
     # --- what asks first (asks-first.patch) ---
     'jarvis_asks_first.py'       # "What asks first": every action and whether it asks; stricter from either app, looser on the PC only; lights without a card
-    'jarvis_approval_policy.py'  # 2026-11-05: what needs a card, a second yes or Windows Hello, changed by talking to Jarvis, one action and one thing at a time; no patch (jarvis_owner_check.py enforces the extra dimensions)
-    # --- folders Jarvis may look in (documents.patch) ---
-    'jarvis_documents.py'        # "Folders Jarvis may look in": the list, the my_files tool (find, search, read PDFs and Word files in parts), the Notion import
+    'jarvis_approval_policy.py'  # 2026-11-05: what needs a card, a second yes or Windows Hello, changed by talking to Atlas, one action and one thing at a time; no patch (jarvis_owner_check.py enforces the extra dimensions)
+    # --- folders Atlas may look in (documents.patch) ---
+    'jarvis_documents.py'        # "Folders Atlas may look in": the list, the my_files tool (find, search, read PDFs and Word files in parts), the Notion import
     # --- the words in a picture (2026-09-26) ---
-    'jarvis_ocr.py'              # reads the words in a picture (and where each one sits) with Windows' own text recognition, on this PC, inside Jarvis through the pywinrt packages or else through PowerShell; jarvis_agent.py marks them as outside text; no patch
+    'jarvis_ocr.py'              # reads the words in a picture (and where each one sits) with Windows' own text recognition, on this PC, inside Atlas through the pywinrt packages or else through PowerShell; jarvis_agent.py marks them as outside text; no patch
     # --- screen safety (2026-09-29): secrets in a picture of the screen are painted black before anything reads it ---
     'jarvis_secret_rules.py'     # GENERATED (tools/gen_secret_rules.py): gitleaks's rule data (MIT), what a key, token or password looks like; no patch
     'jarvis_secrets.py'          # finds secrets in the words read from a picture (gitleaks + Presidio patterns, a card must pass the check digit) and works out the black boxes; no patch
@@ -2500,7 +2500,7 @@ $SHIPPED = @(
     # --- the smartwatch notifications setting (2026-09-27) ---
     'jarvis_watch_notify.py'     # off by default; ON is one approval card, watch_notifications_enable; OFF is instant
     # --- "Things you can say" (2026-09-27, sayable.patch) ---
-    'jarvis_sayable.py'          # sayable.patch: the fixed list of real sentences Jarvis answers without the model
+    'jarvis_sayable.py'          # sayable.patch: the fixed list of real sentences Atlas answers without the model
     # --- Backups (2026-09-27, backup.patch) ---
     'jarvis_backup.py'           # one locked backup file with a recovery code shown once; restore is one card plus Windows Hello
     # --- music and video control (2026-09-27, media.patch) ---
@@ -2535,8 +2535,6 @@ $SHIPPED = @(
     # --- smarter memory dates, "Where did I put ...?" (2026-09-28) ---
     'jarvis_places.py'           # "where is my passport?" answered from the places the owner said, no model; jarvis_quick.py and jarvis_auto_learn.py call it, no patch
     'jarvis_tidy.py'             # the overnight tidy: "Still true?" / "Which is true now?" review cards only, on the one scheduler, only while its switch is on; no patch
-    # --- "Better voice" (2026-09-28, no patch of its own) ---
-    'jarvis_microwake.py'        # the second "hey Jarvis" detector (microWakeWord), off unless the owner chooses both; jarvis_speech.py calls it
     # --- Today cards (2026-09-28) ---
     'jarvis_today.py'            # the owner's own words on the Today part of both apps, at a time on chosen days; a kind on jarvis_schedule.py, no card, no patch
     'jarvis_photo_remind.py'     # "Photo to reminder": the dates in a picture, read on this PC and PROPOSED, never set by itself (photo-reminder.patch)
@@ -2593,11 +2591,11 @@ $SHIPPED = @(
     'jarvis_screen_attach.py'
     # --- the headless browser, Obscura (2026-09-29, browser-engine.patch) ---
     'jarvis_obscura.py'          # the driver for Obscura, a browser with no window: started over standard input/output (no port), --stealth always, no proxy, allow-listed tools only, one program at a time, hard limits; the owner's install line and check
-    'jarvis_browser_engine.py'   # which browser Jarvis uses (visible or headless), the switch (off by default, ON is one card), the mode rule, GET/POST /api/browser/engine (browser-engine.patch)
+    'jarvis_browser_engine.py'   # which browser Atlas uses (visible or headless), the switch (off by default, ON is one card), the mode rule, GET/POST /api/browser/engine (browser-engine.patch)
     'jarvis_form_review.py'      # "fill in the form, show me, then send it": the second card (browser_form_submit), the picture of the page held in memory only while that card waits, GET /api/form-review/picture (form-review.patch)
     'jarvis_web_tasks.py'        # jobs on a website, start to finish (2026-12-20): search then book, logins for named websites, tools turned on for a request - each its own [web_tasks] switch, off by default
     'jarvis_chatbot_compare.py'  # "Ask several and compare": 2 or more chatbots, ONE card listing every one, one after another, ONE summary; routes in jarvis_chatbot_routes.py
-    # --- Jarvis Live (2026-09-28): talking back and forth; the camera off until the second card passes the photo test ---
+    # --- Atlas Live (2026-09-28): talking back and forth; the camera off until the second card passes the photo test ---
     'jarvis_live.py'             # the Live session (start, stop, time limit, quiet, pauses), the source=live rules jarvis_speech follows, GET/POST /api/voice/live (live.patch)
     'jarvis_live_photo_test.py'  # the camera's photo test: run once, when the 12 GB card is in; a pass is what lets the camera switch appear on the phone
     'jarvis_live_stream.py'      # the phone's persistent Live stream (Slice G/G2): the minimal RFC 6455 transport behind `[live] stream` (OFF by default) on the frozen /api/live/stream route; no audio is read while the switch is off
@@ -2616,7 +2614,7 @@ $SHIPPED = @(
     'jarvis_handoff.py'          # one picture at a time of the ONE paused browser window, and the owner's own taps and typing to it, only while paused there; routes in jarvis_chatbot_routes.py
     'jarvis_handoff_mode.py'     # how long that hand-off stays on offer (the owner's OWN setting of 2026-10-08): "Stop early" by default, or keep offering it for the full 15 minutes - choosing THAT is one card on the PC with Windows Hello; route in jarvis_chatbot_routes.py, gate lines in handoff-mode.patch
     'jarvis_handoff_front.py'    # what a captcha does about its browser window (the owner's OWN setting of 2026-10-09): leave it exactly where it is by default, or bring it to the front - choosing THAT is one card on the PC with Windows Hello; route in jarvis_chatbot_routes.py, gate lines in handoff-mode.patch
-    'jarvis_docker.py'           # the first Docker integration (the owner's request of 2026-10-09, docs/DOCKER-INTEGRATION-DESIGN.md): list the containers on Jarvis's OWN list (today SearXNG, the default search provider) and start or stop one. It cannot create or pull: a start is refused unless the pinned image is ALREADY on this PC, and a container that is not ours (wrong image, a port beyond loopback, or privileged) is never touched. Start is one card; stop is instant. Its routes are installed by docker.patch
+    'jarvis_docker.py'           # the first Docker integration (the owner's request of 2026-10-09, docs/DOCKER-INTEGRATION-DESIGN.md): list the containers on Atlas's OWN list (today SearXNG, the default search provider) and start or stop one. It cannot create or pull: a start is refused unless the pinned image is ALREADY on this PC, and a container that is not ours (wrong image, a port beyond loopback, or privileged) is never touched. Start is one card; stop is instant. Its routes are installed by docker.patch
     # --- the sun, the moon and the weather behind the animals (2026-09-28, sky.patch) ---
     'jarvis_sky.py'              # sky.patch: GET/POST /api/sky - show the sun and moon, the town (PC only), the weather source (Open-Meteo ON is one card)
     'jarvis_sky_places.py'       # the towns jarvis_sky.py finds a place in, carried on this PC (GeoNames, CC BY 4.0) - never looked up online
@@ -2662,8 +2660,8 @@ $SHIPPED = @(
     'jarvis_webarchive.py'       # the model's web_archive tool: an old or deleted page from the Wayback Machine, ONE card per lookup (web_archive, tier ask), archive.org only, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card
-    # --- "open Notion", "open settings", "open Jarvis settings" (2026-10-10, the owner's request; no patch) ---
-    'jarvis_open.py'             # which app, Windows panel or Jarvis Settings section the owner's own words name; jarvis_quick.py (already SHIPPED) calls it - no patch, no route, NO card, and no model tool, like jarvis_media.py
+    # --- "open Notion", "open settings", "open Atlas settings" (2026-10-10, the owner's request; no patch) ---
+    'jarvis_open.py'             # which app, Windows panel or Atlas Settings section the owner's own words name; jarvis_quick.py (already SHIPPED) calls it - no patch, no route, NO card, and no model tool, like jarvis_media.py
     # --- Per-model thinking levels (2026-10-01, Section 5.5) ---
     'jarvis_thinking.py'         # thinking.patch: setting per model (everyday, second, third), capabilities check, voice fast override, plain words (no card)
     # --- The page `GET /` serves (2026-10-07) ---
@@ -2812,7 +2810,7 @@ $SHIPPED = @(
     # Pulled in by the five above: jarvis_arbiter and jarvis_watch import
     # jarvis_jobs, and jarvis_watch imports jarvis_content_risk.
     'jarvis_jobs.py'             # Long Fuse: work that outlives the conversation; imported by jarvis_arbiter.py and jarvis_watch.py - no patch
-    'jarvis_limits.py'           # The limits and frequencies the owner can change: ONE table and ONE route (limits-settings.patch) for the numbers that were readable and unchangeable - the undo window, jobs at once, what counts as news from a watched project, study questions a day, the new-conversation window, and whether a model looks for people and things in what the owner saves. Writes ONE line of jarvis-framework.toml, atomically, keeping its comments; raising a number that lets Jarvis do more raises ONE approval card first, and turning one down is instant - no patch
+    'jarvis_limits.py'           # The limits and frequencies the owner can change: ONE table and ONE route (limits-settings.patch) for the numbers that were readable and unchangeable - the undo window, jobs at once, what counts as news from a watched project, study questions a day, the new-conversation window, and whether a model looks for people and things in what the owner saves. Writes ONE line of jarvis-framework.toml, atomically, keeping its comments; raising a number that lets Atlas do more raises ONE approval card first, and turning one down is instant - no patch
     'jarvis_content_risk.py'     # one pipeline for text that arrived from outside; imported by jarvis_watch.py - no patch
     # --- The job list (2026-10-08, tasks.patch, JARVIS-API section 118) ---
     'jarvis_tasks.py'            # Work that outlives one chat turn. tasks.db holds tasks, runs, run-events, actions and a memo; a lease makes a crashed job be picked up again and never run twice at once, a checkpoint follows every step, an interrupted send becomes outcome_unknown rather than a failure to retry, an idempotency key makes one request make one action, and a card's decision must carry the hash of the words that were shown. Local SQLite, standard library only, no network, no child process, approves nothing
@@ -2831,7 +2829,7 @@ $SHIPPED = @(
     # --- The 30B coder, both cards (2026-10-11) ---
     'jarvis_big_coder.py'        # One model the owner asked for by name (qwen3-coder-30b-a3b-ud-q3-k-xl): the best coder and the fastest writer measured on this PC (10/10 coding, ~101/76.5/76.3 tok/s, no thinking mode), and the only model here that needs BOTH cards - it cannot sit beside anything. An OPT-IN mode, off by default, that pauses the two live lanes, proves from /api/ps that both went, loads at the largest zero-spill context measured (28,672), announces the pause BEFORE it starts, and puts both lanes back exactly as they were, proved again. Turning it on is ONE card (change_own_config, ask); the pause goes through power_manage. Nothing downloads; every call is loopback. big-coder.patch wires its two routes
     # --- Start the local model (2026-10-13, the owner's decision; model-lanes.patch) ---
-    'jarvis_model_lanes.py'      # GET /api/model-lanes and POST /api/model-lanes/start: the button on the standing "the local model isn't running" line both apps already draw (PR #409). The one action runs HIS OWN Windows logon task - found on this PC with `schtasks`, matched by the stable half of its name, never a name typed from memory and never `ollama serve` - and then watches that lane's `/api/tags` every few seconds for up to 90 s, so "starting" is never reported as "up": a lane that does not come up leaves the warning standing, in plain words. One lane, the one Jarvis talks to (OLLAMA_URL's port - 11436 on his PC), never both, and nothing is started twice: not while it answers, not while a watched start is in flight, not while the PC's own Task Scheduler says that task is running. No approval card, on purpose - his own logon task already runs this command unattended, so a card would only be stricter than the thing it duplicates (see the module's PERMISSION section). Standard library only, no shell, one external program (`schtasks`), no network beyond 127.0.0.1
+    'jarvis_model_lanes.py'      # GET /api/model-lanes and POST /api/model-lanes/start: the button on the standing "the local model isn't running" line both apps already draw (PR #409). The one action runs HIS OWN Windows logon task - found on this PC with `schtasks`, matched by the stable half of its name, never a name typed from memory and never `ollama serve` - and then watches that lane's `/api/tags` every few seconds for up to 90 s, so "starting" is never reported as "up": a lane that does not come up leaves the warning standing, in plain words. One lane, the one Atlas talks to (OLLAMA_URL's port - 11436 on his PC), never both, and nothing is started twice: not while it answers, not while a watched start is in flight, not while the PC's own Task Scheduler says that task is running. No approval card, on purpose - his own logon task already runs this command unattended, so a card would only be stricter than the thing it duplicates (see the module's PERMISSION section). Standard library only, no shell, one external program (`schtasks`), no network beyond 127.0.0.1
     'jarvis_presets.py'          # presets.patch/PR #603: the four focus presets, their plain words, lane/context/helper, hardware questionnaire and 1/2/3-GPU recommendations, and the one asked apply action; pure data + helpers, reads/writes/switches nothing by itself. Shipped whole and in backend/_where.SHIPPED; without the copy the PS 5.1 apply test reports 'jarvis_presets.py was not copied in'
     # --- Action receipts and one-click undo (2026-10-14) ---
     'jarvis_receipts.py'         # a receipt for every action that CHANGES something: what changed, the before and after snapshots, and the code that can put it back, in its own receipts.db (WAL, one connection per call). record() must never raise into the action it records from and never writes an unscrubbed word; undo() is idempotent - a second call refuses with "this was already undone" - and falls back to the before snapshot when the in-memory callable is gone, saying plainly which path it took. GET /api/receipts and POST /api/receipts/<id>/undo come from its install(), called by the plugins\ready\receipts folder: NO patch, which is what the loader is for. Undo raises ONE card (undo_action, tier ask) and a denied card changes nothing. jarvis_goals.py records a receipt for every step tick
@@ -2844,9 +2842,9 @@ $SHIPPED = @(
     # --- The schema a skill's `format` may carry (2026-10-15, Upgrade 3A) ---
     'jarvis_tool_schema.py'      # The schema a `format` field may carry, and the guard around it: a skill's own format is validated against a declared schema BEFORE anything uses it, so a malformed one is refused in plain words rather than acted on. It validates only - no route, no card, no file written, nothing downloaded. Standard library only, no patch. It IS wired now: jarvis_agent.py imports it on BOTH sides of a tool call - _schemas_for() sends a tool's parameters only after sanitise_schema() (REFUSE) and guard_tool_schemas() pass, and check_call() validates the parsed arguments against the SAME returned schema before prepare() or the gate; a tool whose shape cannot pass is left out, never sent weakened, and a call to it gets one plain refusal that names it. docs/JARVIS-API.md section 136 says the same. test_tool_schema.py proves it
     # --- One bounded, revocable lease over a run of steps (the task-lease work order, Slice 1) ---
-    'jarvis_task_lease.py'       # A lease is not an "approve all": it names ONE surface (browser, desktop or android), the sites or the (pid, hwnd) windows it may touch, the actions it may take, a TTL and a step budget, and it is checked step by step by a deterministic circuit-breaker. OPENING one needs a person: jarvis_gate.check() at tier ask, and anything but a real ask-tier "approved" - denied, timed out, notify, auto - opens nothing; with no jarvis_gate importable it fails CLOSED. Every step then comes back either allow_under_lease or step_up_ask, never "no" and never a quiet allow: a host outside the allowed sites, a window nobody named, Jarvis's OWN window, HUD page or com.jarvis.* package, a password field, a card or payment field, a file upload/download control, a high-consequence verb on the target (submit, pay, checkout, delete, publish, send email, ...), the 900-second ceiling (a longer TTL is CLAMPED, not honoured), the step budget, or revocation. Leases live in memory and die with the process - no route, no patch, no file, no database. It IS wired on the consumer side: jarvis_browser_control.py imports it in its one integration point, and run_steps() checks each step against it when a caller names a lease. But no production caller opens one yet - create() is called only from test_task_lease.py. Standard library only, and jarvis_gate is imported lazily inside one function, so the module loads on a machine with no gate and then refuses to open anything
+    'jarvis_task_lease.py'       # A lease is not an "approve all": it names ONE surface (browser, desktop or android), the sites or the (pid, hwnd) windows it may touch, the actions it may take, a TTL and a step budget, and it is checked step by step by a deterministic circuit-breaker. OPENING one needs a person: jarvis_gate.check() at tier ask, and anything but a real ask-tier "approved" - denied, timed out, notify, auto - opens nothing; with no jarvis_gate importable it fails CLOSED. Every step then comes back either allow_under_lease or step_up_ask, never "no" and never a quiet allow: a host outside the allowed sites, a window nobody named, Atlas's OWN window, HUD page or com.jarvis.* package, a password field, a card or payment field, a file upload/download control, a high-consequence verb on the target (submit, pay, checkout, delete, publish, send email, ...), the 900-second ceiling (a longer TTL is CLAMPED, not honoured), the step budget, or revocation. Leases live in memory and die with the process - no route, no patch, no file, no database. It IS wired on the consumer side: jarvis_browser_control.py imports it in its one integration point, and run_steps() checks each step against it when a caller names a lease. But no production caller opens one yet - create() is called only from test_task_lease.py. Standard library only, and jarvis_gate is imported lazily inside one function, so the module loads on a machine with no gate and then refuses to open anything
     # --- The Ollama compatibility probe (2026-10-15, self-improvement phase 1) ---
-    'jarvis_ollama_contract.py'  # One read-only POST /api/show at start-up and on every model change, sorted into exactly three outcomes: understood; a capability name Jarvis has never heard of, logged ONCE and never an error, because an extra name cannot take tools or vision away; or a capability Jarvis uses that the model's own answer plainly shows it has while the capabilities list does not name it, reported flatly as Jarvis about to under-use the owner's model. Ollama not answering is NOT one of the three - it is reported as no verdict and logged once, so an unreadable answer can never read as understood. No version is read or compared anywhere (jarvis_hardware.py:912). It downloads, loads, unloads and writes nothing, opens no route, raises no card, and has no call site yet. Standard library only - no patch
+    'jarvis_ollama_contract.py'  # One read-only POST /api/show at start-up and on every model change, sorted into exactly three outcomes: understood; a capability name Atlas has never heard of, logged ONCE and never an error, because an extra name cannot take tools or vision away; or a capability Atlas uses that the model's own answer plainly shows it has while the capabilities list does not name it, reported flatly as Atlas about to under-use the owner's model. Ollama not answering is NOT one of the three - it is reported as no verdict and logged once, so an unreadable answer can never read as understood. No version is read or compared anywhere (jarvis_hardware.py:912). It downloads, loads, unloads and writes nothing, opens no route, raises no card, and has no call site yet. Standard library only - no patch
     # --- Verify a GGUF by its listing, before any download (2026-10-15, Upgrade 3B piece 2) ---
     'jarvis_hf_inspect.py'       # Answers four questions from the file LISTING of a Hugging Face repo and nothing else: what is in it by name and size, with the vision projector reported separately from the model GGUF; the exact quant labels the repo uses, verbatim; the KV cache a hybrid model really grows, counted only over the layers that grow one; and what is missing. ONE HTTPS GET to huggingface.co/api/models/<owner>/<name>/tree/main?recursive=true - the repo id is the whole request, with no token, cookie, key or local file name in it, and no weight is ever fetched. It writes nothing at all: no file, no cache, no state, no audit row, no timer, no job. Standard library only, no patch, no call site yet
 # --- Read-only self-diagnosis and drafting, phases 3 and 4 of the
@@ -2905,7 +2903,7 @@ $SHIPPED = @(
 # no route, no file written.
 'jarvis_sandbox_exec.py'
 # --- F5 S1 (2026-10-18): read the words in ONE audio/video file.
-# A read inside "Folders Jarvis may look in" (my_files action read_media),
+# A read inside "Folders Atlas may look in" (my_files action read_media),
 # reusing the local Parakeet speech model and Windows OCR. The local ffmpeg
 # is a bounded child with -protocol_whitelist file,pipe; it stores NOTHING.
 'jarvis_media_read.py'
@@ -2914,8 +2912,8 @@ $SHIPPED = @(
 # decision; only the listed folders, never the audio/video itself, and the
 # index file is excluded from backups so the one Delete really deletes.
 'jarvis_media_index.py'
-# --- Pillar 18: the local "time machine" for files Jarvis changes (2026-10-17).
-# Before anything writes over a file in a folder Jarvis may change, this keeps a
+# --- Pillar 18: the local "time machine" for files Atlas changes (2026-10-17).
+# Before anything writes over a file in a folder Atlas may change, this keeps a
 # gzip copy of the file's current bytes named by the sha256 of those bytes, and
 # records it in guardian.jsonl with a receipt from the EXISTING jarvis_receipts.
 # A bounded diff and a one-click restore raise the EXISTING undo_action card and
@@ -2962,7 +2960,7 @@ $SHIPPED = @(
     # before any read, when "Hide memory lists and chat history" or App lock is
     # on; reading facts latches the conversation private. No route and no chat
     # tool: its one surface is one line in the morning briefing (jarvis_briefing.py)
-    # for a person Jarvis already knows who is named in today's calendar.
+    # for a person Atlas already knows who is named in today's calendar.
     'jarvis_people_crm.py'
     # --- "What is this feature?", "is it on?", "how do I turn it on?" (2026-10-20) ---
     # The guide reads the owner's own feature list (features/features.json,
@@ -2976,7 +2974,7 @@ $SHIPPED = @(
     # curated read-only action list, driven by the pinned LOCAL npm install over the
     # existing MCP bridge. [rea] enabled = false by default; no route of its own.
     'jarvis_rea.py'
-    # What a spoken Jarvis Live question may READ off this PC (2026-10-21,
+    # What a spoken Atlas Live question may READ off this PC (2026-10-21,
     # task-39): "what's on my screen?" and "read this selection" go
     # through the EXISTING jarvis_screen "Look at this" and
     # jarvis_ui_control.read_selection() as OUTSIDE TEXT in that one
@@ -3053,7 +3051,7 @@ $SHIPPED = @(
 'jarvis_model_recommendations.py'
 # What is loaded right now, and what it costs (2026-11-09, the owner's ask):
 # the chat lane's model with its real context size and spill, the cards carrying
-# it, every card's free memory, and Jarvis's own RAM/CPU. A READ served by the
+# it, every card's free memory, and Atlas's own RAM/CPU. A READ served by the
 # recommendation module's already-installed PC-only wrapper at
 # GET /api/models/resources; it loads nothing, switches nothing and writes
 # nothing. It also serves the Brain's "Measured results" card at
@@ -3088,7 +3086,7 @@ $SHIPPED = @(
 # Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
 # multi-step tasks. Reached through jarvis_agent and jarvis_quick; no patch.
 'jarvis_model_pick.py'
-    # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
+    # Connecting an account by talking to Atlas (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and
     # the status the chat reads; and the host-only routes the HUD card posts to
@@ -3135,12 +3133,12 @@ $SHIPPED = @(
     # single-use opaque id the phone fetches, never a path. The two routes
     # are installed by the drop-in folder plugins/ready/send-file; the model
     # tool is SEND_FILE_TOOL in jarvis_agent.py. Reads only inside the
-    # "Folders Jarvis may look in" allow-list, minus anything the optional
+    # "Folders Atlas may look in" allow-list, minus anything the optional
     # jarvis_protection check refuses. No new permission scheme and no
     # network of its own.
     'jarvis_send_file.py'
-    # "Protected from Jarvis" (jarvis_protection.py, 2026-10-31; the owner's
-    # request: a list of folders, files and programs that blocks Jarvis, or
+    # "Protected from Atlas" (jarvis_protection.py, 2026-10-31; the owner's
+    # request: a list of folders, files and programs that blocks Atlas, or
     # makes it read-only). Its routes come from its own install(), called by
     # the drop-in folder plugins/ready/protected-items, so this adds no patch.
     # Every covered entry point calls its ONE check first; the chat add and
@@ -3159,7 +3157,7 @@ $SHIPPED = @(
     # backend/_where.py's SHIPPED list.
     'jarvis_notes_edit.py'
     # Which app the owner is talking from (jarvis_surface.py, 2026-10-31; the
-    # owner's requirement that Jarvis knows the Android app from the desktop
+    # owner's requirement that Atlas knows the Android app from the desktop
     # program and tailors its answers): shipped whole, no patch of its own. The
     # shipped origin gate (jarvis_owner_check.origin_ok) reads the
     # `X-Jarvis-Surface` header once per request; jarvis_quick,
@@ -3167,7 +3165,7 @@ $SHIPPED = @(
     # secret, and a missing header is `unknown` - the old behaviour. The same
     # entry is at the end of backend/_where.py's SHIPPED list.
     'jarvis_surface.py'
-    # What Jarvis is running and what it could run (jarvis_model_knowledge.py,
+    # What Atlas is running and what it could run (jarvis_model_knowledge.py,
     # 2026-10-31): shipped whole, no patch; reads the model/preset and the
     # measured rows, and asks the EXISTING switch/apply cards.
     'jarvis_model_knowledge.py'
@@ -3223,7 +3221,7 @@ $SHIPPED = @(
     # patch. The same entry, in the same position, is in backend/_where.py's
     # SHIPPED list.
     'jarvis_mood.py'
-    # What Jarvis is made of on this PC (jarvis_self_portrait.py, 2026-11-03;
+    # What Atlas is made of on this PC (jarvis_self_portrait.py, 2026-11-03;
     # the owner's ask that it be aware of every setting, function and ability
     # it has): the places it can open (imported from jarvis_settings_registry's
     # SECTIONS and jarvis_menus' MENUS, never a hand-written list), its settings
@@ -3278,7 +3276,7 @@ $SHIPPED = @(
     # and `jarvis_bench.py` stays LAST in both.
     'jarvis_history_purge.py'
     # Every tool's full, code-verified dossier (jarvis_tool_profiles.py,
-    # 2026-11-04; the owner's ask: Jarvis should be able to hold a full detailed
+    # 2026-11-04; the owner's ask: Atlas should be able to hold a full detailed
     # conversation about any of its tools). One entry per name in
     # jarvis_agent.TOOLS plus one per capability family, with the pure functions
     # that turn a question into a plain answer or a short context block. Pure
@@ -3291,9 +3289,9 @@ $SHIPPED = @(
     # jarvis_watch_ci.install() for GET /api/watch/decisions - NO patch, because
     # jarvis_hud.py is not in $SHIPPED and a new route there would need a hunk
     # in its dispatch tuple.
-    'jarvis_watch_policy.py'     # Stage one of the two-stage gate, and it is PURE: the seven REQUIRED checks vs the two informational ones, one batch per (pr, head_sha), the settle rules, the closed reason codes. Imports nothing from Jarvis - no disk, no network, no model - so "filtered events never reach the costly stage" is structural. Imported by jarvis_watch_ci.py; no route of its own
+    'jarvis_watch_policy.py'     # Stage one of the two-stage gate, and it is PURE: the seven REQUIRED checks vs the two informational ones, one batch per (pr, head_sha), the settle rules, the closed reason codes. Imports nothing from Atlas - no disk, no network, no model - so "filtered events never reach the costly stage" is structural. Imported by jarvis_watch_ci.py; no route of its own
     'jarvis_watch_ci.py'         # The watch_pr_checks job body: polls ONE pull request through gh, folds the seven checks into one thread, writes a decision row (observe) or notifies (active), and holds the decisions ring buffer + watch-receipts.json so twenty polls of one commit alert once. Starts no polling of its own - a job created through POST /api/jobs is the only caller. Its install() answers GET /api/watch/decisions, so the owner can read what it would have said before promoting it from observe to active
-    'jarvis_outbox.py'           # What Jarvis still owes the owner, written down BEFORE it is said: a deterministic (kind, key) outbox in outbox.json (temp file, fsync, rename) for parked approval cards, job-completion notices and CI notices. jarvis_jobs.py re-announces whatever is still owed on startup, which is what closes the restart card loss; settled entries are pruned, an owed one never is. Approves nothing, widens nothing, writes one file    # Per-source independence evidence (jarvis_source_independence.py,
+    'jarvis_outbox.py'           # What Atlas still owes the owner, written down BEFORE it is said: a deterministic (kind, key) outbox in outbox.json (temp file, fsync, rename) for parked approval cards, job-completion notices and CI notices. jarvis_jobs.py re-announces whatever is still owed on startup, which is what closes the restart card loss; settled entries are pruned, an owed one never is. Approves nothing, widens nothing, writes one file    # Per-source independence evidence (jarvis_source_independence.py,
     # 2026-11-04; the owner's clickable-card answer to "filter out products
     # that have been sponsored"). ONE supplied page -> disclosure wording,
     # affiliate and tracking links, urgency wording, a closed per-source
@@ -3404,7 +3402,7 @@ $SHIPPED = @(
     # The same entry, in the same position, is in backend/_where.py's SHIPPED.
     'jarvis_creator.py'
     # Reading ONE file inside a folder the owner listed (jarvis_project_read.py,
-    # 2026-11-09; the read half of the plan the owner approved for Jarvis to
+    # 2026-11-09; the read half of the plan the owner approved for Atlas to
     # help with development work). One model tool, no route, and no approval
     # card: a read is decided under the same line file_read uses. It reuses the
     # folder boundary in jarvis_documents.allowed_path and the .gitignore-aware
@@ -3433,7 +3431,7 @@ $SHIPPED = @(
     # The code-protection tool check (2026-11-12): reports which obfuscator and
     # hardening programs are installed on this PC, and says plainly that it does
     # not run them. Read-only: no project file is read, copied or changed, no
-    # approval card exists, and it is not a gate action or a tool Jarvis offers.
+    # approval card exists, and it is not a gate action or a tool Atlas offers.
     # The same entry, in the same position, is in backend/_where.py's SHIPPED list.
     'jarvis_obfuscation.py'
     # The grant engine behind "one plan card per job" and trusted mode
@@ -3478,7 +3476,7 @@ $SHIPPED = @(
     # entry, in the same position, is in backend/_where.py's SHIPPED list.
     'jarvis_image_convert.py'
     # The self-benchmark's measurement engine (jarvis_bench.py, 2026-11-04; the
-    # owner's own request: measure Jarvis's own token speed across the local
+    # owner's own request: measure Atlas's own token speed across the local
     # models, the layer placement and the context sizes, keep a separate
     # history, and explain the results in plain words). Phase 1 is the engine
     # and its store: one run = one model + one setup + N repeats on one lane,
@@ -3798,15 +3796,15 @@ function Finish-Run {
             if ($script:State.EndingsConverted) {
                 Write-Host "That includes their line endings (CRLF to LF)." -ForegroundColor Yellow
             }
-            Write-Host "Jarvis may not start correctly until that is fixed. Do NOT start it yet." -ForegroundColor Yellow
+            Write-Host "Atlas may not start correctly until that is fixed. Do NOT start it yet." -ForegroundColor Yellow
             if ($restore) {
                 Write-Host "To put every file back exactly as it was, paste this one line:" -ForegroundColor Cyan
                 Write-Host "    $restore" -ForegroundColor Cyan
-                Write-Host "Then, if Jarvis is running, close it and start it again." -ForegroundColor Cyan
+                Write-Host "Then, if Atlas is running, close it and start it again." -ForegroundColor Cyan
             }
         } elseif ($script:State.Changed) {
             Write-Host "Your backend files WERE changed by this run, and the patches themselves are on;" -ForegroundColor Yellow
-            Write-Host "the problems above are about the rest. Close Jarvis and start it again only" -ForegroundColor Yellow
+            Write-Host "the problems above are about the rest. Close Atlas and start it again only" -ForegroundColor Yellow
             Write-Host "once you have read them." -ForegroundColor Yellow
             if ($restore) {
                 Write-Host "To undo the whole update instead, paste this one line:" -ForegroundColor Cyan
@@ -3832,7 +3830,7 @@ function Finish-Run {
     foreach ($t in $script:Notes) { Write-Host "  note: $t" -ForegroundColor Yellow }
     Write-Host ""
     if ($script:State.Changed) {
-        Write-Host "Restart Jarvis (close it and start it again) so it uses the new files." -ForegroundColor Cyan
+        Write-Host "Restart Atlas (close it and start it again) so it uses the new files." -ForegroundColor Cyan
     }
     if ($script:State.StartLine) {
         Write-Host "Start it (one line), and watch its 'token' line - it should say Windows Credential Manager:" -ForegroundColor Cyan
@@ -3940,7 +3938,7 @@ if (-not (Test-Path -LiteralPath $BackendPath)) {
 }
 if (-not (Test-Path -LiteralPath (Join-Path $BackendPath 'jarvis_hud.py'))) {
     Bad "That folder exists but has no jarvis_hud.py in it: $BackendPath"
-    Say "  Point it at your own Jarvis backend folder - the one with jarvis_hud.py in it -" Yellow
+    Say "  Point it at your own Atlas backend folder - the one with jarvis_hud.py in it -" Yellow
     Say "  not at this repository, and not at OpenJarvis (an unrelated project with a similar name)." Yellow
     Say "  docs\INSTALL.md, step 1.3, says where the backend files come from." Yellow
     exit 1
@@ -4276,7 +4274,7 @@ function Get-CrlfFiles {
 
 # Rewrites each CRLF file with LF, one file at a time (temp file, then
 # replace), after copying it to the endings backup. If any file cannot be
-# replaced - the usual reason is Jarvis still running and holding it open -
+# replaced - the usual reason is Atlas still running and holding it open -
 # every file already converted is put back from the backup, the temp files
 # are removed, and the run stops saying which file it was. Only called once
 # nothing else can stop the run first.
@@ -4318,9 +4316,9 @@ function Convert-BackendEndings {
                 $script:State.EndingsConverted = $false
                 $script:State.Changed = $false
                 $script:State.Patching = $false
-                Add-Problem "$($cf.Name) is locked or could not be replaced ($why). Close Jarvis (and anything else that has that file open), then run this again. Files already converted ($($undone.Count)) were put back from $endBackup; nothing of yours is changed."
+                Add-Problem "$($cf.Name) is locked or could not be replaced ($why). Close Atlas (and anything else that has that file open), then run this again. Files already converted ($($undone.Count)) were put back from $endBackup; nothing of yours is changed."
             } else {
-                Add-Problem "$($cf.Name) is locked or could not be replaced ($why), and $($stuck -join ', ') could not be put back either. Close Jarvis, then paste the restore line below." -Damaged
+                Add-Problem "$($cf.Name) is locked or could not be replaced ($why), and $($stuck -join ', ') could not be put back either. Close Atlas, then paste the restore line below." -Damaged
             }
             Finish-Run
         }
@@ -4345,7 +4343,7 @@ if ($crlfFiles.Count -gt 0) {
 }
 Say ""
 
-# Is this Python process the Jarvis that runs THIS backend folder?
+# Is this Python process the Atlas that runs THIS backend folder?
 #
 # WHAT THIS REPLACED, AND WHY (2026-10-08). The rule used to be: a Python
 # process whose command line contains the backend folder, OR contains
@@ -4360,7 +4358,7 @@ Say ""
 #     is up" (true - but not the folder being patched) and once as a race.
 #   * the first half matched ANY file inside the folder, so
 #     `python.exe <backend folder>\test_x.py` - how run_suites.py starts every
-#     suite, and how a person runs one by hand - counted as Jarvis running too.
+#     suite, and how a person runs one by hand - counted as Atlas running too.
 #
 # A PORT PROBE WAS CONSIDERED AND REJECTED. jarvis_hud.py's port is a
 # machine-wide fact and the owner's app holds it while this script rehearses on
@@ -4406,7 +4404,7 @@ function Test-NamesThisBackendsHud {
         if (-not $dir) { continue }
         $cand = $dir
         # A relative one is read against the folder being patched, the only
-        # folder whose Jarvis this check is about.
+        # folder whose Atlas this check is about.
         if (-not [System.IO.Path]::IsPathRooted($dir)) { $cand = Join-Path $bp $dir }
         try {
             $full = (Get-Item -LiteralPath $cand -ErrorAction Stop).FullName.TrimEnd('\', '/')
@@ -4416,7 +4414,7 @@ function Test-NamesThisBackendsHud {
     return $false
 }
 
-# A running Jarvis has its files open (Windows will not let a locked file be
+# A running Atlas has its files open (Windows will not let a locked file be
 # replaced) and keeps running the OLD code from memory after they change. Best
 # effort: a Python program whose command line names THIS backend's own
 # jarvis_hud.py - see Test-NamesThisBackendsHud above for what that means and
@@ -4444,7 +4442,7 @@ function Get-RunningBackend {
             if (-not $r.Cmd) {
                 # A Python program that will not say what it is running (an
                 # elevated one). Named below, never silently counted as "not
-                # Jarvis".
+                # Atlas".
                 $script:UnreadablePython += "$($r.Id)"
                 continue
             }
@@ -4460,16 +4458,16 @@ function Assert-JarvisClosed {
     if ($Force) { return }
     $running = @(Get-RunningBackend)
     if ($script:UnreadablePython.Count -gt 0) {
-        Warn "$($script:UnreadablePython.Count) Python program(s) would not say what they are running (pid $($script:UnreadablePython -join ', ')). If one of them is Jarvis, this check cannot see it - close Jarvis by hand first."
+        Warn "$($script:UnreadablePython.Count) Python program(s) would not say what they are running (pid $($script:UnreadablePython -join ', ')). If one of them is Atlas, this check cannot see it - close Atlas by hand first."
     }
     if ($running.Count -eq 0) { return }
     Say ""
-    Bad "Jarvis (or something else using this backend folder) looks like it is still running:"
+    Bad "Atlas (or something else using this backend folder) looks like it is still running:"
     foreach ($r in $running) { Say "          $r" Red }
-    Say "  Close Jarvis first (quit the desktop app from the tray, or close the PowerShell" Cyan
+    Say "  Close Atlas first (quit the desktop app from the tray, or close the PowerShell" Cyan
     Say "  window it runs in), then run this again. To go ahead anyway, add  -Force." Cyan
     Say "  NOTHING HAS BEEN CHANGED." Yellow
-    Add-Problem "Jarvis looks like it is still running ($($running -join '; ')). Close it, then run this again (or add -Force)."
+    Add-Problem "Atlas looks like it is still running ($($running -join '; ')). Close it, then run this again (or add -Force)."
     Finish-Run
 }
 
@@ -5928,8 +5926,8 @@ try {
     }
 
     # The rehearsal worked. From here on the owner's real files are touched,
-    # so a running Jarvis has to be closed first (Windows locks open files,
-    # and a running Jarvis would keep the old code in memory anyway).
+    # so a running Atlas has to be closed first (Windows locks open files,
+    # and a running Atlas would keep the old code in memory anyway).
     Assert-JarvisClosed
 
     # -FixLineEndings: only now, with everything else known to be fine.
@@ -6048,7 +6046,7 @@ try {
                     Bad "$($u.Name)`n$($r.Output)"
                     Say ""
                     Bad "Stopped part-way: your backend is only PARTLY updated."
-                    Add-Problem "Taking off $($u.Name) failed part-way, so your backend is only partly updated. Jarvis may not start until it is restored." -Damaged
+                    Add-Problem "Taking off $($u.Name) failed part-way, so your backend is only partly updated. Atlas may not start until it is restored." -Damaged
                     Finish-Run
                 }
             }
@@ -6069,7 +6067,7 @@ try {
                 Bad "$name`n$($r.Output)"
                 Say ""
                 Bad "Stopped part-way: your backend is only PARTLY updated."
-                Add-Problem "$name failed part-way through applying, so your backend is only partly updated. Jarvis may not start until it is restored." -Damaged
+                Add-Problem "$name failed part-way through applying, so your backend is only partly updated. Atlas may not start until it is restored." -Damaged
                 Finish-Run
             }
         }
@@ -6109,7 +6107,7 @@ try {
 # docs/UPDATER-REDESIGN.md section 5, build step 4, and the owner's answer to
 # section 6 question 1 (2026-10-08, "back it up and overwrite"), widened by his
 # own words of 2026-10-11: a file the run could NOT reproduce triggers the
-# backup-and-overwrite ON THE RUN THAT NOTICED IT, and Jarvis says what it
+# backup-and-overwrite ON THE RUN THAT NOTICED IT, and Atlas says what it
 # replaced, BY NAME. Nothing here may be silent.
 #
 # WHERE THIS SITS, AND WHY IT IS *BEFORE* STEP 3. Both halves of the owner's

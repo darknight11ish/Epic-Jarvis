@@ -127,7 +127,7 @@ ROUTINE = ("send_email", "search_the_web", "run_shell_on_host", "spend_money",
 #: from the module would pass even if the words changed to jargon.
 LATE_WORDS = ("That card is not waiting for you any more: the request that asked "
               "has finished, so nothing can be approved from it. Nothing was "
-              "changed - ask Jarvis again if you still want it.")
+              "changed - ask Atlas again if you still want it.")
 
 FAILED, PASSED, SKIPPED = [], [], []
 

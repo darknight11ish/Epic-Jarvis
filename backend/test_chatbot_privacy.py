@@ -482,7 +482,7 @@ def t_the_support_export_has_a_scrubbed_copy():
           "SCRUBBED" in safe and "NOT encrypted" in safe, safe[:600])
     check("... the values of the details the owner allowed are GONE from it",
           ORDER not in safe and EMAIL not in safe, safe[:900])
-    check("... but their NAMES stay, so a reader knows what Jarvis could give",
+    check("... but their NAMES stay, so a reader knows what Atlas could give",
           "Order number" in safe and "Email" in safe, safe[:500])
     check("... and a key-shaped value is gone from the COMPANY's own words too",
           KEY not in safe, safe[:900])

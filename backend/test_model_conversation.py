@@ -6,7 +6,7 @@
 THE OWNER'S ASK (2026-11-08): *"I'd also like to be able to talk about the local
 AI models. what has been measured, start Benchmarks, what a better models for
 the current Presets, what are the current models for the current Presets and
-more in chat and in jarvis live."* Chat and Jarvis Live share `/api/chat`, so
+more in chat and in jarvis live."* Chat and Atlas Live share `/api/chat`, so
 this suite drives the SAME `jarvis_quick.answer_turn` the handler calls, typed
 (`provenance:"voice"` only) and Live-marked (`provenance:"voice"` + `live:true`),
 and requires the words to be byte-identical.

@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.WriteLikeMe
 
 /**
- * "Write like me", drawn under the existing "How Jarvis talks" card by
+ * "Write like me", drawn under the existing "How Atlas talks" card by
  * [MannerPlate]'s `MannerSection` - the same card the desktop puts it in
  * (JARVIS-API section 133). The state and the calls come from `MannerSection`
  * ([com.jarvis.client.JarvisRuntime.voiceprint] and friends), which holds each

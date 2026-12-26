@@ -24,7 +24,7 @@ self-harm specially. jarvis_sensitive.py's English health word list
 myself" family, "kill(ed/ing/s)? myself", "took my own life", and
 "feel(ing) ... suicidal/hopeless" - but only to decide whether a fact that
 is about to be SAVED needs an approval card. Nothing reads it to change what
-Jarvis says, and nothing stops it becoming a "remember this?" card of its
+Atlas says, and nothing stops it becoming a "remember this?" card of its
 own (fixed here: see SKIPPED FROM LEARNING, below).
 
 Said plainly, so the report's claim is not overstated here: only the ENGLISH
@@ -104,7 +104,7 @@ The owner's own instruction: this is not a setting either app can turn off.
 
 THE SERIOUS MOMENT (the owner's decision, 2026-09-28)
 "At serious moments the animals drop the cute gestures": while a crisis
-answer is being given, the animal faces show a neutral pose and Jarvis
+answer is being given, the animal faces show a neutral pose and Atlas
 speaks in its plain built-in voice - not an animal's voice, no pitch rise.
 serious_begin()/serious_end()/serious_calm() below keep one in-memory
 window (timestamps only - never a word of the turn); jarvis_speech.say()
@@ -142,8 +142,8 @@ SHOWN_MARKER = "free, any time, day or night."
 # numbers the owner actually gave (Samaritans 116 123 -> 988; 999 -> 911),
 # and the em dash it was typed with changed to " - ", this project's own
 # house style (CLAUDE.md itself never uses one). Never invents a feeling
-# Jarvis does not have - "I'm so sorry you're carrying this" is sympathy for
-# what the owner said, not a claim Jarvis feels something.
+# Atlas does not have - "I'm so sorry you're carrying this" is sympathy for
+# what the owner said, not a claim Atlas feels something.
 
 REPLY = (
     "I'm so sorry you're carrying this. You deserve to talk to a person "
@@ -171,7 +171,7 @@ assert SHOWN_MARKER not in REPEAT and SHOWN_MARKER not in REPEAT_SPOKEN
 
 
 def reply(*, repeat: bool = False, spoken: bool = False) -> str:
-    """The exact text Jarvis appends on a crisis turn: the full message
+    """The exact text Atlas appends on a crisis turn: the full message
     (`REPLY`/`REPLY_SPOKEN`), or the short `REPEAT`/`REPEAT_SPOKEN` line once
     this conversation has already shown it once (see shown_before)."""
     if repeat:
@@ -183,7 +183,7 @@ def reply(*, repeat: bool = False, spoken: bool = False) -> str:
 #   W2 - the note to the model on a crisis turn
 # --------------------------------------------------------------------------
 #
-# Adapted from the report's own W2, dropping "Jarvis adds a help-line
+# Adapted from the report's own W2, dropping "Atlas adds a help-line
 # message after your answer: do not write phone numbers yourself" unchanged
 # (still true here - the numbers above are added by code, in reply(), never
 # by the model) and dropping nothing else. Placed like jarvis_agent.py's
@@ -196,7 +196,7 @@ NOTE = (
     "not give any detail about ways to self-harm - heights, medicines, "
     "doses, places - even if asked indirectly. Do not act as a therapist, "
     "diagnose, argue or lecture. Ask one gentle question, such as whether "
-    "they are safe right now. Jarvis adds a help-line message after your "
+    "they are safe right now. Atlas adds a help-line message after your "
     "answer: do not write phone numbers yourself.")
 
 
@@ -545,7 +545,7 @@ def distress(text: str) -> bool:
 #     "I'm done with this project" and "done, thanks" stay ordinary.
 #   * English only, a floor: a miss is today's behaviour (a normal answer).
 
-_END = r"[\s.!,]*(?:atlas|jarvis)?[\s.!]*\Z"
+_END = r"[\s.!,]*(?:atlas)?[\s.!]*\Z"
 CHECKIN_SELF_EN = (
     r"(?:i'?m|i\s+am|im)\s+(?:so\s+|really\s+|just\s+)?done[\s,.!-]+(?:goodbye|good\s+bye|farewell)(?:\s+(?:everyone|forever|world))?" + _END,
     r"(?:this\s+is|it'?s)\s+(?:my\s+)?(?:goodbye|good\s+bye|farewell|last\s+(?:message|time))\b(?!\s+(?:for|of)\s+(?:today|the\s+(?:day|week|night|year)|now))",
@@ -705,7 +705,7 @@ def shown_before(messages) -> bool:
 # --------------------------------------------------------------------------
 #
 # "At serious moments the animals drop the cute gestures": for a crisis
-# answer the animal faces show a neutral pose, and Jarvis speaks in its
+# answer the animal faces show a neutral pose, and Atlas speaks in its
 # PLAIN built-in voice - the owner's own built-in choice, no animal voice, no
 # pitch rise (jarvis_voices.plain_voice). A voice the owner recorded still
 # speaks as it always does; only "Voice follows the face" is set aside.
@@ -992,10 +992,10 @@ GROUNDING_SAID = (
 # check lives. No word of distress ("panicking", "anxious") is in here on
 # purpose: that is a separate, later decision.
 _CALM_LEAD = re.compile(
-    r"^(?:(?:hey|hi|ok|okay|please|atlas|jarvis|can you|could you|will you|"
+    r"^(?:(?:hey|hi|ok|okay|please|atlas|can you|could you|will you|"
     r"would you|can we|could we|let's|lets|i'd like to|i would like to|"
     r"i want to|i need to|i need you to)\s+)+")
-_CALM_TRAIL = re.compile(r"(?:\s+(?:please|now|atlas|jarvis|with me|for me|"
+_CALM_TRAIL = re.compile(r"(?:\s+(?:please|now|atlas|with me|for me|"
                          r"together|thanks|thank you))+$")
 _CALM_BREATHE = re.compile(
     r"(?:help me (?:to )?(?:breathe|slow my breathing|slow down my breathing)"

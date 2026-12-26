@@ -8,7 +8,7 @@ for each capability the idea needs, ADOPT an existing library, FORK AND EXTEND
 one, or BUILD CUSTOM because nothing close exists.
 
 THE PERMISSION MODEL, WHICH IS THE POINT
-Jarvis is local-first. It does not decide on its own to talk to the internet.
+Atlas is local-first. It does not decide on its own to talk to the internet.
 
 So this module is split in two halves that cannot be confused for each other:
 
@@ -19,11 +19,11 @@ So this module is split in two halves that cannot be confused for each other:
 The Plan is the thing a person reads. It carries the LITERAL URL of every
 request, the host it goes to, one plain sentence saying why that request is
 worth making, and - the part that is easy to leave out and matters most - what
-Jarvis will do instead if the answer is no. A permission request that does not
+Atlas will do instead if the answer is no. A permission request that does not
 say what refusing costs is not a question, it is a nudge.
 
 WHY ONE CARD FOR SEVERAL QUERIES IS NOT AN "APPROVE ALL"
-There is no approve-all in Jarvis and this does not build one. An approve-all
+There is no approve-all in Atlas and this does not build one. An approve-all
 is a control that grants permission for FUTURE, UNNAMED actions. This grants
 permission for one bounded set of requests, every one of them written out in
 full, for one audit, once. Approving it cannot authorise a request that is not
@@ -81,7 +81,7 @@ SEARCH_LANGUAGES = ("kotlin", "java")
 TOKEN_ENV = "JARVIS_GITHUB_TOKEN"
 
 #: Windows Credential Manager name for the same token (2026-10-28, the owner's
-#: "connect my accounts by talking to Jarvis" ask). Until this, the token was
+#: "connect my accounts by talking to Atlas" ask). Until this, the token was
 #: read ONLY from `TOKEN_ENV` - a plain-text Windows user environment variable -
 #: which is the rule 3 breach that ask made worth fixing. `_token()` keeps the
 #: order every other named secret uses (jarvis_token_store.resolve_secret): the
@@ -248,7 +248,7 @@ def describe(p: Plan) -> str:
         "Public repository search. No account of yours is used and no "
         "credential is sent."
     )
-    lines = [f"Jarvis would like to search GitHub about: {p.idea}",
+    lines = [f"Atlas would like to search GitHub about: {p.idea}",
              "",
              f"{len(p.queries)} request(s), to {', '.join(p.hosts())}.",
              auth_line,

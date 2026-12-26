@@ -22,11 +22,11 @@
  *   starts with NO choice and Save stays off until each has one; the body
  *   sent is the contract's; original column numbers, not positions;
  * - the categories editor's helpers (order, words, merging suggestions);
- * - CONTROL (wiring): the chat table is the Jarvis bar's alone and Settings'
+ * - CONTROL (wiring): the chat table is the Atlas bar's alone and Settings'
  *   commands are Settings' alone; Rust asks the PC nothing while the words
  *   are hidden, validates the id, holds every write on a stale link and
  *   logs nothing; the settings card has a stable id and a jump link;
- * - with Playwright: the same, in the real Jarvis bar and Settings page.
+ * - with Playwright: the same, in the real Atlas bar and Settings page.
  *
  * The first half needs no browser (a stand-in for the few DOM calls made);
  * the second half runs only where Playwright is installed.
@@ -359,9 +359,9 @@ await check("gone: the PC's sentence, and a PC that sent none gets the contract'
 });
 
 await check("a failed ask says so in words, never a bridge error; an unreadable table is not drawn", async () => {
-  let m = mount({ invoke: async () => { throw new Error("Jarvis is not answering."); } });
+  let m = mount({ invoke: async () => { throw new Error("Atlas is not answering."); } });
   await m.view.arrived(ID);
-  assert.equal(m.box.textContent, "Jarvis is not answering.");
+  assert.equal(m.box.textContent, "Atlas is not answering.");
   m = mount({ invoke: async () => { throw new Error("{\"x\": 1} not allowed by ACL"); } });
   await m.view.arrived(ID);
   assert.equal(m.box.textContent, BOX.unreadable);
@@ -666,8 +666,8 @@ await check("CONTROL: the Settings card has a stable id, a jump link, and the ba
   assert.match(HTML, /<section class="card" id="spending">/);
   const nav = HTML.slice(HTML.indexOf('id="settings-jump"'), HTML.indexOf("</nav>"));
   // The Everyday/Rare bands went on 2026-10-27; Spending sits with the other
-  // editable cards, before the read-only "What Jarvis does" group.
-  const settings = nav.slice(0, nav.indexOf("What Jarvis does"));
+  // editable cards, before the read-only "What Atlas does" group.
+  const settings = nav.slice(0, nav.indexOf("What Atlas does"));
   assert.ok(settings.includes('<a href="#spending">Spending</a>'), "the jump link is in the settings group");
   assert.match(HTML, /src="spending-settings\.js"/);
   assert.match(INDEX, /<section class="spending-host" id="spending-table" hidden><\/section>/);
@@ -680,7 +680,7 @@ await check("CONTROL: the Settings card has a stable id, a jump link, and the ba
   }
 });
 
-/* ── with Playwright: the real Jarvis bar and Settings page ───────────── */
+/* ── with Playwright: the real Atlas bar and Settings page ───────────── */
 
 let K = null;
 try {

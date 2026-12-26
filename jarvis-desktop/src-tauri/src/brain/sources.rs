@@ -28,7 +28,7 @@ use crate::commands;
 
 /// What the page says for a PC whose backend cannot show this yet.
 pub(crate) const SOURCES_MISSING: &str =
-    "Your PC's Jarvis cannot show where this answer came from yet - run apply-patches.ps1 on the \
+    "Your PC's Atlas cannot show where this answer came from yet - run apply-patches.ps1 on the \
      PC to update it.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \

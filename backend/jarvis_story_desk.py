@@ -12,7 +12,7 @@ drop-in folder plugins/ready/story-desk - no patch.
 Design: docs/STORY-DESK-DESIGN.md. API: docs/JARVIS-API.md.
 
 IN PLAIN WORDS
-  * One folder per person, inside a folder you listed under "Folders Jarvis may look
+  * One folder per person, inside a folder you listed under "Folders Atlas may look
     in": recordings/, writing/ and one notes file. They are ordinary files you own;
     Obsidian and Word open them too.
   * A recording is added, recorded, renamed, put aside or put back. It is never

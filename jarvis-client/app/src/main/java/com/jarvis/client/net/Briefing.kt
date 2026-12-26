@@ -13,7 +13,7 @@ import kotlinx.serialization.json.doubleOrNull
  * docs/JARVIS-API.md section 22; backend `jarvis_briefing.py`).
  *
  * A short list of the day, put together on the PC WITHOUT the AI model:
- * today's calendar (only when it is set up for Jarvis), today's alarms,
+ * today's calendar (only when it is set up for Atlas), today's alarms,
  * reminders and timers, the to-do list, how many approval cards wait, and -
  * only when email is set up - how many unread emails and who the newest are
  * from (the owner's decision of 2026-09-25), or the number only when the
@@ -21,7 +21,7 @@ import kotlinx.serialization.json.doubleOrNull
  * once, ON through ONE approval card on the PC, held on a stale link). The
  * senders are LINES of the email section, so [hide] takes them out too.
  * The weather comes only from the owner's own Home Assistant, when it is set
- * up for Jarvis on the PC (2026-09-26, the feasibility audit's I75) - a
+ * up for Atlas on the PC (2026-09-26, the feasibility audit's I75) - a
  * section of its own, in the PC's words; news is not available. The last
  * line is the PC's ([Brief.outsideLine]); an older PC sends none, and
  * [OUTSIDE_LINE] is shown instead ([outsideLine]).
@@ -61,7 +61,7 @@ object Briefing {
     const val NOW_BUSY = "Putting it together…"
     const val BUILDING = "Putting your briefing together…"
     const val MISSING =
-        "Your PC's Jarvis does not have the morning briefing yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have the morning briefing yet - run apply-patches.ps1 on the PC."
     const val KEPT = "Kept on your PC until Atlas restarts. Nothing of it is written to disk."
 
     /**
@@ -71,10 +71,10 @@ object Briefing {
     const val MISSED_LABEL = "What did I miss?"
     const val MISSED_BUSY = "Looking…"
     const val MISSED_DETAIL =
-        "Since you last talked to Jarvis, on either app: what went off, approval cards waiting, " +
+        "Since you last talked to Atlas, on either app: what went off, approval cards waiting, " +
             "unread email and what is next. Put together on your PC without the AI model."
     const val MISSED_MISSING =
-        "Your PC's Jarvis does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have \"What did I miss?\" yet - run apply-patches.ps1 on the PC."
     const val MISSED_BODY = "{\"missed\":true}"
 
     /** All a notification ever says (jarvis_briefing.LOCK_SCREEN). */
@@ -86,7 +86,7 @@ object Briefing {
      */
     const val OUTSIDE_LINE =
         "Weather and news: not available. The weather can come only from your own Home Assistant, " +
-            "and no news provider has been chosen, so Jarvis fetches nothing from the internet for this."
+            "and no news provider has been chosen, so Atlas fetches nothing from the internet for this."
 
     /** The last line of a briefing: the PC's own, or [OUTSIDE_LINE] from an older PC. */
     fun outsideLine(b: Brief): String = b.outsideLine.ifBlank { OUTSIDE_LINE }
@@ -115,7 +115,7 @@ object Briefing {
             "it off happens at once."
     const val SENDERS_WAITING = "Waiting for your yes on the approval card, on your PC or phone."
     const val SENDERS_MISSING =
-        "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC."
 
     /** The repeats a briefing can be set up with - the scheduler's own rules. */
     val EVERY = listOf(

@@ -57,7 +57,7 @@ object Money {
     const val NOT_READ =
         "Your PC could not read its money file, so it is not showing any amounts."
 
-    /** A PC whose Jarvis has no money page yet: the route answers 404. */
+    /** A PC whose Atlas has no money page yet: the route answers 404. */
     const val MISSING =
         "Your PC's Atlas cannot set chatbot money limits yet - run apply-patches.ps1 on the PC."
 

@@ -23,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Personalize Jarvis" on the phone (docs/JARVIS-API.md section 147;
+ * "Personalize Atlas" on the phone (docs/JARVIS-API.md section 147;
  * `net/SetupQuestionnaire.kt`, `ui/screens/SetupQuestionnairePlate.kt`; the
  * PC's module is `backend/jarvis_setup.py`).
  *
@@ -80,7 +80,7 @@ class SetupQuestionnaireTest {
                     putJsonArray("last_outcomes") {
                         add(buildJsonObject {
                             put("setting", "manner")
-                            put("label", "How Jarvis talks")
+                            put("label", "How Atlas talks")
                             put("effect", "instant")
                             put("state", "changed")
                             put("message", "changed.")
@@ -94,7 +94,7 @@ class SetupQuestionnaireTest {
                         })
                     }
                     put("card_wait_s", 300)
-                    put("storage", "setup.json in the Jarvis settings folder")
+                    put("storage", "setup.json in the Atlas settings folder")
                     put("about", "A guided path through settings that already exist.")
                 },
             ),
@@ -107,7 +107,7 @@ class SetupQuestionnaireTest {
     @Test
     fun thePcsQuestionnaireIsItsOwnQuestionsInItsOwnOrder() {
         // The count is the PC's, never a number typed into this test: the
-        // question set grows (14 -> 25 for "Personalize Jarvis"), and a pinned
+        // question set grows (14 -> 25 for "Personalize Atlas"), and a pinned
         // count would go red on the day the PC adds one rather than prove
         // anything about this app.
         assertEquals(fixture["count"]!!.jsonPrimitiveInt(), view.questions.size)
@@ -116,7 +116,7 @@ class SetupQuestionnaireTest {
             view.questions.map { it.id },
         )
         assertTrue(view.available)
-        assertEquals("setup.json in the Jarvis settings folder", view.storage)
+        assertEquals("setup.json in the Atlas settings folder", view.storage)
         assertEquals(300, view.cardWaitS ?: 0)
         assertNotNull(view.completedAt)
     }
@@ -252,7 +252,7 @@ class SetupQuestionnaireTest {
                 putJsonArray("changes") {
                     add(buildJsonObject {
                         put("setting", "manner")
-                        put("label", "How Jarvis talks")
+                        put("label", "How Atlas talks")
                         put("question", "talk_style")
                         put("from", "warm")
                         put("to", "plain")
@@ -382,7 +382,7 @@ class SetupQuestionnaireTest {
             spelled.find(kicker),
         )
         // It still says what the screen is for.
-        assertTrue(kicker.contains("how you want Jarvis to behave"))
+        assertTrue(kicker.contains("how you want Atlas to behave"))
     }
 
     // -- The PC's sections ----------------------------------------------------

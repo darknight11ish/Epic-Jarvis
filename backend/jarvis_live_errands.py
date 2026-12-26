@@ -170,7 +170,7 @@ KEPT_WORDS = ("Errands are kept in the PC's memory only: a restart forgets them.
 # trailing "tell me when you're done" family counts after any words, because
 # nobody says it about a question answered at once.
 
-_FILLER = r"(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|jarvis|and)"
+_FILLER = r"(?:hey|hi|ok|okay|so|alright|all right|um|uh|please|atlas|and)"
 _LEAD_FILLER = re.compile(rf"^(?:{_FILLER}\b[\s,.:;!-]*)+", re.IGNORECASE)
 
 _LEADING = re.compile(

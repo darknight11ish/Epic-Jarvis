@@ -10,12 +10,12 @@ and the build machine is not Windows), so what the backend's driver
 (backend/jarvis_obscura.py) does with the real program is checked HERE, by you,
 once, and again whenever you update it. This prints what it did, in plain words:
 
-  1. the file it found, and its SHA-256 (the checksum Jarvis remembers, so a
+  1. the file it found, and its SHA-256 (the checksum Atlas remembers, so a
      different file later is refused until you run the install line again);
   2. the program's version;
   3. that stealth is on: a made-up page read with --stealth says
      navigator.webdriver is false, as an ordinary Chrome's does;
-  4. that it starts as the standard-input/output server Jarvis talks to, and
+  4. that it starts as the standard-input/output server Atlas talks to, and
      that it opens NO network port;
   5. that it loads a made-up page that is inside this check (no real website is
      visited) and reads its words and its boxes;
@@ -23,7 +23,7 @@ once, and again whenever you update it. This prints what it did, in plain words:
      on 127.0.0.1) - Obscura's own guard against reaching your own network;
   7. that it can take a screenshot (only a build with drawing can).
 
-If every step passes, the result is saved next to Jarvis's settings
+If every step passes, the result is saved next to Atlas's settings
 (obscura-check.json) and Settings shows it. If one does not, nothing is saved
 and the line above it says which.
 
@@ -33,7 +33,7 @@ does not run the program. It then prints the command that runs this same check
 (`--accept-new` only when you are replacing a file that was checked before).
 This is that same code, for running it by hand.
 
-It never touches a real website, a key, a proxy or your Jarvis settings other
+It never touches a real website, a key, a proxy or your Atlas settings other
 than that one file. Standard library only.
 """
 import argparse
@@ -53,7 +53,7 @@ def main(argv=None) -> int:
                     help="the folder holding jarvis_obscura.py (default: this repository's backend "
                          "folder)")
     ap.add_argument("--config", default="",
-                    help="Jarvis's settings folder (default: the one Jarvis uses, ~/.openjarvis)")
+                    help="Atlas's settings folder (default: the one Atlas uses, ~/.openjarvis)")
     args = ap.parse_args(argv)
     backend = Path(args.backend).expanduser() if args.backend else ROOT / "backend"
     if not (backend / "jarvis_obscura.py").is_file():
@@ -65,7 +65,7 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(backend))
     import jarvis_obscura as OB
     print(f"Using {backend / 'jarvis_obscura.py'}")
-    print(f"Jarvis will start it as:  {' '.join(OB.command())}")
+    print(f"Atlas will start it as:  {' '.join(OB.command())}")
     print(f"Its settings folder:      {OB.install_dir()}")
     print()
     return OB.check(accept_new=args.accept_new)

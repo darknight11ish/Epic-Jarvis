@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How well does Jarvis sort a fact into a topic? (topic controls, 2026-09-30)
+"""How well does Atlas sort a fact into a topic? (topic controls, 2026-09-30)
 
     py -3 tools\\topic_accuracy.py                    # the fixed rules only (no model)
     py -3 tools\\topic_accuracy.py --model qwen3:8b   # ... and the local model's suggestion

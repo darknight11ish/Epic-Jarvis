@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  What every Jarvis home-screen widget shows BEFORE its first Glance update
+  What every Atlas home-screen widget shows BEFORE its first Glance update
   lands - and, if an update can never run, what it keeps showing.
 
   This file exists because of a real, owner-visible bug (2026-10-27): all five

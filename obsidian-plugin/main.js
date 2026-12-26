@@ -1,4 +1,4 @@
-/* Jarvis notes bridge - generated bundle. Source: obsidian-plugin/src/ */
+/* Atlas notes bridge - generated bundle. Source: obsidian-plugin/src/ */
 "use strict";
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -76,12 +76,12 @@ var ROUTES = {
   create: "/api/notes/create",
   change: "/api/notes/change"
 };
-var UNREACHABLE_MESSAGE = "Could not reach the local Jarvis. Is the desktop Jarvis running on this PC?";
-var WAITING_CARD_MESSAGE = "A card is waiting on the PC. This plugin cannot approve cards: answer it in the Jarvis window on the PC.";
+var UNREACHABLE_MESSAGE = "Could not reach the local Atlas. Is the desktop Atlas running on this PC?";
+var WAITING_CARD_MESSAGE = "A card is waiting on the PC. This plugin cannot approve cards: answer it in the Atlas window on the PC.";
 var POLL_MAX_ATTEMPTS = 240;
 var FIRST_RUN_STEPS = [
-  "Open Settings -> Jarvis notes bridge.",
-  "Pick the Obsidian secret that holds your Jarvis token (preferred), or paste the token into the clearly-marked fallback field in a test vault.",
+  "Open Settings -> Atlas notes bridge.",
+  "Pick the Obsidian secret that holds your Atlas token (preferred), or paste the token into the clearly-marked fallback field in a test vault.",
   "Press Test connection. It should say Connected."
 ];
 var ProtocolError = class extends Error {
@@ -132,7 +132,7 @@ function requireToken(token) {
   const value = (token != null ? token : "").trim();
   if (!value) {
     throw new ProtocolError(
-      "No Jarvis token yet. Open Settings -> Jarvis notes bridge and either pick a SecretStorage secret or paste the token into the fallback field.",
+      "No Atlas token yet. Open Settings -> Atlas notes bridge and either pick a SecretStorage secret or paste the token into the fallback field.",
       "no-token"
     );
   }
@@ -144,7 +144,7 @@ function firstRunChecklist(hasToken, status) {
     return {
       heading: "First run",
       steps,
-      next: "Start at step 1: this panel needs a Jarvis token before Ask, Capture or any edit can work."
+      next: "Start at step 1: this panel needs an Atlas token before Ask, Capture or any edit can work."
     };
   }
   if (status === "connected") {
@@ -154,14 +154,14 @@ function firstRunChecklist(hasToken, status) {
     return {
       heading: "First run",
       steps,
-      next: "The token is set. Step 3 failed because nothing answered: is the Jarvis desktop app running on this PC? Start it, then press Test connection again."
+      next: "The token is set. Step 3 failed because nothing answered: is the Atlas desktop app running on this PC? Start it, then press Test connection again."
     };
   }
   if (status === "token-refused") {
     return {
       heading: "First run",
       steps,
-      next: "Step 3 failed because Jarvis refused the token: copy it again in full (about 43 characters), then press Test connection."
+      next: "Step 3 failed because Atlas refused the token: copy it again in full (about 43 characters), then press Test connection."
     };
   }
   if (status === "not-deployed") {
@@ -175,13 +175,13 @@ function firstRunChecklist(hasToken, status) {
     return {
       heading: "First run",
       steps,
-      next: "Step 3 got an unexpected answer: open Settings -> Jarvis notes bridge and read the exact line under Test connection."
+      next: "Step 3 got an unexpected answer: open Settings -> Atlas notes bridge and read the exact line under Test connection."
     };
   }
   return {
     heading: "First run",
     steps,
-    next: "Jarvis is checking the connection now. Step 3 is the manual version of that check."
+    next: "Atlas is checking the connection now. Step 3 is the manual version of that check."
   };
 }
 function tryParseJson(value) {
@@ -204,11 +204,11 @@ function parseJsonBody(raw) {
     if (typeof fromGetter === "object" && !Array.isArray(fromGetter)) {
       return fromGetter;
     }
-    throw new ProtocolError("Jarvis answered something this plugin could not read.");
+    throw new ProtocolError("Atlas answered something this plugin could not read.");
   }
   const parsed = tryParseJson(typeof raw.text === "string" ? raw.text : "");
   if (parsed === null) {
-    throw new ProtocolError("Jarvis answered something this plugin could not read.");
+    throw new ProtocolError("Atlas answered something this plugin could not read.");
   }
   return parsed;
 }
@@ -230,27 +230,27 @@ function httpErrorMessage(status, body) {
   const data = object(body);
   const said = text(data.message) || text(data.error) || text(data.why);
   if (status === 401) {
-    return said ? "Jarvis refused the token (HTTP 401): " + said : "Jarvis refused the token (HTTP 401). Check the token in Settings -> Jarvis notes bridge.";
+    return said ? "Atlas refused the token (HTTP 401): " + said : "Atlas refused the token (HTTP 401). Check the token in Settings -> Atlas notes bridge.";
   }
   if (status === 403) {
-    return said ? "Jarvis refused the request (HTTP 403): " + said : "Jarvis refused the request (HTTP 403). The backend did not send a reason.";
+    return said ? "Atlas refused the request (HTTP 403): " + said : "Atlas refused the request (HTTP 403). The backend did not send a reason.";
   }
   if (status === 404) {
-    return said || "Jarvis does not have this route yet (HTTP 404). The notes edit routes arrive with the notes-editor backend deploy.";
+    return said || "Atlas does not have this route yet (HTTP 404). The notes edit routes arrive with the notes-editor backend deploy.";
   }
   if (status === 409) {
-    return said || "Jarvis refused it because the note changed since this plugin read it (HTTP 409). Nothing was written.";
+    return said || "Atlas refused it because the note changed since this plugin read it (HTTP 409). Nothing was written.";
   }
   if (status === 413) {
-    return said || "Jarvis refused it because the note is bigger than its size limit (HTTP 413). Nothing was written.";
+    return said || "Atlas refused it because the note is bigger than its size limit (HTTP 413). Nothing was written.";
   }
   if (status === 429) {
-    return said || "Jarvis is busy: too many changes are already waiting for a card (HTTP 429). Answer one in Jarvis first.";
+    return said || "Atlas is busy: too many changes are already waiting for a card (HTTP 429). Answer one in Atlas first.";
   }
   if (status === 503) {
-    return said || "Jarvis cannot reach your Obsidian vault right now (HTTP 503).";
+    return said || "Atlas cannot reach your Obsidian vault right now (HTTP 503).";
   }
-  return "Jarvis answered HTTP " + status + (said ? ": " + said : ".");
+  return "Atlas answered HTTP " + status + (said ? ": " + said : ".");
 }
 function baseOutcome(kind, message, status, body) {
   return {
@@ -274,7 +274,7 @@ function interpretWriteReply(status, body) {
     if (!text(data.id)) {
       return baseOutcome(
         "waiting",
-        message + " Jarvis did not send a change id, so this panel cannot follow the card: answer it in Jarvis, then reopen this panel to see the outcome.",
+        message + " Atlas did not send a change id, so this panel cannot follow the card: answer it in Atlas, then reopen this panel to see the outcome.",
         status,
         data
       );
@@ -295,7 +295,7 @@ function interpretWriteReply(status, body) {
   if (state === "failed") {
     return baseOutcome(
       "failed",
-      said || "Jarvis could not make the change. Nothing was written.",
+      said || "Atlas could not make the change. Nothing was written.",
       status,
       data
     );
@@ -307,20 +307,20 @@ function interpretWriteReply(status, body) {
     if (state === "saved" || !state) {
       return baseOutcome(
         "saved",
-        said || "Jarvis says it saved the change. You can undo it in Jarvis.",
+        said || "Atlas says it saved the change. You can undo it in Atlas.",
         status,
         data
       );
     }
     return baseOutcome(
       "error",
-      'Jarvis answered with the state "' + state + '", which this plugin does not know, so it cannot say the change was saved.',
+      'Atlas answered with the state "' + state + '", which this plugin does not know, so it cannot say the change was saved.',
       status,
       data
     );
   }
   if (status >= 200 && status < 300) {
-    return baseOutcome("error", said || text(data.error) || "Jarvis refused the change.", status, data);
+    return baseOutcome("error", said || text(data.error) || "Atlas refused the change.", status, data);
   }
   return baseOutcome("error", httpErrorMessage(status, data), status, data);
 }
@@ -335,7 +335,7 @@ function interpretStatusReply(status, body) {
     return baseOutcome("waiting", said || WAITING_CARD_MESSAGE, status, data);
   }
   if (state === "saved") {
-    return baseOutcome("saved", said || "Jarvis saved the change. You can undo it in Jarvis.", status, data);
+    return baseOutcome("saved", said || "Atlas saved the change. You can undo it in Atlas.", status, data);
   }
   if (state === "unchanged") {
     return baseOutcome("unchanged", said || "Nothing needed changing.", status, data);
@@ -349,7 +349,7 @@ function interpretStatusReply(status, body) {
     );
   }
   if (state === "failed") {
-    return baseOutcome("failed", said || "Jarvis could not make the change. Nothing was written.", status, data);
+    return baseOutcome("failed", said || "Atlas could not make the change. Nothing was written.", status, data);
   }
   if (state === "conflict") {
     return baseOutcome(
@@ -360,7 +360,7 @@ function interpretStatusReply(status, body) {
     );
   }
   if (status >= 200 && status < 300) {
-    return baseOutcome("error", "Jarvis answered without saying how the change ended.", status, data);
+    return baseOutcome("error", "Atlas answered without saying how the change ended.", status, data);
   }
   return baseOutcome("error", httpErrorMessage(status, data), status, data);
 }
@@ -377,7 +377,7 @@ function interpretChatReply(status, body) {
     return {
       kind: "error",
       answer: "",
-      message: text(data.error) || text(data.message) || text(data.why) || "Jarvis refused to answer this question."
+      message: text(data.error) || text(data.message) || text(data.why) || "Atlas refused to answer this question."
     };
   }
   const choices = Array.isArray(data.choices) ? data.choices : [];
@@ -388,7 +388,7 @@ function interpretChatReply(status, body) {
     return {
       kind: "error",
       answer: "",
-      message: "Jarvis answered with an empty answer."
+      message: "Atlas answered with an empty answer."
     };
   }
   return { kind: "ok", answer, message: "" };
@@ -411,7 +411,7 @@ function interpretReadReply(status, body) {
       path: text(data.path),
       sha256: "",
       text: "",
-      message: "Jarvis read the note but did not send its bytes hash, so a safe edit cannot be made."
+      message: "Atlas read the note but did not send its bytes hash, so a safe edit cannot be made."
     };
   }
   return {
@@ -447,7 +447,7 @@ function interpretCaptureReply(status, body) {
     if (!text(data.id)) {
       return {
         kind: "waiting",
-        message: message + " Jarvis did not send a status id, so this dialog cannot follow it: answer the card in Jarvis, then check today's note.",
+        message: message + " Atlas did not send a status id, so this dialog cannot follow it: answer the card in Atlas, then check today's note.",
         jobId: "",
         httpStatus: status
       };
@@ -470,7 +470,7 @@ function interpretCaptureReply(status, body) {
   if (state === "not_filed" || data.ok === false) {
     return {
       kind: "not_filed",
-      message: said || "Not captured: " + (text(data.error) || "Jarvis did not say why."),
+      message: said || "Not captured: " + (text(data.error) || "Atlas did not say why."),
       jobId: text(data.id),
       httpStatus: status
     };
@@ -478,7 +478,7 @@ function interpretCaptureReply(status, body) {
   if (state === "failed" || state === "denied" || state === "timed_out" || state === "not_filed") {
     return {
       kind: "not_filed",
-      message: said || "Not captured: " + (text(data.error) || "Jarvis did not file it."),
+      message: said || "Not captured: " + (text(data.error) || "Atlas did not file it."),
       jobId: text(data.id),
       httpStatus: status
     };
@@ -486,7 +486,7 @@ function interpretCaptureReply(status, body) {
   if (status >= 200 && status < 300) {
     return {
       kind: "not_filed",
-      message: said || (state ? 'Not captured: Jarvis reported the state "' + state + '", which this plugin does not know, so this is not counted as filed.' : "Not captured: Jarvis did not say the capture was filed."),
+      message: said || (state ? 'Not captured: Atlas reported the state "' + state + '", which this plugin does not know, so this is not counted as filed.' : "Not captured: Atlas did not say the capture was filed."),
       jobId: text(data.id),
       httpStatus: status
     };
@@ -515,7 +515,7 @@ function interpretTemplatesReply(status, body) {
       kind: "error",
       names: [],
       why: "",
-      message: "Jarvis answered but its template list was not a list, so this plugin will not guess the template names.",
+      message: "Atlas answered but its template list was not a list, so this plugin will not guess the template names.",
       httpStatus: status
     };
   }
@@ -557,7 +557,7 @@ function pollDelayMs(attempt) {
   return attempt <= 1 ? 1500 : 2500;
 }
 function pollGaveUpMessage() {
-  return "Still waiting for the card on the PC. This plugin stopped checking after 10 minutes; answer or dismiss the card in Jarvis, then reopen the Jarvis panel to see the outcome.";
+  return "Still waiting for the card on the PC. This plugin stopped checking after 10 minutes; answer or dismiss the card in Atlas, then reopen the Atlas panel to see the outcome.";
 }
 function isRefusalKind(kind) {
   return kind === "error" || kind === "failed" || kind === "denied" || kind === "conflict";
@@ -710,7 +710,7 @@ var JarvisClient = class {
     const { status, body } = await this.send(request.method, request.route, request.query, request.body);
     return interpretChatReply(status, body);
   }
-  /** Template names Jarvis knows (names only - the backend never returns template text). */
+  /** Template names Atlas knows (names only - the backend never returns template text). */
   async listTemplates() {
     const request = templatesRequest();
     const { status, body } = await this.send(request.method, request.route);
@@ -721,7 +721,7 @@ var JarvisClient = class {
     return this.listTemplates();
   }
   /* ------------------------------------------------------------------ */
-  /* Write routes - every one raises Jarvis's own ONE card               */
+  /* Write routes - every one raises Atlas's own ONE card               */
   /* ------------------------------------------------------------------ */
   /** Capture to today's daily note through the existing capture route. */
   async captureToDaily(text2) {
@@ -787,7 +787,7 @@ var JarvisClient = class {
   /* ------------------------------------------------------------------ */
   /**
    * Poll one write job until it is no longer waiting. This is how the plugin
-   * waits for a card the owner answers in the Jarvis window - it never answers
+   * waits for a card the owner answers in the Atlas window - it never answers
    * one, and never claims a write landed before the backend says so.
    */
   async pollChange(jobId, onUpdate, shouldContinue) {
@@ -801,7 +801,7 @@ var JarvisClient = class {
     };
     for (let attempt = 1; attempt <= POLL_MAX_ATTEMPTS; attempt++) {
       if (shouldContinue && !shouldContinue()) {
-        return { ...last, message: "Stopped checking because the Jarvis panel closed. The write may still have happened." };
+        return { ...last, message: "Stopped checking because the Atlas panel closed. The write may still have happened." };
       }
       await sleep(pollDelayMs(attempt));
       const { status, body } = await this.send("GET", ROUTES.change, { id: jobId });
@@ -834,7 +834,7 @@ var JarvisClient = class {
 
 // src/modals.ts
 var import_obsidian2 = require("obsidian");
-var CARD_HINT = "This plugin cannot approve cards. If a card appears, answer it in the Jarvis window on the PC - nothing is written before you do.";
+var CARD_HINT = "This plugin cannot approve cards. If a card appears, answer it in the Atlas window on the PC - nothing is written before you do.";
 var AskModal = class extends import_obsidian2.Modal {
   constructor(app, plugin, contextText, notePath, options) {
     super(app);
@@ -849,7 +849,7 @@ var AskModal = class extends import_obsidian2.Modal {
     const { contentEl } = this;
     contentEl.createEl("p", {
       cls: "jarvis-hint",
-      text: "Read-only: Jarvis answers here. It cannot change, save or approve anything from this dialog."
+      text: "Read-only: Atlas answers here. It cannot change, save or approve anything from this dialog."
     });
     new import_obsidian2.Setting(contentEl).setName("Question").addTextArea((text2) => {
       text2.setValue(this.question).onChange((value) => {
@@ -863,7 +863,7 @@ var AskModal = class extends import_obsidian2.Modal {
     liveRegion(answer);
     answer.setText("Ask when ready.");
     new import_obsidian2.Setting(contentEl).addButton(
-      (button) => button.setButtonText("Ask Jarvis").setCta().onClick(async () => {
+      (button) => button.setButtonText("Ask Atlas").setCta().onClick(async () => {
         button.setDisabled(true);
         busy(answer, true);
         answer.setText("Asking the local Jarvis\u2026");
@@ -874,11 +874,11 @@ var AskModal = class extends import_obsidian2.Modal {
             this.notePath
           );
           answer.setText(
-            outcome.kind === "ok" ? outcome.answer : "Could not ask Jarvis: " + outcome.message
+            outcome.kind === "ok" ? outcome.answer : "Could not ask Atlas: " + outcome.message
           );
           liveRegion(answer, outcome.kind === "ok" ? "polite" : "assertive");
         } catch (error) {
-          answer.setText("Could not ask Jarvis: " + shortError(error));
+          answer.setText("Could not ask Atlas: " + shortError(error));
           liveRegion(answer, "assertive");
         } finally {
           button.setDisabled(false);
@@ -949,7 +949,7 @@ var ReplaceModal = class extends import_obsidian2.Modal {
     this.resultEl = null;
   }
   onOpen() {
-    this.setTitle("Replace the selection through Jarvis");
+    this.setTitle("Replace the selection through Atlas");
     const { contentEl } = this;
     contentEl.createEl("p", { cls: "jarvis-hint", text: CARD_HINT });
     new import_obsidian2.Setting(contentEl).setName("Selected words").setDesc(this.replacePreviewDescription()).addTextArea((area) => {
@@ -969,7 +969,7 @@ var ReplaceModal = class extends import_obsidian2.Modal {
     this.resultEl = contentEl.createEl("div", { cls: "jarvis-answer" });
     liveRegion(this.resultEl);
     new import_obsidian2.Setting(contentEl).addButton(
-      (button) => button.setButtonText("Ask Jarvis to replace it").setCta().onClick(async () => {
+      (button) => button.setButtonText("Ask Atlas to replace it").setCta().onClick(async () => {
         if (!this.newText.trim()) {
           this.showResult("Type the replacement words first.", "error");
           return;
@@ -978,7 +978,7 @@ var ReplaceModal = class extends import_obsidian2.Modal {
         const show = (message, kind) => this.showResult(message, kind);
         try {
           await this.plugin.performWrite(
-            "Asking Jarvis to replace the selection in " + this.path,
+            "Asking Atlas to replace the selection in " + this.path,
             (sha) => this.plugin.client.replaceOnce(this.path, this.selection, this.newText, sha),
             show,
             this.path
@@ -992,7 +992,7 @@ var ReplaceModal = class extends import_obsidian2.Modal {
   }
   /** Say truthfully whether the read-only preview is the whole target or its first 400 characters. */
   replacePreviewDescription() {
-    return this.selection.length > 400 ? "The first 400 characters of the exact text Jarvis will replace (one whole-word occurrence)." : "This exact text is what Jarvis will replace (one whole-word occurrence).";
+    return this.selection.length > 400 ? "The first 400 characters of the exact text Atlas will replace (one whole-word occurrence)." : "This exact text is what Atlas will replace (one whole-word occurrence).";
   }
   showResult(message, kind) {
     if (!this.resultEl) return;
@@ -1010,7 +1010,7 @@ var TagModal = class extends import_obsidian2.Modal {
     this.resultEl = null;
   }
   onOpen() {
-    this.setTitle("Tag this note through Jarvis");
+    this.setTitle("Tag this note through Atlas");
     const { contentEl } = this;
     contentEl.createEl("p", { cls: "jarvis-hint", text: CARD_HINT });
     new import_obsidian2.Setting(contentEl).setName("Tag").setDesc("One tag, without the #: letters, numbers, _ - or /; at least one letter.").addText((text2) => {
@@ -1022,7 +1022,7 @@ var TagModal = class extends import_obsidian2.Modal {
     this.resultEl = contentEl.createEl("div", { cls: "jarvis-answer" });
     liveRegion(this.resultEl);
     new import_obsidian2.Setting(contentEl).addButton(
-      (button) => button.setButtonText("Ask Jarvis to add the tag").setCta().onClick(async () => {
+      (button) => button.setButtonText("Ask Atlas to add the tag").setCta().onClick(async () => {
         if (!this.tag.trim()) {
           this.showResult("Type a tag name first.", "error");
           return;
@@ -1030,7 +1030,7 @@ var TagModal = class extends import_obsidian2.Modal {
         button.setDisabled(true);
         try {
           await this.plugin.performWrite(
-            "Asking Jarvis to tag " + this.path,
+            "Asking Atlas to tag " + this.path,
             (sha) => this.plugin.client.addTag(this.path, this.tag, sha),
             (message, kind) => this.showResult(message, kind),
             this.path
@@ -1090,9 +1090,9 @@ function mergeTemplateChoices(backendNames, vaultNames) {
   return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 function templateSourceLabel(source) {
-  if (source === "both") return "vault + Jarvis";
+  if (source === "both") return "vault + Atlas";
   if (source === "vault") return "vault";
-  return "Jarvis only - text not readable here";
+  return "Atlas only - text not readable here";
 }
 function templateLabel(choice) {
   return choice.name + " (" + templateSourceLabel(choice.source) + ")";
@@ -1115,7 +1115,7 @@ var TEMPLATE_PREVIEW_CHARS = 600;
 
 // src/panel.ts
 var VIEW_TYPE_JARVIS_PANEL = "jarvis-notes-panel";
-var READY_MESSAGE = "Ready. Every edit below goes through Jarvis's own one card; this panel never writes the note.";
+var READY_MESSAGE = "Ready. Every edit below goes through Atlas's own one card; this panel never writes the note.";
 var JarvisPanel = class extends import_obsidian3.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -1136,7 +1136,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     this.templateNotePathValue = "";
     this.templatePathTouched = false;
     /** The last read-only answer, kept across re-renders so the panel does not lose it. */
-    this.askAnswer = "Read-only: Jarvis answers here.";
+    this.askAnswer = "Read-only: Atlas answers here.";
     /** The last write result, kept across re-renders so the PC's sentence is not wiped. */
     this.lastResultMessage = READY_MESSAGE;
     this.lastResultKind = void 0;
@@ -1145,7 +1145,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     return VIEW_TYPE_JARVIS_PANEL;
   }
   getDisplayText() {
-    return "Jarvis";
+    return "Atlas";
   }
   getIcon() {
     return "message-square";
@@ -1161,7 +1161,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     el.empty();
     el.addClass("jarvis-panel");
     this.resultEl = null;
-    el.createEl("h4", { text: "Jarvis" });
+    el.createEl("h4", { text: "Atlas" });
     const statusLine = el.createEl("p", { cls: "jarvis-status", text: this.plugin.statusText() });
     liveRegion(statusLine);
     this.resultEl = el.createDiv({ cls: "jarvis-result" });
@@ -1179,7 +1179,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     if (!context) {
       el.createEl("p", {
         cls: "jarvis-hint",
-        text: "Open a note to see its context and to ask Jarvis about it."
+        text: "Open a note to see its context and to ask Atlas about it."
       });
       return;
     }
@@ -1270,11 +1270,11 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
             contextText,
             context.path
           );
-          this.askAnswer = outcome.kind === "ok" ? outcome.answer : "Could not ask Jarvis: " + outcome.message;
+          this.askAnswer = outcome.kind === "ok" ? outcome.answer : "Could not ask Atlas: " + outcome.message;
           answer.setText(this.askAnswer);
           liveRegion(answer, outcome.kind === "ok" ? "polite" : "assertive");
         } catch (error) {
-          this.askAnswer = "Could not ask Jarvis: " + shortError(error);
+          this.askAnswer = "Could not ask Atlas: " + shortError(error);
           answer.setText(this.askAnswer);
           liveRegion(answer, "assertive");
         } finally {
@@ -1293,10 +1293,10 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
   /* ------------------------------------------------------------------ */
   renderEditControls(el, context) {
     var _a;
-    el.createEl("h5", { text: "Edit this note through Jarvis" });
+    el.createEl("h5", { text: "Edit this note through Atlas" });
     el.createEl("p", {
       cls: "jarvis-hint",
-      text: "Each edit raises Jarvis's own one card. Answer it in the Jarvis window on the PC; this panel only waits and reports."
+      text: "Each edit raises Atlas's own one card. Answer it in the Atlas window on the PC; this panel only waits and reports."
     });
     if (this.insertNotePath !== context.path) {
       this.insertNotePath = context.path;
@@ -1355,17 +1355,17 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
       });
     }
     const selectionRow = el.createDiv({ cls: "jarvis-row jarvis-row-wrap" });
-    group(selectionRow, "Edit the selection through Jarvis");
+    group(selectionRow, "Edit the selection through Atlas");
     const bold = selectionRow.createEl("button", { text: "Bold" });
     const italic = selectionRow.createEl("button", { text: "Italic" });
     const checklist = selectionRow.createEl("button", { text: "Checklist" });
     const replace = selectionRow.createEl("button", { text: "Replace\u2026" });
     const tag = selectionRow.createEl("button", { text: "Set tag\u2026" });
-    accessibleName(bold, "Make the selection bold through Jarvis");
-    accessibleName(italic, "Make the selection italic through Jarvis");
-    accessibleName(checklist, "Turn the selection's line into a checklist item through Jarvis");
-    accessibleName(replace, "Replace the selection through Jarvis");
-    accessibleName(tag, "Set a tag on this note through Jarvis");
+    accessibleName(bold, "Make the selection bold through Atlas");
+    accessibleName(italic, "Make the selection italic through Atlas");
+    accessibleName(checklist, "Turn the selection's line into a checklist item through Atlas");
+    accessibleName(replace, "Replace the selection through Atlas");
+    accessibleName(tag, "Set a tag on this note through Atlas");
     bold.addEventListener("click", () => void this.formatSelection(bold, "bold"));
     italic.addEventListener("click", () => void this.formatSelection(italic, "italic"));
     checklist.addEventListener("click", () => void this.checklistLine(checklist));
@@ -1380,7 +1380,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     el.createEl("h5", { text: "New note from a template" });
     el.createEl("p", {
       cls: "jarvis-hint",
-      text: "Names come from Jarvis (read-only) and from the vault Templates folder. The note is created by Jarvis's create route, one card."
+      text: "Names come from Atlas (read-only) and from the vault Templates folder. The note is created by Atlas's create route, one card."
     });
     const templateSelect = el.createEl("select", { cls: "dropdown jarvis-select" });
     accessibleName(templateSelect, "Template for a new note");
@@ -1428,7 +1428,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWrite(
-        'Asking Jarvis to add a line under "' + heading + '"',
+        'Asking Atlas to add a line under "' + heading + '"',
         (sha) => this.plugin.client.insertUnderHeading(path, text2, heading, sha),
         (message, kind) => this.showResult(message, kind),
         path
@@ -1452,7 +1452,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWrite(
-        "Asking Jarvis to make the selection " + style,
+        "Asking Atlas to make the selection " + style,
         (sha) => this.plugin.client.formatSpan(path, selection, style, "add", sha),
         (message, kind) => this.showResult(message, kind),
         path
@@ -1475,7 +1475,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWrite(
-        "Asking Jarvis to turn that line into a checklist item",
+        "Asking Atlas to turn that line into a checklist item",
         (sha) => this.plugin.client.customizeLine(path, "checklist", line, sha),
         (message, kind) => this.showResult(message, kind),
         path
@@ -1523,10 +1523,10 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     if (!choices.length) {
       const option = document.createElement("option");
       option.value = "";
-      option.text = "No templates found (Jarvis has none, and the Templates folder is empty)";
+      option.text = "No templates found (Atlas has none, and the Templates folder is empty)";
       option.disabled = true;
       select.appendChild(option);
-      preview.setText(backendWhy ? "Jarvis said: " + backendWhy : "");
+      preview.setText(backendWhy ? "Atlas said: " + backendWhy : "");
       createButton.disabled = true;
       hint(createButton, "No template can be read from this vault yet, so there is nothing to create.");
       return;
@@ -1559,7 +1559,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
         createButton.disabled = !choice || !canCreateFromTemplate(choice);
         hint(
           createButton,
-          createButton.disabled ? "That template's text cannot be read from this vault, so this plugin will not invent a body." : "Create this note through Jarvis's one card."
+          createButton.disabled ? "That template's text cannot be read from this vault, so this plugin will not invent a body." : "Create this note through Atlas's one card."
         );
         const filePath = templateFilePath(this.plugin.settings.templatesFolder, name);
         try {
@@ -1571,7 +1571,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
           }
         } catch (error) {
           preview.setText(
-            "This template's text cannot be read from the vault (" + shortError(error) + "). Jarvis knows the name, but no route sends template text back, so this plugin will not invent a body."
+            "This template's text cannot be read from the vault (" + shortError(error) + "). Atlas knows the name, but no route sends template text back, so this plugin will not invent a body."
           );
         }
       })();
@@ -1598,7 +1598,7 @@ var JarvisPanel = class extends import_obsidian3.ItemView {
     button.disabled = true;
     try {
       await this.plugin.performWriteUnhashed(
-        "Asking Jarvis to create " + target,
+        "Asking Atlas to create " + target,
         () => this.plugin.client.createNote(target, body),
         (message, kind) => this.showResult(message, kind)
       );
@@ -1620,10 +1620,10 @@ var JarvisSettingsTab = class extends import_obsidian4.PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl("p", {
-      text: "The Jarvis notes bridge talks to the Jarvis backend running on this PC. It never writes a note itself and it never approves a card: every edit goes through Jarvis's own one-card routes."
+      text: "The Atlas notes bridge talks to the Atlas backend running on this PC. It never writes a note itself and it never approves a card: every edit goes through Atlas's own one-card routes."
     });
-    new import_obsidian4.Setting(containerEl).setName("Jarvis backend URL").setDesc("The local backend only - usually http://127.0.0.1:4719.").addText((text2) => {
-      accessibleName(text2.inputEl, "Jarvis backend URL");
+    new import_obsidian4.Setting(containerEl).setName("Atlas backend URL").setDesc("The local backend only - usually http://127.0.0.1:4719.").addText((text2) => {
+      accessibleName(text2.inputEl, "Atlas backend URL");
       return text2.setPlaceholder(DEFAULT_BACKEND).setValue(this.plugin.settings.backendUrl).onChange(async (value) => {
         this.plugin.settings.backendUrl = value.trim();
         await this.plugin.saveSettings();
@@ -1635,14 +1635,14 @@ var JarvisSettingsTab = class extends import_obsidian4.PluginSettingTab {
     const refreshLoopbackWarning = () => {
       const url = this.plugin.settings.backendUrl || DEFAULT_BACKEND;
       loopbackWarning.setText(
-        isLoopbackUrl(url) ? "" : "This address is not on this PC. The Jarvis token would be sent to that host - only do this if you mean it."
+        isLoopbackUrl(url) ? "" : "This address is not on this PC. The Atlas token would be sent to that host - only do this if you mean it."
       );
     };
     refreshLoopbackWarning();
     let pickerShown = false;
     try {
       new import_obsidian4.Setting(containerEl).setName("Token in SecretStorage (preferred)").setDesc(
-        "Pick the Obsidian secret that holds the Jarvis pairing token. The token itself is not stored in this plugin's data.json."
+        "Pick the Obsidian secret that holds the Atlas pairing token. The token itself is not stored in this plugin's data.json."
       ).addComponent(
         (el) => new import_obsidian4.SecretComponent(this.app, el).setValue(this.plugin.settings.secretName).onChange(async (value) => {
           this.plugin.settings.secretName = value != null ? value : "";
@@ -1660,7 +1660,7 @@ var JarvisSettingsTab = class extends import_obsidian4.PluginSettingTab {
       });
       new import_obsidian4.Setting(containerEl).setName("Token in SecretStorage - the secret's name").setDesc("The name only (not the token). Leave empty to use the fallback token below.").addText((text2) => {
         accessibleName(text2.inputEl, "Token in SecretStorage - the secret's name");
-        return text2.setPlaceholder("Jarvis token").setValue(this.plugin.settings.secretName).onChange(async (value) => {
+        return text2.setPlaceholder("Atlas token").setValue(this.plugin.settings.secretName).onChange(async (value) => {
           this.plugin.settings.secretName = value.trim();
           await this.plugin.saveSettings();
         });
@@ -1671,7 +1671,7 @@ var JarvisSettingsTab = class extends import_obsidian4.PluginSettingTab {
     ).addText((text2) => {
       text2.inputEl.type = "password";
       accessibleName(text2.inputEl, "Fallback token - stored on this PC, not encrypted by Obsidian");
-      return text2.setPlaceholder("paste the Jarvis pairing token").setValue(this.plugin.settings.fallbackToken).onChange(async (value) => {
+      return text2.setPlaceholder("paste the Atlas pairing token").setValue(this.plugin.settings.fallbackToken).onChange(async (value) => {
         this.plugin.settings.fallbackToken = value.trim();
         await this.plugin.saveSettings();
       });
@@ -1688,7 +1688,7 @@ var JarvisSettingsTab = class extends import_obsidian4.PluginSettingTab {
     containerEl.createEl("h3", { text: "Connection" });
     const result = containerEl.createEl("p", { cls: "jarvis-hint" });
     liveRegion(result);
-    new import_obsidian4.Setting(containerEl).setName("Test connection").setDesc("Checks the token against a read-only Jarvis route (it does not call the model).").addButton(
+    new import_obsidian4.Setting(containerEl).setName("Test connection").setDesc("Checks the token against a read-only Atlas route (it does not call the model).").addButton(
       (button) => button.setButtonText("Test connection").onClick(async () => {
         result.setText("Testing\u2026");
         busy(result, true);
@@ -1697,7 +1697,7 @@ var JarvisSettingsTab = class extends import_obsidian4.PluginSettingTab {
           const answer = await this.plugin.client.testConnection();
           if (answer.kind === "ok") {
             result.setText(
-              "Connected. This Jarvis knows " + answer.names.length + " template name(s)." + (answer.why ? " It said: " + answer.why : "")
+              "Connected. This Atlas knows " + answer.names.length + " template name(s)." + (answer.why ? " It said: " + answer.why : "")
             );
           } else {
             result.setText("Not connected: " + answer.message);
@@ -1734,7 +1734,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
     this.settings = { ...DEFAULT_SETTINGS };
     this.statusEl = null;
     this.statusBusy = false;
-    this.lastStatus = "Jarvis: checking\u2026";
+    this.lastStatus = "Atlas: checking\u2026";
     /** The same state as `lastStatus`, as a value the panel can act on. */
     this.lastStatusKind = "unknown";
     /** One write at a time: a second card while the first waits is only confusing. */
@@ -1750,12 +1750,12 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
     this.addSettingTab(new JarvisSettingsTab(this.app, this));
     this.addCommand({
       id: "ask-jarvis-about-this-note",
-      name: "Ask Jarvis about this note",
+      name: "Ask Atlas about this note",
       callback: () => void this.askAboutActiveNote()
     });
     this.addCommand({
       id: "ask-jarvis-about-selection",
-      name: "Ask Jarvis about the selection",
+      name: "Ask Atlas about the selection",
       editorCallback: (editor) => this.askAboutSelection(editor)
     });
     this.addCommand({
@@ -1769,32 +1769,32 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
     });
     this.addCommand({
       id: "open-jarvis-panel",
-      name: "Open the Jarvis panel",
+      name: "Open the Atlas panel",
       callback: () => void this.activatePanel()
     });
     this.addCommand({
       id: "jarvis-make-selection-bold",
-      name: "Through Jarvis: make the selection bold",
+      name: "Through Atlas: make the selection bold",
       editorCallback: (editor) => void this.formatSelection(editor, "bold")
     });
     this.addCommand({
       id: "jarvis-make-selection-italic",
-      name: "Through Jarvis: make the selection italic",
+      name: "Through Atlas: make the selection italic",
       editorCallback: (editor) => void this.formatSelection(editor, "italic")
     });
     this.addCommand({
       id: "jarvis-checklist-selection-line",
-      name: "Through Jarvis: turn the selection's line into a checklist item",
+      name: "Through Atlas: turn the selection's line into a checklist item",
       editorCallback: (editor) => void this.checklistSelectionLine(editor)
     });
     this.addCommand({
       id: "jarvis-replace-selection",
-      name: "Through Jarvis: replace the selection\u2026",
+      name: "Through Atlas: replace the selection\u2026",
       editorCallback: (editor) => this.openReplace(editor)
     });
     this.addCommand({
       id: "jarvis-tag-this-note",
-      name: "Through Jarvis: tag this note\u2026",
+      name: "Through Atlas: tag this note\u2026",
       callback: () => this.openTag()
     });
     this.addCommand({
@@ -1802,7 +1802,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
       name: "Copy an Obsidian link to this note (read-only)",
       callback: () => void this.copyObsidianLink()
     });
-    this.addRibbonIcon("message-square", "Open the Jarvis panel", () => {
+    this.addRibbonIcon("message-square", "Open the Atlas panel", () => {
       void this.activatePanel();
     });
     this.statusEl = this.addStatusBarItem();
@@ -1934,7 +1934,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
     const contextText = buildContextText(context) + (bounded.text ? "\n\nSelected text:" + (bounded.truncated ? " (first " + MAX_SELECTION_CHARS + " characters only)" : "") + "\n" + bounded.text : "");
     new AskModal(this.app, this, contextText, context.path, {
       prefill: bounded.text ? "Explain this part of the note and suggest a clearer version:\n" + clip(bounded.text, 2e3) : "What is this note about, and what could be clearer?",
-      title: "Ask Jarvis about " + context.path
+      title: "Ask Atlas about " + context.path
     }).open();
   }
   askAboutSelection(editor) {
@@ -1953,7 +1953,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
       path,
       {
         prefill: "Explain this and suggest a clearer version:",
-        title: "Ask Jarvis about the selection"
+        title: "Ask Atlas about the selection"
       }
     ).open();
   }
@@ -1993,11 +1993,11 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
   /* ------------------------------------------------------------------ */
   /**
    * Copy the read-only `obsidian://open` link for the active note, so it can be
-   * pasted where a person (or Jarvis's own answer) can open that note.
+   * pasted where a person (or Atlas's own answer) can open that note.
    *
    * This builds an OPEN link only. It never builds `new`, `daily`, `unique` or
    * the `prepend`/`append` actions those take: those write a note immediately,
-   * which would bypass Jarvis's one card, the File Guardian copy and Undo.
+   * which would bypass Atlas's one card, the File Guardian copy and Undo.
    */
   async copyObsidianLink() {
     const path = this.activeFilePath();
@@ -2029,7 +2029,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
       return;
     }
     await this.performWrite(
-      "Asking Jarvis to make the selection " + style,
+      "Asking Atlas to make the selection " + style,
       (sha) => this.client.formatSpan(path, selection, style, "add", sha),
       (message, kind) => this.showFromCommand(message, kind),
       path
@@ -2048,7 +2048,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
       return;
     }
     await this.performWrite(
-      "Asking Jarvis to turn that line into a checklist item",
+      "Asking Atlas to turn that line into a checklist item",
       (sha) => this.client.customizeLine(path, "checklist", line, sha),
       (message, kind) => this.showFromCommand(message, kind),
       path
@@ -2081,7 +2081,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
    */
   async performWrite(label, start, show, targetPath) {
     if (this.writeBusy) {
-      show("Another Jarvis edit is already waiting. Answer or dismiss that card first.", "waiting");
+      show("Another Atlas edit is already waiting. Answer or dismiss that card first.", "waiting");
       return;
     }
     this.writeBusy = true;
@@ -2095,7 +2095,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
         if (read.kind !== "ok") throw new ProtocolError(read.message);
         outcome = await start(read.sha256);
       } catch (error) {
-        show("Could not ask Jarvis: " + shortError(error), "error");
+        show("Could not ask Atlas: " + shortError(error), "error");
         return;
       }
       show(outcome.message, outcome.kind);
@@ -2108,7 +2108,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
         show(final.message, final.kind);
       } catch (error) {
         show(
-          "Lost contact with Jarvis while checking the card: " + shortError(error) + " The write may still have happened - check Jarvis on the PC, then reopen the panel.",
+          "Lost contact with Atlas while checking the card: " + shortError(error) + " The write may still have happened - check Atlas on the PC, then reopen the panel.",
           "error"
         );
       }
@@ -2124,7 +2124,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
    */
   async performWriteUnhashed(label, start, show) {
     if (this.writeBusy) {
-      show("Another Jarvis edit is already waiting. Answer or dismiss that card first.", "waiting");
+      show("Another Atlas edit is already waiting. Answer or dismiss that card first.", "waiting");
       return;
     }
     this.writeBusy = true;
@@ -2134,7 +2134,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
       try {
         outcome = await start();
       } catch (error) {
-        show("Could not ask Jarvis: " + shortError(error), "error");
+        show("Could not ask Atlas: " + shortError(error), "error");
         return;
       }
       show(outcome.message, outcome.kind);
@@ -2147,7 +2147,7 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
         show(final.message, final.kind);
       } catch (error) {
         show(
-          "Lost contact with Jarvis while checking the card: " + shortError(error) + " The write may still have happened - check Jarvis on the PC, then reopen the panel.",
+          "Lost contact with Atlas while checking the card: " + shortError(error) + " The write may still have happened - check Atlas on the PC, then reopen the panel.",
           "error"
         );
       }
@@ -2236,32 +2236,32 @@ var JarvisNotesPlugin = class extends import_obsidian5.Plugin {
     this.statusBusy = true;
     try {
       if (!this.hasToken()) {
-        this.lastStatus = "Jarvis: no token (Settings)";
+        this.lastStatus = "Atlas: no token (Settings)";
         this.publishStatus("no-token");
         return;
       }
       try {
         const answer = await this.client.testConnection();
         if (answer.kind === "ok") {
-          this.lastStatus = "Jarvis: connected";
+          this.lastStatus = "Atlas: connected";
           this.publishStatus("connected");
         } else if (answer.httpStatus === 401) {
-          this.lastStatus = "Jarvis: token refused";
+          this.lastStatus = "Atlas: token refused";
           this.publishStatus("token-refused");
         } else if (answer.httpStatus === 403) {
-          this.lastStatus = "Jarvis: HTTP 403";
+          this.lastStatus = "Atlas: HTTP 403";
           this.publishStatus("http");
         } else if (answer.httpStatus === 404) {
-          this.lastStatus = "Jarvis: notes routes not deployed";
+          this.lastStatus = "Atlas: notes routes not deployed";
           this.publishStatus("not-deployed");
         } else {
-          this.lastStatus = "Jarvis: HTTP " + answer.httpStatus;
+          this.lastStatus = "Atlas: HTTP " + answer.httpStatus;
           this.publishStatus("http");
         }
       } catch (error) {
         const said = shortError(error);
         const unreachable = said.includes("Could not reach");
-        this.lastStatus = unreachable ? "Jarvis: unreachable" : "Jarvis: " + said.slice(0, 60);
+        this.lastStatus = unreachable ? "Atlas: unreachable" : "Atlas: " + said.slice(0, 60);
         this.publishStatus(unreachable ? "unreachable" : "http");
       }
     } finally {

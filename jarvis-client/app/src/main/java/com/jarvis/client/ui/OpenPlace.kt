@@ -4,12 +4,12 @@ package com.jarvis.client.ui
  * Where "open <a settings section>" goes ON THE PHONE.
  *
  * Saying "open help", "the FAQ", "connection", "morning briefing", "about"
- * or "Jarvis's voices" (jarvis_settings_registry.py's `SECTIONS`,
+ * or "Atlas's voices" (jarvis_settings_registry.py's `SECTIONS`,
  * docs/JARVIS-API.md section 58.1) used to open the phone's Settings screen
  * at the top, every time (phone walk-through, 2026-09-27): the backend
  * names one section id for both apps, and the phone only knew the ids of
  * the rows on its own Settings screen. Many of those places live somewhere
- * else on the phone - Help, Checks, Brain, "Jarvis's voice" - and a few do
+ * else on the phone - Help, Checks, Brain, "Atlas's voice" - and a few do
  * not exist on the phone at all.
  *
  * So each id the registry can send now has a decision here, made once:
@@ -80,14 +80,14 @@ object OpenPlace {
         // row that changes it.
         "approval-cards" to Where.Go(Screen.SETTINGS, "approval-cards"),
         // "File from your PC" (2026-10-31): its own row on the phone's Settings
-        // screen, keyed "files" - so "open my files" / "what did Jarvis send me"
+        // screen, keyed "files" - so "open my files" / "what did Atlas send me"
         // lands on the row that lists the one approved file.
         "files" to Where.Go(Screen.SETTINGS, "files"),
         // "Searchable recordings and videos" (2026-12-12): the phone shows the
         // PC's state, counts and disclosure, read-only, inside the Folders row.
         // It was a PC-only answer until the owner made the phone their main app.
         "media-index" to Where.Go(Screen.SETTINGS, "folders"),
-        // "Protected from Jarvis" (2026-10-31): its own row on the phone's
+        // "Protected from Atlas" (2026-10-31): its own row on the phone's
         // Settings screen, keyed "protection" like the desktop card's id, so
         // "open protected from jarvis" lands on the row that reads the list.
         "protection" to Where.Go(Screen.SETTINGS, "protection"),
@@ -113,7 +113,7 @@ object OpenPlace {
         // "Notifications" (2026-10-29, the settings wrong-app audit's finding 7):
         // the registry now says this section is on BOTH apps, because the phone
         // changes the PC's own eight notification settings in its "Notifications
-        // from Jarvis" row (SettingsScreen.kt's PcNotifySection, every line saying
+        // from Atlas" row (SettingsScreen.kt's PcNotifySection, every line saying
         // "(on your PC)"). So "open notifications" lands on that row rather than
         // answering "only in Atlas on your PC" - which is what it used to do
         // while `notifications` sat in PC_ONLY.
@@ -130,7 +130,7 @@ object OpenPlace {
         // "open the captcha hand-off" land on it instead of the top of Settings
         // - OpenPlaceTest's new-section check is what caught it missing.
         "handoff" to Where.Go(Screen.SETTINGS, "handoff"),
-        // "When a captcha stops Jarvis" (2026-10-09): the registry's own Section
+        // "When a captcha stops Atlas" (2026-10-09): the registry's own Section
         // for what a captcha does about the browser window it is blocking. An
         // ordinary Settings row on the phone (SettingsScreen.kt, item
         // "handoff-front"), which is what makes "open the captcha window
@@ -142,16 +142,16 @@ object OpenPlace {
         "devices" to Where.Go(Screen.SETTINGS, "devices"),
         // The phone's Quick Settings tiles (SettingsScreen.kt, item "quick-tiles").
         "quick-tiles" to Where.Go(Screen.SETTINGS, "quick-tiles"),
-        // "Screen refresh rate" (2026-10-09): the panel's rate while Jarvis is
+        // "Screen refresh rate" (2026-10-09): the panel's rate while Atlas is
         // on screen. Phone-only - the registry marks it app="phone" - and an
         // ordinary Settings row (SettingsScreen.kt, item "screen-rate"), so
         // "open the screen refresh rate" lands on it rather than the top of
         // Settings. OpenPlaceTest's new-section check is what would catch it
         // missing.
         "screen-rate" to Where.Go(Screen.SETTINGS, "screen-rate"),
-        // Floating Jarvis (SettingsScreen.kt, item "floating-avatar", saved on
+        // Floating Atlas (SettingsScreen.kt, item "floating-avatar", saved on
         // this phone only). It is a registry Section since 2026-10-08 - before
-        // that "open Floating Jarvis" answered with the raw id - and
+        // that "open Floating Atlas" answered with the raw id - and
         // OpenPlaceTest requires every phone-relevant Section to have a place
         // here, which is what caught this missing line in CI.
         "floating-avatar" to Where.Go(Screen.SETTINGS, "floating-avatar"),
@@ -164,7 +164,7 @@ object OpenPlace {
         "pip-mode" to Where.Go(Screen.SETTINGS, "pip-mode"),
         // Hidden navigation menus section (SettingsScreen.kt, item "menu-visibility").
         "menu-visibility" to Where.Go(Screen.SETTINGS, "menu-visibility"),
-        // "Limits and how often Jarvis does things" (2026-10-08): the PC's own
+        // "Limits and how often Atlas does things" (2026-10-08): the PC's own
         // backend/jarvis_limits.py table, as a Settings row of its own on the
         // phone (SettingsScreen.kt, item "limits"; LimitsPlate.kt). So "open
         // limits" lands on it instead of the top of Settings.
@@ -172,7 +172,7 @@ object OpenPlace {
         // "To-do list carry-over" (2026-11-02, the todo-carry-over lane;
         // JARVIS-API section 179): a card of its own in the PC's Settings, and on
         // the phone the same two choices are drawn INSIDE the "Limits and how
-        // often Jarvis does things" row (SettingsScreen.kt's
+        // often Atlas does things" row (SettingsScreen.kt's
         // TodoCarryoverSection, right under LimitsSection; TodoCarryoverPlate.kt).
         // So "open the to-do list carry-over" lands on that row - there is no
         // `todo-carryover` item key of its own, and none is owed: the control is
@@ -211,7 +211,7 @@ object OpenPlace {
         // "Routines" (2026-12-13): its own Settings row (SettingsScreen.kt,
         // item "routines").
         "routines" to Where.Go(Screen.SETTINGS, "routines"),
-        // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
+        // "Personalize Atlas" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. An ordinary
         // Settings row on the phone (SettingsScreen.kt, item
@@ -227,7 +227,7 @@ object OpenPlace {
         // for this id to name. It changes nothing - the screen only lists.
         "all-features" to Where.Go(Screen.SETTINGS, "all-features"),
         // "Atlas Calendar" (2026-10-29; the owner's ask: a full calendar of
-        // Jarvis's own, ON by default and disableable): its one Settings row is
+        // Atlas's own, ON by default and disableable): its one Settings row is
         // the feature's own ON/OFF switch (SettingsScreen.kt, item "calendar",
         // always drawn; CalendarSettingsPlate.kt), so "open the calendar" - and
         // the calendar widget's off-state tap - land on it rather than at the
@@ -239,10 +239,10 @@ object OpenPlace {
         // is the desktop app's; this is the nearest thing the phone has).
         "connection" to Where.Go(Screen.CHECKS, "connection"),
         "updates" to Where.Go(Screen.CHECKS, "this-app"),
-        // Help: the FAQ, and "About Jarvis" at its end (FaqScreen.kt).
+        // Help: the FAQ, and "About Atlas" at its end (FaqScreen.kt).
         "faq" to Where.Go(Screen.FAQ, null),
         "about" to Where.Go(Screen.FAQ, "about"),
-        // "Jarvis's voice" - custom voices, its own screen (VoicesScreen.kt).
+        // "Atlas's voice" - custom voices, its own screen (VoicesScreen.kt).
         "voices" to Where.Go(Screen.VOICES, null),
         // Brain (BrainScreen.kt). The registry marks hardware, second-card,
         // big-model and backend-supports "desktop" only, but the phone's
@@ -300,7 +300,7 @@ object OpenPlace {
      * Registry ids with no phone equivalent at all: keyboard shortcuts,
      * account secrets (the owner is never asked for one on the phone), the
      * PC's tool-update check, "More options" (startup and logs), starting
-     * Jarvis with Windows, the first-run setup page (2026-10-06), which
+     * Atlas with Windows, the first-run setup page (2026-10-06), which
      * is a card on the PC's Settings screen only, and "The big HUD window"
      * (2026-10-06), which is a switch for a button in a window only the PC
      * has - the big "Jarvis" window and its own chat box are the PC's.
@@ -326,7 +326,7 @@ object OpenPlace {
         "wifi-reconnect",
         // Notifications was here until 2026-10-29 (the settings wrong-app audit's
         // finding 7): the phone does have the PC's seven kinds, in its
-        // "Notifications from Jarvis" row, so it has a place in PLACES now
+        // "Notifications from Atlas" row, so it has a place in PLACES now
         // rather than an honest-sounding refusal. (No quoted id is written in
         // this comment on purpose - the registry's own checker scans this block
         // as text, and a quoted id here would read as a member of the set.)
@@ -475,14 +475,14 @@ object OpenPlace {
      * draw them.
      *
      * Plugins are chat-only on the phone (the drop-in modules are listed and
-     * switched on by asking Jarvis). Habits and Mood used to be here too and
+     * switched on by asking Atlas). Habits and Mood used to be here too and
      * moved to [AREAS] on 2026-12-10, when the phone got their screens. When a
      * later slice builds a Plugins screen, the id moves to [AREAS] and this
      * entry goes.
      */
     private val PHONE_MISSING: Map<String, String> = mapOf(
         "plugins" to
-            "Plugins are turned on and off by asking Jarvis in chat. There is no Plugins screen in this app yet.",
+            "Plugins are turned on and off by asking Atlas in chat. There is no Plugins screen in this app yet.",
     )
 
     /**

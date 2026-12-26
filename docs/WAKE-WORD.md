@@ -1,9 +1,13 @@
 # The wake word — what it needs before it can be built
 
-## Since 2026-09-28: an optional second detector on the PC
+## 2026-09-28 to 2026-12-20: an optional second detector on the PC (removed)
+
+**Removed on 2026-12-20**, with the old wake name its only model heard:
+there is no "Two detectors must agree" setting any more, and one detector
+decides on the PC and on the phone. The rest of this section is the record.
 
 "Better voice" (docs/JARVIS-API.md §80): with the owner's setting "Two
-detectors must agree" (off by default), the PC takes a "hey Jarvis" clip
+detectors must agree" (off by default), the PC took a "hey Atlas" clip
 only when microWakeWord's own `hey_jarvis` model (pymicro-wakeword 2.5.0,
 Apache-2.0; `backend/jarvis_microwake.py`) also hears the phrase within a
 second of openWakeWord. It runs in `hear()` after the first detector and
@@ -35,7 +39,7 @@ built, kept because its reasoning still holds. What was decided and built:
   timer, and an account the wake word would depend on - while openWakeWord
   needs neither and has a model for this exact phrase.
 - **Where detection runs.** On the phone, on the phone (§1's requirement):
-  nothing is sent until the phrase is heard. On the desktop, the Jarvis
+  nothing is sent until the phrase is heard. On the desktop, the Atlas
   server on the same PC runs it: the desktop app cuts the room's sound into
   sentences and sends each over loopback only (it refuses a non-loopback
   server address), and the server drops any without the phrase before the
@@ -45,7 +49,7 @@ built, kept because its reasoning still holds. What was decided and built:
   changing the server address in Settings stops listening, with a line
   saying so. Turn it on again to listen with the new address. Either way the PC checks the phrase again,
   then the voice, then transcribes - and the transcript must start with
-  "hey Jarvis", which stops "...the computer was called Jarvis".
+  "hey Atlas", which stops "...the computer was called Atlas".
 - **§2's service**: `service/WakeWordService.kt`, its own foreground service
   of type `microphone` (the link keeps `specialUse`), with a notification and
   a Stop action, never started at boot, `START_NOT_STICKY`. Since

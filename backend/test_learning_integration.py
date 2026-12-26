@@ -23,7 +23,7 @@ places where two of them touch the same code or the same card.
      means the same as "keep using it" but records something else.
 
   3. The retire card's own wording must not trip the planted-instruction
-     warning. It is text Jarvis wrote, not text from outside.
+     warning. It is text Atlas wrote, not text from outside.
 
 Parts 2 and 3 run twice: against jarvis_intake.py on its own (always), and
 against a jarvis_extract.py carrying BOTH patches (only when one is there -

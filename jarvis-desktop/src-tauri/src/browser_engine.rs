@@ -3,20 +3,20 @@
 //! JARVIS-API section 97).
 //!
 //! ONE command, `browser_engine`, Settings only:
-//!  * "read"  - the setting: on or off, which browser Jarvis uses by default,
+//!  * "read"  - the setting: on or off, which browser Atlas uses by default,
 //!    the install status, and the one PowerShell line that downloads one named
 //!    release of Obscura and prints its checksums (it does not run it). A read.
 //!  * "on"    - asks for the headless browser to be turned on. That raises ONE
 //!    approval card on this PC and changes nothing until a person says yes;
 //!    held on a stale link (rule 4).
 //!  * "off"   - at once, and never held. It also stops the program.
-//!  * "mode"  - which browser Jarvis picks by default: "auto", "visible" or
+//!  * "mode"  - which browser Atlas picks by default: "auto", "visible" or
 //!    "headless". At once, no card (it only chooses between two browsers
 //!    that each still ask on every plan).
 //!
 //! THIS APP NEVER RUNS A BROWSER FOR IT. Obscura runs on the PC's backend, and
 //! every page it opens, click and box it fills is still its own plan card in
-//! the Jarvis bar, exactly as for the visible browser. Nothing from a web page
+//! the Atlas bar, exactly as for the visible browser. Nothing from a web page
 //! passes through here: only a switch position, a mode and fixed words.
 
 use std::time::Duration;
@@ -27,13 +27,13 @@ use crate::look;
 
 /// The verbs `browser_engine` takes.
 pub(crate) const ACTIONS: &[&str] = &["read", "on", "off", "mode"];
-/// The modes Jarvis's default can be. Must match `MODES` in
+/// The modes Atlas's default can be. Must match `MODES` in
 /// backend/jarvis_browser_engine.py.
 pub(crate) const MODES: &[&str] = &["auto", "visible", "headless"];
 
-pub(crate) const MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell on the \
-     PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so turning on the windowless \
+pub(crate) const MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on the \
+     PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+const STALE_HELD: &str = "The connection to Atlas is catching up, so turning on the windowless \
      browser is held until it does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PATH: &str = "/api/browser/engine";

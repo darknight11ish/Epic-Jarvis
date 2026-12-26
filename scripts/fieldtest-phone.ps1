@@ -1,4 +1,4 @@
-# Field-test harness: drive the Jarvis phone app over adb and record what each screen says.
+# Field-test harness: drive the Atlas phone app over adb and record what each screen says.
 #
 # Usage:
 #   pwsh -File phone-lookup.ps1 -Targets @('attention|Attention budget|attention-budget', ...)

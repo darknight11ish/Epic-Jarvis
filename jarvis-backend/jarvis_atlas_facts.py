@@ -320,7 +320,7 @@ _MINE = re.compile(
 _QUOTED = re.compile(r'\bchange log entry "(.+)" \(')
 #: A question about Atlas itself, not about the world.
 _ABOUT = re.compile(
-    r"\b(you|your|yourself|atlas|jarvis|preset|presets|model|models|setting|"
+    r"\b(you|your|yourself|atlas|preset|presets|model|models|setting|"
     r"settings|widget|widgets|live|chat|chats|app|feature|features|update|"
     r"updates|screen|switch|card|cards|phone|pc|computer)\b"
     r"|\b(can|could|how do) (i|we)\b|\bis there\b")

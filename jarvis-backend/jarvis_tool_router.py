@@ -294,8 +294,8 @@ _SERVICE_GROUP_DOMAINS = {
                "commits"),
 }
 
-#: When a question is about Jarvis itself - its tools, abilities, skills,
-#: features or settings - the group that answers such questions (Jarvis's own
+#: When a question is about Atlas itself - its tools, abilities, skills,
+#: features or settings - the group that answers such questions (Atlas's own
 #: Settings group) is the subject, and its tools deserve the signal even when
 #: they share no ordinary word with the question. This is the mirror of the
 #: service gate: "whose subject is this?" decides which groups may answer.
@@ -563,7 +563,7 @@ def _score_tools(question: str, candidates: list, agent, *, history_groups=(),
         # stronger than one shared ordinary word.
         if group in open_services:
             score += 1.2
-        # The question is about Jarvis itself: its own Settings group is the
+        # The question is about Atlas itself: its own Settings group is the
         # subject, so its tools are candidates even without a shared word.
         if self_subject and group == "settings":
             score += 1.5

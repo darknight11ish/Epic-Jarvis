@@ -1,16 +1,16 @@
-"""jarvis_skill_discovery.py - notice a routine Jarvis keeps running, and offer
+"""jarvis_skill_discovery.py - notice a routine Atlas keeps running, and offer
 it, once, as a skill. Nothing is written until the owner says yes.
 
 WHAT IT DOES, IN PLAIN WORDS
 Every time the tool loop (jarvis_agent.run_local_turn) finishes a turn that
-used tools, it writes ONE line to the audit log Jarvis already keeps: a random
+used tools, it writes ONE line to the audit log Atlas already keeps: a random
 turn id and the names of the tools, in order, with whether each one ran. No
 arguments, no results, no words from the conversation - tool names only.
 
 This module reads those lines back, counts which chains of tools (for example
 "notes_search, then calendar_read") have run in several separate turns, and
 when one has run often enough it raises ONE approval card: "save this as a
-skill?". The card is the approval Jarvis already needs to change itself -
+skill?". The card is the approval Atlas already needs to change itself -
 jarvis_gate action `modify_own_code`, the same action jarvis_skills.write_skill
 and refine() gate on. Yes writes one new SKILL.md file. No writes nothing and
 that chain is never offered again. Nobody answering writes nothing and it may
@@ -73,7 +73,7 @@ WHAT IS NOT VERIFIED (said here so nobody has to find out the hard way)
     after this module's card would ask the owner twice about one file.
   * A "no" on this card also makes the gate propose a memory rule, because
     gate-outcome.patch turns every denial into a proposal ("I do not want
-    Jarvis to modify own code without asking me first"). That is the gate's
+    Atlas to modify own code without asking me first"). That is the gate's
     own behaviour, not this module's. It is only a proposal in the memory
     queue; Discard it if it is not what you meant.
 
@@ -279,7 +279,7 @@ def read_turns(days: int, *, log_dir=None, now: Optional[float] = None) -> list:
                     continue
                 origin = det.get("origin")
                 if origin is not None and origin != "owner":
-                    continue     # a turn Jarvis started itself is not the owner's routine
+                    continue     # a turn Atlas started itself is not the owner's routine
                 turn = str(det.get("turn") or "")
                 if not turn or turn in seen:
                     continue
@@ -469,13 +469,13 @@ def _skill_md(name: str, chain, turns: int, days: int, descs: dict) -> str:
     lines = [
         "---",
         f"name: {name}",
-        f"description: A routine Jarvis has run in {turns} separate conversations "
+        f"description: A routine Atlas has run in {turns} separate conversations "
         f"- {readable}. Use it when the owner asks for this routine.",
         "---",
         "",
         f"# Routine - {readable}",
         "",
-        f"Jarvis used these tools in this order in {turns} separate "
+        f"Atlas used these tools in this order in {turns} separate "
         f"conversations in {days} days. When the owner asks for this routine, "
         f"use them in the same order:",
         "",
@@ -535,15 +535,15 @@ def describe(p: Plan) -> str:
     steps = "\n".join(f"{i}. `{t}`" for i, t in enumerate(p.chain, 1))
     return (
         f"**Save a routine as a skill?**\n\n"
-        f"Jarvis has run these tools in this order in {p.turns} separate "
+        f"Atlas has run these tools in this order in {p.turns} separate "
         f"conversations in the last {p.window_days} days:\n\n{steps}\n\n"
-        f"If you say yes, Jarvis writes this one new file, and nothing else:\n\n"
+        f"If you say yes, Atlas writes this one new file, and nothing else:\n\n"
         f"`{p.path}`\n\n```\n{p.skill_md}```\n\n"
-        f"The skill does nothing on its own. It is a note Jarvis reads when "
+        f"The skill does nothing on its own. It is a note Atlas reads when "
         f"you ask for this routine, and every step in it still asks at its own "
         f"tier. It was written from a count of tool names only - none of your "
         f"messages were copied into it.\n\n"
-        f"If you say no: nothing is written, and Jarvis will not offer this "
+        f"If you say no: nothing is written, and Atlas will not offer this "
         f"routine again. You can still ask for these steps yourself, as now."
     )
 

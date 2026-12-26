@@ -1,4 +1,4 @@
-//! The HUD page's requests to Jarvis, made here in Rust, so the page never
+//! The HUD page's requests to Atlas, made here in Rust, so the page never
 //! holds the pairing token (apps security audit M2).
 //!
 //! `jarvis_hud.html` is vendored from the backend and was written to call the
@@ -15,7 +15,7 @@
 //!   ([`chat_payload`]), streamed back over a channel.
 //! * The right/wrong mark goes through the quickbar's own `mark_answer`.
 //!
-//! Approve and Deny are not here at all: they are answered in the Jarvis bar
+//! Approve and Deny are not here at all: they are answered in the Atlas bar
 //! or the widget, through `decide_approval`, with Windows Hello and the stale
 //! check. Memory writes are not here either: they are the Brain's.
 
@@ -59,7 +59,7 @@ use crate::ChatState;
 /// `/api/calendar/settings` stay refused, and the first two go through
 /// `hud_calendar_add` / `hud_calendar_act`, which hold the stale-link rule.
 ///
-/// `/api/setup` (2026-11-03, Wave B's "Personalize Jarvis" HUD banner): the
+/// `/api/setup` (2026-11-03, Wave B's "Personalize Atlas" HUD banner): the
 /// owner's own questionnaire state - how many questions are answered, the
 /// question-set version, what they last finished, and when they last pressed
 /// "Not now". A read of Option ids, counts and timestamps: no answer text worth
@@ -78,7 +78,7 @@ pub const HUD_GET_PATHS: [&str; 18] = [
     "/api/memory/pending",
     "/api/presets",
     "/api/schedule",
-    // What this Jarvis knows it can do and where those places are (2026-11-03,
+    // What this Atlas knows it can do and where those places are (2026-11-03,
     // the F6 self-portrait work): `{backend:{version,started_at}, settings[],
     // tools[], plugins[], screens[], stores[], abilities[]}`. Read-only, no
     // path parameter, and it never carries the token the page does not have.
@@ -111,7 +111,7 @@ pub const HUD_GET_PATHS: [&str; 18] = [
     // The Current Models panel's model/loaded facts (2026-10-26): a plain
     // GET, read-only, no card and no switch - see the doc comment above.
     "/api/models",
-    // The "Personalize Jarvis" banner's state (2026-11-03): the answered count,
+    // The "Personalize Atlas" banner's state (2026-11-03): the answered count,
     // the question-set version, `completed_version` and `dismissed_at`. A read
     // of the owner's own progress, and the same one both apps make; the writes
     // are the two commands above, never this window's own POSTs.
@@ -372,7 +372,7 @@ fn reach_error(base: &str, e: &reqwest::Error) -> String {
     if e.is_connect() {
         format!("could not reach the Atlas server at {base}")
     } else if e.is_timeout() {
-        "the Jarvis server did not answer in time".to_string()
+        "the Atlas server did not answer in time".to_string()
     } else {
         format!("the request failed: {e}")
     }
@@ -405,7 +405,7 @@ pub async fn hud_get(app: AppHandle, path: String) -> Result<HudReply, String> {
     while let Some(chunk) = response.chunk().await.map_err(|e| reach_error(&base, &e))? {
         bytes.extend_from_slice(&chunk);
         if bytes.len() > MAX_GET_BODY_BYTES {
-            return Err("the Jarvis server sent a reply too large for the HUD".to_string());
+            return Err("the Atlas server sent a reply too large for the HUD".to_string());
         }
     }
     let mut body = String::from_utf8_lossy(&bytes).into_owned();
@@ -474,7 +474,7 @@ pub async fn hud_ui_command_answer(
         .ok_or_else(|| "Atlas answered, but not in a way this app can read.".to_string())
 }
 
-/// The HUD's chat stream in flight: its own slot, so the HUD and the Jarvis
+/// The HUD's chat stream in flight: its own slot, so the HUD and the Atlas
 /// bar never cancel each other's answer.
 #[derive(Default)]
 pub struct HudChatState(pub ChatState);
@@ -543,7 +543,7 @@ pub fn hud_chat_cancel(app: AppHandle) {
     app.state::<HudChatState>().0.cancel();
 }
 
-/// A side question's stream (2026-12-15): its own slot, beside the Jarvis
+/// A side question's stream (2026-12-15): its own slot, beside the Atlas
 /// bar's and the HUD's, so asking Atlas something while a task runs never
 /// cancels the answer that runs the task. That matters more than it looks:
 /// the PC stops a plan whose app went away in the middle of its answer, so
@@ -551,7 +551,7 @@ pub fn hud_chat_cancel(app: AppHandle) {
 #[derive(Default)]
 pub struct SideChatState(pub ChatState);
 
-/// `POST /api/chat` for one side question from the Jarvis bar. The same
+/// `POST /api/chat` for one side question from the Atlas bar. The same
 /// whitelist as [`hud_chat`] ([`chat_payload`]) and the same frames, but the
 /// device is this desktop app's, not the HUD's, so the PC files it as the
 /// bar's question.
@@ -612,7 +612,7 @@ async fn pump(
 
     // "open Notion", "open Chrome", "open the calculator" (jarvis_open.py): a
     // fast-path answer that names a PROGRAM is started HERE, in Rust, exactly
-    // as the Jarvis bar's own chat command starts one for its window
+    // as the Atlas bar's own chat command starts one for its window
     // (`commands.rs::open_app_from_route` - the same shared call, so the two
     // chat paths cannot disagree about it). The HUD page holds no shell
     // command and no token; this is the half that can open a program. The
@@ -666,7 +666,7 @@ async fn pump(
                 },
             )?;
         }
-        // Bounded, as the Jarvis bar's stream is: a body with no line break
+        // Bounded, as the Atlas bar's stream is: a body with no line break
         // would otherwise grow this until the app runs out of memory.
         if buffer.len() > crate::commands::MAX_CHAT_LINE_BYTES {
             return Err("the chat stream sent a line too long to be real".to_string());
@@ -733,7 +733,7 @@ mod tests {
                 "{bad} is not a read the page makes"
             );
         }
-        // The "Personalize Jarvis" banner's state, added 2026-11-03: the same
+        // The "Personalize Atlas" banner's state, added 2026-11-03: the same
         // plain GET, so the HUD can say how far the quiz has got without
         // holding the pairing token. The two writes beside it stay refused.
         assert_eq!(allowed_get("/api/setup").as_deref(), Some("/api/setup"));

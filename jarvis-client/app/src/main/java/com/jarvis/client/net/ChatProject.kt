@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * - The choice is one chat's, in memory only. A new conversation ends it, and
  *   choosing or leaving a project starts a new conversation, so nothing said
  *   under one project is carried into another turn's context.
- * - It is never sent in Jarvis Live, and never beside Incognito: a private chat
+ * - It is never sent in Atlas Live, and never beside Incognito: a private chat
  *   uses nothing from memory, so a project could only mislead.
  * - The phone says "inside the project" under an answer ONLY when the PC's own
  *   route header names the same project. It never claims a scope the PC did not

@@ -14,7 +14,7 @@ import org.junit.Test
  * strip comes back after a send.
  *
  * The owner's report of 2026-11-02 is the reason: a photo and a document were
- * picked, and the two strips under the composer were read as Jarvis's answer.
+ * picked, and the two strips under the composer were read as Atlas's answer.
  */
 class StagedLineTest {
 

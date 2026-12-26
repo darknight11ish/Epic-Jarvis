@@ -21,7 +21,7 @@ import org.junit.Test
 class ScreenNeverTest {
 
     @Test
-    fun `Jarvis, password managers and bank-looking apps are never looked at`() {
+    fun `Atlas, password managers and bank-looking apps are never looked at`() {
         assertEquals(Why.JARVIS, ScreenNever.blocked("com.jarvis.client", emptySet()))
         assertEquals(Why.PASSWORD_MANAGER, ScreenNever.blocked("com.x8bit.bitwarden", emptySet()))
         assertEquals(Why.PASSWORD_MANAGER, ScreenNever.blocked("keepass2android.keepass2android", emptySet()))

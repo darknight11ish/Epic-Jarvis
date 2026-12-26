@@ -3,9 +3,9 @@
 //! backend/jarvis_projects.py, projects.patch; JARVIS-API.md section 88).
 //!
 //! (2026-09-29, docs/APPS-IN-PROJECTS-DESIGN.md sections 5 and 7.3: an app
-//! Jarvis builds is a coding project; four more changes - start a task, paste
+//! Atlas builds is a coding project; four more changes - start a task, paste
 //! a change into it, merge it, discard it - and reading one task. A merge
-//! raises ONE heavy, risky approval card that the Jarvis bar decides; this
+//! raises ONE heavy, risky approval card that the Atlas bar decides; this
 //! window never approves anything, and the whole change text (`diff`) is never
 //! logged or kept here.)
 //!
@@ -22,17 +22,17 @@
 //!   (the page never names a URL): create, edit, delete a project; the
 //!   Shareable switch; add, edit, delete a benchmark; log or remove one
 //!   number; take a private mark off. The PC decides which of them raise a
-//!   card (Shareable ON, and taking off a mark Jarvis made itself - one
+//!   card (Shareable ON, and taking off a mark Atlas made itself - one
 //!   `change_own_config` card each); none is decided here. Every change is
 //!   held while the event stream is stale (rule 4) - it acts on a project
 //!   the window drew from a read that may be old - except Shareable OFF,
 //!   which only lets less out (like removing a folder).
 //! * [`projects_choose_folder`] - a coding project's folder: the Windows
-//!   folder picker (the one "Folders Jarvis may look in" uses), then the
-//!   chosen path to this PC's Jarvis, which accepts only a folder on that
+//!   folder picker (the one "Folders Atlas may look in" uses), then the
+//!   chosen path to this PC's Atlas, which accepts only a folder on that
 //!   list or inside one. The PC only: the phone has no view of the PC's
 //!   folders, and the PC refuses the folder from any other device. Held on
-//!   a stale link, before the picker opens: it lets Jarvis see more.
+//!   a stale link, before the picker opens: it lets Atlas see more.
 //!
 //! The answer-reading functions are plain functions of (status, body), so
 //! their tests run against the real answers (`tests/fixtures/
@@ -50,10 +50,9 @@ pub(crate) const PROJECTS_PATH: &str = "/api/projects";
 /// same (`Projects.MISSING`), and so does projects.js - all three from the
 /// contract file's `words.missing`.
 pub(crate) const PROJECTS_MISSING: &str =
-    "Your PC's Jarvis does not have Projects yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have Projects yet - run apply-patches.ps1 on the PC.";
 
-const STALE: &str =
-    "The connection to Jarvis is catching up, so nothing can be sent until it does.";
+const STALE: &str = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
@@ -61,17 +60,17 @@ const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Up
 /// A PC without the plan read (`GET /api/projects/<id>/plan`, added by the
 /// phone half in the same wave). The page says this plainly instead of drawing
 /// an empty plan and calling it the project's plan.
-pub(crate) const PLAN_MISSING: &str = "Your PC's Jarvis cannot show a project's plan yet - \
+pub(crate) const PLAN_MISSING: &str = "Your PC's Atlas cannot show a project's plan yet - \
                                        update it by running apply-patches.ps1 on the PC.";
 
 /// A PC without the one-click export door (`POST /api/projects/<id>/export`,
 /// this desktop half's own route).
-pub(crate) const EXPORT_MISSING: &str = "Your PC's Jarvis cannot write a project's hub note \
+pub(crate) const EXPORT_MISSING: &str = "Your PC's Atlas cannot write a project's hub note \
                                          yet - update it by running apply-patches.ps1 on the PC.";
 
 /// A PC without the work-item write routes (`POST .../work_items` and
 /// `POST .../work_items/<id>/status`, the phone half's).
-pub(crate) const PLAN_WRITE_MISSING: &str = "Your PC's Jarvis cannot change project plan items \
+pub(crate) const PLAN_WRITE_MISSING: &str = "Your PC's Atlas cannot change project plan items \
                                              yet - update it by running apply-patches.ps1 on the PC.";
 
 /// The work-item states the plan store has (backend jarvis_projects.WORK_STATUSES).
@@ -292,7 +291,7 @@ pub(crate) fn held_on_stale(action: &str, body: &serde_json::Value) -> bool {
 
 /// The body of a change, checked: a JSON object, and never a folder path
 /// typed into it (a folder comes from the picker, [`projects_choose_folder`]).
-/// Clearing the folder (`null` or `""`) is allowed - it lets Jarvis see less.
+/// Clearing the folder (`null` or `""`) is allowed - it lets Atlas see less.
 pub(crate) fn checked_body(
     action: &str,
     body: Option<serde_json::Value>,
@@ -375,7 +374,7 @@ pub(crate) fn checked_body(
 }
 
 /// A new project's `app` choice (design 7.1): `{"type": "web"|"android"}` for
-/// an app Jarvis builds, or `{"adopt": "<folder name>"}` for one that is
+/// an app Atlas builds, or `{"adopt": "<folder name>"}` for one that is
 /// already on this PC - and nothing else.
 fn check_app_choice(obj: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
     let Some(app) = obj.get("app") else {
@@ -623,7 +622,7 @@ pub async fn projects_write(
 }
 
 /// Choose a coding project's folder with the Windows folder picker, then
-/// send the chosen path to this PC's Jarvis. Held on a stale link.
+/// send the chosen path to this PC's Atlas. Held on a stale link.
 #[tauri::command]
 pub async fn projects_choose_folder(
     app: AppHandle,

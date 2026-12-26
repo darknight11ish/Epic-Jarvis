@@ -104,7 +104,7 @@ class PrivateAloudTest {
         assertFalse(h.memoryAloud)
         assertFalse(h.sensitiveAloud)
         assertTrue(h.screenAloud)
-        // A plain answer is still spoken; one that uses what Jarvis remembers
+        // A plain answer is still spoken; one that uses what Atlas remembers
         // is not, because the voice was never checked.
         assertTrue(may(h, header("plain")))
         assertFalse(may(h, header("plain", injected = 3, sensitive = 0)))
@@ -309,7 +309,7 @@ class PrivateAloudTest {
         // this clip)...
         assertFalse(may(h, facts, phoneMemoryAloud = true, talkButton = true))
         // ...and it is enough on an unlocked phone - no talk-button condition
-        // any more (2026-11-07), so Live and "hey Jarvis" are covered too.
+        // any more (2026-11-07), so Live and "hey Atlas" are covered too.
         assertTrue(may(h, facts, phoneMemoryAloud = true, unlockedAtPress = true))
         // A screen read still keeps it on screen even with all of that.
         assertFalse(
@@ -408,9 +408,9 @@ class PrivateAloudTest {
     }
 
     @Test
-    fun `the phone's setting covers every voice answer - mic, hey Jarvis and Live`() {
+    fun `the phone's setting covers every voice answer - mic, hey Atlas and Live`() {
         val facts = header("plain", injected = 3, sensitive = 0)
-        // A "hey Jarvis" or Jarvis Live turn carries talkButton = false. Since
+        // A "hey Atlas" or Atlas Live turn carries talkButton = false. Since
         // the owner's decision of 2026-11-07 that is no longer a blocker: on an
         // unlocked phone, the setting lifts the memory rule for it too.
         assertTrue(

@@ -12,9 +12,9 @@ import com.jarvis.client.ui.theme.LocalChrome
 
 /**
  * "Quick Settings tiles" (Settings; [QuickTiles], docs/JARVIS-API.md
- * section 81.2): what each of the three Jarvis tiles does, chosen from the
+ * section 81.2): what each of the three Atlas tiles does, chosen from the
  * short safe list. Saved on this phone only - nothing here reaches the PC,
- * so, like Floating Jarvis above it, it never checks `canAct`. The tiles
+ * so, like Floating Atlas above it, it never checks `canAct`. The tiles
  * themselves hold every action on a stale link.
  */
 @Composable
@@ -33,7 +33,7 @@ internal fun QuickTilesSection(
                 Gap(12)
                 // Named by POSITION, not by a name of its own: this row is how
                 // the owner tells the three identical "Tap to choose" tiles in
-                // Android's editor apart. It used to say "Jarvis tile 1" to
+                // Android's editor apart. It used to say "Atlas tile 1" to
                 // "3", the same placeholder Android showed, which said nothing
                 // about what the tile does (QuickTiles.UNASSIGNED_LABEL).
                 Text(

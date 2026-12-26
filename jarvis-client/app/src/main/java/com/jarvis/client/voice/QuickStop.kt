@@ -111,7 +111,7 @@ object QuickStop {
         put("don't stop alarms when i say stop", Change.OFF)
     }
 
-    private val WAKE = Regex("""^(hey\s+(atlas|jarvis)|atlas|jarvis)\s*[,:;-]?\s*""")
+    private val WAKE = Regex("""^(hey\s+(atlas)|atlas)\s*[,:;-]?\s*""")
 
     /** The change one sentence asks for, or null when it is an ordinary sentence. */
     fun command(text: String?): Change? {

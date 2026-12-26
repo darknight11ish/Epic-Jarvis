@@ -1,4 +1,4 @@
-"""test_animal.py - every animal option in one place, and Jarvis changing
+"""test_animal.py - every animal option in one place, and Atlas changing
 them when asked (jarvis_animal.py, animal.patch, the animal part of
 jarvis_settings_registry.py and jarvis_quick.py; the owner's decisions of
 2026-09-28).
@@ -20,7 +20,7 @@ injected and nothing is ever fetched). What it proves:
 3. The per-device words (sharpness, frame rate) are the apps' own ids and
    labels (face-tuning.js, the phone's FaceBudget.kt), and step_device()
    is the one stepping rule.
-4. Asking Jarvis: every switch turns on and off by each of its names;
+4. Asking Atlas: every switch turns on and off by each of its names;
    "keep the animal still", "stop the animal's nodding", "turn off the
    weather", "turn on the sun and moon", "use Open-Meteo for the weather"
    (ONE card - nothing changes until it is approved), "make the animal
@@ -321,7 +321,7 @@ def t_device_words_and_steps():
           all("this device only" in AN.DEVICE_SAID[c] for c in AN.DEVICE_CHANGES))
 
 
-# ============================================================ 4. asking Jarvis
+# ============================================================ 4. asking Atlas
 
 
 def t_every_switch_by_every_name():

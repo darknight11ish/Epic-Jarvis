@@ -188,12 +188,12 @@ body:not(.settings-short) .settings-more-note { display: none; }
 /* A band label is a heading in the jump list, not a place you can go: its own
    text is never a link, and the links under it belong to the place rows below.
    The "Everyday" and "Rare" labels went on 2026-10-27 with the page bands; the
-   one this still draws is "What Jarvis does", the read-only group. */
+   one this still draws is "What Atlas does", the read-only group. */
 .settings-jump-label {
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-muted);
-  /* Wide enough for the longest band name ("What Jarvis does", 86px) and for
+  /* Wide enough for the longest band name ("What Atlas does", 86px) and for
      every place label below (the longest is "Where things are kept", which
      measures 108px at --text-xs in Segoe UI - measured 2026-10-07, remeasured
      2026-10-14; it was 104px here, so that one label was squeezed and wrapped
@@ -346,7 +346,7 @@ body:not(.settings-short) .settings-more-note { display: none; }
   color: var(--text-muted);
 }
 
-/* The read-only divider between the editable cards and "What Jarvis does".
+/* The read-only divider between the editable cards and "What Atlas does".
    Deliberately not `.card h2` (uppercase, bold, boxed) - this is a page-level
    divider, not a card title, so it gets its own smaller, quieter style.
    It used to draw three of these (Everyday, Rare, Read-only); the two
@@ -372,7 +372,7 @@ body:not(.settings-short) .settings-more-note { display: none; }
 /* Ease-of-use audit #18: the pairing key shown in groups of 4, purely for
    reading it back - the real value (settings.js `dom.pairingToken.value`)
    never has spaces added, so nothing that ever reads that field back gets a
-   different string than Jarvis issued. */
+   different string than Atlas issued. */
 .pairing-token-display {
   display: inline-block;
   padding: 7px 9px;
@@ -724,7 +724,7 @@ input:focus-visible, textarea:focus-visible {
   font-weight: 600;
 }
 
-/* The "Personalize Jarvis" place anchor (Wave B, 2026-11-03). The card keeps
+/* The "Personalize Atlas" place anchor (Wave B, 2026-11-03). The card keeps
    its long id (`setup-questionnaire`) because the jump list, Settings search
    and the desktop suite already name it; this empty span carries the place
    other surfaces ask for by name (`open_fix_place`, SETTINGS_PLACES, the HUD's
@@ -1277,7 +1277,7 @@ select:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   Set up Jarvis (the owner's approved option 8A, 2026-10-06). Built from the
+   Set up Atlas (the owner's approved option 8A, 2026-10-06). Built from the
    page's own pieces - `.note`, `.toggle`, `.row`, `.status` - so there is no
    second switch style and no colour literal: only the spacing between the
    rows is new. A row that cannot be read says so in its own `.status` line
@@ -1346,7 +1346,7 @@ select:focus-visible {
 .sc-gpu-name { font-size: var(--text-sm); color: var(--text); }
 .sc-gpu-role { font-size: var(--text-xs); color: var(--text-muted); }
 
-/* "Protected from Jarvis" (the owner's request of 2026-10-31;
+/* "Protected from Atlas" (the owner's request of 2026-10-31;
    protected-settings.js, protected.js). One row per entry: the target, its
    kind and mode in words, then the mode's own sentence and Remove. */
 .pr-hint { display: block; margin-top: 2px; }

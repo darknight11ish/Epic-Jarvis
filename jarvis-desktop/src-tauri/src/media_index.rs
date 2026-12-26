@@ -32,10 +32,10 @@ use crate::look;
 /// The verbs `media_index` takes.
 pub(crate) const ACTIONS: &[&str] = &["read", "on", "off", "delete"];
 
-pub(crate) const MISSING: &str = "This PC's Jarvis does not have searchable recordings yet. \
-     In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name \
-     media-index . Then restart Jarvis.";
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so turning searchable \
+pub(crate) const MISSING: &str = "This PC's Atlas does not have searchable recordings yet. \
+     In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\add-plugin.ps1 -Name \
+     media-index . Then restart Atlas.";
+const STALE_HELD: &str = "The connection to Atlas is catching up, so turning searchable \
      recordings back on is held until it does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PATH: &str = "/api/media-index";

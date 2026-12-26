@@ -315,7 +315,7 @@ def _probe_on_fire(job_id: str) -> None:
     PROBE_ORDER.append(list(GATE.latches))
 
 
-S.register_kind("taintprobe", "probe", "Jarvis: probe.", has_text=True,
+S.register_kind("taintprobe", "probe", "Atlas: probe.", has_text=True,
                 on_fire=_probe_on_fire)
 
 

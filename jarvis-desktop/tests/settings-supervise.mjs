@@ -1,5 +1,5 @@
 /**
- * Settings -> "Let Jarvis Desktop start and stop Jarvis": a failed Save must
+ * Settings -> "Let Jarvis Desktop start and stop Atlas": a failed Save must
  * not leave the tick saying something the PC is not doing (2026-11-19
  * state-drift).
  *
@@ -9,7 +9,7 @@
  * back-end card paints its sentence from `supervisor_status` every 5 s, but the
  * checkbox was only ever painted when `fields: true` - the first load. So a
  * REFUSED or failed save left the owner with a TICKED box and, directly under
- * it, "Jarvis Desktop is not managing Jarvis. It will not start or stop it."
+ * it, "Jarvis Desktop is not managing Atlas. It will not start or stop it."
  * The autostart row right below it was the model (it re-reads on a failed
  * write); the supervision save now repaints the tick from the same store read
  * that paints the words.
@@ -83,7 +83,7 @@ test("at load the tick is the store's value, and the words agree", async () => {
 test("a refused Save leaves the tick on the STORE's value, never the click's", async () => {
   const page = await openSettings();
   try {
-    // The owner ticks "Let Jarvis Desktop start and stop Jarvis" and presses
+    // The owner ticks "Let Jarvis Desktop start and stop Atlas" and presses
     // Save. The PC refuses the change, and its store still says not managing.
     await page.evaluate(() => {
       const box = document.getElementById("supervise");

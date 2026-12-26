@@ -1,5 +1,5 @@
 /**
- * Settings -> "How Jarvis talks": warm and brief, or plain (the owner's
+ * Settings -> "How Atlas talks": warm and brief, or plain (the owner's
  * decision of 2026-09-25; JARVIS-API.md section 27).
  *
  * Two Rust commands (src-tauri/src/plain_errors.rs), Settings only:
@@ -8,7 +8,7 @@
  *    only how answers are worded. Held on a stale link, here (greyed) and
  *    in Rust, like every change sent to the PC.
  *
- * The phone's Mind -> "How Jarvis talks" does the same (MannerPlate.kt), in
+ * The phone's Mind -> "How Atlas talks" does the same (MannerPlate.kt), in
  * the same words (manner.js, net/Manner.kt).
  *
  * @module manner-settings
@@ -263,7 +263,7 @@ onEvent((frame) => {
 });
 
 // "Write like me" (jarvis_voiceprint.py; PR #665): the owner's own writing
-// samples and their ON/OFF switch, in this same "How Jarvis talks" screen. The
+// samples and their ON/OFF switch, in this same "How Atlas talks" screen. The
 // module is drawn by voiceprint-settings.js; this file only hands it the two
 // real functions and the link's own staleness. A READ is never held, every
 // write is held on a stale link here (isStale) and again on the PC, and

@@ -1,4 +1,4 @@
-"""jarvis_second_card.py - what Jarvis may do with a second graphics card.
+"""jarvis_second_card.py - what Atlas may do with a second graphics card.
 
 NEW MODULE, shipped whole (apply-patches.ps1 copies it beside jarvis_hud.py).
 
@@ -98,7 +98,7 @@ answer to being asked directly). jarvis_agent.py notices two signs, each
 per conversation
 and in memory only, and asks THIS module to OFFER the existing card:
 
-    struggle    Jarvis visibly having to work around a tool call this turn
+    struggle    Atlas visibly having to work around a tool call this turn
                 (jarvis_agent.note_struggle - an unreadable call, or a
                 broken one).
     correction  the owner directly correcting an answer in this conversation
@@ -115,14 +115,14 @@ jarvis_backoff whether an offer nobody asked for may be made right now (not
 mid-chat, a few at most, a "no" heard). If every gate says yes, it raises
 the EXACT SAME approval card `request_change("combined", True)` already
 raises from Settings - `second_card_combined_enable`, tier "ask" - with one
-short sentence added saying why Jarvis is asking now. There is no separate
+short sentence added saying why Atlas is asking now. There is no separate
 "just this once" switch and no second on/off concept: accepting the offer
 IS answering that card, so a "yes" turns combined mode on for real and a
 "no" only ever means "not now" (jarvis_backoff.declined, the same 1/7/30-day
 quiet every other offer gets - never a permanent refusal). The two settings
 (`SUGGEST_SIGNALS`, `suggest_settings()`/`handle_suggest_post()`) live on
 the same Hardware screen as the switches above, and change only whether
-Jarvis OFFERS - never what it may do without a person's yes - so, like
+Atlas OFFERS - never what it may do without a person's yes - so, like
 jarvis_manner.py's humour switch, changing either one raises no card either
 way.
 
@@ -409,7 +409,7 @@ from typing import Callable, Optional
 #: (bug audit 3, CONN-1): see jarvis_local_http.py.
 import jarvis_local_http
 
-#: What a program Jarvis starts may inherit (bug audit 3, CONN-2).
+#: What a program Atlas starts may inherit (bug audit 3, CONN-2).
 import jarvis_child_env
 
 try:
@@ -429,7 +429,7 @@ except Exception:
 
 ACTION = "second_card_enable"
 #: "Browser control" has its own action (AP-9). Every other switch only
-#: starts a model on this PC; this one also lets Jarvis offer its browser
+#: starts a model on this PC; this one also lets Atlas offer its browser
 #: tool, which works real web pages on the internet. Its own action gives
 #: it its own tier line in the toml and its own words on the lock-screen
 #: notice (second-card.patch's _RISK line: "outbound"), instead of
@@ -446,7 +446,7 @@ THIRD_ACTION = "second_card_third_assign"
 #: Which card EVERYDAY CHAT runs on, when the owner pins one (the owner's
 #: decision, 2026-10-05: "Leave it to Ollama - whatever it picks, and set
 #: primary_gpu explicitly only if you want a say. I also want an option to
-#: choose through Jarvis based on an analysis."). Its own action, not
+#: choose through Atlas based on an analysis."). Its own action, not
 #: ACTION: it names a SPECIFIC physical card, exactly like THIRD_ACTION -
 #: docs/GPU-SUPPORT-RESEARCH-2026-09-27.md section 1.3 says which card runs
 #: which work must always be a real, named choice. Turning the pin ON is a
@@ -476,7 +476,7 @@ POOLED_LANE_PORT = 11450     # jarvis_model_lanes.POOLED_PORT == jarvis_big_code
 #: 11439 IS RESERVED RATHER THAN IN USE, and it is in the tuple on purpose.
 #: The 2026-11-04 Q6 ruling reserves it for the VoiceStudio sidecar and names
 #: this same set for the guard - 11434, 11435, 11436, 11439, 11450. VoiceStudio
-#: is not a Jarvis module yet, so there is no owning module's constant to read
+#: is not an Atlas module yet, so there is no owning module's constant to read
 #: and none is invented here: the literal below IS the reservation, and
 #: test_second_card.py asserts that literal (plus 11437, the picture reader's
 #: own port, which this repo really does use). Guarding it now means turning
@@ -647,7 +647,7 @@ RUNTIME_GIB = 0.63
 # Reading a picture needs an unmeasured extra on top; 0.20 spare is thin, so
 # if Pictures is slow on an 8 GB card, that is the first thing to suspect.
 #
-# Cards between 8 GB and 10 GB (there are none on sale that Jarvis knows of)
+# Cards between 8 GB and 10 GB (there are none on sale that Atlas knows of)
 # are sized by the same rule from their own memory. From 10,240 MiB up the
 # full plan applies, exactly as before.
 
@@ -679,12 +679,12 @@ FEATURES = (
               "that answer is written on the second card, which has room for more of it.")},
     {"id": "vision", "name": "Pictures", "needs": [],
      "what": ("A message with a picture goes to a picture-reading model on the "
-              "second card, on this PC, so Jarvis can see what you attached.")},
+              "second card, on this PC, so Atlas can see what you attached.")},
     {"id": "learning", "name": "Learning in the background", "needs": [],
-     "what": ("Jarvis learns from your conversations on the second card, so it "
+     "what": ("Atlas learns from your conversations on the second card, so it "
               "never slows the main card down and does not wait long for a pause.")},
     {"id": "browser_control", "name": "Browser control", "needs": ["long_context"],
-     "what": ("Jarvis can work a web page for you in your browser, one approved step at a "
+     "what": ("Atlas can work a web page for you in your browser, one approved step at a "
               "time, using the second card's extra room for long pages. The pages are on "
               "the internet: what it types or clicks there reaches that website.")},
     {"id": "wiki", "name": "Wiki builder", "needs": [],
@@ -697,9 +697,9 @@ FEATURES = (
               "so a quiz never slows the everyday chat. The text you paste and the "
               "answers you type stay on this PC.")},
     {"id": "referee", "name": "Referee suggestions", "needs": [], "model_free": True,
-     "what": ("When a goal step's number reaches your target, Jarvis asks \"This looks "
+     "what": ("When a goal step's number reaches your target, Atlas asks \"This looks "
               "done - tick it?\" on a card that shows the numbers. Only your tap ticks "
-              "it: Jarvis never ticks a step by itself and never runs a test. Today it "
+              "it: Atlas never ticks a step by itself and never runs a test. Today it "
               "compares numbers on this PC and loads no model.")},
 )
 FEATURE_IDS = tuple(f["id"] for f in FEATURES)
@@ -806,7 +806,7 @@ MODE_NAME = {
 }
 MODE_DETAIL = {
     MODE_SPLIT: (
-        "Jarvis loads ONE bigger model and spreads it across both cards, so you get "
+        "Atlas loads ONE bigger model and spreads it across both cards, so you get "
         "a model neither card could hold on its own. The cost is speed: every word "
         "has to cross from one card to the other and back, so it runs at roughly the "
         "slower card's pace. It needs BOTH cards to itself, so none of the switches "
@@ -814,7 +814,7 @@ MODE_DETAIL = {
         "how much memory is free on each card, so if your everyday model is still "
         "loaded, that card has less room than this plan expects."),
     MODE_CONCURRENT: (
-        "Jarvis keeps your everyday model on your main card and runs a second, "
+        "Atlas keeps your everyday model on your main card and runs a second, "
         "different model on the other card. Each one runs at its own full speed and "
         "the two can work at the same time - that is what the switches below set up, "
         "and each one needs the main switch on. The cost is size: each model still "
@@ -822,7 +822,7 @@ MODE_DETAIL = {
 }
 #: The heading and the one shared sentence both apps show above the two
 #: choices. Plain words, and it says plainly that this is one decision.
-MODE_TITLE = "How should Jarvis use your two graphics cards?"
+MODE_TITLE = "How should Atlas use your two graphics cards?"
 MODE_NOTE = (
     "Two ways to use both cards. They cannot both run at once, because each one "
     "wants the whole of at least one card - picking one is the whole decision, so "
@@ -832,12 +832,12 @@ MODE_NOTE = (
 # --------------------------------------------------------------------------
 #   Suggesting the bigger model (2026-09-27) - see the module docstring's
 #   own section for the whole design. The settings here only ever change
-#   whether Jarvis OFFERS "combined" on its own; the offer, when made, is
+#   whether Atlas OFFERS "combined" on its own; the offer, when made, is
 #   the SAME approval card the switch above already raises.
 # --------------------------------------------------------------------------
 
 #: How many "struggle" signs (jarvis_agent.note_struggle: an unreadable tool
-#: call, or a broken one) in ONE conversation before Jarvis offers the
+#: call, or a broken one) in ONE conversation before Atlas offers the
 #: bigger model, IF the setting for it is on. Low, on purpose: one broken
 #: call happens even with a perfectly capable model (a stray token, a
 #: truncated stream), and asking after every single one would be a nag over
@@ -848,7 +848,7 @@ STRUGGLE_THRESHOLD = 3
 #: How many "correction" signs (jarvis_agent.note_correction: a "wrong"
 #: mark, or the narrow phrase check) in ONE conversation, IF that setting is
 #: on. Lower than STRUGGLE_THRESHOLD: a correction is a more deliberate
-#: signal than a parser hiccup, and correcting Jarvis TWICE in the same
+#: signal than a parser hiccup, and correcting Atlas TWICE in the same
 #: conversation is the earliest point at which "repeated correction"
 #: (CLAUDE.md's own words for this) genuinely applies - a single correction
 #: is just as likely to be the owner catching an ordinary slip.
@@ -863,18 +863,18 @@ SUGGEST_OFFER_KIND = "second_card_combined_offer"
 #: folded into status() as "suggest" - the same screen the switches above
 #: are already on).
 SUGGEST_TITLE = "When to suggest the bigger model"
-SUGGEST_DETAIL = ("Lets Jarvis OFFER to turn on \"One bigger model on both cards\" when it "
+SUGGEST_DETAIL = ("Lets Atlas OFFER to turn on \"One bigger model on both cards\" when it "
                   "notices one of these - never switches it on by itself. Accepting the offer "
                   "raises the exact same approval card as the switch above; saying no only "
-                  "means \"not now\" - Jarvis waits a while before offering again.")
+                  "means \"not now\" - Atlas waits a while before offering again.")
 SUGGEST_LABEL = {
-    "struggle": "When Jarvis is visibly struggling",
+    "struggle": "When Atlas is visibly struggling",
     "correction": "When you correct an answer more than once",
 }
 SUGGEST_WHY = {
-    "struggle": ("Jarvis had to ask the model to try a tool call again more than a couple of "
+    "struggle": ("Atlas had to ask the model to try a tool call again more than a couple of "
                 "times in one conversation - a sign it is struggling with what you are asking."),
-    "correction": ("You have told Jarvis it got something wrong more than once in the same "
+    "correction": ("You have told Atlas it got something wrong more than once in the same "
                   "conversation."),
 }
 
@@ -929,7 +929,7 @@ def switch_enabled(name: str) -> bool:
 def handle_suggest_post(body) -> tuple:
     """POST /api/second-card/suggest {"signal": "struggle"|"correction",
     "enabled": true|false} - NO CARD EITHER WAY (see the section above: this
-    only changes whether Jarvis offers, never what it may do without
+    only changes whether Atlas offers, never what it may do without
     asking, the same reasoning jarvis_manner.py's humour switch already
     uses). 200 on success, 400 for a bad body."""
     if not isinstance(body, dict) or set(body) != {"signal", "enabled"}:
@@ -989,7 +989,7 @@ SPARE_ROLE = "Spare card"
 #: 1,477 MiB free after the 21:14 reboot, and 83-211 MiB with the everyday
 #: model at its full 196,608-token context. So the advice to plug the
 #: monitors into the chat card is never given below this figure - and when
-#: Jarvis cannot read the free memory at all, it is not given either
+#: Atlas cannot read the free memory at all, it is not given either
 #: (measured or silent, CLAUDE.md).
 MONITOR_MOVE_FREE_MB = 2500
 
@@ -1064,7 +1064,7 @@ def _approved_spare(cards: list):
 #: second copy of the rules, because that sentence is what the owner is shown
 #: and what the roles below are explained with.
 _EVIDENCE_PREFIXES = ("[compute] primary_gpu names", "you pinned this card",
-                      "Jarvis read the model")
+                      "Atlas read the model")
 
 
 def _rule_is_evidence(rule: str) -> bool:
@@ -1136,7 +1136,7 @@ def _monitor_move_words(chat_card) -> str:
 
 
 def _primary(cards: list) -> tuple:
-    """(the card Jarvis treats as the everyday chat card, the sentence saying
+    """(the card Atlas treats as the everyday chat card, the sentence saying
     which rule chose it).
 
     FOUR RULES, in this order, and the sentence says which one was used:
@@ -1160,7 +1160,7 @@ def _primary(cards: list) -> tuple:
        plugged into, else nvidia-smi's first (`jarvis_compute.primary`).
        `_detect` is what says, in the owner's own reading, that this card is
        an ASSUMPTION and not a reading - with nothing pinned and nothing
-       observed Jarvis cannot tell, and a plan still needs one card to be
+       observed Atlas cannot tell, and a plan still needs one card to be
        about. That is the whole point of that wording: "cannot tell" must
        not come out as a silent guess.
 
@@ -1188,7 +1188,7 @@ def _primary(cards: list) -> tuple:
                          f"the everyday card is only an estimate")
         seen = _observed_card_in(cards)
         if seen is not None:
-            return seen, ("Jarvis read the model on this card from Ollama and nvidia-smi, and "
+            return seen, ("Atlas read the model on this card from Ollama and nvidia-smi, and "
                           "you have not pinned a card")
     return compute.primary(cards)
 
@@ -1556,7 +1556,7 @@ def _write_third(feature: Optional[str], card_uuid: Optional[str] = None) -> Opt
 
 def _write_suggest(signal: str, enabled: bool) -> Optional[str]:
     """Sets one "suggest" switch - no card either way (see the "Suggesting
-    the bigger model" section: it only changes whether Jarvis OFFERS to
+    the bigger model" section: it only changes whether Atlas OFFERS to
     switch, never what it is allowed to do without asking)."""
     with _STATE_LOCK:
         cur = _read_switches()
@@ -1568,7 +1568,7 @@ def _write_suggest(signal: str, enabled: bool) -> Optional[str]:
 #   Which card everyday chat runs on, and where the model really is
 #   (owner's decision, 2026-10-05)
 #
-#   THE PROBLEM THIS ANSWERS. With `[compute] primary_gpu` empty, Jarvis's
+#   THE PROBLEM THIS ANSWERS. With `[compute] primary_gpu` empty, Atlas's
 #   own rule calls the card a MONITOR is plugged into the "main card"
 #   (jarvis_compute.primary). On the owner's PC that rule and the machine
 #   disagree: the 12 GB card is GPU 0, has no monitor, and holds the
@@ -1580,7 +1580,7 @@ def _write_suggest(signal: str, enabled: bool) -> Optional[str]:
 #   section: `[compute] primary_gpu` still wins, the monitor rule is only
 #   ever used as a *fallback for planning*, and no route writes the owner's
 #   toml (`_state_path`'s own comment). What changes is REPORTING: when the
-#   owner has not pinned a card, Jarvis does not claim to know which card
+#   owner has not pinned a card, Atlas does not claim to know which card
 #   chat is on. It reads `ollama ps` (what is loaded, and how much of it is
 #   on a card) and `nvidia-smi` (which card the model's own process is on)
 #   and says what it actually sees - and says so plainly when it cannot
@@ -1626,7 +1626,7 @@ def _read_pin() -> Optional[str]:
 
 def pin_problem(card_uuid: str) -> str:
     """One sentence saying whether Ollama is really set to this card, read
-    from the user settings `pin_command` writes - "" when it is. A pin Jarvis
+    from the user settings `pin_command` writes - "" when it is. A pin Atlas
     only remembers but has not applied (or that someone changed) must never
     be reported as done. None (not Windows) reads as "cannot tell", never as
     "done"."""
@@ -1637,11 +1637,11 @@ def pin_problem(card_uuid: str) -> str:
     # real sentence ("does not have this pin yet", "Vulkan is still on"),
     # which the owner's own Windows PC still gets (2026-10-06).
     if not _ON_WINDOWS:
-        return "Jarvis cannot check this on a PC that is not Windows."
+        return "Atlas cannot check this on a PC that is not Windows."
     val = _user_env(PIN_ENV[0])
     if val is None:
         return ("Ollama does not have this pin yet: quit Ollama and start it again after "
-                "Jarvis sets it, or run the line below yourself.")
+                "Atlas sets it, or run the line below yourself.")
     if str(val).strip().lower() != str(card_uuid).strip().lower():
         return (f"{PIN_ENV[0]} in your user settings is something else "
                 f"({str(val).strip()[:40]!r}), so this pin is not what Ollama is using.")
@@ -1674,7 +1674,7 @@ def _set_user_env(name: str, value: Optional[str]) -> Optional[str]:
     touched, and no administrator right is needed: these are the user's own
     settings."""
     if os.name != "nt":
-        return ("this PC is not Windows, so Jarvis cannot set the setting "
+        return ("this PC is not Windows, so Atlas cannot set the setting "
                 "Ollama reads at start-up")
     try:
         import winreg
@@ -1809,7 +1809,7 @@ def _free_mb(cards: list) -> dict:
 
 def _observed_card(cards: list) -> Optional[dict]:
     """Which card the MODEL's own process is on right now, read from the
-    machine (nvidia-smi's process list) - or None when Jarvis cannot tell.
+    machine (nvidia-smi's process list) - or None when Atlas cannot tell.
 
     None covers every way of not knowing, and they are all said as "cannot
     tell" by the callers, never turned into a guess: nothing is loaded, the
@@ -1819,10 +1819,10 @@ def _observed_card(cards: list) -> Optional[dict]:
     card BY DESIGN and are excluded by `_model_process`).
 
     THE ONE READER of that fact. `where_chat_runs` reports with it and
-    `_primary` PLANS with it, so the card Jarvis plans around and the card
+    `_primary` PLANS with it, so the card Atlas plans around and the card
     it reports are the same reading of the same machine, taken once per
     caller (2026-10-06: planning used to fall back to the monitor card while
-    reporting named the card the model was really on, so Jarvis could say
+    reporting named the card the model was really on, so Atlas could say
     "Ollama has the model on the 2060" in one breath and plan around "the
     main card is busy with chat" in another).
     """
@@ -1836,7 +1836,7 @@ def _observed_card(cards: list) -> Optional[dict]:
 def _observed_card_in(cards: list) -> Optional[object]:
     """`_observed_card`, as the Device object in `cards` - the same card,
     with its memory, its free memory and its monitor, so a PLANNING caller
-    gets the card itself and not only its name. None when Jarvis cannot
+    gets the card itself and not only its name. None when Atlas cannot
     tell (see `_observed_card`)."""
     got = _observed_card(cards)
     if got is None:
@@ -1849,7 +1849,7 @@ def _observed_card_in(cards: list) -> Optional[object]:
 def where_chat_runs(det: Optional[dict] = None) -> dict:
     """Where everyday chat actually is, in plain words and as facts. Never
     raises, and never guesses a card: with nothing pinned and nothing
-    loaded, `card` is None and `words` says Jarvis cannot tell.
+    loaded, `card` is None and `words` says Atlas cannot tell.
 
     `det` is any dict with a "cards" list (a detect() answer, or the rows
     alone) - never detected a second time here, so a caller that already
@@ -1870,7 +1870,7 @@ def where_chat_runs(det: Optional[dict] = None) -> dict:
            "model": (row or {}).get("model"), "on_card_percent": (row or {}).get("on_card_percent"),
            "context": (row or {}).get("context"), "used_mb": (card or {}).get("used_mb")}
     if not cards:
-        out["words"] = ("No graphics card could be read, so Jarvis cannot say where chat runs.")
+        out["words"] = ("No graphics card could be read, so Atlas cannot say where chat runs.")
         return out
     if pin:
         name = next((c["name"] for c in cards
@@ -1881,23 +1881,23 @@ def where_chat_runs(det: Optional[dict] = None) -> dict:
             out["words"] = (f"You pinned everyday chat to the {name}, and the model really is "
                             f"on it now{on}.")
         else:
-            out["words"] = (f"You pinned everyday chat to the {name}. Jarvis cannot see the "
+            out["words"] = (f"You pinned everyday chat to the {name}. Atlas cannot see the "
                             f"model on it right now - it may not be loaded, or Ollama may not "
                             f"have restarted since you set the pin.")
         return out
     if card is not None:
         on = (f" {out['on_card_percent']}% of it is on a card"
               if out["on_card_percent"] is not None else "")
-        out["words"] = (f"Jarvis leaves the choice to Ollama, and Ollama has the model on the "
-                        f"{card['name']} right now{on}. Jarvis did not pin a card, so which "
+        out["words"] = (f"Atlas leaves the choice to Ollama, and Ollama has the model on the "
+                        f"{card['name']} right now{on}. Atlas did not pin a card, so which "
                         f"card this is can change.")
     elif row is not None:
-        out["words"] = ("Jarvis leaves the choice to Ollama, and a model is loaded, but "
+        out["words"] = ("Atlas leaves the choice to Ollama, and a model is loaded, but "
                         "nvidia-smi does not name the program using a card on this PC, so "
-                        "Jarvis cannot say which card it is on.")
+                        "Atlas cannot say which card it is on.")
     else:
-        out["words"] = ("Jarvis leaves the choice to Ollama. Nothing is loaded right now, so "
-                        "there is nothing to read - ask again while Jarvis is answering.")
+        out["words"] = ("Atlas leaves the choice to Ollama. Nothing is loaded right now, so "
+                        "there is nothing to read - ask again while Atlas is answering.")
     return out
 
 
@@ -1906,7 +1906,7 @@ def where_chat_runs(det: Optional[dict] = None) -> dict:
 #: reports it), never by its slot, so a card that moves keeps its own
 #: measured lines. The sentences are the owner's own measurement, quoted -
 #: docs/MEASURED-2026-10-05-owner-pc.md and docs/MEASURE-CARDS.md - and are
-#: never combined or rounded by Jarvis. A card matching none of these shows
+#: never combined or rounded by Atlas. A card matching none of these shows
 #: NO measured line: measured or silent (CLAUDE.md).
 MEASURED_SAYINGS = (
     # The RTX 2060 12 GB: GPU 0, no monitor, held the everyday model.
@@ -1976,16 +1976,16 @@ def card_facts(det: Optional[dict] = None) -> list:
 
 
 def suggestion(facts: list) -> dict:
-    """Jarvis's own suggestion, said as a suggestion, from the facts above
+    """Atlas's own suggestion, said as a suggestion, from the facts above
     and nothing else. Never a speed claim: the only numbers it may use are
     memory sizes the machine reports. {"name", "words"} - `name` is the card
     it points at, or None when there is nothing to choose between."""
     if not facts:
         return {"name": None,
-                "words": "There is nothing to choose between: Jarvis found no graphics card."}
+                "words": "There is nothing to choose between: Atlas found no graphics card."}
     if len(facts) == 1:
         return {"name": facts[0]["name"],
-                "words": (f"Jarvis's suggestion: there is only one card ({facts[0]['name']}), "
+                "words": (f"Atlas's suggestion: there is only one card ({facts[0]['name']}), "
                           f"so there is nothing to pin.")}
     roomy = max(facts, key=lambda f: (f["total_mb"] or 0))
     mono = [f for f in facts if f["display"]]
@@ -1993,16 +1993,16 @@ def suggestion(facts: list) -> dict:
         mono = []
     if mono and mono[0]["name"] == roomy["name"]:
         return {"name": roomy["name"],
-                "words": (f"Jarvis's suggestion: the {roomy['name']} has the most memory "
+                "words": (f"Atlas's suggestion: the {roomy['name']} has the most memory "
                           f"({roomy['total_mb']:,} MiB) and no monitor taking part of it, so it "
-                          f"is the roomy one. Jarvis cannot say which is faster - no speed "
+                          f"is the roomy one. Atlas cannot say which is faster - no speed "
                           f"number for these cards has been measured on this PC.")}
     fastest = mono[0]["name"] if mono else None
-    words = (f"Jarvis's suggestion: the {roomy['name']} is the roomy card "
+    words = (f"Atlas's suggestion: the {roomy['name']} is the roomy card "
              f"({roomy['total_mb']:,} MiB)")
     if fastest:
         words += f", and the {fastest} runs your desktop"
-    words += (". Only you can weigh that. Jarvis cannot say which card is faster: no speed "
+    words += (". Only you can weigh that. Atlas cannot say which card is faster: no speed "
               "number for these cards has been measured on this PC.")
     return {"name": roomy["name"], "words": words}
 
@@ -2010,7 +2010,7 @@ def suggestion(facts: list) -> dict:
 def chat_card_view(det: Optional[dict] = None) -> dict:
     """Everything the "Everyday chat runs on" setting needs, in one place:
     what is chosen, where the model really is, the facts per card, and
-    Jarvis's own suggestion (labelled as a suggestion). Never raises."""
+    Atlas's own suggestion (labelled as a suggestion). Never raises."""
     det = det if det is not None else detect()
     facts = card_facts(det)
     chosen = _read_pin()
@@ -2022,7 +2022,7 @@ def chat_card_view(det: Optional[dict] = None) -> dict:
             "suggestion": suggestion(facts),
             "pin_command": pin_command(chosen) if chosen else None,
             "problem": pin_problem(chosen) if chosen else "",
-            "leave_words": ("Leave it to Ollama: Jarvis does not pin a card, and which card the "
+            "leave_words": ("Leave it to Ollama: Atlas does not pin a card, and which card the "
                             "model lands on is Ollama's own choice.")}
 
 
@@ -2041,19 +2041,19 @@ def describe_pin(det: dict, card: dict) -> str:
     block = "\n".join(f"- {ln}" for ln in lines)
     return (
         f"Pin everyday chat to the {name}?\n\n"
-        f"Right now Jarvis leaves this to Ollama, which picks a card by itself. Pinning "
+        f"Right now Atlas leaves this to Ollama, which picks a card by itself. Pinning "
         f"remembers your choice and sets two settings for your own Windows user - "
         f"{PIN_ENV[0]} to the {name}'s id, and {PIN_ENV[1]} to 0, because Ollama's other "
         f"route (Vulkan) ignores {PIN_ENV[0]} and could still use the other card. Nothing "
         f"else is changed, no file of yours is written, and nothing leaves this PC.\n\n"
-        f"What Jarvis knows about the {name}, every line read from your PC or from your own "
+        f"What Atlas knows about the {name}, every line read from your PC or from your own "
         f"measurement of 2026-10-05 and nothing worked out:\n{block}\n\n"
-        f"Jarvis has no measured speed for either card, so it does not claim one card is "
+        f"Atlas has no measured speed for either card, so it does not claim one card is "
         f"faster than the other.\n\n"
         f"Ollama reads these settings only when it starts, so quit Ollama and start it again "
         f"afterwards for the pin to take effect.\n\n"
         f"The exact line, if you would rather run it yourself:\n\n{cmd}\n\n"
-        f"If you say no: nothing changes, Jarvis keeps leaving the choice to Ollama, and the "
+        f"If you say no: nothing changes, Atlas keeps leaving the choice to Ollama, and the "
         f"screen keeps saying so.\n\n"
         f"If you change your mind later: choosing \"Leave it to Ollama\" puts both settings "
         f"back at once, with no card.")
@@ -2094,7 +2094,7 @@ def handle_pin(body, *, gate: Optional[Callable] = None,
                               f"nvidia-smi -L in a terminal and use the part that starts "
                               f"\"GPU-\"")}
     if not card.get("uuid"):
-        return 400, {"error": (f"nvidia-smi did not give the {card['name']}'s id, and Jarvis "
+        return 400, {"error": (f"nvidia-smi did not give the {card['name']}'s id, and Atlas "
                               f"only pins a card by its id")}
     gate = gate or _gate
     tier_of = tier_of or _tier
@@ -2240,12 +2240,12 @@ def _not_capable(card) -> Optional[str]:
     name = card.name
     cc = card.compute_cap
     if cc is None:
-        return (f"Jarvis could not tell which generation the {name} is (this driver "
+        return (f"Atlas could not tell which generation the {name} is (this driver "
                 f"does not report it), so it is treated as not capable")
     if cc < MIN_COMPUTE:
         extra = ""
         if "P100" in name.upper():
-            extra = (" - the P100 in particular cannot run the compressed models Jarvis "
+            extra = (" - the P100 in particular cannot run the compressed models Atlas "
                      "uses at speed (docs/MODEL-TOPOLOGY.md, 'If you are thinking about "
                      "a second card')")
         return (f"the {name} is older than Turing (the RTX 20 generation, compute "
@@ -2254,7 +2254,7 @@ def _not_capable(card) -> Optional[str]:
         return (f"the {name} has {_gb(card.total_mb)}, which is not enough: the "
                 f"extra-card features need at least 8 GB")
     if not card.uuid:
-        return (f"nvidia-smi did not give the {name}'s id, and Jarvis only points work "
+        return (f"nvidia-smi did not give the {name}'s id, and Atlas only points work "
                 f"at a card by its id")
     return None
 
@@ -2371,7 +2371,7 @@ def _detect(fresh: bool) -> dict:
     # so the test is on the rule and not only on the card: a card named by
     # `[compute] primary_gpu` or by the owner's pin is his choice, and must
     # never be described as a reading (that is the whole 2026-10-06 rule).
-    planning_is_observed = bool(seen_card and rule.startswith("Jarvis read the model")
+    planning_is_observed = bool(seen_card and rule.startswith("Atlas read the model")
                                 and getattr(prim, "uuid", "")
                                 and str(prim.uuid).lower() == seen_card.lower())
     rows, candidates, reasons = [], [], []
@@ -2418,7 +2418,7 @@ def _detect(fresh: bool) -> dict:
                 why = f"everyday chat runs here: {rule}"
             elif planning_is_observed and (c.uuid or "").lower() == seen_card.lower():
                 role = "primary"
-                why = ("everyday chat runs here now: Jarvis read this card from Ollama and "
+                why = ("everyday chat runs here now: Atlas read this card from Ollama and "
                        "nvidia-smi, and it did not pin one")
             elif pinned_here:
                 # He pinned a card, nvidia-smi does not see it now, and the
@@ -2427,24 +2427,24 @@ def _detect(fresh: bool) -> dict:
                 # he made is never called an observation, and the fact that
                 # his card is not in this PC now is said.
                 role = "primary"
-                why = (f"Jarvis ASSUMES everyday chat is here: you pinned the other card "
-                       f"(id {pinned_id}), nvidia-smi does not see that card now, and Jarvis "
+                why = (f"Atlas ASSUMES everyday chat is here: you pinned the other card "
+                       f"(id {pinned_id}), nvidia-smi does not see that card now, and Atlas "
                        f"cannot see the model, so this is where it plans until your card is back "
                        f"- open \"Everyday chat runs on\" to see what it can read")
             elif seen_card:
                 # The model IS on another card, read from the machine. This
-                # one is only where Jarvis's own settings WOULD go; saying
+                # one is only where Atlas's own settings WOULD go; saying
                 # chat runs here would be the exact false claim this change
                 # exists to remove (2026-10-05).
                 role = "primary"
-                why = (f"Jarvis's own settings are made for this card ({rule}), but you have "
+                why = (f"Atlas's own settings are made for this card ({rule}), but you have "
                        f"not pinned a card, and the model is on the {other_name} right now, "
                        f"so everyday chat is not on this card")
             else:
                 # Nothing pinned, and either nothing is loaded or nvidia-smi
                 # does not name the program using a card. The fallback rule
                 # still picks this card for PLANNING (and for the settings
-                # commands, which need one card to name), but Jarvis must not
+                # commands, which need one card to name), but Atlas must not
                 # say the model is on it: on this PC the monitor card and the
                 # card holding the model were different cards
                 # (docs/MEASURED-2026-10-05-owner-pc.md). The words here are
@@ -2453,8 +2453,8 @@ def _detect(fresh: bool) -> dict:
                 # and that card is a guess, not a reading (2026-10-06). "I
                 # cannot tell" must never come out as a silent guess.
                 role = "primary"
-                why = (f"Jarvis ASSUMES everyday chat is here: your settings point at this card "
-                       f"({rule}), but you have not pinned a card and Jarvis cannot see which "
+                why = (f"Atlas ASSUMES everyday chat is here: your settings point at this card "
+                       f"({rule}), but you have not pinned a card and Atlas cannot see which "
                        f"card the model is on, so this is where it plans, not something it read "
                        f"- open \"Everyday chat runs on\" to see what it can read")
         elif pinned_here and (c.uuid or "").lower() == pinned_id.lower():
@@ -2462,7 +2462,7 @@ def _detect(fresh: bool) -> dict:
             # built around it (`_primary` rule 2), and it is not "where the
             # model is" - that is said, not implied.
             role = "primary"
-            why = ("you pinned everyday chat to this card, so Jarvis plans around it, but it "
+            why = ("you pinned everyday chat to this card, so Atlas plans around it, but it "
                    "cannot see the model on it now - it may not be loaded, or Ollama may not "
                    "have restarted since you set the pin")
         elif c is second:
@@ -2848,7 +2848,7 @@ def _combined_capable(det: dict) -> tuple:
     specific instruction and is already running, so it wins: this returns
     not-capable, and every caller that gates on it (the switch's own
     request_change, _combined_wanted/_reconcile_combined so a lane already
-    up is stopped, combined_lane, and maybe_suggest_combined so Jarvis never
+    up is stopped, combined_lane, and maybe_suggest_combined so Atlas never
     raises a card for it) refuses in the same breath. Nothing here touches
     the preset path itself: the lanes still run beside chat on one card,
     exactly as before."""
@@ -2952,7 +2952,7 @@ def lane_env(uuid, *, port: int, num_ctx: int, host: str = HOST,
     Built from an allowlist (jarvis_child_env.py, bug audit 3 CONN-2): what
     Windows needs to start a program, plus OLLAMA_MODELS if the owner set it
     (so the second Ollama finds the models already downloaded). Nothing else
-    of Jarvis's environment - not the pairing token, not any other *_TOKEN,
+    of Atlas's environment - not the pairing token, not any other *_TOKEN,
     *_KEY, *_PASSWORD or *_SECRET - reaches the second Ollama."""
     if host != HOST:
         raise ValueError(f"the second Ollama only ever listens on {HOST}, not {host!r}")
@@ -2983,7 +2983,7 @@ def lane_env(uuid, *, port: int, num_ctx: int, host: str = HOST,
         # this Ollama sees the second card only (see the module docstring).
         "OLLAMA_VULKAN": "0",
         # Ollama's own refusal of its cloud models and web search, behind
-        # Jarvis's refusal by name (rule 1, twice).
+        # Atlas's refusal by name (rule 1, twice).
         "OLLAMA_NO_CLOUD": "1",
     })
     if flash == "on":
@@ -3068,7 +3068,7 @@ class _LaneProcess:
                 self._clear()
                 self._drop_card()
                 self._fail(f"the second Ollama stopped by itself (exit code {code}); "
-                           f"Jarvis will try again in a minute. Its log: {_log_path(self.role)}")
+                           f"Atlas will try again in a minute. Its log: {_log_path(self.role)}")
                 return
             if self.state == "failed" and same and \
                     time.monotonic() - self.failed_at < self.RETRY_SECONDS:
@@ -3116,7 +3116,7 @@ class _LaneProcess:
             if _version_at(port) is not None:
                 return self._fail(
                     f"something that answers like Ollama is already using {HOST}:{port}, "
-                    f"and Jarvis did not start it, so Jarvis will neither use it nor stop "
+                    f"and Atlas did not start it, so Atlas will neither use it nor stop "
                     f"it. Close it, or set another port under [second_card] in "
                     f"jarvis-framework.toml")
             return self._fail(f"another program is already using {HOST}:{port}; set "
@@ -3359,7 +3359,7 @@ def _third_stale_why(sw: dict, det: dict) -> str:
         return ""
     name = f"\"{_BY_ID[feature]['name']}\""
     if not str(sw.get("third_card") or "").strip():
-        return (f"{name} was moved to the third card before Jarvis kept track of which card you "
+        return (f"{name} was moved to the third card before Atlas kept track of which card you "
                 f"approved. Your choice is kept, but to be safe nothing runs on the {third.name} "
                 f"until you approve the move again.")
     return (f"{name} was moved to a different graphics card than the one in the third slot now "
@@ -3451,7 +3451,7 @@ def _idle_why(sw: dict, det: dict) -> str:
 
 def _reconcile(sw: dict, det: dict) -> None:
     """Start the second Ollama if something needs it, stop it if nothing does.
-    While Jarvis is on standby (sleep()), it starts nothing."""
+    While Atlas is on standby (sleep()), it starts nothing."""
     try:
         if _still_asleep():
             if _LANE.state != "off" or _LANE.proc is not None:
@@ -3668,20 +3668,20 @@ def _reconcile_third(sw: dict, det: dict) -> None:
 # seconds, and status() reconciles - so without this flag the next poll
 # started the lane again, and standby freed the card for a few seconds.
 # It wakes the way the main model does, "on demand": the next time the owner
-# actually uses a second-card feature (lane_for), or when Jarvis leaves
+# actually uses a second-card feature (lane_for), or when Atlas leaves
 # standby. Background learning is not the owner using it, so it does not
-# wake the card; it waits, like the rest of Jarvis's own background work.
+# wake the card; it waits, like the rest of Atlas's own background work.
 
 _ASLEEP = {"on": False, "why": ""}
 _ASLEEP_LOCK = threading.Lock()
-#: Features that run in the background on Jarvis's own schedule. They never
+#: Features that run in the background on Atlas's own schedule. They never
 #: wake the card from standby.
 _BACKGROUND = frozenset({"learning"})
 
 
-def sleep(why: str = "Jarvis is on standby") -> dict:
+def sleep(why: str = "Atlas is on standby") -> dict:
     """Stop the second Ollama (and the third's, and the combined's) and keep
-    them stopped until they are really needed or Jarvis leaves standby.
+    them stopped until they are really needed or Atlas leaves standby.
     {"stopped": bool, "sentence": str}. Never raises."""
     try:
         with _ASLEEP_LOCK:
@@ -3716,7 +3716,7 @@ def asleep() -> bool:
 
 
 def _still_asleep() -> bool:
-    """Asleep, unless Jarvis has left standby since - then wake by itself.
+    """Asleep, unless Atlas has left standby since - then wake by itself.
     A power module that cannot be read leaves it asleep: the safe direction
     for a promise to keep the card free."""
     if not _ASLEEP["on"]:
@@ -3765,15 +3765,15 @@ def shutdown() -> None:
     """Stops the second Ollama(s) if this module started them. At process
     exit."""
     try:
-        _LANE.stop("Jarvis is shutting down")
+        _LANE.stop("Atlas is shutting down")
     except Exception:
         pass
     try:
-        _COMBINED_LANE.stop("Jarvis is shutting down")
+        _COMBINED_LANE.stop("Atlas is shutting down")
     except Exception:
         pass
     try:
-        _THIRD_LANE.stop("Jarvis is shutting down")
+        _THIRD_LANE.stop("Atlas is shutting down")
     except Exception:
         pass
 
@@ -3804,7 +3804,7 @@ def lane_for(feature: str) -> Optional[Lane]:
             return None
         if _ASLEEP["on"]:
             if feature in _BACKGROUND:
-                return None     # Jarvis's own background work does not wake the card
+                return None     # Atlas's own background work does not wake the card
             wake()              # the owner is using it: wake on demand
         _reconcile(sw, det)
         _reconcile_third(sw, det)
@@ -4262,7 +4262,7 @@ def _feature_row(f: dict, sw: dict, det: dict, lane_state: str, lane_why: str,
     elif not running:
         why = f"On. The second copy of Ollama is {lane_state}: {lane_why}."
     elif installed is None:
-        why = f"On, but Jarvis could not ask Ollama whether {model} is installed."
+        why = f"On, but Atlas could not ask Ollama whether {model} is installed."
     elif installed is False:
         why = (f"On, but {model} is not installed yet. Install it (Brain, Models, or "
                f"'ollama pull {model}' in a terminal) and it starts working.")
@@ -4314,13 +4314,13 @@ def status() -> dict:
         # "Everyday chat runs on" (owner's decision, 2026-10-05): what the
         # owner chose, where the model really is, the facts per card (each
         # read from the machine or from a measurement already written down),
-        # and Jarvis's own suggestion - labelled as a suggestion. Purely
+        # and Atlas's own suggestion - labelled as a suggestion. Purely
         # additive: everything above is unchanged, and with nothing pinned
         # `chosen` is None, which is what "leave it to Ollama" reads as.
         "chat_card": chat_card_view(det),
         "features": feats,
         # How the last approval card ended (AP-6): {feature, outcome, why,
-        # at}, or null when none has ended since Jarvis started.
+        # at}, or null when none has ended since Atlas started.
         "last": last,
         # Whether this PC reads the WORDS in a picture when the model
         # answering cannot see it (jarvis_ocr.py, 2026-09-26): both apps
@@ -4344,7 +4344,7 @@ def status() -> dict:
         # unchanged from before this was built.
         "third": _third_status(sw, det, pending),
         # "When to suggest the bigger model" (2026-09-27): the two switches
-        # that decide whether Jarvis may OFFER "combined" on its own - never
+        # that decide whether Atlas may OFFER "combined" on its own - never
         # what it may do without asking. Same screen, folded into this same
         # poll rather than a route of its own.
         "suggest": suggest_settings(),
@@ -4380,7 +4380,7 @@ def _combined_status(sw: dict, det: dict, pending: list) -> dict:
     elif not running:
         why = f"On. The combined copy of Ollama is {lane.state}: {lane.why}"
     elif installed is None:
-        why = f"On, but Jarvis could not ask Ollama whether {model} is installed."
+        why = f"On, but Atlas could not ask Ollama whether {model} is installed."
     elif installed is False:
         why = (f"On, but {model} is not installed yet. Install it (Brain, Models, or "
                f"'ollama pull {model}' in a terminal) and it starts working.")
@@ -4426,7 +4426,7 @@ def mode_status(sw: dict, det: dict, pending: list) -> dict:
         one = len(ids) == 1
         conflict_why = (f"\"{COMBINED_NAME}\" is saved on and so "
                         f"{'is' if one else 'are'} {_names(ids)}, and they cannot both run - "
-                        f"Jarvis is running neither. Turn one of the two sides off.")
+                        f"Atlas is running neither. Turn one of the two sides off.")
     else:
         conflict_why = ""
     # Why the split cannot be picked right now.
@@ -4533,7 +4533,7 @@ def _third_status(sw: dict, det: dict, pending: list) -> dict:
         elif not running:
             why = f"On. The third copy of Ollama is {lane.state}: {lane.why}"
         elif installed is None:
-            why = f"On, but Jarvis could not ask Ollama whether {model} is installed."
+            why = f"On, but Atlas could not ask Ollama whether {model} is installed."
         elif installed is False:
             why = (f"On, but {model} is not installed yet. Install it (Brain, Models, or "
                    f"'ollama pull {model}' in a terminal) and it starts working.")
@@ -4570,7 +4570,7 @@ def _picture_text() -> dict:
                 "why": str(st.get("why") or "")}
     except Exception:
         return {"available": False, "engine": "",
-                "why": "The part of Jarvis that reads pictures (jarvis_ocr.py) is not installed."}
+                "why": "The part of Atlas that reads pictures (jarvis_ocr.py) is not installed."}
 
 
 # --------------------------------------------------------------------------
@@ -4596,7 +4596,7 @@ _LAST_ANY: dict = {}
 #: on: <this>.", so it is written as the clause after that colon: what
 #: happened, then the one thing the owner can do about it. Plain words only -
 #: no tier, no gate vocabulary (2026-10-10, the sweep the restore fix began).
-NOT_ASKED_WORDS = ("Jarvis only turns it on when you approve a card, and this time nobody was "
+NOT_ASKED_WORDS = ("Atlas only turns it on when you approve a card, and this time nobody was "
                    "asked, so nothing changed. Ask again from Atlas on your PC")
 #: The diagnosis, for a bug report, never for the owner: the record's `gate`
 #: key. It keeps the sentence this module used to show word for word ("the gate
@@ -4614,7 +4614,7 @@ NOT_ASKED_WHY = ("the gate answered at tier {tier!r}, which is not a person sayi
 PIN_TIER_WORDS = ("Pinning everyday chat to a graphics card always needs your OK on a card, and "
                   "this PC is set to let it through without asking, so nothing was pinned. Open "
                   "your settings file (jarvis-framework.toml), put its line back to \"ask\", "
-                  "then try again from Jarvis on the PC.")
+                  "then try again from Atlas on the PC.")
 #: The same refusal for the three switch routes, in the words the owner reads.
 #: Every action these routes raise a card for is in jarvis_asks_first's
 #: HARD_LIMITS and MUST_ASK - "Always asks. This cannot be changed from an
@@ -4625,7 +4625,7 @@ PIN_TIER_WORDS = ("Pinning everyday chat to a graphics card always needs your OK
 NOT_ASKING_TIER_WORDS = ("This always needs your OK on a card, and your settings file is set to "
                          "let it through without asking, so nothing was changed. Open your "
                          "settings file (jarvis-framework.toml), put its line back to \"ask\", "
-                         "then try again from Jarvis on the PC.")
+                         "then try again from Atlas on the PC.")
 
 
 def _tier_detail(action: str, tier: str, what: str) -> str:
@@ -4745,7 +4745,7 @@ def describe_on(feature: str, det: dict, sw: Optional[dict] = None) -> str:
     # replaced.
     chat_src = _chat_row(det) or p
     chat_label = f"{_role_label(CHAT_ROLE, chat_src)}" if p.get("name") else "the chat card"
-    lane = (f"Jarvis uses only that card and listens on {HOST}:{_port()} — "
+    lane = (f"Atlas uses only that card and listens on {HOST}:{_port()} — "
             f"this PC only, not your network or the internet.")
     if det.get("_main"):
         # A chosen preset with one card: the lanes are more models in the
@@ -4760,20 +4760,20 @@ def describe_on(feature: str, det: dict, sw: Optional[dict] = None) -> str:
     if _brings_browser(feature, sw, det):
         # AP-9: not "Nothing leaves this PC". The model stays here; the
         # browser tool it offers works real web pages.
-        lane += (" \"Browser control\" also lets Jarvis offer to work web pages in your "
+        lane += (" \"Browser control\" also lets Atlas offer to work web pages in your "
                  "browser: those pages are on the internet, so what it types or clicks "
                  "there reaches that website. Each thing it would do there is shown to you "
                  "on its own card first.")
     else:
         lane += " Nothing leaves this PC."
     lane += _shares_with_big_model()
-    head = "Let Jarvis use the spare graphics card?"
+    head = "Let Atlas use the spare graphics card?"
     if det.get("_main"):
         if det.get("_plan"):
-            head = (f"Let Jarvis run extra models beside chat on the {s['name']}, as the setup you "
+            head = (f"Let Atlas run extra models beside chat on the {s['name']}, as the setup you "
                     f"chose says?")
         else:
-            head = f"Let Jarvis run extra models beside chat on the {s['name']}?"
+            head = f"Let Atlas run extra models beside chat on the {s['name']}?"
     if feature == "master":
         back = _would_work("master", sw, det)
         if back:
@@ -4845,7 +4845,7 @@ def _describe_model_free(f: dict, det: dict, card: str, primary: dict) -> str:
         f"Which model: none yet. Nothing is loaded and no second copy of Ollama is "
         f"started for this. Nothing leaves this PC.\n\n"
         "How it asks: at most a few cards a day, one at a time, never while you are in a "
-        "focus session or Jarvis is in Quiet or Standby. Each card shows the numbers and "
+        "focus session or Atlas is in Quiet or Standby. Each card shows the numbers and "
         "says \"a suggestion from a number, not a check\". Your tap ticks the step, the same "
         "as ticking it yourself, and you can untick it at once. It never runs a test, and "
         "it only looks at your own goals.\n\n"
@@ -4877,7 +4877,7 @@ def describe_third_assign(feature: str, det: dict) -> str:
         f"What it does: {_what(f, det)}\n\n"
         f"Which card: {tcard} - instead of {scard}, where it runs today.\n"
         f"Which model: {model}, with room for {ctx:,} tokens - {mem}.\n\n"
-        f"Jarvis starts one more copy of Ollama, separate from your everyday one and from "
+        f"Atlas starts one more copy of Ollama, separate from your everyday one and from "
         f"the second card's, that uses only that card and listens on "
         f"{HOST}:{_third_port()} - this PC only, not your network or the internet. Nothing "
         f"leaves this PC. It runs AT THE SAME TIME as the second card's own copy: the two "
@@ -5202,19 +5202,19 @@ def _describe_combined(det: dict, why: str = "") -> str:
     """The approval card for "combined". Every word from here, same as
     describe_on - what refusing costs is on it (AP-4). `why`: when this card
     is a SUGGESTION (maybe_suggest_combined), one short plain sentence
-    saying what Jarvis noticed - "" for the owner's own request from
+    saying what Atlas noticed - "" for the owner's own request from
     Settings, which needs no such line."""
     prim, second = _combined_rows(det)
     model, ctx, gib = COMBINED_MODEL
-    lede = ("Jarvis noticed something and would like to suggest turning on \"One bigger model "
+    lede = ("Atlas noticed something and would like to suggest turning on \"One bigger model "
            f"on both cards\".\n\n{why}\n\n" if why else
-           "Let Jarvis run one bigger model across BOTH graphics cards at once?\n\n")
+           "Let Atlas run one bigger model across BOTH graphics cards at once?\n\n")
     return (
         f"{lede}"
         f"Which cards: the {prim['name']} and the {second['name']}.\n"
         f"Which model: {model}, with room for {ctx:,} tokens - about {gib:.1f} GB, split "
         f"across both cards' memory by Ollama's own scheduler.\n\n"
-        f"Jarvis starts a third copy of Ollama that can see both cards - it is not pinned to "
+        f"Atlas starts a third copy of Ollama that can see both cards - it is not pinned to "
         f"one - and lets Ollama decide how many of the model's layers go on each card. It "
         f"listens on {HOST}:{_port()} - this PC only, not your network or the internet. "
         f"Nothing leaves this PC.\n\n"
@@ -5228,10 +5228,10 @@ def _describe_combined(det: dict, why: str = "") -> str:
         f"background, Browser control, Wiki builder, Study helper) - turn those off first, or "
         f"this stays "
         f"off until you do.\n\n"
-        + (f"If this is not something you want right now, say no - Jarvis will wait a while "
+        + (f"If this is not something you want right now, say no - Atlas will wait a while "
            f"before suggesting it again, and \"When to suggest the bigger model\" in Settings "
            f"can turn this kind of suggestion off.\n\n"
-           f"If you say no: nothing changes; Jarvis keeps counting, and may ask again later."
+           f"If you say no: nothing changes; Atlas keeps counting, and may ask again later."
            if why else
            f"If you did not just ask for this, say no.\n\n"
            f"If you say no: nothing changes. Everything keeps running the way it does today."))
@@ -5305,7 +5305,7 @@ def _request_change_combined(enabled: bool, gate: Callable, tier_of: Callable,
     owner's own request from Settings (request_change("combined", ...))
     never passes them, and every check above is exactly the same either
     way. `why`: see _describe_combined - one plain sentence added to the
-    card saying what Jarvis noticed. `on_pid`: called with this card's pid
+    card saying what Atlas noticed. `on_pid`: called with this card's pid
     once it is genuinely the one waiting (never for a pid this function
     returns 409/503/500 for without raising a card), so the caller can
     remember which offer this is BEFORE the answer comes back - _finish
@@ -5409,16 +5409,16 @@ def _reset_agent_counts(conversation_id) -> None:
 
 
 def _suggestion_reason(struggle: int, correction: int) -> Optional[str]:
-    """One or two plain sentences for the card, saying exactly why Jarvis is
+    """One or two plain sentences for the card, saying exactly why Atlas is
     asking now - or None when neither signal has crossed its threshold (or
     its own setting is off). Never invents a reason: only what was actually
     counted, and only for a signal whose own switch is on."""
     bits = []
     if suggest_setting("struggle") and struggle >= STRUGGLE_THRESHOLD:
-        bits.append(f"Jarvis had to ask the model to try a tool call again {struggle} times "
+        bits.append(f"Atlas had to ask the model to try a tool call again {struggle} times "
                     f"in this conversation.")
     if suggest_setting("correction") and correction >= CORRECTION_THRESHOLD:
-        bits.append(f"You have corrected Jarvis's answers {correction} times in this "
+        bits.append(f"You have corrected Atlas's answers {correction} times in this "
                     f"conversation.")
     if not bits:
         return None
@@ -5433,7 +5433,7 @@ def maybe_suggest_combined(conversation_id, *, gate: Optional[Callable] = None,
     never mid-answer. Offers "One bigger model on both cards" through the
     SAME approval card the Hardware screen's own switch already raises
     (second_card_combined_enable) when: the owner has been visibly
-    struggling, or has corrected Jarvis more than once, in THIS conversation
+    struggling, or has corrected Atlas more than once, in THIS conversation
     (jarvis_agent's own per-conversation counts); the matching setting is
     on; a genuinely capable second card is here RIGHT NOW
     (_combined_capable - the same hard gate "combined" itself needs, never

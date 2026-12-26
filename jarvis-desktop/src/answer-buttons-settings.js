@@ -1,5 +1,5 @@
 /**
- * Settings -> "How Jarvis talks" -> "Answer buttons" (2026-12-15;
+ * Settings -> "How Atlas talks" -> "Answer buttons" (2026-12-15;
  * jarvis_answer_buttons.py, GET/POST /api/answer-buttons).
  *
  * Eight choices for the tap-to-answer buttons Atlas puts under an answer that

@@ -140,7 +140,7 @@ def t_token_ok_is_the_decision_the_hud_makes():
 
 def t_bite1_mesh_origins_are_accepted_from_the_owners_network():
     """Bite 1 of the PWA blueprint (2026-10-23): a browser on the owner's
-    iPad or second PC opens Jarvis by its Meshnet / Tailscale name, so the
+    iPad or second PC opens Atlas by its Meshnet / Tailscale name, so the
     Origin it sends is a name `_served_origins()` never lists - that set is
     built from the bind address and the port, not from a DNS name. It must be
     accepted - but only from a peer on this PC or the private mesh, only over

@@ -64,7 +64,7 @@ export function storeSky(view) {
 /**
  * Ask the PC now (unless another window just did), and every FEED_MS - and
  * at once when the PC rings the `sky` doorbell (a change made on the phone
- * or by asking Jarvis, 2026-09-28): `onEvent` is jarvis-link.js's.
+ * or by asking Atlas, 2026-09-28): `onEvent` is jarvis-link.js's.
  */
 export function startSkyFeed({ invoke, onEvent } = {}) {
   const call = invoke || (IS_TAURI ? (c, a) => TAURI.core.invoke(c, a) : null);

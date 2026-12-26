@@ -42,7 +42,7 @@ use crate::commands;
 /// A PC whose backend has no Progress pictures. The phone says the same
 /// words; the page shows nothing at all for it.
 pub(crate) const PROGRESS_MISSING: &str =
-    "Your PC's Jarvis does not have the Progress pictures yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have the Progress pictures yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";

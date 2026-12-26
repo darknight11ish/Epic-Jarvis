@@ -4,17 +4,17 @@ index d0c0b078..8f070af5 100644
 +++ b/backend/jarvis_menus.py
 @@ -209,6 +209,16 @@ MENUS: tuple = (
      _m("settings.browser-engine", "Browser without a window",
-        "Which browser Jarvis uses for plain reading.",
+        "Which browser Atlas uses for plain reading.",
         names=("browser without a window", "headless browser", "browser settings")),
 +    # "Docker" (the owner's request of 2026-10-09: "add more docker integration
 +    # into jarvis that can be toggled with settings inside both the android app
 +    # and desktop program"; docs/DOCKER-INTEGRATION-DESIGN.md). The containers
-+    # Jarvis itself uses on this PC - today SearXNG, its default web-search
++    # Atlas itself uses on this PC - today SearXNG, its default web-search
 +    # provider (jarvis_search.py:121-122) - and a start/stop for each, behind
 +    # the same gate as every other action. Same id in both apps, like every
 +    # other settings row. Nothing here pulls an image or creates a container.
 +    _m("settings.docker", "Docker",
-+       "The containers Jarvis uses on this PC, and starting or stopping one.",
++       "The containers Atlas uses on this PC, and starting or stopping one.",
 +       names=("docker", "docker settings", "the containers", "containers")),
      # "When the phone does not answer" (the owner's decision of 2026-10-08:
      # "make this a setting for both options with 1 as the default"): how long
@@ -32,13 +32,13 @@ index 2c682c1c..170373ea 100644
 +    # and desktop program"; docs/DOCKER-INTEGRATION-DESIGN.md). Docker is used
 +    # for exactly one thing today - SearXNG, the default web-search provider
 +    # (jarvis_search.py:121-122, needs_docker at :1303) - and it is started by
-+    # hand. This is the section for managing that: the containers on Jarvis's
++    # hand. This is the section for managing that: the containers on Atlas's
 +    # own list (jarvis_docker.py's SERVICES), their state, and a start or stop
 +    # for one. A card on the desktop and a Settings row on the phone, both fed
 +    # by the same words from the PC - `jarvis_docker.WORDS`, one table.
 +    Section("docker", ("docker", "docker settings", "the containers", "containers")),
      # The headless browser, Obscura (2026-09-29): its own card on the desktop
-     # and its own Settings row on the phone - the switch, which browser Jarvis
+     # and its own Settings row on the phone - the switch, which browser Atlas
      # uses, and the install line.
 diff --git a/jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt b/jarvis-client/app/src/main/java/com/jarvis/client/JarvisRuntime.kt
 index a71fb331..8ae84570 100644
@@ -49,7 +49,7 @@ index a71fb331..8ae84570 100644
      suspend fun handoffModeSettings(): ApiResult<JsonObject> = api.handoffModeSettings()
  
 +    /**
-+     * `GET /api/docker/containers` - the containers on Jarvis's OWN list on the
++     * `GET /api/docker/containers` - the containers on Atlas's OWN list on the
 +     * PC, their state, and the PC's own sentences for the screen
 +     * (`backend/jarvis_docker.py`; docs/DOCKER-INTEGRATION-DESIGN.md). A read:
 +     * it starts nothing and changes nothing.
@@ -57,11 +57,11 @@ index a71fb331..8ae84570 100644
 +    suspend fun dockerContainers(): ApiResult<JsonObject> = api.dockerContainers()
 +
 +    /**
-+     * One start or stop of a container Jarvis itself uses on the PC.
++     * One start or stop of a container Atlas itself uses on the PC.
 +     *
 +     * A START is held on a stale link (rule 4) and raises ONE approval card on
 +     * the PC - nothing is started until a person approves it. A STOP is NEVER
-+     * held: it only makes Jarvis do less.
++     * held: it only makes Atlas do less.
 +     *
 +     * @return the sentence to show under the row.
 +     */
@@ -101,12 +101,12 @@ index 00000000..b85dc8cf
 +import kotlinx.serialization.json.booleanOrNull
 +
 +/**
-+ * Docker: the containers Jarvis itself uses on this PC, and a start or stop for
++ * Docker: the containers Atlas itself uses on this PC, and a start or stop for
 + * one (backend/jarvis_docker.py; the owner's request of 2026-10-09, "add more
 + * docker integration into jarvis that can be toggled with settings inside both
 + * the android app and desktop program"; docs/DOCKER-INTEGRATION-DESIGN.md).
 + *
-+ * Docker is used for exactly ONE thing in Jarvis today: SearXNG, the default
++ * Docker is used for exactly ONE thing in Atlas today: SearXNG, the default
 + * web-search provider (`jarvis_search.py:121-122`, `needs_docker` at `:1303`).
 + * Until now it was started by hand from `docker/searxng/docker-compose.yml`.
 + *
@@ -120,7 +120,7 @@ index 00000000..b85dc8cf
 + *    comes back refused ([Service.canStart] false, and the PC's own sentence in
 + *    [Service.why]) rather than pulling one;
 + *  * a start raises ONE approval card and changes nothing until it is approved;
-+ *    a stop only ever makes Jarvis do less, so it is instant;
++ *    a stop only ever makes Atlas do less, so it is instant;
 + *  * a container published beyond this PC's own loopback, or running
 + *    privileged, is never touched.
 + *
@@ -146,7 +146,7 @@ index 00000000..b85dc8cf
 +    // --- fallbacks only: the PC sends these in `words` ---------------------
 +    const val TITLE = "Docker"
 +    const val DETAIL =
-+        "Jarvis can start and stop the containers it uses on this PC. They answer on this PC " +
++        "Atlas can start and stop the containers it uses on this PC. They answer on this PC " +
 +            "only, never the home network and never the internet."
 +    const val UNREAD = "Could not read this from your PC."
 +    const val ASKING = "Asking your PC…"
@@ -154,7 +154,7 @@ index 00000000..b85dc8cf
 +    const val RUNNING = "Running"
 +    const val STOPPED = "Stopped"
 +    const val NOT_HERE = "Not on this PC yet"
-+    const val NOT_OURS = "Not one of Jarvis's"
++    const val NOT_OURS = "Not one of Atlas's"
 +    const val WAITING_LINK = "Waiting for the connection to your PC."
 +
 +    /** The sentence shown while a start waits for its approval card. */
@@ -168,7 +168,7 @@ index 00000000..b85dc8cf
 +    private fun JsonObject?.flag(key: String): Boolean? =
 +        (this?.get(key) as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 +
-+    /** One container on Jarvis's own list. */
++    /** One container on Atlas's own list. */
 +    data class Service(
 +        val key: String,
 +        /** The container's name on this PC. */
@@ -178,7 +178,7 @@ index 00000000..b85dc8cf
 +        /** Where it answers - always this PC's own loopback. */
 +        val url: String,
 +        val published: String,
-+        /** The image and tag Jarvis's list expects. */
++        /** The image and tag Atlas's list expects. */
 +        val pinnedImage: String,
 +        /** True only when the live container matches that list exactly. */
 +        val ours: Boolean,
@@ -304,7 +304,7 @@ index 9782d694..809e8cd5 100644
  
 +    /**
 +     * `GET /api/docker/containers`: `{"docker", "services", "words", "why"}` -
-+     * the containers on Jarvis's OWN list (`backend/jarvis_docker.py`'s
++     * the containers on Atlas's OWN list (`backend/jarvis_docker.py`'s
 +     * `SERVICES`), their state, and the PC's own sentences for the screen. A
 +     * read: it starts nothing and changes nothing (docs/DOCKER-INTEGRATION-DESIGN.md).
 +     */
@@ -312,14 +312,14 @@ index 9782d694..809e8cd5 100644
 +
 +    /**
 +     * One start or stop. A start answers 202 waiting while its approval card is
-+     * up; a stop only ever makes Jarvis do less, so it is immediate. Nothing but
++     * up; a stop only ever makes Atlas do less, so it is immediate. Nothing but
 +     * a body [Docker.body] made is sent.
 +     */
 +    suspend fun setDockerService(body: String): ApiResult<DesktopWrite.Outcome> =
 +        postWrite(Docker.PATH_SERVICE, body)
 +
      /**
-      * `GET /api/form-review/picture?id=` - the screenshot of a web form Jarvis
+      * `GET /api/form-review/picture?id=` - the screenshot of a web form Atlas
       * filled in, for the card that asks to submit it (FormReview). A read: not
 diff --git a/jarvis-client/app/src/main/java/com/jarvis/client/net/MenuCatalog.kt b/jarvis-client/app/src/main/java/com/jarvis/client/net/MenuCatalog.kt
 index dbc00cec..efd4fac6 100644
@@ -328,8 +328,8 @@ index dbc00cec..efd4fac6 100644
 @@ -65,6 +65,7 @@ object MenuCatalog {
          Menu("settings.spending", "Spending", "Spending summaries from a bank file you drop in.", true, true, "settings", "", "card", "group.finance", null, true, true, ""),
          Menu("settings.screen-look", "Look at this and Watch with me", "The screen feature's lists and picture mode.", true, true, "settings", "", "card", null, null, true, true, ""),
-         Menu("settings.browser-engine", "Browser without a window", "Which browser Jarvis uses for plain reading.", true, true, "settings", "", "card", null, null, true, true, ""),
-+        Menu("settings.docker", "Docker", "The containers Jarvis uses on this PC, and starting or stopping one.", true, true, "settings", "", "card", null, null, true, true, ""),
+         Menu("settings.browser-engine", "Browser without a window", "Which browser Atlas uses for plain reading.", true, true, "settings", "", "card", null, null, true, true, ""),
++        Menu("settings.docker", "Docker", "The containers Atlas uses on this PC, and starting or stopping one.", true, true, "settings", "", "card", null, null, true, true, ""),
          Menu("settings.handoff", "When the phone does not answer", "How long the captcha hand-off stays on offer.", true, true, "settings", "", "card", null, null, true, true, ""),
          Menu("settings.backup", "Backups", "One locked backup file into a folder you pick.", true, true, "settings", "", "card", null, null, true, true, ""),
          Menu("settings.updates", "Updates", "New versions of this app.", true, false, "settings", "", "card", null, null, true, true, ""),
@@ -342,7 +342,7 @@ index 0f14d6cf..bc94aa01 100644
          "devices" to "settings.devices",
          "quick-tiles" to "settings.quick-tiles",
 +        // Docker (the owner's request of 2026-10-09,
-+        // docs/DOCKER-INTEGRATION-DESIGN.md): the containers Jarvis itself uses
++        // docs/DOCKER-INTEGRATION-DESIGN.md): the containers Atlas itself uses
 +        // on this PC - today SearXNG, its default web-search provider - and a
 +        // start or stop for one. Without this line the row would have no PLACE
 +        // and MenuVisibilityTest would say so.
@@ -359,7 +359,7 @@ index db8b2c36..9dde433b 100644
          // limits" lands on it instead of the top of Settings.
          "limits" to Where.Go(Screen.SETTINGS, "limits"),
 +        // Docker (the owner's request of 2026-10-09,
-+        // docs/DOCKER-INTEGRATION-DESIGN.md): the containers Jarvis itself uses
++        // docs/DOCKER-INTEGRATION-DESIGN.md): the containers Atlas itself uses
 +        // on this PC, and a start or stop for one. An ordinary Settings row on
 +        // the phone (SettingsScreen.kt, item "docker"; DockerPlate.kt), so
 +        // "open docker" lands on it.
@@ -374,9 +374,9 @@ index cc032f7f..65ea7b9d 100644
 @@ -54,5 +54,9 @@ object SettingsJump {
          // screen, so it is the last entry here too. The desktop has no jump
          // entry for these yet, so the words are this section's own title.
-         Entry("Limits and how often Jarvis does things", "limits"),
+         Entry("Limits and how often Atlas does things", "limits"),
 +        // Docker (the owner's request of 2026-10-09, docs/DOCKER-INTEGRATION-DESIGN.md):
-+        // the containers Jarvis itself uses on this PC, and a start or stop for
++        // the containers Atlas itself uses on this PC, and a start or stop for
 +        // one. Appended last, after Limits, so no row above it moved.
 +        Entry("Docker", "docker"),
      )
@@ -420,7 +420,7 @@ index 00000000..35145849
 + * with settings inside both the android app and desktop program";
 + * docs/DOCKER-INTEGRATION-DESIGN.md).
 + *
-+ * Docker does exactly one thing in Jarvis today: it runs SearXNG, the default
++ * Docker does exactly one thing in Atlas today: it runs SearXNG, the default
 + * web-search provider. This is the phone's half of being able to see that and
 + * start or stop it, instead of typing `docker compose up -d` on the PC.
 + *
@@ -431,14 +431,14 @@ index 00000000..35145849
 + *    whose image is not already on the PC comes back refused by the PC
 + *    ([Docker.Service.canStart] false), because a download is a way out of the
 + *    PC and needs its own card naming the exact image and registry;
-+ *  * no button on a container that is not Jarvis's own ([Docker.Service.ours]).
-+ *    One it did not create is listed as "Not one of Jarvis's" with no buttons,
++ *  * no button on a container that is not Atlas's own ([Docker.Service.ours]).
++ *    One it did not create is listed as "Not one of Atlas's" with no buttons,
 + *    so silence never reads as ownership;
 + *  * no restart, no logs, no delete - none of them is built yet, and the row
 + *    says what each service is for instead of pretending to more.
 + *
 + * A START asks first: it is held while the link is stale (rule 4) and raises
-+ * ONE approval card on the PC. A STOP only ever makes Jarvis do less, so it is
++ * ONE approval card on the PC. A STOP only ever makes Atlas do less, so it is
 + * never held and never asks.
 + *
 + * @param canAct the link is up and fresh.
@@ -538,7 +538,7 @@ index 00000000..35145849
 +                        }
 +                        Gap(4)
 +                        when {
-+                            // Not one of Jarvis's: say so, offer nothing. The PC
++                            // Not one of Atlas's: say so, offer nothing. The PC
 +                            // would refuse anyway; showing no button is the
 +                            // honest version of that.
 +                            !s.present || !s.ours -> Text(
@@ -563,7 +563,7 @@ index 00000000..35145849
 +                                Quiet(
 +                                    "Stop",
 +                                    // Stopping is never held on a stale link: it
-+                                    // only makes Jarvis do less.
++                                    // only makes Atlas do less.
 +                                    enabled = !busy && s.canStop && s.running,
 +                                    onClick = {
 +                                        busy = true
@@ -633,7 +633,7 @@ index 9834b4ca..6f5a155e 100644
 +++ b/jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/SettingsScreen.kt
 @@ -126,6 +126,9 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
      // backend/jarvis_limits.py table, 2026-10-08; LimitsPlate.kt) sits last:
-     // it is about how much Jarvis does rather than about one feature.
+     // it is about how much Atlas does rather than about one feature.
      "limits" to 21,
 +    // Docker (the owner's request of 2026-10-09, docs/DOCKER-INTEGRATION-DESIGN.md;
 +    // DockerPlate.kt) is drawn last, after Limits, so no index above it moved.
@@ -648,7 +648,7 @@ index 9834b4ca..6f5a155e 100644
 +            // Docker (the owner's request of 2026-10-09: "add more docker
 +            // integration into jarvis that can be toggled with settings inside
 +            // both the android app and desktop program";
-+            // docs/DOCKER-INTEGRATION-DESIGN.md). The containers Jarvis itself
++            // docs/DOCKER-INTEGRATION-DESIGN.md). The containers Atlas itself
 +            // uses on this PC - today SearXNG, its default web-search provider
 +            // - and a start or stop for one. The words come from the PC
 +            // (jarvis_docker.WORDS), so both apps say the same thing. Appended
@@ -672,7 +672,7 @@ index 30d6f80f..c1c2f77e 100644
 +    {
 +      "id": "settings.docker",
 +      "title": "Docker",
-+      "about": "The containers Jarvis uses on this PC, and starting or stopping one.",
++      "about": "The containers Atlas uses on this PC, and starting or stopping one.",
 +      "apps": [
 +        "desktop",
 +        "phone"
@@ -1043,7 +1043,7 @@ index d9b356c7..f96b778c 100644
 +  {
 +    "id": "settings.docker",
 +    "title": "Docker",
-+    "about": "The containers Jarvis uses on this PC, and starting or stopping one.",
++    "about": "The containers Atlas uses on this PC, and starting or stopping one.",
 +    "apps": [
 +      "desktop",
 +      "phone"
@@ -1094,7 +1094,7 @@ index 30d6f80f..c1c2f77e 100644
 +    {
 +      "id": "settings.docker",
 +      "title": "Docker",
-+      "about": "The containers Jarvis uses on this PC, and starting or stopping one.",
++      "about": "The containers Atlas uses on this PC, and starting or stopping one.",
 +      "apps": [
 +        "desktop",
 +        "phone"

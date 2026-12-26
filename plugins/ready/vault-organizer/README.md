@@ -33,5 +33,5 @@ The module is `backend/jarvis_vault_organizer.py`; it reuses `jarvis_notes.py`
 for the vault resolution and the inside-the-vault rule, `jarvis_file_guardian`
 for the pre-write copies, `jarvis_receipts` for the one batch receipt and its
 Undo, and `jarvis_documents` only to refresh the index when the vault is a
-folder the owner already let Jarvis read. No patch: this folder calls its
+folder the owner already let Atlas read. No patch: this folder calls its
 `install()`.

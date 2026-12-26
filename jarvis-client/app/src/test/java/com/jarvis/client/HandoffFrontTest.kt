@@ -16,7 +16,7 @@ import org.junit.Test
  * What a captcha does about the browser window it is blocking, read from what
  * the PC REALLY answers ([HandoffFront], backend/jarvis_handoff_front.py; the
  * owner's decision of 2026-10-09: "1 by default with the option for 2 in the
- * settings of Jarvis").
+ * settings of Atlas").
  *
  * `contract/handoff-cases.json` is written by tools/gen_handoff_cases.py from
  * the real modules - byte for byte the file the desktop builds against. Its

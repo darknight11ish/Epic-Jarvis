@@ -12,7 +12,7 @@ import org.junit.Test
  * ([ScrollToKeyOnce], [scrollToKey], [walkStep]).
  *
  * It is here because of a REAL device defect (2026-10-11): Home's new "The
- * Galaxy →" button opened the Brain and left it at the top - "Everything Jarvis
+ * Galaxy →" button opened the Brain and left it at the top - "Everything Atlas
  * can do" and the attention budget, no Galaxy, and no hidden-lists prompt
  * either. The walked-to item is a plate inside a heading, so it is not in the
  * list until the composition after the heading is opened; the old walk stopped

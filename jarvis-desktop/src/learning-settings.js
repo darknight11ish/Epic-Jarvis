@@ -98,7 +98,7 @@ const SENSITIVE_OFF =
 const SENSITIVE_NEEDS_BACKGROUND =
   "Background learning is off, so nothing is saved automatically. Turn " +
   "background learning on above to use this.";
-// 2026-11-02: "Save facts even when Jarvis had to reword them". The words the
+// 2026-11-02: "Save facts even when Atlas had to reword them". The words the
 // Brain uses (auto-learn.js PARAPHRASE_DETAIL/REWORDED_MARK), so the two
 // surfaces cannot say different things about one switch.
 const PARAPHRASE_ON =
@@ -221,7 +221,7 @@ async function read() {
       enabled: raw.enabled === true,
       sensitive: raw.auto_sensitive === true,
       sensitive_waiting: raw.sensitive_waiting === true,
-      // 2026-11-02: "Save facts even when Jarvis had to reword them".
+      // 2026-11-02: "Save facts even when Atlas had to reword them".
       paraphrase: raw.paraphrase === true,
       paraphrase_waiting: raw.paraphrase_waiting === true,
       why: typeof raw.why === "string" ? raw.why.trim() : "",

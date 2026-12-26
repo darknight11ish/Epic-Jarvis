@@ -2,7 +2,7 @@
 
 **Short version.** Paste one line (below). It reads your graphics cards and what
 Ollama is doing with them, prints the answer in plain words, and **changes
-nothing** - it is safe while Jarvis is running. Its job is to answer the one
+nothing** - it is safe while Atlas is running. Its job is to answer the one
 question the documents have argued about since 2026-09-23: *is the model
 really on the 12 GB card, or is part of it on your processor?* As of
 2026-10-05 that is answered: **it is entirely on the card, and there is room to
@@ -39,7 +39,7 @@ below). Without it, nothing on your PC is written or changed.
 
 **It does not run, load or unload a model.** `ollama ps` and Ollama's `/api/ps`
 only report what is already in memory, and `nvidia-smi` only reads. So it will
-not disturb an answer Jarvis is giving, and it will not wake a sleeping model -
+not disturb an answer Atlas is giving, and it will not wake a sleeping model -
 which also means: if nothing is loaded, there is no split to read, and it says
 so.
 
@@ -271,7 +271,7 @@ either way: `ollama ps` is the better evidence, which is why it leads.
 ## The scoreboard: the `-Save` row
 
 With `-Save`, the check adds **one row** to a small file beside `speed.jsonl`,
-in the same settings folder everything else in Jarvis uses
+in the same settings folder everything else in Atlas uses
 (`%OPENJARVIS_CONFIG_DIR%`, else `%USERPROFILE%\.openjarvis`):
 
 ```

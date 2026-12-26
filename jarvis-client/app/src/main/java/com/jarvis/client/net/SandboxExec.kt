@@ -24,7 +24,7 @@ import kotlinx.serialization.json.contentOrNull
  *   while one approval card waits; OFF is 200 at once and withdraws a waiting
  *   ON card.
  *
- * A PC whose route is missing (its Jarvis predates the drop-in folder) answers
+ * A PC whose route is missing (its Atlas predates the drop-in folder) answers
  * 404 or 501, which [missing] names so the plate can disable the switch with
  * one sentence instead of pretending it is off.
  */
@@ -48,15 +48,15 @@ object SandboxExec {
             "approve the card."
     const val UNREAD = "Could not read this switch."
     const val MISSING =
-        "This PC's Jarvis does not have the data sandbox switch yet. In PowerShell on the PC, " +
-            "in the Jarvis folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart " +
+        "This PC's Atlas does not have the data sandbox switch yet. In PowerShell on the PC, " +
+            "in the Atlas folder, run: .\\scripts\\add-plugin.ps1 -Name sandbox . Then restart " +
             "Atlas."
     const val WAITING_LINK = "Waiting for the connection to your PC."
     const val COULD_NOT_TURN_ON = "Could not turn it on: "
 
     fun enabledBody(on: Boolean): String = "{\"enabled\":$on}"
 
-    /** A read that failed because this PC's Jarvis has no sandbox route. */
+    /** A read that failed because this PC's Atlas has no sandbox route. */
     fun missing(error: ApiError): Boolean =
         error == ApiError.NotFound || error == ApiError.NotAvailable ||
             (error is ApiError.Server && error.code == 501)

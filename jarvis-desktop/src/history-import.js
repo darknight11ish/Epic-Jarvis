@@ -13,7 +13,7 @@
  * name or a word of a chat).
  *
  * Start is held on a stale link (rule 4) - Rust refuses too. Stop never is:
- * it only makes Jarvis do less.
+ * it only makes Atlas do less.
  *
  * The phone has no button for this (ARCHITECTURE.md section 8): the export
  * is a file on the PC. The cards it makes show in the phone's review queue
@@ -33,11 +33,11 @@ export const HISTORY_IMPORT = {
   stop: "Stop",
   stopping: "Stopping…",
   choosing: "Choose the export file…",
-  about: "Jarvis reads only what you wrote in those chats - never the other assistant's " +
+  about: "Atlas reads only what you wrote in those chats - never the other assistant's " +
     "replies - on this PC, with the AI model on this PC. Every possible fact waits under " +
     "“Waiting for you” for your yes, one at a time; nothing is saved by itself. " +
     "The chats are not added to your History. It can take hours for a big export, and " +
-    "Jarvis may answer more slowly while it runs.",
+    "Atlas may answer more slowly while it runs.",
   how: "How to get the file: in ChatGPT, Settings, Data controls, Export data - an email " +
     "brings a link to a .zip. In Claude, Settings, Privacy, Export data. For Gemini, " +
     "Google Takeout (takeout.google.com) with only “My Activity”, Gemini Apps, " +

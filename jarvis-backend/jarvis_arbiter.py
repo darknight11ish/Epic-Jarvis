@@ -205,7 +205,7 @@ def _session_locked() -> bool:
     On Windows the real implementation is GetLastInputInfo plus the session
     lock/unlock notifications. There is no portable stdlib call for either, so
     this reads a small file that the desktop shell writes and returns False
-    when it is absent - an unknown answer must not silence Jarvis, because a
+    when it is absent - an unknown answer must not silence Atlas, because a
     rule that fails to "never speak" is a rule that looks broken.
     """
     try:
@@ -260,7 +260,7 @@ def unmute(now: Optional[float] = None) -> dict:
 # --------------------------------------------------------------------------
 #   The two numbers the Brain shows - changeable since 2026-10-08
 # --------------------------------------------------------------------------
-# "How much Jarvis may interrupt you" is a card in the Brain on the PC. Until
+# "How much Atlas may interrupt you" is a card in the Brain on the PC. Until
 # 2026-10-08 it was readable and nothing else: an audit of every feature
 # against the real settings surface found the owner could see the budget and
 # change it nowhere - the worst gap it found. The numbers live in
@@ -355,7 +355,7 @@ def _set_number(key: str, value, *, low: int, high: int,
                                 f"{low} and {high}")
     p = path or _toml_path()
     if p is None or not Path(p).is_file():
-        raise SettingsFileError("Jarvis could not find your settings file "
+        raise SettingsFileError("Atlas could not find your settings file "
                                 "(jarvis-framework.toml), so nothing was changed")
     p = Path(p)
     with _LOCK:
@@ -399,7 +399,7 @@ def _set_number(key: str, value, *, low: int, high: int,
 
 
 def set_spoken_per_day(count, *, path: Optional[Path] = None) -> dict:
-    """How many times a day Jarvis may speak up unasked. 0 leaves the digest.
+    """How many times a day Atlas may speak up unasked. 0 leaves the digest.
 
     {"ok", "from", "to", "changed", "loosening"} - and RAISING this is a
     loosening: the owner is interrupted more often. The answer says so rather
@@ -419,7 +419,7 @@ def set_digest_hour(hour, *, path: Optional[Path] = None) -> dict:
     """When the once-a-day brief arrives, as an hour 0-23.
 
     Never a loosening: it changes when the owner reads the overflow, not how
-    much noise Jarvis makes in the room."""
+    much noise Atlas makes in the room."""
     out = _set_number("digest_hour", hour,
                       low=DIGEST_HOUR_MIN, high=DIGEST_HOUR_MAX, path=path)
     out["loosening"] = False
@@ -433,7 +433,7 @@ def set_digest_hour(hour, *, path: Optional[Path] = None) -> dict:
 # --------------------------------------------------------------------------
 # The shape is jarvis_chatbot_limits.py's, deliberately: a numeric setting with
 # a direction that matters. Turning the budget DOWN (or moving the digest) is
-# applied at once, with no card - it only ever makes Jarvis quieter. Turning it
+# applied at once, with no card - it only ever makes Atlas quieter. Turning it
 # UP is a loosening: the owner is interrupted more often, so it goes through
 # ONE approval card first, and nothing is written until that card is approved.
 #
@@ -445,7 +445,7 @@ def set_digest_hour(hour, *, path: Optional[Path] = None) -> dict:
 #
 # The gate action's name carries the meaning: `raise_attention_budget`. It
 # resolves to "ask" through its own [autonomy.tiers] line, and a PC whose
-# Jarvis cannot ask refuses the raise (503) instead of applying it.
+# Atlas cannot ask refuses the raise (503) instead of applying it.
 #
 # CORRECTED 2026-10-09. This comment used to say the name was "deliberately NOT
 # in an owner's tier table", so that it took the file's unknown-action tier.
@@ -501,32 +501,32 @@ def _tier(action: str) -> str:
 def _raise_budget_card(old: int, new: int) -> tuple:
     """The card for raising the budget, and the yes. (None, said) when it went
     through; ((status, body), "") when it did not."""
-    prompt = (f"Let Jarvis speak up to {new} times a day, instead of {old}? "
+    prompt = (f"Let Atlas speak up to {new} times a day, instead of {old}? "
               f"That is more interruptions, not fewer.")
     detail = {"text": prompt,
-              "what": "let Jarvis interrupt you more often",
+              "what": "let Atlas interrupt you more often",
               "was": old, "now": new,
               "leaves_this_pc": False}
     gate = _dep("gate", _gate)
     tier_of = _dep("tier_of", _tier)
     try:
         if tier_of(RAISE_ACTION) != "ask":
-            return (503, {"ok": False, "error": "Your PC's Jarvis cannot ask you about "
+            return (503, {"ok": False, "error": "Your PC's Atlas cannot ask you about "
                                                 "that yet, so nothing was changed."}), ""
         v = gate(RAISE_ACTION, detail, prompt)
     except Exception:
-        return (503, {"ok": False, "error": "Jarvis could not put that to you just now, "
+        return (503, {"ok": False, "error": "Atlas could not put that to you just now, "
                                             "so nothing was changed."}), ""
     if not _person_said_yes(v):
         outcome = getattr(v, "outcome", None)
-        words = {"denied": "You said no, so Jarvis still speaks up to "
+        words = {"denied": "You said no, so Atlas still speaks up to "
                            f"{old} times a day.",
-                 "timed_out": "The card was not answered in time, so Jarvis still "
+                 "timed_out": "The card was not answered in time, so Atlas still "
                               f"speaks up to {old} times a day."}
         return (409, {"ok": False, "error": words.get(
-            outcome, "That was not approved, so Jarvis still speaks up to "
+            outcome, "That was not approved, so Atlas still speaks up to "
                      f"{old} times a day.")}), ""
-    return None, f"Jarvis may now speak up to {new} times a day."
+    return None, f"Atlas may now speak up to {new} times a day."
 
 
 def change(body, *, peer=None, local=None) -> tuple:
@@ -573,9 +573,9 @@ def change(body, *, peer=None, local=None) -> tuple:
     except SettingsFileError as exc:
         return 400, {"ok": False, "error": str(exc)}
     if not said:
-        said = ("Jarvis will not speak up on its own today."
+        said = ("Atlas will not speak up on its own today."
                 if int(out["to"]) == 0 else
-                f"Jarvis may speak up to {int(out['to'])} times a day.")
+                f"Atlas may speak up to {int(out['to'])} times a day.")
     return 200, {"ok": True, "changed": out.get("changed", True),
                  "loosening": raised, "approved": raised,
                  "from": out.get("from"), "to": out.get("to"), "said": said}
@@ -599,7 +599,7 @@ def _spend(now: Optional[float] = None) -> bool:
     report and this is the decision, and an earlier version had the reason
     computed in the report while the decision consulted nothing but the
     counter - so Quiet, Standby and a locked session all read as "blocked" on
-    every screen while Jarvis carried on speaking. A number shown to the owner
+    every screen while Atlas carried on speaking. A number shown to the owner
     and a number the code acts on have to be the same number.
     """
     _init()
@@ -803,7 +803,7 @@ def _projects_brief(now: Optional[float] = None) -> dict:
                           f"({type(exc).__name__})")
         return empty
     if not isinstance(brief, dict):
-        empty["error"] = "the project store answered in a shape Jarvis does not read"
+        empty["error"] = "the project store answered in a shape Atlas does not read"
         return empty
     return brief
 
@@ -920,7 +920,7 @@ def pending_count(now: Optional[float] = None) -> int:
 #   What the reactor shows
 # --------------------------------------------------------------------------
 # BANKED is a new face state and it is not a mood, it is a fact: there are
-# things waiting and Jarvis is not going to say them out loud. Dimmed idle, no
+# things waiting and Atlas is not going to say them out loud. Dimmed idle, no
 # animation, the rim ring fully drawn, silent until tapped.
 #
 # The important half is the rule underneath it: a job finishing while banked
@@ -935,11 +935,11 @@ def banked(now: Optional[float] = None) -> bool:
 
 
 def face_state(activity: str = "idle", now: Optional[float] = None) -> str:
-    """What the reactor should show, given what Jarvis is doing.
+    """What the reactor should show, given what Atlas is doing.
 
-    Banked only replaces a resting face. If Jarvis is mid-sentence to somebody
+    Banked only replaces a resting face. If Atlas is mid-sentence to somebody
     who asked it something, that is foreground and it keeps its own state -
-    the budget governs what Jarvis STARTS, not what it is in the middle of.
+    the budget governs what Atlas STARTS, not what it is in the middle of.
     """
     if activity in ("idle",) and banked(now):
         return "banked"

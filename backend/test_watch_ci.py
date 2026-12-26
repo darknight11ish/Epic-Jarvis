@@ -180,7 +180,7 @@ def t_the_gate_has_no_way_to_spend_anything():
             names.update(a.name.split(".")[0] for a in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             names.add(node.module.split(".")[0])
-    check("the policy module imports nothing from Jarvis",
+    check("the policy module imports nothing from Atlas",
           not any(n.startswith("jarvis_") for n in names), sorted(names))
     for bad in ("urllib", "socket", "subprocess", "sqlite3", "http", "requests",
                 "pathlib", "os", "shutil"):
@@ -734,7 +734,7 @@ def t_the_ci_body_is_reachable_from_the_one_startup_call_that_exists():
 
     `jarvis_hud.main()` calls exactly ONE registration at start-up -
     `jarvis_watch.register_job()` (jobs-routes.patch) - so a job body registered
-    anywhere else would exist in this suite and in no running Jarvis, and
+    anywhere else would exist in this suite and in no running Atlas, and
     `POST /api/jobs` with `{"kind": "watch_pr_checks"}` would answer "no handler
     by that name". This calls the SAME function the server calls and checks the
     body arrives with it.

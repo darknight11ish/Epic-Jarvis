@@ -47,9 +47,9 @@ import java.time.ZoneId
 
 /**
  * The automatic-learning switches ([AutoLearn], docs/JARVIS-API.md
- * section 19), drawn inside "What Jarvis remembers" under the learning
+ * section 19), drawn inside "What Atlas remembers" under the learning
  * switch, where the desktop puts them too (Brain -> Memory). The third one
- * (2026-11-02, "Save facts even when Jarvis had to reword them") is the same
+ * (2026-11-02, "Save facts even when Atlas had to reword them") is the same
  * shape: off by default, ON is one approval card, OFF is immediate.
  *
  * Turning any of them ON raises one approval card on the PC and reads
@@ -118,7 +118,7 @@ internal fun AutoLearnSwitches(canAct: Boolean, learningOn: Boolean?, refresh: I
 
     if (unsupported) {
         Text(
-            "Your PC's Jarvis does not have automatic learning yet.",
+            "Your PC's Atlas does not have automatic learning yet.",
             style = MaterialTheme.typography.bodySmall,
             color = chrome.textLo,
         )
@@ -191,7 +191,7 @@ internal fun AutoLearnSwitches(canAct: Boolean, learningOn: Boolean?, refresh: I
 }
 
 /**
- * "Saved automatically" on Mind - every fact Jarvis saved without a card,
+ * "Saved automatically" on Mind - every fact Atlas saved without a card,
  * newest first, with "Load older", a small "said aloud" mark for voice, and
  * a Forget on each. Forget asks first ([AutoLearn.FORGET_CONFIRM], one
  * wording for both apps), and is held while the link is down or stale, like
@@ -375,8 +375,8 @@ internal fun SavedAutomaticallySection(
                         Text(AutoLearn.rowLine(fact, zone, today), style = MaterialTheme.typography.labelSmall,
                             color = chrome.textLo)
                         if (fact.aloud) Pill(AutoLearn.VOICE_MARK)
-                        // 2026-11-02: saved under "Save facts even when Jarvis
-                        // had to reword them" - the words are Jarvis's.
+                        // 2026-11-02: saved under "Save facts even when Atlas
+                        // had to reword them" - the words are Atlas's.
                         if (fact.reworded) {
                             Pill(AutoLearn.REWORDED_MARK, modifier = Modifier.semantics {
                                 contentDescription = AutoLearn.REWORDED_NOTE

@@ -156,7 +156,7 @@ ordinary answers can repeat memory, so read each one before you tick it.
   plain-text path" promise; a locked file keeps it. Please confirm that reading.
 - **B:** yes, both of these.
   - Rule 2: "The app never opens a public tunnel. No ngrok, no Cloudflare Tunnel, no
-    Tailscale Funnel, no "share my Jarvis"." A guest page is not public, but it is a form
+    Tailscale Funnel, no "share my Atlas"." A guest page is not public, but it is a form
     of letting someone else into your Atlas.
   - Rule 1: "Anything touching email, files, credentials or stored memory stays on the
     local model. The app sends none of it anywhere." A guest page sends story files or

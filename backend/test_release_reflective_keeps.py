@@ -32,7 +32,7 @@ WHAT IT PROVES, in temp folders only:
 
 WHAT IT DELIBERATELY DOES NOT PROVE. There is no release APK in this
 repository (a build artifact, ~32 MB), so the PARSER is not exercised here
-against a real one. It is exercised every time the `Jarvis client` workflow
+against a real one. It is exercised every time the `Atlas client` workflow
 builds an APK, and by hand with the command in the tool's docstring, where the
 same file also says how to see it fail. Its docstring records the measured
 good/broken builds. This suite covers the judgement and the refusals, which is

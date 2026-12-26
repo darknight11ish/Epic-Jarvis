@@ -160,7 +160,7 @@ object SecondCard {
         val combined: Combined? = null,
         /**
          * "When to suggest the bigger model" (2026-09-27) - null from an
-         * older PC, which then shows neither switch. Whether Jarvis may
+         * older PC, which then shows neither switch. Whether Atlas may
          * OFFER [combined] on its own; never what it may do without a
          * person's yes, so unlike every switch above, changing one of
          * these raises NO approval card either way.
@@ -188,7 +188,7 @@ object SecondCard {
      * `status()["chat_card"]` (2026-10-05). Every line about a card is read
      * from the machine or quoted from the owner's own measurement of
      * 2026-10-05; nothing here estimates a speed, and [suggestion] is
-     * Jarvis's own suggestion, labelled as one on screen.
+     * Atlas's own suggestion, labelled as one on screen.
      */
     data class ChatCard(
         /** The card id the owner pinned, or null for "leave it to Ollama". */
@@ -199,9 +199,9 @@ object SecondCard {
         val where: Where,
         /** One entry per card, facts only. */
         val cards: List<ChatFact>,
-        /** Jarvis's own suggestion, labelled as a suggestion. */
+        /** Atlas's own suggestion, labelled as a suggestion. */
         val suggestion: String?,
-        /** One sentence when the pin Jarvis remembers is not what Ollama is using. */
+        /** One sentence when the pin Atlas remembers is not what Ollama is using. */
         val problem: String,
         /** What "Let Ollama decide" means, in the PC's own words. */
         val leaveWords: String,
@@ -796,7 +796,7 @@ object SecondCard {
 
     /**
      * The choices on the "Everyday chat runs on" plate: "Let Ollama decide"
-     * (the default - Jarvis pins no card and says so) plus one per card the
+     * (the default - Atlas pins no card and says so) plus one per card the
      * PC reports. Null when the PC sends no `chat_card` (an older backend),
      * which then shows no such section at all.
      */
@@ -850,7 +850,7 @@ object SecondCard {
         return listOf("${f.name}$size") + f.facts + f.measured.map { "(measured) $it" }
     }
 
-    /** Jarvis's own suggestion, or null when the PC sends none. */
+    /** Atlas's own suggestion, or null when the PC sends none. */
     fun chatSuggestion(s: Status): String? =
         s.chatCard?.suggestion?.takeIf { it.isNotBlank() }
 
@@ -869,7 +869,7 @@ object SecondCard {
     /**
      * `{"signal": "struggle"|"correction", "enabled": true|false}` for
      * [SUGGEST_PATH] - NO approval card either way (`jarvis_second_card.py`'s
-     * own docstring: this only changes whether Jarvis may offer [combined]
+     * own docstring: this only changes whether Atlas may offer [combined]
      * on its own, never what it may do without a person's yes).
      */
     fun postSuggestBody(signal: String, enabled: Boolean): String = buildJsonObject {

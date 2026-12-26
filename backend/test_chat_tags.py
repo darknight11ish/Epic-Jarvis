@@ -598,7 +598,7 @@ def t_colours_have_contrast():
         "music"])
 
 
-# ------------------------------------------------------- asking Jarvis
+# ------------------------------------------------------- asking Atlas
 
 def ask(words, cid="conv-q-000001", *, provenance="typed", earlier=(), temporary=False,
         extra_first=None):

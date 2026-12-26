@@ -1,6 +1,6 @@
 """jarvis_bench.py - measure how fast THIS PC runs one model in one setup.
 
-WHAT IT IS FOR. The owner asked (2026-11-04) for Jarvis to measure its own
+WHAT IT IS FOR. The owner asked (2026-11-04) for Atlas to measure its own
 token speed across the local models, the RAM/GPU layer placement and the
 context sizes, keep a separate history of those runs, and explain the results
 in plain words. This module is phase 1: the measurement engine and its store.
@@ -226,8 +226,8 @@ CONTROLS = {
 ANSWER_STREAMING = ("Atlas is answering. Measuring now would time the queue, "
                     "not the model.")
 ALREADY_RUNNING = "a benchmark is already running; it takes a minute or two"
-STANDBY = ("Jarvis is on standby, which keeps the graphics card free; "
-           "measuring would load a model onto it. Wake Jarvis first")
+STANDBY = ("Atlas is on standby, which keeps the graphics card free; "
+           "measuring would load a model onto it. Wake Atlas first")
 TASK_RUNNING = ("a task is running; it uses the model, so the benchmark would "
                 "time the queue instead of the model")
 LANE_DOWN = "the {lane} lane is not running; start it first"
@@ -367,7 +367,7 @@ def _config_dir() -> Path:
 
 
 def default_path() -> Path:
-    """`~/.openjarvis/bench.jsonl`, beside everything else Jarvis keeps."""
+    """`~/.openjarvis/bench.jsonl`, beside everything else Atlas keeps."""
     return _config_dir() / FILE_NAME
 
 
@@ -1526,7 +1526,7 @@ def _answer_hold() -> dict:
         return out
     if on:
         out["sentence"] = ANSWER_STREAMING
-        out["busy_reason"] = (f"Jarvis is {mark['state']} right now"
+        out["busy_reason"] = (f"Atlas is {mark['state']} right now"
                               if mark["state"] else "a chat turn is in flight")
         return out
     try:
@@ -1539,7 +1539,7 @@ def _answer_hold() -> dict:
     out["busy_reason"] = str(held)
     low = str(held).lower()
     out["sentence"] = (ANSWER_STREAMING if any(w in low for w in _ACTIVITY_BUSY)
-                       else f"Jarvis is busy ({held}). Measuring now would "
+                       else f"Atlas is busy ({held}). Measuring now would "
                             "time the queue, not the model.")
     return out
 
@@ -1565,7 +1565,7 @@ def answer_streaming() -> Optional[str]:
 
 
 def read_standby() -> bool:
-    """Is Jarvis on standby?
+    """Is Atlas on standby?
 
     `jarvis_power.current()` is where the mode really lives, and
     `jarvis_power_switch` reads it the same way it does here; that module has
@@ -1657,7 +1657,7 @@ def check_job(body: dict, *, model: str = "", lane: str = "",
     if sentence:
         raise Refusal(409, sentence, **details)
 
-    # 3. Jarvis is on standby
+    # 3. Atlas is on standby
     if (standby or read_standby)():
         raise Refusal(409, STANDBY)
 
@@ -2460,7 +2460,7 @@ def lane_pins() -> dict:
 # THE CODING RUBRIC RUNS MODEL-WRITTEN CODE. That is what "automated objective
 # test" means for six small Python tasks: the answer's fenced block is executed
 # by a SEPARATE interpreter (`-I`, a temporary folder, a 20 s timeout, and an
-# allowlisted environment with no token, key or Jarvis variable in it). It is a
+# allowlisted environment with no token, key or Atlas variable in it). It is a
 # guard against a runaway or broken answer, NOT a sandbox against hostile code;
 # the code comes from the owner's own local model on the owner's own PC, and the
 # alternative - eyeballing six answers - is exactly what the ruling replaced.

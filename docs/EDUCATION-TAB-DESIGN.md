@@ -4,7 +4,7 @@
 the owner to read and decide on. No code, no lesson text and no screen has
 been changed to produce it.
 
-**What it is for, in one paragraph.** Jarvis can do about 129 things. There is
+**What it is for, in one paragraph.** Atlas can do about 129 things. There is
 already a teaching system — 23 tutorials, 20 questions and answers, and a
 record of how far he has read — and it works. What is missing is not lessons.
 It is a way in, and a way to know what he has not been taught yet. This
@@ -87,12 +87,12 @@ file — but what each tutorial is *for* is.
 
 | id | Title | What it teaches | Steps |
 |---|---|---|---|
-| `intro` | What Jarvis is | It runs on your PC; private things never leave it; it asks before it acts; what you can ask for; the five rules | 5 |
-| `talking` | Talking to it | The talk button; "Hey Jarvis"; what the voice check does and does not prove; Jarvis Live; read aloud vs staying on screen | 5 |
+| `intro` | What Atlas is | It runs on your PC; private things never leave it; it asks before it acts; what you can ask for; the five rules | 5 |
+| `talking` | Talking to it | The talk button; "Hey Atlas"; what the voice check does and does not prove; Atlas Live; read aloud vs staying on screen | 5 |
 | `asks-first` | What asks first | What a card says; the one list of every action; loosening asks and tightening does not; what never asks; voice never approves | 5 |
-| `memory` | What Jarvis remembers | Facts from your own words only; what waits for a yes; Forget vs Erase the words; erasing does not reach backups; "true from" dates | 5 |
+| `memory` | What Atlas remembers | Facts from your own words only; what waits for a yes; Forget vs Erase the words; erasing does not reach backups; "true from" dates | 5 |
 | `records` | Records, history and what is kept | Chat history is kept encrypted on the PC; the approval list is read-only; Forget a time frame; the audit log | 4 |
-| `when-something-is-wrong` | When something is wrong | An error is a still mark; "Jarvis isn't connected"; the model slow or asleep; stopping mid-action; the self-harm answer | 5 |
+| `when-something-is-wrong` | When something is wrong | An error is a still mark; "Atlas isn't connected"; the model slow or asleep; stopping mid-action; the self-harm answer | 5 |
 
 **Section `pc` — the desktop app (11):**
 
@@ -108,7 +108,7 @@ file — but what each tutorial is *for* is.
 | `home-calendar-email` | Home, calendar and email | Calendar read-only; Home Assistant; reading and sending email; the card says when it read something; the morning briefing | 5 |
 | `faces` | The faces | Five faces; what the expressions mean; a voice per face; Animal options; serious moments stay plain | 5 |
 | `backups` | Backups and recovery | One locked file; the recovery code is shown once; what a lost code means; restoring and the preview; a limit worth knowing | 5 |
-| `pc-at-a-glance` | The desktop at a glance | The HUD; the Jarvis bar; approval cards and the widget; Stop everything; Brain | 5 |
+| `pc-at-a-glance` | The desktop at a glance | The HUD; the Atlas bar; approval cards and the widget; Stop everything; Brain | 5 |
 
 **Section `phone` — the Android app (6):**
 
@@ -116,8 +116,8 @@ file — but what each tutorial is *for* is.
 |---|---|---|---|
 | `phone-talking` | Talking on the phone | Hold to speak; slide away to cancel; the words are worked out on the PC; stopping it; it still needs the link | 5 |
 | `phone-approvals` | Approval cards on the phone | The card comes to Home; buttons or a swipe; the fingerprint for risky ones; nothing is decided for you; turning swipe back on | 5 |
-| `phone-notifications` | Notifications and alerts | An approval arrives as a notification; urgent alerts keep ringing; a late alarm does not pretend; showing them on a watch; letting Jarvis read notifications | 5 |
-| `phone-stays-on-pc` | What stays on the PC | The phone is a window not a second Jarvis; speech-to-text stays on the PC; the voice print stays on the PC; screenshots are blocked when they should be; nothing leaves your own devices | 5 |
+| `phone-notifications` | Notifications and alerts | An approval arrives as a notification; urgent alerts keep ringing; a late alarm does not pretend; showing them on a watch; letting Atlas read notifications | 5 |
+| `phone-stays-on-pc` | What stays on the PC | The phone is a window not a second Atlas; speech-to-text stays on the PC; the voice print stays on the PC; screenshots are blocked when they should be; nothing leaves your own devices | 5 |
 | `phone-live` | Live on the phone | What Live is; the Quick Settings tile; the headset button; the controls on the Live screen; ending and coming back | 5 |
 | `phone-pairing` | Pairing your phone | Both devices on the same private network; scan the code or type the short one; one key per device; what the phone does not do | 4 |
 
@@ -246,7 +246,7 @@ there.** Verified:
   `src-tauri/src/commands.rs:633`, and `finish_onboarding` is the only writer
   of that marker (`commands.rs:671`). There is no first-run hook that opens or
   offers the tutorials panel.
-- The "Set up Jarvis" card, which is what a new owner meets, offers
+- The "Set up Atlas" card, which is what a new owner meets, offers
   **"Read the FAQ"** — and that button is wired to `goToCard("faq")`
   (`jarvis-desktop/src/first-run-settings.js:494`), which looks for an element
   with `id="faq"` in **settings.html**. That card was removed on 2026-10-08:
@@ -300,7 +300,7 @@ The brief listed nine phone files. What each is, and whether it is a lesson:
 | `ReadinessScreen.kt` | `Screen.CHECKS`, "Platform checks" — 15 diagnostic cards | No — it diagnoses, it does not teach |
 | `ProgressPlate.kt` | Activity grid and balance chart on Brain | No — a report |
 | `StepsPlate.kt` | The tool loop's live steps | No — a status readout |
-| `QuizPlate.kt` | Quiz deck block on Brain | No — a revision feature, not a lesson about Jarvis |
+| `QuizPlate.kt` | Quiz deck block on Brain | No — a revision feature, not a lesson about Atlas |
 | `PcHelpPlate.kt` | Five plain answers about the PC | Adjacent — not the tutorial catalogue |
 | `SupportPlate.kt` | "Deal with customer support for me" | No — a feature |
 | `MenuVisibilityPlate.kt` | Show or hide menus | No — a setting |
@@ -367,8 +367,8 @@ because they are not one-off gaps:
 - **The Model page, almost entirely (15 of 31 in "The PC itself").** No lesson
   covers Models, Compute, Skills, "Memory on the Model page", Hardware and
   models, The big model (slow), Check for tool updates, What this backend
-  supports, Limits and frequency, Hang and crash notes, Starting Jarvis for
-  you, The settings file and the logs, or Set up Jarvis. `second-card` is
+  supports, Limits and frequency, Hang and crash notes, Starting Atlas for
+  you, The settings file and the logs, or Set up Atlas. `second-card` is
   mentioned once, inside `projects`, as "waits for the second card".
 - **Money and health (3 of 5).** Spending summaries, Retirement what-if, and
   Chatbot keys and a monthly money limit have no lesson. Only "health and money
@@ -382,13 +382,13 @@ because they are not one-off gaps:
   `captcha-handoff` and `app-lock`.
 - **Memory's lists (9 of 17).** Covered: the tab, facts saved by itself, facts
   waiting for a yes, the learning switches, the wiki, "what did I believe on
-  this date", history, Forget a time frame. **Not covered:** what Jarvis knows
+  this date", history, Forget a time frame. **Not covered:** what Atlas knows
   about you, People and things, Always keep in mind, Between us, Topics, Deep
   questions, Bring in old chats, Chat tags, Galaxy.
 - **Everyday controls nobody teaches.** Talk-to-type, Custom voices, Voice
-  training, Interrupt Jarvis while it talks, Short answers, Prompt coach,
-  Today, Widgets you describe, Background jobs, What Jarvis is doing right now,
-  How much Jarvis may interrupt you.
+  training, Interrupt Atlas while it talks, Short answers, Prompt coach,
+  Today, Widgets you describe, Background jobs, What Atlas is doing right now,
+  How much Atlas may interrupt you.
 
 **And the reverse, which matters too.** Several tutorials carry real weight —
 `home-calendar-email` maps to 7 features, `talking` and `memory` to 6 each —
@@ -441,7 +441,7 @@ Answering the brief's four sub-questions directly:
 |---|---|
 | Is completion recorded? | Yes, per tutorial, as a state plus a step. Not per step. |
 | Per app or per device? | **Neither — per PC.** It is one file on the PC, shared. Finishing "Memory" on the phone ticks it on the PC. It is not per person either, because there is one owner. |
-| Does it survive a reinstall? | It lives in the config folder (`OPENJARVIS_CONFIG_DIR`), so it survives reinstalling **the apps**. Reinstalling or wiping the PC's Jarvis loses it — unless it is inside a backup, and nothing says it is. |
+| Does it survive a reinstall? | It lives in the config folder (`OPENJARVIS_CONFIG_DIR`), so it survives reinstalling **the apps**. Reinstalling or wiping the PC's Atlas loses it — unless it is inside a backup, and nothing says it is. |
 | Can he see it? | Per tutorial: yes — "Done / In progress / Skipped / Not started", and "Continue at step N". A total: no. Nothing draws `counts`. |
 
 ### 5.2 What progress should mean — and what it should not
@@ -488,7 +488,7 @@ theory](https://www.sciencedirect.com/science/article/abs/pii/S0920548923001125)
 2. **A lesson can be *used*, not only read.** The catalogue grows one optional
    field on a tutorial: `try` — the one real action the lesson is about, named
    the way `point` already names a control, plus the app's own way of noticing
-   it happened. Examples: *send one message in the Jarvis bar*; *decide one
+   it happened. Examples: *send one message in the Atlas bar*; *decide one
    approval card*; *make one backup*. The app sees it because the app is
    already doing the thing.
 3. **A new state, and only one: `used`.** A tutorial is `used` when the owner
@@ -498,7 +498,7 @@ theory](https://www.sciencedirect.com/science/article/abs/pii/S0920548923001125)
    deliberate: it keeps the state honest instead of universal.
 4. **The one number is "things you have not met yet", and it counts down.**
    Not a percentage, not a bar to fill. The page says: *"You have met 66 of the
-   129 things Jarvis does. 63 to go — 12 of them are behind the second
+   129 things Atlas does. 63 to go — 12 of them are behind the second
    graphics card."* It is derived, not stored, and it never grows when he
    learns something new.
 5. **Nothing is lost by skipping.** A `skipped` lesson counts as *met and
@@ -545,7 +545,7 @@ keeps it and adds no new split.
 
 **Stated rule for this feature:** *the lesson about a control lives on the app
 that owns the control.* A PC hotkey is taught on the PC; Android's notification
-shade is taught on the phone; anything about what Jarvis knows, remembers or
+shade is taught on the phone; anything about what Atlas knows, remembers or
 decides is taught on **both**, because it is the same on both and it is the
 PC's answer either way.
 
@@ -553,7 +553,7 @@ PC's answer either way.
 teaches *what it does not do* (`phone-stays-on-pc`, 5 steps: no speech-to-text,
 no voice print, no memory copy, screenshots blocked, nothing public). It is a
 lesson whose whole content is a limitation. That is the honest shape: the phone
-is a window, not a second Jarvis.
+is a window, not a second Atlas.
 
 **What this needs in writing.** Per `CLAUDE.md`'s audit rule, a one-sided
 decision needs a reason in `docs/ARCHITECTURE.md` §8, "One-sided on purpose"
@@ -593,7 +593,7 @@ order. What the path actually does is decide what the **education tab puts
 first**, and what it does not mention until it is relevant.
 
 **Stage 0 — "it is on and it is mine" (before anything else, ~5 minutes).**
-What Jarvis is, where it runs, and the five rules. This is `intro`. Nothing else
+What Atlas is, where it runs, and the five rules. This is `intro`. Nothing else
 makes sense first, because everything else assumes he knows his words stay on
 his PC.
 
@@ -633,7 +633,7 @@ the phone's screens do not exist for him (`ANDROID-TOUR-2026-10-09.md:299-310`):
 **The lessons that can wait, and why.** The 15 untaught "PC itself" features
 are mostly *setup* and *diagnosis* (Compute, Hardware and models, The big
 model, What this backend supports, Limits and frequency, Crash notes, Starting
-Jarvis for you). They matter when something is wrong or when he wants to change
+Atlas for you). They matter when something is wrong or when he wants to change
 the hardware — not on day one, and teaching them early would be 15 lessons
 about a machine he has not used yet. Money and health is the same: spending
 summaries and retirement are relevant when there is a reason to look.
@@ -760,7 +760,7 @@ This one is a second real defect and it needs care, so here is the evidence.
 
 `pointAt()` (`:234-249`) does `doc.querySelector(entry.selector)` on the
 document the panel is drawn in. The comment at `:89-90` says *"This window - the
-Jarvis bar (index.html), which is where the Brain panel and this panel both
+Atlas bar (index.html), which is where the Brain panel and this panel both
 live."* **But the Brain panel is drawn in `brain.html`.** `brain.html:1022` is
 `<script type="module" src="brain.js">`, and `brain.js:63` imports `tutorials.js`
 and `brain.js:1262` calls `showTutorials($("tutorials-root"))` — and
@@ -794,7 +794,7 @@ new one — `prompt-field` and `approval-card` should be declared the way
 reach them.
 
 **I could not verify the runtime behaviour**, and I will not overstate it: this
-container has no built Jarvis desktop app and no Windows GUI session to click
+container has no built Atlas desktop app and no Windows GUI session to click
 in, so the claim is a reading of `brain.js`, `brain.html`, `index.html` and
 `tutorials.js` — the code paths and the DOM each one runs against. What I can
 say without qualification is the file-level fact: those two ids are not in
@@ -828,7 +828,7 @@ is exactly right for a bigger curriculum and should be used more, not replaced.
 
 ## 10. Honesty — teaching "built but off"
 
-Jarvis ships features that are off by default, and at least one that is
+Atlas ships features that are off by default, and at least one that is
 measured as not proven better. A lesson that implies otherwise is a lie in the
 most trusted voice the app has. Four rules, and where each is already written
 down:
@@ -849,7 +849,7 @@ down:
    measured"* and *"do not switch a feature on until that feature is measured;
    every feature that uses the second card keeps its own switch, off until the
    owner turns it on."* A lesson about the wiki, picture understanding, the
-   long-context lane or "Jarvis writing code by itself" must carry that
+   long-context lane or "Atlas writing code by itself" must carry that
    sentence, because all four wait on it.
 4. **A feature measured as not proven better says so in the lesson.** RapidOCR
    is the case the brief names. A lesson must not say it is better, and must not
@@ -903,8 +903,8 @@ dependency order — **not** the order of the sections above.
    (`first-run-settings.js:494`): `goToCard("faq")` looks for an id that no
    longer exists in `settings.html`. Point it at the Brain's Tutorials tab, the
    way the palette's Help row already does.
-2. Add **one line** to the "Set up Jarvis" card: *"There are lessons for every
-   part of Jarvis in Brain → Tutorials and the FAQ."* A sentence, not a button
+2. Add **one line** to the "Set up Atlas" card: *"There are lessons for every
+   part of Atlas in Brain → Tutorials and the FAQ."* A sentence, not a button
    that opens a new window.
 
 **B. Fix the two defects, because a lesson that lies is worse than no lesson.**
@@ -922,7 +922,7 @@ dependency order — **not** the order of the sections above.
    matching rule to `tools/check_feature_list.py` (§8). No new lesson text; this
    is the machinery that makes the gap visible and keeps it from growing.
 6. Draw the **"met / not met" line once**, at the top of the Tutorials tab:
-   *"You have met 66 of the 129 things Jarvis does. 63 to go."* The backend
+   *"You have met 66 of the 129 things Atlas does. 63 to go."* The backend
    already computes `counts` (`jarvis_tutorials.py:1162-1169`); this draws it.
 
 **D. Then, and only then, write lessons.** Content is the expensive part, and
@@ -1026,7 +1026,7 @@ first.
    count are measurements; the mapping between them is not.
 5. **`docs/LEARNING-RESEARCH-2026-09-23.md` and
    `docs/EXPERIENTIAL-LEARNING-DESIGN.md` are about a different subject** — how
-   *Jarvis* learns from experience — not how the owner learns Jarvis. They were
+   *Atlas* learns from experience — not how the owner learns Atlas. They were
    read and they inform nothing here except one principle, that a claim must be
    measured before it is repeated.
 

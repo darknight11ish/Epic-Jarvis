@@ -7,7 +7,7 @@ import kotlinx.serialization.json.booleanOrNull
 
 /**
  * "Answer buttons" (backend/jarvis_answer_buttons.py, GET/POST /api/answer-buttons;
- * the desktop's Settings -> How Jarvis talks -> Answer buttons,
+ * the desktop's Settings -> How Atlas talks -> Answer buttons,
  * src/answer-buttons-settings.js).
  *
  * Eight choices for the tap-to-answer buttons under an answer that asks you to
@@ -32,8 +32,8 @@ object AnswerButtonsSettings {
     const val ASKING = "Saving…"
     const val DONE = "Saved. Atlas's next answer will use these."
     const val MISSING =
-        "This PC's Jarvis does not have the answer button choices yet. Update it from the desktop " +
-            "app's Settings, then restart Jarvis."
+        "This PC's Atlas does not have the answer button choices yet. Update it from the desktop " +
+            "app's Settings, then restart Atlas."
 
     /** The eight keys, in the PC's order. Anything else is not drawn. */
     val KEYS: List<String> =

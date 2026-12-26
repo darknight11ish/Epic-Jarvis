@@ -1,5 +1,5 @@
 /**
- * "What's new in Jarvis" (Task-50, Wave 12): the pane in Brain -> Tutorials
+ * "What's new in Atlas" (Task-50, Wave 12): the pane in Brain -> Tutorials
  * and the FAQ, drawn from the generated `jarvis_recent_changes.py` module.
  *
  * WHAT IS CHECKED
@@ -126,7 +126,7 @@ await check("the pane still draws when the tutorials read fails early", async ()
   // the changes pane must not be left as a bare heading because of it.
   const page = await K.open(browser, base, "brain.html", {
     recentChanges: ANSWER,
-    tutorials: { available: false, why: "This PC's Jarvis does not have the tutorials yet." },
+    tutorials: { available: false, why: "This PC's Atlas does not have the tutorials yet." },
   }, SIZE);
   await page.locator("#tab-tutorials").click();
   await K.until(page, "the What's new pane to draw beside the failure",

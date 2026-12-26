@@ -226,7 +226,7 @@ await check("the undo window: three choices, one field, and hidden for an older 
 await check("a PC without chat history says so and leaves no dead control", async () => {
   const page = await open({
     invokeFails: {
-      history_settings: "This PC's Jarvis does not keep chat history yet.",
+      history_settings: "This PC's Atlas does not keep chat history yet.",
     },
     chatHistory: { enabled: true, keep_days: 0 },
   });

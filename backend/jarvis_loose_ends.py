@@ -27,7 +27,7 @@ WHAT IS ON IT (first slice)
 Not here yet: stalled project steps, cut-off replies, promises let pass,
 quiet email threads, offers and the briefing line.
 
-WHAT IS KEPT: loose_ends.json in the Jarvis settings folder
+WHAT IS KEPT: loose_ends.json in the Atlas settings folder
 (JARVIS_LOOSE_ENDS_FILE overrides it): the settings, and per item an opaque
 key with its flags (kept, dropped, deleted) and the day it was first seen.
 Never a title or a word of any chat. A damaged file shows nothing and says

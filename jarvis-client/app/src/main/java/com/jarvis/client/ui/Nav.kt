@@ -82,7 +82,7 @@ import kotlinx.coroutines.CancellationException
 enum class Screen {
     HOME, BRAIN, INBOX, CHECKS, APPEARANCE, FAQ, VOICE, SECURITY, VOICE_CHECK, VOICES, HISTORY, SETTINGS,
 
-    /** Jarvis Live (ui/screens/LiveScreen.kt). Last, for the same reason as the others. */
+    /** Atlas Live (ui/screens/LiveScreen.kt). Last, for the same reason as the others. */
     LIVE,
 
     /** "Solve it here" (ui/screens/HandoffScreen.kt). Last, for the same reason. */
@@ -127,7 +127,7 @@ enum class Screen {
 
     /**
      * "Atlas Calendar" (ui/screens/CalendarPlate.kt, the owner's ask of
-     * 2026-10-29: a full calendar of Jarvis's own, on by default, with its own
+     * 2026-10-29: a full calendar of Atlas's own, on by default, with its own
      * home-screen widget). Opened from the Brain row beside "Coming up" and
      * from the calendar widget's tap. Last, for the same reason as every entry
      * above it: the back stack is saved as names, so a new screen must never

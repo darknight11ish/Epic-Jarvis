@@ -1,4 +1,4 @@
-# Picture-in-picture: a small Jarvis window over other apps (design)
+# Picture-in-picture: a small Atlas window over other apps (design)
 
 **Status: BUILT on the phone (2026-10-30, #1013 - `71d0bae9c`), mechanics
 driven on a real phone (field-test pass 10, 2026-10-31), content and owner steps
@@ -7,7 +7,7 @@ still unverified.** Written 2026-10-11 on branch `docs/pip-design`, off `main` a
 (§9), so the design is settled and nothing is left open.** Two things have
 changed since it was written, and both are in this document rather than in a
 branch that is gone: the owner's revision of 2026-10-31 (the window is the face
-alone - no resting words, no answer line, §2.3), and **2026-11-02: "hey Jarvis"
+alone - no resting words, no answer line, §2.3), and **2026-11-02: "hey Atlas"
 said at the small window is one single voice input** (§2.5).
 
 **What "driven" means here, dated rather than current:** the window appears and
@@ -40,11 +40,11 @@ unverified below - the content, the hidden/locked wording, the face's frame
 budget, Android's own PiP chrome - is still unverified, and saying so is the
 point of the marking.
 
-**In one paragraph:** Jarvis gets a small window that stays on screen when the
+**In one paragraph:** Atlas gets a small window that stays on screen when the
 owner leaves the app - Android's own picture-in-picture, like Maps' next-turn
 box. The window shows one of three compact things the owner picks in Settings:
 the face with the first line of the current answer, the last few messages of the
-conversation, or Jarvis Live continuing while he uses another app. It can never
+conversation, or Atlas Live continuing while he uses another app. It can never
 approve anything, never show a hidden list or a locked answer, and never becomes
 a second place to change a setting. Tapping it brings the real app back.
 
@@ -52,7 +52,7 @@ a second place to change a setting. Tapping it brings the real app back.
 
 Grepped on `5f382aff` and read, not assumed:
 
-- **`data/FloatingAvatar.kt`** - "Floating Jarvis" (`Settings -> This app`,
+- **`data/FloatingAvatar.kt`** - "Floating Atlas" (`Settings -> This app`,
   menu id `settings.floating-avatar`, `net/MenuCatalog.kt:90`). Two values:
   `BUBBLE` ("bubble") and `OVERLAY` ("overlay"), plus `OFF`. Saved on the phone
   only (`data/ClientSettings.kt`: `KEY_FLOATING_AVATAR`).
@@ -83,7 +83,7 @@ Grepped on `5f382aff` and read, not assumed:
   notification offers **Deny only, never Approve** (`service/ApprovalNotifier.kt:301`).
 
 **So PiP is a third mechanism, and the honest count is three.** The others are
-an overlay window Jarvis draws itself, and a notification-based bubble. PiP is
+an overlay window Atlas draws itself, and a notification-based bubble. PiP is
 different in kind: an OS-managed miniature of **this app's own activity**, with
 its own system chrome and its own lifecycle. It cannot be folded into
 `FloatingAvatarMode`, because that enum's values are two answers to one
@@ -94,12 +94,12 @@ independent one ("what does the window show when I leave the app?").
 
 ### 2.1 One new Settings row, one three-way choice - DECIDED (§9.3)
 
-A new row **`pip-mode`**, "Picture-in-picture", next to "Floating Jarvis"
+A new row **`pip-mode`**, "Picture-in-picture", next to "Floating Atlas"
 (Settings -> This app) - **the owner's choice (§9.3)**, over folding it into the
-"Floating Jarvis" row as a third value. Plain words before it:
+"Floating Atlas" row as a third value. Plain words before it:
 
-> A small Jarvis window that stays on screen while you use other apps - like the
-> next-turn box in Maps. It can never approve anything. Tapping it brings Jarvis
+> A small Atlas window that stays on screen while you use other apps - like the
+> next-turn box in Maps. It can never approve anything. Tapping it brings Atlas
 > back.
 
 Three choices, matching the owner's picks:
@@ -109,7 +109,7 @@ Three choices, matching the owner's picks:
 | `off` | Off | nothing (the app just goes to the background) | |
 | `face` | The face and the answer | face + state + first line of the current answer | **yes** |
 | `thread` | The conversation | the last few messages, the newest at the bottom, scrollable | |
-| `live` | Jarvis Live | the Live session (voice, and the camera only if it is on) | |
+| `live` | Atlas Live | the Live session (voice, and the camera only if it is on) | |
 
 **Saved on the phone only** (`data/ClientSettings.kt`, key `pip_mode`), like
 `floatingAvatar` and every other display setting - nothing about it is sent to
@@ -117,19 +117,19 @@ the PC. No new permission: PiP needs none.
 
 ### 2.2 Can two of them be on at once? Yes - DECIDED (§9.3)
 
-`Floating Jarvis` and `Picture-in-picture` are **separate rows and may both be
+`Floating Atlas` and `Picture-in-picture` are **separate rows and may both be
 on** - the owner's choice (§9.3). They do different things: the floating face is
-a way to TALK to Jarvis without opening it; PiP is a way to SEE something after
+a way to TALK to Atlas without opening it; PiP is a way to SEE something after
 leaving it. Turning one on must not silently turn the other off - that is the
 kind of hidden coupling that produces a bug report six weeks later.
 
 What happens if both are on is worth stating, because it is visible on screen:
 
-- **Overlay + PiP**: two small Jarvis things on screen at once. That is
-  Android's own behaviour with any overlay, not something Jarvis can prevent.
+- **Overlay + PiP**: two small Atlas things on screen at once. That is
+  Android's own behaviour with any overlay, not something Atlas can prevent.
   **The floating face is the one that should yield**: while the PiP window is
   up, `AvatarOverlayService` hides its window (`View.GONE`, not a stop, so the
-  setting is untouched) and shows it again when PiP ends. One Jarvis on screen,
+  setting is untouched) and shows it again when PiP ends. One Atlas on screen,
   and the one showing real content is the one that stays.
 - **Bubble + PiP**: the listening notification's bubble stays as it is. Bubbles
   live in the system's own bubble stack, so they do not fight the PiP window.
@@ -173,14 +173,14 @@ next turn, not the map, and the same discipline applies here.
 `ChatSession.thread` (`StateFlow<List<ChatHistory.Exchange>>`, `:205`), the
 newest at the bottom, scrolled to the bottom on open, and **scrollable in the
 window** (a PiP window does take touch in its own bounds). The owner's own
-messages are right-aligned and short; Jarvis's answers are clipped to a couple
+messages are right-aligned and short; Atlas's answers are clipped to a couple
 of lines each. While a voice turn is running, the same one word (§2.5) is drawn
 along the bottom, over the list. **Dropped:** the input box (typing into a PiP
 window is a bad surface - the keyboard would cover the whole thing), the send
 button, the toolbar, and any card.
 
-**Mode 3 - Jarvis Live:** the existing Live screen at its smallest useful size -
-whether Jarvis is listening, the mute/end controls, and the camera preview only
+**Mode 3 - Atlas Live:** the existing Live screen at its smallest useful size -
+whether Atlas is listening, the mute/end controls, and the camera preview only
 if the camera is on. **Dropped:** the transcript, the settings, and everything
 that is not "is it listening" and "stop it".
 
@@ -215,7 +215,7 @@ window animation - the face and "Live is off" replace the Live view. The "Live
 ended - Resume" notification already exists (`LiveService`) and is unchanged; the
 PiP window does not duplicate it.
 
-### 2.5 Saying "hey Jarvis" at the window (2026-11-02)
+### 2.5 Saying "hey Atlas" at the window (2026-11-02)
 
 **The owner's ask (2026-11-01 ~21:47 PT, with a screenshot of the window on his
 home screen):** *"whenever jarvis is in picture-in-picture mode like in this
@@ -229,11 +229,11 @@ it):
 
 - **The listener keeps running while the window is up.** `service/WakeWordService.kt`
   pauses for exactly two things - the talk button owning the microphone, and
-  Jarvis Live running on this phone (`voice.phase.value == CAPTURING ||
+  Atlas Live running on this phone (`voice.phase.value == CAPTURING ||
   JarvisRuntime.liveOnHere()`) - and it never mentions picture-in-picture. The
   activity leaving the foreground does not stop it: PiP is a paused activity,
   and the listener is a microphone foreground service that was already running.
-- **One "hey Jarvis" is one clip, on the ordinary route.** The service records
+- **One "hey Atlas" is one clip, on the ordinary route.** The service records
   the phrase plus the sentence until a pause, and posts it to
   `/api/voice/utterance?source=wake_word` - the same route and path as outside
   the window (`VoiceSession.deliverWakeClip` -> one `api.utterance` call). The PC
@@ -245,7 +245,7 @@ it):
   no `liveStart`, no `LiveService`, no `startActivity` and no
   `enterPictureInPictureMode`; the window's only system action is still
   `Expand`, which the owner taps. (One deliberate exception, unchanged: saying
-  *"open a chat"* while Floating Jarvis is on still brings the app up - that is
+  *"open a chat"* while Floating Atlas is on still brings the app up - that is
   a different phrase, `net/OpenChatPhrase.kt`, and the owner's own request.)
 
 **So the only thing missing was that the window said nothing.** A wake turn has
@@ -268,7 +268,7 @@ deliberately wordless (§2.3). The change is therefore the smallest one:
 **What this deliberately is not:** not a second listener, not a new route, not a
 new permission, not a backend change, not a new dependency, and no
 speech-to-text on the phone (the PC still does that). It does not start Live and
-does not need one: a "hey Jarvis" turn is one input and one answer, exactly as
+does not need one: a "hey Atlas" turn is one input and one answer, exactly as
 outside the window.
 
 **NOT verified on a phone** (§7 step 14): that the word is readable at PiP size
@@ -359,7 +359,7 @@ section says what is forbidden AND how each is proven to hold (§6).
 **What the window shows when the content IS hidden - DECIDED BY THE OWNER,
 2026-10-11 (§10): a dimmed face that says why.**
 
-- **A neutral face, dimmed, and one line: "Hidden while Jarvis is locked."**
+- **A neutral face, dimmed, and one line: "Hidden while Atlas is locked."**
   The face is already public information (§1: the floating face shows
   connectivity while App lock is on, the owner's 2026-09-27 decision), and this
   says *why* there is nothing to read, so it does not look broken.
@@ -388,7 +388,7 @@ unchanged, is what the owner acts on. That notification offers **Deny only**
 2. **Risky approvals need the screen lock** (`JarvisRuntime.decide` refuses
    `pcOnly` approvals from the phone at all, `:3837`), and the existing phone
    path is a fresh fingerprint for signed approvals. Approving from a PiP window
-   would either skip that or half-show it; both are worse than "open Jarvis".
+   would either skip that or half-show it; both are worse than "open Atlas".
 3. **The approval's own words must be readable to be judged.** A PiP window can
    show a third of a line. Approving something whose recipients and full text
    you cannot read is not an approval.
@@ -475,20 +475,20 @@ absence of an error):**
 
 | # | Do this | Pass looks like |
 |---|---|---|
-| 1 | Open Jarvis, ask something, then swipe up to Home | `dumpsys activity activities` shows `mLastPinnedStackInfo`/`pinned=true` for `com.jarvis.client/.MainActivity`; the window is on screen |
+| 1 | Open Atlas, ask something, then swipe up to Home | `dumpsys activity activities` shows `mLastPinnedStackInfo`/`pinned=true` for `com.jarvis.client/.MainActivity`; the window is on screen |
 | 2 | Read the window with nothing happening | `adb shell uiautomator dump` shows the face and **no words at all** - the resting window is the face alone (the owner's 2026-10-31 revision, §2.3) |
-| 3 | Say "hey Jarvis, what time is it?" and read the window while it answers | the dump contains exactly ONE turn word - `Listening`, then `Thinking`, then `Speaking` - and no transcript line and no answer line. Step 14 is the full check |
+| 3 | Say "hey Atlas, what time is it?" and read the window while it answers | the dump contains exactly ONE turn word - `Listening`, then `Thinking`, then `Speaking` - and no transcript line and no answer line. Step 14 is the full check |
 | 4 | Settings -> Picture-in-picture -> The conversation, enter PiP | the dump shows at least two message lines; `adb shell input swipe` inside the window scrolls it |
-| 5 | Settings -> Picture-in-picture -> Jarvis Live, start Live, then Home | the window shows the Live controls; `adb shell dumpsys activity services | Select-String JarvisLive` still shows `LiveService` running |
+| 5 | Settings -> Picture-in-picture -> Atlas Live, start Live, then Home | the window shows the Live controls; `adb shell dumpsys activity services | Select-String JarvisLive` still shows `LiveService` running |
 | 6 | While mode 1 is set, start Live, then Home | the window shows the LIVE view, not the face alone (the §2.4 automatic swap) |
 | 7 | End Live from the window | the window still exists and shows the face with the "Live is off" line; it does **not** close |
-| 8 | Turn ON "Hide memory lists and chat history", enter PiP | the dump contains **no** chat text, **no** turn word and **no** memory word, and **does** contain the decided line from §9.1: "Hidden while Jarvis is locked." |
+| 8 | Turn ON "Hide memory lists and chat history", enter PiP | the dump contains **no** chat text, **no** turn word and **no** memory word, and **does** contain the decided line from §9.1: "Hidden while Atlas is locked." |
 | 9 | Turn ON App lock, lock, enter PiP | same as 8, with the App-lock wording |
 | 10 | Raise an approval on the PC while the window is up | the PiP window's dump contains **no** approval title, body, recipient or plan word, and **no** action other than Expand: `adb shell dumpsys activity activities | Select-String -Pattern "approve|deny"` finds nothing for the PiP session |
 | 11 | Tap `Expand` in the window | the full app returns with the same screen it left on |
 | 12 | Settings -> Picture-in-picture -> Off, then swipe Home | no PiP window; `dumpsys activity activities` shows no pinned stack; the app is simply in the background and Live, if on, keeps running |
-| 13 | With Floating Jarvis = Overlay AND PiP on, enter PiP | exactly ONE Jarvis window is visible; the overlay is hidden while PiP is up and returns when it ends |
-| 14 | **"Hey Jarvis" at the window (§2.5, 2026-11-02).** Turn on "Listen on this phone" (Settings -> Voice), get into PiP, then say *"hey Jarvis, what time is it?"* | the window shows `Listening`, then `Thinking`, then `Speaking`; the answer is HEARD from the phone's speaker; the window is STILL the picture-in-picture window - the full app did not come up - and `adb shell dumpsys activity services | Select-String JarvisLive` shows **no** `LiveService` running (a normal question never starts Live); after the answer the window is the face alone again. **NOT YET RUN (2026-11-02): this is the step that makes §2.5 a PASS, and it is not one yet.** |
+| 13 | With Floating Atlas = Overlay AND PiP on, enter PiP | exactly ONE Atlas window is visible; the overlay is hidden while PiP is up and returns when it ends |
+| 14 | **"Hey Atlas" at the window (§2.5, 2026-11-02).** Turn on "Listen on this phone" (Settings -> Voice), get into PiP, then say *"hey Atlas, what time is it?"* | the window shows `Listening`, then `Thinking`, then `Speaking`; the answer is HEARD from the phone's speaker; the window is STILL the picture-in-picture window - the full app did not come up - and `adb shell dumpsys activity services | Select-String JarvisLive` shows **no** `LiveService` running (a normal question never starts Live); after the answer the window is the face alone again. **NOT YET RUN (2026-11-02): this is the step that makes §2.5 a PASS, and it is not one yet.** |
 
 ### 7.1 The negative controls - not optional, and not tidied away
 
@@ -518,11 +518,11 @@ are forbidden counts as a pass.
   If it does not, mode 1 shows a still frame of the face (the same shape as the
   existing "Still" option) rather than dropping the window.
 - **Android's own PiP chrome** takes screen space and offers its own close and
-  expand controls, which Jarvis does not control and cannot restyle. Whatever is
+  expand controls, which Atlas does not control and cannot restyle. Whatever is
   designed here is drawn inside a box Android owns.
 - **Two floating things at once** (§2.2) is handled for the overlay, but the
   bubble is in Android's stack and the owner can end up with both a bubble and a
-  PiP window. That is Android's behaviour, not a Jarvis defect, and the Settings
+  PiP window. That is Android's behaviour, not an Atlas defect, and the Settings
   text should say so plainly rather than pretend otherwise.
 - **`setAutoEnterEnabled`** means the window appears on a swipe home the owner
   may not have intended. The `off` value is the escape, and it must be reachable
@@ -548,7 +548,7 @@ he accepted, so a later reader can see what was HIS and what was the designer's.
 
 ### 9.1 When a list is hidden and the little window is up, what does it show?
 
-- **DECIDED: a dimmed face and "Hidden while Jarvis is locked."**
+- **DECIDED: a dimmed face and "Hidden while Atlas is locked."**
 - Not taken: the face alone, no words at all.
 - **His reason, and he said it in these terms:** with the content silently gone
   there is no way to tell *hidden* from *broken* - which is exactly what this
@@ -565,9 +565,9 @@ he accepted, so a later reader can see what was HIS and what was the designer's.
 ### 9.3 Where does the setting live?
 
 - **DECIDED: its own row, "Picture-in-picture" (`pip-mode`), next to "Floating
-  Jarvis" - and both may be on at once.** The overlay hides (`GONE`) while PiP
+  Atlas" - and both may be on at once.** The overlay hides (`GONE`) while PiP
   is up, and the setting itself is never touched (§2.2).
-- Not taken: a third value inside "Floating Jarvis", which would have meant the
+- Not taken: a third value inside "Floating Atlas", which would have meant the
   owner could not have the floating face AND the window.
 
 ### 9.4 Is one `Expand` action enough?
@@ -582,5 +582,5 @@ he accepted, so a later reader can see what was HIS and what was the designer's.
 answer are in §8, and they are not questions for the owner - they are
 measurements that only a phone can make: **the face's frame budget inside a PiP
 window**, **`FLAG_SECURE` behaviour there**, and **Android's own PiP chrome**,
-which Jarvis does not control and cannot restyle. They stay marked unverified
+which Atlas does not control and cannot restyle. They stay marked unverified
 rather than guessed at.

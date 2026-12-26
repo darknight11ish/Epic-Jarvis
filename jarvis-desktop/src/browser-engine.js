@@ -4,9 +4,9 @@
  *
  * One Rust command (src-tauri/src/browser_engine.rs `browser_engine`), Settings
  * only:
- *  - read: the setting in the PC's own words (on or off, which browser Jarvis
+ *  - read: the setting in the PC's own words (on or off, which browser Atlas
  *    uses by default, the install status, the one PowerShell line).
- *  - on:   ONE approval card on the PC, decided in the Jarvis bar; nothing
+ *  - on:   ONE approval card on the PC, decided in the Atlas bar; nothing
  *    changes before a person says yes. Held on a stale link.
  *  - off:  at once, and never held. It also stops the program.
  *  - mode: Automatic, Visible or Headless. At once, no card.

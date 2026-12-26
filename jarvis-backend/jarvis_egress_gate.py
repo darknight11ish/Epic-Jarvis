@@ -1,7 +1,7 @@
 """jarvis_egress_gate.py - one decision, asked before any word leaves this PC.
 
 WHAT THIS IS, IN PLAIN WORDS
-Jarvis answers most things on this PC with a model in Ollama. A few features
+Atlas answers most things on this PC with a model in Ollama. A few features
 instead ask a company's AI service on the internet. Each of those senders used
 to decide for itself whether it was allowed to. This module is the single
 question they ask before they open a socket:
@@ -17,7 +17,7 @@ WHAT IT DECIDES
   * A LOOPBACK address (127.0.0.1, anything in 127.0.0.0/8, localhost, ::1) is
     this PC talking to itself. It is ALWAYS allowed and needs no file read.
   * Any other address needs ALL THREE of these to say yes:
-      1. The standing cloud switch is ON: escalate-cloud.json in the Jarvis
+      1. The standing cloud switch is ON: escalate-cloud.json in the Atlas
          settings folder says {"on": true}. Absent, unreadable or corrupt is
          OFF. Read by jarvis_presets.escalate_on(), not read again here.
       2. Lockdown is OFF. Read by jarvis_asks_first.lockdown_on(), whose own
@@ -110,7 +110,7 @@ NO_MONEY_CAP_CALLERS = frozenset({"jarvis_chatbot_web",
                                   "jarvis_live_gemini"})
 
 #: A refusal's plain words when the module itself could not finish the check.
-_CANNOT_READ = ("Nothing was sent: Jarvis could not read the cloud settings on this PC, "
+_CANNOT_READ = ("Nothing was sent: Atlas could not read the cloud settings on this PC, "
                 "and it never sends anything when it cannot check.")
 
 
@@ -284,10 +284,10 @@ def check_egress(caller, target_url, payload, surface,
             host = (parts.hostname or "").lower().rstrip(".")
         except ValueError:
             return _refuse(BAD_TARGET, "Nothing was sent: that address is not a web "
-                                        "address Jarvis can check.", **where)
+                                        "address Atlas can check.", **where)
         if parts.scheme not in ("http", "https") or not host:
             return _refuse(BAD_TARGET, "Nothing was sent: that address is not a web "
-                                        "address Jarvis can check.", **where)
+                                        "address Atlas can check.", **where)
         if _is_loopback(host):
             return Decision(True, LOOPBACK, "", **where)
         try:
@@ -317,14 +317,14 @@ def check_egress(caller, target_url, payload, surface,
         except Exception:
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if locked:
-            return _refuse(LOCKDOWN, "Nothing was sent: Lockdown is on, so Jarvis is not "
+            return _refuse(LOCKDOWN, "Nothing was sent: Lockdown is on, so Atlas is not "
                                       "using a cloud service.", **where)
 
         # 4. The main chat: the router's decision for this lane, this turn.
         if chat_lane is not None:
             if not chat_lane or router_yes() != chat_lane:
                 return _refuse(NO_DECISION,
-                               "Nothing was sent: Jarvis has no record that this question "
+                               "Nothing was sent: Atlas has no record that this question "
                                "was allowed to use the cloud, so it stays on this PC.",
                                **where)
             on = True
@@ -338,7 +338,7 @@ def check_egress(caller, target_url, payload, surface,
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
         if not on:
             return _refuse(ESCALATE_OFF,
-                           "Nothing was sent: Jarvis only uses a cloud service when the "
+                           "Nothing was sent: Atlas only uses a cloud service when the "
                            "standing cloud switch is on, and this PC's switch is off or "
                            "cannot be read. You can turn it on in the Presets menu, under "
                            "Cloud.", **where)
@@ -358,7 +358,7 @@ def check_egress(caller, target_url, payload, surface,
                 where["no_money_cap"] = claim
                 return Decision(True, ALLOWED, "", **where)
             return _refuse(UNKNOWN_SERVICE,
-                           "Nothing was sent: Jarvis has no cloud service settings for "
+                           "Nothing was sent: Atlas has no cloud service settings for "
                            f"{host}, so it cannot check whether this may leave the PC.",
                            **where)
         try:

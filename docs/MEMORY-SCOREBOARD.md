@@ -4,7 +4,7 @@ The owner decided on 2026-09-26 that every memory or learning change must beat
 these numbers before it is kept (CLAUDE.md). This page records them after each
 change, so progress can be seen instead of taken on trust.
 
-- **Search** (`backend/eval_memory.py`): does Jarvis find the right fact? 71
+- **Search** (`backend/eval_memory.py`): does Atlas find the right fact? 71
   made-up facts, buried under 0 to 10,071 filler facts.
 - **Learning** (`backend/eval_learner.py`, run by the same command): do the
   right facts get saved, and the wrong ones (pasted text, links, jokes, a
@@ -24,7 +24,7 @@ $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Deskt
 
 **Run `apply-patches.ps1` first** (docs/INSTALL.md), if you have not since
 you last updated this folder. The test measures the memory code that is in
-your Jarvis folder (the one `JARVIS_BACKEND` names), not the copy in this
+your Atlas folder (the one `JARVIS_BACKEND` names), not the copy in this
 repository, so an older copy there gives older numbers
 (`backend/eval_memory.py`, `_load_memory`).
 
@@ -119,8 +119,8 @@ What is not known yet, and waits for the PC run:
   it helps. **It is OFF by default until the PC run shows it helps**
   (2026-09-26, your rule). The self-test above measures it anyway (the
   "reranked" line). If that line beats the one without it, turn it on with
-  one line, then restart Jarvis:
-  `[Environment]::SetEnvironmentVariable('JARVIS_MEMORY_RERANK', '1', 'User'); Write-Host 'Done. Quit Jarvis from the tray and start it again.'`
+  one line, then restart Atlas:
+  `[Environment]::SetEnvironmentVariable('JARVIS_MEMORY_RERANK', '1', 'User'); Write-Host 'Done. Quit Atlas from the tray and start it again.'`
 - **The "stay quiet" gate (added 2026-12-06, the memory review's fix 2).**
   With the re-ranker on, the gate drops facts it scores as unrelated, so a
   question memory cannot answer gets NO facts instead of about 1.5 wrong

@@ -17,7 +17,7 @@ chat, can it change its personality?", and a read of main found four gaps:
      and "go back to normal" were not recognised at all.
   4. The No-Nonsense Critic and the Reflective Coach were written as "my
      claim" / "if I say", never named Atlas, and the cadence lines said
-     "Jarvis:".
+     "Atlas:".
 
 It also holds the part the owner asked about tools: with each of the ten
 personalities chosen, ONE real local turn (a stand-in model, Ollama's own wire
@@ -316,7 +316,7 @@ def t_every_persona_is_atlas_in_the_model_text():
         hint = M.post_history_hint()
         check(f"{pid}: the persona block names Atlas", "Atlas" in preset["prompt_block"],
               preset["prompt_block"])
-        check(f"{pid}: nothing the model reads calls it Jarvis",
+        check(f"{pid}: nothing the model reads calls it Atlas",
               "Jarvis" not in block and "Jarvis" not in hint, block + " | " + hint)
         check(f"{pid}: the block speaks about the owner, not as them",
               "my claim" not in preset["prompt_block"].lower()

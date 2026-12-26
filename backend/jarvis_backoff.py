@@ -1,11 +1,11 @@
-"""jarvis_backoff.py - when Jarvis may OFFER something on its own, and when
+"""jarvis_backoff.py - when Atlas may OFFER something on its own, and when
 it must keep quiet. It never approves anything and never acts: it only
 answers "may I ask the owner this now?".
 
 NEW MODULE, shipped whole (briefing.patch).
 
 WHAT IT IS FOR, IN PLAIN WORDS
-Jarvis sometimes offers things nobody asked for: the once-a-day "overnight
+Atlas sometimes offers things nobody asked for: the once-a-day "overnight
 memory tidying" card (rebuilt/jarvis_sleep.py) and the "save this routine as
 a skill?" card (jarvis_skill_discovery.py). An assistant that keeps asking
 the same question after being told no is a nag, and a nag gets switched
@@ -13,10 +13,10 @@ off. Four rules, the same for every offer:
 
   1. A few at most. No more than MAX_WAITING offers may be waiting for an
      answer at once. The next one waits its turn.
-  2. Not while the owner is talking to Jarvis. No offer within
+  2. Not while the owner is talking to Atlas. No offer within
      QUIET_AFTER_CHAT seconds (two minutes) of the last chat message.
   3. Not in Quiet or Standby. Quiet means "answers, but starts nothing on
-     its own" (jarvis_power_switch), so an offer waits until Jarvis is
+     its own" (jarvis_power_switch), so an offer waits until Atlas is
      Active again - kept for later, never dropped and never counted as a
      "no" (bug found by the creativity audit, 2026-09-25: this used to be
      missing, so offers still turned up in Quiet mode).
@@ -27,7 +27,7 @@ off. Four rules, the same for every offer:
      the count.
 
   4. An offer never asks for more (the Muse audit, 2026-09-25). An offer
-     Jarvis makes on its own may never ask for more access, a new
+     Atlas makes on its own may never ask for more access, a new
      connection, a key, a password, a payment method, an identity document,
      or to turn on a setting that shows or trusts more. Enforced here, in
      code, by what KIND of offer it is - not by reading its words: every
@@ -77,7 +77,7 @@ WHAT IT MUST NEVER DO
     a remembered preference; that part was deliberately not taken).
 
 WHAT IS KEPT, AND WHERE
-`backoff.json` in the Jarvis settings folder (JARVIS_BACKOFF_FILE overrides
+`backoff.json` in the Atlas settings folder (JARVIS_BACKOFF_FILE overrides
 it, for the tests): for each offer that has been declined, its fingerprint
 (a hash - no words), how many times it was declined, and until when it is
 quiet; and the day's count (a date, a number, and the last day a card took
@@ -112,7 +112,7 @@ except Exception:  # pragma: no cover - shipped beside it on the PC
     fw = None  # type: ignore
 
 #: At most this many offers waiting for an answer at once ("a few"; Leon
-#: allows six pending matters - Jarvis's offers are cards, so fewer).
+#: allows six pending matters - Atlas's offers are cards, so fewer).
 MAX_WAITING = 3
 
 #: No offer within this many seconds of the last chat message.
@@ -133,19 +133,19 @@ MAX_KEPT = 64
 REASONS = {
     "": "It may ask now.",
     "silenced": "You said no to this recently, so it waits before asking again.",
-    "conversation": "You are talking to Jarvis, so it waits until you have finished.",
+    "conversation": "You are talking to Atlas, so it waits until you have finished.",
     "too_many": "Other offers are already waiting for an answer.",
     "waiting": "This one is already waiting for your answer.",
-    "unreadable": "Jarvis could not read its own record of your answers, so it does "
+    "unreadable": "Atlas could not read its own record of your answers, so it does "
                   "not offer anything until that file can be read.",
-    "asks_for_more": "An offer Jarvis makes on its own never asks for more access, a new "
+    "asks_for_more": "An offer Atlas makes on its own never asks for more access, a new "
                      "connection, a key, a password, a way to pay, an identity document, or "
                      "to turn on a setting that shows or trusts more.",
-    "not_declared": "This kind of offer is not on Jarvis's list of offers it may make, so "
+    "not_declared": "This kind of offer is not on Atlas's list of offers it may make, so "
                     "it is not made.",
-    "quiet": "Jarvis is in Quiet or Standby, so it keeps this for when it is Active "
+    "quiet": "Atlas is in Quiet or Standby, so it keeps this for when it is Active "
              "again.",
-    "mode_unknown": "Jarvis could not tell whether it is in Quiet mode, so it keeps "
+    "mode_unknown": "Atlas could not tell whether it is in Quiet mode, so it keeps "
                     "this for later.",
     "nudges_off": "You asked Atlas to make no suggestions of its own, so it keeps "
                   "quiet. You can change that in Settings.",
@@ -219,12 +219,12 @@ def power_mode() -> str:
 #   Rule 4: an offer never asks for more (the Muse audit, 2026-09-25)
 # --------------------------------------------------------------------------
 
-#: What an offer Jarvis makes ON ITS OWN may never ask for. Categories, not
+#: What an offer Atlas makes ON ITS OWN may never ask for. Categories, not
 #: words: each kind of offer declares what it asks for (OFFERS), and the
 #: check is on that declaration - offers are made by code, so their kind is
 #: known exactly, where a word filter on their text would be a guess.
 NEVER_ASKS = {
-    "more_access": "more access to your things than Jarvis has now",
+    "more_access": "more access to your things than Atlas has now",
     "new_connection": "a new connection to an account, a device or a service",
     "key": "a key for a service",
     "password": "a password, a PIN or a passcode",
@@ -240,11 +240,11 @@ MAY_ASK = {
     # tidy on starts ONE look a day that only raises review cards
     # (jarvis_tidy.py) - nothing is shown or trusted more, and no fact
     # changes without a yes on that card.
-    "start_a_card_only_check": ("to start a daily look over what Jarvis knows that only "
+    "start_a_card_only_check": ("to start a daily look over what Atlas knows that only "
                                 "asks you about facts, one review card each - nothing "
                                 "changes unless you say yes on that card"),
     # jarvis_tidy.py's own cards: "Still true?" and "Which is true now?".
-    "review_a_fact": ("to check one fact Jarvis already keeps - it changes only if you "
+    "review_a_fact": ("to check one fact Atlas already keeps - it changes only if you "
                       "say yes on that card"),
     "record_a_wish": "to record that you want something - nothing runs, and nothing is "
                      "shown or trusted more",
@@ -273,7 +273,7 @@ MAY_ASK = {
                             "doing - it starts only if you say so"),
 }
 
-#: Every kind of offer Jarvis makes on its own, and what it asks for. A new
+#: Every kind of offer Atlas makes on its own, and what it asks for. A new
 #: kind of offer is added here, with what it asks for, or it is not made.
 OFFERS = {
     # rebuilt/jarvis_sleep.py: "Overnight memory tidying". Switching it on
@@ -286,7 +286,7 @@ OFFERS = {
     # jarvis_skill_discovery.py: "save this routine as a skill?" - one
     # SKILL.md from tool names; running it still asks step by step.
     "skill_offer": ("save_a_routine",),
-    # jarvis_second_card.maybe_suggest_combined: Jarvis noticed visible
+    # jarvis_second_card.maybe_suggest_combined: Atlas noticed visible
     # struggle or a repeated correction and would like to suggest the
     # bigger model - see that module's docstring.
     "second_card_combined_offer": ("suggest_bigger_model",),

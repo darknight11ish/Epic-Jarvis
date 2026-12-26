@@ -4,7 +4,7 @@ Written 2026-10-09, for the owner's request in his own words: *"add more docker
 integration into jarvis that can be toggled with settings inside both the
 android app and desktop program."*
 
-This note does three things: says honestly what Docker does in Jarvis today,
+This note does three things: says honestly what Docker does in Atlas today,
 sets out **three separate things** "more integration" could mean so the owner
 can pick (they are not one feature), and writes down the safety shape that is
 **not** up for a vote whatever he picks. Section 6 is the questions he answers.
@@ -14,24 +14,24 @@ design note, not a claim.
 
 ---
 
-## 1. What Docker does in Jarvis today — exactly one thing, started by hand
+## 1. What Docker does in Atlas today — exactly one thing, started by hand
 
 Docker Desktop 29.7.2 is installed and the engine works on this PC. **Docker is
 used for exactly one thing: SearXNG, the default web-search provider.** It is
-started by hand, and nothing in Jarvis manages it.
+started by hand, and nothing in Atlas manages it.
 
 | What | Where |
 | --- | --- |
 | The compose file, and SearXNG's settings template | `docker/searxng/docker-compose.yml`, `docker/searxng/settings.template.yml` |
 | The manual runbook ("Web search", step 3a) | `backend/README.md` |
-| The address Jarvis calls | `backend/jarvis_search.py:122` — `DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888"` |
+| The address Atlas calls | `backend/jarvis_search.py:122` — `DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888"` |
 | The provider that is the default | `backend/jarvis_search.py:121` — `DEFAULT_PROVIDER = "searxng"` |
 | Which provider needs Docker at all | `backend/jarvis_search.py:1303` — `"needs_docker": pid == "searxng"` |
-| What Jarvis prints when it is down | `backend/jarvis_search.py:1002` — sends the owner to that README step |
+| What Atlas prints when it is down | `backend/jarvis_search.py:1002` — sends the owner to that README step |
 
 The owner has since started the container by hand, and it answers: `docker ps`
 shows `searxng | searxng/searxng:2026.10.9-f4822b3fc | Up | 127.0.0.1:8888->8080/tcp`,
-and Jarvis's own `POST /api/search/test` says *"SearXNG (on this PC) works"*.
+and Atlas's own `POST /api/search/test` says *"SearXNG (on this PC) works"*.
 
 **Where the compose file lives.** It landed on `main` while this note was being
 written (`feat/searxng-setup`, merged as PR #156, `df36eb23`). Earlier the same
@@ -73,11 +73,11 @@ each one is a different amount of work and a different amount of risk.
 
 ### Option (a) — A container dashboard
 
-**What it is.** A page in both apps that lists the containers Jarvis knows
+**What it is.** A page in both apps that lists the containers Atlas knows
 about, says whether each is running, and lets the owner start, stop or restart
 one. Per-service toggles. Reading a container's recent log lines.
 
-**What it is not.** Not a general Docker manager. Jarvis lists and acts on the
+**What it is not.** Not a general Docker manager. Atlas lists and acts on the
 containers **it created** (today: `searxng`), named in one allow-list in code. A
 container the owner started from a terminal shows up as "not one of mine" and no
 button touches it.
@@ -99,17 +99,17 @@ section 7 is a narrow piece of it.
 
 ### Option (b) — Auto-start
 
-**What it is.** Jarvis brings the services it needs up when it launches, and
-stops them when it exits. "Web search works because Jarvis started it", instead
+**What it is.** Atlas brings the services it needs up when it launches, and
+stops them when it exits. "Web search works because Atlas started it", instead
 of "web search works if you remembered to run `docker compose up -d`".
 
 **What it costs.** Less UI than (a) — one switch per service, in both apps — but
-more moving parts: Jarvis has to decide what "when it launches" means (the
+more moving parts: Atlas has to decide what "when it launches" means (the
 desktop app? the backend? the Windows session?), what happens when Docker
 Desktop itself is not running (starting Docker Desktop is a multi-second,
-visible thing, and Jarvis must not fight the owner for it), and what "when it
+visible thing, and Atlas must not fight the owner for it), and what "when it
 exits" means for a container with `restart: unless-stopped` in its compose file —
-which is what SearXNG has today, so a stop Jarvis issues will be undone by
+which is what SearXNG has today, so a stop Atlas issues will be undone by
 Docker on the next engine start.
 
 **What it risks.** The real risk is not safety, it is **surprise**: a service
@@ -124,7 +124,7 @@ Its cost is mostly in deciding the "when", not in code.
 
 ### Option (c) — Running Projects' code in a container instead of on the PC
 
-**What it is.** The "Jarvis does real work" feature (`docs/PROJECTS-DESIGN.md`)
+**What it is.** The "Atlas does real work" feature (`docs/PROJECTS-DESIGN.md`)
 already writes files and runs tests and benchmarks **directly on the owner's
 PC**. Option (c) runs that code inside a container instead, so a test suite or a
 benchmark cannot touch the owner's real files, real `PATH` or real network.
@@ -133,7 +133,7 @@ benchmark cannot touch the owner's real files, real `PATH` or real network.
 if the code inside it is *closed in*, and closing it in means deciding, per
 project, what the code is allowed to see: which folder is mounted, whether it
 gets the network at all, which image and therefore which language toolchain.
-Those are not defaults Jarvis can guess — a Python project and a Node project
+Those are not defaults Atlas can guess — a Python project and a Node project
 want different images, and a project with no `Dockerfile` has no obvious image
 at all. Every one of those decisions is a per-project card.
 
@@ -172,7 +172,7 @@ built.
 
 3. **Nothing auto-pulls. Ever.** No start, no restart, no repair, no
    "conveniently missing" step in an auto-start may fetch an image. A missing
-   image is a thing Jarvis *reports* and offers to fetch with a card, never a
+   image is a thing Atlas *reports* and offers to fetch with a card, never a
    thing it quietly obtains. This is the trap that makes (b) dangerous: `docker
    compose up` will pull by default, so an auto-start built on `compose up`
    would pull images with no card at all. An auto-start has to check first that
@@ -196,14 +196,14 @@ built.
    so an unpinned image is a thing that can change under the owner without him
    approving the change.
 
-7. **Jarvis says what it did not create.** A container not on Jarvis's
-   allow-list is listed as "started elsewhere — Jarvis will not touch it", and
+7. **Atlas says what it did not create.** A container not on Atlas's
+   allow-list is listed as "started elsewhere — Atlas will not touch it", and
    no button, no voice command and no auto-start reaches it. Silence here would
    read as ownership.
 
 ---
 
-## 4. What Jarvis must never do here
+## 4. What Atlas must never do here
 
 Written as prohibitions, because a list of good intentions is not checkable.
 
@@ -263,14 +263,14 @@ Short, and answerable in batches — ask these two at a time, not all four.
 
 **Q1. Which of the three do you want first?**
 - **(a) A container dashboard** — see what is running, start and stop it. *(recommended: it is the one you can use immediately, and (b) gets cheaper once it exists)*
-- **(b) Auto-start** — Jarvis brings SearXNG up itself and stops it on exit.
+- **(b) Auto-start** — Atlas brings SearXNG up itself and stops it on exit.
 - **(c) Projects' code in a container** — tests and benchmarks run boxed in instead of straight on your PC.
 
 **Q2. When a start would need to download a new image, what should happen?**
 - **Ask me with a card naming the exact image and registry** — and if I say no, nothing starts. *(recommended: this is the safety shape in section 3, and a pull is a way out of your PC)*
 - **Never download at all** — a missing image is an error I fix by hand at a terminal.
 
-**Q3. Should Jarvis be able to start SearXNG without asking, once you have turned it on?**
+**Q3. Should Atlas be able to start SearXNG without asking, once you have turned it on?**
 - **No — ask every time.** *(recommended: starting a container is a small thing, but a standing permission is not)*
 - **Yes, with a switch** — off by default, turning it on asks for your approval on the PC with Windows Hello, turning it off is immediate.
 
@@ -286,7 +286,7 @@ Short, and answerable in batches — ask these two at a time, not all four.
 The smallest genuinely useful piece of option (a), and **nothing else**:
 
 - `backend/jarvis_docker.py` — a new module that lists the containers on
-  Jarvis's own allow-list and can start or stop one. It refuses to act on a
+  Atlas's own allow-list and can start or stop one. It refuses to act on a
   container it did not create, refuses an unpinned image, refuses to start
   anything whose image is not already on this PC, and refuses a start or stop
   that did not come through the gate.
@@ -404,7 +404,7 @@ $ cd backend; python jarvis_docker.py
                'ours': True,
                'pinned_image': 'docker.io/searxng/searxng:2026.10.9-f4822b3fc',
                'present': True,
-               'provides': "web search on this PC (Jarvis's default search provider)",
+               'provides': "web search on this PC (Atlas's default search provider)",
                'published': '127.0.0.1:8888:8080',
                'running': True,
                'service': 'searxng',

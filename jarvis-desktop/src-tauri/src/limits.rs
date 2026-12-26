@@ -11,12 +11,12 @@
 //!
 //! Which way a change goes is the BACKEND's decision - the value against the
 //! number already in force, never a flag from here. Turning a number down
-//! applies at once; RAISING one that lets Jarvis do more is a loosening, and
+//! applies at once; RAISING one that lets Atlas do more is a loosening, and
 //! the backend puts one approval card to the owner first and writes nothing
 //! until it is approved. The answer comes back whole for that reason: `said` is
 //! the sentence to show, and a refusal carries the card's own words.
 //!
-//! A PC whose Jarvis has not had `apply-patches.ps1` run since answers 404, and
+//! A PC whose Atlas has not had `apply-patches.ps1` run since answers 404, and
 //! that is said in the owner's words rather than passed on as an HTTP line.
 
 use std::time::Duration;
@@ -31,7 +31,7 @@ pub(crate) const LIMITS_PATH: &str = "/api/limits";
 pub(crate) const LIMITS_SET_PATH: &str = "/api/limits/settings";
 
 /// What a backend without the limits patch is told to do about it.
-pub(crate) const LIMITS_MISSING: &str = "Your PC's Jarvis does not have this setting yet - \
+pub(crate) const LIMITS_MISSING: &str = "Your PC's Atlas does not have this setting yet - \
      run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \

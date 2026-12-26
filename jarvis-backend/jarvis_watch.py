@@ -1,7 +1,7 @@
 """
 jarvis_watch.py - "tell me what's new on GitHub for the things I care about".
 
-You name a topic. Jarvis searches GitHub for it on a schedule, remembers what
+You name a topic. Atlas searches GitHub for it on a schedule, remembers what
 it has already shown you, and the next time you ASK it tells you what is new
 and what has moved since. It does not come and find you: this is a pull, and
 the whole module is built around that being the default rather than a setting
@@ -1712,7 +1712,7 @@ def ensure_repo_watch_job(repo, frequency="daily", events=None, *, sched=None,
         import jarvis_schedule as S
         sched = sched or S.get()
     except Exception:
-        return {"ok": False, "reason": ("Your PC's Jarvis cannot repeat a check yet - "
+        return {"ok": False, "reason": ("Your PC's Atlas cannot repeat a check yet - "
                                         "run apply-patches.ps1 on the PC.")}
     payload = ({"follow": name, "frequency": freq, "events": []} if follow else
                {"repo": name, "frequency": freq, "events": evs})

@@ -118,11 +118,11 @@ def t_the_phrases_are_plain_words():
 
 def t_titles_for_names_with_no_phrase_still_read():
     check("an unknown action is quoted as a name, not dropped into a sentence",
-          W.title_for("frobnicate_widget") == 'Jarvis wants your OK for "frobnicate widget"',
+          W.title_for("frobnicate_widget") == 'Atlas wants your OK for "frobnicate widget"',
           W.title_for("frobnicate_widget"))
     check("no action at all", W.title_for("") == W.title_for(None) == W.NO_ACTION)
     check("only letters, digits and spaces reach the title",
-          W.title_for('x"<b>_y') == 'Jarvis wants your OK for "x b y"', W.title_for('x"<b>_y'))
+          W.title_for('x"<b>_y') == 'Atlas wants your OK for "x b y"', W.title_for('x"<b>_y'))
     check("and a long name is cut", len(W.title_for("a" * 500)) < 100)
     check("a known action reads as a sentence",
           W.title_for("learning_enable") == "Atlas wants to turn on learning")
@@ -140,7 +140,7 @@ def t_a_written_title_is_one_somebody_wrote():
     for action in ("frobnicate_widget", "some_tool_nobody_classified"):
         check(f"{action!r}: not written, though title_for still reads",
               not W.has_written_title(action)
-              and W.title_for(action).startswith("Jarvis wants your OK for"),
+              and W.title_for(action).startswith("Atlas wants your OK for"),
               W.title_for(action))
     import gen_risky_approval_cases as RC
     check("the generated 'unclassified' fixture row is that same case",
@@ -186,7 +186,7 @@ def t_without_the_module_the_notice_still_reads():
     finally:
         builtins.__import__ = real
     check("the name is quoted, the same shape as the fallback",
-          a == 'Jarvis wants your OK for "learning enable"', a)
+          a == 'Atlas wants your OK for "learning enable"', a)
     check("and no action reads as the plain question", b == W.NO_ACTION, b)
     for name, got in odd.items():
         check(f"... letter for letter the module's fallback: {name[:20]!r}",

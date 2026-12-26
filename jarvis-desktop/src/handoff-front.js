@@ -1,14 +1,14 @@
 /**
- * Settings -> "When a captcha stops Jarvis" (the owner's own decision of
- * 2026-10-09: "1 by default with the option for 2 in the settings of Jarvis";
+ * Settings -> "When a captcha stops Atlas" (the owner's own decision of
+ * 2026-10-09: "1 by default with the option for 2 in the settings of Atlas";
  * backend/jarvis_handoff_front.py; docs/CAPTCHA-HANDOFF-DESIGN.md).
  *
  * One Rust command (src-tauri/src/handoff.rs `handoff_front`), Settings only:
  *  - read: the choice, its two names, the PC's own lines and whether a card is
  *    waiting. A read: never held on a stale link.
  *  - set:  "leave_in_place" is applied at once, from either app, and never held
- *    (it only makes Jarvis do less - it touches no window at all);
- *    "bring_to_front" raises ONE approval card on the PC, decided in the Jarvis
+ *    (it only makes Atlas do less - it touches no window at all);
+ *    "bring_to_front" raises ONE approval card on the PC, decided in the Atlas
  *    bar with Windows Hello, and is held on a stale link (rule 4 only holds
  *    what loosens).
  *
@@ -128,7 +128,7 @@ function paint() {
     const label = $(`hf-${id}-label`);
     if (!input || !label) return;
     input.checked = id === mode;
-    // "Leave it where it is" is never held: it only makes Jarvis do less
+    // "Leave it where it is" is never held: it only makes Atlas do less
     // (rule 4).
     input.disabled = busy || (isLoosening(id) && looseningBlocked);
     label.textContent =

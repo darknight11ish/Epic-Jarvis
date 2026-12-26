@@ -1,6 +1,6 @@
 ---
 name: prepush-checker
-description: Runs the right checks for whatever changed in Jarvis before a push - backend suites, shaders, notices, Rust, PowerShell, card titles, patch history. Use before every push. Reports pass/fail with the failing output; fixes nothing.
+description: Runs the right checks for whatever changed in Atlas before a push - backend suites, shaders, notices, Rust, PowerShell, card titles, patch history. Use before every push. Reports pass/fail with the failing output; fixes nothing.
 tools: Bash, Read, Grep, Glob
 model: haiku
 ---

@@ -13,7 +13,7 @@
 //! * [`set_prompt_coach`] - `POST /api/prompt/coach/setting {"enabled"}`: the
 //!   switch itself, OFF by default.
 //!
-//! The Jarvis bar (`quickbar-surface`):
+//! The Atlas bar (`quickbar-surface`):
 //!
 //! * [`coach_prompt`] - `POST /api/prompt/coach {"text", "history"}`: criticise
 //!   ONE prompt the owner is about to send - a score out of 10, up to four

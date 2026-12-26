@@ -1,6 +1,6 @@
 # self-improve
 
-Two **read-only** diagnostic routes, so the owner can ask Jarvis about its own
+Two **read-only** diagnostic routes, so the owner can ask Atlas about its own
 source and about the local model's capabilities without opening a keyboard in
 the backend.
 
@@ -8,7 +8,7 @@ the backend.
 changes to add this, and there is nothing in the core to take out: like
 `receipts`, this feature is born as a folder. Copy this folder into the
 backend's `jarvis_plugins\` folder (or run `scripts\add-plugin.ps1 -Name
-self-improve`) and restart Jarvis.
+self-improve`) and restart Atlas.
 
 - Module the loader calls: `jarvis_self_improve.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch
@@ -32,7 +32,7 @@ every other route):
 
     GET /api/self-improve/contract?model=<name>
         Ask the local Ollama for `POST /api/show` and say which of the three
-        outcomes it is: understood, a capability Jarvis has never heard of, or a
+        outcomes it is: understood, a capability Atlas has never heard of, or a
         capability the model plainly has that Ollama's list does not name.
 
 A missing `q` is refused (400: "question is empty"), and so is one longer than

@@ -25,7 +25,7 @@ import com.jarvis.client.net.ScreenText
  * the structure is on Android 14 and 15, on GrapheneOS, and for Compose,
  * Flutter or web content. An app that draws its own text, or blocks
  * assistance, gives little or nothing - and the answer then says plainly
- * that Jarvis could not read any words there.
+ * that Atlas could not read any words there.
  */
 object AssistReader {
 

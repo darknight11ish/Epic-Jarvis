@@ -722,7 +722,7 @@ _LEVEL_SAID = {
 def _level(s: str) -> str:
     """The show level an everyday sentence asks for, or ""."""
     s = s.replace("\u2019", "'")
-    s = re.sub(r"^(?:(?:(?:hey )?(?:atlas|jarvis)|please|from now on|"
+    s = re.sub(r"^(?:(?:(?:hey )?(?:atlas)|please|from now on|"
                r"(?:can|could|would|will) you)[, ]+)+", "", s)
     s = re.sub(r"(?:,? please|,? thanks| from now on)+$", "", s)
     for level, pattern in _LEVELS:

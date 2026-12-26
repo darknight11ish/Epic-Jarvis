@@ -5,7 +5,7 @@ Status (2026-09-29): **the backend half is built** - `backend/jarvis_apps.py`,
 (`tools/gen_projects_cases.py`), and `backend/test_apps.py`. It is **JARVIS-API
 section 92** (this document called it 91; pairing phase 2 took 91 first).
 B2 (the model tools, section 4) and milestone C are **not** built: the owner
-answered question 1 on 2026-09-29 - Jarvis writing the code waits for the 12 GB
+answered question 1 on 2026-09-29 - Atlas writing the code waits for the 12 GB
 card - and question 2 - the phone **may** approve a merge, after the whole
 change has been shown, never from a widget or notification. Two small
 differences from the text below, written where they matter: an empty task
@@ -23,13 +23,13 @@ parallel against the API frozen in section 7.
 File references were read in the source on 2026-09-29. **Not verified** items
 are marked "Not verified" and listed again in section 10.
 
-**In short.** A Projects "coding" project can now be a *Jarvis-built app*. Its
-files live in Jarvis's own `apps/<name>/` git folder (milestone A, unchanged).
+**In short.** A Projects "coding" project can now be a *Atlas-built app*. Its
+files live in Atlas's own `apps/<name>/` git folder (milestone A, unchanged).
 On its Projects page the owner sees the app's latest saved version and its
 open tasks, reads each task's whole change, and taps **Merge** - which raises
 ONE risky approval card (`app_merge_change`) showing every file and the whole
 comparison - or **Discard**. Nothing runs (running commands is milestone C).
-The model tools that let Jarvis write the code are a second slice (B2), waiting
+The model tools that let Atlas write the code are a second slice (B2), waiting
 on one owner answer (question 1).
 
 ---
@@ -42,7 +42,7 @@ on one owner answer (question 1).
 | Card words | Already in `jarvis_card_words.TITLES`: "add its change to one of your apps" | `jarvis_card_words.py:142-143` |
 | "What asks first" | `app_merge_change` is already in `HARD_LIMITS` and the "This PC and your phone" group; **not** in `MUST_ASK` | `jarvis_asks_first.py:293, 338` (`MUST_ASK` is `:306-316`) |
 | Gate lines | **None.** `app_merge_change` is in no gate table and not in `jarvis-framework.toml`; the workspace says the gate's unknown-action rule asks meanwhile | `jarvis_app_workspace.py:74-77`; `grep` of the stacked `jarvis_gate.py` (`_stack.stand_in`) finds no `app_merge`; `rebuilt/jarvis-framework.toml` has `pair_device = "ask"` at `:366` but no app line |
-| Projects store | `projects.db`; kinds `coding`/`life`; one `folder` (PC only, must be on "Folders Jarvis may look in"); Shareable; benchmarks; a command benchmark is words with `"runnable": false`; logging a number to a command benchmark is refused | `backend/jarvis_projects.py:107-127, 316-331, 471-500, 625-660, 776-830, 895-925`; routes `:1651-1769`; installer `:1781-1845` |
+| Projects store | `projects.db`; kinds `coding`/`life`; one `folder` (PC only, must be on "Folders Atlas may look in"); Shareable; benchmarks; a command benchmark is words with `"runnable": false`; logging a number to a command benchmark is refused | `backend/jarvis_projects.py:107-127, 316-331, 471-500, 625-660, 776-830, 895-925`; routes `:1651-1769`; installer `:1781-1845` |
 | Projects routes and screens | `/api/projects...` (JARVIS-API §88); desktop `projects.js`, `projects-panel.js`, `brain/projects.rs` (`projects_read`, `projects_write` with a fixed action list, `ACTIONS` at `projects.rs:60-`); phone `ProjectsPlate.kt`, `net/Projects.kt`, `JarvisRuntime.projectsRead/projectsWrite` (`:5445-5468`); contract `tools/gen_projects_cases.py` | as listed |
 | Highest API section | **§90** (pairing). This design is **§91** (check again at merge). | `docs/JARVIS-API.md:13328` |
 
@@ -73,7 +73,7 @@ storage. One nullable column links them.**
   it one project per app.
 - An **app project** is `kind = "coding"`, `app = <name>`, `folder = NULL`.
   A coding project has a `folder` (the owner's own repository, read with
-  `my_files`, PC only) **or** an `app` (Jarvis's own folder), **never both**.
+  `my_files`, PC only) **or** an `app` (Atlas's own folder), **never both**.
   No conversion either way ("make a new project", the same rule as `kind`,
   `jarvis_projects.py:_update`).
 - The app's type (`web`/`android`) and title stay where they are today, in
@@ -90,9 +90,9 @@ storage. One nullable column links them.**
 
 | Question | Answer |
 |---|---|
-| Must an app's folder be on "Folders Jarvis may look in"? | **No, and it is never added.** An app project has no `folder`; `check_folder` is never called for it. There is still exactly one folders list. |
+| Must an app's folder be on "Folders Atlas may look in"? | **No, and it is never added.** An app project has no `folder`; `check_folder` is never called for it. There is still exactly one folders list. |
 | Does this weaken a PC-only rule? | No. Choosing a folder stays PC-only (`jarvis_projects.py:_update`, `PC_ONLY_FOLDER`). An app project cannot be given a folder (400: "This project's files are its app.") and a folder project cannot be given an app. |
-| How does Jarvis read an app's code, then? | Not through `my_files` (which would need the protected folder). Through a new read of **`main` only**, via `git ls-tree` / `git show main:<path>` (B2, section 4) - never a path on disk, so a symlink or `..` cannot lead out. |
+| How does Atlas read an app's code, then? | Not through `my_files` (which would need the protected folder). Through a new read of **`main` only**, via `git ls-tree` / `git show main:<path>` (B2, section 4) - never a path on disk, so a symlink or `..` cannot lead out. |
 | Does `apps/` get in the way of the owner's own use? | The owner may open `apps/<name>` in Explorer or an editor. `run_merge` already refuses if the folder has changes not saved in git (`jarvis_app_workspace.py:490-492`), which the card path reports in plain words (section 2). |
 
 ### Create from either side; delete; one list
@@ -104,7 +104,7 @@ storage. One nullable column links them.**
   then `-2`, `-3`... if taken), calls `jarvis_app_workspace.create_project`,
   then inserts the row. If the insert fails (limit, duplicate name), the folder
   **this call just created** is removed; no other folder is ever removed.
-  No card (an empty folder in Jarvis's own folder; nothing runs -
+  No card (an empty folder in Atlas's own folder; nothing runs -
   `jarvis_app_workspace.py:226-230`). From either app's API; the screens use the
   desktop (section 5).
 - **From the app side (an app folder with no project).** An app folder can exist
@@ -134,7 +134,7 @@ storage. One nullable column links them.**
 
 | Action | Card? | Who | Why |
 |---|---|---|---|
-| Create / adopt an app project | none | either app's API | Empty folder in Jarvis's own folder; nothing runs |
+| Create / adopt an app project | none | either app's API | Empty folder in Atlas's own folder; nothing runs |
 | Start a task | none | either app's API (screens: desktop) | An empty separate copy; nothing runs (`jarvis_app_workspace.py:275-291`) |
 | Paste a change into a task (`<<<FILE>>>` blocks) | none | **PC only** (403 `pc_only`) | Lands only in the task's copy; a paste of code is "deep editing", which stays off the phone (CLAUDE.md standing rule); the owner decides at the merge |
 | **Merge** a task into the app | **one card, `app_merge_change`, every time** | **either app**, approved on either | See 2.2 |
@@ -149,7 +149,7 @@ storage. One nullable column links them.**
   it was raised (`jarvis_owner_check.py:147-169`); so this card asks **Windows
   Hello on the PC and the screen lock on the phone**, and "no lock, no risky
   approval" applies (`ARCHITECTURE.md` section 3, the 2026-09-25 decision).
-  Honest reason for `"no"`: git keeps the old version, but **Jarvis has no Undo
+  Honest reason for `"no"`: git keeps the old version, but **Atlas has no Undo
   for a merge yet**, and the merged files become the code milestone C will
   build and run on the PC. Reach is `"local"`: nothing leaves the PC.
   If a later milestone adds a one-tap "put the app back to before this change"
@@ -163,7 +163,7 @@ storage. One nullable column links them.**
   the default here is both.
 - **A "heavy" card.** The notice builder sets `weight: "heavy"` for
   `reversible == "no"` (`approval-notice.patch:64,78`), so the desktop
-  widget's Approve opens the card in the Jarvis bar instead of approving
+  widget's Approve opens the card in the Atlas bar instead of approving
   (`widget.js` `approveInBar`, `HEAVY_APPROVE_TITLE`) - right for a long
   diff, and the bar is where `heavy-approve.js`'s delay-and-scroll gate lives.
   Not verified: that the phone's own widget and notification path treats this
@@ -185,11 +185,11 @@ storage. One nullable column links them.**
   `(+added -removed)`, "Nothing is run: this only changes the app's files.
   Saying no keeps the change aside, and your app stays as it is.", then the
   **whole** diff. A change over `MAX_CARD_DIFF_CHARS = 60_000`
-  (`:86, 456-458`) is refused with "ask Jarvis to split it into smaller steps"
+  (`:86, 456-458`) is refused with "ask Atlas to split it into smaller steps"
   and **no card is raised** (a card nobody can read is not a decision).
   One small edit to the workspace: a task remembers its `source`
   (`"jarvis"` or `"pasted"`), and for a pasted one `describe` adds the line
-  "You pasted this change in on your PC." so the card never claims Jarvis
+  "You pasted this change in on your PC." so the card never claims Atlas
   wrote what the owner typed.
 - **Detail sent to the gate:** `{"text": describe(plan), "what": "add one change to your app", "project": <project name>, "app": <folder name>, "files": n, "leaves_this_pc": False}` - the same key names `jarvis_projects._decide` uses (`:1400-1404`). The audit log gets counts only, already true (`plan.detail()`,
   `_audit`, `jarvis_app_workspace.py:437-440`).
@@ -250,7 +250,7 @@ is a client rule, tested in both apps.
   (short commit, subject, date) so a hand-logged number can be tied to a
   version by eye. Derived when read; not stored.
 - The screen says, in one line under a command benchmark of an app project:
-  "Jarvis cannot run this yet. Run it yourself and log the number." (one
+  "Atlas cannot run this yet. Run it yourself and log the number." (one
   string in the shared `words`).
 
 **Deliberately not built now:** running any command (milestone C: a card per
@@ -259,20 +259,20 @@ run, and storing the git save point with each result (needs a nullable
 `results.ref` column when C lands; adding it now would be an empty field).
 Hand-typing a number into a **command** benchmark stays refused
 (`jarvis_projects.py:log`: "a command's results come from running it"), so a
-number Jarvis later puts in the model's context ("tests: 41 of 45") always
+number Atlas later puts in the model's context ("tests: 41 of 45") always
 came from a real run. When C lands, a run records `results.ref = main's commit`
 and the merge card for a task may show "last run: 41 of 45 on the version this
 task started from" (idea, not designed here).
 
 ---
 
-## 4. How Jarvis proposes work (the model tools)
+## 4. How Atlas proposes work (the model tools)
 
 **Recommendation: this build (B1) is routes + card + screens + the PC
 paste-in. The model tools are B2**, built in the same design but shipped only
 after the owner answers question 1. Reasons, said plainly:
 
-- The owner's Projects answer says "Jarvis writing code comes once the 12 GB
+- The owner's Projects answer says "Atlas writing code comes once the 12 GB
   card is installed and measured" (`PROJECTS-DESIGN.md` "The owner's answers",
   2026-09-28), while the app-builder decision the same day says local model
   first with no such wait. The audit asked exactly this and I found no
@@ -296,14 +296,14 @@ Rules for `app_propose_change` (each is a test, section 6):
   watch.app_context` - **except** that `app_read` in this turn does not count.
   Reason, and it is a judgement call: every byte in `main` was shown on a
   merge card and approved, or written by the owner in a clean checkout; a
-  Jarvis that could not read the app it is asked to change would be useless.
+  Atlas that could not read the app it is asked to change would be useless.
   The residual risk (a planted line inside an earlier approved file) is
   covered by the card showing the whole diff. **Reading any other tool's
   output (a web page, an email, a document) still refuses the proposal**, as
   with notes and plans. `app_read`'s own read still marks the turn for
   everything else (web search and note writes ask first afterwards), because
   `app_read` is not added to `_NOT_READING` (`jarvis_agent.py:3153`), while
-  `app_propose_change` is (its result is Jarvis's own confirmation).
+  `app_propose_change` is (its result is Atlas's own confirmation).
 - Joins `NEEDS_A_PERSON` (`:1654-1665`) so no config file can make it `auto`.
 - Counts against `CARDS_PER_TURN = 5` (`:2131`) like any card.
 - Local model only for now: reading app files marks the conversation as having
@@ -333,14 +333,14 @@ is no Apps screen. A project with `app = null` looks exactly as today.
 **The App section shows** (all from `GET /api/projects/<id>`, `app` object):
 type (web / native Android) and the app's title; "Latest version: <subject>,
 <date>" and the count of saved versions; a line "Files: kept on this PC in
-Jarvis's apps folder"; the **open tasks** (title, "3 files, +41 -2", a
+Atlas's apps folder"; the **open tasks** (title, "3 files, +41 -2", a
 "made before another change - may not fit" mark when `older_main`, "waiting for
 your card" while a card waits); the last merge outcome sentence; and, in the
 project list, a dot/label "App" and a count of open tasks.
 **A task opens a Task view:** its files with counts, then the **whole
 comparison**, then **Merge** and **Discard**. Merge says "Approve the card that
 appears - it needs [Windows Hello | your fingerprint or PIN]." The card itself
-appears in the Jarvis bar / phone approval queue like any other card; **these
+appears in the Atlas bar / phone approval queue like any other card; **these
 pages never approve anything**.
 
 | | Desktop | Phone |
@@ -348,9 +348,9 @@ pages never approve anything**.
 | See app, tasks, versions, outcomes | yes | yes |
 | Read a task's whole diff | yes: monospace, added lines green, removed red, in the Brain window | yes: `LazyColumn` of lines (the cap is 60,000 characters, about 1,500 lines), monospace, no wrap with sideways scroll, coloured by first character; it never builds the whole text as one `Text` |
 | Tap Merge (raises the card) | yes | yes |
-| Approve the card | yes, Jarvis bar, Windows Hello | yes, phone queue, screen lock; the widget never approves it (heavy) |
+| Approve the card | yes, Atlas bar, Windows Hello | yes, phone queue, screen lock; the widget never approves it (heavy) |
 | Discard a task | yes, "are you sure?" | yes, "are you sure?" |
-| Create an app project / adopt an unlinked app | yes (New project -> "An app Jarvis builds") | **no**: "Set on your PC" |
+| Create an app project / adopt an unlinked app | yes (New project -> "An app Atlas builds") | **no**: "Set on your PC" |
 | Start a task, paste a change | yes (PC only) | **no** (nothing to paste; deep editing) |
 | Write a benchmark's command | PC only (unchanged) | "Set on your PC" (unchanged) |
 
@@ -364,7 +364,7 @@ owner's private work.
 
 1. *Creating an app project and starting a task from the phone (the API allows
    both).* "Nothing on the phone can fill a task: pasting code is deep editing
-   and stays off the phone. Jarvis's own writing (B2) works from chat on either
+   and stays off the phone. Atlas's own writing (B2) works from chat on either
    app, and the phone reads, merges and discards what exists."
 2. *Pasting a change into a task (`POST .../app/tasks/<task>/files`).* "PC only
    (403 `pc_only`): a paste of code is the owner's editing, not a setting; the
@@ -478,7 +478,7 @@ inside a request is a plain sentence, never a stack trace.
 app (in full; null on a life project or a folder project):
 {"name": "notes", "type": "web", "title": "Notes app",
  "git_ok": true, "said": "",
- "main": {"head": "a1b2c3d", "subject": "Jarvis: Add a dark mode", "at": 1759000000.0, "versions": 7},
+ "main": {"head": "a1b2c3d", "subject": "Atlas: Add a dark mode", "at": 1759000000.0, "versions": 7},
  "tasks": [ task summary, ... ],            // open tasks, oldest first
  "merge": {"waiting": "a1b2c3d4e5f6" | null,
            "last": {"task": "...", "outcome": "merged", "message": "...", "at": 1759000100.0} | null}}
@@ -558,7 +558,7 @@ copied word for word into the shared `words` of the contract file):
   `redact` hides `app` (and a task's `diff`) under `private_hidden`; the diff
   never enters a log; the page never names a URL (existing rule).
 - `projects.js` (words, readers: `readApp`, `readTask`) and `projects-panel.js`
-  (the App section, Task view, the "New project -> An app Jarvis builds" choice
+  (the App section, Task view, the "New project -> An app Atlas builds" choice
   and the "Add an app I already have" list from `unlinked_apps`, the paste box for
   blocks, "are you sure?" on Discard and on Delete with the wording in section 1).
   Text only via `textContent` (existing rule, `projects-panel.js` header).
@@ -593,7 +593,7 @@ against the real fixture; the feature audit (section 8) last, as one pass.
 
 1. `apply_change` returns `changed: len(checked)` after `git add -A` even when
    `.gitignore` silently dropped a written file (`.env`, `node_modules/`, `dist/`,
-   `*.jks`): the owner sees a card missing a file Jarvis "wrote". Fix: report the
+   `*.jks`): the owner sees a card missing a file Atlas "wrote". Fix: report the
    diff's file count.
 2. `run_merge` demands a clean app folder (`jarvis_app_workspace.py:490-492`); an
    owner who edits `apps/notes` in an editor gets `unsaved` on every merge. The
@@ -643,7 +643,7 @@ question is answered by the table in section 5; the three one-sided rows go to
 
 1. **A merge is an approval of code that will one day run.** In B1 nothing runs
    it. The card is risky (Hello / screen lock) and heavy for this reason. When
-   milestone C lets Jarvis run `npm`/Gradle in a task's copy, each command gets
+   milestone C lets Atlas run `npm`/Gradle in a task's copy, each command gets
    its own card; this design does not lower that bar.
 2. **Reading a 60,000-character diff on a phone is hard.** The full text is
    shown, paged; a change that big is refused with "split it". If owners find
@@ -674,12 +674,12 @@ question is answered by the table in section 5; the three one-sided rows go to
 
 ## 10. Open owner questions
 
-**1. Jarvis writing the code on today's 8 GB card.** Your Projects answer says
+**1. Atlas writing the code on today's 8 GB card.** Your Projects answer says
 code writing waits for the 12 GB card; your app-builder answer has no such wait.
-Which applies to the tools that let Jarvis write an app's files?
+Which applies to the tools that let Atlas write an app's files?
 - **Wait for the 12 GB card (recommended):** build the screens, the merge card
-  and the PC paste-in now; add Jarvis's own writing once the card is measured.
-- **Build it now, small changes only:** Jarvis writes single-file changes on the
+  and the PC paste-in now; add Atlas's own writing once the card is measured.
+- **Build it now, small changes only:** Atlas writes single-file changes on the
   8 GB card today, and says plainly that it is limited.
 
 **2. Approving an app change from the phone.** The card shows the whole change,

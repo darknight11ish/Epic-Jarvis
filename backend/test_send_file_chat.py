@@ -5,7 +5,7 @@
 THE OWNER'S ASK, measured live (2026-10-31): the feature is built and
 `/api/files/send` answers, but `send_file_to_phone` is a MODEL tool and is not
 in the shipped [tools].enabled - so typing "find the file send-me.txt in my
-Documents and send it to my phone" reached no card and answered that Jarvis
+Documents and send it to my phone" reached no card and answered that Atlas
 could not send the file. This suite pins the deterministic chat path:
 
 1. THE SHAPES. "send me the file X", "send X to my phone", "send the file X to

@@ -2,7 +2,7 @@
  * Settings -> Big model (slow) -> "The big coding model (30B coder)".
  *
  * Task-79 (owner requirement, 2026-10-22): every feature must be findable AND
- * adjustable in Settings, not only by typing at Jarvis. The big coding model
+ * adjustable in Settings, not only by typing at Atlas. The big coding model
  * had a BoolSetting, a state reader and a PC route, but no desktop control.
  *
  * WHAT MUST HOLD:
@@ -148,7 +148,7 @@ await check("ON is held while the link is stale, in plain words", async () => {
 await check("a PC without the route says so and leaves no dead control", async () => {
   const page = await open({
     invokeFails: {
-      big_coder: "Your PC's Jarvis does not have the big coding model yet.",
+      big_coder: "Your PC's Atlas does not have the big coding model yet.",
     },
     bigCoder: { on: false, running: false },
   });

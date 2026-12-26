@@ -74,7 +74,7 @@ RESTORING
   back at its original place and NEVER overwrites - if that name is taken it is
   restored as "<name> (restored)", then "(restored 2)" and so on. A link or
   junction anywhere on the way is refused, a Protected place is refused (the
-  "Protected from Jarvis" list), and a missing folder is recreated inside the
+  "Protected from Atlas" list), and a missing folder is recreated inside the
   vault but never outside it (then a plain sentence says the folder is gone).
 
 ROUTES (installed by the ready plug-in `trash`, `install()` below; no patch)

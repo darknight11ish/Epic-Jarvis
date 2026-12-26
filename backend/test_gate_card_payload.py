@@ -109,7 +109,7 @@ def _row(rid):
 # --------------------------------------------------------------------------
 
 def t_clean_text_is_never_flagged():
-    for text in ("Install the update and restart Jarvis.",
+    for text in ("Install the update and restart Atlas.",
                  "Send the report to Anna - the one from Tuesday.",
                  "Cost: $12.50 (about 20% off)\r\nSecond line\tstill fine.",
                  "A curly quote \u201cand\u201d an en dash \u2013 and an em dash \u2014"):
@@ -296,7 +296,7 @@ def t_a_cloud_card_carries_the_three_real_numbers():
         # The card's detail names the service; the ledger comes from the
         # module. Every number below is the fake's, by construction.
         _insert("cloud1", "raise_a_limit",
-                {"text": "Let Jarvis spend up to $10.00 a month on DeepSeek?",
+                {"text": "Let Atlas spend up to $10.00 a month on DeepSeek?",
                  "service": "deepseek"}, "raise the limit?")
         return _row("cloud1").get("cost")
     cost = _with_money(m, run)
@@ -318,7 +318,7 @@ def t_a_card_cannot_claim_a_cost_when_the_ledger_is_unreadable():
 
     def run():
         _insert("broken1", "raise_a_limit",
-                {"text": "Let Jarvis spend up to $10 a month?", "service": "deepseek"},
+                {"text": "Let Atlas spend up to $10 a month?", "service": "deepseek"},
                 "raise the limit?")
         return _row("broken1").get("cost")
     cost = _with_money(m, run)

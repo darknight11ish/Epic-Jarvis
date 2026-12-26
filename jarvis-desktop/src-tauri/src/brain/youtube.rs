@@ -39,7 +39,7 @@ use crate::commands;
 
 /// A PC whose backend has no YouTube quizzes yet. The phone says the same words.
 pub(crate) const YOUTUBE_MISSING: &str =
-    "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
 
 /// The backend answered, but not in a shape this app can read.
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \

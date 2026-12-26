@@ -27,8 +27,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * installer. Nothing moves until that button is pressed: the check itself
  * still only reads a few kilobytes of JSON.
  *
- * Nothing Jarvis knows goes anywhere near this request, and it never touches
- * the desktop - it is not a Jarvis request at all, which is also why it does
+ * Nothing Atlas knows goes anywhere near this request, and it never touches
+ * the desktop - it is not an Atlas request at all, which is also why it does
  * not carry `X-Jarvis-Client`. The "Check for new versions" setting turns it
  * off entirely.
  *
@@ -267,7 +267,7 @@ object UpdateCheck {
     }
 
     /**
-     * "Jarvis client - latest build (main @ abc1234)" -> "main". The title
+     * "Atlas client - latest build (main @ abc1234)" -> "main". The title
      * is the workflow's own; anything else is simply not shown.
      */
     internal fun branchOf(title: String?): String? =

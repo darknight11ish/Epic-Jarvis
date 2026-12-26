@@ -3,11 +3,11 @@ package com.jarvis.client.data
 /**
  * The phone's "Never look at" list for "Look at this" and "Watch with me"
  * (the owner's decision of 2026-09-28, docs/SCREEN-DESIGN.md sections 3 and
- * 4): the apps Jarvis pauses on. The PC keeps its own list of programs and
+ * 4): the apps Atlas pauses on. The PC keeps its own list of programs and
  * websites; the phone's holds Android apps, on the phone.
  *
  * Three things are never looked at, whatever the owner has or has not added:
- *  - Jarvis itself (its own screen is what it would read back);
+ *  - Atlas itself (its own screen is what it would read back);
  *  - a password manager (the built-in list below);
  *  - a banking, brokerage or payment app, by the same two signals the phone
  *    notifications feature uses ([NotificationAllowList.looksLikeBanking]:
@@ -16,7 +16,7 @@ package com.jarvis.client.data
  *    signal catches is caught only by the owner adding it.
  * and everything the owner added ([Security.neverApps]).
  *
- * ADDING is stricter, so instant. TAKING ONE OFF loosens what Jarvis may
+ * ADDING is stricter, so instant. TAKING ONE OFF loosens what Atlas may
  * see, so it asks for the fingerprint or PIN first, like every other
  * loosening on the Security screen ([SecurityRules.loosens]). The built-in
  * entries cannot be taken off.
@@ -96,7 +96,7 @@ object ScreenNever {
         "PIN."
     const val LIST_EMPTY = "You have not added any apps."
 
-    /** What Jarvis says when it did not look. */
+    /** What Atlas says when it did not look. */
     fun said(why: Why): String = when (why) {
         Why.UNKNOWN_APP -> "I can't tell which app this is, so I'm not looking."
         else -> "That's ${why.words}, so I'm not looking."

@@ -1,18 +1,18 @@
 /*
- * Jarvis notes bridge - the Obsidian plugin entry point.
+ * Atlas notes bridge - the Obsidian plugin entry point.
  *
  * WHAT IT IS
  *   A first-class guest inside Obsidian: a ribbon icon, ten commands, a
  *   right-side panel and an editor selection menu, all talking to the local
- *   Jarvis backend on this PC (http://127.0.0.1:4719 by default).
+ *   Atlas backend on this PC (http://127.0.0.1:4719 by default).
  *
  * WHAT IT CAN DO
  *   Wave 1 (read-only + capture):
- *     - ask Jarvis about the active note or the selected text (POST /api/chat);
+ *     - ask Atlas about the active note or the selected text (POST /api/chat);
  *     - capture words to today's daily note (POST /api/notes/capture);
  *     - show the note's headings, links, backlinks, unresolved links and
  *       frontmatter keys from Obsidian's own metadata cache, bounded.
- *   Wave 2 (structured edits - every one through Jarvis's ONE-card routes):
+ *   Wave 2 (structured edits - every one through Atlas's ONE-card routes):
  *     - insert one line under a chosen heading (POST /api/notes/insert);
  *     - make the selection bold or italic (POST /api/notes/format);
  *     - replace the selection (POST /api/notes/replace);
@@ -81,7 +81,7 @@ export default class JarvisNotesPlugin extends Plugin {
   client!: JarvisClient;
   statusEl: HTMLElement | null = null;
   private statusBusy = false;
-  private lastStatus = "Jarvis: checking\u2026";
+  private lastStatus = "Atlas: checking\u2026";
   /** The same state as `lastStatus`, as a value the panel can act on. */
   private lastStatusKind: StatusKind = "unknown";
   /** One write at a time: a second card while the first waits is only confusing. */
@@ -100,12 +100,12 @@ export default class JarvisNotesPlugin extends Plugin {
     /* Wave 1 commands - four, each with no default hotkey (the user assigns one). */
     this.addCommand({
       id: "ask-jarvis-about-this-note",
-      name: "Ask Jarvis about this note",
+      name: "Ask Atlas about this note",
       callback: () => void this.askAboutActiveNote(),
     });
     this.addCommand({
       id: "ask-jarvis-about-selection",
-      name: "Ask Jarvis about the selection",
+      name: "Ask Atlas about the selection",
       editorCallback: (editor: Editor) => this.askAboutSelection(editor),
     });
     this.addCommand({
@@ -118,34 +118,34 @@ export default class JarvisNotesPlugin extends Plugin {
     });
     this.addCommand({
       id: "open-jarvis-panel",
-      name: "Open the Jarvis panel",
+      name: "Open the Atlas panel",
       callback: () => void this.activatePanel(),
     });
 
     /* Wave 2 commands: the same structured edits the panel offers, reachable from the palette. */
     this.addCommand({
       id: "jarvis-make-selection-bold",
-      name: "Through Jarvis: make the selection bold",
+      name: "Through Atlas: make the selection bold",
       editorCallback: (editor: Editor) => void this.formatSelection(editor, "bold"),
     });
     this.addCommand({
       id: "jarvis-make-selection-italic",
-      name: "Through Jarvis: make the selection italic",
+      name: "Through Atlas: make the selection italic",
       editorCallback: (editor: Editor) => void this.formatSelection(editor, "italic"),
     });
     this.addCommand({
       id: "jarvis-checklist-selection-line",
-      name: "Through Jarvis: turn the selection's line into a checklist item",
+      name: "Through Atlas: turn the selection's line into a checklist item",
       editorCallback: (editor: Editor) => void this.checklistSelectionLine(editor),
     });
     this.addCommand({
       id: "jarvis-replace-selection",
-      name: "Through Jarvis: replace the selection\u2026",
+      name: "Through Atlas: replace the selection\u2026",
       editorCallback: (editor: Editor) => this.openReplace(editor),
     });
     this.addCommand({
       id: "jarvis-tag-this-note",
-      name: "Through Jarvis: tag this note\u2026",
+      name: "Through Atlas: tag this note\u2026",
       callback: () => this.openTag(),
     });
 
@@ -157,7 +157,7 @@ export default class JarvisNotesPlugin extends Plugin {
       callback: () => void this.copyObsidianLink(),
     });
 
-    this.addRibbonIcon("message-square", "Open the Jarvis panel", () => {
+    this.addRibbonIcon("message-square", "Open the Atlas panel", () => {
       void this.activatePanel();
     });
 
@@ -323,7 +323,7 @@ export default class JarvisNotesPlugin extends Plugin {
       prefill: bounded.text
         ? "Explain this part of the note and suggest a clearer version:\n" + clip(bounded.text, 2000)
         : "What is this note about, and what could be clearer?",
-      title: "Ask Jarvis about " + context.path,
+      title: "Ask Atlas about " + context.path,
     }).open();
   }
 
@@ -346,7 +346,7 @@ export default class JarvisNotesPlugin extends Plugin {
       path,
       {
         prefill: "Explain this and suggest a clearer version:",
-        title: "Ask Jarvis about the selection",
+        title: "Ask Atlas about the selection",
       },
     ).open();
   }
@@ -392,11 +392,11 @@ export default class JarvisNotesPlugin extends Plugin {
 
   /**
    * Copy the read-only `obsidian://open` link for the active note, so it can be
-   * pasted where a person (or Jarvis's own answer) can open that note.
+   * pasted where a person (or Atlas's own answer) can open that note.
    *
    * This builds an OPEN link only. It never builds `new`, `daily`, `unique` or
    * the `prepend`/`append` actions those take: those write a note immediately,
-   * which would bypass Jarvis's one card, the File Guardian copy and Undo.
+   * which would bypass Atlas's one card, the File Guardian copy and Undo.
    */
   async copyObsidianLink(): Promise<void> {
     const path = this.activeFilePath();
@@ -428,7 +428,7 @@ export default class JarvisNotesPlugin extends Plugin {
       return;
     }
     await this.performWrite(
-      "Asking Jarvis to make the selection " + style,
+      "Asking Atlas to make the selection " + style,
       (sha) => this.client.formatSpan(path, selection, style, "add", sha),
       (message, kind) => this.showFromCommand(message, kind),
       path,
@@ -447,7 +447,7 @@ export default class JarvisNotesPlugin extends Plugin {
       return;
     }
     await this.performWrite(
-      "Asking Jarvis to turn that line into a checklist item",
+      "Asking Atlas to turn that line into a checklist item",
       (sha) => this.client.customizeLine(path, "checklist", line, sha),
       (message, kind) => this.showFromCommand(message, kind),
       path,
@@ -487,7 +487,7 @@ export default class JarvisNotesPlugin extends Plugin {
     targetPath?: string,
   ): Promise<void> {
     if (this.writeBusy) {
-      show("Another Jarvis edit is already waiting. Answer or dismiss that card first.", "waiting");
+      show("Another Atlas edit is already waiting. Answer or dismiss that card first.", "waiting");
       return;
     }
     this.writeBusy = true;
@@ -501,7 +501,7 @@ export default class JarvisNotesPlugin extends Plugin {
         if (read.kind !== "ok") throw new ProtocolError(read.message);
         outcome = await start(read.sha256);
       } catch (error) {
-        show("Could not ask Jarvis: " + shortError(error), "error");
+        show("Could not ask Atlas: " + shortError(error), "error");
         return;
       }
       show(outcome.message, outcome.kind);
@@ -515,9 +515,9 @@ export default class JarvisNotesPlugin extends Plugin {
         // The backend can restart while the card waits. Say so honestly: the
         // write may still have happened, so this must not read as "nothing".
         show(
-          "Lost contact with Jarvis while checking the card: " +
+          "Lost contact with Atlas while checking the card: " +
             shortError(error) +
-            " The write may still have happened - check Jarvis on the PC, then reopen the panel.",
+            " The write may still have happened - check Atlas on the PC, then reopen the panel.",
           "error",
         );
       }
@@ -538,7 +538,7 @@ export default class JarvisNotesPlugin extends Plugin {
     show: ShowMessage,
   ): Promise<void> {
     if (this.writeBusy) {
-      show("Another Jarvis edit is already waiting. Answer or dismiss that card first.", "waiting");
+      show("Another Atlas edit is already waiting. Answer or dismiss that card first.", "waiting");
       return;
     }
     this.writeBusy = true;
@@ -548,7 +548,7 @@ export default class JarvisNotesPlugin extends Plugin {
       try {
         outcome = await start();
       } catch (error) {
-        show("Could not ask Jarvis: " + shortError(error), "error");
+        show("Could not ask Atlas: " + shortError(error), "error");
         return;
       }
       show(outcome.message, outcome.kind);
@@ -560,9 +560,9 @@ export default class JarvisNotesPlugin extends Plugin {
         show(final.message, final.kind);
       } catch (error) {
         show(
-          "Lost contact with Jarvis while checking the card: " +
+          "Lost contact with Atlas while checking the card: " +
             shortError(error) +
-            " The write may still have happened - check Jarvis on the PC, then reopen the panel.",
+            " The write may still have happened - check Atlas on the PC, then reopen the panel.",
           "error",
         );
       }
@@ -663,33 +663,33 @@ export default class JarvisNotesPlugin extends Plugin {
     this.statusBusy = true;
     try {
       if (!this.hasToken()) {
-        this.lastStatus = "Jarvis: no token (Settings)";
+        this.lastStatus = "Atlas: no token (Settings)";
         this.publishStatus("no-token");
         return;
       }
       try {
         const answer = await this.client.testConnection();
         if (answer.kind === "ok") {
-          this.lastStatus = "Jarvis: connected";
+          this.lastStatus = "Atlas: connected";
           this.publishStatus("connected");
         } else if (answer.httpStatus === 401) {
-          this.lastStatus = "Jarvis: token refused";
+          this.lastStatus = "Atlas: token refused";
           this.publishStatus("token-refused");
         } else if (answer.httpStatus === 403) {
           // Not the token: the health check got a refusal it cannot explain.
-          this.lastStatus = "Jarvis: HTTP 403";
+          this.lastStatus = "Atlas: HTTP 403";
           this.publishStatus("http");
         } else if (answer.httpStatus === 404) {
-          this.lastStatus = "Jarvis: notes routes not deployed";
+          this.lastStatus = "Atlas: notes routes not deployed";
           this.publishStatus("not-deployed");
         } else {
-          this.lastStatus = "Jarvis: HTTP " + answer.httpStatus;
+          this.lastStatus = "Atlas: HTTP " + answer.httpStatus;
           this.publishStatus("http");
         }
       } catch (error) {
         const said = shortError(error);
         const unreachable = said.includes("Could not reach");
-        this.lastStatus = unreachable ? "Jarvis: unreachable" : "Jarvis: " + said.slice(0, 60);
+        this.lastStatus = unreachable ? "Atlas: unreachable" : "Atlas: " + said.slice(0, 60);
         this.publishStatus(unreachable ? "unreachable" : "http");
       }
     } finally {

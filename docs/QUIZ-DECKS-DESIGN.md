@@ -190,7 +190,7 @@ tapping **Show answer**, purely to commit to it; it is not sent anywhere or mark
 If the grader is ever verified *and* a later measurement shows it agrees with
 the owner's ratings, it could *suggest* a button (highlighted, never pressed for
 them). That is not part of this slice. The `grader_verified` rule is unchanged:
-false means every model mark says "Jarvis's guess".
+false means every model mark says "Atlas's guess".
 
 ## 6. The one scheduler kind
 
@@ -198,7 +198,7 @@ false means every model mark says "Jarvis's guess".
 `jarvis_schedule.py` (a one-line addition to that tuple in the patch), the way
 `jarvis_today` does:
 
-`register_kind("review", "card review", "Jarvis: cards are ready.", plain_repeat=True, single=True, silent=True, notify=False, owner_listed=True, note=<"N cards ready" | "Nothing ready today" | "All decks paused">)`
+`register_kind("review", "card review", "Atlas: cards are ready.", plain_repeat=True, single=True, silent=True, notify=False, owner_listed=True, note=<"N cards ready" | "Nothing ready today" | "All decks paused">)`
 
 - **When it exists.** One job is created when the owner makes their first deck,
   and removed with the last deck. **No deck, no job, no line.** It goes off once a
@@ -268,7 +268,7 @@ passage, not about a model's own Spanish.
   today: an ordinary chat the owner can make temporary
   (`CUTTING-EDGE-2026-09-26-round2-personality.md` section 9). It is not in this
   slice.
-- **Spoken Spanish is later.** Not measured. Jarvis's speech engine hears English
+- **Spoken Spanish is later.** Not measured. Atlas's speech engine hears English
   only today; STUDY-FROM-TEXT-DESIGN section 9 item 2 says try SenseVoice first,
   on the second card. Nothing here needs it.
 
@@ -305,7 +305,7 @@ fixed 988 / 911 message shows, and the session carries on if the owner wants.
 add a small Spanish phrase list to `jarvis_wellbeing.py` in its own patch, with its
 own tests and false-alarm list, and only with the owner's go-ahead (crisis
 handling is the most careful area of this project). Until then the apps' Spanish
-mode says: "Jarvis cannot recognise a crisis message written in Spanish. If you
+mode says: "Atlas cannot recognise a crisis message written in Spanish. If you
 are in danger, call or text 988, or 911." A crisis answer is never kept in a deck.
 
 ## 9. How this extends the Slice A contract (JARVIS-API section 102)
@@ -321,7 +321,7 @@ fields. Errors keep the `{ok, error, message}` shape.
 - `Quiz` adds `mode`, `level`, `key_source`. `Question.kind` adds `translate`,
   `blank`, `complete`. `Mark` adds `marked_by` and `expected`.
 - `finish` gains the optional `keep` body (section 3.2) and returns `kept`.
-- An app that gets a reply without `mode` shows "Your PC's Jarvis does not have
+- An app that gets a reply without `mode` shows "Your PC's Atlas does not have
   Spanish practice yet - run apply-patches.ps1 on the PC."
 
 **Decks and review (new):**
@@ -409,11 +409,11 @@ redesigned here. Only the touch points with this slice:
 Two now (per the "short questions" rule), one small one for later.
 
 **1. Does "Keep these questions" need an approval card?**
-Jarvis shows every card word for word with ticks first; nothing leaves the PC.
+Atlas shows every card word for word with ticks first; nothing leaves the PC.
 - **No card - the screen preview is the yes** (recommended).
 - **A card every time**, as the quiz design first wrote.
 
-**2. A Spanish crisis message: what should Jarvis do?**
+**2. A Spanish crisis message: what should Atlas do?**
 Today it would be marked as a wrong answer, with no help message, in any language.
 - **Check every quiz answer with the English crisis check now, and add a small
   Spanish list in a separate, tested step with your go-ahead** (recommended).
@@ -446,7 +446,7 @@ Today it would be marked as a wrong answer, with no help message, in any languag
   `jarvis_local_http`; review makes no network call; nothing read into memory,
   learner, chat history or the gate; no model tool can make a deck.
 - **`grader_verified` rules unchanged:** at least 12 cases, at least 80%, no
-  injection wins, else "Jarvis's guess". Spanish adds its own results section
+  injection wins, else "Atlas's guess". Spanish adds its own results section
   (`by_mode`) from `quiz_spanish_cases.json` (12+ cases: right, wrong, off-topic,
   accent-only, English answer, injection); code-marked blanks need no
   `grader_verified`; a model-written key keeps its label whatever the file says.
@@ -529,7 +529,7 @@ characters as before. Defaults: `level` `A2`, `exercise` `mixed`, `count` 5.
 **`Quiz`** (every reply that carries a quiz) is now
 `{"id", "title", "grader_verified": bool, "questions": [Question], "answered": int, "mode": "text"|"spanish", "level": "A1".."C2"|null, "key_source": "text"|"model"|null, "notice"?: str}`.
 `notice` exists only when `mode` is `"spanish"`. **A reply with no `mode` means an older
-PC**: show `Your PC's Jarvis does not have Spanish practice yet - run apply-patches.ps1 on the PC.`
+PC**: show `Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC.`
 and offer Text mode only.
 
 **`Question`** = `{"n", "kind": "recall"|"explain"|"apply"|"translate"|"blank"|"complete", "prompt", "mark": Mark|null}`.
@@ -542,7 +542,7 @@ Show, after the answer: the mark word and `comment`; if `expected` is not null t
 `Answer: <expected>` and, if `key_label` is not null, the backend's `key_label` under it
 (it reads `Answer key written by the model`); the passage as before, headed `From the text`
 when the quiz's `key_source` is `"text"` (or in Text mode) and `Example sentence` when it is
-`"model"`. **`Jarvis's guess` shows beside a mark only when `marked_by` is `"model"` and
+`"model"`. **`Atlas's guess` shows beside a mark only when `marked_by` is `"model"` and
 `grader_verified` is false.** A code-marked mark (`"code"`) never shows it.
 
 **Crisis** is unchanged (98.4) and now also applies to every Spanish answer. In Spanish

@@ -30,7 +30,7 @@ post to `/api/attention/settings` - the desktop's `set_attention_limits` in
 `AttentionSettings.PATH` in
 `jarvis-client/app/src/main/java/com/jarvis/client/net/AttentionSettings.kt` -
 so the Brain's "Speak up" control was dead on **any** install built from this
-patch set, and the desktop turned the 404 into "Your PC's Jarvis does not have
+patch set, and the desktop turned the 404 into "Your PC's Atlas does not have
 this setting yet - run apply-patches.ps1 on the PC": true of the machine and
 false of the code, which was there all along.
 

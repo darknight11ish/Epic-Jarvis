@@ -350,7 +350,7 @@ class QuizTest {
     // ---- Spanish practice and Keep (docs/QUIZ-DECKS-DESIGN.md, contract C2-C3, C5) ----
 
     private val spanishJson = """{"ok":true,"quiz":{"id":"q-es1","title":"Plantas","grader_verified":false,
-        "mode":"spanish","level":"B1","key_source":"model","notice":"Jarvis cannot recognise a crisis message written in Spanish.",
+        "mode":"spanish","level":"B1","key_source":"model","notice":"Atlas cannot recognise a crisis message written in Spanish.",
         "questions":[
           {"n":1,"kind":"blank","prompt":"Ella _____ en casa.","mark":
             {"level":"partly","comment":"Close.","passage":"Ella está en casa.","marked_by":"code",
@@ -368,7 +368,7 @@ class QuizTest {
         assertTrue(q.modeKnown)
         assertEquals("B1", q.level)
         assertEquals("model", q.keySource)
-        assertEquals("Jarvis cannot recognise a crisis message written in Spanish.", q.notice)
+        assertEquals("Atlas cannot recognise a crisis message written in Spanish.", q.notice)
         val blank = q.questions[0].mark!!
         assertEquals("code", blank.markedBy)
         assertEquals("está", blank.expected)

@@ -522,7 +522,7 @@ typealias PicturesReply = Pictures.Reply
  *    sentence, then [Pictures.OLD_PC_WORDS]; never a bad pairing token and
  *    never a retry.
  *  - [Refused] - any other answered refusal, in the PC's own sentence.
- *  - [Missing] - 404/501: this PC's Jarvis has no pictures route at all.
+ *  - [Missing] - 404/501: this PC's Atlas has no pictures route at all.
  *
  * A PLAIN "no" is [Refused]: nothing set up, the drawing program not running
  * or the switch off keep their own status and sentence. A 403 that is not

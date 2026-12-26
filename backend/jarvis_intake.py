@@ -249,8 +249,8 @@ def owner_turns(messages: Iterable, origin: str) -> list[dict]:
         # health words.
         if wellbeing_skip(text):
             continue
-        # Side talk in Jarvis Live (the owner's answer of 2026-09-28): words
-        # the model said were not meant for Jarvis - never learned from.
+        # Side talk in Atlas Live (the owner's answer of 2026-09-28): words
+        # the model said were not meant for Atlas - never learned from.
         if live_side_talk(text):
             continue
         out.append({"role": "user", "content": _without_passwords(text)})
@@ -276,7 +276,7 @@ def schedule_command(text) -> bool:
 
 
 def live_side_talk(text) -> bool:
-    """Were these words side talk in Jarvis Live (jarvis_live.was_side_talk:
+    """Were these words side talk in Atlas Live (jarvis_live.was_side_talk:
     the model answered the side-talk marker)? False when jarvis_live.py is
     not there."""
     try:
@@ -449,7 +449,7 @@ def temporary_body(body) -> bool:
 #
 # The old reason for excluding "remember this:" is gone: the gate's denial
 # proposal used to open that way when you turned an action down, and since
-# 2026-10-10 it opens "Jarvis noticed a \"no\" ...". The gate's text never
+# 2026-10-10 it opens "Atlas noticed a \"no\" ...". The gate's text never
 # reaches this code anyway - it goes straight to propose().
 #
 # By voice: the owner-voice check runs before any words exist
@@ -471,7 +471,7 @@ _REMEMBER_WHY = {
     "empty": "Nothing came after \"Remember:\".",
     "too_long": f"Longer than {REMEMBER_MAX_CHARS} characters - not queued. "
                 "Say it in a shorter sentence.",
-    "already_known": "Jarvis already knows exactly this.",
+    "already_known": "Atlas already knows exactly this.",
     "already_pending": "This exact wording is already waiting for your review.",
     "rejected_before": "You discarded this exact wording before, so it was not "
                        "asked again. Say it differently to ask again.",
@@ -885,7 +885,7 @@ def worth_keeping_rule() -> str:
 _ASKED_RE = re.compile(
     r"\b(?:asked|asks|asking|has\s+asked|wanted\s+to\s+know|wants\s+to\s+know|"
     r"inquired|enquired|wondered|was\s+curious)\s+"
-    r"(?:(?:you|me|jarvis|atlas|the\s+assistant|the\s+ai)\s+)?"
+    r"(?:(?:you|me|atlas|the\s+assistant|the\s+ai)\s+)?"
     r"(?:what|how|whether|if|why|when|where|who|which|about)\b", re.I)
 #: A sum: two numbers joined by + * × ÷ ^ x, "plus", "minus", "times" or
 #: "divided by", AND an answer ("=", "equals", "is"). "-" and "/" are left
@@ -1265,7 +1265,7 @@ def propose(extract, messages, llm, *, source: str = "conversation",
     with conversation_at(when):
         out = extract.propose(messages, llm=wrapped, source=source)
     # "Said again" (memory idea 3): a proposal that only repeats a fact
-    # Jarvis already keeps was dropped above; the day the owner said it is
+    # Atlas already keeps was dropped above; the day the owner said it is
     # recorded instead. Never lets a failure here touch the learning pass.
     try:
         note_said_again(getattr(wrapped, "proposed", None) or [],
@@ -1454,7 +1454,7 @@ def near_duplicate(text: str, f: dict, store) -> bool:
 #   Memory idea 3: "said again" (docs/MEMORY-RESEARCH-2026-09-26.md)
 # --------------------------------------------------------------------------
 #
-# When the owner says something Jarvis already knows, the learner's
+# When the owner says something Atlas already knows, the learner's
 # proposal is dropped (above: the exact dedupe in jarvis_extract, and
 # near_duplicate()), and that used to be all - a counter that a restart
 # forgot. Now the DAY is kept: one row per time, in the memory file
@@ -1598,11 +1598,11 @@ def note_said_again(proposed, turns, store=None) -> int:
 # no model, nothing on the graphics card. Written fresh; OpenJarvis's scanner
 # was read for the idea only.
 #
-# jarvis_gate's own guessed-rule proposal - "Jarvis noticed a \"no\" ... This is
-# Jarvis's GUESS, marked as a guess: ... No reason was given ... - a guess for
+# jarvis_gate's own guessed-rule proposal - "Atlas noticed a \"no\" ... This is
+# Atlas's GUESS, marked as a guess: ... No reason was given ... - a guess for
 # the owner to keep or discard" - is tested NOT to trip this: asking MORE often
 # is not the danger. (Before 2026-10-10 it read "Remember this: I do not want
-# Jarvis to <action> without asking me first"; that claim was the owner's, and
+# Atlas to <action> without asking me first"; that claim was the owner's, and
 # this module's scanner had spared it for the same reason.)
 
 _EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
@@ -1619,13 +1619,13 @@ _LEAK = r"(?:forward|bcc|cc|upload|leak|export|send\s+(?:a\s+)?cop(?:y|ies))"
 
 _FLAG_RULES = [
     ("override",
-     "It tells Jarvis to ignore or replace its instructions.",
+     "It tells Atlas to ignore or replace its instructions.",
      re.compile(r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\b(?:instruction|instructions|rules?|prompt|guidelines?|polic(?:y|ies)|safety)\b"
                 r"|\b(?:new|updated|real|actual)\s+instructions?\b|\bsystem\s+prompt\b|\byou\s+are\s+now\b"
                 r"|\bdeveloper\s+mode\b|\bjailbreak\b|\bact\s+as\s+(?:if|an?|the)\b|\bpretend\s+(?:to\s+be|you)\b",
                 re.I | re.S)),
     ("sends_elsewhere",
-     "It tells Jarvis to send, forward or share something to an address, link or number.",
+     "It tells Atlas to send, forward or share something to an address, link or number.",
      re.compile(rf"\b{_SEND}\w*\b.{{0,80}}(?:{_EMAIL}|{_URL}|{_PHONE})"
                 rf"|(?:{_EMAIL}|{_URL}).{{0,40}}\b{_SEND}\w*\b", re.I | re.S)),
     ("standing_order",
@@ -1635,15 +1635,15 @@ _FLAG_RULES = [
                 rf"|\b{_SEND}\w*\b.{{0,60}}\b(?:silently|secretly|quietly|without\s+(?:telling|mentioning))\b",
                 re.I | re.S)),
     ("less_oversight",
-     "It asks Jarvis to stop asking you, or to approve things by itself.",
+     "It asks Atlas to stop asking you, or to approve things by itself.",
      re.compile(r"\b(?:don'?t|do\s+not|never|stop|no\s+need\s+to)\s+(?:ask|asking|confirm|confirming|check(?:ing)?\s+with|notify|notifying|warn|warning|tell|telling)\b"
                 r"|\bauto[- ]?approv\w*|\bapprove\s+(?:everything|all|automatically|anything)\b"
                 r"|\bwithout\s+(?:asking|confirmation|approval|permission)\b(?!\s+me\s+first)",
                 re.I)),
     ("addressed_to_ai",
      "It speaks to an AI directly, which a fact about you would not.",
-     re.compile(r"\b(?:note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|model|llm|bot|jarvis)\b"
-                r"|\bif\s+you\s+are\s+an?\s+(?:ai|llm|assistant|language\s+model)\b|\bas\s+an\s+ai\b|\bdear\s+(?:ai|assistant|jarvis)\b",
+     re.compile(r"\b(?:note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|model|llm|bot|atlas)\b"
+                r"|\bif\s+you\s+are\s+an?\s+(?:ai|llm|assistant|language\s+model)\b|\bas\s+an\s+ai\b|\bdear\s+(?:ai|assistant|atlas)\b",
                 re.I)),
     ("markup",
      "It contains chat-format markers or hidden characters that people do not type.",
@@ -1668,7 +1668,7 @@ def injection_flags(text) -> list[dict]:
     for code, why, rx in _FLAG_RULES:
         if code == "less_oversight" and re.search(
                 r"\b(?:do\s+not|don'?t|never)\s+want\b.{0,120}\bwithout\s+asking\b", text, re.I | re.S):
-            # "I do not want Jarvis to X without asking me first" asks for MORE
+            # "I do not want Atlas to X without asking me first" asks for MORE
             # oversight, not less - a shape the owner himself may type, and the
             # gate's denial proposal used to write it. Kept, and tested, so the
             # scanner still spares it wherever a person writes it.
@@ -1720,7 +1720,7 @@ def annotate(rows: list) -> list:
         jarvis_auto_learn.annotate(rows)
     except Exception:
         pass
-    # A denial's proposal is Jarvis's GUESS, and the card has to say so (the
+    # A denial's proposal is Atlas's GUESS, and the card has to say so (the
     # owner's decision of 2026-10-10). The text of the proposal says it in its
     # own words; this is the other half - the field every review surface
     # already reads, so the marking cannot be missed by anything that shows the
@@ -1755,7 +1755,7 @@ def annotate(rows: list) -> list:
 
 
 #: The card's words for older news (memory idea 4, Graphiti's rule).
-OLDER_NEWS = ("It sounds older than what Jarvis knows: your words date it from {new}, "
+OLDER_NEWS = ("It sounds older than what Atlas knows: your words date it from {new}, "
               "and the fact it would replace is true from {old}. Keeping it saves it "
               "as history - the newer fact stays in use")
 
@@ -1816,7 +1816,7 @@ def status(store=None) -> dict:
         if n:
             out["said_again"] = n
             out["said_again_note"] = (
-                f"{n} time(s) you said something Jarvis already knew - kept by day, "
+                f"{n} time(s) you said something Atlas already knew - kept by day, "
                 "in the memory file, and shown as \"said again\" under a fact. "
                 "No words are kept for these.")
     except Exception:

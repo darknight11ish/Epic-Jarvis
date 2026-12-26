@@ -3,10 +3,10 @@
  * guardian; JARVIS-API section 140; LM-2C).
  *
  * WHAT THE OWNER SEES
- * The copies Jarvis took of a file before changing it - newest first, with the
+ * The copies Atlas took of a file before changing it - newest first, with the
  * file's name, when, why and its size. "Show the difference" draws the module's
  * own bounded diff; "Put this version back" asks "are you sure?", then asks the
- * PC, which raises the EXISTING undo_action card in the Jarvis bar. This page
+ * PC, which raises the EXISTING undo_action card in the Atlas bar. This page
  * never approves anything: the card decides, and the PC's own sentence is shown.
  *
  * WHERE IT LIVES, AND WHY

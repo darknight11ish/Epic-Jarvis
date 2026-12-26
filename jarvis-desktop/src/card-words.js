@@ -1,6 +1,6 @@
 /**
- * The words on an approval card, and what Jarvis says aloud about a card -
- * the same in the Jarvis bar, the widget, the HUD page and the phone.
+ * The words on an approval card, and what Atlas says aloud about a card -
+ * the same in the Atlas bar, the widget, the HUD page and the phone.
  *
  * The creativity audit (2026-09-25, docs/creativity-2026-09-25/experience.md
  * finding 1) found the card speaking three dialects: the bar showed the
@@ -32,7 +32,7 @@ export const CARD_KICKER = "Needs your yes";
 export const CARD_BUTTONS = Object.freeze(["Deny", "Approve"]);
 
 /** The title of a row that names no action at all. */
-export const CARD_NO_ACTION = "Jarvis is asking for your approval";
+export const CARD_NO_ACTION = "Atlas is asking for your approval";
 
 /**
  * What an EXPIRED card says - the one sentence every screen draws, from
@@ -103,7 +103,7 @@ export function countdownWords(secondsLeft) {
 
 
 /**
- * What Jarvis says during a SPOKEN question that waits on a card, and
+ * What Atlas says during a SPOKEN question that waits on a card, and
  * afterwards - keyed by the chat stream's `: jarvis-status` word
  * (backend/jarvis_agent.py: "approval", then the gate's outcome). Fixed
  * sentences: nothing from the card, so safe in any room. There is no
@@ -140,7 +140,7 @@ export function fallbackTitle(action) {
     .join(" ")
     .slice(0, 60)
     .trim();
-  return words ? `Jarvis wants your OK for "${words}"` : CARD_NO_ACTION;
+  return words ? `Atlas wants your OK for "${words}"` : CARD_NO_ACTION;
 }
 
 /** The title every surface shows: the notice's, else the fallback. */

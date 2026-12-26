@@ -106,7 +106,7 @@ class LocalAiShipsOffTest {
             budgetBytes = 1L,
             words = "Too big for this phone.",
         )
-        val unreadable = DeviceTiers.ModelVerdict.Unknown("Jarvis could not read this model's header.")
+        val unreadable = DeviceTiers.ModelVerdict.Unknown("Atlas could not read this model's header.")
         val fits = DeviceTiers.ModelVerdict.Fits(
             contextTokens = 4096,
             estimatedBytes = 1L,

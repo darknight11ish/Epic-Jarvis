@@ -5,7 +5,7 @@
 > with nineteen checks in `backend/test_appearance.py` (the merge is in there)
 > and sixteen in `backend/test_appearance_command.py` (asking for a face).
 
-The desktop's Faces window edits which face Jarvis wears and how each of the
+The desktop's Faces window edits which face Atlas wears and how each of the
 eight states looks. That choice is **data, not drawing code**, which is the
 visual spec's own framing:
 
@@ -209,7 +209,7 @@ the spec's defaults.
 silently dropped a bad binding would leave the picker showing a choice that
 is not in effect anywhere — the worst of the three outcomes.
 
-**Nothing here is privileged.** This document changes how Jarvis *looks*. It
+**Nothing here is privileged.** This document changes how Atlas *looks*. It
 approves nothing, starts nothing and reveals nothing, so it needs no gate and
 should never grow one. If a future field would change behaviour rather than
 appearance, it belongs on a different route.

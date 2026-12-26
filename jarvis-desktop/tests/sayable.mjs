@@ -140,7 +140,7 @@ check("the Help place's \"What can I say?\" answer names every sentence", () => 
   // This answer was the Settings FAQ's until 2026-10-08, when the owner folded
   // Help into one place: the Brain's "Tutorials and the FAQ". It moved there
   // WITHOUT being retyped - desktop-help.js imports HELP_BODY from sayable.js,
-  // the same constant the Jarvis bar's own primer draws - so what is checked is
+  // the same constant the Atlas bar's own primer draws - so what is checked is
   // that the moved entry still carries the shared words and every sentence.
   const entry = DESKTOP_FAQ.find((q) => q.id === "what-can-i-say");
   assert.ok(entry, "the Help place has no \"What can I say?\" entry any more");

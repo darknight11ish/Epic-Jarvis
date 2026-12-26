@@ -45,12 +45,12 @@ import kotlinx.coroutines.launch
  * Watching what is in front happens on the PC only, and this phone is never
  * told what was there - only whether the owner is on target, and counts.
  * "Lock on this" is not here: it is about the PC's screen (the desktop's
- * widget has it, and it can be said to Jarvis). Snooze and "I'm doing
- * research" are said or typed to Jarvis, from either app.
+ * widget has it, and it can be said to Atlas). Snooze and "I'm doing
+ * research" are said or typed to Atlas, from either app.
  *
  * Start, Resume and +10 minutes wait while the link is down or stale
  * ([JarvisRuntime.focusStart], [JarvisRuntime.focusAct]); Pause and Stop do
- * not - they only make Jarvis do less.
+ * not - they only make Atlas do less.
  */
 @Composable
 internal fun FocusSection(canAct: Boolean, privateHidden: Boolean = false) {

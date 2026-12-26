@@ -2,11 +2,11 @@
 
     python backend/test_ask_to_change.py
 
-THE SLICE THIS PINS (2026-10-27). "Do anything by asking Jarvis", first
+THE SLICE THIS PINS (2026-10-27). "Do anything by asking Atlas", first
 vertical slice: a VERIFIED setting change through chat. The owner says a
 sentence that states the state they want ("make the prompt coach off", "set web
 search to off", "I want the prompt coach off", "the prompt coach should be
-off"), Jarvis resolves it against the real registry, asks ONE question back
+off"), Atlas resolves it against the real registry, asks ONE question back
 when no state was said, and then either
 
   * raises ONE card through the setting's OWN writer and says a card is
@@ -794,7 +794,7 @@ check("... and still says the tool is off",
 # THE ROUTE'S OWN REFUSAL: quoted, never smoothed into a promise of a card.
 with phone_switch(code=503, out={
         "ok": False,
-        "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no "
+        "error": ("Your PC's Atlas cannot ask Windows Hello itself yet, so no "
                   "tool can be offered to the AI model from the app - run "
                   "apply-patches.ps1 on the PC.")}) as seen:
     _intent, res = phone_say("turn on phone control")
@@ -1031,7 +1031,7 @@ check("a card already waiting is said, and no second card is asked for",
 # THE ROUTE'S REFUSAL: quoted, never smoothed into a promise of a card.
 with notes_switch(code=503, out={
         "ok": False,
-        "error": ("Your PC's Jarvis cannot ask Windows Hello itself yet, so no "
+        "error": ("Your PC's Atlas cannot ask Windows Hello itself yet, so no "
                   "tool can be offered to the AI model from the app - run "
                   "apply-patches.ps1 on the PC.")}) as seen:
     _intent, res = phone_say("Turn on your ability to search my notes.")
@@ -1136,10 +1136,10 @@ for sentence, lane, on in ATLAS_WAKE:
 
 # The old phrase still works, on the SAME lane: a PC left on "hey jarvis" must
 # not lose its own sentence.
-for sentence, on in (("turn on hey jarvis", True),
-                     ("enable hey jarvis", True),
-                     ("turn off hey jarvis", False),
-                     ("turn on the hey jarvis wake word", True)):
+for sentence, on in (("turn on hey atlas", True),
+                     ("enable hey atlas", True),
+                     ("turn off hey atlas", False),
+                     ("turn on the hey atlas wake word", True)):
     intent = Q.match(sentence)
     check(f"'{sentence}' still reaches the wake-word lane",
           intent is not None and intent.name == "settings_wake_word"

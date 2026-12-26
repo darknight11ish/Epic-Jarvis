@@ -1,4 +1,4 @@
-"""Talk to the live Jarvis the way a client does - and read what it says.
+"""Talk to the live Atlas the way a client does - and read what it says.
 
 WHAT THIS MODULE OWNS. One `JarvisClient` around the live backend at
 `http://127.0.0.1:4719`: the pairing token read from the live folder's own

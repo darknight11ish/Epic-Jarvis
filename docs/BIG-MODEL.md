@@ -1,16 +1,16 @@
 # The big model (slow)
 
-**Short version:** Jarvis can use a much bigger model than your graphics
+**Short version:** Atlas can use a much bigger model than your graphics
 card can hold, for jobs nobody is waiting on: the wiki builder, and "deep
 questions" - a question you want a careful answer to, answered in the
 background. It uses a free program called **colibri**. It is **off**, and it
-can only be switched on once Jarvis finds colibri, a downloaded model, and
+can only be switched on once Atlas finds colibri, a downloaded model, and
 enough memory and disk. Each switch asks you first with an approval card;
 turning one off never asks.
 
 **It is slow, and nobody has measured how slow on your PC.** colibri's own
 pages quote speeds from other people's computers. None of those numbers have
-been checked on yours. Jarvis records the real speed of every job you run
+been checked on yours. Atlas records the real speed of every job you run
 (see "How fast is it, really?"), so the first real numbers will be yours.
 
 ---
@@ -28,13 +28,13 @@ So it is used for two things only:
 | Job | What it does |
 |---|---|
 | **Wiki builder** (`wiki`) | The wiki builder (see [SECOND-CARD.md](SECOND-CARD.md), "Wiki builder") uses the big model instead of the second graphics card. Every page still goes through its one approval card. |
-| **Deep questions** (`deep_questions`) | You ask one question; it is answered in the background, with no tools, no internet and no memory of your other conversations, and the answer is kept for you to read until Jarvis stops (never on disk). |
+| **Deep questions** (`deep_questions`) | You ask one question; it is answered in the background, with no tools, no internet and no memory of your other conversations, and the answer is kept for you to read until Atlas stops (never on disk). |
 
 It is **never** used for chat, voice or approvals. Those stay on your
 everyday model, where answers take seconds.
 
 Everything stays on this PC. colibri listens on `127.0.0.1` - this PC only,
-not your network, not the internet - and only answers Jarvis, which holds its
+not your network, not the internet - and only answers Atlas, which holds its
 key.
 
 ## The two models you chose
@@ -47,8 +47,8 @@ key.
 Two things to know about memory, said plainly:
 
 - Your PC has 32 GB. The medium model needs about 24 GB **free** when it
-  starts. With Windows, a browser and Jarvis running, that may often not be
-  free - then Jarvis does not start it, and says how much was free. Close
+  starts. With Windows, a browser and Atlas running, that may often not be
+  free - then Atlas does not start it, and says how much was free. Close
   something big and try again.
 - colibri is never left running: it starts when a job needs it and stops
   10 minutes after the last one (`idle_minutes`), so it does not sit on
@@ -56,7 +56,7 @@ Two things to know about memory, said plainly:
 
 GLM-5.2 (372 GB) does not fit on the NVMe, and giant models on the SATA drive
 are too slow (your own call, and colibri's README agrees: "Speed is set by
-your disk"). If you put a giant model on a SATA drive, Jarvis says so on its
+your disk"). If you put a giant model on a SATA drive, Atlas says so on its
 status line.
 
 ---
@@ -113,9 +113,9 @@ never touches a graphics card. That is on purpose:
   with `CUDA_ARCH=portable-pre-ampere NO_TC=1` for RTX 20 cards
   (`docs/deepseek-v4.md`, "GPU coverage"). That page lists a dozen ways it
   goes wrong. **It is a heavy job for a beginner.** Do it only if the
-  processor-only speed Jarvis measures is really not enough.
-- **If you ever do turn it on**, Jarvis uses the **second** card only - never
-  the card everyday chat is on - and only when Jarvis sees a capable second
+  processor-only speed Atlas measures is really not enough.
+- **If you ever do turn it on**, Atlas uses the **second** card only - never
+  the card everyday chat is on - and only when Atlas sees a capable second
   card whose own features are not running. Otherwise it refuses and says why.
   (**Corrected 2026-10-05:** this used to say "never the 2080 Super, which
   runs everyday chat". The machine has it the other way round - the model is
@@ -181,7 +181,7 @@ C:\colibri\coli.cmd doctor --model D:\models\qwen36_i4_gs64
 
 ---
 
-## Step 3 - tell Jarvis where everything is
+## Step 3 - tell Atlas where everything is
 
 **First, find the right file.** Run `apply-patches.ps1` as usual (it copies
 `jarvis_big_model.py` in and applies `big-model.patch`). After the patches
@@ -256,7 +256,7 @@ first giant one. The shipped settings file (`backend/rebuilt/jarvis-framework.to
 section 9c) has every setting with a comment, including `giant_ram_gb`,
 `deep_max_tokens`, `load_minutes` and `answer_minutes`.
 
-Save the file and restart Jarvis. If the backend's window then prints a line
+Save the file and restart Atlas. If the backend's window then prints a line
 starting `jarvis_framework:` saying the file `could not be parsed`, the file
 has a mistake (usually a repeated section or a folder in double quotes);
 until it is fixed, every setting is at its default.
@@ -271,18 +271,18 @@ model, how much memory and disk, that it listens on `127.0.0.1` only, and
 that nothing leaves this PC. Turning a switch off is immediate and stops
 colibri if nothing else needs it.
 
-**On the desktop:** open Settings (right-click the Jarvis icon by the clock,
+**On the desktop:** open Settings (right-click the Atlas icon by the clock,
 then Settings) and scroll to **"Big model (slow)"**, just under "Second
-graphics card". It shows what Jarvis found, and one switch for the big model
+graphics card". It shows what Atlas found, and one switch for the big model
 itself, then one per job. Tick "Use the big model" first and approve the
 card; then tick "Deep questions" (and/or "Wiki builder") and approve that
 card too. The page shows "Waiting for your approval" until you do. The
-switches stay greyed out, with the reason written above them, until Jarvis
+switches stay greyed out, with the reason written above them, until Atlas
 has found colibri, Python, a model and enough memory and disk. Deep
 questions are asked in the Brain window, Memory tab, "Deep questions".
 
 **On the phone:** open the Brain (the button on Home), then the "Big model
-(slow)" section, under "Second graphics card". It shows what Jarvis found,
+(slow)" section, under "Second graphics card". It shows what Atlas found,
 the main switch and one switch per job. Turning a switch on raises the
 approval card; the switch says "Waiting for your approval. Approve it on
 your PC or on this phone's Home screen." until you answer it. If the card
@@ -291,7 +291,7 @@ example "You said no, so ... stays off."). Right below it, "Deep questions" has 
 box to ask one ("Ask slowly") and the recent answers. The phone does not
 notify you when an answer is ready; look in that list.
 
-Without either app, in PowerShell, **in your Jarvis backend folder** (one
+Without either app, in PowerShell, **in your Atlas backend folder** (one
 line each; the first reads your pairing token into `$t` without showing it):
 
 ```powershell
@@ -300,7 +300,7 @@ $t = (py -3 .\jarvis_token_store.py show); $h = @{ 'X-Jarvis-Token' = $t; 'X-Jar
 
 Approve the card. Then the same line with `"switch":"deep_questions"` (and/or
 `"switch":"wiki"`) instead of `"master"`, and approve that card too. To see
-what Jarvis found and why each switch is or is not working:
+what Atlas found and why each switch is or is not working:
 
 ```powershell
 $t = (py -3 .\jarvis_token_store.py show); $h = @{ 'X-Jarvis-Token' = $t; 'X-Jarvis-Client' = 'hud' }; (Invoke-RestMethod -Uri http://127.0.0.1:4719/api/big-model -Headers $h) | ConvertTo-Json -Depth 6
@@ -308,7 +308,7 @@ $t = (py -3 .\jarvis_token_store.py show); $h = @{ 'X-Jarvis-Token' = $t; 'X-Jar
 
 ### Asking a deep question
 
-**On the desktop:** right-click the Jarvis icon by the clock, choose "Open
+**On the desktop:** right-click the Atlas icon by the clock, choose "Open
 the Brain", and stay on the **Memory** tab (it opens there). Under "Wiki" is
 **"Deep questions"**: type the question and press **Ask slowly** (or
 Ctrl+Enter). The list below shows each question with its state, and when it
@@ -347,14 +347,14 @@ A few things that fail on purpose, rather than saving something wrong:
   wrote was reasoning, not an answer. The question is marked `failed`, with
   the reason, and nothing is saved.
 - **After a failure, a new question tries again at once.** When the big
-  model fails to start, Jarvis normally waits a minute before trying it
+  model fails to start, Atlas normally waits a minute before trying it
   again. Asking a new question skips that wait.
 
-**Where the answers are kept:** in Jarvis's memory only, until Jarvis
+**Where the answers are kept:** in Atlas's memory only, until Atlas
 stops - never on disk (security audit L2, 2026-09-25). They used to be
-written to `deep-questions.jsonl` in your Jarvis settings folder in plain
+written to `deep-questions.jsonl` in your Atlas settings folder in plain
 text, while chat history is kept encrypted or not at all. The cost: an
-answer is gone after a restart, so read it before you restart Jarvis. An
+answer is gone after a restart, so read it before you restart Atlas. An
 older `deep-questions.jsonl` is no longer read or written;
 `backend/README.md` ("The PC-side security audit's fixes") has a one-line
 command to delete it.
@@ -369,10 +369,10 @@ include the model's reasoning (the part between `<think>` and `</think>`),
 not only the answer you see, because the time was spent writing all of it.
 The time includes reading your question, so it is a little slower than
 colibri's "decode" figures. Each question's figures are shown under it in
-the apps, while Jarvis runs (nothing is kept on disk any more).
+the apps, while Atlas runs (nothing is kept on disk any more).
 
 The last measurement is also in `GET /api/big-model` under `measured`, and
-the wiki's model calls are measured the same way while Jarvis runs.
+the wiki's model calls are measured the same way while Atlas runs.
 
 For comparison, the only numbers colibri publishes are from other machines -
 for example Qwen3.6 on "a CPU box" at 2.9 tokens a second (its README), and
@@ -384,17 +384,17 @@ for colibri and one NVMe; expect less, and let the recorded numbers decide.
 
 ## What was not checked, said plainly
 
-- **Nothing here has run on your PC.** colibri has not been started by Jarvis
+- **Nothing here has run on your PC.** colibri has not been started by Atlas
   anywhere: the tests replace it with a stand-in that answers in colibri's
   documented shape. The first real run is yours.
 - **None of colibri's speed claims** have been checked on your PC.
 - **Whether the medium model fits** alongside everything else you run is not
-  known until it runs: colibri says 24 GB; Jarvis checks that much is free
+  known until it runs: colibri says 24 GB; Atlas checks that much is free
   before starting, and that is all it can check.
 - **Whether the models write the wiki's JSON reliably.** colibri cannot force
   a model to answer in a set shape for these two models (its "grammar" feature
   is a speed trick that works only for GLM, and it refuses the request
-  otherwise). Jarvis asks for the shape in words and checks the answer as
+  otherwise). Atlas asks for the shape in words and checks the answer as
   strictly as before; a bad answer is refused and nothing is written. How
   often that happens is not known yet.
 - **The drive-type check** (`Get-PhysicalDisk`) has not been run on your PC;

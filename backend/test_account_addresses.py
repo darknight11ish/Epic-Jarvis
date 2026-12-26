@@ -1,7 +1,7 @@
 """test_account_addresses.py - the ADDRESSES of the owner's accounts, and the
 one settings file they live in (accounts.patch; jarvis_accounts.py; the
 owner's decision of 2026-10-06, CLAUDE.md: "anything needing a key or a
-sign-in should be settable in the Jarvis app itself, desktop only, stored
+sign-in should be settable in the Atlas app itself, desktop only, stored
 under rule 3").
 
     python3 backend/test_account_addresses.py
@@ -24,7 +24,7 @@ WHAT THIS PROVES, and why each check is here:
     one keeps working exactly as it did;
   - the FILE IS THE FALLBACK, in each of those readers, which is the whole
     point: email can be read and sent, Home Assistant and the calendar can be
-    reached, and "What Jarvis can reach" stops saying "not set up";
+    reached, and "What Atlas can reach" stops saying "not set up";
   - the ROUTE REFUSES A SECRET by name, in the same shape
     test_web_search.py's "the settings route takes no key" already checks for
     the SearXNG route: 400, the value nowhere in the answer, and NOTHING
@@ -300,7 +300,7 @@ def t_the_file_is_the_fallback():
     # being asked is whether the ADDRESS made the row "set up".
     ctx = REACH.Ctx(enabled={"email_check", "home_read"})
     rows = {r["id"]: r for r in REACH.view(ctx)["rows"]}
-    check("... and \"What Jarvis can reach\" shows both as on, at that host",
+    check("... and \"What Atlas can reach\" shows both as on, at that host",
           rows["email_read"]["state"] != "not_set_up"
           and "imap.gmail.com" in rows["email_read"]["where"]
           and rows["home_read"]["state"] != "not_set_up"

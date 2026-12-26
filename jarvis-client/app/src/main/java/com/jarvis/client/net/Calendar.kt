@@ -18,7 +18,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Jarvis's own calendar - events kept on the PC, read by both apps and by the
+ * Atlas's own calendar - events kept on the PC, read by both apps and by the
  * Android home-screen widget (the design brief of 2026-10-29,
  * `.dsh-scratch/JARVIS-CALENDAR-DESIGN-2026-10-29/REPORT.md`;
  * backend `jarvis_local_calendar.py`; docs/JARVIS-API.md section 163).
@@ -27,7 +27,7 @@ import java.util.Locale
  * `CalendarContract` provider, so the app asks for no calendar permission at
  * all: the events live in one SQLite file on the PC, beside `schedule.db`, and
  * this file only ever speaks to `/api/calendar`. That is the whole design - a
- * calendar Jarvis owns, not a window onto a Google account (the research in
+ * calendar Atlas owns, not a window onto a Google account (the research in
  * Part 4 of the brief says every serious Android calendar is a
  * `CalendarContract` client and that is exactly what to avoid).
  *
@@ -101,12 +101,12 @@ object Calendar {
      * chat history" on, the widget draws these instead of a title - the board
      * widget's own rule, in the same words: it is ONE sentence split into a
      * headline and a sub-line, exactly as the board widget splits its own
-     * ("Hidden - open Jarvis to see it"). The two halves must not repeat each
+     * ("Hidden - open Atlas to see it"). The two halves must not repeat each
      * other, so the headline is the single word and the sub-line carries the
      * instruction.
      */
     const val HIDDEN = "Hidden"
-    const val HIDDEN_SUB = "open Jarvis to see it"
+    const val HIDDEN_SUB = "open Atlas to see it"
 
     /**
      * What a title reads while App lock or "Hide memory lists and chat history"

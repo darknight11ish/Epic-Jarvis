@@ -10,11 +10,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * words in a notification.
  *
  * One press stops the phone's own speech at once - before the PC is even
- * asked, so a dead link never keeps Jarvis talking - then asks the PC to
+ * asked, so a dead link never keeps Atlas talking - then asks the PC to
  * stop a running task before its next step, make the answer being written
  * use no more tools, and stop everything registered with it. It approves
  * nothing and starts nothing, needs no approval card, and is **never held
- * on a stale link**: stopping only ever makes Jarvis do less (rule 4 blocks
+ * on a stale link**: stopping only ever makes Atlas do less (rule 4 blocks
  * acting, and this is the opposite).
  *
  * Kept apart from [com.jarvis.client.JarvisRuntime] so what the button
@@ -28,7 +28,7 @@ object StopEverything {
     const val SPEECH = "Stopped speaking."
 
     /** The PC sent no words of its own. The desktop's `STOP_PC_SILENT`. */
-    const val PC_SILENT = "Jarvis stopped what it was doing."
+    const val PC_SILENT = "Atlas stopped what it was doing."
 
     /** The PC could not be asked; the plain reason follows. The desktop's `STOP_NOT_REACHED`. */
     const val NOT_REACHED = "Nothing else could be stopped."

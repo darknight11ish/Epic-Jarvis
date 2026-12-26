@@ -127,7 +127,7 @@ _INTENTS = (
     ("what", r"what\b"),
 )
 _INTENT_RX = tuple((name, re.compile(rx)) for name, rx in _INTENTS)
-_LEAD = re.compile(r"^(?:(?:hey|ok|okay|so|and|but|please|atlas|jarvis)[\s,]+)+")
+_LEAD = re.compile(r"^(?:(?:hey|ok|okay|so|and|but|please|atlas)[\s,]+)+")
 
 
 # ---------------------------------------------------------------- the switch

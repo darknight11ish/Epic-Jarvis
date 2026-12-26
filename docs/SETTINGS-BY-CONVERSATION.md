@@ -1,9 +1,9 @@
-# Changing every setting by talking to Jarvis
+# Changing every setting by talking to Atlas
 
 **Owner's decision, 2026-10-10** (`.dsh-scratch/QUEUE-OWNER-DECISIONS-2026-10-10.md`,
 Decision 4). Written by the conversation that owns the item.
 
-*"I should be able to have a conversation with Jarvis to change all of his
+*"I should be able to have a conversation with Atlas to change all of his
 settings."*
 
 ---
@@ -41,7 +41,7 @@ never re-classify a change itself.**
 
 ## 2. What is missing, and what this change adds
 
-**Missing: Jarvis cannot tell the owner what it can change.** He asks, and the
+**Missing: Atlas cannot tell the owner what it can change.** He asks, and the
 model invents: it names switches that do not exist, and it never says that a
 loosening still shows a card. That is the gap this slice closes.
 
@@ -119,7 +119,7 @@ fix (task-118, same PR) makes the claim smaller and checkable:
 
 - **Counts are now 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only,
   12 Always-On (141 features).** The desktop Private chat row joined Command-Only on
-  2026-10-26, Choose Jarvis's face moved PC-Only -> Switchable/Adjustable the same
+  2026-10-26, Choose Atlas's face moved PC-Only -> Switchable/Adjustable the same
   day when it became changeable by asking (one named choice, no card), and
   Command-Only moved 70 -> 71 on 2026-10-27 when the reminder actions joined it.
   The previous

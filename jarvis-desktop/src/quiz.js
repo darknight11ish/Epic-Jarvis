@@ -85,7 +85,7 @@ export const ACCENTS = Object.freeze(["á", "é", "í", "ó", "ú", "ñ", "ü", 
 export const SPANISH_WRITING = "Writing Spanish questions on this PC. This can take a little while.";
 export const SPANISH_INTRO =
   "Type your answers in Spanish. Paste some Spanish text of your own and the questions come from it, " +
-  "or leave the box empty and Jarvis writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.";
+  "or leave the box empty and Atlas writes the sentences. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.";
 export const OLD_PC_SPANISH =
   "Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC.";
 export const ACCENT_ROW_LABEL = "Spanish letters";
@@ -348,20 +348,20 @@ export function countsLine(summary) {
 
 export const YT_TITLE = "Quiz me on a YouTube video";
 export const YT_INTRO =
-  "Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), " +
+  "Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), " +
   "then quizzes you on them. It asks with a card first, every time.";
 export const YT_TERMS =
   "This breaks YouTube's terms and may be blocked. Only the caption text is fetched - " +
   "never the video or its sound. The link tells YouTube which video you are studying.";
 export const YT_OUTSIDE =
-  "The captions are treated as outside text: Jarvis never learns facts from them. " +
+  "The captions are treated as outside text: Atlas never learns facts from them. " +
   "Your answers are marked by the model on this PC.";
 export const YT_PLACEHOLDER = "Paste a YouTube video link";
 export const YT_START = "Read the captions and write questions";
 export const YT_CANCEL = "Cancel";
 export const YT_LABEL = "From YouTube captions";
 export const YT_MISSING =
-  "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.";
 
 /** The desktop's own words (the phone says the same). */
 export const YT_STARTING = "Asking…";

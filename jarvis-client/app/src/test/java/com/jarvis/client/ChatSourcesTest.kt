@@ -23,7 +23,7 @@ class ChatSourcesTest {
     @Test
     fun theWordsAreBothAppsWordForWord() {
         assertEquals(
-            "Your PC's Jarvis cannot show where this answer came from yet - run apply-patches.ps1 " +
+            "Your PC's Atlas cannot show where this answer came from yet - run apply-patches.ps1 " +
                 "on the PC to update it.",
             ChatSources.MISSING,
         )

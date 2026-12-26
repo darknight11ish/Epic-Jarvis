@@ -385,7 +385,7 @@ fun ApprovalCard(
     val deny: () -> Unit = {
         decided = true
         com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.DENIED)
-        // "No, and tell Jarvis what to do instead" (2026-11-06, the owner's
+        // "No, and tell Atlas what to do instead" (2026-11-06, the owner's
         // ruling, Hermes borrow #1). A DENY with text in the note field sends
         // that text FIRST, through the note route this card already uses
         // (POST /api/pending/<id>/amend via `onAmend`), so the turn waiting on
@@ -558,7 +558,7 @@ fun ApprovalCard(
         // one word per line (a11y-11). A line of its own costs one row of
         // height at 100% and fixes every size above it.
         // One card on every screen (CardWords): the label, then the PC's own
-        // title for it - "Jarvis wants to search the web", never a code name.
+        // title for it - "Atlas wants to search the web", never a code name.
         NeedsYesLabel()
         Spacer(Modifier.height(2.dp))
         Text(
@@ -782,7 +782,7 @@ fun ApprovalCard(
         // the card instead of two, which is the point of the owner's request -
         // and `shown.body` still draws it word for word.
 
-        // The picture of a web form Jarvis filled in (FormReview). Only a
+        // The picture of a web form Atlas filled in (FormReview). Only a
         // "submit this form" card has one; nothing else changes - the decision
         // path below is untouched, and the picture never approves anything.
         item.formPicture?.let { pictureId ->

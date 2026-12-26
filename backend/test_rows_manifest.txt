@@ -192,7 +192,6 @@ choice voice_sensitive_memory_answers
 choice voice_speaker
 choice voice_speed
 choice voice_strictness
-choice wake_detectors
 choice wake_sensitivity
 number approval_wait
 number jobs_per_tick

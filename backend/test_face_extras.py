@@ -76,7 +76,7 @@ check("the owner's defaults: holidays on, nothing worn, one helper, leaves when 
       (FE.DEFAULTS["holidays"], FE.DEFAULTS["item"], FE.DEFAULTS["place"], FE.DEFAULTS["helpers"], FE.DEFAULTS["roam"],
        FE.DEFAULTS["hang"]) == (True, "none", "none", "1", "helps", False))
 text = json.dumps(FE.view())
-check("no screen words say Jarvis", "jarvis" not in text.lower())
+check("no screen words say Atlas", "jarvis" not in text.lower())
 
 # ---- every option, in Settings and by asking ----
 for o in FE.OPTIONS:

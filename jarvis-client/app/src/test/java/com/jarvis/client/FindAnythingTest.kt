@@ -120,7 +120,7 @@ class FindAnythingTest {
     }
 
     @Test
-    fun `it finds a place by the names Jarvis already answers to`() {
+    fun `it finds a place by the names Atlas already answers to`() {
         // The catalogue's own aliases, the same ones the desktop's palette
         // matches. Each of these is an alias and NOT part of the title, so a
         // pass here means the names really reached the phone's catalogue.
@@ -242,7 +242,7 @@ class FindAnythingTest {
             // "pip-mode") with a real place in MenuPlaces.SETTINGS, so the
             // catalogue is one larger because a real place was added.
             //
-            // 127 -> 128 (2026-10-31, "Protected from Jarvis"): `settings.protection`
+            // 127 -> 128 (2026-10-31, "Protected from Atlas"): `settings.protection`
             // is the phone's own Settings row (SettingsScreen.kt item "protection")
             // with a real place in MenuPlaces.SETTINGS - it reads the blocklist and
             // asks the PC for one removal card, so the finder must reach it.
@@ -404,7 +404,7 @@ class FindAnythingTest {
             // in the catalogue (`hide = false` - it must stay visible, because
             // it is the switch that turns the feature back ON) and its place is
             // the row itself in MenuPlaces.SETTINGS.
-            // "Protected from Jarvis" (2026-10-31) and "File from your PC"
+            // "Protected from Atlas" (2026-10-31) and "File from your PC"
             // (2026-10-31) are NOT in this list any more: both have a catalogue
             // menu id (`settings.protection`, `settings.files`, generated from
             // backend/jarvis_menus.py) and a real place in MenuPlaces.SETTINGS,
@@ -739,8 +739,8 @@ class FindAnythingTest {
             "and it must say that finding a place changes nothing",
             FindWords.SEARCHES.contains("nothing here changes anything"),
         )
-        assertEquals("1 thing Jarvis can do", FindWords.allLine(1))
-        assertEquals("${all.size} things Jarvis can do", FindWords.allLine(all.size))
+        assertEquals("1 thing Atlas can do", FindWords.allLine(1))
+        assertEquals("${all.size} things Atlas can do", FindWords.allLine(all.size))
         assertEquals(
             "every row is drawn under one of the desktop's own four headings",
             setOf(FindWords.SCREENS, FindWords.SETTINGS, FindWords.BRAIN, FindWords.ACTIONS),
@@ -903,7 +903,7 @@ class FindAnythingTest {
     fun `the fold and the ranking are the phone's own, not a second set`() {
         // The fold IS SettingsSearch.normalise: one phone, one fold.
         assertEquals(SettingsSearch.normalise("Wi-Fi"), FindAnything.fold("Wi-Fi"))
-        assertEquals("jarvis s voice", FindAnything.fold("Jarvis's voice"))
+        assertEquals("atlas s voice", FindAnything.fold("Atlas's voice"))
         assertEquals("cafe", FindAnything.fold("café"))
         // The one apostrophe in the whole catalogue is in `settings.voices`'
         // own names ("jarvis's voice"), and that id has no row in the box: on
@@ -917,7 +917,7 @@ class FindAnythingTest {
         val voices = MenuCatalog.MENUS.first { it.id == "settings.voices" }
         assertTrue(
             "an apostrophe typed the app's way must fold to the catalogue's own words",
-            voices.names.any { FindAnything.fold(it) == FindAnything.fold("Jarvis's voice") },
+            voices.names.any { FindAnything.fold(it) == FindAnything.fold("Atlas's voice") },
         )
         assertTrue(
             "and that fold is the one the box really searches with",

@@ -36,7 +36,7 @@ const READ_ROUTES: &[(&str, &str)] = &[
     ("model_recommendations", "/api/models/recommendations"),
     // The Brain Model pane's "Loaded now / Resources" plate (2026-11-09):
     // what is loaded right now, its context size, its spill, the cards
-    // carrying it, each card's free memory, and Jarvis's own RAM/CPU.
+    // carrying it, each card's free memory, and Atlas's own RAM/CPU.
     // A READ of the PC's own lanes and nvidia-smi: it loads nothing,
     // switches nothing and raises no card.
     ("model_resources", "/api/models/resources"),
@@ -106,7 +106,7 @@ const READ_ROUTES: &[(&str, &str)] = &[
     ("digest", "/api/digest"),
     ("config", "/api/config"),
     // The file guardian's history (LM-2C; JARVIS-API section 140): the copies
-    // Jarvis took of a file before changing it, newest first and bounded. A
+    // Atlas took of a file before changing it, newest first and bounded. A
     // read. Hidden whole in brain.rs under App lock and the hidden lists; the
     // two commands that can act on it are brain/guardian.rs's own.
     ("guardian_history", SNAPSHOTS_PATH),
@@ -232,7 +232,7 @@ mod tests {
         // `memory_fault` (2026-11-09) is the learning-fault banner: the PC's
         // own reason and its own sentence about a broken CHECK, a count of
         // cards it parked and times. It holds no fact, no name and no count
-        // of what Jarvis knows - the same kind of thing as the learning
+        // of what Atlas knows - the same kind of thing as the learning
         // switches, which are drawn while the lists are hidden too - so it is
         // deliberately not on PRIVATE_LISTS.
         const NOT_A_LIST: &[&str] = &["/api/memory/status", "/api/memory/fault"];

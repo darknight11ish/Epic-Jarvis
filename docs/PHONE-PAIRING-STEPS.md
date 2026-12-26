@@ -34,7 +34,7 @@ Two other things bite before anything else can work, in this order:
 
 ## 1. The APK: how it is built, what it is called, where it comes from
 
-### There are two Android apps, and only one of them can talk to Jarvis
+### There are two Android apps, and only one of them can talk to Atlas
 
 | Workflow file | Which app | Artifact name | Published? |
 |---|---|---|---|
@@ -93,7 +93,7 @@ say the branch and commit (line 1057), so read that line when you download.
 The file is named `jarvis-client-<short-commit>.apk`, for example
 `jarvis-client-497563d.apk` (`jarvis-client.yml:1041`, and
 `docs/INSTALL.md:1003-1005`). The release notes' first line is
-"**Jarvis for Android $version** - from \`$branch\`, commit …" (line 1057).
+"**Atlas for Android $version** - from \`$branch\`, commit …" (line 1057).
 
 **He does not need to build an APK.** GitHub builds it. The other run
 artifact, `jarvis-client-release-apk`, is the same file but arrives as a zip
@@ -160,8 +160,8 @@ NordVPN app shows it. Save.
 > (`docs/INSTALL.md:880-883`) and the phone refuses a `100.x` number
 > (`PhoneAddress.kt:56-60`).
 
-**Restart the supervised Jarvis** so it reads the new bind address: same
-Settings → **More options** → **Starting Jarvis for you** → **Stop**, then
+**Restart the supervised Atlas** so it reads the new bind address: same
+Settings → **More options** → **Starting Atlas for you** → **Stop**, then
 **Start** (`docs/INSTALL.md:127-131`).
 
 **Add the firewall rule.** In PowerShell **opened as administrator**
@@ -170,7 +170,7 @@ Settings → **More options** → **Starting Jarvis for you** → **Stop**, then
 `backend/selftest.py:1850`):
 
 ```powershell
-New-NetFirewallRule -DisplayName "Jarvis backend (private mesh only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4719 -RemoteAddress 100.64.0.0/10 -Profile Any
+New-NetFirewallRule -DisplayName "Atlas backend (private mesh only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4719 -RemoteAddress 100.64.0.0/10 -Profile Any
 ```
 
 If you answered **Cancel** or **Don't allow** to Windows' own prompt in the
@@ -189,7 +189,7 @@ There is a section headed **Devices** with this sentence
 
 > Each phone gets its own key, and you can remove any one of them without
 > touching the others. To add a phone, press **Pair a phone** and scan the
-> code with the Jarvis app on that phone - over Tailscale or NordVPN Meshnet
+> code with the Atlas app on that phone - over Tailscale or NordVPN Meshnet
 > only.
 
 Then, in order:
@@ -205,7 +205,7 @@ Then, in order:
 3. **What he should see** (`settings.html:250-266`, filled by
    `jarvis-desktop/src/devices.js:394-407`):
    - a **QR code picture**, with the alt text "The pairing code. Scan it with
-     the Jarvis app on your phone." (`settings.html:252`);
+     the Atlas app on your phone." (`settings.html:252`);
    - under it: "Can't scan? Type this code on the phone: **K7QM-4TXD**"
      (`settings.html:253-256`);
    - "Works for 9:41 more" — a live countdown (`devices-words.js:61-67`);
@@ -225,12 +225,12 @@ The QR code and the code last **10 minutes**, work **once**, and die after
 
 ### 3.3 On the phone
 
-Open the Jarvis app. If nothing is paired yet, the pairing screen is what you
+Open the Atlas app. If nothing is paired yet, the pairing screen is what you
 get. Its heading is **JARVIS**, with the line **Pair with your desktop** under
 it (`PairingScreen.kt:195-200`). Above that, on a genuine first pairing only,
 one picture and this sentence (`PairingScreen.kt:182-191`):
 
-> This is Jarvis: an assistant that runs on your own PC, not someone else's
+> This is Atlas: an assistant that runs on your own PC, not someone else's
 > server. Connect this phone to it below.
 
 Then the two buttons, in this order (`PairByCode.kt:194-217`):
@@ -245,7 +245,7 @@ Under both, a small line says: "On your PC: Settings, Devices, Pair a phone."
 the camera, after one sentence first (`Pairing.kt:81-82`,
 `PairByCode.kt:223-234`):
 
-> Jarvis uses the camera only to read the code on your PC. Nothing is
+> Atlas uses the camera only to read the code on your PC. Nothing is
 > recorded or sent.
 
 The buttons on that explanation are **Continue** and **Type the code
@@ -307,13 +307,13 @@ Read from the code, not the design: `backend/jarvis_devices.py:292`
 (`CARD_TITLE = "Atlas wants to connect a new device"`), produced by
 `jarvis_card_words.title_for`, whose `TITLES` entry for the action is
 `"pair_device": "connect a new device"` (`jarvis_card_words.py:160`) prefixed
-with `LEAD = "Jarvis wants to "` (`jarvis_card_words.py:176`, `:232-239`).
+with `LEAD = "Atlas wants to "` (`jarvis_card_words.py:176`, `:232-239`).
 
 ### The card's body, word for word
 
 `backend/jarvis_devices.py:1290-1299` (`def card_text`):
 
-> "**Pixel 9**" is asking for its own key to talk to Jarvis.
+> "**Pixel 9**" is asking for its own key to talk to Atlas.
 > Check that phone shows these four words: **tulip · anchor · mellow · crane**
 >
 > Approve only if you are pairing that phone right now, on this PC. If you did
@@ -325,7 +325,7 @@ are the live ones, joined with ` · `.)
 
 ### Where the card appears on the PC
 
-In the usual card places — the Jarvis bar, the widget, or the phone's Home
+In the usual card places — the Atlas bar, the widget, or the phone's Home
 screen (`jarvis-desktop/src/settings.html:322-324`). The Devices page states
 plainly that it does **not** approve it there (`settings.html:214-216`: "The
 approval itself is an ordinary card … never approved here").
@@ -406,7 +406,7 @@ shared key from another device
 never been paired holds **no key at all**. Retiring the shared key removes a
 key that phone does not have and has never used. The pairing he then does is
 per-device pairing by QR code, which does not use the shared key at all
-(`jarvis_devices.py:280-291` — the pairing routes are the only ones in Jarvis
+(`jarvis_devices.py:280-291` — the pairing routes are the only ones in Atlas
 that take no key). So:
 
 - **A never-paired phone: retiring first changes nothing for it.** It can
@@ -429,12 +429,12 @@ phone still on the old hand-typed key.
    the desktop asks first, naming the address (`devices-words.js:188-190`):
 
    > Retire the old shared key for other devices? The device (100.101.2.3)
-   > that used it 2 hours ago will stop reaching Jarvis until it is paired
+   > that used it 2 hours ago will stop reaching Atlas until it is paired
    > with the QR code. This PC keeps working.
 
    The phone asks its own version (`net/Devices.kt:193-202`): "Retire the old
    shared key for other devices? Any device still using it stops reaching
-   Jarvis at once. This PC keeps using it."
+   Atlas at once. This PC keeps using it."
 2. After pairing, when signed approvals are on, both apps nudge him:
    "Your phone now signs risky approvals. Retire the old shared key now so
    unverified devices cannot approve risky actions."
@@ -483,10 +483,10 @@ this code on the phone: **K7QM-4TXD**" (`settings.html:253-256`).
 It is also offered when the camera cannot be used, in three different
 situations, each with its own sentence:
 
-- the phone has no usable camera: "This phone has no camera Jarvis can use.
+- the phone has no usable camera: "This phone has no camera Atlas can use.
   Type the code instead." (`PairByCode.kt:202`);
-- the camera permission is refused: "Jarvis can't use the camera, so it can't
-  scan the code. Type the code instead, or allow the camera for Jarvis in
+- the camera permission is refused: "Atlas can't use the camera, so it can't
+  scan the code. Type the code instead, or allow the camera for Atlas in
   Android's settings." (`Pairing.kt:83-85`, `CAMERA_REFUSED`);
 - the camera will not start: "The camera could not be started. Type the code
   instead." (`PairByCode.kt:254`).
@@ -538,14 +538,14 @@ the `100.x` number and refuses a name (`docs/INSTALL.md:874-883`).
 **If the address is on his own network but is not a `.ts.net`/`.nord` name**
 — the one he is most likely to hit (`PhoneAddress.kt:56-60`, word for word):
 
-> Jarvis's address 192.168.1.20 is on your own network, but this phone can
+> Atlas's address 192.168.1.20 is on your own network, but this phone can
 > only reach your PC by its Tailscale name (ending in .ts.net) or its NordVPN
 > Meshnet name (ending in .nord), not by a number or a home-network name:
 > type the name the Tailscale or NordVPN app shows for your PC.
 
 **If the address is off his own networks entirely** (`OwnNetwork.kt:44-47`):
 
-> Jarvis's address 8.8.8.8 is not on your own networks, so this app will not
+> Atlas's address 8.8.8.8 is not on your own networks, so this app will not
 > send your pairing key there: on this phone, use your PC's Tailscale name
 > (ending in .ts.net) or its NordVPN Meshnet name (ending in .nord).
 
@@ -554,7 +554,7 @@ the `100.x` number and refuses a name (`docs/INSTALL.md:874-883`).
 | What he sees | What it means | Fix line from the code |
 |---|---|---|
 | **"Your PC isn't answering."** | Nothing answered at all. PC asleep or off, or Tailscale/Meshnet off at one end, or the firewall. | "It may be asleep or switched off, or Tailscale or NordVPN Meshnet may be off at one end. Wake the PC, check the private network on both, then try again." |
-| **"Jarvis isn't running on your PC."** | The PC answered but nothing listened for the phone — Jarvis not started, or started on `127.0.0.1` only. | "The PC is on, but Jarvis is not started. On the PC, open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Jarvis for you\" (it needs \"Let Jarvis Desktop start and stop Jarvis\" on). Or start it in PowerShell, the way you set it up. Then try again." |
+| **"Atlas isn't running on your PC."** | The PC answered but nothing listened for the phone — Atlas not started, or started on `127.0.0.1` only. | "The PC is on, but Atlas is not started. On the PC, open Jarvis Desktop's Settings, then More options, and press Start under \"Starting Atlas for you\" (it needs \"Let Jarvis Desktop start and stop Atlas\" on). Or start it in PowerShell, the way you set it up. Then try again." |
 | **"This device can't find your PC by its name."** | The name is wrong, or the VPN is off on the phone. | "Check that Tailscale or NordVPN Meshnet is on here, and that the PC's name in the connection settings is right." |
 | **"Tailscale (or Meshnet) is off on this phone"** | No VPN running at all on the phone. Under the link on Home and on Checks (`LinkWords.kt:83`). | Switch it on in the Tailscale or NordVPN app; the phone reconnects by itself. |
 
@@ -573,15 +573,15 @@ and passwords taken out (`docs/INSTALL.md:1074-1075`).
 
 ### The PC's own half, in one command
 
-`docs/INSTALL.md:1063-1066` and `:1079-1082` — with Jarvis running, in the
+`docs/INSTALL.md:1063-1066` and `:1079-1082` — with Atlas running, in the
 repository folder:
 
 ```powershell
 $env:JARVIS_BACKEND = "$env:USERPROFILE\Documents\Claude\Open jarvis files\Desktop program"; $env:PYTHONIOENCODING = "utf-8"; py -3 backend\selftest.py --preflight | Tee-Object -FilePath "$env:USERPROFILE\Desktop\preflight.txt"; Write-Host "Saved to $env:USERPROFILE\Desktop\preflight.txt"
 ```
 
-Its **"Can your phone reach Jarvis?"** lines check the phone address, Tailscale
-on the PC, Jarvis listening for the phone, and the firewall rule, and each one
+Its **"Can your phone reach Atlas?"** lines check the phone address, Tailscale
+on the PC, Atlas listening for the phone, and the firewall rule, and each one
 says what to do (`docs/INSTALL.md:146-150`).
 
 ---
@@ -619,7 +619,7 @@ built with `.visible(false)` and shown only by the app's own
 same pattern as `lib.rs:673-703`, so it does not flash up centred and then jump). A
 driver that calls `ShowWindow`/`MoveWindow` on the window changes nothing: the window
 exists, is enumerated at its size and title, and stays hidden. To press **Pair a
-phone**, use the app's own command palette — the Jarvis bar → `/` → the row
+phone**, use the app's own command palette — the Atlas bar → `/` → the row
 **Devices** — and the owner's own click. That is also the only way the card can be
 approved, since `pair_device` is PC-only and needs Windows Hello.
 
@@ -646,7 +646,7 @@ answering." or "Waiting for the connection to your PC."
 
 **Do not reach for "Unpair & clear the token" first.** It is the one control on that
 card that takes the pairing away, and it used to be the only one there; the phone's
-own sentence after it ("Pair again to use Jarvis") named a step it gave you no way to
+own sentence after it ("Pair again to use Atlas") named a step it gave you no way to
 take.
 
 **Check the PC is on the network the phone can see.** The phone reaches the PC only
@@ -670,11 +670,11 @@ What he clicks, and what he should see after each.
 | 2 | Phone | Install **Tailscale** from the Play Store, open, sign in with the **same** account, switch it on | Tailscale on, showing the phone |
 | 3 | PC, Tailscale admin | Check **MagicDNS** is on; note the PC's name, ending `.ts.net` | A name like `desktop.tail1234.ts.net` |
 | 4 | PC, Jarvis Desktop | Tray icon → **Settings and help…** → **Connection** → **Let my phone reach this**: type this PC's `100.x.x.x` address, **Save** | The field holds the `100.x` number |
-| 5 | PC, Jarvis Desktop | Same Settings → **More options** → **Starting Jarvis for you** → **Stop**, then **Start** | Jarvis restarts and binds to the mesh address |
-| 6 | PC, PowerShell **as administrator** | The `New-NetFirewallRule` line above | One rule named "Jarvis backend (private mesh only)" |
+| 5 | PC, Jarvis Desktop | Same Settings → **More options** → **Starting Atlas for you** → **Stop**, then **Start** | Atlas restarts and binds to the mesh address |
+| 6 | PC, PowerShell **as administrator** | The `New-NetFirewallRule` line above | One rule named "Atlas backend (private mesh only)" |
 | 7 | PC, Jarvis Desktop | Tray icon → **Settings and help…** → **Devices** | The **Devices** section, with **Pair a phone** |
 | 8 | PC, same page | If asked, type the PC's **name** in **Your phone reaches this PC at**; press **Pair a phone** | A QR code, "Can't scan? Type this code on the phone: **K7QM-4TXD**", "Works for 9:41 more", "Waiting for your phone…" |
-| 9 | Phone | Install the APK from the `client-latest` release (tap the file, or `adb install -r jarvis-client-<commit>.apk`) | Jarvis installed; opening it shows **JARVIS** / **Pair with your desktop** |
+| 9 | Phone | Install the APK from the `client-latest` release (tap the file, or `adb install -r jarvis-client-<commit>.apk`) | Atlas installed; opening it shows **JARVIS** / **Pair with your desktop** |
 | 10 | Phone | Tap **Scan the code on your PC** (or **Type the code instead**) | Camera screen ("Point the camera at the QR code on your PC.") or the two typing fields |
 | 11 | Phone | Let it read the code, or type the name and the 8 letters, then **Next** | **Connect to `<your-pc>.ts.net`?** with **Name for this phone** filled in |
 | 12 | Phone | Press **Connect** | **Check the words** — four words large, and "Approve the card on your PC if it shows these same words." |

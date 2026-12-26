@@ -1007,7 +1007,7 @@
      "gain": 1.4
     }
    },
-   "default_note": "Brightens with Jarvis's own voice through the speech envelope (see `speech`). Was gradient azure-4 to magenta-4, whose pattern colours beat the bound ice-5, so speaking rendered pink on nineteen of twenty faces."
+   "default_note": "Brightens with Atlas's own voice through the speech envelope (see `speech`). Was gradient azure-4 to magenta-4, whose pattern colours beat the bound ice-5, so speaking rendered pink on nineteen of twenty faces."
   },
   {
    "id": "approval",
@@ -1053,7 +1053,7 @@
    },
    "motion": "idle",
    "motion_note": "Faces implement four motion tables, not seven. This state borrows the named movement and keeps its own bound colour and pattern.",
-   "note": "Things are waiting and Jarvis is not going to say them out loud - the interruption budget for today is spent, or you muted it. Dimmed, still, silent until tapped. The rim ring is drawn at full and carries one notch per waiting item. A job finishing while banked adds a notch and makes no sound; it must never move the face to speaking.",
+   "note": "Things are waiting and Atlas is not going to say them out loud - the interruption budget for today is spent, or you muted it. Dimmed, still, silent until tapped. The rim ring is drawn at full and carries one notch per waiting item. A job finishing while banked adds a notch and makes no sound; it must never move the face to speaking.",
    "still": true,
    "dim": 0.45,
    "rim_ring": true
@@ -2048,7 +2048,7 @@
   "other": "anything else (e.g. `neg`, a second contrasting hue) takes the midpoint"
  },
  "speech": {
-  "note": "Jarvis's own voice, as distinct from the owner's microphone. The audit's largest finding: nothing talked - the speaking gallery was the idle gallery tinted. The client feeds the 0..1 level of the audio it is playing through setSpeechLevel(); the shell smooths it with a speech-shaped envelope and applies it to EVERY face as a scale push and a brightness lift, so all twenty talk without any face knowing how.",
+  "note": "Atlas's own voice, as distinct from the owner's microphone. The audit's largest finding: nothing talked - the speaking gallery was the idle gallery tinted. The client feeds the 0..1 level of the audio it is playing through setSpeechLevel(); the shell smooths it with a speech-shaped envelope and applies it to EVERY face as a scale push and a brightness lift, so all twenty talk without any face knowing how.",
   "api": "setSpeechLevel(level_0_to_1) - call per audio frame while TTS plays. On Android, feed it from the AudioTrack/Visualizer RMS; on the desktop from the Web Audio AnalyserNode of the playback element.",
   "envelope": {
    "attack_s": 0.04,

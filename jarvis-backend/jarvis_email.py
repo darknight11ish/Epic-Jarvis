@@ -1,4 +1,4 @@
-"""jarvis_email.py - lets Jarvis read the owner's own inbox. Nothing else.
+"""jarvis_email.py - lets Atlas read the owner's own inbox. Nothing else.
 
 WHAT IT IS FOR
 The third of the four integrations docs/ANDROID-FEATURE-AUDIT.md named
@@ -66,7 +66,7 @@ password in a `Plan` or `describe()`'s output.
 
 WHAT A "PREVIEW" ACTUALLY SHOWS, AND WHY IT IS SHORT
 The full body of an email can be arbitrarily large and can carry attachments,
-tracking pixels, and HTML nobody asked Jarvis to render. `_preview` takes
+tracking pixels, and HTML nobody asked Atlas to render. `_preview` takes
 only the first text/plain part, strips it to plain characters, and caps it
 at `_MAX_PREVIEW_CHARS` - short enough to say "here is roughly what this
 is about", never long enough to be the whole message. Providers text the
@@ -235,20 +235,20 @@ def plan(limit: int = 10, *, unread_only: bool = True) -> Plan:
     if not host:
         return Plan(
             host="", port=port, mailbox=mailbox, criterion=criterion, limit=limit,
-            if_refused="nothing is read; the inbox stays unknown to Jarvis",
+            if_refused="nothing is read; the inbox stays unknown to Atlas",
             authenticated=authenticated(),
             reason_empty=f"{HOST_ENV} is not set, and no mail server is saved in "
                           f"Settings, Accounts on this PC - there is no mail server to read")
     return Plan(
         host=host, port=port, mailbox=mailbox, criterion=criterion, limit=limit,
-        if_refused="nothing is read; the inbox stays unknown to Jarvis",
+        if_refused="nothing is read; the inbox stays unknown to Atlas",
         authenticated=authenticated())
 
 
 def describe(p: Plan) -> str:
     """The card text. The literal connection parameters - never a summary."""
     if not p.configured:
-        return (f"Jarvis would like to check the mailbox \"{p.mailbox}\" for "
+        return (f"Atlas would like to check the mailbox \"{p.mailbox}\" for "
                 f"{'unread mail' if p.criterion == 'UNSEEN' else 'mail'}, but "
                 f"{p.reason_empty}. Nothing would be sent.")
     auth_line = (
@@ -261,7 +261,7 @@ def describe(p: Plan) -> str:
     )
     which = "unread messages only" if p.criterion == "UNSEEN" else "all messages"
     lines = [
-        f"Jarvis would like to read up to {p.limit} {which} from the "
+        f"Atlas would like to read up to {p.limit} {which} from the "
         f"\"{p.mailbox}\" mailbox on {p.host}:{p.port}.",
         "",
         f"1 connection, to {p.host}:{p.port}, mailbox \"{p.mailbox}\", "

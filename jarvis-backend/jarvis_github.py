@@ -204,7 +204,7 @@ empty repository on the owner's own account, never an organization's, one per
 card. It is a separate action (`github_create_repo`) at the "ask" tier, so no
 loosened setting and no bulk call can run it with nobody looking. Nothing is
 pushed into it and there is no delete action, so the card says plainly that
-Jarvis cannot take it back.
+Atlas cannot take it back.
 
 THE 2026-11-10 ACTIONS, AND WHAT IS TRUE ABOUT EACH
 
@@ -453,7 +453,7 @@ ACTION_FIX_WRITE = "github_fix_write"
 #: action, for the same reason the merge and the fix are: the card's title, the
 #: tier line and the risk row have to say what the action really is.
 #:
-#: Opening ONE pull request: Jarvis copies a repository at a base branch into
+#: Opening ONE pull request: Atlas copies a repository at a base branch into
 #: its scratch root, makes a NEW branch there, and after ONE card (which names
 #: the base, the new branch, every commit, every changed file, the exact push
 #: command, the title and the WHOLE body) pushes that branch and creates the
@@ -748,9 +748,9 @@ NEVER_WORDS = ("Atlas can never force-push, squash-merge or rebase, use an "
                "close needs your yes: its own approval card, a plan card that "
                "names it, or a trusted hour you opened.")
 
-#: ONE source of truth for what Jarvis can do with GitHub - the four reads, the
+#: ONE source of truth for what Atlas can do with GitHub - the four reads, the
 #: six carded writes, and the small operational details around them. The owner's
-#: directive of 2026-11-10: "Jarvis fully aware of its abilities around github,
+#: directive of 2026-11-10: "Atlas fully aware of its abilities around github,
 #: the small details around github, and everything else around github as well".
 #:
 #: Each row answers a whole question, and nothing here has to be typed a second
@@ -3213,7 +3213,7 @@ def _check_base_branch(value) -> str:
     """The branch a pull request is opened INTO, which Atlas only READS.
 
     The repository's real base may be `main`: a pull request has to point at the
-    branch it should merge into, and Jarvis never writes to it - the push goes
+    branch it should merge into, and Atlas never writes to it - the push goes
     only to the NEW branch. So this is a normal branch-name check, not the
     protected-branch refusal the NEW branch gets.
     """
@@ -5915,7 +5915,7 @@ def _merge_values(args: dict) -> tuple:
     still refused here rather than silently replaced, because "which commit did
     you mean" is not a question this module may answer for the model. A MISSING
     sha (or title, or base branch) is different: it is the documented way to
-    ask Jarvis to read the pull request itself.
+    ask Atlas to read the pull request itself.
     """
     given = str(args.get("head_sha") or "").strip().lower()
     sha = _check_sha(given) if given else ""
@@ -5944,7 +5944,7 @@ def plan_merge_pr(args: Optional[dict] = None, *, fetch=None) -> Request:
     can check.
 
     SINCE 2026-11-15 the card can also be built with NO pin from the model: when
-    `head_sha`, `title` and `base_ref` are not all usable, Jarvis reads the pull
+    `head_sha`, `title` and `base_ref` are not all usable, Atlas reads the pull
     request itself (`_read_merge_pull_request`) and pins the head commit it
     finds. That is the ONLY read any planner here makes before a card, it sends
     nothing, and `run()` still compares the live head against the pinned one.
@@ -6219,7 +6219,7 @@ def _checks_summary(parts: dict) -> str:
     Failing and unfinished are separate sentences on purpose: a check that has
     not finished is not a failure, and it is not a pass either. The old card
     said only "none recorded" when every check was still running. Since
-    2026-11-29 the card also carries the checks Jarvis RAN on the copy, which is
+    2026-11-29 the card also carries the checks Atlas RAN on the copy, which is
     what the push refuses without.
     """
     checks = parts.get("checks") or []
@@ -6760,12 +6760,12 @@ def plan_open_pr(args: Optional[dict] = None, *,
     where and that nothing is pushed. `stage="open"` reads the LOCAL folder only
     and its card shows the repository, the base branch, the new branch, EVERY
     commit, EVERY changed file, the exact `git push` command, the pull request's
-    title and its WHOLE body - then, after one yes, Jarvis pushes the branch and
+    title and its WHOLE body - then, after one yes, Atlas pushes the branch and
     creates the pull request, pinned to the HEAD commit the card showed.
 
     The NEW branch may never be main/master/release/* or hotfix/*. The BASE
     branch may be the repository's real base (`main` included): a pull request
-    has to point at the branch it should merge into, Jarvis only READS that
+    has to point at the branch it should merge into, Atlas only READS that
     branch, and the push goes only to the new one. Refusing `main` as the base
     would make the tool unable to open the one pull request the owner wants.
     """
@@ -7352,7 +7352,7 @@ def _plain_failure(status: int, *, token: Optional[str] = None,
     if 300 <= status < 400:
         # A redirect is how a request to one host becomes a request to ANOTHER
         # host - and this request carries the owner's token, so the one thing
-        # the owner must be told is that Jarvis did not follow it.
+        # the owner must be told is that Atlas did not follow it.
         return ("GitHub tried to send this request to a different address, and "
                 "Atlas never follows a redirect: that is exactly how the token "
                 "would be handed to somebody else. Nothing was changed.")
@@ -7444,7 +7444,7 @@ def _merge_failure(status: int, text: str, token: str,
     or the pull request now conflicts (look again), a 405 means it is not
     mergeable right now (checks, review gate, or merge queue), and a refusal that
     says "merge queue" in GitHub's own message gets the one honest sentence -
-    Jarvis does not queue merges, so the owner queues it on GitHub. Everything
+    Atlas does not queue merges, so the owner queues it on GitHub. Everything
     else keeps `_plain_failure`. Every sentence ends with the same fact, because
     this only runs for a failure: nothing was merged.
 
@@ -7647,7 +7647,7 @@ def _cannot_write_here(doc: dict) -> bool:
 
     `permissions` is what `GET /repos/{owner}/{name}` reports for the token that
     asked. When it is absent the answer proves the repository exists but says
-    nothing about writing, and Jarvis does not invent a refusal from silence -
+    nothing about writing, and Atlas does not invent a refusal from silence -
     the write's own answer still decides.
     """
     perms = doc.get("permissions") if isinstance(doc, dict) else None
@@ -7830,7 +7830,7 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
         # arrives as unparseable JSON even though GitHub answered it. A ten-row
         # open pull request list measured 227,073 characters against the
         # 200,000 cap (the field run's ten were reported even larger) and the
-        # reply was `CUT_ANSWER` - "longer than Jarvis
+        # reply was `CUT_ANSWER` - "longer than Atlas
         # reads in one go" - with no number in it. `_paged_list_result` reads the
         # same list again a few rows at a time and joins the pages, so the answer
         # is the list and every row it states. ONLY after a cut: a small list
@@ -8324,7 +8324,7 @@ def _run_cockpit(r: Request, fetch: Callable, token: str, headers: dict) -> dict
         return {"ok": False, "error": err}
     if not isinstance(doc, list):
         # A 200 that is not a list is NOT "there are no pull requests": it is an
-        # answer Jarvis could not read (a wifi sign-in page, a proxy, an empty
+        # answer Atlas could not read (a wifi sign-in page, a proxy, an empty
         # body), and saying there are none would be a false statement about
         # GitHub made by this PC (2026-11-15).
         return {"ok": False, "error": _unreadable()}
@@ -10620,7 +10620,7 @@ def _said(r: Request, answers: list) -> str:
     path = steps[0].path if steps else ""
     # THE SHAPE COMES FIRST, THE CAP SECOND (2026-11-15). A directory listing or
     # a list of workflow runs that ran over the cap is still a directory, or
-    # still those runs - answering only "the answer was longer than Jarvis
+    # still those runs - answering only "the answer was longer than Atlas
     # reads" hid the one thing the reader needed. Measured on the owner's own
     # repository: `github_read_file` on `docs` (a 320,215-character listing) came
     # out as the cut sentence, and `github_list` scope `runs` (273,833
@@ -10766,7 +10766,7 @@ def _issues_words(doc, state: str = "", *, at_least: bool = False) -> str:
 
 #: The true sentence about where a failing check's evidence can be read. It was
 #: corrected on 2026-11-10 (ruling Q1 item 7) from the old, false "GitHub keeps
-#: the log; Jarvis does not read it": `_job_log` and `_failing_evidence` really do
+#: the log; Atlas does not read it": `_job_log` and `_failing_evidence` really do
 #: read the end of a log and GitHub's annotations while a fix is prepared. A
 #: failed CI answer that cannot name the failing checks itself still says it, so
 #: the reader is pointed at the door that shows the evidence.
@@ -11005,7 +11005,7 @@ def _run_verdict(one) -> tuple:
     RULING 5.2 (2026-11-20) is that last line. Before it, `_ci_words` counted
     `conclusion is None` as red, so deploy #4's answer to "What is failing on
     pull request 1424?" was "2 CI runs are on the head commit and at least one
-    did not finish successfully ... 2 failing check(s): CI: pending Jarvis
+    did not finish successfully ... 2 failing check(s): CI: pending Atlas
     client: pending" while `gh pr checks` showed those checks PENDING. A run
     that has not finished is not a failure, and calling it one is a false
     statement about the owner's own repository.
@@ -11184,7 +11184,7 @@ def _ci_words(doc, evidence: Optional[dict] = None, *,
     PENDING. It used to be enough that a run's conclusion was not in the pass
     set: `conclusion: None` on a queued or in-progress run counted as red, so
     deploy #4 answered "What is failing on pull request 1424?" with "2 CI runs
-    ... did not finish successfully ... 2 failing check(s): CI: pending Jarvis
+    ... did not finish successfully ... 2 failing check(s): CI: pending Atlas
     client: pending" while `gh pr checks` showed both PENDING. A run that has
     not finished is named as still going, never as a failure. The check list
     this judges is the COMBINED set `_ci_combined_checks` prepares - check runs

@@ -1,7 +1,7 @@
 package com.jarvis.client.data
 
 /**
- * Which apps' notifications Jarvis may capture on this phone - EMPTY by
+ * Which apps' notifications Atlas may capture on this phone - EMPTY by
  * default (CLAUDE.md, 2026-09-26: "only apps the owner chooses"), and the
  * one place that refuses a banking app or the phone's own SMS/Messages
  * app before it can ever be added, whatever the owner taps.

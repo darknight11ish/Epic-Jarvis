@@ -1,4 +1,4 @@
-//! The Jarvis bar's one read: what the owner had highlighted when the bar
+//! The Atlas bar's one read: what the owner had highlighted when the bar
 //! opened (Pillar 24-B; backend `jarvis_ui_control.read_selection()`, through
 //! `jarvis_brain_reads.py`'s `GET /api/selection`, JARVIS-API section 141).
 //!
@@ -40,7 +40,7 @@ pub(crate) const SELECTION_PATH: &str = "/api/selection";
 
 /// What an older backend (no route, no module) is told to do about it.
 pub(crate) const SELECTION_UPDATE: &str =
-    "This PC's Jarvis does not have the selection reader yet. \
+    "This PC's Atlas does not have the selection reader yet. \
      Update the backend by running apply-patches.ps1, then try again.";
 
 /// A loopback read of a few milliseconds; the bar-open path waits for it
@@ -81,7 +81,7 @@ pub(crate) fn locked_answer() -> serde_json::Value {
     serde_json::json!({
         "ok": false, "refused": true, "why": "locked", "text": "", "app": "",
         "chars": 0, "truncated": false, "scrubbed": false,
-        "words": "Jarvis is locked, so the highlighted text was not shown. \
+        "words": "Atlas is locked, so the highlighted text was not shown. \
                   Unlock it and press the key again.",
     })
 }
@@ -106,7 +106,7 @@ fn unavailable() -> serde_json::Value {
     serde_json::json!({
         "ok": false, "refused": true, "why": "unavailable", "text": "", "app": "",
         "chars": 0, "truncated": false, "scrubbed": false,
-        "words": "The highlighted text could not be read: Jarvis did not answer. \
+        "words": "The highlighted text could not be read: Atlas did not answer. \
                   Nothing was attached.",
     })
 }

@@ -11,7 +11,7 @@
 //!
 //! **A global hotkey must carry a modifier.** `RegisterHotKey` will happily
 //! take a bare `S`, and then every S typed anywhere on the machine goes to
-//! Jarvis instead of to the document the person is writing. There is no undo
+//! Atlas instead of to the document the person is writing. There is no undo
 //! for that from inside the app, because the Settings window would not receive
 //! its own keystrokes either. It is rejected before it can be saved.
 //!
@@ -46,7 +46,7 @@ pub struct Action {
     /// What the Settings window calls it.
     pub label: &'static str,
     /// The shipped binding, and what Reset returns to. Empty: OFF until the
-    /// owner picks a key (the Jarvis Live key, the owner's decision of
+    /// owner picks a key (the Atlas Live key, the owner's decision of
     /// 2026-09-28) - Reset turns it off again.
     pub default: &'static str,
     /// One line of why, shown under the label.
@@ -78,7 +78,7 @@ pub const ACTIONS: &[Action] = &[
         default: "Alt+Shift+S",
         // Worth keeping on screen: it is the first thing anyone tries to set
         // this to, and the failure is silent and confusing.
-        hint: "Jarvis looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
+        hint: "Atlas looks at the window in front, once, then you ask about it. Nothing is saved. Not Win+Shift+S — the Snipping Tool owns that at the shell level.",
     },
     Action {
         id: "quick_note",
@@ -98,13 +98,13 @@ pub const ACTIONS: &[Action] = &[
     Action {
         id: "stop_everything",
         label: "Stop everything",
-        // With Jarvis's other Alt+Shift keys, and on no Windows shortcut:
+        // With Atlas's other Alt+Shift keys, and on no Windows shortcut:
         // Windows has no Alt+Shift+letter of its own, and the Escape
         // combinations are taken (Ctrl+Shift+Esc is Task Manager, Alt+Esc
         // switches windows). Word's "mark index entry" is the one program
         // shortcut it shadows. backend/README.md, "Stop everything".
         default: "Alt+Shift+X",
-        hint: "Stops Jarvis talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
+        hint: "Stops Atlas talking and anything it is doing on the screen or the phone, at once. Asks nothing first; approves nothing.",
     },
     Action {
         id: "toggle_floating",
@@ -113,7 +113,7 @@ pub const ACTIONS: &[Action] = &[
         // own", above) - F for "floating", and free: nothing else here
         // uses it.
         default: "Alt+Shift+F",
-        hint: "The small always-on-top window with just Jarvis's face - no chat box. Off by default.",
+        hint: "The small always-on-top window with just Atlas's face - no chat box. Off by default.",
     },
     Action {
         // talk_type.rs: the one action that also reads key-up (lib.rs).
@@ -123,7 +123,7 @@ pub const ACTIONS: &[Action] = &[
         // one, uses Alt+Shift+T to insert the time; rebind it if that
         // matters more.
         default: "Alt+Shift+T",
-        hint: "Hold it and speak, then let go: Jarvis types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
+        hint: "Hold it and speak, then let go: Atlas types what you said into the program in front. A quick tap keeps it listening until you press it again. Works once talk-to-type is on (Settings, Voice).",
     },
     Action {
         id: "toggle_watch",
@@ -136,9 +136,9 @@ pub const ACTIONS: &[Action] = &[
     },
     Action {
         id: "toggle_live",
-        label: "Start or end Jarvis Live",
+        label: "Start or end Atlas Live",
         // OFF until the owner picks a key (the owner's decision of
-        // 2026-09-28, the Jarvis Live extras). Alt+Shift+L is suggested in
+        // 2026-09-28, the Atlas Live extras). Alt+Shift+L is suggested in
         // the hint: the same family as the others, and nothing here uses L.
         default: "",
         hint: "Off until you pick a key - Alt+Shift+L is free for it. Starting is held while the connection is catching up or App lock would ask; ending never is.",
@@ -151,7 +151,7 @@ pub const ACTIONS: &[Action] = &[
         id: "clipboard_time_machine",
         label: "Clipboard history",
         default: "Alt+Shift+C",
-        hint: "Open the clipboard history drawer at the Jarvis bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
+        hint: "Open the clipboard history drawer at the Atlas bar. History is off until you turn it on there - nothing is kept before that, and it is all forgotten on the next lock.",
     },
 ];
 
@@ -281,7 +281,7 @@ fn summon_is_registered(app: &AppHandle) -> bool {
 pub fn summon_registration_once(app: &AppHandle) -> Result<(), String> {
     let accel = summon_accelerator(app);
     if accel.trim().is_empty() {
-        return Err("no key is set for the Jarvis bar.".to_string());
+        return Err("no key is set for the Atlas bar.".to_string());
     }
     let shortcut = parse(&accel)?;
     let manager = app.global_shortcut();
@@ -626,7 +626,7 @@ pub fn apply(app: &AppHandle) -> Vec<Bound> {
         // `configured` already left this one blank because its default lost
         // to another action's own saved key. Registering it anyway would
         // just be refused by the OS, and the notification in lib.rs would
-        // wrongly blame "another application" for a fight Jarvis itself
+        // wrongly blame "another application" for a fight Atlas itself
         // caused (finding #7) - so this never reaches `manager.register`.
         // Off by default and the owner has not picked a key: nothing to
         // register, and nothing is wrong (no error to show).
@@ -862,7 +862,7 @@ mod tests {
     fn every_shipped_default_parses_and_carries_a_modifier() {
         // A default that does not parse would be unbindable on a fresh install
         // and nothing else in the build would notice. An empty default is an
-        // action that is OFF until the owner picks a key (Jarvis Live).
+        // action that is OFF until the owner picks a key (Atlas Live).
         for spec in ACTIONS.iter().filter(|a| !a.default.is_empty()) {
             parse(spec.default)
                 .unwrap_or_else(|e| panic!("default for {} does not parse: {e}", spec.id));
@@ -981,11 +981,11 @@ mod tests {
         }
     }
 
-    /// The owner's decision of 2026-09-28: a PC hotkey to start or end Jarvis
+    /// The owner's decision of 2026-09-28: a PC hotkey to start or end Atlas
     /// Live, OFF until the owner picks one, Alt+Shift+L suggested.
     #[test]
     fn the_live_key_is_off_until_picked_and_its_suggestion_is_free() {
-        let spec = action("toggle_live").expect("the Jarvis Live hotkey exists");
+        let spec = action("toggle_live").expect("the Atlas Live hotkey exists");
         assert_eq!(spec.default, "", "the Live key must ship OFF");
         assert!(spec.hint.contains(LIVE_SUGGESTED));
         let suggested = parse(LIVE_SUGGESTED).expect("the suggestion parses");

@@ -1,13 +1,13 @@
 # update
 
-**Ask Jarvis to update itself from the phone, and let ONE card decide** (the
+**Ask Atlas to update itself from the phone, and let ONE card decide** (the
 owner's ask of 2026-11-18: *"the desktop program can update itself, but only at
 the PC, and only after Windows Hello there. I want the phone to be able to ask
 for that same update, with the phone's own fingerprint."*).
 
 **Drop-in.** Nothing about `jarvis_hud.py` changes to add this. Copy this folder
 into the backend's `jarvis_plugins\` folder (or run
-`scripts\add-plugin.ps1 -Name update`) and restart Jarvis. The module it names
+`scripts\add-plugin.ps1 -Name update`) and restart Atlas. The module it names
 ships with this repository (`backend/jarvis_update.py`), copied into the backend
 by `scripts/apply-patches.ps1` - it is on the `SHIPPED` list in
 `backend/_where.py` and on the script's own `$SHIPPED`. There is **no patch**
@@ -43,7 +43,7 @@ The card is the one that already exists: action **`desktop_update`**, tier
 **"ask"**, raised through `jarvis_gate.check` like every other change. It is not
 a second name for the ability - `jarvis_quick.UPDATE_ACTION` is the same
 string - and its words are the ones written for it in `jarvis_card_words`
-("Jarvis wants to update Jarvis itself - the backend first, then this app").
+("Atlas wants to update Atlas itself - the backend first, then this app").
 
 Nothing is downloaded, installed or changed before that card is approved. The
 owner can answer it in two places, and both are a person:

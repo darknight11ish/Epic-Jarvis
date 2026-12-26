@@ -102,7 +102,7 @@ class BrainSectionsTest {
             // A heading is a phrase, not a sentence, and never jargon.
             assertTrue("${s.title} is too long for a heading", s.title.length <= 32)
         }
-        // The order is the owner's: what waits on them, then what Jarvis knows,
+        // The order is the owner's: what waits on them, then what Atlas knows,
         // then what it is doing, then money and time, then their own work, what
         // they are studying, then the machine. Pinned because the screen draws
         // them in this order by index (BrainSections.SECTIONS[i]), so a reorder

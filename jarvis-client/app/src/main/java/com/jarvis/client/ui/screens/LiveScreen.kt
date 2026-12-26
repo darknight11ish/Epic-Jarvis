@@ -83,7 +83,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Jarvis's own face on the Live screen, and the state it is in.
+ * Atlas's own face on the Live screen, and the state it is in.
  *
  * Built by MainActivity from exactly the values Home hands `FaceView` - the
  * same `JarvisRuntime.face`/`faceOffline`/`faceFocusQuiet`/`faceSerious` and
@@ -165,7 +165,7 @@ private fun LiveFacePane(face: LiveFace, modifier: Modifier = Modifier) {
 }
 
 /**
- * Jarvis Live on this phone (the owner's decision and answers of
+ * Atlas Live on this phone (the owner's decision and answers of
  * 2026-09-28; docs/LIVE-DESIGN.md): a back-and-forth voice conversation the
  * owner starts and ends here. The sign is always on this screen, on Home and
  * in the notification while Live is on; the words are the PC's fixed ones
@@ -196,7 +196,7 @@ private fun LiveFacePane(face: LiveFace, modifier: Modifier = Modifier) {
  *   taps Send on.
  * - A card of this session waiting: speech pauses and the microphone closes
  *   until it is decided - by tapping, on Home ("Show the card").
- * - Live on the PC: "Jarvis Live is on your PC" and "Move it here".
+ * - Live on the PC: "Atlas Live is on your PC" and "Move it here".
  * - The screen stays on while Live is on and this screen shows - never after
  *   it ends (the review's #1: it kept the phone awake and unlocked). The
  *   camera switch appears only when the PC says it is ready - it is off until
@@ -214,7 +214,7 @@ fun LiveScreen(
     onBack: () -> Unit,
     onOpenCards: () -> Unit,
     onTrainVoice: () -> Unit,
-    /** Jarvis's own face, and the state it is in. Built by MainActivity. */
+    /** Atlas's own face, and the state it is in. Built by MainActivity. */
     face: LiveFace,
     /** Text shared with "Talk about this in Live", held until Send; or null. */
     shared: String? = null,
@@ -536,9 +536,9 @@ fun LiveScreen(
                         )
                     }
                     // Hands-free (the owner's request, 2026-11-04): this screen is
-                    // where he is talking to Jarvis, so it is where the answer
+                    // where he is talking to Atlas, so it is where the answer
                     // window must be visible - "Listening for your confirm/deny"
-                    // while the microphone is Jarvis's rather than his, and the
+                    // while the microphone is Atlas's rather than his, and the
                     // PC's own words after an answer. The line is the runtime's,
                     // so it is the same sentence Home and the notification carry.
                     handsfreeNow.line?.let { line ->
@@ -621,7 +621,7 @@ fun LiveScreen(
                             Gap(10)
                         }
                         Primary(
-                            if (sign.resume) "Resume Live" else "Start Jarvis Live",
+                            if (sign.resume) "Resume Live" else "Start Atlas Live",
                             modifier = Modifier.fillMaxWidth(),
                             busy = busy,
                             onClick = { act { JarvisRuntime.liveStart(resume = sign.resume); null } },
@@ -634,10 +634,10 @@ fun LiveScreen(
                         // true on 2026-11-03, and never came back. What this screen
                         // keeps is the two things the owner cannot get by pressing
                         // Start: when a session ends by itself, and that a start on
-                        // a locked phone checks the voice. The cases - "hi Jarvis"
+                        // a locked phone checks the voice. The cases - "hi Atlas"
                         // on a locked phone, the mic press never checking, an
                         // unlocked start - and the DEF-033 caveat that an unlocked
-                        // "hi Jarvis" is still checked are said in full on the
+                        // "hi Atlas" is still checked are said in full on the
                         // Voice card (VoiceSwitchesPlate), which also owns the
                         // button that changes the setting, so this screen points
                         // there instead of re-telling them. The quiet length is the
@@ -729,7 +729,7 @@ fun LiveScreen(
 
                 // Text shared with "Talk about this in Live" (the owner's decision
                 // of 2026-09-28; the Share sheet). It waits here as a chip and goes
-                // to Jarvis only when the owner taps Send, tagged "shared" (outside
+                // to Atlas only when the owner taps Send, tagged "shared" (outside
                 // text, so the PC treats the chat as having read it).
                 //
                 // This is now the ONE way words that are not speech reach a Live

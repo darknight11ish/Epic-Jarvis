@@ -28,15 +28,15 @@ import kotlinx.coroutines.launch
 /**
  * What a captcha does about the browser window it is blocking ([HandoffFront],
  * backend/jarvis_handoff_front.py; the owner's decision of 2026-10-09: "1 by
- * default with the option for 2 in the settings of Jarvis"). When a captcha or
- * a sign-in page blocks the browser window Jarvis is driving:
+ * default with the option for 2 in the settings of Atlas"). When a captcha or
+ * a sign-in page blocks the browser window Atlas is driving:
  *
  *  * "Leave it where it is" (the DEFAULT, and the narrower one): the window is
  *    not touched - it keeps its size, its place and whatever is in front of it -
- *    and the PC says which window Jarvis is stuck on, so the owner solves it
+ *    and the PC says which window Atlas is stuck on, so the owner solves it
  *    there when they are ready;
  *  * "Bring it to the front": that one window is raised and activated the moment
- *    Jarvis is stuck. It takes the owner's screen and their keyboard away from
+ *    Atlas is stuck. It takes the owner's screen and their keyboard away from
  *    whatever they were doing, so choosing it is ONE approval card on the PC
  *    with Windows Hello. Going back to leaving the window alone is instant,
  *    from either app.
@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  * This phone shows what the PC says and nothing more - the two choice labels and
  * their lines, which is chosen now, a card waiting, and the PC's own `why` line
  * when its settings file is damaged. It never raises a window itself and never
- * pictures anything. The two-choice row is the same shape "How Jarvis talks"
+ * pictures anything. The two-choice row is the same shape "How Atlas talks"
  * already uses: the chosen one marked "(in use)" and a "Use this" on the other.
  *
  * @param canAct the link is up and fresh: choosing "Bring it to the front" waits

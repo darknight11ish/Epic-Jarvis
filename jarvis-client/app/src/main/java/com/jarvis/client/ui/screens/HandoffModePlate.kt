@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
  * picks how long it keeps offering it when nobody answers:
  *
  *  * "Stop early" (the DEFAULT): about a minute with nobody looking, then the
- *    hand-off ends and the PC says which window Jarvis is stuck on, so the owner
+ *    hand-off ends and the PC says which window Atlas is stuck on, so the owner
  *    solves it there;
  *  * "Keep offering it": the full 15-minute ceiling, so the owner can pick their
  *    phone up late. That is more exposure for a window that may show the owner's
@@ -43,11 +43,11 @@ import kotlinx.coroutines.launch
  * This phone shows what the PC says and nothing more - the two choice labels and
  * their lines, which is chosen now, a card waiting, and the PC's own `why` line
  * when its settings file is damaged. It never pictures anything itself. The
- * two-choice row is the same shape "How Jarvis talks" already uses: the chosen
+ * two-choice row is the same shape "How Atlas talks" already uses: the chosen
  * one marked "(in use)" and a "Use this" on the other.
  *
  * @param canAct the link is up and fresh: choosing "Keep offering it" waits for
- *   it. Choosing "Stop early" never does - it only makes Jarvis do less.
+ *   it. Choosing "Stop early" never does - it only makes Atlas do less.
  */
 @Composable
 internal fun HandoffModeSection(canAct: Boolean = false) {

@@ -1,5 +1,5 @@
 /**
- * Settings -> How Jarvis talks -> "Write like me" -> the guided training.
+ * Settings -> How Atlas talks -> "Write like me" -> the guided training.
  *
  * Drawn INSIDE the "Write like me" card by voiceprint-settings.js, which hands
  * this file one bounded `call(command, args)` (30 s, plain-words timeout). The

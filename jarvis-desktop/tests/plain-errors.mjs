@@ -1,5 +1,5 @@
 /**
- * Plain words when something goes wrong, and "How Jarvis talks" (the
+ * Plain words when something goes wrong, and "How Atlas talks" (the
  * creativity audit, 2026-09-25; JARVIS-API.md sections 4 and 24;
  * src/plain-errors.js, src/manner.js, src/manner-settings.js,
  * src-tauri/src/plain_errors.rs).
@@ -16,7 +16,7 @@
  * - the answer card: a failure shows the plain words, ONE fix button and
  *   Details; "Waking up the model…" while the PC says it is loading;
  *   "Answering…", never "Streaming", and no chunk count;
- * - Settings -> How Jarvis talks: the PC's words, ONE change per tap, no
+ * - Settings -> How Atlas talks: the PC's words, ONE change per tap, no
  *   card either way, greyed on a stale link;
  * - CONTROL: the manner commands sit with the Settings window only, the fix
  *   button's command with the quickbar only, and it opens two places.
@@ -91,7 +91,7 @@ await check("each failure picks the kind the contract says (the phone runs the s
 });
 
 await check("a refused connection and a connect timeout are two answers, not one", async () => {
-  // The audit finding of 2026-10-27 (row 3): Rust sent both to "Jarvis isn't
+  // The audit finding of 2026-10-27 (row 3): Rust sent both to "Atlas isn't
   // running on your PC", so a sleeping PC or a down private network told the
   // owner to press Start on a service that may never have stopped. The page's
   // own table has the honest pair; this pins it, and the Rust pair.
@@ -149,7 +149,7 @@ await check("a failed chat's tagged facts become the plain words, the detail scr
 
 /* ── The manner words ─────────────────────────────────────────────────── */
 
-await check("How Jarvis talks: the PC's words, word for word", async () => {
+await check("How Atlas talks: the PC's words, word for word", async () => {
   const m = CASES.manner;
   assert.equal(TITLE, m.title);
   assert.equal(DETAIL, m.detail);
@@ -283,7 +283,7 @@ await check("Try again sends the same question, with the same tag", async () => 
   assert.ok(problemHidden, "the old fix button stays after a good answer");
 });
 
-await check("\"Jarvis isn't running\": a second button opens Settings at Starting Jarvis for you", async () => {
+await check("\"Atlas isn't running\": a second button opens Settings at Starting Atlas for you", async () => {
   // Ease-of-use audit 2026-09-27 #2: the fix names the real place, and the
   // desktop opens it - "More options" open, the card scrolled to.
   const line = ERROR_LINE_PREFIX + JSON.stringify({ network: "refused", detail: "x" });
@@ -302,7 +302,7 @@ await check("\"Jarvis isn't running\": a second button opens Settings at Startin
   await page.locator("#prompt").press("Enter");
   await page.waitForTimeout(300);
   const said = await page.locator("#answer").textContent();
-  assert.ok(said.includes("More options") && said.includes("Starting Jarvis for you"), said);
+  assert.ok(said.includes("More options") && said.includes("Starting Atlas for you"), said);
   assert.equal(await page.locator("#problem-action").textContent(), "Try again");
   assert.equal(await page.locator("#problem-where").isVisible(), true);
   await page.locator("#problem-where").click();
@@ -336,7 +336,7 @@ await check("another failure shows no \"Show me where\"", async () => {
   assert.equal(where, false);
 });
 
-/* ── Settings -> How Jarvis talks ─────────────────────────────────────── */
+/* ── Settings -> How Atlas talks ─────────────────────────────────────── */
 
 /** The bridge for the two manner commands, on top of uikit's. */
 function mannerBridge({ m, choices }) {
@@ -346,7 +346,7 @@ function mannerBridge({ m, choices }) {
   core.invoke = async (cmd, args) => {
     if (cmd === "get_manner") {
       return { available: true, manner: window.__manner.manner, default: "warm",
-               title: "How Jarvis talks", detail: "PC detail", spoken: "PC spoken", choices };
+               title: "How Atlas talks", detail: "PC detail", spoken: "PC spoken", choices };
     }
     if (cmd === "set_manner") {
       window.__manner.sets.push(args);
@@ -427,7 +427,7 @@ await check("the manner commands are Settings-only; the fix button has its own n
   // a second time: the widget's offline card has invoked `open_fix_place` since
   // it was written ("Show me where"), the permission was never granted to that
   // surface, and every tap was refused at the ACL - the one button offered when
-  // Jarvis is unreachable did nothing at all, silently. The widget's own
+  // Atlas is unreachable did nothing at all, silently. The widget's own
   // settings gear now calls it too (the owner's ask of 2026-10-10, question 4
   // of docs/BARS-AND-SETTINGS-AUDIT-2026-10-10.md). Still one narrow,
   // navigation-only command: it opens or focuses the Settings window at a named

@@ -101,7 +101,7 @@ await check("the sign never says more than the fixed words and minutes", () => {
 });
 
 await check("a refusal is plain words, never a bridge error", () => {
-  assert.equal(R.refusedWords(new Error("The connection to Jarvis is catching up.")), "The connection to Jarvis is catching up.");
+  assert.equal(R.refusedWords(new Error("The connection to Atlas is catching up.")), "The connection to Atlas is catching up.");
   assert.match(R.refusedWords(new Error("command screen_watch not allowed on window x")), /could not start/);
   assert.match(R.refusedWords({ message: "{\"error\":1}" }), /could not start/);
   assert.match(R.refusedWords(""), /could not start/);
@@ -198,7 +198,7 @@ await check("stopping is never held; starting is; only this PC is looked at", ()
   assert.ok(!/"stop"\s*=>/.test(run) && !/"drop"\s*=>/.test(run), "stop or drop has a hold");
 });
 
-await check("Watch with me's fresh look is taken when a question STARTS: the bar's key, and \"Hey Jarvis\" heard", () => {
+await check("Watch with me's fresh look is taken when a question STARTS: the bar's key, and \"Hey Atlas\" heard", () => {
   assert.match(lookRs, /pub\(crate\) async fn ask\(app: &AppHandle\)[\s\S]*?"do": "ask"/);
   const voice = read("src-tauri/src/voice.rs");
   const arm = voice.slice(voice.indexOf("Ok(reply) if reply.wake_heard => {"));
@@ -331,7 +331,7 @@ await check("the badge cannot outlive a session that ended on the PC", async () 
   const js = read("src/watch-badge.js");
   // The PC can end a session without THIS app asking, and the screen-status
   // event only arrives when this app made the call - so a sign that only
-  // listened said "Jarvis is watching" for ever after it stopped (2026-10-11).
+  // listened said "Atlas is watching" for ever after it stopped (2026-10-11).
   assert.match(js, /setTimeout\(tick, POLL_MS\)/, "the tick re-reads the session");
   assert.match(js, /function tick\(\)[\s\S]{0,400}invoke\("screen_status"\)/);
   const poll = Number((js.match(/const POLL_MS = (\d+)/) || [])[1]);

@@ -1,4 +1,4 @@
-# Jarvis Live: talking back and forth, and showing the camera (design)
+# Atlas Live: talking back and forth, and showing the camera (design)
 
 Status: **built 2026-09-28 on the PC, the desktop app and the phone -
 except the camera, which is built switched OFF** until the 12 GB card is in
@@ -12,17 +12,17 @@ paragraph; the sections after it are the design as it was written,
 corrected where the owner's answers or the reviews changed it. Nothing here
 has run on the owner's PC or phone yet, and the phone's code has not been
 compiled yet (only CI can build it). For the owner's decision of
-2026-09-28 in `CLAUDE.md` ("Jarvis Live": design voice and camera together
+2026-09-28 in `CLAUDE.md` ("Atlas Live": design voice and camera together
 now). Written by the studio's designer against
 `claude/jarvis-ai-assistant-research-ff37vy` (commit `2860995d`). Every
 claim about today's code was checked in the file named next to it. Anything
 marked **estimate** or **unverified** has not been measured on the owner's
 PC or phone.
 
-**In one paragraph:** Jarvis Live is a conversation you start and stop. You
-press **Live** (or say "Hey Jarvis, let's talk"), and from then on you just
-talk: no "Hey Jarvis" before each sentence, and you can cut in while Jarvis
-is speaking. Under the hood it is the same voice path Jarvis already has,
+**In one paragraph:** Atlas Live is a conversation you start and stop. You
+press **Live** (or say "Hey Atlas, let's talk"), and from then on you just
+talk: no "Hey Atlas" before each sentence, and you can cut in while Atlas
+is speaking. Under the hood it is the same voice path Atlas already has,
 held open for the whole session: every sentence you say is still a complete
 recording, still turned into words on the PC only, and one full sentence
 (2.0 s or more) is checked to be your voice before any words are made from
@@ -58,26 +58,26 @@ the gate):
   for 10 minutes after, continuing the same chat); `source=live` clips, with
   the session's first full clip checked for the owner's voice before any
   words and the session then trusted (no per-sentence check); the phrases
-  ("Hey Jarvis, let's talk", "Okay Jarvis, that's all for now", "thanks,
+  ("Hey Atlas, let's talk", "Okay Atlas, that's all for now", "thanks,
   that's all", "that'll be all" and more) answered in `jarvis_speech.hear`
   without the model; `GET`/`POST /api/voice/live` (`docs/JARVIS-API.md`
   section 63) and the `live` event; Stop everything ends it; the camera
   gate (`camera_status`) and the photo test program
   (`jarvis_live_photo_test.py`).
-- **The desktop app**: a Live button in the Jarvis bar and a sign under it,
-  an always-on-top badge ("Jarvis Live · 24 min left", Mic off, End Live,
+- **The desktop app**: a Live button in the Atlas bar and a sign under it,
+  an always-on-top badge ("Atlas Live · 24 min left", Mic off, End Live,
   Carry on, Resume Live), a tray row and a red mark on the tray icon, the
   microphone in Live mode (`live.rs`, `voice.rs`), the rules in
-  `live-rules.js`, "How far Jarvis Live is trusted" and "End Live when" in
-  Settings -> Voice, and the one "Interrupting Jarvis" setting there. **A
-  hotkey since 2026-09-28** ("Start or end Jarvis Live", Settings ->
+  `live-rules.js`, "How far Atlas Live is trusted" and "End Live when" in
+  Settings -> Voice, and the one "Interrupting Atlas" setting there. **A
+  hotkey since 2026-09-28** ("Start or end Atlas Live", Settings ->
   Shortcuts), off until the owner picks a key; the hint suggests
   Alt+Shift+L.
 - **The phone**: a Live screen (Home -> Live, a strip on Home while Live is
-  on, and a "Live" app-icon shortcut - long-press Jarvis's icon), the Live
+  on, and a "Live" app-icon shortcut - long-press Atlas's icon), the Live
   microphone service with its notification (End Live, Mic off, Stop
   talking; stays on the phone), the rules in `voice/LiveRules.kt`, the Live
-  trust setting on the Voice check screen and "Interrupting Jarvis" on the
+  trust setting on the Voice check screen and "Interrupting Atlas" on the
   Readiness screen.
 - Both apps are held to one table, `live-cases.json`
   (`tools/gen_live_cases.py`) - the sign, listening, replies, the fixed lines,
@@ -88,10 +88,10 @@ the gate):
 
 1. Under "Only trust the talk button", Live is **trusted like the talk
    button by default, however it was started**. A voice setting,
-   "Jarvis Live", has three choices (the same words in both apps): **Trust
+   "Atlas Live", has three choices (the same words in both apps): **Trust
    Live fully** (default), **Only when I start it with the button** (a Live
-   started by "Hey Jarvis, let's talk" gets the "Hey Jarvis" caution), and
-   **Be as careful as with Hey Jarvis**. A stricter choice is immediate; a
+   started by "Hey Atlas, let's talk" gets the "Hey Atlas" caution), and
+   **Be as careful as with Hey Atlas**. A stricter choice is immediate; a
    looser one raises one approval card. How each session started is kept
    (`started_by`).
 2. **Camera answers are read aloud like screen answers** (`read_camera` in
@@ -104,18 +104,18 @@ the gate):
 4. **Live keeps the 2-second check** (no Balanced option for Live); the tap
    buttons cover quick answers.
 5. **Side talk is ignored**: the model answers with the marker "[not for
-   me]" when the owner is clearly talking to someone else; Jarvis says
-   nothing, shows at most "(not for Jarvis)" (the answer before it stays on
+   me]" when the owner is clearly talking to someone else; Atlas says
+   nothing, shows at most "(not for Atlas)" (the answer before it stays on
    screen), and the turn is never learned from and never counted. **It is
    not kept in chat history at all** (the owner's answer of 2026-09-28,
    after the review: keeping it had been the builder's choice, not the
    owner's). An older history that still holds the marker shows it as
-   "(not for Jarvis)".
+   "(not for Atlas)".
 6. **Live pauses itself during a phone or video call** and carries on after.
    Phone: Android's audio mode (in a call or in communication) - no phone
    permission is needed for that. PC: Windows' own record of which program
    is using the microphone (`CapabilityAccessManager\ConsentStore\microphone`);
-   when that cannot be read, the sign says "Jarvis can't tell when you're on
+   when that cannot be read, the sign says "Atlas can't tell when you're on
    a call - use Mic off". "Listen anyway" opens the microphone during a
    call pause; a call or another program ending never undoes the owner's
    own Mic off.
@@ -127,39 +127,39 @@ the gate):
    everything, App lock, Windows' lock, the PC sleeping and Standby still
    end it. Both apps.
 8. **One interrupt setting** (the owner's answer of 2026-09-28): "Interrupting
-   Jarvis" with **Interrupt by voice** (recommended), **By button only** and
+   Atlas" with **Interrupt by voice** (recommended), **By button only** and
    **Don't interrupt**, for Live and ordinary voice alike, where the old
-   "Interrupt Jarvis while it talks" switch was (desktop: Settings -> Voice;
+   "Interrupt Atlas while it talks" switch was (desktop: Settings -> Voice;
    phone: the Readiness screen). It replaced that switch and "Interrupting
-   Jarvis in Live". Old choices carry over: the old switch turned off
+   Atlas in Live". Old choices carry over: the old switch turned off
    becomes "Don't interrupt", Live's "tap only" becomes "By button only". A
    setting of this device, no card either way; the words are in
    `live-cases.json`.
 9. **"End Live when"** (the owner's decision of 2026-09-28, after the
    build): with App lock on, the PC ends Live **when App lock would ask
-   again** (1 minute after the owner last touched a Jarvis window; talking
+   again** (1 minute after the owner last touched an Atlas window; talking
    does not count) by default, or **only when Windows locks** - the looser
    choice raises an approval card, going back is immediate. The voice
    setting `live_end`, in Settings -> Voice. The phone has no such setting
    on purpose (`docs/ARCHITECTURE.md` section 8): it keeps App lock's own
    rule, which is already the stricter choice.
 10. **Brain's old "Live" tab is now "Now"** on the desktop, so it is not
-   confused with Jarvis Live, and a Live change shows there as one readable
-   line ("Jarvis Live on this PC · 24 min left") instead of raw data.
+   confused with Atlas Live, and a Live change shows there as one readable
+   line ("Atlas Live on this PC · 24 min left") instead of raw data.
 
 **Also from the Gemini Live comparison:** tap buttons after a spoken
 question ("Yes"/"No", or the choices it named), sent as TYPED words, never
 on or for a card; "Heard you - thinking" at once when a sentence passes; a
-Mic off button (sign "Mic off - Jarvis can't hear you. Use Mic on to carry
+Mic off button (sign "Mic off - Atlas can't hear you. Use Mic on to carry
 on"; the session and its time carry on); interrupting by voice, or by
-button only (then the microphone is closed while Jarvis talks, and "Stop
+button only (then the microphone is closed while Atlas talks, and "Stop
 talking" cuts it off) - since the review one setting with a third choice,
 "Don't interrupt" (answer 8); a text box during Live (typed answers stay
 typed); a test that a long answer after a tool call is spoken to the end. "Continue in Live" from History was **not** added: History
 has no per-chat action row to put it in.
 
 **The rules review (A-M), as built:** A - no Live without a trained voice
-print and the better voice model ("Jarvis Live didn't start: it needs your
+print and the better voice model ("Atlas Live didn't start: it needs your
 voice trained first - Settings, then Voice." on the PC; "- Settings, then
 Train my voice." on the phone; both with a button that goes there); C - desktop App lock ends Live and stops
 it starting, Stop always works; D - a locked phone's "let's talk" is ended at
@@ -182,7 +182,7 @@ rules; M - the screen setting and card now say "your screen or the camera".
 2-second check ("Say 'give me twenty more minutes'"), and the model is told
 not to end on a yes/no question; C2 too-short clips checked (never turned
 into words) to tell "probably you" from someone else, the TV never makes
-Jarvis speak, and "say a bit more" does not reset the quiet clock; C3 "Didn't
+Atlas speak, and "say a bit more" does not reset the quiet clock; C3 "Didn't
 catch that - say a bit more" on both devices; C4 after repeated refusals the
 microphone keeps listening check-only, so the owner's voice carries on
 without a tap, with "I'm having trouble recognising your voice - move closer
@@ -194,8 +194,8 @@ Live screen, and App lock ends Live only when it would lock the app again;
 C12 pressing Live loads the everyday model (never over Standby), and "One
 moment" when the first answer is slow; C13 the phone says "I've lost the link
 to your PC." in its own offline voice; C14 up to 3 seconds of pause inside an
-unfinished sentence, and a second thought before Jarvis's first sound joins
-the question; C15 another voice lowers Jarvis's voice, and only the owner's
+unfinished sentence, and a second thought before Atlas's first sound joins
+the question; C15 another voice lowers Atlas's voice, and only the owner's
 stops it. (Changed 2026-12-13 by the owner: another voice now PAUSES Atlas at
 once and it carries on if the voice wasn't his; lowering the voice stays a
 choice, "When you talk over Atlas in Live", in both apps' Settings.)
@@ -214,17 +214,17 @@ choice, "When you talk over Atlas in Live", in both apps' Settings.)
   pause it. Memory-review cards are not approval cards and do not pause it.
 - **App lock on the PC** ends Live when App lock would ask again ("Lock again
   after", 1 minute by default) - even if the owner is still talking but has
-  not touched a Jarvis window. Talking is not treated as being at the PC,
+  not touched an Atlas window. Talking is not treated as being at the PC,
   because a recording could do it.
 - **The desktop's fixed lines** ("I'm listening.") close the microphone while
-  they play, so Jarvis's own voice is not sent as a sentence.
+  they play, so Atlas's own voice is not sent as a sentence.
 
 **Left for later (not built):** checking each piece of a clip so a guest's
 words overlapping the owner's are never turned into words (voice review
 finding 8); a voice on the 2060; a hotkey; the phone's camera capture;
 measuring anything on the owner's PC and phone (step 5). From the reviews'
 idea lists, still not built: a dim "pocket" mode. **Built 2026-09-28 (the
-owner's "Jarvis Live extras, all yes")**: the PC hotkey, the phone's Quick
+owner's "Atlas Live extras, all yes")**: the PC hotkey, the phone's Quick
 Settings tile, the headset button, "Live ended - Resume", the Bluetooth
 headset microphone, "Talk about this in Live", and the phone's own "End Live
 when" - see "The Live extras" at the end.
@@ -259,8 +259,8 @@ against the code first; all of them were real. In plain words:
   until it lands, and the screen never claims Live is on after it; after a
   link drop Live says "I'm back" or gives up plainly; typing and tapping
   count as the conversation going on; the Live screen lets the phone sleep
-  and lock once Live has ended; "Hey Jarvis" while Live is on the PC says
-  so and offers to move it; the talk button during Live says "Jarvis Live
+  and lock once Live has ended; "Hey Atlas" while Live is on the PC says
+  so and offers to move it; the talk button during Live says "Atlas Live
   is already listening - just talk"; a strip on Home, an app-icon shortcut,
   and screen-reader announcements.
 - **The desktop**: Esc hides the bar but keeps the conversation; side talk
@@ -270,13 +270,13 @@ against the code first; all of them were real. In plain words:
   reopens; the "ended" strip goes away after 15 seconds; "One moment" goes
   through the same once-per-question rule and closes the microphone while
   it plays; the "I heard you" sound plays in Live (under its switch); a
-  "20 more minutes" button in the last 5 minutes; "Hey Jarvis" listening
+  "20 more minutes" button in the last 5 minutes; "Hey Atlas" listening
   is restored exactly as it was when Live ends or fails to start; Live on
-  the phone shows in the Jarvis bar; the 200% text size no longer squeezes
+  the phone shows in the Atlas bar; the 200% text size no longer squeezes
   the typing box.
-- **Both apps' settings and lists**: one "Interrupting Jarvis" setting
-  (answer 8); "How far Jarvis Live is trusted" as the heading; "Start
-  Jarvis Live - does it without asking" is a fixed row in "What asks
+- **Both apps' settings and lists**: one "Interrupting Atlas" setting
+  (answer 8); "How far Atlas Live is trusted" as the heading; "Start
+  Atlas Live - does it without asking" is a fixed row in "What asks
   first" (it never asks: starting a conversation you can end at any time
   is not an action).
 - **Docs**: JARVIS-API section 16 lists `hands_free_live` and `live_end`;
@@ -285,7 +285,7 @@ against the code first; all of them were real. In plain words:
 
 **Still to check on the real devices** (code written, not run): whether
 the bar shows answers without taking focus on Windows (review finding 10),
-whether Android notices a call that starts while Jarvis talks (B6), and
+whether Android notices a call that starts while Atlas talks (B6), and
 "let's talk" from a pocket (B7). TalkBack's own voice can reach the open
 microphone during Live; the voice check refuses it, but it can cause
 "Paused: other voices" - not fixable from the app.
@@ -293,8 +293,8 @@ microphone during Live; the voice check refuses it, but it can cause
 ## Four things to know first (some are bad news, said plainly)
 
 - **A turn will take about 2-4 seconds, not "a second or two".** The
-  decision's wording is more hopeful than the numbers. Jarvis's own estimate
-  for "you finish speaking, Jarvis starts talking" is already 2.5-4 s
+  decision's wording is more hopeful than the numbers. Atlas's own estimate
+  for "you finish speaking, Atlas starts talking" is already 2.5-4 s
   (`docs/JARVIS-API.md:2755-2757`; `backend/jarvis_voice_flow.py:627`). Live
   does not make any step slower, but it cannot make them faster by itself
   either (§4 has the breakdown and what could help). With the camera on it
@@ -311,7 +311,7 @@ microphone during Live; the voice check refuses it, but it can cause
   recognised only from 2-second clips, never from 1.2 or 1.5-second ones
   (`backend/README.md:7600-7606`, synthetic voices, not the owner's).
 - **On the phone, Live sends every sentence said near it to the PC.** Today
-  the phone's hands-free listener sends nothing until its own "Hey Jarvis"
+  the phone's hands-free listener sends nothing until its own "Hey Atlas"
   spotter fires (`service/WakeWordService.kt:61-72`). In Live there is no
   phrase to wait for, so each sentence the phone hears goes to the PC to be
   checked. It stays on your own devices (Tailscale/Meshnet), and a voice
@@ -330,12 +330,12 @@ the listening window open** - wrapped around parts that already exist:
 
 | Already built | What it does today | In Live |
 |---|---|---|
-| "Hey Jarvis" (`jarvis_wakeword.py`) | Starts a spoken question | Not needed between turns; can start Live ("Hey Jarvis, let's talk") |
-| The listening window after a bare "Hey Jarvis." (`jarvis_speech.py:725-779`, 8 s, used once, per microphone) | The next sentence needs no phrase | **Held open for the whole session**, for that one device only |
+| "Hey Atlas" (`jarvis_wakeword.py`) | Starts a spoken question | Not needed between turns; can start Live ("Hey Atlas, let's talk") |
+| The listening window after a bare "Hey Atlas." (`jarvis_speech.py:725-779`, 8 s, used once, per microphone) | The next sentence needs no phrase | **Held open for the whole session**, for that one device only |
 | Keep listening after a question (`jarvis_speech.py:836-912`; phone `VoiceSession.kt:219`, `WakeWordService.kt:270`) | After an answer ending in "?", the reply needs no phrase | Every answer is followed by listening, question or not |
 | The owner voice check before any words (`jarvis_speech.py:32`, `:1755`, `:1788`, then speech-to-text at `:1800`) | Refuses other voices before transcribing | **Once per session** - the first full clip verifies it; a later 1.5-2.0 s clip is trusted without a check (2.0 s+ clips still get the silent spot check) |
 | Smart Turn, "finished or only paused?" (`jarvis_speech.py:1048-1049`: ask after 200 ms of quiet, wait up to 2 s) | Ends a hands-free sentence | Ends each Live turn |
-| Interrupting by talking (`jarvis_voice_flow.py:1-35`, `barge_in`, never transcribed; apps pause first, decide second, `VoiceFlow.kt` 0.5 s onset, 3 s grace, ~2 s clip) | Stops Jarvis for your voice or "stop" | The same, always on in Live where the device can do it |
+| Interrupting by talking (`jarvis_voice_flow.py:1-35`, `barge_in`, never transcribed; apps pause first, decide second, `VoiceFlow.kt` 0.5 s onset, 3 s grace, ~2 s clip) | Stops Atlas for your voice or "stop" | The same, always on in Live where the device can do it |
 | Telling the model it was interrupted (`JARVIS-API.md` §17.7) | The next question says where you stopped it | The same |
 | Spoken-style answers (`jarvis_agent.py:2872`, `SPOKEN_NOTE` :4239) and speaking from the first comma (`speech-pieces.js`, `SpeechText.kt`) | Short answers, speech starts early | The same |
 | "One moment." and "I heard you" | Fillers while you wait | The same switches, unchanged |
@@ -352,9 +352,9 @@ the phone camera screen.
 **Starting (no card).** Starting Live is the owner's own act, like pressing
 the talk button or starting "Watch with me" (`docs/SCREEN-DESIGN.md` §5, "No
 card to start"). It needs no approval card, and it does **not** need the
-"Hey Jarvis" switch to be on. Ways to start:
+"Hey Atlas" switch to be on. Ways to start:
 
-- **PC:** a **Live** button next to the microphone in the Jarvis bar; a tray
+- **PC:** a **Live** button next to the microphone in the Atlas bar; a tray
   row; an optional key (Alt+Shift+L suggested, unbound by default -
   Alt+Shift+S, N, W, X and F are taken) - **built 2026-09-28**
   (`hotkeys.rs` `toggle_live`; held on a stale link and under App lock like
@@ -363,23 +363,23 @@ card to start"). It needs no approval card, and it does **not** need the
   Settings tile** (2026-09-28: End in the tile, Start through the app after
   App lock); "Resume Live" from the "Live ended" notification; "Talk about
   this in Live" from the Share sheet.
-- **By voice:** "Hey Jarvis, let's talk" (or "go live"), answered by the
+- **By voice:** "Hey Atlas, let's talk" (or "go live"), answered by the
   PC's speech route (`jarvis_speech.hear`, as built) without the model, on the device that heard it. Only
   words that passed the owner check can start it. **The model gets no tool
   that starts Live**, so nothing it reads, and no schedule, can start one.
 - Not while the event stream is stale (rule 4), not while App lock would ask
   for the fingerprint, PIN or Windows Hello (both devices), and not until
-  the owner's voice is trained (the PC refuses it with "Jarvis Live needs
+  the owner's voice is trained (the PC refuses it with "Atlas Live needs
   your voice trained first - Settings -> Voice check.").
 
 **The sign, the whole time:**
 
-- **PC:** a small always-on-top badge, "Jarvis Live · 24 min left · Stop",
+- **PC:** a small always-on-top badge, "Atlas Live · 24 min left · Stop",
   and a Live mark on the tray icon. The same badge window "Watch with me"
   will use (`SCREEN-DESIGN.md` §2) - built once for both.
-- **Phone:** the Live screen (Jarvis's face, your words and its answer as
+- **Phone:** the Live screen (Atlas's face, your words and its answer as
   captions, time left, Camera and End buttons); and, when you leave the
-  app, an ongoing notification "Jarvis Live · 24 min left · End" - the
+  app, an ongoing notification "Atlas Live · 24 min left · End" - the
   shape of the chatbot notification (`ARCHITECTURE.md:1572`). Android's own
   microphone indicator shows too, as it does for hands-free listening today
   (`WakeWordService.kt:83-87`).
@@ -392,9 +392,9 @@ card to start"). It needs no approval card, and it does **not** need the
 |---|---|
 | The **Stop / End** button (badge, tray, Live screen, notification) | Always works, even with App lock on |
 | **Stop everything** (the desktop key Alt+Shift+X, the phone's button) | Live registers a stopper, like "Watch with me" does (`jarvis_screen.py:143`, `:1032-1033`) |
-| Saying "bye", "that's all", "stop Live" | Must pass the owner check, like any command. Plain "stop" still only stops Jarvis talking, for anyone, as today |
+| Saying "bye", "that's all", "stop Live" | Must pass the owner check, like any command. Plain "stop" still only stops Atlas talking, for anyone, as today |
 | **Quiet for 90 seconds** after Jarvis last spoke (proposed) | Long enough to think or fetch something; short enough that an open microphone is not forgotten. A soft end tone, and "Live ended - it was quiet". The clock does not run while Atlas is still answering a question (at most 5 minutes) |
-| **The time limit**: 30 minutes by default; "give me twenty more minutes" extends it, never to more than 2 hours ahead | The same numbers as "Watch with me" (`jarvis_screen.py:115-117`). Jarvis says once, 2 minutes before: "Two minutes left. To keep going, say: give me twenty more minutes." (long enough for the 2-second check) |
+| **The time limit**: 30 minutes by default; "give me twenty more minutes" extends it, never to more than 2 hours ahead | The same numbers as "Watch with me" (`jarvis_screen.py:115-117`). Atlas says once, 2 minutes before: "Two minutes left. To keep going, say: give me twenty more minutes." (long enough for the 2-second check) |
 | **PC:** Windows locks or sleeps, or App lock would ask again | As for "Watch with me". A lock the app cannot read pauses Live instead |
 | **Phone:** App lock would lock the app again, or the phone restarts | Live never restarts by itself |
 | **Standby** begins during Live | Live ends; starting Live on Standby says "Waking up, a few seconds" |
@@ -411,8 +411,8 @@ running with the screen off (`WakeWordService.kt:824`, foreground service
 type microphone).
 
 **The microphone service, and the end that accused him (2026-10-17).** The
-owner's Pixel 9 starts Live, hears nothing, and ends with "Jarvis Live ended -
-You ended it." above "Android did not let Jarvis Live listen from the
+owner's Pixel 9 starts Live, hears nothing, and ends with "Atlas Live ended -
+You ended it." above "Android did not let Atlas Live listen from the
 background." Two different events had shared one sentence:
 `startForeground(..., MICROPHONE)` was refused (Android 14+ will not start a
 microphone service from the background), and an end nobody supplied reached
@@ -431,7 +431,7 @@ names Android or the permission), and that answer is what any "start it from
 the front" fix must wait for.
 
 **Only one Live session at a time.** Starting Live on the phone ends one on
-the PC, and the other way round. While Live runs on one device, "Hey Jarvis"
+the PC, and the other way round. While Live runs on one device, "Hey Atlas"
 on the **other** device is not answered: that device offers "Live is on your
 phone - move it here?", and one tap moves Live there (as built; the voice
 review, C9).
@@ -440,24 +440,24 @@ review, C9).
 
 ### 3.1 One turn
 
-1. **Listen.** After Jarvis's answer finishes (or when Live starts), the
+1. **Listen.** After Atlas's answer finishes (or when Live starts), the
    device listens. It cuts your sentence with Smart Turn, exactly as the
    hands-free listener does today.
 2. **Send the clip** to `/api/voice/utterance?source=live&mic=phone|desktop`.
    The PC runs every step it runs today, in the same order (`jarvis_speech.py`
    docstring, `:32-67`): is there speech (Silero), is it long enough (§3.4),
    **is it the owner**, and only then speech-to-text. The one difference: a
-   `live` clip needs no "hey Jarvis" while that device's session is on,
+   `live` clip needs no "hey Atlas" while that device's session is on,
    exactly like a clip in today's listening window (`:1697`). A `live` clip
    with no session on is refused, never transcribed.
 3. **Answer.** The words go to the chat as a spoken question
    (`provenance: "voice"`), with a camera picture if the camera is on (§5).
    Spoken-style answer, speech from the first comma.
-4. **Back to 1.** No "hey Jarvis", no button.
+4. **Back to 1.** No "hey Atlas", no button.
 
 ### 3.2 Interrupting
 
-The existing barge-in, unchanged: while Jarvis speaks, half a second of
+The existing barge-in, unchanged: while Atlas speaks, half a second of
 speech pauses the reply at once, about 2 seconds of it go to the PC as
 `source=barge_in` ("was that the owner, or the word stop?" - never turned
 into words, `jarvis_voice_flow.py:13-35`), and the reply stops for good or
@@ -466,19 +466,19 @@ next Live clip. It needs the device's echo canceller: on the phone Live uses
 the voice-call microphone path the barge-in listener already uses
 (`WakeWordService.kt:464-478`); on a phone without an echo canceller,
 interrupting works only with "stop" or the End button, and the Live screen
-says so. **As built after the review:** one "Interrupting Jarvis" setting
+says so. **As built after the review:** one "Interrupting Atlas" setting
 decides this for Live and ordinary voice alike - by voice, by button only,
 or not at all (the owner's answer 8, above).
 
-### 3.3 The TV, other people, and Jarvis's own voice
+### 3.3 The TV, other people, and Atlas's own voice
 
 - **Other voices** are refused by the voice check before any words exist
   until the session is verified; after that a 2.0 s or longer clip is still
   spot-checked, and a failed one ends the session's trust, but a 1.5-2.0 s
   clip is trusted unchecked - so a short remark from someone else in the room
   can be taken for you. Nothing of a refused clip is kept.
-- **Jarvis's own voice** coming back through the speaker: during speech it
-  only ever reaches the barge-in check, which compares it with Jarvis's
+- **Atlas's own voice** coming back through the speaker: during speech it
+  only ever reaches the barge-in check, which compares it with Atlas's
   voices and keeps talking (`jarvis_voice_flow.py:432-441`); after speech, the
   voice check refuses it.
 - **Repeated refusals (proposed):** after 3 refused clips in a row, the sign
@@ -493,7 +493,7 @@ Kept as they are (the evidence is in "Four things to know first"). What
 changes is only how it is said: instead of the long reason sentence
 (`jarvis_speech.py:1609-1611`), Live says a short line once - "Say a bit
 more, so I can tell it's you." - and shows the full reason as a caption. Not
-more than once a minute, so a room of short noises does not make Jarvis
+more than once a minute, so a room of short noises does not make Atlas
 chatter.
 
 ### 3.5 "Only trust the talk button" - the owner's call (question 1)
@@ -502,12 +502,12 @@ The strict hands-free setting decides whether a turn that did not come from
 the talk button may read memories, private or sensitive answers aloud, and
 may save facts without a card (`jarvis_voice.py:592-601`, `hands_free_trusted`
 at `:1905-1915`). **A new `live` source is not the talk button, so today's
-code already treats it like "Hey Jarvis" under the strict setting** - it
+code already treats it like "Hey Atlas" under the strict setting** - it
 fails closed for any source it does not know (`:1913-1915`).
 
 - **The owner chose otherwise (2026-09-28), and it is built that way:**
   Live is trusted like the talk button by default, however it started,
-  with the three-choice "Jarvis Live" setting for more caution (see "What
+  with the three-choice "Atlas Live" setting for more caution (see "What
   was built, and what changed"). The risk the proposal named is real and
   is said on the setting's card: a recording of your voice played near the
   open microphone would pass the voice check (which cannot tell a recording
@@ -525,7 +525,7 @@ answer on screen unless you allowed it; answers about the screen follow the
 2026-09-28 rule; web search, weather and home status are read aloud, as are a
 page handed over (`read_web_page`) and - since 2026-11-02 - `feature_guide`.
 **Why `feature_guide` is safe to add** (the owner's answer, "Yes, speak
-capability answers"): the guide reads Jarvis's own shipped feature list and its
+capability answers"): the guide reads Atlas's own shipped feature list and its
 own on/off switch states, never the owner's data, and it changes nothing - no
 card and no outside text - so a spoken Live question answered from it is now
 spoken instead of pointed at the screen. That supersedes the 2026-09-27 list
@@ -542,7 +542,7 @@ out loud").** Two things were wrong, and only one of them was the wording:
 - **A clip on the session's own verification lost its read-aloud flags.** With
   one verification covering the session (4.1), a 1.5-2.0 s clip answered
   `memory_aloud: false` even though the session's own check had just proved the
-  voice - so an answer that used what Jarvis remembers (read aloud by default,
+  voice - so an answer that used what Atlas remembers (read aloud by default,
   the owner's choice of 2026-09-24) said "It's on your screen" instead. The
   strictness the session's real check earned now travels with those clips, so
   the flags answer as they did for the clip that passed. The settings still
@@ -606,7 +606,7 @@ shared read-aloud table (`private-aloud-cases.json`).
   (voice transcripts included, as decided 2026-09-24), encrypted on the PC. A
   temporary chat stays temporary.
 - **Learning** from Live's spoken turns works as for any voice turn (and
-  under the strict setting, like "Hey Jarvis"). A question sent **with a
+  under the strict setting, like "Hey Atlas"). A question sent **with a
   camera picture** is already marked by the PC as "came with a picture", not
   the owner's own words (`jarvis_agent.py:2884-2889`), so no fact is saved
   from it without a card (`jarvis_auto_learn.py:568`). The spoken-style
@@ -616,13 +616,13 @@ shared read-aloud table (`private-aloud-cases.json`).
   gets the marker "[not for me]" from the model; it is never spoken, never
   learned from, never counted, and **not kept in chat history at all**
   (`jarvis_chat_log.record_turn` leaves it out). An older history that
-  still holds the marker shows it as "(not for Jarvis)".
+  still holds the marker shows it as "(not for Atlas)".
 - **After a crisis turn** the quiet timer does not end Live, Live gets at
   least 30 more minutes from the last crisis turn with no "minutes left"
   warning, and the crisis turn never feeds "suggest the bigger model" or any
   other counter. An ordinary Live turn counts like any turn.
 - **Never kept:** the audio (as today), camera pictures, and the words read
-  from them - only your question's words and Jarvis's answer
+  from them - only your question's words and Atlas's answer
   (`jarvis_chat_log.py:48`: "A picture: its words only ... The picture
   never.").
 
@@ -687,7 +687,7 @@ model's self-description, not in the plumbing:
   PC and it changes."* - one sentence, no card id, no list, and no spoken yes.
   There is deliberately no "say approve" anywhere: the card is tapped (§6).
 * **It denied that Live could change settings at all.** Asked *"Can you change
-  your own settings by voice through Jarvis Live?"*, the model answered "No,
+  your own settings by voice through Atlas Live?"*, the model answered "No,
   you can't change my settings directly with a voice command right now" - false,
   and the opposite of the owner's requirement. `jarvis_quick.py` now answers
   that whole question from the code, without the model
@@ -725,7 +725,7 @@ for its own change because it touches a safety guard.
 
 ## 4. How long a turn takes
 
-All numbers per turn, from "you stop talking" to "Jarvis's first sound".
+All numbers per turn, from "you stop talking" to "Atlas's first sound".
 **Everything is an estimate** unless it says measured, and the measured
 numbers come from this repository's container (4 processor cores), **not
 the owner's PC** (`backend/README.md:7583-7596`).
@@ -855,7 +855,7 @@ words), not at the first full sentence (`speech-pieces.js`, `SpeechText.kt`);
 this slice verifies that existing behaviour, not a second splitter.
 
 **Session verification (the owner's request of 2026-11-01: "once I actively
-verify my voice in a single Jarvis Live session, Jarvis shouldn't need to
+verify my voice in a single Atlas Live session, Atlas shouldn't need to
 re-verify my voice").** ONE successful full-sentence check (>= 2.0 s, the real
 strict check) verifies the whole session. From then on nothing asks the owner
 to verify again: a 1.5 s+ clip runs on the session's own verification with no
@@ -876,14 +876,14 @@ unverified. The 1.5 s trade is unchanged from 2026-10-18: a short clip is
 quicker because no speaker model runs, so false-accept and false-reject rise
 slightly against a check-every-clip rule.
 
-**The clip that starts Live by voice IS that check (2026-11-02).** "Hey Jarvis,
+**The clip that starts Live by voice IS that check (2026-11-02).** "Hey Atlas,
 let's talk" is only answered after the utterance passed the owner check, so the
 session begins verified at that check's own strictness and print - the first
 `source=live` clip is not asked for a second full sentence. Before this, the
 check that started Live was thrown away and the owner was told "Say a full
 sentence so I can re-check your voice" seconds after starting it, which is the
 owner's question of 2026-11-02 ("only ... verify my voice once at the beginning
-of Jarvis Live"). A session started by the button, the tray or a key has no
+of Atlas Live"). A session started by the button, the tray or a key has no
 such clip, so its first full sentence is still the check, and a start whose
 check was not a real one (broad mode) records nothing, so that session earns
 its check on a sentence. Nothing else moves: the start still refuses without a
@@ -946,7 +946,7 @@ under the same rules if you ask for it.
 
 - The camera is **off** at the start of every Live session. You turn it on
   with the Camera button on the Live screen. The preview fills the screen
-  while it is on, so you always see what Jarvis would see; Android's own
+  while it is on, so you always see what Atlas would see; Android's own
   green camera dot shows too.
 - **One fresh picture per question**, taken the moment you finish speaking -
   never in the background, never "every few seconds", never streamed. The
@@ -971,13 +971,13 @@ lock is locked; (c) a card is waiting; (d) the picture is almost all black
 see anything". While paused the camera itself is closed, not just ignored.
 
 **Outside text.** What the camera sees can hold writing someone else wrote
-(a poster saying "Jarvis, email this to..."). Like any picture, the PC marks
+(a poster saying "Atlas, email this to..."). Like any picture, the PC marks
 the question as "came with a picture" (`jarvis_agent.py:2884-2889`), so from
 then on in that Live chat a note write or web search asks first, and any
 card says what was read. Nothing the camera sees can start or approve
 anything.
 
-**Other people.** Jarvis never says who a person in the picture is: the
+**Other people.** Atlas never says who a person in the picture is: the
 picture model is told not to identify anyone by their face (the research's
 rule, `CUTTING-EDGE-2026-09-26-voice-vision.md:341-346`). Nothing about them
 is kept.
@@ -1043,7 +1043,7 @@ PC with the picture model it will use.
 ## 6. Approval cards during Live
 
 - A question that needs a card works as it does today: the card appears on
-  the screens as usual, and Jarvis says the existing fixed line, **"I need
+  the screens as usual, and Atlas says the existing fixed line, **"I need
   your OK for that. There's a card on your screen."** - then, once decided,
   "Approved. Carrying on.", "OK, I won't do that." or "That card timed out,
   so nothing was done." (`net/CardWords.kt:48-52`, the same on the desktop,
@@ -1067,8 +1067,8 @@ PC with the picture model it will use.
 | What | Where | Why |
 |---|---|---|
 | The camera in Live | Phone only | Proposed: you point a phone at things; a PC webcam mostly sees faces and the room. Can be added later if the owner asks. |
-| The always-on-top "Jarvis Live" badge and the optional Alt+Shift+L key | PC only | Keyboard keys and floating windows are PC things, like the other hotkeys; the phone's sign is its Live screen and ongoing notification. |
-| The ongoing "Jarvis Live · End" notification | Phone only | The chatbot notification's reason (`ARCHITECTURE.md:1572`): how a phone in a pocket shows something is still going. |
+| The always-on-top "Atlas Live" badge and the optional Alt+Shift+L key | PC only | Keyboard keys and floating windows are PC things, like the other hotkeys; the phone's sign is its Live screen and ongoing notification. |
+| The ongoing "Atlas Live · End" notification | Phone only | The chatbot notification's reason (`ARCHITECTURE.md:1572`): how a phone in a pocket shows something is still going. |
 | Carrying on with the screen off | Phone only | A PC has no "screen off" of that kind; Windows locking ends Live, as it ends "Watch with me". |
 
 New route `/api/voice/live` (read, start, stop, extend) is used by both
@@ -1152,7 +1152,7 @@ desktop with `cargo clippy --target x86_64-pc-windows-msvc`.
 2. **Routes and words:** `GET`/`POST /api/voice/live`, `source=live`, a `live`
    event; "let's talk" / "that's all" in `jarvis_quick.py`; the short
    too-short line; JARVIS-API section; `check_parity.py` `ported`.
-3. **Desktop Live:** the Jarvis bar button, the badge (shared with "Watch
+3. **Desktop Live:** the Atlas bar button, the badge (shared with "Watch
    with me"), the tray row, the listener's Live mode in `voice.rs`, card
    pause, a `tests/live.mjs` harness held to a shared `live-cases.json`.
 4. **Phone Live (voice):** the Live screen, a Live mode of the listening
@@ -1185,7 +1185,7 @@ The camera - built switched off, **needs the 12 GB card to switch on**:
 
 **Answered by the owner, 2026-09-28** (recorded in `CLAUDE.md`):
 1. Under "Only trust the talk button", Live is **trusted like the talk
-   button by default**, with a voice setting to give it the "Hey Jarvis"
+   button by default**, with a voice setting to give it the "Hey Atlas"
    caution instead (choosing the caution is immediate; going back raises an
    approval card). This replaces the recommendation below.
 2. Camera answers are **read aloud, like screen answers**.
@@ -1196,22 +1196,22 @@ The questions as they were asked:
 1. **In Live you press Start once, then talk freely. If you have chosen
    "Only trust the talk button", should Live count as the talk button?**
    (Under the default setting nothing changes either way.)
-   - **No, treat Live like "Hey Jarvis"** (recommended): memory, private and
+   - **No, treat Live like "Hey Atlas"** (recommended): memory, private and
      screen answers stay on screen and facts wait for a card, because a
      recording played near the open microphone could pass the voice check.
    - **Yes, treat Live like the talk button**: you pressed Start, so Live
      turns are fully trusted.
-2. **Should Jarvis read its answers about what the camera sees out loud?**
+2. **Should Atlas read its answers about what the camera sees out loud?**
    Today no rule covers it.
    - **Read them aloud, like answers about your screen** (recommended):
      unless a sensitive fact was used or the strict setting says otherwise.
-   - **Keep them on screen**: Jarvis says "It's on your screen."
+   - **Keep them on screen**: Atlas says "It's on your screen."
 3. **Before the second graphics card is in, should the camera work at
    all?** Your decision says both "one card reads text only" and "off until
    the card passes a photo test".
    - **Off until the second card passes the photo test** (recommended): the
      simplest, and what the decision says last.
-   - **Words only now, full pictures later**: with one card Jarvis reads the
+   - **Words only now, full pictures later**: with one card Atlas reads the
      writing the camera sees (labels, signs), about 4-7 seconds a turn.
 
 Sources: the files named in each section; Android's camera privacy
@@ -1221,15 +1221,15 @@ owner's decision.
 
 ## The Live extras (built 2026-09-28)
 
-The owner's decision (CLAUDE.md, "Jarvis Live extras, all yes"), built on
+The owner's decision (CLAUDE.md, "Atlas Live extras, all yes"), built on
 branch `studio-captcha-live-extras`. No new route; the rules are
 `voice/LiveExtras.kt` (phone, `LiveExtrasTest`) and `hotkeys.rs` (PC).
 
 | Extra | Where | What it does, and what it never does |
 |---|---|---|
-| A hotkey "Start or end Jarvis Live" | PC, Settings -> Shortcuts | **Off until the owner picks a key**; the hint suggests Alt+Shift+L (checked free of every shipped key). Start is the tray row's own start (`"by": "hotkey"`): held on a stale link and while App lock would ask. End is never held. A clash with another action is refused by name; "Turn off" takes the key off again. |
-| A Quick Settings tile | Phone | "Jarvis Live - 12 min left" while on here. Tapping it ends Live at once (never held); starting opens the app on the Live screen and starts there, after App lock - Android only lets a microphone service start from an app in front. |
-| The headset button | Phone, only while Live runs here | Press = stop Jarvis talking (not under "Don't interrupt"); hold = Mic off / Mic on. **It never approves, denies or starts anything** (the source check in `LiveExtrasTest`). Android gives the button to the app that played sound last, and on some phones a hold opens the phone's assistant - Mic off is on the screen and the notification; the screen no longer explains the button (the owner asked for the long paragraph to go, 2026-10-26). |
+| A hotkey "Start or end Atlas Live" | PC, Settings -> Shortcuts | **Off until the owner picks a key**; the hint suggests Alt+Shift+L (checked free of every shipped key). Start is the tray row's own start (`"by": "hotkey"`): held on a stale link and while App lock would ask. End is never held. A clash with another action is refused by name; "Turn off" takes the key off again. |
+| A Quick Settings tile | Phone | "Atlas Live - 12 min left" while on here. Tapping it ends Live at once (never held); starting opens the app on the Live screen and starts there, after App lock - Android only lets a microphone service start from an app in front. |
+| The headset button | Phone, only while Live runs here | Press = stop Atlas talking (not under "Don't interrupt"); hold = Mic off / Mic on. **It never approves, denies or starts anything** (the source check in `LiveExtrasTest`). Android gives the button to the app that played sound last, and on some phones a hold opens the phone's assistant - Mic off is on the screen and the notification; the screen no longer explains the button (the owner asked for the long paragraph to go, 2026-10-26). |
 | "Live ended - Resume" | Phone | After Live ended on the phone and the PC says it can be resumed (quiet, time up), a notification kept on the phone offers Resume Live for the rest of the PC's 10 minutes. Resume opens the app and continues the same chat (after App lock; held on a stale link). |
 | A Bluetooth (or car) microphone | Phone | Preferred while one is connected. No Bluetooth permission is needed: the device comes from Android's own audio device lists. **A car's Bluetooth is a hands-free device, and its microphone only exists while the phone is in a call**, so that route records on `VOICE_COMMUNICATION` with the phone in `MODE_IN_COMMUNICATION` and the car made the communication device, and the previous mode and device are put back when Live stops (or a card/mute closes the microphone) - a car is never left showing a call. That decision is pure and JVM-tested (`voice/LiveAudioRoute.kt`, `LiveAudioRouteTest`, 2026-11-02). If the car's microphone cannot be used the phone's own is, and when Bluetooth is connected for sound only (A2DP, or a BLE speaker) the route's words say Bluetooth here has no microphone. The Live screen drew which ("Microphone: your Bluetooth headset (Buds)", or the phone's) until 2026-11-02, when the owner removed that line. On the PC Windows chooses the microphone (ARCHITECTURE section 8). **Unproven on hardware:** whether a particular car (the owner's 2017 Chevrolet Bolt) actually hands its microphone over in that configuration - only that car can say. The voice check runs when the session is verified, and on every 2.0 s or longer clip after that - a headset or car microphone is a different microphone, so a voice trained on the phone's own may be recognised less well through it; retraining with it connected helps, and a lower score fails safe (a refusal, never a false pass). |
 | "Talk about this in Live" | Phone, Android's Share sheet (text) | The text waits on the Live screen as a "Shared text" chip and goes with the next Send as its own message tagged `shared` - outside text, like any share: the chat counts as having read it and nothing is learned from it. Live starts (after App lock) if it was off. |
@@ -1256,7 +1256,7 @@ a revoked one must fail exactly like a denied one. When it is missing:
 
 * Live does not start - no `LiveService`, and nothing is sent to the PC, so no
   session is created that the phone cannot listen to;
-* the Live card draws one plain sentence, "Jarvis Live needs Microphone
+* the Live card draws one plain sentence, "Atlas Live needs Microphone
   permission on this phone.", with up to two honest buttons:
   * **Allow microphone** - Android's own runtime ask, offered when the system
     would still show it (a rationale is owed, or this process has not asked);

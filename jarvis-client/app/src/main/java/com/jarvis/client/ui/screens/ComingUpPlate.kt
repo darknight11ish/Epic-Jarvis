@@ -55,10 +55,10 @@ import kotlinx.coroutines.launch
  *
  * Each row has its own Pause / Resume / Delete (a to-do item: Done /
  * Delete), ONE job per tap, asking nothing first and raising no card - none
- * of them can make Jarvis do more - and held while the link is down or
+ * of them can make Atlas do more - and held while the link is down or
  * stale ([JarvisRuntime.scheduleAct]). There is no "delete all". A to-do
  * item can be added here, one at a time; timers and reminders are set by
- * saying or typing them to Jarvis.
+ * saying or typing them to Atlas.
  *
  * Read from the PC when Mind shows it, on Refresh, after every change, and
  * on every `schedule` event ([JarvisRuntime.scheduleTick]). A running timer
@@ -263,7 +263,7 @@ internal fun ComingUpSection(
                         }
                     }
                     // "A file from your PC" (2026-10-31, the owner's ask;
-                    // docs/JARVIS-API.md section 172): a file Jarvis sent after
+                    // docs/JARVIS-API.md section 172): a file Atlas sent after
                     // its own approval card is waiting for this phone for ten
                     // minutes. It is drawn HERE - Coming up is the plate an
                     // owner actually looks at - and draws nothing at all when

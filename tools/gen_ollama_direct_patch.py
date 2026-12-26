@@ -24,7 +24,7 @@ so it does four small things and nothing else:
 
 `_auth_headers` - the one place a request's Authorization header is built -
 reads this thread's resolved lane back from the same module
-(`last_lane_state()["key"]`) instead of Jarvis's pairing token. The key is
+(`last_lane_state()["key"]`) instead of Atlas's pairing token. The key is
 never a name in the HUD's own scope, is never logged, and is never written to
 disk (rule 3); a local lane has nothing stored, so it behaves exactly as it did
 before.
@@ -170,7 +170,7 @@ OLD_AUTH = '''def _auth_headers(extra: dict | None = None) -> dict:
 
 NEW_AUTH = '''def _auth_headers(extra: dict | None = None) -> dict:
     # The one place a request's Authorization header is built. A cloud lane
-    # carries its own service's key instead of Jarvis's pairing token: the
+    # carries its own service's key instead of Atlas's pairing token: the
     # resolved lane is read back from jarvis_chatbot_api, never a name in this
     # file - never logged, never on disk (rule 3). A local lane stores nothing,
     # so this behaves as it did before.
@@ -189,7 +189,7 @@ NEW_AUTH = '''def _auth_headers(extra: dict | None = None) -> dict:
 #: message, no name, whichever lane failed. This patch only lifts it, and the
 #: words are the same ones - the cloud half's real wording is chat-stream's.
 OLD_UNREACHABLE = '''                self._send(503, {
-                    "error": f"Jarvis is not answering on {JARVIS_URL}. "
+                    "error": f"Atlas is not answering on {JARVIS_URL}. "
                              f"Start it with `uv run jarvis serve`. ({exc})",
                     "route": route_header,
                 })
@@ -199,7 +199,7 @@ NEW_UNREACHABLE = '''                unreachable_msg = (
                     f"Ollama is not answering on {OLLAMA_URL}. "
                     f"Start it with `ollama serve`. ({exc})"
                     if lane == local_model else
-                    f"Jarvis is not answering on {JARVIS_URL}. "
+                    f"Atlas is not answering on {JARVIS_URL}. "
                     f"Start it with `uv run jarvis serve`. ({exc})"
                 )
                 self._send(503, {

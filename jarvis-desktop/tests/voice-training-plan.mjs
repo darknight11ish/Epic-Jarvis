@@ -120,7 +120,7 @@ check("desktop training records the wake phrase this PC answers to (field test 2
   const old = JSON.parse(JSON.stringify(S.strong_ready));
   old.wake = { ...(old.wake || {}), phrase: "hey_jarvis", title: "Hey Jarvis" };
   const oldWake = VT.trainingPlan(old).rounds.flatMap((r) => r.items).filter((i) => i.kind === "wake");
-  assert.ok(oldWake.every((i) => i.text.startsWith("Hey Jarvis, ")));
+  assert.ok(oldWake.every((i) => i.text.startsWith("Hey Atlas, ")));
   assert.equal(VT.wakeItem(S.strong_ready, 3), null);
 });
 

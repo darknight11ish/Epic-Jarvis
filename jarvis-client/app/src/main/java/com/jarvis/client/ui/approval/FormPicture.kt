@@ -47,7 +47,7 @@ import com.jarvis.client.ui.theme.LocalRadii
 import kotlinx.coroutines.awaitCancellation
 
 /**
- * The picture of a web form Jarvis filled in, on its "submit this form"
+ * The picture of a web form Atlas filled in, on its "submit this form"
  * approval card (the owner's decision of 2026-09-30, [FormReview]).
  *
  * - Asked for only while this card is on screen AND the app is in front
@@ -56,7 +56,7 @@ import kotlinx.coroutines.awaitCancellation
  *   drops the picture; coming back asks again.
  * - Held as a bitmap with plain `remember` - never `rememberSaveable`, never
  *   written anywhere, never given to a notification or a widget.
- * - Screenshots of Jarvis are blocked while it shows: [FormReview.enterView]
+ * - Screenshots of Atlas are blocked while it shows: [FormReview.enterView]
  *   is raised BEFORE the first request, and a short wait lets MainActivity
  *   set the window flag before any pixels of the form arrive.
  * - If it cannot be loaded the card says so in one sentence. Nothing here
