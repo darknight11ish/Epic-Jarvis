@@ -173,6 +173,8 @@ function pc(seed) {
   const child = spawn(python, ["-B", "-c", PROGRAM], { env, stdio: ["pipe", "pipe", "inherit"] });
   const waiting = [];
   readline.createInterface({ input: child.stdout }).on("line", (line) => {
+    // Stopping the stand-in can cut a large reply in half; that half is not a reply.
+    if (child.killed) return;
     if (line.startsWith("{") && waiting.length) waiting.shift()(JSON.parse(line));
   });
   child.on("exit", () => { for (const w of waiting.splice(0)) w({ status: 0, body: { said: "gone" } }); });

@@ -734,12 +734,12 @@
     return session;
   }
 
-  /** The shell hands over its own "Talk" button, which then says what pressing it will do. */
+  /** The shell hands over its own "Say it" button, which then says what pressing it will do. */
   function talkOptions(button) {
     return {
       onState(state) {
         const on = state === "starting" || state === "listening";
-        button.textContent = on ? "Stop" : "Talk";
+        button.textContent = on ? "Stop" : "Say it";
         button.classList.toggle("on", on);
         button.setAttribute("aria-pressed", String(on));
       },

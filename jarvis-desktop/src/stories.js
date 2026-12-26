@@ -17,7 +17,7 @@
  *   openPerson(id, tab)    showTab(name)    refresh()  (desk, then the person)    reload() (person only)
  *   el(tag, attrs, ...children)   text only, never innerHTML. attrs: class, text, onclick..., dataset
  *   toast(text, bad)       drawer(title, ...nodes) / closeDrawer()
- *   talkButton(input)      a "Talk" button for one text box (empty when audio is not there)
+ *   talkButton(input)      a "Say it" button for one text box (empty when audio is not there)
  *   box(label, input)      a labelled box with its Talk button
  *   confirmButton(label, sure, fn, cls)   asks once before doing something that removes
  *   upload(file, {into, title, recorded, onProgress})   sends a file in pieces to the open person
@@ -133,9 +133,9 @@ function talkButton(input) {
   const audio = window.StoriesAudio;
   if (!audio || !audio.dictateInto) return document.createTextNode("");
   const button = el("button", { type: "button", class: "st-btn st-talk",
-    "aria-label": "Talk instead of typing", title: "Talk instead of typing" }, "Talk");
+    "aria-label": "Say it instead of typing", title: "Say it instead of typing" }, "Say it");
   const show = (now) => {
-    button.textContent = now === "listening" ? "Stop" : now === "working" || now === "starting" ? "Wait" : "Talk";
+    button.textContent = now === "listening" ? "Stop" : now === "working" || now === "starting" ? "Wait" : "Say it";
     button.setAttribute("aria-pressed", String(now === "listening"));
   };
   button.addEventListener("click", () => {

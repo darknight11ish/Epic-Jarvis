@@ -89,7 +89,7 @@ class StoryShotTest {
                     shot("0${i + 3}-${tab.lowercase()}")
                 }
                 press("Write")
-                press("The bakery mornings")
+                press("Write", first = true)  // the first page's own button, not the tab
                 shot("07-page")
             }
         } finally {
@@ -163,9 +163,9 @@ class StoryShotTest {
         return "${root?.packageName}: ${words.take(25).joinToString(" | ")}"
     }
 
-    /** Presses the LAST match, so the bar at the bottom wins over a heading with the same word. */
-    private fun press(words: String) {
-        var node = find(words).lastOrNull()
+    /** Presses the LAST match, so the bar at the bottom wins over a heading, unless [first]. */
+    private fun press(words: String, first: Boolean = false) {
+        var node = if (first) find(words).firstOrNull() else find(words).lastOrNull()
         while (node != null && !node.isClickable) node = node.parent
         if (node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
             manifest.append("could not press: $words\n")

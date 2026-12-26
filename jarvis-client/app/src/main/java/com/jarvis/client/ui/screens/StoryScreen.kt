@@ -251,7 +251,7 @@ internal fun StoryTalk(
     box: String,
     onWords: (String) -> Unit,
     modifier: Modifier = Modifier,
-    idle: String = "Talk",
+    idle: String = "Say it",
     big: Boolean = false,
 ) {
     val dictating by story.dictating.collectAsState()

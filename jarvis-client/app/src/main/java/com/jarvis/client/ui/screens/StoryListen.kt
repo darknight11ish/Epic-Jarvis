@@ -77,7 +77,7 @@ private fun RecordingList(story: StoryController, p: StoryDesk.Person, onOpen: (
                     else -> "not written out yet"
                 }
                 Text(
-                    "${r.added} - ${storyClock(r.seconds)} - $state",
+                    "${r.added} - ${storyClock(r.seconds)} long - $state",
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid,
                 )
