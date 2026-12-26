@@ -47279,3 +47279,21 @@ with AES-GCM under its own key in Windows Credential Manager; items and fingerpr
 
 **In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
 "set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
+
+### Topic notes from saved chats (added 2026-12-26)
+
+`backend/jarvis_chat_notes.py`; the route is installed with `/api/reading`. **Off until the owner switches it on**,
+which raises one approval card (`chat_notes_on`, tier ask); off is at once. Its source id in `/api/reading` is
+`chats`, with `"switch": true`; `POST /api/reading {"source": "chats", "on": bool}` switches it.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/chat-notes` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | `{"ok", "on", "waiting", "hidden", "topics": [{"topic", "lines": [{"id", "text", "held", "yours", "newer"}]}]}` |
+| `POST /api/chat-notes` | `{"line": id, "do": "edit" \| "remove" \| "keep" \| "use_newer", "text"?}`, `{"do": "forget"}` or `{"on": bool}` | `{"ok", "words", "message"}`; `on: true` answers 202 while the card waits |
+
+Only ordinary chats, only messages the owner typed or spoke, never a chat that read email or web pages, a
+"A difficult moment" chat, or one under a Forget or Erase. A line about a sensitive matter is `held`: not used until
+kept. An edited line is never written over (a different newer note is offered as `newer`); a removed one does not come
+back; deleting a chat deletes its lines. When the notes are on, up to three matching lines join a chat turn's recall,
+each labelled as a note from a saved chat that may be wrong. In chat: "turn on chat topic notes", "what are my chat
+notes", "forget my chat notes".
