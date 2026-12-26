@@ -782,6 +782,122 @@ CA.cancel_card(view["card_id"])
 said = WT.handle_login_words("turn on the sign-in warning")
 check("turning it back on is at once", WT.sign_in_warning_on() and said.startswith("Done"), said)
 
+# -- staying signed in, account by account (2026-12-26) --------------------------
+
+WT.store_login(ACCT, USER, PW)
+COOKIE = {"name": "sid", "value": "sess-12345-made-up", "domain": "." + ACCT, "path": "/",
+          "expires": -1, "httpOnly": True, "secure": True, "sameSite": "Lax"}
+OTHER = dict(COOKIE, domain=".elsewhere.example", value="other-made-up")
+kept_file = TMP / WT.STAY_DIR / (ACCT + ".bin")
+check("off until asked", not WT.stays_signed_in(ACCT) and WT.stay_hook() is None
+      and not WT.save_sign_in(ACCT, [COOKIE]) and not kept_file.exists())
+said = WT.handle_login_words("stay signed in to " + ACCT)
+check("asking approves nothing: the card asks again and says what it means",
+      "card will ask" in said and not WT.stays_signed_in(ACCT)
+      and "stay signed in" in WT.first_use_prompt(ACCT)
+      and "Windows user could use it" in WT.first_use_prompt(ACCT), said)
+cards.clear()
+again(LOGIN, FULL, goes=HOME, hook=WT.make_secrets(gate_says(False)))
+check("a no on that card: nothing typed, nothing kept",
+      len(cards) == 1 and not WT.stays_signed_in(ACCT) and not kept_file.exists())
+
+
+class Jar:
+    def __init__(self, cookies=()):
+        self.cookies, self.added = list(cookies), []
+
+    def get(self, session):
+        return list(self.cookies)
+
+    def add(self, session, cookies):
+        self.added.append(list(cookies))
+        self.cookies += cookies
+
+
+def stay_run(url, reqs, jar, **page_kw):
+    page = SignInPage(url, **page_kw)
+    p = B.plan("sign in", "stay-test", [dict(r) for r in reqs], read=page.read)
+    B._clear_waiting("stay-test")
+    out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
+                secrets=WT.make_secrets(gate_says(True)), stay=WT.stay_hook(),
+                jar=(jar.get, jar.add))
+    return p, page, out
+
+
+B._SIGNED_IN.clear()
+p, page, res = stay_run(LOGIN, FULL, Jar([COOKIE, OTHER]), goes=HOME)
+check("after a yes and a sign-in that worked, only this site's cookie is kept",
+      res["ok"] and kept_file.exists() and [c["value"] for c in WT.load_sign_in(ACCT)]
+      == [COOKIE["value"]], repr((res, WT.load_sign_in(ACCT))))
+raw = kept_file.read_bytes()
+check("...scrambled on disk, with no cookie, site or password readable in it",
+      raw.startswith(b"JSIGN1") and b"sess-12345" not in raw and ACCT.encode() not in raw
+      and PW.encode() not in raw)
+check("...and the result never holds the cookie", "sess-12345" not in json.dumps(res))
+check("the list says so", "Stays signed in: " + ACCT in WT.list_words(), WT.list_words())
+
+B._SIGNED_IN.clear()
+jar = Jar()
+GO = [{"action": "navigate", "value": "https://evergreenbeauty.example/account", "why": "x"}]
+p, page, res = stay_run("about:blank", GO, jar)
+check("going back to the site puts the kept sign-in back first",
+      res["ok"] and jar.added and jar.added[0][0]["value"] == COOKIE["value"],
+      repr((jar.added, res)))
+check("the plan card says the steps run inside the account",
+      "stays signed in to " + ACCT in B.describe(p), B.describe(p))
+check("reading that site then needs a card, even when you named it",
+      B.read_named_problem(p, "read " + ACCT, shaped="") == "a site Atlas stays signed in to",
+      B.read_named_problem(p, "read " + ACCT, shaped=""))
+for url in ("https://elsewhere.example/account", "http://evergreenbeauty.example/account",
+            "https://evergreenbeauty.example.evil.test/account"):
+    B._SIGNED_IN.clear()
+    jar = Jar()
+    stay_run("about:blank", [dict(GO[0], value=url)], jar)
+    check(f"nothing is put back for {url}", not jar.added, repr(jar.added))
+
+B._SIGNED_IN.clear()
+had = kept_file.exists()
+WT.STAY_DAYS = -1
+gone = WT.load_sign_in(ACCT) == []
+WT.STAY_DAYS = 30
+check("a kept sign-in is thrown away after a month unused",
+      had and gone and not kept_file.exists())
+
+
+def stay_on():
+    WT.store_login(ACCT, USER, PW)
+    WT.stay_site(ACCT)
+    WT._mark_first_use(ACCT)
+    WT.save_sign_in(ACCT, [COOKIE])
+    return kept_file.exists()
+
+
+for what, end in (("signing out", lambda: WT.handle_login_words("sign out of " + ACCT)),
+                  ("turning the account off",
+                   lambda: WT.handle_login_words("stop signing in to " + ACCT)),
+                  ("a refused password", lambda: WT.sign_in_result(ACCT, "failed")),
+                  ("forgetting the login", lambda: WT.forget_login(ACCT))):
+    had = stay_on()
+    end()
+    check(f"{what} deletes the kept sign-in", had and not kept_file.exists()
+          and WT.load_sign_in(ACCT) == [], repr(had))
+stay_on()
+logins(False)
+check("website logins switched off: nothing is put back", WT.load_sign_in(ACCT) == [])
+logins(True)
+for words, kind in (("stay signed in to shop.example", "stay"),
+                    ("keep me logged in to shop.example", "stay"),
+                    ("stop staying signed in to shop.example", "unstay"),
+                    ("sign out of shop.example", "unstay")):
+    it = Q.match(words)
+    check(f"'{words}' is the logins sentence ({kind})",
+          getattr(it, "name", None) == "site_logins"
+          and (WT.parse_login_words(words) or ("",))[0] == kind, repr(it))
+for words in ("sign out", "stay signed in", "keep me posted on shop.example"):
+    check(f"'{words}' is not taken as a logins sentence", WT.parse_login_words(words) is None)
+WT.forget_login(ACCT)
+B._clear_waiting("stay-test")
+
 TS._STORE_FACTORY = None
 
 # == Part 3: tools that turn on by themselves for the task =======================

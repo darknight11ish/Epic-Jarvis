@@ -499,6 +499,13 @@ class Limit:
         return f"{_words(value)}{(' ' + self.unit) if self.unit else ''}"
 
 
+def _drop_sign_ins() -> None:
+    """Website logins switched: open task tabs drop their cookies, so "off"
+    means off at once (jarvis_web_tasks, staying signed in)."""
+    import jarvis_web_tasks as WT
+    WT.drop_open_sign_ins()
+
+
 def _ttl_says(v) -> str:
     return {1: "keep undo for an hour",
             24: "keep undo for a day",
@@ -931,7 +938,8 @@ LIMITS: tuple = (
                "asks once before it first uses each one. Say \"what website logins have "
                "you saved\" to see them.",
           card_more="Atlas could then type a login you saved, on that website only. It "
-                    "asks you once more before it first uses each one."),
+                    "asks you once more before it first uses each one.",
+          after=_drop_sign_ins),
     # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
     # 2026-12-20): a low-risk tool the owner's own words need is on for that
     # request only; a tool that touches privacy asks the Tools page's own card.

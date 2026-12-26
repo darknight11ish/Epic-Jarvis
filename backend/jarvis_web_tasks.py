@@ -283,6 +283,14 @@ def form_site_check(addresses: Iterable[str], *, owner_words: str = "",
 #     that some sites forbid automated sign-in. `[web_tasks] sign_in_warning`
 #     is ON unless the owner turns it off ("turn off the sign-in warning"),
 #     which asks one card. It hides the sentence only; every card stays.
+#   * STAYING SIGNED IN (2026-12-26), account by account and off until asked:
+#     "stay signed in to example.com". Its first-use card asks again and says
+#     what that means. After a sign-in that worked, that site's cookies (and no
+#     other site's) are kept in `signed-in/<site>.bin`, scrambled with a key in
+#     Credential Manager, and put back when Atlas next goes to the site. They go
+#     when the site is turned off, forgotten, fails a sign-in, is signed out of,
+#     or after STAY_DAYS unused. While one is kept, reading that site needs a
+#     card, and the plan card says the steps run inside the account.
 #   * ONE TRY, THEN STOP (2026-12-26): when a site does not accept a saved
 #     password, that site is paused - nothing more is typed there until the
 #     owner says to try again or saves a new password - so Atlas can never
@@ -318,6 +326,14 @@ MAX_SITES = 50
 
 #: Passwords typed at one site with no sign-in seen to work before it is paused.
 MAX_UNCONFIRMED_TRIES = 3
+
+#: Staying signed in: where the kept cookies live, their key, how long unused.
+STAY_DIR = "signed-in"
+STAY_KEY_TARGET = "Jarvis Backend/saved sign-ins key"
+STAY_DAYS = 30
+_STAY_MAGIC = b"JSIGN1\n"
+_COOKIE_KEYS = ("name", "value", "domain", "path", "expires", "httpOnly", "secure",
+                "sameSite")
 
 #: How long a plan waits for the owner to type a missing login on the PC's card.
 SIGNIN_WAIT_S = 300.0
@@ -392,6 +408,7 @@ def _load_index() -> dict:
             out[d] = {"added": float(row.get("added") or 0),
                       "first_use_ok": row.get("first_use_ok") is True,
                       "off": row.get("off") is True,
+                      "stay": row.get("stay") is True,
                       "failed_at": float(row.get("failed_at") or 0),
                       "tries": int(row.get("tries") or 0)}
     return out
@@ -413,7 +430,7 @@ def saved_sites() -> list:
     with _INDEX_LOCK:
         sites = _load_index()
     return [{"site": d, "first_use_ok": r["first_use_ok"], "added": r["added"],
-             "off": r["off"], "failed_at": r["failed_at"]}
+             "off": r["off"], "failed_at": r["failed_at"], "stay": r["stay"]}
             for d, r in sorted(sites.items())]
 
 
@@ -463,6 +480,7 @@ def store_login(domain: str, username: str, password: str, *, store_factory=None
         sites = _load_index()
         sites[d] = {"added": _time.time(), "first_use_ok": False}
         _save_index(sites)
+    _end_sign_in(d)                 # a new password starts from a clean sign-in
     return {"site": d, "saved_to": saved}
 
 
@@ -487,6 +505,7 @@ def forget_login(domain: str, *, store_factory=None) -> bool:
             had = True
             sites.pop(d)
             _save_index(sites)
+    _end_sign_in(d)
     return had
 
 
@@ -512,8 +531,11 @@ def _change(domain: str, change: Callable[[dict], None]) -> bool:
 def stop_site(domain: str) -> bool:
     """Turn one account off and keep its login. Turning it back on asks the
     first-use card again. Only lets Atlas do less, so it never asks."""
-    return _change(normal_domain(domain),
-                   lambda r: r.update(off=True, first_use_ok=False))
+    d = normal_domain(domain)
+    done = _change(d, lambda r: r.update(off=True, stay=False, first_use_ok=False))
+    if done:
+        _end_sign_in(d)
+    return done
 
 
 def allow_site(domain: str) -> bool:
@@ -535,6 +557,7 @@ def sign_in_result(domain: str, outcome: str) -> None:
         _change(d, lambda r: r.update(failed_at=0.0, tries=0))
     elif outcome == "failed":
         _change(d, lambda r: r.update(failed_at=_time.time()))
+        _end_sign_in(d)
 
 
 def _blocked_words(domain: str, row: dict, field: str) -> str:
@@ -549,6 +572,155 @@ def _blocked_words(domain: str, row: dict, field: str) -> str:
                 f"then say \"save a login for {domain}\" or \"let Atlas sign in to "
                 f"{domain}\".")
     return ""
+
+
+# -- staying signed in ----------------------------------------------------------
+
+def stay_site(domain: str) -> bool:
+    """Ask to stay signed in to one saved site. It approves nothing: the
+    first-use card asks again, and says so, before anything is kept."""
+    return _change(normal_domain(domain),
+                   lambda r: r.update(stay=True, first_use_ok=False))
+
+
+def unstay_site(domain: str) -> bool:
+    """Stop staying signed in and throw the kept sign-in away. At once."""
+    d = normal_domain(domain)
+    done = _change(d, lambda r: r.update(stay=False))
+    if done:
+        _end_sign_in(d)
+    return done
+
+
+def stays_signed_in(domain: str) -> bool:
+    """May this site's sign-in be kept and put back just now?"""
+    d = normal_domain(domain)
+    with _INDEX_LOCK:
+        row = _load_index().get(d)
+    return bool(row and row["stay"] and row["first_use_ok"] and not row["off"]
+                and not row["failed_at"] and site_logins_on())
+
+
+def stay_site_for_host(host: str) -> str:
+    """The stay-signed-in site `host` belongs to (itself or a subdomain), or ""."""
+    h = str(host or "").strip().lower().rstrip(".")
+    with _INDEX_LOCK:
+        names = [d for d, r in _load_index().items() if r["stay"]]
+    return next((d for d in names if (h == d or h.endswith("." + d))
+                 and stays_signed_in(d)), "")
+
+
+def _session_path(domain: str) -> _Path:
+    return _config_dir() / STAY_DIR / f"{domain}.bin"
+
+
+def _session_key(create: bool, store_factory=None) -> Optional[bytes]:
+    """The 32-byte key, or None. Never logged; lives only in the key store."""
+    import base64
+    import secrets
+    try:
+        import jarvis_token_store as TS
+        st = _store(STAY_KEY_TARGET, store_factory)
+        if isinstance(st, Exception):
+            return None
+        text = TS.resolve_secret("", STAY_KEY_TARGET, environ={}, store=st)
+        if not text and create:
+            text = base64.b64encode(secrets.token_bytes(32)).decode("ascii")
+            TS.store_secret(STAY_KEY_TARGET, text, store=st)
+        key = base64.b64decode(text or "", validate=True)
+        return key if len(key) == 32 else None
+    except Exception:                               # noqa: BLE001 - absent means absent
+        return None
+
+
+def _belongs(cookie: dict, domain: str) -> bool:
+    bare = str(cookie.get("domain") or "").lstrip(".").lower()
+    return bare == domain or bare.endswith("." + domain)
+
+
+def save_sign_in(domain: str, cookies: Iterable[dict], *, store_factory=None) -> bool:
+    """Keep this site's cookies, scrambled. Only this site's (and its
+    subdomains'); nothing at all unless it may stay signed in; never in plain
+    text - without a key or the encryption library nothing is written."""
+    d = normal_domain(domain)
+    if not d or not stays_signed_in(d):
+        return False
+    mine = [{k: c[k] for k in _COOKIE_KEYS if k in c}
+            for c in (cookies or ()) if isinstance(c, dict) and _belongs(c, d)]
+    if not mine:
+        return False
+    key = _session_key(True, store_factory)
+    if key is None:
+        return False
+    try:
+        import secrets
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        nonce = secrets.token_bytes(12)
+        plain = _json.dumps({"saved": _time.time(), "cookies": mine}).encode("utf-8")
+        blob = _STAY_MAGIC + nonce + AESGCM(key).encrypt(nonce, plain,
+                                                         b"signin|" + d.encode("utf-8"))
+        path = _session_path(d)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(blob)
+        _os.replace(tmp, path)
+        return True
+    except Exception:                               # noqa: BLE001 - sign in again next time
+        return False
+
+
+def load_sign_in(domain: str, *, store_factory=None) -> list:
+    """The kept cookies for a site that may stay signed in, or []."""
+    d = normal_domain(domain)
+    if not d or not stays_signed_in(d):
+        return []
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        raw = _session_path(d).read_bytes()
+        key = _session_key(False, store_factory)
+        if key is None or not raw.startswith(_STAY_MAGIC):
+            return []
+        body = raw[len(_STAY_MAGIC):]
+        doc = _json.loads(AESGCM(key).decrypt(body[:12], body[12:],
+                                              b"signin|" + d.encode("utf-8")))
+        if _time.time() - float(doc.get("saved") or 0) > STAY_DAYS * 86400:
+            _end_sign_in(d)
+            return []
+        return [c for c in doc.get("cookies") or [] if _belongs(c, d)]
+    except Exception:                               # noqa: BLE001 - missing or damaged
+        return []
+
+
+def _end_sign_in(domain: str) -> None:
+    """Delete one site's kept sign-in, and drop cookies from open task tabs."""
+    if not domain:
+        return
+    try:
+        _session_path(domain).unlink()
+    except OSError:
+        pass
+    drop_open_sign_ins()
+
+
+def drop_open_sign_ins() -> None:
+    try:
+        import jarvis_browser_control as B
+        B.drop_sign_ins()
+    except Exception:                               # noqa: BLE001 - no browser here
+        pass
+
+
+def stay_hook(store_factory=None):
+    """The `stay` hook for jarvis_browser_control.run(), or None when no saved
+    site is set to stay signed in."""
+    with _INDEX_LOCK:
+        if not any(r["stay"] for r in _load_index().values()):
+            return None
+    import types
+    return types.SimpleNamespace(
+        site=stay_site_for_host,
+        restore=lambda d: load_sign_in(d, store_factory=store_factory),
+        keep=lambda d, cookies: save_sign_in(d, cookies, store_factory=store_factory))
 
 
 def _read_value(domain: str, field: str, store_factory=None) -> str:
@@ -570,7 +742,13 @@ def _said_yes(verdict) -> bool:
 
 
 def first_use_prompt(domain: str) -> str:
-    return (f"Use your saved login for {domain}? Atlas types it only on {domain} itself, "
+    with _INDEX_LOCK:
+        stay = (_load_index().get(domain) or {}).get("stay")
+    kept = (f"Atlas will also stay signed in to {domain}: the sign-in is kept on this PC, "
+            "scrambled, and a program running under your Windows user could use it. "
+            if stay else "")
+    return (kept and f"Use your saved login for {domain} and stay signed in? " + kept
+            + (SIGNIN_WARNING if sign_in_warning_on() else "")) or (f"Use your saved login for {domain}? Atlas types it only on {domain} itself, "
             "and never sees the password. "
             + (SIGNIN_WARNING + " " if sign_in_warning_on() else "")
             + "You are asked this once for this website.")
@@ -713,6 +891,9 @@ def list_words() -> str:
         tail += " Turned off: " + ", ".join(off) + "."
     if failed:
         tail += (" Stopped after a sign-in that did not work: " + ", ".join(failed) + ".")
+    stay = [s["site"] for s in sites if s["stay"]]
+    if stay:
+        tail += " Stays signed in: " + ", ".join(stay) + "."
     return (f"Saved website logins ({len(sites)}): {names}. Logins for websites are switched "
             f"{state}.{tail} Say \"forget my login for\" and the website to remove one.")
 
@@ -734,6 +915,14 @@ _ALLOW_RX = _re.compile(
     r"^(?:(?:let|allow) (?:atlas|jarvis|you) (?:to )?sign (?:in|into)|"
     r"turn on (?:signing in|sign[- ]?in) (?:for|on)|try signing (?:in|into))"
     r"(?: to)? (?P<site>\S+\.\S+?)(?: again)?[.!]?$")
+_STAY_RX = _re.compile(
+    r"^(?:stay (?:signed|logged) in (?:to|on)|"
+    r"keep (?:me|atlas|jarvis|yourself) (?:signed|logged) in (?:to|on)) "
+    r"(?P<site>\S+\.\S+?)[.!]?$")
+_UNSTAY_RX = _re.compile(
+    r"^(?:stop staying (?:signed|logged) in (?:to|on)|"
+    r"(?:do not|don't) stay (?:signed|logged) in (?:to|on)|(?:sign|log) out of) "
+    r"(?P<site>\S+\.\S+?)[.!]?$")
 _WARNING = r"(?:the |my )?(?:automated )?(?:sign[- ]?in|login) warnings?"
 _WARNING_RX = _re.compile(
     r"^(?:turn (?P<a>off|on) " + _WARNING + r"|turn " + _WARNING + r" (?P<b>off|on))[.!]?$")
@@ -743,8 +932,8 @@ _SAVE_RX = _re.compile(
 
 
 def parse_login_words(text) -> Optional[tuple]:
-    """("list", "") / ("forget" | "save" | "stop" | "allow", site) /
-    ("warning", "on" | "off"), or None.
+    """("list", "") / ("forget" | "save" | "stop" | "allow" | "stay" | "unstay",
+    site) / ("warning", "on" | "off"), or None.
     Whole sentences only; anything else is not ours."""
     t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
     t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
@@ -757,7 +946,7 @@ def parse_login_words(text) -> Optional[tuple]:
     m = _WARNING_RX.match(t)
     if m:
         return ("warning", m.group("a") or m.group("b"))
-    for kind, rx in (("save", _SAVE_RX), ("stop", _STOP_RX), ("allow", _ALLOW_RX)):
+    for kind, rx in (("stay", _STAY_RX), ("unstay", _UNSTAY_RX), ("save", _SAVE_RX), ("stop", _STOP_RX), ("allow", _ALLOW_RX)):
         m = rx.match(t)
         if m:
             return (kind, m.group("site"))
@@ -808,6 +997,23 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
     if kind == "allow":
         return (f"There is no saved login for {dom} yet. Say \"save a login for {dom}\" "
                 "first. Nothing was changed.")
+    if kind == "unstay":
+        if unstay_site(dom):
+            return (f"Done. Atlas threw away its saved sign-in for {dom} and will sign in "
+                    "fresh from now on.")
+        return f"There is no saved login for {dom}, so nothing was changed."
+    if kind == "stay":
+        with _INDEX_LOCK:
+            row = _load_index().get(dom)
+        if row is None:
+            return (f"There is no saved login for {dom} yet. Say \"save a login for {dom}\" "
+                    "first. Nothing was changed.")
+        if row["off"]:
+            return (f"Signing in to {dom} is turned off. Say \"let Atlas sign in to {dom}\" "
+                    "first. Nothing was changed.")
+        stay_site(dom)
+        return (f"A card will ask you the next time Atlas signs in to {dom}. After your yes "
+                "it stays signed in there.")
     if not site_logins_on():
         return ("Logins for websites are switched off. Turn them on in Settings, Limits, or "
                 "say \"turn on website logins\", then ask again. Nothing was changed.")
