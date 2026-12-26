@@ -7968,6 +7968,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # key its list maps to the value), never a second wording here.
             import jarvis_answer_style as AS
             return _option_words(setting, AS.current())
+        if key == "github_explain":
+            import jarvis_github as GH
+            return _option_words(setting, GH.explain_level())
         if key == "update_check_failure":
             import jarvis_update as UP
             return _option_words(setting, UP.update_preferences()["on_failed_check"])
