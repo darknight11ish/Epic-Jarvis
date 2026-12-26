@@ -144,7 +144,10 @@ exception, the owner's choice of 2026-12-14: while the PC cannot be reached, the
 phone's talk button on an unlocked phone may turn speech into words ON THE PHONE
 for the phone's own tools and model, sending nothing - `offline/speech`,
 `decisions.d/2026-12-14-phone-speech-while-pc-off.md`. With the PC up the PC
-still writes every word.) Never build a
+still writes every word. The owner's choice of 2026-12-26 widens it to a phone
+set up as "Just this phone", with no PC at all, on the same terms: talk button
+only, unlocked phone only, nothing sent - `offline/PhoneOnly.kt`,
+`decisions.d/2026-12-26-just-this-phone.md`.) Never build a
 control that clears a rush latch or approves in bulk. Send
 `X-Jarvis-Client: hud` on every request. Never log the token.
 

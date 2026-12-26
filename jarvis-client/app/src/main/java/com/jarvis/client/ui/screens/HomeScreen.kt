@@ -307,6 +307,12 @@ data class HomeState(
     val link: LinkState,
     val linkDetail: String?,
     /**
+     * "Just this phone" (2026-12-26, offline/PhoneOnly.kt): no PC at all. Home
+     * says so where it normally shows the link, with no "disconnected"
+     * warning, and Send always works: the phone answers by itself.
+     */
+    val phoneOnly: Boolean = false,
+    /**
      * Local AI is switched on, so Send stays usable while the PC cannot be
      * reached and the question can be answered by the phone's own model
      * ([com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink]).
@@ -2436,6 +2442,7 @@ private fun StatusLine(
     // and whether Jarvis is busy. Collapsing them is how a client ends up
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
+        state.phoneOnly -> chrome.textMid to com.jarvis.client.offline.PhoneOnlyWords.HOME_LINE
         !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
         state.pending.isNotEmpty() -> chrome.warnMark to "Waiting for your OK"
@@ -6183,7 +6190,7 @@ private fun Composer(
     // window; Send and the keyboard's Send action did not. A document being
     // read is the same window, and the same rule (2026-10-29).
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        (state.link == LinkState.CONNECTED ||
+        (state.link == LinkState.CONNECTED || state.phoneOnly ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
             com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
@@ -6703,7 +6710,7 @@ private fun Composer(
     // every other plate already shows under a control it has greyed for the
     // link (this screen's own PhoneWatchStartPlate, just above), and only
     // while the link is down: an empty box on a live link is not a fault.
-    com.jarvis.client.LinkWords.composerHeldLine(state.link)?.let { waiting ->
+    com.jarvis.client.LinkWords.composerHeldLine(state.link)?.takeUnless { state.phoneOnly }?.let { waiting ->
         Text(
             if (state.phoneFallbackReady) {
                 com.jarvis.client.localai.PhoneFallbackWords.HELD_LINE
@@ -6725,7 +6732,7 @@ private fun Composer(
     // Shown only when the link line above is not already the answer: the two
     // lines would otherwise say the same thing twice under one row, and the
     // link is the reason the owner sees most often.
-    if (com.jarvis.client.LinkWords.composerHeldLine(state.link) == null) {
+    if (com.jarvis.client.LinkWords.composerHeldLine(state.link) == null || state.phoneOnly) {
         com.jarvis.client.MicWords.heldLine(
             link = state.link,
             streaming = state.streaming,
@@ -6825,7 +6832,7 @@ private fun VoiceBar(
     // (The composer's Send button BECOMES Stop there; here Stop is its own
     // control, so the typing box has to refuse by itself.)
     val canSend = (text.isNotBlank() || state.sharedLine != null) &&
-        (state.link == LinkState.CONNECTED ||
+        (state.link == LinkState.CONNECTED || state.phoneOnly ||
             com.jarvis.client.localai.PhoneFallbackPolicy.sendsWithoutLink(false, state.phoneFallbackReady) ||
             com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&

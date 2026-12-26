@@ -115,6 +115,7 @@ import com.jarvis.client.ui.NavBackHandler
 import com.jarvis.client.ui.NavScreens
 import com.jarvis.client.ui.OpenPlace
 import com.jarvis.client.ui.Screen
+import com.jarvis.client.ui.reach
 import com.jarvis.client.ui.SettingsSearch
 import com.jarvis.client.ui.approval.AtlasLockPrompt
 import com.jarvis.client.ui.approval.BiometricGate
@@ -1660,6 +1661,14 @@ class MainActivity : FragmentActivity() {
         // `paired` is: a rotation must not drop the owner out of the screen
         // they are typing into.
         var repairing by rememberSaveable { mutableStateOf(false) }
+        // "Just this phone" (2026-12-26, offline/PhoneOnly.kt): the owner's
+        // choice on the first screen, and whether its set-up was finished.
+        // Being paired always wins over both (PhoneOnly.mode).
+        var phoneOnlyChosen by rememberSaveable { mutableStateOf(JarvisRuntime.phoneOnlyChosen()) }
+        var phoneOnlySetUp by rememberSaveable { mutableStateOf(JarvisRuntime.phoneOnlySetUpDone()) }
+        // "Connect to my PC" was tapped on the first screen (or the "needs a
+        // PC" page): today's pairing screen, until it connects or Back.
+        var choosePairing by rememberSaveable { mutableStateOf(false) }
         // The address being typed on the pairing screen, held here rather than
         // inside it. The screen leaves composition when the owner opens Platform
         // checks or Help, and it used to take the typed address with it; Checks
@@ -3545,6 +3554,58 @@ class MainActivity : FragmentActivity() {
                 return@JarvisTheme
             }
 
+            // "Just this phone" (2026-12-26, offline/PhoneOnly.kt). Being paired
+            // always wins; a phone that had a desktop saved (a lost or refused
+            // key) goes straight to pairing, as before, and never quietly
+            // becomes "just this phone".
+            val phoneOnlyMode = com.jarvis.client.offline.PhoneOnly.mode(paired, phoneOnlyChosen) ==
+                com.jarvis.client.offline.PhoneOnly.Mode.JUST_THIS_PHONE
+            val pairingExempt = nav.current == Screen.CHECKS || nav.current == Screen.FAQ ||
+                nav.current == Screen.SECURITY || nav.current == Screen.SETTINGS
+            val hadDesktop = JarvisRuntime.settings.host.value.isNotBlank()
+            if (!paired && (choosePairing || (phoneOnlyMode && repairing))) {
+                // Back from today's pairing screen returns to where the owner chose it.
+                BackHandler { choosePairing = false; repairing = false }
+            }
+            if (!paired && !repairing && !phoneOnlyChosen && !choosePairing && !hadDesktop && !pairingExempt) {
+                com.jarvis.client.ui.screens.WelcomeScreen(
+                    onConnect = { choosePairing = true },
+                    onThisPhone = {
+                        JarvisRuntime.choosePhoneOnly(true)
+                        phoneOnlyChosen = true
+                        nav.resetTo(Screen.HOME)
+                    },
+                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+            if (phoneOnlyMode && !repairing && !choosePairing && !phoneOnlySetUp) {
+                com.jarvis.client.ui.screens.PhoneOnlySetUpScreen(
+                    onDone = {
+                        // Offline goes on at the end of set-up (the design's
+                        // starting position for a phone with no PC).
+                        com.jarvis.client.offline.PhoneOfflineAndroid.setOn(this@MainActivity, true)
+                        JarvisRuntime.phoneOnlySetUpDone(true)
+                        phoneOnlySetUp = true
+                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.OFFLINE_NOW_ON)
+                        nav.resetTo(Screen.HOME)
+                    },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+            if (phoneOnlyMode && !repairing && !choosePairing &&
+                nav.current.reach() == com.jarvis.client.ui.Reach.NEEDS_PC
+            ) {
+                com.jarvis.client.ui.screens.NeedsPcScreen(
+                    onConnect = { choosePairing = true },
+                    onBack = { nav.resetTo(Screen.HOME) },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+
             // Pairing outranks the stack: there is nothing to show until there
             // is somewhere to talk to. A few screens are the exception. Checks,
             // because "why can I not connect" has to be answerable from here.
@@ -3559,7 +3620,7 @@ class MainActivity : FragmentActivity() {
             // 16, 2026-09-27): its own Security link must stay reachable
             // mid-pair, same as Checks's. Its voice and Appearance links stay
             // null/absent until paired, exactly as they already are on Checks.
-            if ((!paired || repairing) &&
+            if ((!paired || repairing) && (!phoneOnlyMode || repairing || choosePairing) &&
                 nav.current != Screen.CHECKS && nav.current != Screen.FAQ &&
                 nav.current != Screen.SECURITY && nav.current != Screen.SETTINGS
             ) {
@@ -3642,6 +3703,13 @@ class MainActivity : FragmentActivity() {
                                 connected = true
                                 busy = false
                                 paired = true
+                                // A PC was added: Atlas becomes the full one. The
+                                // phone's notes and models stay where they are.
+                                choosePairing = false
+                                if (phoneOnlyChosen) {
+                                    JarvisRuntime.choosePhoneOnly(false)
+                                    phoneOnlyChosen = false
+                                }
                                 // The first pairing on this phone queues the
                                 // one-time "Background restart" offer on Home
                                 // (walk-through C9). Offered, never asked for
@@ -5168,6 +5236,7 @@ class MainActivity : FragmentActivity() {
                         state = HomeState(
                             link = link,
                             linkDetail = linkDetail,
+                            phoneOnly = phoneOnlyMode,
                             phoneFallbackReady = run {
                                 // Read so Home redraws when the switch changes from a chat
                                 // sentence ("turn on the phone's model", 2026-12-12).
@@ -5182,7 +5251,7 @@ class MainActivity : FragmentActivity() {
                                     JarvisRuntime.phoneSpeechSettings(this@MainActivity).engine,
                                 )
                             },
-                            vpnLine = vpnLine,
+                            vpnLine = if (phoneOnlyMode) null else vpnLine,
                             stale = stale,
                             activity = activity,
                             faceState = faceState,

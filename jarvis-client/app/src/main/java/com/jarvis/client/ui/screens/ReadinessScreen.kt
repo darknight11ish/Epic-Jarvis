@@ -939,6 +939,11 @@ private fun ThisAppCard(
     val chrome = LocalChrome.current
     val now = rememberTickingNow(update.lastTryMs, periodMs = 60_000L)
     val context = androidx.compose.ui.platform.LocalContext.current
+    // The phone's Offline switch (offline/PhoneOffline.kt): while it is on, a
+    // press asks "Allow this once" first, and that yes covers this one job.
+    val offlineGate = com.jarvis.client.offline.rememberOfflineGate()
+    val gatedDownload = { offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.UPDATE) { onDownload() } }
+    val gatedCheckNow = { offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.UPDATE) { onCheckNow() } }
     Plate {
         Text("This app", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
         Gap(6)
@@ -1040,13 +1045,13 @@ private fun ThisAppCard(
                             text = "Try the download again",
                             color = chrome.textHi,
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = onDownload,
+                            onClick = gatedDownload,
                         )
                     }
                     else -> Primary(
                         text = "Download update",
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = onDownload,
+                        onClick = gatedDownload,
                     )
                 }
                 Gap(8)
@@ -1063,7 +1068,7 @@ private fun ThisAppCard(
                 color = chrome.textMid,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !checking,
-                onClick = onCheckNow,
+                onClick = gatedCheckNow,
             )
         }
     }

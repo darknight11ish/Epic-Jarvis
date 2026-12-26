@@ -354,15 +354,19 @@ RULES = (
                                "settings on the phone."),)),
     _r("phone_speech", "limits", "Your PC turns speech into words",
        "The phone sends what you say to your PC to be written down. The one exception: "
-       "while the PC cannot be reached, the talk button on an unlocked phone may do it "
-       "on the phone, and sends nothing.",
+       "while the PC cannot be reached, or on a phone set up as \"Just this phone\" with "
+       "no PC at all, the talk button on an unlocked phone may do it on the phone, and "
+       "sends nothing.",
        "So there is one place that hears you and writes it down.",
        "unrecorded", "It is a standing rule of the project. On 14 December 2026 you chose "
-       "the exception for when the PC is off.", _CODE,
+       "the exception for when the PC is off, and on 26 December 2026 the same for a phone "
+       "with no PC.", _CODE,
        ("CLAUDE.md", "A client must not do speech-to-text"),
        r"speech.to.text|transcrib\w+(?: on (?:my|the) phone)?",
        changed=(("2026-12-14", "You allowed speech to words on the phone while the PC cannot "
-                               "be reached."),)),
+                               "be reached."),
+                ("2026-12-26", "You allowed the same on a phone with no PC at all, when you "
+                               "chose all of step 1 of the phone-only plan."),)),
     _r("one_preset", "limits", "One preset's model at a time",
        "Only one preset's model is loaded at a time. Choosing another unloads the first, "
        "so each preset can use all three graphics cards.",

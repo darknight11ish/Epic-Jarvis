@@ -1516,6 +1516,23 @@ class ChatSession(
     }
 
     /**
+     * The PC's crisis words, given by the phone itself while the PC can't be
+     * reached (offline/PhoneCrisis.kt, 2026-12-26). Drawn as the same calm
+     * panel the PC's own flag draws ([crisis]), and - like a crisis turn from
+     * the PC ([ChatHistory.keepsInThread]) - not added to the thread or to what
+     * is re-sent, so it shows once and is gone with the next question.
+     */
+    fun showPhoneCrisis(answer: String) {
+        if (answer.isBlank()) return
+        _problem.value = null
+        _error.value = null
+        _cloudOffer.value = null
+        _reply.value = answer
+        _crisis.value = true
+        lastTurnAt = System.currentTimeMillis()
+    }
+
+    /**
      * A Live errand's answer (2026-12-19, voice/LiveErrands.kt): a job the
      * owner asked for in Live that the PC finished after Live had moved on.
      * It is Atlas's own answer, made on the PC in this chat, so it joins the
