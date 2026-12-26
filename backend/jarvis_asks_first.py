@@ -1748,6 +1748,8 @@ GROUPS = (
                       "overnight_research",
                       # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
                       "helpers_start", "helpers_start_web", "helpers_read",
+                      # Cloud help for one mini agent (2026-12-26): ONE card each time.
+                      "helpers_cloud_help",
                       # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
                       "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):

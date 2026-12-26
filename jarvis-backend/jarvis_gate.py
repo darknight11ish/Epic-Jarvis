@@ -4908,3 +4908,18 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
 })
+
+# --------------------------------------------------------------------------
+#   Cloud help for one mini agent (jarvis_helpers.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling). ONE card each time a
+# mini agent asks the cloud: it prints every word sent, the service, its
+# address and its model. "no"/"outbound": what is sent cannot be taken back.
+# A denial answers that one request, never a standing rule. Not a model tool,
+# so `_TOOL_ACTIONS` has no row.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_cloud_help",  # jarvis_helpers.py: a denial answers that one cloud request (2026-12-26)
+}
+_RISK.update({
+    "helpers_cloud_help": ("no", "outbound", "sends the exact words printed on the card - a fixed instruction, one mini agent's piece and what it found, after the secret check - to the cloud service named on the card, once; nothing else of yours goes (no chats, memory, email, files or the rest of the job), it counts against that service's money limit, and what is sent cannot be taken back"),
+})

@@ -359,6 +359,10 @@
       "title": "Atlas wants to turn on hands-free mode"
     },
     {
+      "action": "helpers_cloud_help",
+      "title": "Atlas wants to ask the cloud to help one mini agent"
+    },
+    {
       "action": "helpers_read",
       "title": "Atlas wants to read web pages for your mini agents"
     },
@@ -1851,6 +1855,18 @@
         "summary": "Atlas wants to turn on hands-free mode.",
         "full": "turns on hands-free mode, where a spoken yes answers an approval card - including the cards that would otherwise wait for Windows Hello or your phone's fingerprint; while it is on, a recording of your voice or a person in the room could answer one, and what it allowed may already have happened by the time you turn it off, which is instant. nothing has happened yet.",
         "body": "turns on hands-free mode, where a spoken yes answers an approval card - including the cards that would otherwise wait for Windows Hello or your phone's fingerprint; while it is on, a recording of your voice or a person in the room could answer one, and what it allowed may already have happened by the time you turn it off, which is instant. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "helpers_cloud_help",
+      "notice": {
+        "title": "Atlas wants to ask the cloud to help one mini agent",
+        "summary": "Atlas wants to ask the cloud to help one mini agent.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false

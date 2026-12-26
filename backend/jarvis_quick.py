@@ -24886,6 +24886,9 @@ CHANGE_BY_ASKING = frozenset({
     # row with loosening "up": ON asks its one card, OFF is at once; its reader
     # reads the same line back.
     "forms_after_search",
+    # 2026-12-26: cloud help for mini agents ([helpers] cloud_help). A limits row
+    # with loosening "up": ON asks its one card, OFF is at once; read back from the line.
+    "helpers_cloud_help",
     # 2026-12-20: logins for named websites ([web_tasks] site_logins). Same
     # shape: ON asks its one card, OFF is at once; read back from the line.
     "website_logins",

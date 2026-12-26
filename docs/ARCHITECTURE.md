@@ -3341,6 +3341,12 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   the HUD's reactor and the Tasks panel; the phone on its face and its Task progress card. The
   visuals are the Face studio's `agents` option, changed there, by chat or in Atlas Live. On unless
   `[helpers] enabled` is "off".
+  **Cloud help** (2026-12-26) is off by default (`[helpers] cloud_help`, a Limits row on both apps
+  and a chat switch whose ON asks one card). When on, a web or GitHub mini agent that did not finish
+  may be offered ONE `helpers_cloud_help` card each time; it prints every word sent (the piece and
+  what it found, scrubbed and secret-checked) and the service, and a yes sends that once through
+  `jarvis_chatbot_api`'s adapter. Files never go; GitHub pieces go only by the owner's code route
+  (`jarvis_cloud_kinds`), never DeepSeek. Both apps show the card the same way: nothing one-sided.
 - **Photo search is a chat phrase, and has no screen in either app yet** (2026-12-12). "Find
   photos of <words>", "index my photos", "how is the photo index going?" and "forget the photo
   index" reach `jarvis_photo_search.py` the same way from the phone and the desktop. It is off
