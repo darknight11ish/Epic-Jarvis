@@ -145,7 +145,9 @@ object AppCommands {
     const val DETAIL =
         "Save words you like to say, with what Atlas should do in one of your listed apps. " +
             "Saying or typing exactly those words asks to do it, with an approval card each " +
-            "time. One press per command, on the screen the app opens to."
+            "time. One press per command, on the screen the app opens to. You can also say " +
+            "\"when I say ..., press ... in ...\", \"forget the command ...\" or " +
+            "\"what are my commands\"."
     const val EMPTY = "No commands saved yet."
     const val ADD = "Add a command"
     const val CLOSE = "Close"

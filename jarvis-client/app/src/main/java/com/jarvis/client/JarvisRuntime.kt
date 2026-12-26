@@ -811,6 +811,7 @@ object JarvisRuntime {
     fun startScreenTask(text: String?): String? {
         val app = appContext ?: return null
         val store = com.jarvis.client.data.AppControlStore(app)
+        com.jarvis.client.data.AppCommandWords.parse(text)?.let { return manageCommands(store, it) }
         val commands = com.jarvis.client.data.AppCommands
         val saved = commands.match(text, store.commands())
         if (saved != null) {
@@ -832,6 +833,60 @@ object JarvisRuntime {
         return runScreenTask(hit.want, c.opening(hit.app.label)) { onWaiting ->
             com.jarvis.client.service.AppControlExecutor.askInApp(app, hit.app, hit.want, onWaiting)
         }
+    }
+
+    /** Saved commands changed by typing or saying it; answered by the phone alone. */
+    private fun manageCommands(
+        store: com.jarvis.client.data.AppControlStore,
+        asked: com.jarvis.client.data.AppCommandWords.Asked,
+    ): String {
+        val w = com.jarvis.client.data.AppCommandWords
+        return when (asked) {
+            w.Asked.ListThem -> w.listed(store.commands(), store.entries().associate { it.packageName to it.label })
+            w.Asked.IsItOn -> if (store.optionOn()) w.IS_ON_YES else w.IS_ON_NO
+            is w.Asked.Switch -> {
+                store.setOption(asked.on)
+                if (asked.on) w.SWITCHED_ON else w.SWITCHED_OFF
+            }
+            is w.Asked.Remove -> {
+                val key = com.jarvis.client.data.AppCommands.key(asked.phrase)
+                val found = store.commands()
+                    .firstOrNull { com.jarvis.client.data.AppCommands.key(it.phrase) == key }
+                if (found == null) {
+                    w.noSuch(asked.phrase)
+                } else {
+                    store.removeCommand(found.phrase)
+                    w.removed(found.phrase)
+                }
+            }
+            is w.Asked.Add -> addSpokenCommand(store, asked)
+        }
+    }
+
+    private fun addSpokenCommand(
+        store: com.jarvis.client.data.AppControlStore,
+        asked: com.jarvis.client.data.AppCommandWords.Asked.Add,
+    ): String {
+        val w = com.jarvis.client.data.AppCommandWords
+        val app = appContext ?: return w.notListed(asked.app)
+        val target = w.appNamed(asked.app, store.entries()) ?: return w.notListed(asked.app)
+        val shortcut = if (asked.shortcut.isBlank()) {
+            null
+        } else {
+            val want = com.jarvis.client.data.AppCommands.key(asked.shortcut)
+            com.jarvis.client.platform.OtherAppShortcuts.list(app, target.packageName)
+                .firstOrNull { com.jarvis.client.data.AppCommands.key(it.label) == want }
+                ?: return w.noShortcut(asked.shortcut, target.label)
+        }
+        val command = com.jarvis.client.data.AppCommands.Command(
+            phrase = asked.phrase,
+            packageName = target.packageName,
+            press = asked.press,
+            shortcutId = shortcut?.id.orEmpty(),
+            shortcutLabel = shortcut?.label.orEmpty(),
+        )
+        val result = store.addCommand(command)
+        return result.error ?: w.saved(result.commands.last(), target.label)
     }
 
     /** One screen task: [want] is the chat line it answers, [first] what it says at once. */

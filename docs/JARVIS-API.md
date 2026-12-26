@@ -29934,7 +29934,10 @@ owner's words as `why`; a shortcut is sent to `/run` as a `shortcut` step (see
 below). Each raises the same ONE card. The commands stay on the phone. Reading
 and starting another app's shortcuts is something Android allows only the home
 screen app and the phone's assistant, so shortcuts work only while Atlas is
-the assistant.
+the assistant. The owner can also add ("when I say ..., press ... in ..."),
+list and remove commands, and switch app control on or off, by typing or
+saying it (`data/AppCommandWords.kt`, answered by the phone alone). Adding an
+app to the allow-list stays in Settings.
 
 **A `shortcut` step** is `{"action": "shortcut", "target": {"id": "<shortcut
 id>", "text": "<its name>"}, "why": "..."}` with **no snapshot**: there is no
