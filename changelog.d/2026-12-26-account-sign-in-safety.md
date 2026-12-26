@@ -1,0 +1,1 @@
+- **Website logins: turn one account off, and one wrong password is the last.** Say "stop signing in to example.com" to switch one account off without deleting its login. If a site does not accept a saved password, Atlas stops trying there until you say, so it cannot lock the account by retrying.

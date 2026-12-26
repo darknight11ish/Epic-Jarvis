@@ -549,6 +549,8 @@ class SignInPage:
 
     def read(self, session):
         names = FOCUS + self.extra
+        if self.url.endswith("/account"):       # signed in: no password box any more
+            names = [("link", "Sign out")] + self.extra
         return {"url": self.url, "title": self.title, "events": [], "elements": [
             {"role": r, "name": n, "text": n, "enabled": True,
              "password": n == "Password"} for r, n in names]}
@@ -572,6 +574,7 @@ SIGN_IN = {"role": "button", "name": "Sign in", "action": "click", "why": "sign 
 
 def sign_in_run(url, reqs, *, hook=None, **page_kw):
     page = SignInPage(url, **page_kw)
+    WT.allow_site("evergreenbeauty.example")    # each case starts not paused
     p = B.plan("sign in", "signin-test", [dict(r) for r in reqs], read=page.read)
     B._clear_waiting("signin-test")
     out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
@@ -661,6 +664,93 @@ page, res = sign_in_run("https://evergreenbeauty.example/login", FULL)
 check("logins switched off: the sign-in page stops as before",
       res.get("code") == "needs_owner" and page.typed == [], repr(res))
 logins(True)
+B._clear_waiting("signin-test")
+
+# -- account by account, and one try then stop (2026-12-26) ----------------------
+
+B._SIGNIN_RECHECK_S = 0
+ACCT = "evergreenbeauty.example"
+
+
+def again(url, reqs, *, hook=None, **page_kw):
+    """Like sign_in_run, but it does NOT clear a pause first."""
+    page = SignInPage(url, **page_kw)
+    p = B.plan("sign in", "signin-test", [dict(r) for r in reqs], read=page.read)
+    B._clear_waiting("signin-test")
+    out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
+                secrets=hook or WT.make_secrets(gate_says(True)))
+    return page, out
+
+
+def row():
+    return [r for r in WT.saved_sites() if r["site"] == ACCT][0]
+
+
+LOGIN = "https://evergreenbeauty.example/login"
+WT.forget_login(ACCT)
+WT.store_login(ACCT, USER, PW)
+check("a newly saved account is off until its card is approved",
+      row()["first_use_ok"] is False)
+page, res = again(LOGIN, FULL, goes=HOME)
+check("a sign-in that works is not paused",
+      res["ok"] is True and row()["failed_at"] == 0, repr((res, row())))
+
+notes = []
+page, res = again(LOGIN, FULL, hook=WT.make_secrets(gate_says(True), notes=notes))
+check("a sign-in the site does not accept stops the run",
+      res["ok"] is False and res.get("code") == "needs_owner"
+      and "did not accept" in res.get("reason", ""), repr(res))
+check("...pauses that account, and says so",
+      row()["failed_at"] > 0 and any("stopped" in n for n in notes), repr(notes))
+page, res = again(LOGIN, FULL)
+check("...and nothing is typed there again", page.typed == [] and res["ok"] is False,
+      repr(page.typed))
+check("the list says which account stopped", "did not work: " + ACCT in WT.list_words(),
+      WT.list_words())
+said = WT.handle_login_words("let Atlas sign in to " + ACCT)
+check("the owner can say to try again", row()["failed_at"] == 0 and ACCT in said, said)
+page, res = again(LOGIN, FULL, goes=HOME)
+check("...and then it signs in", res["ok"] is True and page.typed == [USER, PW], repr(res))
+
+page, res = again(LOGIN, FULL, goes={"Sign in": "https://evergreenbeauty.example/help"},
+                  extra=[])
+check("a new page that still has a password box, not a sign-in one, is not called a failure",
+      row()["failed_at"] == 0, repr(row()))
+WT.allow_site(ACCT)
+for _ in range(WT.MAX_UNCONFIRMED_TRIES):
+    again(LOGIN, [TYPE_PASS])          # typed, never sent: nothing confirms it
+page, res = again(LOGIN, [TYPE_PASS])
+check("after three passwords with no sign-in seen to work, it stops typing",
+      page.typed == [], repr(page.typed))
+
+WT.store_login(ACCT, USER, PW)
+check("saving the password again clears the pause and asks the card again",
+      row()["failed_at"] == 0 and row()["first_use_ok"] is False, repr(row()))
+
+again(LOGIN, FULL, goes=HOME)
+said = WT.handle_login_words("stop signing in to " + ACCT)
+cards.clear()
+page, res = again(LOGIN, FULL, goes=HOME)
+check("an account that is turned off gets nothing typed and no card",
+      row()["off"] and page.typed == [] and not cards, repr((said, page.typed, cards)))
+check("...and keeps its saved login", WT.has_login(ACCT))
+check("the list says it is off", "Turned off: " + ACCT in WT.list_words(), WT.list_words())
+WT.handle_login_words("turn on sign-in for " + ACCT)
+cards.clear()
+page, res = again(LOGIN, FULL, goes=HOME)
+check("turned back on, the first-use card asks again",
+      len(cards) == 1 and page.typed == [USER, PW], repr((cards, page.typed)))
+
+for words, kind in (("stop signing in to shop.example", "stop"),
+                    ("don't sign in to shop.example", "stop"),
+                    ("let atlas sign in to shop.example", "allow"),
+                    ("try signing in to shop.example again", "allow")):
+    it = Q.match(words)
+    check(f"'{words}' is the logins sentence ({kind})",
+          getattr(it, "name", None) == "site_logins"
+          and (WT.parse_login_words(words) or ("",))[0] == kind, repr(it))
+for words in ("stop", "stop signing", "let atlas sign in", "sign in to shop.example"):
+    check(f"'{words}' is not taken as a logins sentence", WT.parse_login_words(words) is None)
 B._clear_waiting("signin-test")
 
 TS._STORE_FACTORY = None

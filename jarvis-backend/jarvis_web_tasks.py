@@ -276,6 +276,14 @@ def form_site_check(addresses: Iterable[str], *, owner_words: str = "",
 #   * The owner sees the list and removes one by asking, in chat or Atlas Live
 #     ("what website logins have you saved", "forget my login for example.com").
 #     Removing is at once: it only lets Atlas do less.
+#   * ACCOUNT BY ACCOUNT (2026-12-26): "stop signing in to example.com" turns
+#     one site off and keeps its login; "let Atlas sign in to example.com"
+#     turns it back on, and the first-use card asks again before it is used.
+#   * ONE TRY, THEN STOP (2026-12-26): when a site does not accept a saved
+#     password, that site is paused - nothing more is typed there until the
+#     owner says to try again or saves a new password - so Atlas can never
+#     keep guessing and lock the account. The same pause follows
+#     MAX_UNCONFIRMED_TRIES passwords typed with no sign-in seen to work.
 #
 # The one plain-text file is `site-logins.json` in the settings folder: which
 # sites have a login and whether their first use was approved. NEVER a username
@@ -298,6 +306,9 @@ USE_ACTION = "use_site_login"
 INDEX_NAME = "site-logins.json"
 TARGET_PREFIX = "Jarvis/site-login/"
 MAX_SITES = 50
+
+#: Passwords typed at one site with no sign-in seen to work before it is paused.
+MAX_UNCONFIRMED_TRIES = 3
 
 #: How long a plan waits for the owner to type a missing login on the PC's card.
 SIGNIN_WAIT_S = 300.0
@@ -362,7 +373,10 @@ def _load_index() -> dict:
         d = normal_domain(dom)
         if d and isinstance(row, dict):
             out[d] = {"added": float(row.get("added") or 0),
-                      "first_use_ok": row.get("first_use_ok") is True}
+                      "first_use_ok": row.get("first_use_ok") is True,
+                      "off": row.get("off") is True,
+                      "failed_at": float(row.get("failed_at") or 0),
+                      "tries": int(row.get("tries") or 0)}
     return out
 
 
@@ -377,10 +391,12 @@ def _save_index(sites: dict) -> None:
 
 def saved_sites() -> list:
     """The websites with a saved login, sorted, with whether their first use was
-    approved. Names only: no username, no password, no store read."""
+    approved, whether the owner turned one off, and when a sign-in last failed
+    (0 = not paused). Names only: no username, no password, no store read."""
     with _INDEX_LOCK:
         sites = _load_index()
-    return [{"site": d, "first_use_ok": r["first_use_ok"], "added": r["added"]}
+    return [{"site": d, "first_use_ok": r["first_use_ok"], "added": r["added"],
+             "off": r["off"], "failed_at": r["failed_at"]}
             for d, r in sorted(sites.items())]
 
 
@@ -465,6 +481,59 @@ def _mark_first_use(domain: str) -> None:
             _save_index(sites)
 
 
+def _change(domain: str, change: Callable[[dict], None]) -> bool:
+    """Apply `change` to one saved site's row. False when there is no such site."""
+    with _INDEX_LOCK:
+        sites = _load_index()
+        if domain not in sites:
+            return False
+        change(sites[domain])
+        _save_index(sites)
+        return True
+
+
+def stop_site(domain: str) -> bool:
+    """Turn one account off and keep its login. Turning it back on asks the
+    first-use card again. Only lets Atlas do less, so it never asks."""
+    return _change(normal_domain(domain),
+                   lambda r: r.update(off=True, first_use_ok=False))
+
+
+def allow_site(domain: str) -> bool:
+    """Undo stop_site() and clear a failed-sign-in pause. It approves nothing:
+    a site that was off asks its first-use card again before anything is typed."""
+    return _change(normal_domain(domain),
+                   lambda r: r.update(off=False, failed_at=0.0, tries=0))
+
+
+def _count_try(domain: str) -> None:
+    _change(domain, lambda r: r.update(tries=r["tries"] + 1))
+
+
+def sign_in_result(domain: str, outcome: str) -> None:
+    """What the browser saw after it sent a saved password: "ok" (signed in, or
+    the site went on to a second step only the owner can pass) or "failed"."""
+    d = normal_domain(domain)
+    if outcome == "ok":
+        _change(d, lambda r: r.update(failed_at=0.0, tries=0))
+    elif outcome == "failed":
+        _change(d, lambda r: r.update(failed_at=_time.time()))
+
+
+def _blocked_words(domain: str, row: dict, field: str) -> str:
+    """Why nothing may be typed for this account just now, or ""."""
+    if row.get("off"):
+        return (f"You turned off signing in to {domain}, so nothing was typed. Say "
+                f"\"let Atlas sign in to {domain}\" to turn it back on.")
+    if row.get("failed_at") or (field == "password"
+                                and row.get("tries", 0) >= MAX_UNCONFIRMED_TRIES):
+        return (f"Signing in to {domain} did not work last time, so Atlas has stopped "
+                "trying, to avoid locking your account. Check the password on the site, "
+                f"then say \"save a login for {domain}\" or \"let Atlas sign in to "
+                f"{domain}\".")
+    return ""
+
+
 def _read_value(domain: str, field: str, store_factory=None) -> str:
     import jarvis_token_store as TS
     name = target(domain, field)
@@ -485,7 +554,8 @@ def _said_yes(verdict) -> bool:
 
 def first_use_prompt(domain: str) -> str:
     return (f"Use your saved login for {domain}? Atlas types it only on {domain} itself, "
-            "and never sees the password. You are asked this once for this website.")
+            "and never sees the password. Some sites forbid automated sign-in and can "
+            "lock an account. You are asked this once for this website.")
 
 
 def make_secrets(checker: Optional[Callable] = None, *,
@@ -533,6 +603,10 @@ def make_secrets(checker: Optional[Callable] = None, *,
             _mark_first_use(domain)
         with _INDEX_LOCK:
             row = _load_index().get(domain) or {}
+        blocked = _blocked_words(domain, row, field)
+        if blocked:
+            note(blocked)
+            return None
         if not row.get("first_use_ok") and domain not in approved_now:
             if checker is None:
                 note(f"Atlas could not ask you about your saved login for {domain}, so "
@@ -556,6 +630,8 @@ def make_secrets(checker: Optional[Callable] = None, *,
             note(f"Your saved login for {domain} could not be read from this PC's "
                  "keyring, so nothing was typed.")
             return None
+        if field == "password":
+            _count_try(domain)      # before the value leaves, so a crash still counts
         return value
 
     def may_sign_in(host: str, names: list) -> bool:
@@ -567,7 +643,14 @@ def make_secrets(checker: Optional[Callable] = None, *,
         return bool(domain) and all(n in _FIELD_OF for n in names) and site_logins_on() \
             and (has_login(domain) or ask_for_login is not None)
 
+    def result(host: str, outcome: str) -> None:
+        domain = normal_domain(host)
+        sign_in_result(domain, outcome)
+        if outcome == "failed":
+            note(_blocked_words(domain, {"failed_at": 1}, "password"))
+
     secrets.may_sign_in = may_sign_in
+    secrets.sign_in_result = result
     return secrets
 
 
@@ -602,9 +685,16 @@ def list_words() -> str:
                 "To add one, say \"save a login for\" and the website, then type it on the "
                 "card on your PC.")
     names = ", ".join(s["site"] for s in sites)
-    waiting = [s["site"] for s in sites if not s["first_use_ok"]]
+    off = [s["site"] for s in sites if s["off"]]
+    failed = [s["site"] for s in sites if s["failed_at"] and not s["off"]]
+    waiting = [s["site"] for s in sites
+               if not s["first_use_ok"] and not s["off"] and not s["failed_at"]]
     tail = (" Atlas will ask you before it uses " + ", ".join(waiting) + " the first time."
             if waiting else "")
+    if off:
+        tail += " Turned off: " + ", ".join(off) + "."
+    if failed:
+        tail += (" Stopped after a sign-in that did not work: " + ", ".join(failed) + ".")
     return (f"Saved website logins ({len(sites)}): {names}. Logins for websites are switched "
             f"{state}.{tail} Say \"forget my login for\" and the website to remove one.")
 
@@ -619,14 +709,21 @@ _LIST_RX = _re.compile(
 _FORGET_RX = _re.compile(
     r"^(?:forget|remove|delete|drop) (?:my |the )?(?:saved )?(?:login|sign[- ]?in|password) "
     r"(?:for|on|to) (?P<site>\S+?)[.!]?$")
+_STOP_RX = _re.compile(
+    r"^(?:stop signing (?:in|into)|(?:do not|don't|never) sign (?:in|into)|"
+    r"turn off (?:signing in|sign[- ]?in) (?:for|on))(?: to)? (?P<site>\S+\.\S+?)[.!]?$")
+_ALLOW_RX = _re.compile(
+    r"^(?:(?:let|allow) (?:atlas|jarvis|you) (?:to )?sign (?:in|into)|"
+    r"turn on (?:signing in|sign[- ]?in) (?:for|on)|try signing (?:in|into))"
+    r"(?: to)? (?P<site>\S+\.\S+?)(?: again)?[.!]?$")
 _SAVE_RX = _re.compile(
     r"^(?:save|add|keep|remember|store) (?:a |my |the )?(?:login|sign[- ]?in) "
     r"(?:for|on|to) (?P<site>\S+?)[.!]?$")
 
 
 def parse_login_words(text) -> Optional[tuple]:
-    """("list", "") / ("forget", site) / ("save", site), or None. Whole
-    sentences only; anything else is not ours."""
+    """("list", "") / ("forget" | "save" | "stop" | "allow", site), or None.
+    Whole sentences only; anything else is not ours."""
     t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
     t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
     t = _re.sub(r"^(?:please |can you |could you )", "", t).rstrip("?. ")
@@ -635,14 +732,15 @@ def parse_login_words(text) -> Optional[tuple]:
     m = _FORGET_RX.match(t)
     if m:
         return ("forget", m.group("site"))
-    m = _SAVE_RX.match(t)
-    if m:
-        return ("save", m.group("site"))
+    for kind, rx in (("save", _SAVE_RX), ("stop", _STOP_RX), ("allow", _ALLOW_RX)):
+        m = rx.match(t)
+        if m:
+            return (kind, m.group("site"))
     return None
 
 
 def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Optional[str]:
-    """The plain answer to one of the three sentences, or None (not ours)."""
+    """The plain answer to one of these sentences, or None (not ours)."""
     got = parse_login_words(text)
     if got is None:
         return None
@@ -658,6 +756,17 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
             return (f"Done. Your login for {dom} is deleted from this PC, and Atlas will "
                     "ask again before it uses a new one.")
         return f"There is no saved login for {dom}, so nothing was changed."
+    if kind == "stop":
+        if stop_site(dom):
+            return (f"Done. Atlas will not sign in to {dom} until you turn it back on. "
+                    "Your login is still saved.")
+        return f"There is no saved login for {dom}, so there was nothing to turn off."
+    if kind == "allow" and allow_site(dom):
+        return (f"Atlas may try {dom} again. If it was off, a card asks you before the "
+                "login is used.")
+    if kind == "allow":
+        return (f"There is no saved login for {dom} yet. Say \"save a login for {dom}\" "
+                "first. Nothing was changed.")
     if not site_logins_on():
         return ("Logins for websites are switched off. Turn them on in Settings, Limits, or "
                 "say \"turn on website logins\", then ask again. Nothing was changed.")
