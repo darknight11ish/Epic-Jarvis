@@ -2662,6 +2662,36 @@ MODEL_REMOVE_NO_RULE = Repair(
 )
 
 
+#: Moving a model to a faster drive (jarvis_model_disk.py, 2026-12-26): the
+#: `move_model` rows, for an install that predates them.
+MODEL_MOVE_RISK = Repair(
+    name="model-move-risk",
+    filename="jarvis_gate.py",
+    probes=('"move_model": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): moving a local model.\n"
+        "    \"move_model\": (\"yes\", \"local\", \"moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it\"),\n"
+    ),
+    why="without this row the move card is classified as an unclassified action",
+)
+
+MODEL_MOVE_NO_RULE = Repair(
+    name="model-move-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"move_model",  # jarvis_model_disk.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a denied move\n"
+        "    # answers that one card, never a standing rule.\n"
+        '    "move_model",  # jarvis_model_disk.py acts only on tier "ask": a denial answers that one move (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 #: Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12):
 #: the `my_files` tool's `name_speakers` is asked under `transcript_speaker_names`.
 #: Three rows copied from the published base's end-of-file block.
@@ -3034,7 +3064,7 @@ CALENDAR_WRITE_TOOL_ACTION = Repair(
 
 
 REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
-                              VIEW_COPY_RISK, VIEW_COPY_NO_RULE, DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              VIEW_COPY_RISK, VIEW_COPY_NO_RULE, DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

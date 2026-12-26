@@ -4935,3 +4935,13 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "make_view_copy": ("no", "local", "writes one locked file of the chat messages or story pages listed on the card to a folder on this PC, for you to send yourself; Atlas sends nothing, but once you have sent it, it cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Moving a model to a faster drive (jarvis_model_disk.py, 2026-12-26)
+# --------------------------------------------------------------------------
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "move_model",  # jarvis_model_disk.py acts only on tier "ask": a "no" answers that one move (2026-12-26)
+}
+_RISK.update({
+    "move_model": ("yes", "local", "moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it, and saying \"move it back\" undoes it"),
+})

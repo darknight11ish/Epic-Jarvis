@@ -166,6 +166,86 @@ check("a model that loads while the card waits is kept", not deleted and not out
 
 check("one card at a time: nothing left pending", not D._PENDING)
 
+# --- where models belong, moving one, and the way back (2026-12-26)
+import hashlib  # noqa: E402
+import os  # noqa: E402
+
+SLOW, FAST = ROOT / "slow", ROOT / "fast"
+FAST.mkdir()
+(SLOW / "blobs").mkdir(parents=True)
+BLOBS = {}
+for text in (b"one model's weights" * 100, b"a layer" * 10):
+    d = "sha256:" + hashlib.sha256(text).hexdigest()
+    (SLOW / "blobs" / d.replace(":", "-")).write_bytes(text)
+    BLOBS[d] = text
+where = SLOW / "manifests" / "registry.ollama.ai" / "library" / "qwen3" / "8b"
+where.parent.mkdir(parents=True)
+where.write_text(json.dumps({"layers": [{"digest": d, "size": len(v)} for d, v in BLOBS.items()]}),
+                 "utf-8")
+DRIVES = [{"root": str(SLOW) + os.sep, "kind": "hdd", "free": 500 * GB, "total": 900 * GB},
+          {"root": str(FAST) + os.sep, "kind": "nvme", "free": 100 * GB, "total": 900 * GB}]
+
+
+def place(cards=None, verdict=None, drives=DRIVES, loaded=()):
+    d = deps(loaded=loaded, current="qwen3:8b", cards=cards, verdict=verdict,
+             models=[{"name": "qwen3:8b", "size": 5 * GB, "modified_at": "2026-12-01"}])
+    d.store, d.drives = (lambda: SLOW), (lambda: drives)
+    d.free = lambda p: 100 * GB
+    return d
+
+
+got = D.placement(place())
+check("a model in use on a slow drive is suggested for the fast one",
+      got["ok"] and got["suggestions"][0]["to"] == str(FAST) + os.sep, got)
+check("... with the load time before and after",
+      got["suggestions"][0]["now_seconds"] > got["suggestions"][0]["then_seconds"], got)
+full = [DRIVES[0], dict(DRIVES[1], free=GB)]
+check("no room on the fast drive: nothing suggested",
+      D.placement(place(drives=full))["suggestions"] == [])
+code, out = D.move("qwen3:8b", deps=place(loaded=["qwen3:8b"]), wait=True)
+check("a loaded model is not moved", code == 409, out)
+code, out = D.move("qwen3:8b", deps=place(verdict=Verdict(allowed=False)), wait=True)
+check("no on the card moves nothing",
+      out["state"] == "declined" and not list(FAST.rglob("sha256-*")), out)
+cards = []
+code, out = D.move("qwen3:8b", deps=place(cards=cards), wait=True)
+check("one move_model card", [c[0] for c in cards] == ["move_model"], cards)
+check("the move finished", out["state"] == "done", out)
+for d, text in BLOBS.items():
+    old = SLOW / "blobs" / d.replace(":", "-")
+    new = FAST / "AtlasModels" / "blobs" / d.replace(":", "-")
+    check("the old place is a link that reads the same",
+          old.is_symlink() and old.read_bytes() == text and new.read_bytes() == text)
+code, out = D.move("qwen3:8b", back=True, deps=place(), wait=True)
+check("move it back finished", out["state"] == "done", out)
+for d, text in BLOBS.items():
+    old = SLOW / "blobs" / d.replace(":", "-")
+    check("... a real file again, the fast copy gone",
+          not old.is_symlink() and old.read_bytes() == text
+          and not (FAST / "AtlasModels" / "blobs" / old.name).exists())
+check("nothing is recorded as moved", D.moves(place()) == {})
+bad = next(iter(BLOBS))
+(SLOW / "blobs" / bad.replace(":", "-")).write_bytes(b"damaged")
+code, out = D.move("qwen3:8b", deps=place(), wait=True)
+check("a file that fails its check is never replaced", out["state"] == "failed"
+      and (SLOW / "blobs" / bad.replace(":", "-")).read_bytes() == b"damaged", out)
+
+# --- keep loaded, or not
+ROWS = [{"name": "a", "loaded": True, "size_bytes": 5 * GB, "presets": []},
+        {"name": "b", "loaded": True, "size_bytes": 20 * GB, "presets": ["General"]}]
+check("the default keeps everything", D.to_unload("keep", "", 9e9, True, ROWS, 30, "hdd") == [])
+check("speed matters: kept", D.to_unload("unload_idle", "speed", 9e9, False, ROWS, 30, "nvme") == [])
+check("not idle long enough: kept",
+      D.to_unload("unload_idle", "", 60, False, ROWS, 30, "nvme") == [])
+check("busy: kept", D.to_unload("unload_idle", "", None, False, ROWS, 30, "nvme") == [])
+check("idle: unloaded", D.to_unload("unload_idle", "", 3600, False, ROWS, 30, "nvme") == ["a", "b"])
+check("your preset's model stays when the drive is slow",
+      D.to_unload("unload_idle", "", 3600, False, ROWS, 30, "hdd", "General") == ["a"])
+check("games only: unloaded only for a game",
+      D.to_unload("unload_for_games", "", 1, False, ROWS, 30, "nvme") == []
+      and D.to_unload("unload_for_games", "", 1, True, ROWS, 30, "nvme") == ["a", "b"])
+check("without the welcome setup the choice is keep", D._choice()[0] == "keep")
+
 # --- the gate rows and the tier
 import importlib.util  # noqa: E402
 
@@ -178,6 +258,9 @@ spec.loader.exec_module(G)
 row = G._RISK.get("remove_model")
 check("the gate row says no undo, this PC", row and row[0] == "no" and row[1] == "local", row)
 check("a denial is not a standing rule", "remove_model" in G._NO_RULE_FROM_DENIAL)
+row = G._RISK.get("move_model")
+check("moving: can be undone, this PC", row and row[0] == "yes" and row[1] == "local", row)
+check("... and a denial is not a standing rule", "move_model" in G._NO_RULE_FROM_DENIAL)
 
 # --- chat words
 import jarvis_quick as Q  # noqa: E402
@@ -193,6 +276,16 @@ got = Q._model_disk_intent("delete qwen3:8b and qwen3:14b")
 check("two names are one request", got is not None and len(got.f["names"]) == 2, got)
 check("'remove all models' is refused by name",
       Q._model_disk_intent("remove all my models").f.get("all") is True)
+for words, kind in (("where should my models go", "model_place"),
+                    ("move qwen3:8b to the fast drive", "model_move"),
+                    ("move qwen3:8b back", "model_move"),
+                    ("how does atlas load models", "model_loading"),
+                    ("unload the model after 15 minutes", "model_idle_minutes")):
+    got = Q._model_disk_intent(words)
+    check(f"'{words}' is {kind}", got is not None and got.name == kind, got)
+for words in ("move the meeting back", "move the file to the fast drive", "keep the model loaded",
+              "unload the model when idle"):
+    check(f"'{words}' is left to others", Q._model_disk_intent(words) is None)
 for words in ("remove the data model", "delete the note called shopping", "remove milk",
               "delete the model kit from my list"):
     check(f"'{words}' is not a model removal", Q._model_disk_intent(words) is None)
