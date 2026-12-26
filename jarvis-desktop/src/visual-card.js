@@ -37,9 +37,8 @@
  * - A step-by-step guide is shown one step at a time with Previous and Next,
  *   and the whole list is one tap away.
  *
- * NOT CONNECTED YET. No route sends a visual card, and nothing on the bar or
- * the HUD calls [drawVisual] yet: the PC's [visuals] switch is off, and the
- * model call is the next step. This file is the drawing, ready for it.
+ * Drawn under a chat answer by visual-chat.js (JARVIS-API.md section 269):
+ * the PC's `show_visual` tool makes the card and the Jarvis bar fetches it.
  *
  * @module visual-card
  */

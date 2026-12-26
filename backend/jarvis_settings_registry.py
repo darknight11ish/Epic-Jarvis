@@ -2196,6 +2196,7 @@ _TOOL_TARGETS = {
     'propose_plan': ('the propose plan tool', 'propose plan tool', 'the propose plan', 'propose plan'),
     'change_setting': ('the change setting tool', 'change setting tool', 'the change setting', 'change setting'),
     'feature_guide': ('the feature guide tool', 'feature guide tool', 'the feature guide', 'feature guide'),
+    'show_visual': ('the show visual tool', 'show visual tool', 'the show visual', 'show visual'),
     'project_read': ('the project read tool', 'project read tool', 'the project read', 'project read'),
     'review_changes': ('the review changes tool', 'review changes tool', 'the review changes', 'review changes'),
     'check_records': ('the check records tool', 'check records tool', 'the check records', 'check records'),

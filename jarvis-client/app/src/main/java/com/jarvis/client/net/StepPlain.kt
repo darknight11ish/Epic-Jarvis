@@ -39,6 +39,7 @@ object StepPlain {
         "shell_exec" to listOf("Ran a command", "Running a command", "run a command"),
         "run_data_script" to listOf("Ran a calculation script", "Running a calculation script", "run a calculation script"),
         "calculator" to listOf("Did a calculation", "Calculating", "do a calculation"),
+        "show_visual" to listOf("Drew a card", "Drawing a card", "draw a card"),
         "file_read" to listOf("Read a file", "Reading a file", "read a file"),
         "my_files" to listOf("Looked through your files", "Looking through your files", "look through your files"),
         "project_read" to listOf("Read a project", "Reading a project", "read a project"),

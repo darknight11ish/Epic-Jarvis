@@ -357,9 +357,9 @@ def tool_counts_are_the_real_tools():
             own.write_bytes(had)
         SP._clear_caches()
     check("putting the settings file back puts the shipped list back",
-          # The shipped [tools].enabled names 38 tools since the four goal tools joined on 2026-12-24 (34 since the five scheduler
+          # The shipped [tools].enabled names 39 tools since picture cards joined on 2026-12-26 (38 since the four goal tools joined on 2026-12-24 (34 since the five scheduler
           # tools joined on 2026-11-24 (29 after PM2's eight, 21 before that)).
-          SP.tool_inventory()["enabled"] == 38,
+          SP.tool_inventory()["enabled"] == 39,
           str(SP.tool_inventory()["enabled"]))
 
 

@@ -3313,6 +3313,22 @@ html[data-state="approval"] .pulse {
   display: none;
 }
 
+/* A picture card under an answer (visual-chat.js). The card itself is styled
+   in visual-card.css. */
+.visual-host {
+  display: grid;
+  gap: 8px;
+  margin: 0 16px 12px 18px;
+}
+
+.visual-host[hidden] {
+  display: none;
+}
+
+.vc-save {
+  align-items: center;
+}
+
 .spending-table,
 .spending-note {
   padding: 8px 12px;

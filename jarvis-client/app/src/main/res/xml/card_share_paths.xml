@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one picture card the owner tapped "Share" on (ui/screens/VisualPlate.kt,
+     docs/JARVIS-API.md section 269). `cache-path` is app-private storage; only
+     the newest card file is kept there. Read-only, granted per intent. -->
+<paths>
+    <cache-path name="cards" path="cards/" />
+</paths>

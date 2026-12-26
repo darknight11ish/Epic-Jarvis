@@ -289,6 +289,7 @@ import { idFromJob, idFromLine, idsFromBody, idsFromRoute, mountUndoChange } fro
 import { historyFor, mountPromptCoach, withClarification } from "./prompt-coach-panel.js";
 // "Spending summaries" (2026-09-30): the table a spending answer announced.
 import { mountSpendingTable, tableIdFromBody, tableIdFromLine } from "./spending.js";
+import { mountVisualCard, visualIdFromBody, visualIdFromLine } from "./visual-chat.js";
 import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
@@ -618,6 +619,7 @@ const dom = {
   clipboardPrivacy: $("clipboard-privacy"),
   clipboardKeys: $("clipboard-keys"),
   spendingTable: $("spending-table"),
+  visualCard: $("visual-card"),
   undoChange: $("undo-change"),
   approvalPicture: $("approval-picture"),
   clipboardChip: $("attachment-clipboard"),
@@ -1173,6 +1175,21 @@ if (dom.spendingTable) {
 }
 
 /**
+ * A picture card under the newest answer (visual-chat.js; JARVIS-API.md
+ * section 269): the stream said `: jarvis-visual <id>`, so the card is asked
+ * for, drawn and offered to be saved. Held in memory only and dropped with
+ * the next question.
+ */
+let visualView = null;
+if (dom.visualCard) {
+  visualView = mountVisualCard(dom.visualCard, {
+    invoke: (command, args) => invokeStrict(command, args),
+    announce,
+    onChange: () => syncWindowHeight(),
+  });
+}
+
+/**
  * The Undo button under an answer that changed something (undo-change.js;
  * JARVIS-API.md section 132; the owner's pick of 2026-12-13). The answer
  * names its receipts (route line `undo`, `: jarvis-undo <id>`, or a note
@@ -1519,6 +1536,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   dom.answer.innerHTML = "";
   dom.answer.classList.remove("wellbeing-crisis");
   if (spendingView) spendingView.clear();
+  if (visualView) visualView.clear();
   if (undoChangeView) undoChangeView.clear();
   dom.cardStat.textContent = "";
   paintProblem(null, "");
@@ -4167,6 +4185,9 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-visual <id>`: a picture card to fetch and draw under this answer.
+    const visualId = visualIdFromLine(line);
+    if (visualId && visualView) visualView.arrived(visualId);
     // `: jarvis-buttons {json}`: buttons for the question the answer ends on,
     // drawn once the answer is done (answer-buttons.js).
     const buttons = buttonsFromLine(line);
@@ -4206,6 +4227,8 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  const bodyVisual = visualIdFromBody(chunk);
+  if (bodyVisual && visualView) visualView.arrived(bodyVisual);
   const bodyButtons = buttonsFromBody(chunk);
   if (bodyButtons) state.answerButtons = bodyButtons;
   // ...and the changes it made, for the Undo button.
@@ -4887,6 +4910,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
+  if (visualView) visualView.clear();
   // ...and its Undo button: an Undo belongs under the answer that made it.
   if (undoChangeView) undoChangeView.clear();
   spokenUpTo = 0;

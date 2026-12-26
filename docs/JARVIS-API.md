@@ -47251,3 +47251,39 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. Picture cards in chat, and saving them (added 2026-12-26)
+
+`backend/jarvis_visuals.py`; the model tool is `show_visual` in
+`jarvis_agent.py`. The routes are installed by `jarvis_brain_reads.py`, behind
+the same origin and token checks as every other route.
+
+**In the chat stream.** When an answer has a card, one SSE comment line comes
+before the end: `: jarvis-visual <32 hex>`. A `stream: false` body carries the
+same id as a top-level `jarvis_visual`. One card per answer.
+
+**`GET /api/chat/visual?id=<32 hex>`** - `200 {"ok": true, "visual": {...},
+"description": "Sleep: a bar chart of 3 values", "formats": ["page", ...]}`.
+`visual` is the checked description from `jarvis_visuals.py`'s menu
+(flashcards, chart, flowchart, quiz, steps). `404 {"ok": false, "error":
+"gone", "message": ...}` once it is no longer kept: cards live in memory only,
+the newest 100, and a restart forgets them.
+
+**`POST /api/chat/visual/export`** `{"visual": {...}, "format": "page"}` -
+`200 {"ok": true, "filename": "Sleep.html", "mime": "text/html", "text": "..."}`
+or `400 {"ok": false, "error": "..."}`. The app sends the card it is showing,
+so saving works after a PC restart too; the card is checked again from scratch.
+Nothing is written on the PC.
+
+| type | formats |
+|---|---|
+| `flashcards` | `page`, `table`, `text` |
+| `chart` | `page`, `picture`, `table`, `text` |
+| `flowchart` | `page`, `picture`, `text` |
+| `quiz` | `page`, `table`, `text` |
+| `steps` | `page`, `text` |
+
+`page` is one self-contained web page (no script, loads nothing), `picture` is
+SVG, `table` is CSV (flashcards have no header row, so card apps import them
+as they are; a cell that could start a formula gets a leading apostrophe),
+`text` is plain text.
