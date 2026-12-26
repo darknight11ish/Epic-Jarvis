@@ -4558,7 +4558,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -5083,7 +5083,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -9688,7 +9688,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -10209,7 +10209,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -14814,7 +14814,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -15343,7 +15343,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -19953,7 +19953,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -20482,7 +20482,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -25092,7 +25092,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -25621,7 +25621,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -30226,7 +30226,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -30755,7 +30755,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -35362,7 +35362,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -35891,7 +35891,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -40511,7 +40511,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -41036,7 +41036,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -45651,7 +45651,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -46176,7 +46176,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -50783,7 +50783,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -51312,7 +51312,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -55926,7 +55926,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -56455,7 +56455,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",
@@ -61060,7 +61060,7 @@
       "id": "show_visual",
       "last": null,
       "on": false,
-      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan",
       "waiting": false
      },
      {
@@ -61589,7 +61589,7 @@
       },
       {
        "id": "show_visual",
-       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
       }
      ],
      "label": "New — currently off",

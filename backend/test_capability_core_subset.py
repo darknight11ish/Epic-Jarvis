@@ -158,9 +158,11 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # 5,830 -> 5,875 (2026-12-24): when Atlas speaks up. Measured.
     # 5,875 -> 5,890 (2026-12-25): the Story desk. Measured.
     # 5,890 -> 5,935 (2026-12-26): charts and flashcards in chat. Measured.
-    check("the full sweep really is the 5,935 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5935,
-          "not 5935")
+    # 5,935 -> 5,955 (2026-12-26): checklists and day plans add two aliases to
+    # that row. Measured.
+    check("the full sweep really is the 5,955 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 5955,
+          "not 5955")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):
