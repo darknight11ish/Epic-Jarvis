@@ -7,7 +7,7 @@ package com.jarvis.client.net
 object ReachWords {
     const val TITLE = "Reach Atlas from anywhere"
     const val ABOUT =
-        "Every way to get to Atlas from outside the app. None of them sends anything " +
+        "Every way to get to Atlas from outside the app. Not one of them sends anything " +
             "or acts until you say so."
 
     const val HOME_TITLE = "Hold the home button"
