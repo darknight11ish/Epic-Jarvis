@@ -400,6 +400,42 @@ class _LiveSpeed:
 #: carries no `[table].key` at all.
 SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar(), LIVE_SPEED_SOURCE: _LiveSpeed()}
 
+#: Sources that exist once per saved website login, so they are made when asked
+#: for ("signin_on:example.com"), not listed above.
+_ACCOUNT_SOURCES = ("signin_on", "signin_stay")
+
+
+class _Account:
+    """One saved website login's switch (jarvis_web_tasks, "account by
+    account"). Nothing is stored here: the login list is the one home."""
+
+    def __init__(self, what: str, site: str):
+        self.what, self.site = what, site
+
+    def read(self) -> bool:
+        import jarvis_web_tasks as WT
+        row = next((r for r in WT.saved_sites() if r["site"] == self.site), None)
+        if row is None:
+            return False
+        if self.what == "signin_stay":
+            return bool(row["stay"])
+        return not row["off"] and not row["failed_at"]
+
+    def write(self, on: bool) -> None:
+        import jarvis_web_tasks as WT
+        if self.what == "signin_stay":
+            done = WT.stay_site(self.site) if on else WT.unstay_site(self.site)
+        else:
+            done = WT.allow_site(self.site) if on else WT.stop_site(self.site)
+        if not done:
+            raise SettingsFileError("That website login is not saved any more, so "
+                                    "nothing was changed.")
+
+
+def _source(name: str):
+    what, _, site = str(name).partition(":")
+    return _Account(what, site) if what in _ACCOUNT_SOURCES else SOURCES[name]
+
 
 # ---------------------------------------------------------------------------
 #   The table
@@ -1393,7 +1429,37 @@ LIMITS: tuple = (
 
 
 def find(key: str) -> Optional[Limit]:
-    return next((x for x in LIMITS if x.key == key), None)
+    rows = account_rows() if str(key).startswith("signin_") else LIMITS
+    return next((x for x in rows if x.key == key), None)
+
+
+def account_rows() -> tuple:
+    """Two switches for each saved website login, for both apps' Limits
+    screens: may Atlas sign in there, and may it stay signed in. Neither needs
+    its own card: turning one on still meets the login's first-use card before
+    anything is typed or kept, and turning one off only lets Atlas do less."""
+    try:
+        import jarvis_web_tasks as WT
+        sites = WT.saved_sites()
+    except Exception:                                    # noqa: BLE001 - no rows
+        return ()
+    rows = []
+    for r in sites:
+        site, paused = r["site"], bool(r["failed_at"]) and not r["off"]
+        rows.append(Limit(
+            f"signin_on:{site}", "", "", f"Sign in to {site}", "bool", False,
+            app="both", source=f"signin_on:{site}",
+            note=("Paused: the last sign-in did not work, so Atlas has stopped trying. "
+                  "Turn on to try again." if paused else
+                  "Off, Atlas types nothing there and your login stays saved. On, a card "
+                  "still asks before the login is first used.")))
+        rows.append(Limit(
+            f"signin_stay:{site}", "", "", f"Stay signed in to {site}", "bool", False,
+            app="both", source=f"signin_stay:{site}",
+            note="Off, Atlas signs in fresh each time. On, a card asks at the next "
+                 "sign-in before anything is kept. Other programs running under your "
+                 "Windows user could use a kept sign-in."))
+    return tuple(rows)
 
 
 def limits_for(app: str) -> tuple:
@@ -1426,7 +1492,7 @@ def value_of(limit: Limit):
     A source-backed row has no key in the settings file at all: its value comes
     from the module that owns it (`_VoiceBar.read` asks `jarvis_voice`)."""
     if limit.source:
-        return SOURCES[limit.source].read()
+        return _source(limit.source).read()
     raw = _table(_config(), limit.section).get(limit.name, limit.default)
     try:
         if limit.kind == "bool":
@@ -1629,7 +1695,7 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
         if want == now:
             return {"ok": True, "key": key, "from": now, "to": want,
                     "changed": False, "loosening": False}
-        SOURCES[limit.source].write(want)
+        _source(limit.source).write(want)
         return {"ok": True, "key": key, "from": now, "to": want, "changed": True,
                 "loosening": bool(asks)}
     p = path or _toml_path()
@@ -1800,7 +1866,7 @@ def view(*, app: Optional[str] = None) -> dict:
     the desktop's card did before this change and is not wrong, only untidier."""
     quiet_on = bool(value_of(find(NOTIFY_QUIET_ON))) if find(NOTIFY_QUIET_ON) else False
     rows = []
-    for limit in (LIMITS if app is None else limits_for(app)):
+    for limit in (LIMITS if app is None else limits_for(app)) + account_rows():
         now = value_of(limit)
         rows.append({"key": limit.key, "title": limit.title, "kind": limit.kind,
                      "value": now, "words": limit.words(now),

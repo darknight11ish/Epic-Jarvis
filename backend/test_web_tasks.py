@@ -898,6 +898,47 @@ for words in ("sign out", "stay signed in", "keep me posted on shop.example"):
 WT.forget_login(ACCT)
 B._clear_waiting("stay-test")
 
+# -- the same switches in both apps' Limits screens (2026-12-26) -----------------
+
+
+def screen_rows(app):
+    return {r["key"]: r for r in L.view(app=app)["limits"] if r["key"].startswith("signin_")}
+
+
+for name in [r["site"] for r in WT.saved_sites()]:
+    WT.forget_login(name)
+check("no saved login, no switches", screen_rows(None) == {})
+WT.store_login(ACCT, USER, PW)
+on_key, stay_key = "signin_on:" + ACCT, "signin_stay:" + ACCT
+for app in ("desktop", "phone"):
+    got = screen_rows(app)
+    check(f"the {app} app gets two switches for a saved login",
+          set(got) == {on_key, stay_key} and got[on_key]["value"] is True
+          and got[stay_key]["value"] is False and got[on_key]["kind"] == "bool", repr(got))
+check("no switch ever carries a username or password",
+      USER not in json.dumps(screen_rows(None)) and PW not in json.dumps(screen_rows(None)))
+code, out = L.change({"key": on_key, "value": False})
+check("turning signing in off from a screen is at once",
+      code == 200 and WT.saved_sites()[0]["off"] and not out["loosening"], repr(out))
+code, out = L.change({"key": on_key, "value": True})
+check("...and back on keeps the first-use card in front of it",
+      code == 200 and not WT.saved_sites()[0]["off"]
+      and not WT.saved_sites()[0]["first_use_ok"], repr(out))
+code, out = L.change({"key": stay_key, "value": True})
+check("staying signed in from a screen keeps nothing before the card",
+      code == 200 and WT.saved_sites()[0]["stay"] and not WT.stays_signed_in(ACCT), repr(out))
+code, out = L.change({"key": stay_key, "value": False})
+check("...and off is at once", code == 200 and not WT.saved_sites()[0]["stay"], repr(out))
+WT.sign_in_result(ACCT, "failed")
+row = screen_rows(None)[on_key]
+check("a paused account shows off, and says why",
+      row["value"] is False and "Paused" in row["note"], repr(row))
+code, out = L.change({"key": on_key, "value": True})
+check("...and turning it on tries again", WT.saved_sites()[0]["failed_at"] == 0, repr(out))
+WT.forget_login(ACCT)
+code, out = L.change({"key": on_key, "value": True})
+check("a switch for a login that is gone changes nothing", code == 400, repr((code, out)))
+
 TS._STORE_FACTORY = None
 
 # == Part 3: tools that turn on by themselves for the task =======================

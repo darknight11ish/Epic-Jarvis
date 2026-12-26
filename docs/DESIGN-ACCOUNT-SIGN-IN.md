@@ -74,13 +74,17 @@ Signing out here throws away Atlas's copy. It does not press the website's own
 - Sign-in pages at `/auth/`, `/sso/`, or another company's service (Google,
   Microsoft, Okta) still stop and wait for you.
 
+## The switches in Settings
+
+Both apps' Limits screens show two switches for each saved login: "Sign in to
+example.com" and "Stay signed in to example.com". The same things can be said
+in chat or to Atlas Live. Turning one on never skips the first-use card.
+
 ## Still to build
 
-1. A "Sign-ins" list in Settings on the PC and the phone, with a switch per
-   account. Until then it is chat only.
-2. One "sign me in" step run by fixed code with one card, in place of the model
+1. One "sign me in" step run by fixed code with one card, in place of the model
    planning each click and raising several cards.
-3. A way to say where a site's sign-in page is, for sites that keep it on a
+2. A way to say where a site's sign-in page is, for sites that keep it on a
    different address.
 
 The subscription list being built separately can read `saved_sites()` in
