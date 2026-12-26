@@ -1514,9 +1514,9 @@ def _current_look(tdir: Path) -> tuple:
     """(name, background, accent) a written WebView project has now."""
     strings = _disk_text(tdir / "app/src/main/res/values/strings.xml") or ""
     colours = _disk_text(tdir / "app/src/main/res/values/colors.xml") or ""
-    title = re.search(r'<string name="app_name">([^<]*)</string>', strings)
-    background = re.search(r'name="jarvis_background">(#[0-9a-fA-F]{6})<', colours)
-    accent = re.search(r'name="jarvis_accent">(#[0-9a-fA-F]{6})<', colours)
+    title = re.search(r'<string\sname="app_(?:name)">([^<]*)</string>', strings)
+    background = re.search(r'"jarvis_(?:background)">(#[0-9a-fA-F]{6})<', colours)
+    accent = re.search(r'"jarvis_(?:accent)">(#[0-9a-fA-F]{6})<', colours)
     if not (title and background and accent):
         raise BuildRefused("this task's app name or colours were changed by hand, so they "
                            "cannot be changed here - start a new task")
