@@ -536,6 +536,23 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getBoolean("pc_offline_seen", false)
         set(value) = prefs.edit { putBoolean("pc_offline_seen", value) }
 
+    private val _updateAtlasMeans = MutableStateFlow(
+        com.jarvis.client.net.UpdateAtlasMeaning.Mode.of(prefs.getString(KEY_UPDATE_ATLAS_MEANS, null)),
+    )
+
+    /**
+     * What "update Atlas" said on this phone does when it names no device
+     * (2026-12-26, the owner's "All, ask by default"): ask, both, or the PC
+     * only. Ask is the default.
+     */
+    val updateAtlasMeans: StateFlow<com.jarvis.client.net.UpdateAtlasMeaning.Mode> =
+        _updateAtlasMeans.asStateFlow()
+
+    fun setUpdateAtlasMeans(mode: com.jarvis.client.net.UpdateAtlasMeaning.Mode) {
+        prefs.edit { putString(KEY_UPDATE_ATLAS_MEANS, mode.key) }
+        _updateAtlasMeans.value = mode
+    }
+
     private val _updateChecks = MutableStateFlow(prefs.getBoolean(KEY_UPDATE_CHECKS, true))
 
     /**
@@ -661,6 +678,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_ACTIVITY_PANEL = "activity_panel"
         const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"
         const val KEY_UPDATE_CHECKS = "update_checks"
+        const val KEY_UPDATE_ATLAS_MEANS = "update_atlas_means"
         const val KEY_UPDATE_LAST_TRY = "update_last_try_ms"
         const val KEY_UPDATE_NEWER = "update_newer_line"
         /** Additive key: absent on installs that cached a line before it existed. */

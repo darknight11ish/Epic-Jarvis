@@ -305,6 +305,52 @@ fun ReadinessScreen(
             item(key = "pc-update") {
                 UpdateSection(canAct = JarvisRuntime.actionBlocker() == null)
             }
+            item(key = "update-atlas-means") { UpdateAtlasMeansCard() }
+        }
+    }
+}
+
+/**
+ * What "update Atlas" said on this phone does when it names no device
+ * (2026-12-26, the owner's "All, ask by default"). Saying "when I say update
+ * Atlas, update both" changes the same setting.
+ */
+@Composable
+private fun UpdateAtlasMeansCard() {
+    val chrome = LocalChrome.current
+    val mode by JarvisRuntime.settings.updateAtlasMeans.collectAsState()
+    Plate {
+        Text(
+            "When you say \"update Atlas\" on this phone",
+            style = MaterialTheme.typography.titleSmall,
+            color = chrome.textHi,
+        )
+        Gap(6)
+        Text(
+            "For words that name no device. \"Update my phone\", \"update my PC\" and " +
+                "\"update both\" always do what they say.",
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textMid,
+        )
+        for (choice in com.jarvis.client.net.UpdateAtlasMeaning.Mode.entries) {
+            Gap(10)
+            val picked = choice == mode
+            if (picked) {
+                Primary(
+                    text = choice.label,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {},
+                )
+            } else {
+                Secondary(
+                    text = choice.label,
+                    color = chrome.textMid,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { JarvisRuntime.settings.setUpdateAtlasMeans(choice) },
+                )
+            }
+            Gap(4)
+            Text(choice.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
         }
     }
 }

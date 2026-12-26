@@ -725,14 +725,51 @@ object JarvisRuntime {
         return true
     }
 
-    private suspend fun runPhoneUpdate(app: Context, question: String) {
+    /**
+     * "update Atlas" said on this phone with no device named (2026-12-26): the
+     * owner's own setting decides ([com.jarvis.client.net.UpdateAtlasMeaning]).
+     * Also "when I say update Atlas, ask me", which changes that setting. Returns
+     * the line to show or say, or null when the words are not these, so they go
+     * to the PC as before. Nothing is started for "ask".
+     */
+    fun updateAtlasWords(text: String?): String? {
+        val m = com.jarvis.client.net.UpdateAtlasMeaning
+        val question = text.orEmpty().trim()
+        m.setting(text)?.let { mode ->
+            settings.setUpdateAtlasMeans(mode)
+            val line = m.setLine(mode)
+            chat.showPhoneAnswer(question, line)
+            return line
+        }
+        return when (val route = m.route(text, settings.updateAtlasMeans.value)) {
+            is com.jarvis.client.net.UpdateAtlasMeaning.Route.Ask -> {
+                chat.showPhoneAnswer(question, route.line)
+                route.line
+            }
+            com.jarvis.client.net.UpdateAtlasMeaning.Route.Both -> {
+                val app = appContext ?: return null
+                scope.launch {
+                    // The PC's ONE card first (the "Update Atlas" plate's own
+                    // request), then this phone's own updater, in one reply.
+                    val pc = runCatching { requestUpdate().text }.getOrElse {
+                        "I could not ask the PC for its update card."
+                    }
+                    runPhoneUpdate(app, question, m.bothLead(pc))
+                }
+                "Asking the PC for its update card and checking this phone. It shows in the chat."
+            }
+            com.jarvis.client.net.UpdateAtlasMeaning.Route.NotOurs -> null
+        }
+    }
+
+    private suspend fun runPhoneUpdate(app: Context, question: String, lead: String = "") {
         val w = com.jarvis.client.net.PhoneAppUpdate
-        if (!settings.updateChecks.value) return chat.showPhoneAnswer(question, w.CHECKS_OFF)
-        if (!phoneUpdating.compareAndSet(false, true)) return chat.showPhoneAnswer(question, w.ALREADY_RUNNING)
-        var shown = w.CHECKING
+        if (!settings.updateChecks.value) return chat.showPhoneAnswer(question, lead + w.CHECKS_OFF)
+        if (!phoneUpdating.compareAndSet(false, true)) return chat.showPhoneAnswer(question, lead + w.ALREADY_RUNNING)
+        var shown = lead + w.CHECKING
         fun say(next: String) {
-            chat.settleAnswer(question, shown, next)
-            shown = next
+            chat.settleAnswer(question, shown, lead + next)
+            shown = lead + next
         }
         try {
             chat.showPhoneAnswer(question, shown)
@@ -1070,6 +1107,7 @@ object JarvisRuntime {
             _phoneOffer.value = null
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
+            updateAtlasWords(text)?.let { return it }
             val line = phoneLocalCommand(text)
                 ?: phoneToolAnswer(text)
                 ?: run {
@@ -1934,6 +1972,8 @@ object JarvisRuntime {
             // Quick phrase "Stop" for a ringing alarm (2026-12-15): this phone's own switch.
             onQuickStopCommand = { change -> quickStopCommand(change) },
             onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
+            // "update Atlas" with no device named (2026-12-26): the owner's setting.
+            onUpdateAtlasCommand = { words -> updateAtlasWords(words) },
             onScreenTaskCommand = { words -> startScreenTask(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
