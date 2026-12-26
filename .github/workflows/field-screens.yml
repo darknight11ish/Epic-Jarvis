@@ -1,0 +1,49 @@
+name: Field test - PC screen (scratch)
+on:
+  push:
+    branches: [field-test/screens]
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install -q numpy==2.5.3 sherpa-onnx==1.13.8 onnxruntime==1.30.0 cryptography==50.0.1 pyyaml==6.0.3 pillow==13.0.0 fsrs==6.3.2 img2pdf==0.6.3 pikepdf==10.13.0.post1 sqlcipher3==0.6.5 playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Start Atlas with a stand-in model and drive the screen
+        run: |
+          set -e
+          be="$RUNNER_TEMP/be"; mkdir -p "$be" "$RUNNER_TEMP/home" shots
+          cp -r jarvis-backend/. "$be/"
+          cp -r plugins/ready "$be/jarvis_plugins"
+          # The published copy predates the add-on loader; add its one call.
+          python - "$be/jarvis_hud.py" <<'PY'
+          import sys
+          p = sys.argv[1]; s = open(p).read()
+          i = s.rindex("httpd.serve_forever()"); j = s.rfind("\n", 0, i) + 1
+          m = s.rfind("    # Before the main socket", 0, i)
+          if m >= 0:
+              j = m
+          ind = " " * 4 if m >= 0 else s[j:i]
+          hook = [ "try:", "    import jarvis_plugins",
+                   "    print(jarvis_plugins.install(Handler, origin_ok=_origin_ok, token_ok=_token_ok, read_body=_read_body))",
+                   "except Exception as exc:", "    print(f'plugins NOT ON ({exc})')" ]
+          open(p, "w").write(s[:j] + "".join(ind + l + "\n" for l in hook) + s[j:])
+          PY
+          python -B tools/field_screens/stub_ollama.py "$RUNNER_TEMP/stub.log" &
+          (cd "$be" && HOME="$RUNNER_TEMP/home" JARVIS_EXTRACT=0 python -B jarvis_hud.py > "$RUNNER_TEMP/hud.log" 2>&1 &)
+          sleep 15
+          python -B tools/field_screens/drive.py shots
+          grep -iE 'traceback|error' "$RUNNER_TEMP/hud.log" | head -20 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screens
+          path: shots
+          retention-days: 7
