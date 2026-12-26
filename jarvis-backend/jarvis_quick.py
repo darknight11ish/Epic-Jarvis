@@ -29609,6 +29609,42 @@ _UPDATE_PHONE_START = re.compile(
     r"(?:phone|android)")
 
 
+#: Auto-update on or off by chat (2026-12-26, the owner's pick "Both": the PC
+#: app also checks while running, and the switch can be changed by chat after
+#: a card). Whole sentences only, like the blocks around it. "auto update",
+#: "auto-update", "automatic updates" and "quiet updates" all name the one
+#: switch: Settings, Updates, "install signed updates quietly".
+_AUTO_UPDATE_NOUN = (r"(?:(?:the\s+)?(?:auto[\s-]?updat(?:e|es|ing)|automatic\s+updates?"
+                     r"|quiet\s+(?:updates?|installs?)))")
+_AUTO_UPDATE_ON = re.compile(
+    r"(?:turn|switch|put)\s+on\s+" + _AUTO_UPDATE_NOUN
+    + r"|(?:turn|switch|put)\s+" + _AUTO_UPDATE_NOUN + r"\s+on"
+    + r"|(?:enable|start|allow)\s+" + _AUTO_UPDATE_NOUN
+    + r"|(?:update|install\s+updates?)\s+(?:yourself\s+|atlas\s+|jarvis\s+)?automatically"
+    + r"|(?:keep|start)\s+(?:yourself\s+)?(?:auto[\s-]?updating|updating\s+(?:yourself\s+)?automatically)")
+_AUTO_UPDATE_OFF = re.compile(
+    r"(?:turn|switch|shut)\s+off\s+" + _AUTO_UPDATE_NOUN
+    + r"|(?:turn|switch)\s+" + _AUTO_UPDATE_NOUN + r"\s+off"
+    + r"|(?:disable|stop|pause)\s+" + _AUTO_UPDATE_NOUN
+    + r"|(?:stop|don'?t|do\s+not)\s+(?:auto[\s-]?updating|updating\s+(?:yourself\s+)?automatically"
+    r"|install(?:ing)?\s+updates?\s+automatically)")
+_AUTO_UPDATE_ASK = re.compile(
+    r"(?:is|are)\s+" + _AUTO_UPDATE_NOUN + r"\s+(?:on|off|enabled|disabled|turned\s+on)"
+    + r"|(?:do|will)\s+you\s+(?:auto[\s-]?update|update\s+(?:yourself\s+)?automatically)"
+    + r"|what(?:'s|s| is)\s+" + _AUTO_UPDATE_NOUN + r"\s+set\s+to")
+
+
+def _auto_update(s: str) -> Optional[Intent]:
+    """"turn on auto-update", "turn off automatic updates", "is auto-update on?"."""
+    if _AUTO_UPDATE_OFF.fullmatch(s):
+        return Intent("auto_update", {"on": False})
+    if _AUTO_UPDATE_ON.fullmatch(s):
+        return Intent("auto_update", {"on": True})
+    if _AUTO_UPDATE_ASK.fullmatch(s):
+        return Intent("auto_update", {"on": None})
+    return None
+
+
 def _update(s: str) -> Optional[Intent]:
     """"is there an update?", "what changed in the update?", "update Jarvis",
     "has my update finished?".
@@ -29622,6 +29658,9 @@ def _update(s: str) -> Optional[Intent]:
     did the update already finish, are the two halves the same code - and it
     shares no sentence with the other three (see the table's own comment).
     """
+    got = _auto_update(s)
+    if got is not None:
+        return got
     if _UPDATE_STATE.fullmatch(s):
         return Intent("update_state")
     if _UPDATE_NOTES.fullmatch(s):
@@ -30137,6 +30176,90 @@ def _run_update_start_any(desktop, *, request=None) -> Result:
     return Result(f"I did not raise a card: {error}."
                   f"{' ' + _why_sentence(reason) if reason else ''} "
                   f"Nothing was changed.", kind)
+
+
+#: The PC app's own store key for the quiet-install switch (update.rs
+#: `AUTO_INSTALL`). The card carries it in `detail.setting`, and the app changes
+#: the switch only for a card whose setting is exactly this (update.rs
+#: `auto_update_card_value`).
+AUTO_UPDATE_SETTING = "updates.auto_install_signed"
+#: The everyday "change one of its settings" card; its tier must be "ask".
+AUTO_UPDATE_ACTION = "change_own_config"
+
+
+def _run_auto_update(f: dict, desktop, *, spawn=None, tier_of=None,
+                     gate=None) -> Result:
+    """Say whether auto-update is on, or raise ONE card to turn it on or off.
+
+    The switch belongs to the PC app, so the app's own Approve is what changes
+    it (commands.rs `answer_approval`); this backend only raises the card. Turning
+    it on also asks Windows Hello at the PC, as the Settings switch does. Asked
+    with no app facts (the phone, an older app), nothing is raised and the reply
+    says where to change it. Nothing is ever changed before a yes.
+    """
+    kind = "auto_update"
+    facts = desktop if isinstance(desktop, dict) else {}
+    where = "Settings, then Updates, \"Install signed updates quietly\""
+    if _desktop_build(desktop) is None:
+        return Result("Auto-update is a switch in the Atlas app on the PC, so I can "
+                      "only change it when you ask there. Ask me in the PC app, or "
+                      f"use {where}. Nothing was changed.", kind)
+    now = facts.get("auto_update")
+    if now not in (True, False):
+        return Result("This version of the PC app cannot change auto-update from "
+                      f"chat yet. Use {where}. Nothing was changed.", kind)
+    want = f.get("on")
+    on_words = ("Auto-update is on. Atlas installs a signed update by itself when "
+                "it starts, and checks every few hours while it runs, installing "
+                "when you have been away from the PC for 15 minutes.")
+    off_words = ("Auto-update is off. Atlas tells you about an update, and installs "
+                 "it only when you say yes. Say \"turn on auto-update\" to change that.")
+    if want is None:
+        return Result(on_words if now else off_words, kind)
+    if want == now:
+        return Result(("Auto-update is already on. " if now else
+                       "Auto-update is already off. ") + "Nothing was changed.", kind)
+    tier = (tier_of or _update_tier)(AUTO_UPDATE_ACTION)
+    if tier != "ask":
+        return Result(
+            f"Changing auto-update needs a person to say yes, and settings changes "
+            f"are set to {tier!r} in What asks first, so I did not raise a card. "
+            f"Use {where}. Nothing was changed.", kind)
+    if want:
+        text = ("Turn on auto-update: Atlas installs signed updates by itself, at "
+                "start-up and while it runs when you are away from the PC")
+        prompt = ("Atlas wants to turn on auto-update on this PC. After this, a signed "
+                  "update installs by itself when Atlas starts, and Atlas checks every "
+                  "few hours while it runs and installs when nobody has used the PC "
+                  "for 15 minutes. Each install closes and restarts Atlas. Approve it "
+                  "in the Atlas app on this PC; Windows Hello asks too.")
+    else:
+        text = "Turn off auto-update: updates install only when you say yes"
+        prompt = ("Atlas wants to turn off auto-update on this PC. After this, Atlas "
+                  "still tells you about an update but installs it only when you say "
+                  "yes. Approve it in the Atlas app on this PC.")
+    detail = {"text": text, "setting": AUTO_UPDATE_SETTING, "value": bool(want),
+              "for": "auto-update"}
+    gate = gate or _update_gate
+
+    def wait() -> None:
+        try:
+            gate(AUTO_UPDATE_ACTION, detail, prompt)
+        except Exception:                   # noqa: BLE001 - nothing to undo
+            return
+
+    try:
+        (spawn or _update_spawn)(wait)
+    except Exception:                       # noqa: BLE001 - said, never raised
+        return Result("I could not raise the approval card, so nothing was changed.",
+                      kind)
+    return Result(
+        "One card is waiting for your yes. "
+        + ("Approve it in the Atlas app on this PC, and Windows Hello asks too; then "
+           "auto-update turns on. " if want else
+           "Approve it in the Atlas app on this PC, and auto-update turns off. ")
+        + "A yes from the phone does not change it. Nothing has been changed yet.",
+        kind)
 
 
 # --------------------------------------------------------------------------
@@ -50572,6 +50695,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_update_state(intent)
     if n in ("update_ask", "update_notes"):
         return _run_update_any(intent, desktop)
+    if n == "auto_update":
+        return _run_auto_update(f, desktop)
     if n == "update_start":
         if f.get("phone"):
             return _run_update_phone_start()

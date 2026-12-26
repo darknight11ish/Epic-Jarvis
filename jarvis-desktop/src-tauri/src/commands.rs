@@ -3675,6 +3675,13 @@ async fn answer_approval(
     // and `waiting_cut_off` above has already refused an id it has not read, so
     // this is the card on screen, never the page's claim about it.
     let start_update = approved && waiting_update(&app, id);
+    // The chat's "turn auto-update on/off" card (2026-12-26): read the same
+    // way, from the queue this process holds, never from the page.
+    let set_auto_update = if approved {
+        waiting_auto_update(&app, id)
+    } else {
+        None
+    };
 
     // The widget approves nothing while App lock is on (apps security audit
     // M3, the owner's decision 2026-09-25): it sits on the desktop outside
@@ -3734,6 +3741,19 @@ async fn answer_approval(
     // while its prompt is up, so it waits for the card's time left, and the
     // backend's prompt is let to the front first.
     let mut wait = APPROVAL_TIMEOUT;
+    // Turning auto-update ON lets later updates skip their card, so it asks
+    // Windows Hello exactly as the Settings switch does (`update.rs`
+    // `set_update_auto_install`). Turning it off needs nothing more.
+    if set_auto_update == Some(true) {
+        if let AnsweredFrom::Window(window) = &from {
+            crate::lock::require_hello(
+                &app,
+                window,
+                "Atlas asks before it installs updates without asking again",
+            )
+            .await?;
+        }
+    }
     if approved {
         match from {
             AnsweredFrom::Window(window) => {
@@ -3798,6 +3818,13 @@ async fn answer_approval(
         crate::events::APPROVAL_RESOLVED,
         serde_json::json!({ "id": id, "approved": approved }),
     );
+
+    if let Some(enabled) = set_auto_update {
+        // The card WAS the gate, and the backend has recorded the yes.
+        if let Err(err) = crate::update::write_auto_install(&app, enabled) {
+            eprintln!("[jarvis] auto-update card approved but not saved: {err}");
+        }
+    }
 
     if start_update {
         // The card WAS the gate. What runs now is the same `update_both` the
@@ -4730,6 +4757,17 @@ fn waiting_update(app: &AppHandle, id: &str) -> bool {
         .iter()
         .find(|item| crate::stream::approval_id(item).as_deref() == Some(id))
         .is_some_and(crate::update::is_update_card)
+}
+
+/// The value the pending card `id` sets auto-update to, when it is the chat's
+/// auto-update card. Fails CLOSED: an id this process has not read, or any
+/// other card, is `None`, so nothing is changed.
+fn waiting_auto_update(app: &AppHandle, id: &str) -> Option<bool> {
+    let pending = app.state::<crate::stream::StreamState>().pending();
+    pending
+        .iter()
+        .find(|item| crate::stream::approval_id(item).as_deref() == Some(id))
+        .and_then(crate::update::auto_update_card_value)
 }
 
 /// Whether the request behind `id` was cut off before it reached the card, so

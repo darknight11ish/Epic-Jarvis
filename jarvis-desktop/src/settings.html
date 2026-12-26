@@ -4226,14 +4226,18 @@
         </label>
 
         <label class="row">
-          <span class="label">Install checked updates by themselves when Atlas starts</span>
+          <span class="label">Install checked updates by themselves</span>
           <input id="update-quiet" class="switch" type="checkbox" />
         </label>
         <p class="hint">
           Off by default. When on, an update from Atlas's own releases, whose
-          signature matches the key built into this copy, installs at startup
-          without the Windows Hello card. Anything else, and any update while
-          App lock is on, still asks. Turning this on asks Windows Hello once.
+          signature matches the key built into this copy, installs without the
+          Windows Hello card: when Atlas starts, and while it runs, where Atlas
+          looks every few hours and installs once nobody has used the PC for 15
+          minutes. Anything else, and any update while App lock is on, still
+          asks. Turning this on asks Windows Hello once. You can also say "turn
+          on auto-update" or "turn off auto-update" in the PC app's chat, which
+          shows one card.
         </p>
 
         <p class="state" id="update-state">—</p>
