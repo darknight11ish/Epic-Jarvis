@@ -468,9 +468,10 @@ private fun StoryMoreTab(
         FilesSection(story, p)
         Section("How far you are") {
             val g = p.progress
+            fun n(count: Int, one: String) = if (count == 1) "1 $one" else "$count ${one}s"
             Text(
-                "${g.recordedMinutes} minutes recorded in ${g.recordings} recordings, ${g.transcripts} written out.\n" +
-                    "${g.words} words on ${g.pages} pages, ${g.agreed} of them agreed.",
+                "${n(g.recordedMinutes, "minute")} recorded in ${n(g.recordings, "recording")}, ${g.transcripts} written out.\n" +
+                    "${n(g.words, "word")} on ${n(g.pages, "page")}, ${g.agreed} of them agreed.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

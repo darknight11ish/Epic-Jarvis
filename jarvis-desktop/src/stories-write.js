@@ -379,7 +379,7 @@ function renderRecordCard() {
   } else if (busy && st.status !== "starting") {
     parts.push(...recordControls());
   } else {
-    const title = make("input", { type: "text", placeholder: "What is it about? (you can skip this)",
+    const title = make("input", { type: "text", placeholder: "About what? (optional)",
       "aria-label": "Title for the new recording" });
     title.value = ($listen.title && $listen.title.value) || "";
     $listen.title = title;
@@ -782,7 +782,7 @@ function renderPages() {
   const node = $write.pages;
   const p = person();
   if (!node || !p) return;
-  const title = make("input", { type: "text", placeholder: "Title of a new page", "aria-label": "New page title" });
+  const title = make("input", { type: "text", placeholder: "New page title", "aria-label": "New page title" });
   const add = async () => {
     const name = title.value.trim();
     if (!name) {

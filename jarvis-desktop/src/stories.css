@@ -191,7 +191,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 17
 .st-hero-words { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .st-hero-line { color: var(--text-muted); }
 .st-hero-about { font-size: var(--text-lg); max-width: 80ch; white-space: pre-line; color: var(--prose); }
-.st-hero-words { flex: 1; }
+/* At least this wide, or the tree wraps below: at 900px the words were a word a line. */
+.st-hero-words { flex: 1 1 320px; }
 .st-grow { margin: 0; display: flex; gap: 14px; align-items: center; max-width: 380px; }
 .st-grow figcaption { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); max-width: 200px; }
 .st-tree { width: 160px; height: 160px; flex: none; }

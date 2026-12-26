@@ -320,7 +320,8 @@ function settingsCard(p) {
 
 function progressCard(p) {
   const g = p.progress;
-  const n = (num, label) => el("div", { class: "st-count" }, el("strong", {}, String(num)), el("span", {}, label));
+  const n = (num, label) => el("div", { class: "st-count" }, el("strong", {}, String(num)),
+    el("span", {}, num === 1 ? label.replace(/^(minute|recording|transcript|page|word|sitting)s/, "$1") : label));
   return card("What is here so far", "",
     el("div", { class: "st-counts" }, n(g.recorded_minutes, "minutes recorded"), n(g.recordings, "recordings"),
       n(g.transcripts, "transcripts"), n(g.pages, "pages"), n(g.words, "words"), n(g.agreed, "pages agreed"),
