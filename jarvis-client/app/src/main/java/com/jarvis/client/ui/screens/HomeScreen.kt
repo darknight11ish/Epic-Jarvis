@@ -835,6 +835,8 @@ data class HomeState(
      * and held in memory there, never written anywhere.
      */
     val answerTableId: String? = null,
+    /** The picture card's id under that answer (JARVIS-API.md section 269), or null. */
+    val answerVisualId: String? = null,
     /**
      * The changes the answer on screen made that may be undone - receipt ids
      * from the route key `undo`, the `: jarvis-undo` stream lines or a filed
@@ -1356,6 +1358,13 @@ data class HomeActions(
     /** The spending table under an answer ([com.jarvis.client.JarvisRuntime.spendingTable]). A read. */
     val onLoadSpendingTable: suspend (String?) -> com.jarvis.client.net.Spending.Read =
         { com.jarvis.client.net.Spending.Read.Gone(com.jarvis.client.net.Spending.TABLE_GONE) },
+    /** The picture card under an answer ([com.jarvis.client.JarvisRuntime.visualCard]). A read. */
+    val onLoadVisual: suspend (String?) -> com.jarvis.client.net.VisualChat.Read =
+        { com.jarvis.client.net.VisualChat.Read.Gone(com.jarvis.client.net.VisualChat.GONE) },
+    /** The card as a file to share or save ([com.jarvis.client.JarvisRuntime.exportVisual]). */
+    val onExportVisual: suspend (kotlinx.serialization.json.JsonObject, String) ->
+    Pair<com.jarvis.client.net.VisualChat.Exported?, String> =
+        { _, _ -> null to com.jarvis.client.net.VisualChat.NOT_SAVED },
     /** Reads the answer's changes ([com.jarvis.client.JarvisRuntime.undoChangeRead]). A read. */
     val onReadUndo: suspend (List<String>) -> com.jarvis.client.net.UndoChange.Read =
         { com.jarvis.client.net.UndoChange.Read(available = false) },
@@ -2338,6 +2347,12 @@ private fun ConversationList(
                     tableId = state.answerTableId,
                     hidden = state.memoryHidden,
                     load = actions.onLoadSpendingTable,
+                ),
+                visual = VisualAnswer(
+                    visualId = state.answerVisualId,
+                    hidden = state.memoryHidden,
+                    load = actions.onLoadVisual,
+                    export = actions.onExportVisual,
                 ),
                 // Undo for each change this answer made that can still be
                 // undone; the PC's approval card decides.
@@ -4594,6 +4609,8 @@ private fun Reply(
     // The spending table under this answer (docs/JARVIS-API.md section 100):
     // drawn as sent, memory only, never copied, shared or read aloud.
     spending: SpendingAnswer? = null,
+    // The picture card under this answer (docs/JARVIS-API.md section 269).
+    visual: VisualAnswer? = null,
     // The Undo button for the changes this answer made (docs/JARVIS-API.md
     // section 132). Null for a caller that offers none.
     undoChange: UndoAnswer? = null,
@@ -4779,6 +4796,7 @@ private fun Reply(
                 // The spending table, right under the checked sentence. It is
                 // not part of `text`, so Copy and Share below never carry it.
                 if (spending != null) SpendingAnswerBlock(spending)
+                if (visual != null) VisualAnswerBlock(visual)
                 if (undoChange != null) UndoAnswerBlock(undoChange)
                 if (note != null) {
                     Gap(6)

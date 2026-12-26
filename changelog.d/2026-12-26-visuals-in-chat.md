@@ -1,0 +1,1 @@
+- **Charts, flowcharts, flashcards, quizzes and guides in chat:** Ask Atlas for one and it draws it under the answer. You can save or share it as a web page, a picture, a spreadsheet or plain text. On a PC that already has a settings file, turn on "show_visual" under Settings, What asks first.

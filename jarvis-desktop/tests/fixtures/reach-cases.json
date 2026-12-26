@@ -1712,6 +1712,10 @@
      "name": "Explaining and checking one of Jarvis's own features (read-only)"
     },
     {
+     "id": "show_visual",
+     "name": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz, a guide, a checklist or a plan"
+    },
+    {
      "id": "setup_quiz",
      "name": "Explaining your Personalize Jarvis quiz and staging a choice in it (read-only; you press Apply on the PC)"
     },

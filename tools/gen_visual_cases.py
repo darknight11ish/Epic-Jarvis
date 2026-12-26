@@ -34,7 +34,6 @@ Keys are only ever added.
 """
 import importlib.util
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -97,66 +96,19 @@ WORDS = {
     "try_again": "Try again",
     "pick_an_answer": "Tap an answer to check it.",
     "not_saved": "Your answers stay on this screen and are not saved.",
+    "tick_hint": "Tap an item to tick it off. Ticks stay on this screen and are not saved.",
+    "done_of": "{n} of {total} done",
 }
 
 # ── The three drawing rules, in Python, so the worked examples have ONE author ──
 
 
-def flow_rows(visual):
-    """Rows of a flowchart, top to bottom, and the order Next step walks.
-
-    Starts: every node marked "start", then every node no arrow points into, in
-    the order the nodes were written; if that is none, the first node. Each
-    node's row is its shortest arrow-count from a start (arrows followed in the
-    order they were written). A node no arrow reaches goes on one more row after
-    the last, in written order. Inside a row, nodes keep their written order.
-    The step order is the rows read top to bottom, left to right."""
-    ids = [n["id"] for n in visual["nodes"]]
-    shape = {n["id"]: n["shape"] for n in visual["nodes"]}
-    has_in = {e["to"] for e in visual["edges"]}
-    starts = [i for i in ids if shape[i] == "start"]
-    starts += [i for i in ids if i not in has_in and i not in starts]
-    if not starts:
-        starts = ids[:1]
-    row = {i: 0 for i in starts}
-    queue = list(starts)
-    while queue:
-        a = queue.pop(0)
-        for e in visual["edges"]:
-            if e["from"] == a and e["to"] not in row:
-                row[e["to"]] = row[a] + 1
-                queue.append(e["to"])
-    last = max(row.values()) if row else -1
-    for i in ids:
-        if i not in row:
-            row[i] = last + 1
-    rows = []
-    for r in range(max(row.values()) + 1):
-        rows.append([i for i in ids if row[i] == r])
-    rows = [r for r in rows if r]
-    return {"rows": rows, "order": [i for r in rows for i in r]}
-
-
-def step_line(visual, node_id):
-    """One step said in words: its text, then each labelled arrow out of it as
-    "; <label>: <the step it goes to>" in the order the arrows were written. The
-    step-through line and the list of all the steps both say this."""
-    text = {n["id"]: n["text"] for n in visual["nodes"]}
-    out = text[node_id]
-    for e in visual["edges"]:
-        if e["from"] == node_id and e.get("label"):
-            out += f"; {e['label']}: {text[e['to']]}"
-    return out
-
-
-def chart_scale(visual):
-    """The value range a chart is drawn on: it always includes zero, so a bar's
-    length is never a lie; a flat chart gets a range of one."""
-    vals = [p["value"] for p in visual["points"]]
-    lo, hi = min(0.0, min(vals)), max(0.0, max(vals))
-    if hi == lo:
-        hi = lo + 1.0
-    return {"lo": lo, "hi": hi}
+# The PC saves a card as a file too (jarvis_visuals.export), so these four rules
+# live in the module and the worked examples below are made from them.
+flow_rows = V.flow_rows
+step_line = V.step_line
+chart_scale = V.chart_scale
+value_words = V.value_words
 
 
 def quiz_line(question, picked):
@@ -175,21 +127,6 @@ def quiz_line(question, picked):
     if question.get("explain"):
         out += " " + question["explain"]
     return out
-
-
-def value_words(value, unit=""):
-    """How a value is said: rounded to hundredths (half away from zero, worked in
-    whole hundredths so every app gets the same digits), no trailing zeros, a
-    comma between thousands, a plain minus (never on a zero), then the unit after
-    a space."""
-    cents = math.floor(abs(value) * 100 + 0.5)
-    whole, frac = divmod(cents, 100)
-    text = f"{whole:,}"
-    if frac:
-        text += "." + f"{frac:02d}".rstrip("0")
-    if value < 0 and cents:
-        text = "-" + text
-    return f"{text} {unit}" if unit else text
 
 
 # ── The cases ──────────────────────────────────────────────────────────────
@@ -236,6 +173,12 @@ STEPS = {"type": "steps", "title": "Make tea",
                    {"text": "Wait three minutes", "detail": ""},
                    {"text": "Take the bag out"}]}
 STEPS_TWO = {"type": "steps", "title": "Two steps", "steps": [{"text": "First"}, {"text": "Second"}]}
+CHECKLIST = {"type": "checklist", "title": "Packing",
+             "items": [{"text": "Passport"}, {"text": "Charger", "detail": "The white one."},
+                       {"text": "Socks", "detail": ""}]}
+PLAN = {"type": "plan", "title": "Saturday",
+        "items": [{"when": "9:00", "text": "Gym"}, {"when": "Afternoon", "text": "Shopping",
+                  "detail": "Milk and eggs."}]}
 CLEANED = {"type": "flashcards", "title": "  a<b>  title  with\tspaces  ",
            "cards": [{"front": "x" * 200, "back": "line one\nline two"}]}
 
@@ -245,7 +188,8 @@ ACCEPTED = (("flashcards", FC), ("bar chart", BAR), ("line chart with a negative
             ("one-step flowchart", ONE), ("text the checker cleans and cuts", CLEANED),
             ("quiz with and without an explanation", QUIZ),
             ("quiz of one question with four choices and an empty explanation", QUIZ_ONE),
-            ("step-by-step guide with details", STEPS), ("two-step guide", STEPS_TWO))
+            ("step-by-step guide with details", STEPS), ("two-step guide", STEPS_TWO),
+            ("checklist with a detail and an empty one", CHECKLIST), ("day plan", PLAN))
 
 REFUSED = (
     ("an unknown type", {**FC, "type": "html"}),
@@ -295,6 +239,14 @@ REFUSED = (
     ("an empty step", {**STEPS_TWO, "steps": [{"text": "a"}, {"text": "  "}]}),
     ("an unknown step key", {**STEPS_TWO, "steps": [{"text": "a"}, {"text": "b", "link": "x"}]}),
     ("a step that is not an object", {**STEPS_TWO, "steps": [{"text": "a"}, "b"]}),
+    ("a checklist with nothing on it", {**CHECKLIST, "items": []}),
+    ("a checklist of 21 items", {**CHECKLIST, "items": [{"text": "a"}] * 21}),
+    ("a checklist item with a time", {**CHECKLIST, "items": [{"text": "a", "when": "9:00"}]}),
+    ("a checklist item that arrives ticked", {**CHECKLIST, "items": [{"text": "a", "done": True}]}),
+    ("a plan item with no time", {**PLAN, "items": [{"text": "a"}]}),
+    ("a plan item with an empty time", {**PLAN, "items": [{"when": " ", "text": "a"}]}),
+    ("an unknown plan item key", {**PLAN, "items": [{"when": "1", "text": "a", "url": "x"}]}),
+    ("a plan item that is not an object", {**PLAN, "items": ["a"]}),
 )
 
 VALUE_EXAMPLES = ((7.5, "hours"), (6, "hours"), (8.25, ""), (-120, ""), (1250, "steps"),
@@ -343,6 +295,7 @@ def render() -> str:
                 "choices_min": V.MIN_CHOICES, "choices": V.MAX_CHOICES,
                 "questions": V.MAX_QUESTIONS, "step": V.MAX_STEP, "detail": V.MAX_DETAIL,
                 "steps_min": V.MIN_STEPS, "steps": V.MAX_STEPS,
+                "items": V.MAX_ITEMS, "when": V.MAX_WHEN,
             },
         },
         "words": WORDS,

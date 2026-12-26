@@ -37,9 +37,8 @@
  * - A step-by-step guide is shown one step at a time with Previous and Next,
  *   and the whole list is one tap away.
  *
- * NOT CONNECTED YET. No route sends a visual card, and nothing on the bar or
- * the HUD calls [drawVisual] yet: the PC's [visuals] switch is off, and the
- * model call is the next step. This file is the drawing, ready for it.
+ * Drawn under a chat answer by visual-chat.js (JARVIS-API.md section 269):
+ * the PC's `show_visual` tool makes the card and the Jarvis bar fetches it.
  *
  * @module visual-card
  */
@@ -76,11 +75,13 @@ export const WORDS = Object.freeze({
   try_again: "Try again",
   pick_an_answer: "Tap an answer to check it.",
   not_saved: "Your answers stay on this screen and are not saved.",
+  tick_hint: "Tap an item to tick it off. Ticks stay on this screen and are not saved.",
+  done_of: "{n} of {total} done",
 });
 
 /** The PC's menu (jarvis_visuals.py), held to it by the shared cases file. */
 export const MENU = Object.freeze({
-  types: ["flashcards", "chart", "flowchart", "quiz", "steps"],
+  types: ["flashcards", "chart", "flowchart", "quiz", "steps", "checklist", "plan"],
   chart_kinds: ["bar", "line"],
   shapes: ["start", "step", "decision", "end"],
   top_keys: {
@@ -89,6 +90,8 @@ export const MENU = Object.freeze({
     flowchart: ["type", "title", "nodes", "edges"],
     quiz: ["type", "title", "questions"],
     steps: ["type", "title", "steps"],
+    checklist: ["type", "title", "items"],
+    plan: ["type", "title", "items"],
   },
   required: {
     flashcards: ["type", "title", "cards"],
@@ -96,12 +99,15 @@ export const MENU = Object.freeze({
     flowchart: ["type", "title", "nodes", "edges"],
     quiz: ["type", "title", "questions"],
     steps: ["type", "title", "steps"],
+    checklist: ["type", "title", "items"],
+    plan: ["type", "title", "items"],
   },
   limits: {
     title: 60, text: 80, front: 120, back: 300, unit: 12, cards: 20,
     points_bar: 12, points_line: 24, nodes: 12, edges: 20, value: 1e9,
     question: 160, choice: 80, explain: 240, choices_min: 2, choices: 4,
     questions: 10, step: 120, detail: 300, steps_min: 2, steps: 12,
+    items: 20, when: 24,
   },
 });
 
@@ -209,6 +215,18 @@ export function checkVisual(obj) {
       if (!onlyKeys(st, ["text", "detail"], ["text"])) return null;
       if (!goodText(st.text, L.step)) return null;
       if ("detail" in st && !goodText(st.detail, L.detail)) return null;
+    }
+    return obj;
+  }
+  if (t === "checklist" || t === "plan") {
+    const keys = t === "plan" ? ["when", "text", "detail"] : ["text", "detail"];
+    const need = t === "plan" ? ["when", "text"] : ["text"];
+    if (!goodList(obj.items, 1, L.items)) return null;
+    for (const it of obj.items) {
+      if (!onlyKeys(it, keys, need)) return null;
+      if (t === "plan" && !goodText(it.when, L.when)) return null;
+      if (!goodText(it.text, L.step)) return null;
+      if ("detail" in it && !goodText(it.detail, L.detail)) return null;
     }
     return obj;
   }
@@ -688,6 +706,39 @@ function drawSteps(doc, v, root) {
 }
 
 /**
+ * A checklist or a day plan: one checkbox per item, and "2 of 5 done". A tick
+ * lives only in this card: it is not saved and nothing is sent to the PC.
+ */
+function drawChecks(doc, v, root) {
+  const count = el(doc, "p", "vc-count");
+  count.setAttribute("aria-live", "polite");
+  const boxes = [];
+  const paint = () => {
+    const n = boxes.filter((b) => b.checked).length;
+    count.textContent = fill(WORDS.done_of, { n, total: v.items.length });
+  };
+  const list = el(doc, "ul", "vc-checks");
+  for (const item of v.items) {
+    const box = el(doc, "input");
+    box.type = "checkbox";
+    box.checked = false;
+    box.addEventListener("change", paint);
+    boxes.push(box);
+    const words = el(doc, "span", "vc-item");
+    if (item.when) words.append(el(doc, "span", "vc-when", item.when));
+    words.append(el(doc, "span", "vc-item-text", item.text));
+    if (item.detail) words.append(el(doc, "span", "vc-detail", item.detail));
+    const label = el(doc, "label", "vc-check");
+    label.append(box, words);
+    const row = el(doc, "li");
+    row.append(label);
+    list.append(row);
+  }
+  root.append(count, list, el(doc, "p", "vc-note", WORDS.tick_hint));
+  paint();
+}
+
+/**
  * Draw one visual card. `raw` is what the PC sent; it is checked again here
  * and anything off the menu becomes the UNREADABLE line. `source` is "data"
  * only when the caller knows a chart's numbers are the owner's own data.
@@ -708,6 +759,7 @@ export function drawVisual(doc, raw, { source = "model" } = {}) {
   else if (v.type === "chart") drawChart(doc, v, root, source);
   else if (v.type === "quiz") drawQuiz(doc, v, root);
   else if (v.type === "steps") drawSteps(doc, v, root);
+  else if (v.type === "checklist" || v.type === "plan") drawChecks(doc, v, root);
   else drawFlowchart(doc, v, root);
   return root;
 }

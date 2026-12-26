@@ -76,6 +76,13 @@ object ChatChunkParser {
         data class Table(val id: String) : Result
 
         /**
+         * `: jarvis-visual <32 hex>` - this answer has a picture card
+         * ([VisualChat], docs/JARVIS-API.md section 269). Only the id; the
+         * card is fetched by the screen that draws it. Never text.
+         */
+        data class Visual(val id: String) : Result
+
+        /**
          * `: jarvis-buttons {json}` (backend/jarvis_answer_buttons.py,
          * 2026-12-12): buttons for the question the answer ends on, sent
          * just before the stream's last chunk. Not text, not a stop.
@@ -167,6 +174,9 @@ object ChatChunkParser {
             // A spending table's id (never text, never shown, never logged).
             val table = Spending.tableIdFromLine(line)
             if (table != null) return Result.Table(table)
+            // A picture card's id (never text).
+            val visual = VisualChat.idFromLine(line)
+            if (visual != null) return Result.Visual(visual)
             // A change this answer made, for its Undo button.
             val undo = UndoChange.idFromLine(line)
             return if (undo != null) Result.Undo(undo) else Result.Ignored

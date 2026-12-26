@@ -9546,6 +9546,34 @@ object JarvisRuntime {
             }
         }
 
+    /** `GET /api/chat/visual?id=` - the picture card under an answer. A read: never held. */
+    suspend fun visualCard(id: String?): com.jarvis.client.net.VisualChat.Read =
+        when (val r = api.chatVisual(id)) {
+            is ApiResult.Ok -> com.jarvis.client.net.VisualChat.parseCard(r.value)
+                ?.let { com.jarvis.client.net.VisualChat.Read.Shown(it) }
+                ?: com.jarvis.client.net.VisualChat.Read.Failed(com.jarvis.client.net.VisualChat.UNREADABLE)
+            is ApiResult.Failed -> if (r.error == ApiError.NotFound) {
+                com.jarvis.client.net.VisualChat.Read.Gone(com.jarvis.client.net.VisualChat.GONE)
+            } else {
+                com.jarvis.client.net.VisualChat.Read.Failed(describe(r.error))
+            }
+        }
+
+    /**
+     * The card as a file's name, type and words, written by the PC: what the
+     * Share and Save buttons hand to Android. The second half is why it failed.
+     */
+    suspend fun exportVisual(
+        visual: JsonObject,
+        format: String,
+    ): Pair<com.jarvis.client.net.VisualChat.Exported?, String> =
+        when (val r = api.exportVisual(com.jarvis.client.net.VisualChat.exportBody(visual, format))) {
+            is ApiResult.Ok -> com.jarvis.client.net.VisualChat.parseExport(r.value, format)
+                ?.let { it to "" }
+                ?: (null to com.jarvis.client.net.VisualChat.NOT_SAVED)
+            is ApiResult.Failed -> null to describe(r.error)
+        }
+
     /** `GET /api/spending` - the Brain plate's read-only view. A read: never held. */
     suspend fun spendingView(): ApiResult<JsonObject> = api.spending()
 

@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,12 +32,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -41,10 +47,10 @@ import androidx.compose.ui.unit.sp
 import com.jarvis.client.net.VisualCards
 import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
-import kotlinx.serialization.json.JsonElement
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.serialization.json.JsonElement
 
 /**
  * One visual card, drawn on the phone (2026-12-08 decision, slice 3). [raw] is the description
@@ -59,8 +65,8 @@ import kotlin.math.min
  * is true only when the numbers came from the owner's own data; otherwise the chart says the
  * numbers came from the model's answer.
  *
- * NOT CONNECTED YET: no screen calls this until the PC has a route that sends a card. The desktop
- * draws the same cards in jarvis-desktop/src/visual-card.js.
+ * Drawn under a chat answer by ui/screens/VisualPlate.kt (docs/JARVIS-API.md section 269). The
+ * desktop draws the same cards in jarvis-desktop/src/visual-card.js.
  */
 @Composable
 fun VisualCard(raw: JsonElement?, modifier: Modifier = Modifier, fromData: Boolean = false) {
@@ -89,6 +95,7 @@ fun VisualCard(raw: JsonElement?, modifier: Modifier = Modifier, fromData: Boole
             is VisualCards.Flowchart -> FlowchartBody(visual)
             is VisualCards.Quiz -> QuizBody(visual)
             is VisualCards.Steps -> StepsBody(visual)
+            is VisualCards.Checks -> ChecksBody(visual)
         }
     }
 }
@@ -429,6 +436,61 @@ private fun StepsBody(v: VisualCards.Steps) {
             )
         }
     }
+}
+
+/**
+ * A checklist or a day plan (2026-12-26). A tap on a whole row ticks it; the tick lives only
+ * on this screen, is not saved and nothing is sent to the PC.
+ */
+@Composable
+private fun ChecksBody(v: VisualCards.Checks) {
+    val chrome = LocalChrome.current
+    var ticked by remember(v) { mutableStateOf(setOf<Int>()) }
+    Text(
+        VisualCards.fill("done_of", ticked.size, v.items.size),
+        color = chrome.textLo,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.liveStatus(),
+    )
+    v.items.forEachIndexed { i, item ->
+        val done = i in ticked
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(value = done, role = Role.Checkbox) { on ->
+                    ticked = if (on) ticked + i else ticked - i
+                }
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The row is the control; the box only shows its state.
+            Checkbox(
+                checked = done,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = LocalAccent.current,
+                    uncheckedColor = chrome.textMid,
+                ),
+            )
+            Column(Modifier.weight(1f)) {
+                if (item.time.isNotEmpty()) {
+                    Text(item.time, color = chrome.textMid, style = MaterialTheme.typography.labelMedium)
+                }
+                Text(
+                    item.text,
+                    color = if (done) chrome.textMid else chrome.textHi,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (done) TextDecoration.LineThrough else null,
+                )
+                if (item.detail.isNotEmpty()) {
+                    Text(item.detail, color = chrome.textMid, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    Text(VisualCards.word("tick_hint"), color = chrome.textLo, style = MaterialTheme.typography.labelSmall)
 }
 
 private fun DrawScope.arrowTip(tip: Offset, from: Offset, colour: Color) {

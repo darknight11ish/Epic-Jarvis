@@ -3652,6 +3652,52 @@ def _gate_prompt(name: str, args: dict, *, plan_step: bool = False) -> str:
     return f"{'plan step' if plan_step else 'tool'} {name} {line}"
 
 
+# --------------------------------------------------------------------------
+#   A picture card in the answer (jarvis_visuals.py, connected 2026-12-26)
+# --------------------------------------------------------------------------
+# The model writes a small description (flashcards, a chart, a flowchart, a
+# quiz, a step-by-step guide, a checklist or a plan); jarvis_visuals checks it against its closed
+# menu; the app fetches and draws it, and can save or share it. It changes
+# nothing and sends nothing anywhere, so there is no card: it is decided under
+# the gate's own `skill_list` action (tier "auto"), like feature_guide.
+SHOW_VISUAL_TOOL = "show_visual"
+VISUAL_ONE = ("refused: one picture or table is already on the owner's screen for this "
+              "answer. Tell them they can ask for the next one in a new message.")
+
+
+def _prepare_show_visual(args: dict):
+    """The check, before anything else. Raises ValueError with the reason."""
+    try:
+        import jarvis_visuals
+    except Exception as exc:                                # noqa: BLE001
+        raise ValueError(f"picture cards are not available here ({type(exc).__name__})")
+    try:
+        if not jarvis_visuals.enabled(_framework_or_empty()):
+            raise ValueError("picture cards are switched off in the settings file "
+                             "([visuals] enabled = false)")
+        visual = jarvis_visuals.from_tool_args(args or {})
+    except jarvis_visuals.Refused as exc:
+        raise ValueError(f"that card could not be drawn: {exc}. Fix it and call "
+                         f"{SHOW_VISUAL_TOOL} again")
+    return visual, "Show " + jarvis_visuals.describe(visual)
+
+
+def _framework_or_empty() -> dict:
+    try:
+        import jarvis_framework as _fw
+        return _fw.load_framework() or {}
+    except Exception:                                       # noqa: BLE001
+        return {}
+
+
+def _run_show_visual(args: dict, visual, **_) -> dict:
+    import jarvis_visuals
+    return {"ok": True, "shown_on_screen": True, "_visual_id": jarvis_visuals.keep(visual),
+            "card": jarvis_visuals.describe(visual),
+            "note": "It is on the owner's screen, where they can save or share it. "
+                    "Say so in one short sentence; do not write it out again."}
+
+
 def _plain_prepare(label: str) -> Callable[[dict], tuple]:
     return lambda args: (None, f"{label}: {json.dumps(args, ensure_ascii=False)}")
 
@@ -9478,6 +9524,41 @@ TOOLS: dict = {
         _plain_prepare("Explain feature"),
         lambda args, state, **_: _run_feature_guide(args),
         gate_lookup_name=lambda args: "skill_list"),
+    # A picture card in the answer (SHOW_VISUAL_TOOL, 2026-12-26). The schema
+    # is loose on purpose: jarvis_visuals checks every key and size itself and
+    # says what is wrong, so the model can fix the call.
+    SHOW_VISUAL_TOOL: Tool(
+        SHOW_VISUAL_TOOL,
+        "Show a picture card in your answer: flashcards, a bar or line chart, a "
+        "flowchart, a quiz, a step-by-step guide, a checklist to tick off or a "
+        "plan by time. The owner can save or share it. Give type, title and that "
+        "type's list only: cards [{front, back}]; "
+        "kind (bar or line), unit and points [{label, value}]; nodes [{id like n1, "
+        "text, shape start/step/decision/end}] and edges [{from, to, label}]; "
+        "questions [{question, choices, answer (0 is the first), explain}]; steps "
+        "[{text, detail}]; checklist items [{text, detail}]; plan items [{when, "
+        "text, detail}]. If it needs facts, read them with your other tools "
+        "first; never make up numbers about the owner. Plain words: no links, "
+        "code or colours.",
+        {"type": "object", "properties": {
+            "type": {"type": "string",
+                     "enum": ["flashcards", "chart", "flowchart", "quiz", "steps",
+                              "checklist", "plan"]},
+            "title": {"type": "string"},
+            "cards": {"type": "array", "items": {"type": "object"}},
+            "kind": {"type": "string", "enum": ["bar", "line"]},
+            "unit": {"type": "string"},
+            "points": {"type": "array", "items": {"type": "object"}},
+            "nodes": {"type": "array", "items": {"type": "object"}},
+            "edges": {"type": "array", "items": {"type": "object"}},
+            "questions": {"type": "array", "items": {"type": "object"}},
+            "steps": {"type": "array", "items": {"type": "object"}},
+            "items": {"type": "array", "items": {"type": "object"}}},
+         "required": ["type", "title"]},
+        _prepare_show_visual, _run_show_visual,
+        gate_lookup_name=lambda args: "skill_list",
+        instead={"quiz_me": "To make study cards they keep, or to quiz them by "
+                            "talking, use quiz_me."}),
     # The Personalize Jarvis quiz (Wave B, 2026-11-03) - read and stage, never
     # apply. Same read-only reasoning as FEATURE_GUIDE_TOOL above, so it is
     # decided under the gate's own `skill_list` action too: the arguments are a
@@ -12710,6 +12791,7 @@ _NUDGE_TOOL_WORDS = {
     "work_item_add": ("work item", "work list", "to the project"),
     "work_item_update_status": ("work item", "status", "mark"),
     "quiz_me": ("quiz", "test you", "questions", "teach me", "lesson"),
+    "show_visual": ("chart", "graph", "flowchart", "diagram", "flashcards", "checklist"),
     "github_edit_pr": ("pull request", "pr title", "title", "rename"),
     "github_issue_labels": ("label",),
     "github_issue_state": ("close the issue", "reopen", "close issue"),
@@ -14973,7 +15055,8 @@ def _provenance(m: dict) -> str:
 #: outside text just because the first one was sent or saved.
 #: tidy_inbox's own answer ("Archived 3 emails.") is counts and words of
 #: ours, never a subject or a sender - so it is not outside text either.
-_NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retirement_whatif",
+_NOT_READING = {"calculator", SHOW_VISUAL_TOOL, "send_email", "draft_email", "tidy_inbox",
+                "retirement_whatif",
                 # SETTINGS_TOOL (2026-10-13): changing a setting takes nothing IN
                 # from outside - it reads no page, no file, no mail - so it must
                 # not be recorded as a read. Were it recorded as one, the turn
@@ -15625,6 +15708,8 @@ class _TurnWatch:
         # path, a web result's url, a file's path. Built in took_in(), from
         # the tool's RESULT, never from what the model later claims it read.
         self.sources: list = []
+        # This answer's picture card (SHOW_VISUAL_TOOL): its id, or "".
+        self.visual_id = ""
         # Groups `more_tools` opened after this turn read outside text, or in
         # a tainted conversation (the short tool list): the next card says so.
         self.opened_after_outside: list = []
@@ -15815,6 +15900,10 @@ class _TurnWatch:
         labelled as outside data."""
         if not isinstance(result, dict):
             return result
+        if "_visual_id" in result:
+            # The card's id is for the app (`: jarvis-visual <id>`), not the model.
+            self.visual_id = self.visual_id or str(result["_visual_id"])
+            result = {k: v for k, v in result.items() if k != "_visual_id"}
         if "_table" in result:
             # A spending table is for the apps' screen only, never the model
             # (jarvis_spending.py). _one_call takes it out first; this is the
@@ -16550,7 +16639,7 @@ TOOL_GROUPS = (
       "vault_read", "vault_write", "vault_delete", "notes_app_add")),
     # Its own group, so a note request is never crowded by it (2026-12-02): a
     # quiz is studying, not editing notes.
-    ("quiz", "quiz me or test me", ("quiz_me",)),
+    ("quiz", "quizzes, cards, charts", ("quiz_me", SHOW_VISUAL_TOOL)),
     ("home_control", "switch a light or device", ("home_control",)),
     # Its own group, not "files": asking about the owner's documents must not
     # also put the command tool in front of the model. Offered only while a
@@ -17186,6 +17275,10 @@ TOOL_HINTS = {
     # on the on/off ("is the prompt coach on?"), which is what this asks for;
     # the pronoun forms are separate alternatives and keep matching anywhere.
     # 2026-12-13, the Live end-to-end run of every voice tool: "how does hands-free mode work?" was shown only the calendar.
+    "show_visual": (r"\bflash ?cards?\b", r"\bcharts?\b", r"\bgraph\b", r"\bflow ?chart\b",
+                    r"\bdiagram\b", r"\bstep[- ]by[- ]step\b", r"\bvisuali[sz]",
+                    r"\b(?:visual|picture|quiz) cards?\b", r"\bmultiple[- ]choice\b",
+                    r"\bcheck ?list\b", r"\bday plan\b", r"\bplan (?:my|the) (?:day|week|weekend)\b"),
     "feature_guide": (r"\bhow does\b[\s\S]{1,40}\bwork\b",
                       r"\bfeatures?\b", r"\bexplain\b", r"prompt coach",
                       r"what does .* do\b", r"how do i (?:turn|switch|enable|disable)",
@@ -26036,6 +26129,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # whole body. The apps draw an Undo button for each (2026-12-13).
         undo_ids = _undo_offers(undo_bag)
         if out.sse:
+            if watch.visual_id:
+                # jarvis_visuals.STREAM_MARK: the app fetches the card and draws it.
+                out.send((": jarvis-visual " + watch.visual_id + "\n\n").encode("utf-8"))
             for _rid in undo_ids:
                 out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
             usage_line = _usage_line(prompt_use)
@@ -26054,6 +26150,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             }
             if watch.spending_id:
                 body_out["jarvis_table"] = watch.spending_id   # GET /api/chat/table?id=
+            if watch.visual_id:
+                body_out["jarvis_visual"] = watch.visual_id    # GET /api/chat/visual?id=
             if buttons:
                 body_out["jarvis_buttons"] = buttons           # jarvis_answer_buttons.py
             if undo_ids:
@@ -29040,6 +29138,16 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
             say_step("tool_refused", name)
             return
+    if name == SHOW_VISUAL_TOOL and (
+            watch.visual_id or watch.spending_asked or watch.spending_table is not None
+            or watch.retirement_result is not None or watch.product_result is not None):
+        # One picture or table per answer; and after a spending table, a what-if
+        # or a product check the model must not redraw their figures itself.
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({"ok": False, "error": VISUAL_ONE})})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        return
     if name == SPENDING_TOOL:
         # Refused before a bank file is opened: outside text shaped this
         # turn, or a table is already on the screen (see _spending_refusal).

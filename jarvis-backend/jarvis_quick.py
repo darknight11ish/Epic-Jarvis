@@ -4130,6 +4130,14 @@ STUDY_CARDS_SAY = (
     "Tools, then ask me again.")
 
 
+def _picture_cards_on() -> bool:
+    try:
+        import jarvis_agent
+        return "show_visual" in jarvis_agent.enabled_tools_for_turn()
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def _quiz_me_on() -> bool:
     try:
         import jarvis_agent
@@ -4211,7 +4219,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # After the video: with one on, its own cards sentence is read above.
     if _STUDY_CARDS_ASK.fullmatch(s):
         # With the tool on, the model writes them (and its own card asks).
-        return None if _quiz_me_on() else Intent("study_cards_ask")
+        if _quiz_me_on():
+            return None
+        # With picture cards on, the model can show them as a card; only a
+        # request to KEEP them ("save study cards", "a deck") needs Quiz me.
+        if _picture_cards_on() and not re.search(r"\b(?:save|add|deck|study)\b", s):
+            return None
+        return Intent("study_cards_ask")
     m = _PROJECT_CHAT_ASK.fullmatch(s)
     if m:
         return Intent("project_chat_ask", {"name": m.group("name").strip()})
