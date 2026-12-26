@@ -1,0 +1,1 @@
+- **Ask what a family story still needs, and fewer chat slip-ups.** "What's missing from Nana's story?" now gets one fixed question at a time (Atlas never fills the answer in). "Start a story about my dad" no longer tries to open a program, and more everyday wordings about a story are understood.

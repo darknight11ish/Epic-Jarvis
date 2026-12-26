@@ -521,7 +521,7 @@ function renderListenMid() {
   if (!data) {
     fill(node, make("div", { class: "sw-welcome" },
       make("h2", {}, "Listen back"),
-      make("p", {}, "Pick a recording on the left. The words follow along as it plays, and you can mark "
+      make("p", {}, "Pick a recording from the list. The words follow along as it plays, and you can mark "
         + "the moments that stay with you.")));
     return;
   }
@@ -708,7 +708,7 @@ function renderListenSide() {
     renderListenSide();
   }, L.listening ? "st-btn sw-toggle on" : "st-btn sw-toggle", { "aria-pressed": String(L.listening),
     disabled: !L.data });
-  const box = make("input", { type: "text", placeholder: "Ask about this recording", "aria-label": "Ask Atlas" });
+  const box = make("input", { type: "text", placeholder: "Ask about this", "aria-label": "Ask Atlas" });
   const ask = () => {
     const question = box.value.trim();
     if (!question) return;
@@ -976,7 +976,7 @@ function renderCenter(text) {
   if (!node) return;
   if (!W.page) {
     fill(node, make("div", { class: "sw-welcome" }, make("h2", {}, "Write"),
-      make("p", {}, "Pick a page on the left, or give a new one a title. The words are yours: Atlas only "
+      make("p", {}, "Pick a page from the list, or give a new one a title. The words are yours: Atlas only "
         + "points at things and asks.")));
     return;
   }
