@@ -753,6 +753,35 @@ for words in ("stop", "stop signing", "let atlas sign in", "sign in to shop.exam
     check(f"'{words}' is not taken as a logins sentence", WT.parse_login_words(words) is None)
 B._clear_waiting("signin-test")
 
+# -- the warning, and turning it off (2026-12-26) --------------------------------
+
+check("the sign-in warning is on unless turned off",
+      WT.sign_in_warning_on() and WT.sign_in_warning_on({}) and
+      not WT.sign_in_warning_on({"web_tasks": {"sign_in_warning": False}}))
+check("...and is on the first-use card", WT.SIGNIN_WARNING in WT.first_use_prompt(ACCT))
+view = CA.raise_site_login_card(ACCT, "x")
+check("...and on the save-a-login card", WT.SIGNIN_WARNING in view["note"], view["note"])
+CA.cancel_card(view["card_id"])
+warn = L.find(WT.SIGNIN_WARNING_LIMIT)
+check("its Limits row: on by default, both apps, OFF asks and ON does not",
+      warn is not None and warn.default is True and warn.app == "both"
+      and L._must_ask(warn, True, False) and not L._must_ask(warn, False, True))
+for words, how in (("turn off the sign-in warning", "off"),
+                   ("Atlas, turn off the sign in warning", "off"),
+                   ("turn the login warning on", "on")):
+    it = Q.match(words)
+    check(f"'{words}' is the warning sentence ({how})",
+          getattr(it, "name", None) == "site_logins"
+          and WT.parse_login_words(words) == ("warning", how), repr(it))
+check("'turn off the warning' alone is not taken", WT.parse_login_words("turn off the warning") is None)
+L.set_limit(WT.SIGNIN_WARNING_LIMIT, False)
+view = CA.raise_site_login_card(ACCT, "x")
+check("turned off, neither card carries it",
+      WT.SIGNIN_WARNING not in WT.first_use_prompt(ACCT) and WT.SIGNIN_WARNING not in view["note"])
+CA.cancel_card(view["card_id"])
+said = WT.handle_login_words("turn on the sign-in warning")
+check("turning it back on is at once", WT.sign_in_warning_on() and said.startswith("Done"), said)
+
 TS._STORE_FACTORY = None
 
 # == Part 3: tools that turn on by themselves for the task =======================

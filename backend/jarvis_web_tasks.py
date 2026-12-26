@@ -279,6 +279,10 @@ def form_site_check(addresses: Iterable[str], *, owner_words: str = "",
 #   * ACCOUNT BY ACCOUNT (2026-12-26): "stop signing in to example.com" turns
 #     one site off and keeps its login; "let Atlas sign in to example.com"
 #     turns it back on, and the first-use card asks again before it is used.
+#   * THE WARNING (2026-12-26): the first-use card and the save-a-login card say
+#     that some sites forbid automated sign-in. `[web_tasks] sign_in_warning`
+#     is ON unless the owner turns it off ("turn off the sign-in warning"),
+#     which asks one card. It hides the sentence only; every card stays.
 #   * ONE TRY, THEN STOP (2026-12-26): when a site does not accept a saved
 #     password, that site is paused - nothing more is typed there until the
 #     owner says to try again or saves a new password - so Atlas can never
@@ -291,6 +295,11 @@ def form_site_check(addresses: Iterable[str], *, owner_words: str = "",
 
 SITE_LOGINS_KEY = "site_logins"
 SITE_LOGINS_LIMIT = "web_site_logins"
+
+#: The warning on the two cards that switch an account on, and its switch.
+SIGNIN_WARNING_KEY = "sign_in_warning"
+SIGNIN_WARNING_LIMIT = "web_sign_in_warning"
+SIGNIN_WARNING = "Some sites forbid automated sign-in and can lock an account."
 
 #: The two names a browser plan may use for a saved site login.
 LOGIN_USER = "site_username"
@@ -328,6 +337,14 @@ _DOMAIN_OK = _re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.
 def site_logins_on(cfg: Optional[dict] = None) -> bool:
     """Is "logins for named websites" switched on?"""
     return _switch(SITE_LOGINS_KEY, cfg)
+
+
+def sign_in_warning_on(cfg: Optional[dict] = None) -> bool:
+    """Is the warning shown? Off only for a real "off": a missing file, a
+    missing key or anything odd reads as ON - the safe direction."""
+    table = (cfg if cfg is not None else _framework()).get(SECTION)
+    raw = table.get(SIGNIN_WARNING_KEY, True) if isinstance(table, dict) else True
+    return not (raw is False or str(raw).strip().lower() in ("false", "0", "off", "no"))
 
 
 def normal_domain(text) -> str:
@@ -554,8 +571,9 @@ def _said_yes(verdict) -> bool:
 
 def first_use_prompt(domain: str) -> str:
     return (f"Use your saved login for {domain}? Atlas types it only on {domain} itself, "
-            "and never sees the password. Some sites forbid automated sign-in and can "
-            "lock an account. You are asked this once for this website.")
+            "and never sees the password. "
+            + (SIGNIN_WARNING + " " if sign_in_warning_on() else "")
+            + "You are asked this once for this website.")
 
 
 def make_secrets(checker: Optional[Callable] = None, *,
@@ -716,13 +734,17 @@ _ALLOW_RX = _re.compile(
     r"^(?:(?:let|allow) (?:atlas|jarvis|you) (?:to )?sign (?:in|into)|"
     r"turn on (?:signing in|sign[- ]?in) (?:for|on)|try signing (?:in|into))"
     r"(?: to)? (?P<site>\S+\.\S+?)(?: again)?[.!]?$")
+_WARNING = r"(?:the |my )?(?:automated )?(?:sign[- ]?in|login) warnings?"
+_WARNING_RX = _re.compile(
+    r"^(?:turn (?P<a>off|on) " + _WARNING + r"|turn " + _WARNING + r" (?P<b>off|on))[.!]?$")
 _SAVE_RX = _re.compile(
     r"^(?:save|add|keep|remember|store) (?:a |my |the )?(?:login|sign[- ]?in) "
     r"(?:for|on|to) (?P<site>\S+?)[.!]?$")
 
 
 def parse_login_words(text) -> Optional[tuple]:
-    """("list", "") / ("forget" | "save" | "stop" | "allow", site), or None.
+    """("list", "") / ("forget" | "save" | "stop" | "allow", site) /
+    ("warning", "on" | "off"), or None.
     Whole sentences only; anything else is not ours."""
     t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
     t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
@@ -732,11 +754,28 @@ def parse_login_words(text) -> Optional[tuple]:
     m = _FORGET_RX.match(t)
     if m:
         return ("forget", m.group("site"))
+    m = _WARNING_RX.match(t)
+    if m:
+        return ("warning", m.group("a") or m.group("b"))
     for kind, rx in (("save", _SAVE_RX), ("stop", _STOP_RX), ("allow", _ALLOW_RX)):
         m = rx.match(t)
         if m:
             return (kind, m.group("site"))
     return None
+
+
+def _set_warning(on: bool) -> str:
+    """Through jarvis_limits, the same door as the apps' Limits screens: off
+    asks one card, on is at once."""
+    try:
+        import jarvis_limits as LIM
+        _code, out = LIM.change({"key": SIGNIN_WARNING_LIMIT, "value": on})
+    except Exception:
+        return "I could not change the sign-in warning just now. Nothing was changed."
+    if not out.get("ok"):
+        return str(out.get("error") or "Nothing was changed.")
+    return ("Done. Atlas warns you again before it signs in to a new account." if on else
+            "Done. The sign-in warning is off. Atlas still asks before it uses a login.")
 
 
 def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Optional[str]:
@@ -747,6 +786,8 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
     kind, site = got
     if kind == "list":
         return list_words()
+    if kind == "warning":
+        return _set_warning(site == "on")
     dom = normal_domain(site)
     if not dom:
         return (f"\"{site[:80]}\" is not a website address Atlas can keep a login for. "

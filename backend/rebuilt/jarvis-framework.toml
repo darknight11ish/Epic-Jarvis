@@ -3072,7 +3072,11 @@ enabled = "off"
 # it shows you a card with the total and pays only after your yes, with a card
 # the website already saved. It never sees or types a card number. Turning it
 # on asks one card.
+#
+# sign_in_warning: the cards that switch a saved login on say that some sites
+# forbid automated sign-in and can lock an account. Turning it off asks one card.
 [web_tasks]
+sign_in_warning = true
 book_after_search = false
 site_logins = false
 auto_tools = false

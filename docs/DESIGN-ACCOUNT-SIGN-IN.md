@@ -6,7 +6,7 @@ that as best as it can" and "It would be on a account by account basis".
 
 **Status.** Most of the base already existed (`backend/jarvis_web_tasks.py`,
 "Logins for websites", 2026-12-20). This change adds the per-account off switch
-and "one try, then stop". Two choices below are still the owner's. Everything
+the warning switch and "one try, then stop". One choice below is still the owner's. Everything
 here is tested on made-up pages with a made-up password. It has not been tried
 on the owner's PC or on a real website.
 
@@ -27,17 +27,18 @@ on the owner's PC or on a real website.
 
 "Did it work?" is a best guess from the page, not proof.
 
-## The two choices that are still the owner's
+## Sites whose rules forbid automated sign-in: decided
 
-**1. Websites whose rules forbid automated sign-in.**
+On 2026-12-26 the owner chose to allow them, with a warning, and asked to be
+able to tell Atlas to turn the warning off. The card that saves a login and the
+first-use card carry the warning. "turn off the sign-in warning" asks one card;
+"turn on the sign-in warning" is at once. Atlas keeps no list of such sites, so
+the warning shows for every account.
 
-1. Allow, one account at a time, with a warning (recommended). The card that
-   switches an account on says the site may forbid it and can lock the account.
-2. Never on those sites. Atlas opens the page and you type. Atlas would need a
-   list of such sites, and no list can be complete.
+## One choice is still the owner's
 
-**2. Should Atlas stay signed in?** Today every job starts with an empty
-browser, so it signs in again each time.
+**Should Atlas stay signed in?** Today every job starts with an empty browser,
+so it signs in again each time.
 
 1. Stay signed in, per account, off until switched on (recommended). Fewer
    sign-ins means fewer codes, CAPTCHAs and lockouts. The saved sign-in sits on
@@ -66,7 +67,7 @@ browser, so it signs in again each time.
 - Sign-in pages at `/auth/`, `/sso/`, or another company's service (Google,
   Microsoft, Okta) still stop and wait for you.
 
-## To build after the two choices
+## Still to build
 
 1. A "Sign-ins" list in Settings on the PC and the phone, with a switch per
    account. Until then it is chat only.
@@ -74,7 +75,7 @@ browser, so it signs in again each time.
    planning each click and raising several cards.
 3. A way to say where a site's sign-in page is, for sites that keep it on a
    different address.
-4. Whatever choice 2 picks.
+4. Whatever the stay-signed-in choice picks.
 
 The subscription list being built separately can read `saved_sites()` in
 `jarvis_web_tasks.py`: `failed_at` is when a sign-in last did not work (0 when
