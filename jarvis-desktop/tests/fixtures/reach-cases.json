@@ -1540,6 +1540,14 @@
      "name": "Reading your calendar"
     },
     {
+     "id": "story_look",
+     "name": "Looking at your Story desk"
+    },
+    {
+     "id": "story_add",
+     "name": "Adding a person, idea or note to your Story desk (one card each)"
+    },
+    {
      "id": "email_check",
      "name": "Reading your email"
     },

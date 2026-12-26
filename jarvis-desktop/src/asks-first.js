@@ -132,6 +132,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   "calendar_read", "notes_search", "append_obsidian_daily", "create_joplin_note",
   "append_logseq_journal", "set_timer", "set_reminder", "todo_add", "todo_done",
   "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "protect_from_jarvis", "github_search", "send_file_to_phone",
+  // The Story desk from chat (2026-12-26); one card per addition
+  "story_add",
   // The Obsidian vault's three composites (2026-11-30, PR-N1)
   "vault_read", "vault_write", "vault_delete",
   // Quiz me (2026-12-02)
@@ -158,7 +160,7 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // Jarvis's own tools, which had no switch row at all before 2026-11-04 (25:
   // the original 12, plus the four pack-manager tools, hands-free's
   // send_text_message, the seventeen on-demand GitHub tools and the approval row)
-  "goals_list", "goal_add", "goal_progress", "goal_done",
+  "goals_list", "goal_add", "goal_progress", "goal_done", "story_look",
   "conversation_find", "conversation_open", "phone_apps", "plugin_list",
   "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove",
   "send_text_message", "refresh_abilities", "self_portrait", "setup_quiz",

@@ -47251,3 +47251,21 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. The Story desk from chat (added 2026-12-26)
+
+Two tools in `jarvis_agent.py`; the work is `jarvis_story_people.chat_sheet` /
+`chat_plan` / `chat_run`. **No route and no app screen:** an addition raises an
+ordinary approval card, so both apps already show it. **Built and tested on the
+development machine only: not yet tried on the owner's PC or with the real model.**
+
+- **`story_look`** (no card): the people on the desk, or one person's sheet -
+  what is still missing, the next step, counts, board cards and a few of their
+  recorded words. Never page text, notes or "go gently" lines, nor anything that
+  touches one. Marked as a read, so what follows it is treated as after outside
+  text.
+- **`story_add`** (one card each, action `story_add`, tier `ask`, also in
+  `NEEDS_A_PERSON`): add `person`, `idea` or `note`. The card shows the exact
+  words. Too long is refused, not cut. It cannot set consent, start a recording
+  or write a page.
+- **Off until switched on** (Settings, what the AI may use).

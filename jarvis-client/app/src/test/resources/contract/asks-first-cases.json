@@ -234,6 +234,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -486,6 +504,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -4056,7 +4092,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -4246,6 +4284,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -5351,6 +5405,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -5603,6 +5675,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -9173,7 +9263,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -9363,6 +9455,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -10464,6 +10572,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -10716,6 +10842,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -14286,7 +14430,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -14476,6 +14622,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -15588,6 +15750,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -15840,6 +16020,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -19412,7 +19610,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -19602,6 +19802,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -20714,6 +20930,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -20966,6 +21200,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -24538,7 +24790,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -24728,6 +24982,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -25837,6 +26107,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -26089,6 +26377,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -29659,7 +29965,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -29849,6 +30157,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -30958,6 +31282,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -31212,6 +31554,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -34782,7 +35142,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -34972,6 +35334,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -36081,6 +36459,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -36333,6 +36729,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -39918,7 +40332,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -40108,6 +40524,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -41213,6 +41645,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -41465,6 +41915,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -45045,7 +45513,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -45235,6 +45705,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -46340,6 +46826,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -46594,6 +47098,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -50164,7 +50686,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -50354,6 +50878,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -51470,6 +52010,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -51722,6 +52280,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -55294,7 +55870,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -55484,6 +56062,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -56593,6 +57187,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -56845,6 +57457,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -60415,7 +61045,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -60605,6 +61237,22 @@
       "last": null,
       "on": false,
       "title": "Quizzing you on your notes, a video or some text",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
       "waiting": false
      },
      {
@@ -61534,6 +62182,7 @@
   "protect_from_jarvis",
   "github_search",
   "send_file_to_phone",
+  "story_add",
   "vault_read",
   "vault_write",
   "vault_delete",
@@ -61572,6 +62221,7 @@
   "goal_add",
   "goal_progress",
   "goal_done",
+  "story_look",
   "conversation_find",
   "conversation_open",
   "phone_apps",

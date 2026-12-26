@@ -526,6 +526,8 @@ TIER_A = (
     "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
     "protect_from_jarvis", "github_search",
     "send_file_to_phone",
+    # The Story desk from chat (2026-12-26): every addition raises its ONE card.
+    "story_add",
     # The vault tools (2026-11-30, PR-N1): reading the owner's own Obsidian
     # vault, changing one note, and moving notes out of it. Each has its own
     # Tools-page switch here; the two changing ones still raise their ONE card.
@@ -591,6 +593,8 @@ TIER_UNLISTED = (
 #: jarvis_agent.TOOLS, so a new tool cannot land nowhere.
 TIER_EXTRA = (
     "goals_list", "goal_add", "goal_progress", "goal_done",
+    # Looking at the Story desk from chat (2026-12-26): a read, no card.
+    "story_look",
     "conversation_find", "conversation_open",
     "phone_apps", "plugin_list", "plugin_switch",
     # Packs (2026-11-05): the four shipped ON in [tools].enabled, each really
@@ -734,7 +738,8 @@ TOOL_GROUPS = (
       "create_joplin_note", "append_logseq_journal",
       # The three vault tools (2026-11-30, PR-N1): each has its own switch
       # here; the two changing ones still raise their ONE card.
-      "vault_read", "vault_write", "vault_delete", "quiz_me")),
+      "vault_read", "vault_write", "vault_delete", "quiz_me",
+      "story_look", "story_add")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
       "cancel_scheduled", "snooze_scheduled", "edit_scheduled")),
@@ -746,7 +751,8 @@ TOOL_GROUPS = (
     # one on by skimming, and a card still stands in front of every one.
     ("Raw and powerful", tuple(t for t in TIER_C if t not in NOT_A_SWITCH)),
     ("Everyday helpers", TIER_UNLISTED),
-    ("Jarvis's own tools", TIER_EXTRA),
+    # story_look is drawn beside story_add, under "Notes and reading" (2026-12-26).
+    ("Jarvis's own tools", tuple(t for t in TIER_EXTRA if t != "story_look")),
 )
 #: The storage self-scan's own tools, appended ONLY when its module is really
 #: on this PC (it ships since PR #1117 merged: the module is in _where.py's
@@ -1561,7 +1567,9 @@ GROUPS = (
                                  # would be a hand edit of the settings file.
                                  "sandbox_file_run",
                                  "read_joplin_note",
-                                 "read_logseq_page"]),
+                                 "read_logseq_page",
+                                 # The Story desk look-up from chat (2026-12-26).
+                                 "story_look"]),
     ("Writing your notes", ["append_obsidian_daily", "append_logseq_journal",
                             "create_joplin_note", "create_logseq_page", "edit_joplin_note",
                             "edit_logseq_page", "delete_joplin_note", "delete_logseq_page",
@@ -1611,6 +1619,7 @@ GROUPS = (
                             # module does not refuse a looser tier itself.
                             "import_notion_export", "organize_obsidian_vault",
                             "send_file_to_phone",
+                            "story_add",
                             "protect_item", "unprotect_item",
                             "edit_vault_note",
                             # Deleting notes (jarvis_notes_edit.py, 2026-11-23;

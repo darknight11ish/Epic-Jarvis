@@ -219,6 +219,8 @@ READ_ONLY_TOOLS = frozenset({
     # back out of the store and changes nothing - the three goal WRITES are
     # in ACTING_TOOLS below.
     "goals_list",
+    # story_look (2026-12-26): reads one story sheet, changes nothing.
+    "story_look",
     # The three GitHub READS (2026-11-03): each one asks GitHub and hands back
     # words. Nothing on GitHub changes, so a claim like "your newest run failed"
     # is not a claim that an action ran - it is the answer. The three GitHub
@@ -297,6 +299,8 @@ ACTING_TOOLS = frozenset({
     "append_logseq_journal", "append_obsidian_daily", "browser_control",
     "change_setting", "connect_account", "control_computer", "control_phone",
     "create_joplin_note",
+    # "story_add" (2026-12-26): saves to the Story desk after its card.
+    "story_add",
     # "github_mode" (2026-11-25): turning full GitHub mode on writes
     # <settings>/github-mode.json and the twenty tool names after ONE card, and
     # turning it off writes the file and drops the conversation grants - so a

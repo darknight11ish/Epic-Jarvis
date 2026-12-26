@@ -174,7 +174,7 @@ class AsksFirstTest {
         // quiz_me (2026-12-02, "quiz me" in chat and Atlas Live) is the 91st; send_message (2026-12-10) is the 92nd.
         // The phone still shows them read-only.
         // web_archive (2026-12-21) is the 93rd.
-        assertEquals("93 one-tool switches", 93, rawIds.size)
+        assertEquals("95 one-tool switches", 95, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",

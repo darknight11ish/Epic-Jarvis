@@ -212,6 +212,8 @@ TOOL_NAMES = {
     # and a progress line are the owner's own words in the owner's own store,
     # the same shape as the to-do list above. Nothing here deletes anything.
     "goals_list": "Reading your goals and what you have recorded on them",
+    "story_look": "Looking at your Story desk",
+    "story_add": "Adding a person, idea or note to your Story desk (one card each)",
     "goal_add": "Adding a goal, in your words",
     "goal_progress": "Recording one progress line on one of your goals",
     "goal_done": "Marking one of your goals done (kept, with its progress)",

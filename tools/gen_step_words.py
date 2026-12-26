@@ -67,6 +67,8 @@ WORDS = {
     "send_text_message": ("Sent a text", "Sending a text", "send a text"),
     "send_message": ("Sent a message", "Sending a message", "send a message"),
     "send_file_to_phone": ("Sent a file to your phone", "Sending a file to your phone", "send a file to your phone"),
+    "story_look": ("Looked at your Story desk", "Looking at your Story desk", "look at your Story desk"),
+    "story_add": ("Added to your Story desk", "Adding to your Story desk", "add to your Story desk"),
     "home_read": ("Checked your home devices", "Checking your home devices", "check your home devices"),
     "home_control": ("Changed a home device", "Changing a home device", "change a home device"),
     "change_setting": ("Changed a setting", "Changing a setting", "change a setting"),

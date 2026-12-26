@@ -715,6 +715,14 @@
       "title": "Atlas wants to clear Atlas's temporary files"
     },
     {
+      "action": "story_add",
+      "title": "Atlas wants to add a person, an idea or a note to your Story desk"
+    },
+    {
+      "action": "story_look",
+      "title": "Atlas wants to look at your Story desk"
+    },
+    {
       "action": "support_chat",
       "title": "Atlas wants to chat with a company's customer support for you"
     },
@@ -2917,6 +2925,30 @@
       "notice": {
         "title": "Atlas wants to clear Atlas's temporary files",
         "summary": "Atlas wants to clear Atlas's temporary files.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "story_add",
+      "notice": {
+        "title": "Atlas wants to add a person, an idea or a note to your Story desk",
+        "summary": "Atlas wants to add to your Story desk.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "story_look",
+      "notice": {
+        "title": "Atlas wants to look at your Story desk",
+        "summary": "Atlas wants to look at your Story desk.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

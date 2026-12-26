@@ -2134,6 +2134,15 @@ FILES_PARTS_REFUSED = ("refused: this answer has already read {n} parts of docum
 SEND_FILE_TOOL = "send_file_to_phone"
 SEND_FILE_ACTION = "send_file_to_phone"
 
+#: The Story desk from chat (2026-12-26; the owner chose "ask each time" for
+#: additions). story_look reads one short sheet (no card, on this PC only);
+#: story_add saves a person, an idea or a note after its own card. The work is
+#: jarvis_story_people.chat_sheet / chat_plan / chat_run.
+STORY_LOOK_TOOL = "story_look"
+STORY_ADD_TOOL = "story_add"
+STORY_ADD_ACTION = "story_add"
+STORY_GATE_ACTION = "story_look"
+
 #: "Text a contact for me" (2026-11-04, hands-free mode; jarvis_handsfree.py,
 #: docs/JARVIS-API.md section 191). ONE text, ONE card naming the contact and
 #: the EXACT message; the phone resolves the contact and sends it, so this PC
@@ -3312,6 +3321,46 @@ def _run_send_file(args: dict, state, **_) -> dict:
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
 
+
+
+def _prepare_story_add(args: dict):
+    """prepare() for `story_add`: (what to save, the card's words). Writes
+    nothing. A state with a "problem" raises no card (see _one_call)."""
+    try:
+        import jarvis_story_people as PEOPLE
+        plan = PEOPLE.chat_plan
+    except (Exception, AttributeError) as exc:              # noqa: BLE001
+        why = f"the Story desk is not available here ({type(exc).__name__})."
+        return {"problem": why}, "Add to the Story desk"
+    return plan(args or {})
+
+
+def _run_story_add(args: dict, state, **_) -> dict:
+    """execute() for `story_add`: the card said yes, so save what it showed."""
+    try:
+        import jarvis_story_people as PEOPLE
+        run = PEOPLE.chat_run
+    except (Exception, AttributeError) as exc:              # noqa: BLE001
+        return {"ok": False, "error": f"the Story desk is not available here ({type(exc).__name__})"}
+    return run(state)
+
+
+def _story_look_call(args: dict, call: dict, convo: list, steps: list, say_step, watch) -> None:
+    """story_look: straight to the desk, no gate. What comes back is stored and
+    recorded words, so it goes through the outside-text boundary."""
+    say_step("tool_started", STORY_LOOK_TOOL)
+    try:
+        import jarvis_story_people as PEOPLE
+        result = PEOPLE.chat_sheet(str(args.get("name") or ""))
+    except (Exception, AttributeError) as exc:              # noqa: BLE001
+        result = {"ok": False, "error": f"the Story desk is not available here ({type(exc).__name__})"}
+    ok = result.get("ok") is True
+    steps.append({"tool": STORY_LOOK_TOOL, "ran": True, "ok": ok, "outcome": "no card needed"})
+    say_step("tool_finished", STORY_LOOK_TOOL, ok=ok)
+    if watch is not None:
+        result = watch.took_in(STORY_LOOK_TOOL, result)
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": _tool_content(result)})
 
 
 def _prepare_send_text(args: dict):
@@ -8632,6 +8681,29 @@ TOOLS: dict = {
         lambda args, state, **_: _run_calendar_read(args, state),
         gate_lookup_name=lambda args: "jarvis_calendar_read_run",
         instead={"email_check": "For messages, use email_check."}),
+    STORY_LOOK_TOOL: Tool(
+        STORY_LOOK_TOOL,
+        "Look at the Story desk, where the owner records and writes family or made-up "
+        "stories: its people, or one person's story (what is missing, next step, board). "
+        "Read-only.",
+        {"type": "object", "properties": {
+            "name": {"type": "string", "description": "whose story; leave out to list them"}}},
+        _plain_prepare("Story desk"), lambda args, state, **_: {"ok": False},
+        gate_lookup_name=lambda args: STORY_GATE_ACTION),
+    STORY_ADD_TOOL: Tool(
+        STORY_ADD_TOOL,
+        "Add a person, an idea card or a note to the Story desk, using only words the "
+        "owner said. The owner approves it on a card first. Never write the story, "
+        "invent a name, date or fact, or say someone agreed to be recorded.",
+        {"type": "object", "properties": {
+            "add": {"type": "string", "enum": ["person", "idea", "note"]},
+            "name": {"type": "string", "description": "whose story (idea, note)"},
+            "words": {"type": "string", "description": "the new person's name, or the idea or "
+                                                      "note in the owner's words"},
+            "relation": {"type": "string", "description": "person: who they are to the owner"},
+            "theirs": {"type": "boolean", "description": "idea: it was their idea, not the owner's"}},
+         "required": ["add", "words"]},
+        _prepare_story_add, _run_story_add),
     "email_check": Tool(
         "email_check",
         "Read recent inbox messages: sender, subject, date, preview. "
@@ -10969,6 +11041,8 @@ NEEDS_A_PERSON = {
                        "or installs that helper)",
     # Send one file to the phone: it leaves this PC's own folders for the
     # phone's storage and the phone can keep a copy after it downloads it.
+    STORY_ADD_TOOL: "saves words on the Story desk in the model's wording, so the owner "
+                    "reads them first",
     SEND_FILE_TOOL: "makes one of the owner's own files fetchable by the phone, which "
                     "can keep a copy after it downloads it",
     # The Android app builder (DEF-068, 2026-11-14): "build" runs Gradle, which
@@ -11615,6 +11689,8 @@ CALENDAR_WRITE_TOOLS = frozenset({
 #: write goes through exactly the same rule (`note_needs_a_person`, the
 #: NOTE_AFTER_OUTSIDE_ACTION swap, the nobody-asked refusal) as a note does.
 NOTE_WRITES = NOTE_WRITES | CALENDAR_WRITE_TOOLS
+#: The Story desk's addition from chat is a write of words too (2026-12-26).
+NOTE_WRITES = NOTE_WRITES | frozenset({STORY_ADD_TOOL})
 
 #: The gate action a note write is asked under after outside text. Read out
 #: by the approval notice as "Jarvis wants to write notes after outside text".
@@ -12453,7 +12529,7 @@ AFTER_OUTSIDE_FILTER = True
 AFTER_OUTSIDE_READS = frozenset({
     "calculator", "memory_search", "calendar_read", "email_check", "notes_search",
     "home_read", "coming_up", "goals_list", "vault_read", "my_files", "project_read",
-    "file_read", "more_tools",
+    "file_read", "more_tools", STORY_LOOK_TOOL,
     # Looking closer at the owner's own attached picture (2026-12-15): a read
     # that changes nothing, and the picture's words are usually the very
     # outside text this turn read first.
@@ -16545,8 +16621,8 @@ TOOL_GROUPS = (
     # schemas and the Truth Card stays under its ceiling. Every read is
     # card-free; every write is the ONE edit_vault_note card; every delete is
     # the ONE delete_vault_notes card (see jarvis_vault_tools.py).
-    ("notes", "add to Logseq, Obsidian or Joplin notes",
-     ("append_logseq_journal", "append_obsidian_daily", "create_joplin_note",
+    ("notes", "add to Logseq, Obsidian, Joplin or story notes",
+     (STORY_LOOK_TOOL, STORY_ADD_TOOL, "append_logseq_journal", "append_obsidian_daily", "create_joplin_note",
       "vault_read", "vault_write", "vault_delete", "notes_app_add")),
     # Its own group, so a note request is never crowded by it (2026-12-02): a
     # quiz is studying, not editing notes.
@@ -17150,6 +17226,13 @@ TOOL_HINTS = {
                        r"[^.!?\n]{0,40}?\b(?:timer|alarm|reminder|to-?do)s?\b"),
     # The goals tools (2026-11-02). "my goals" / "how am I doing on ..." /
     # "log 5 km" - the owner's own words, never a "what is a goal" question.
+    "story_look": (r"\bstory desk\b", r"\bfamily (?:stor(?:y|ies)|history)\b", r"\bmemoirs?\b",
+                   r"'s (?:life )?stor(?:y|ies)\b", r"\b(?:my|our) \w+'?s? (?:life )?stor(?:y|ies)\b",
+                   r"\bstor(?:y|ies) (?:of|about|for) (?:my|our)\b"),
+    "story_add": (r"\b(?:add|put|save|jot|write down|note|make a note)\b.*\b(?:stor(?:y|ies)|story desk|memoirs?)\b",
+                  r"\bstory desk\b.*\b(?:add|card|idea|note)\b",
+                  r"\b(?:idea|card|note)\b.*\b(?:for|on|about)\b.*\bstor(?:y|ies)\b",
+                  r"\badd\b.*\bto (?:the |my )?(?:story desk|family stories)\b"),
     "goals_list": (r"\bmy goals?\b", r"\bgoals?\b.*\bprogress\b", r"how am i doing"),
     "goal_add": (r"\badd\b.*\bgoal\b", r"\bnew goal\b", r"\bset\b.*\bgoal\b",
                  r"\bi want to\b.*\bby\b"),
@@ -19833,6 +19916,7 @@ VIDEO_TOOL = "follow_video"
 #: (2026-10-05). test_readpage.py checks this key is here, so the label
 #: cannot go missing without a suite saying so.
 _READ_LABELS = {PICTURE_TEXT_TOOL: "the words in your picture", SCREEN_TOOL: "your screen",
+                STORY_LOOK_TOOL: "your Story desk",
                 VIDEO_TOOL: "the video's captions",
                 "read_web_page": "the web page you gave it",
                 "read_web_pages": "the web pages it read",
@@ -28956,6 +29040,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # here. See SCHEDULE_TOOLS for why.
         _schedule_call(name, args, call, convo, steps, say_step, watch)
         return
+    if name == STORY_LOOK_TOOL:
+        # A read of the owner's own desk, on this PC: no card.
+        _story_look_call(args, call, convo, steps, say_step, watch)
+        return
     if name in GOAL_TOOLS:
         # The owner's goals and their progress - not put to the gate here,
         # for the same reason as the scheduler's tools above. See GOAL_TOOLS.
@@ -29129,6 +29217,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # action at "ask" with its outbound worst case, and the tier row in
         # both shipped settings copies says "ask" too.
         action_name = SEND_FILE_ACTION
+    if name == STORY_ADD_TOOL:
+        # Its OWN action name, so a live install whose jarvis_gate.py predates
+        # the row still asks (tools/repair_live_backend_gaps.py).
+        action_name = STORY_ADD_ACTION
     if name == ANDROID_APP_TOOL:
         # Its OWN action name (the builder's BUILD_ACTION / INSTALL_ACTION),
         # chosen by the action argument. On a fresh install and in CI the base
@@ -29376,6 +29468,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "outcome": "no card needed" if ran else "refused"})
         return
 
+    if name == STORY_ADD_TOOL and isinstance(state, dict) and state.get("problem"):
+        # NOTHING TO APPROVE, so no card: no such person, two people, the desk
+        # is not set up, or nothing to add.
+        result = {"ok": False, "error": f"{state['problem']} Nothing was saved and nobody was asked."}
+        say_step("tool_refused", name)
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content(result)})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        return
     if name == ANDROID_APP_TOOL and isinstance(state, (_AndroidAsked, _AndroidRefused)):
         # NOTHING TO APPROVE, so no card (DEF-068, 2026-11-14). One of two
         # things came back from _prepare_android_app instead of ONE plan: a
@@ -29851,7 +29952,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         Android builder's card does the same: prepare() returns the module's
         own `plan.says`, with the exact command, folder, SDK, JDK and the
         download disclosure - the one thing the owner is approving."""
-        words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
+        words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL, STORY_ADD_TOOL)
                                or name in PROJECT_TOOLS or name == PLAN_TOOL)
                  else _gate_prompt(name, args))
         if cover.get("new"):
