@@ -82,6 +82,8 @@ LEGACY_NAMES = {
     "email_read": ("the email tool", "email", "my email"),
     "notes_search": ("the notes tool", "notes", "my notes"),
     "home_read": ("the home status tool", "home status"),
+    # The name on the screen is "picture cards" (2026-12-26).
+    "show_visual": ("the picture cards tool", "picture cards", "picture card"),
 }
 
 #: The MASTER GROUP SWITCH's spoken names (2026-11-15, the owner's "I should be
