@@ -453,6 +453,8 @@ fn main() {
             "open_conversation_window",
             // The right/wrong mark on one answer (feedback.patch). Quickbar.
             "mark_answer",
+            // The owner's emoji reaction to an answer (jarvis_emoji.py). Quickbar.
+            "react_answer",
             // Reading that saved mark back for the answer being re-shown
             // (2026-11-08, Wave 10 ruling Q2 section 1.5): the HUD answer menu
             // reads the reason and the correction through this GET when the

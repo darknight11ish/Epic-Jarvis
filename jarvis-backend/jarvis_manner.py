@@ -73,7 +73,7 @@ LABEL = {
 }
 WHY = {
     WARM: ("Friendly and short, like a helpful person. No gushing, no filler and "
-           "no emoji unless you use them."),
+           "an emoji only now and then."),
     PLAIN: "Neutral and businesslike: just the answer, with no small talk.",
 }
 SPOKEN = "Spoken answers stay short and easy to listen to either way."
@@ -599,8 +599,9 @@ def style_match_note(text) -> str:
 # rule still applies (test_manner.py holds both to that).
 NOTE = {
     WARM: ("Manner, for wording only: be warm, friendly and brief, and sound natural, "
-           "like a helpful person. Do not gush, do not use filler such as \"Great "
-           "question!\", and do not use emoji unless the owner does. All of Jarvis's "
+           "like a helpful person. No gushing or filler like \"Great question!\". One emoji "
+           "at most, only if it adds meaning; none if serious, sad or asking for a yes; no "
+           "tick or thumbs up. All of Jarvis's "
            "rules still apply in full: still say what is a guess, and never claim an "
            "action was taken when it was not."),
     PLAIN: ("Manner, for wording only: be neutral and businesslike. Answer directly, "

@@ -263,6 +263,7 @@ SECTIONS = (
     ("helpers", "Mini agents and little helpers",
      "Mini agents do real work on a job you gave them. Little helpers only keep the face company."),
     ("touches", "Small touches", "Little extras. Turn off any you do not want."),
+    ("emoji", "Emojis in chats", "Each emoji means one thing. None on anything serious, and none is ever read aloud."),
 )
 
 
@@ -441,6 +442,24 @@ OPTIONS = (
            "A notification on your PC and phone when Atlas needs you to pick something.", "switch", True, (),
            ("choice notifications", "telling me when a choice is waiting", "multiple choice notifications"),
            ("I'll tell you when a choice is waiting", "I won't notify you about waiting choices")),
+
+    # (The rules for all four: jarvis_emoji.py.)
+    Option("emoji_marks", "emoji", "Atlas marks your messages",
+           "A party popper for good news, a laughing face for something funny, a smile for a thank-you, a light bulb for an idea.",
+           "switch", True, (), ("emoji marks", "emoji on my messages", "emojis on my messages", "marking my messages"),
+           ("I'll mark your messages with an emoji when it means something", "I won't mark your messages any more")),
+    Option("emoji_replies", "emoji", "Emojis in Atlas's replies", "Typed answers only.",
+           "choice", "few", (("off", "None", ("off", "none", "no", "never")), ("few", "One now and then", ("few", "a few", "some", "one", "fewer", "less")),
+                             ("more", "A few more", ("more", "lots", "a lot"))),
+           ("emojis in replies", "emojis in your replies", "emoji replies", "reply emojis")),
+    Option("emoji_react", "emoji", "React to Atlas's answers",
+           "A small row of emoji under an answer. A reaction is never a yes to anything.",
+           "switch", True, (), ("emoji reactions", "emoji buttons", "reaction buttons", "emoji reaction buttons"),
+           ("you can react to my answers with an emoji", "the reaction buttons are off")),
+    Option("emoji_notice", "emoji", "Atlas notices your reaction",
+           "Your next message's answer takes it into account. Nothing is saved.",
+           "switch", True, (), ("noticing my reactions", "noticing my emoji reactions"),
+           ("I'll notice your reactions", "I'll leave your reactions alone")),
 )
 _BY_ID = {o.id: o for o in OPTIONS}
 #: Moving to music with no device named: the one being talked from.
@@ -1122,6 +1141,17 @@ def reset(plain: bool) -> tuple:
                  "The face options are back to how they came.", "changed": True, "view": view()}
 
 
+def all_emoji(on: bool) -> tuple:
+    """"Turn off emojis" / "turn on emojis": all four of jarvis_emoji's switches."""
+    for key, value in (("emoji_marks", on), ("emoji_replies", "few" if on else "off"),
+                       ("emoji_react", on), ("emoji_notice", on)):
+        code, out = set_option(key, value)
+        if code != 200:
+            return code, out
+    return 200, {"ok": True, "changed": True, "view": view(), "said":
+                 "Emojis are back on." if on else "No more emojis: none on your messages, none in my replies, and no reaction buttons."}
+
+
 def handle_get() -> tuple:
     return 200, view()
 
@@ -1140,6 +1170,8 @@ def handle_post(body) -> tuple:
         return answer(value)
     if key == "reset" and value in ("plain", "default"):
         return reset(value == "plain")
+    if key == "emoji_all" and isinstance(value, bool):
+        return all_emoji(value)
     return set_option(key, value)
 
 
@@ -1547,6 +1579,13 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     if not s or len(s) > 120:
         return None
     got = _chat("hear", s)
+    if got:
+        return got
+    try:
+        import jarvis_emoji
+        got = jarvis_emoji.hear(s)
+    except Exception:
+        got = None
     if got:
         return got
     if _RESET.fullmatch(s):

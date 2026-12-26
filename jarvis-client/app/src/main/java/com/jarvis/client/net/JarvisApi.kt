@@ -4628,6 +4628,10 @@ class JarvisApi(
         return postJson(Feedback.MARK_PATH, body)
     }
 
+    /** Your emoji reaction to one chat's latest answer ([ChatEmoji.body]). It
+     *  decides nothing; the PC holds it for that chat's next turn only. */
+    suspend fun emojiReaction(json: String): ApiResult<Unit> = postJson(ChatEmoji.PATH, json)
+
     /**
      * The Right/Wrong v2 mark - `POST /api/feedback/mark` with the owner's
      * reason and/or correction (`net/Feedback.kt`, Wave 10).

@@ -22950,6 +22950,32 @@ def with_web_note(msgs: list, on: bool) -> list:
     return list(msgs[:at]) + [msg] + list(msgs[at:])
 
 
+def with_emoji_note(msgs: list, own: str, reaction: str = "", *, spoken: bool = False) -> list:
+    """A copy with jarvis_emoji's lines before the newest user message: the
+    owner's reaction to the last answer, and how many emoji a typed answer may
+    use (never a spoken one - SPOKEN_NOTE forbids them)."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not (own or reaction):
+        return list(msgs)
+    note = ""
+    if own and not spoken:
+        try:
+            import jarvis_emoji
+            rules = " ".join(str(m.get("content") or "") for m in msgs
+                             if isinstance(m, dict) and m.get("role") == "system")
+            note = jarvis_emoji.reply_note(own, msgs, rules)
+        except Exception:                                   # noqa: BLE001
+            note = ""
+    text = " ".join(t for t in (reaction, note) if t)
+    if not text:
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": text}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
@@ -22958,7 +22984,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    capability_card: Optional[dict] = None,
                    conversation_id: Optional[str] = None,
                    learned: Optional[dict] = None,
-                   web_note: bool = False) -> list:
+                   web_note: bool = False, emoji_own: str = "",
+                   reaction: str = "") -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, standing rules, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -23011,6 +23038,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # manner note and further from the question than every other HOW note
     # (layout, focus, spoken, cut-off, crisis), so those keep their places.
     out = with_moment_note(out, spoken=spoken or live, crisis=crisis)
+    # Emojis (jarvis_emoji.py, 2026-12-26): what the owner reacted with, and,
+    # on a typed turn, how many the answer may use. "" on the warm-up.
+    if not crisis:
+        out = with_emoji_note(out, emoji_own, reaction, spoken=spoken or live)
     # "Learns from corrections" (2026-12-12): only on the turn that learned,
     # right after the moment note, so every other HOW note keeps its place.
     out = with_correction_note(out, learned)
@@ -24566,6 +24597,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         next_time = {"note": "", "ids": []}
     else:
         next_time = _next_time_due(watch, messages, req)
+    # An emoji the owner put on the last answer (jarvis_emoji.py): once, for this
+    # turn only, never on a crisis turn, and never saved.
+    reaction_note = ""
+    try:
+        import jarvis_emoji
+        reaction_note = jarvis_emoji.take_reaction(conv_id)
+    except Exception:                                       # noqa: BLE001
+        pass
     try:
         _live_limit = jarvis_live.live_tool_limit() if live_turn else None
     except Exception:
@@ -24849,7 +24888,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             conversation_id=conv_id if isinstance(conv_id, str) else None,
             learned=learned,
             web_note=(offer_tools and "web_search" in offer["shown"]
-                      and _wants_fresh(diet_question)))
+                      and _wants_fresh(diet_question)),
+            emoji_own=question_text, reaction=reaction_note)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
@@ -26035,7 +26075,27 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # skipped by an app that does not know it), or `jarvis_undo` in a
         # whole body. The apps draw an Undo button for each (2026-12-13).
         undo_ids = _undo_offers(undo_bag)
+        # Emojis (jarvis_emoji.py, 2026-12-26): Atlas's mark on the owner's
+        # message and the reaction row, as one `: jarvis-emoji {json}` comment.
+        # No mark on a private or temporary chat or a turn that read something;
+        # nothing at all on a crisis turn or side talk.
+        emoji_line = None
+        if (out.sse and not watch.crisis and finish == "stop"
+                and not (watch.live and _is_side_talk("".join(answer)))):
+            try:
+                import jarvis_emoji
+                import jarvis_wellbeing
+                if not jarvis_wellbeing.serious_now():
+                    emoji_line = jarvis_emoji.stream_line(
+                        watch.newest_own_words, "".join(answer),
+                        (request or {}).get("messages") or messages,
+                        mark=not (private or watch.read or _looks_temporary(request)),
+                        asking=bool(buttons))
+            except Exception:                              # noqa: BLE001
+                emoji_line = None
         if out.sse:
+            if emoji_line:
+                out.send(emoji_line)
             for _rid in undo_ids:
                 out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
             usage_line = _usage_line(prompt_use)

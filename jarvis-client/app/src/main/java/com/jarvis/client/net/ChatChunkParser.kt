@@ -82,6 +82,10 @@ object ChatChunkParser {
          */
         data class Buttons(val buttons: AnswerButtons.Buttons) : Result
 
+        /** `: jarvis-emoji {json}`: Atlas's mark on the question and the reactions
+         *  this answer may get ([ChatEmoji]). Never text. */
+        data class Emoji(val emoji: ChatEmoji.Emoji) : Result
+
         /** `: jarvis-usage {json}`: token counts and speed ([AnswerUsage]). Never text. */
         data class Usage(val usage: AnswerUsage.Usage) : Result
 
@@ -164,6 +168,7 @@ object ChatChunkParser {
             if (word != null) return Result.Status(word)
             AnswerButtons.fromLine(line)?.let { return Result.Buttons(it) }
             AnswerUsage.fromLine(line)?.let { return Result.Usage(it) }
+            ChatEmoji.fromLine(line)?.let { return Result.Emoji(it) }
             // A spending table's id (never text, never shown, never logged).
             val table = Spending.tableIdFromLine(line)
             if (table != null) return Result.Table(table)

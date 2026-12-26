@@ -1718,6 +1718,15 @@ html[data-state="error"] .pulse {
 
 .answer-mark-note { color: var(--text-faint); }
 
+/* Emoji reactions under an answer (emoji-chat.js). */
+.emoji-react { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.emoji-react[hidden] { display: none; }
+.emoji-button { opacity: 0.7; }
+.emoji-button:hover,
+.emoji-button:focus-visible { opacity: 1; }
+.emoji-button[aria-pressed="true"] { opacity: 1; text-decoration: underline; }
+.thread-reaction { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-faint); }
+
 /* "A cloud model could give this one a second look." (jarvis_router gate
    "offer"): quiet, like the mark above it - one tap, one question, never
    a standing choice. */

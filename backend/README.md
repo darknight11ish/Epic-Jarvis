@@ -11781,7 +11781,7 @@ changes at once, with no approval card, because it does not trust, show or
 send anything more.
 
 - *Warm and brief (default)*: friendly and short, like a helpful person. No
-  gushing, no filler, and no emoji unless you use them.
+  gushing, no filler, and an emoji only now and then.
 - *Plain*: neutral and businesslike - just the answer.
 
 How it works: the local model gets one short extra line saying which manner
