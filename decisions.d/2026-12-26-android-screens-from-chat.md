@@ -1,0 +1,1 @@
+- **2026-12-26 — Multi-screen Android apps from chat:** the owner asked for it ("All three", of the three fixes offered). `android_app` takes `app_json`, checked by the same validator as a pasted file and written into the task's own copy (no card); the model still writes data only, never code, and the build and install cards are unchanged. Rules: none.

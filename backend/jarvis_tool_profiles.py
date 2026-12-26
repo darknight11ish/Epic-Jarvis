@@ -3451,7 +3451,7 @@ PROFILES: dict = {
             "Make a sideloadable Android app from a sentence in an app task",
             "Build it with `gradlew.bat assembleDebug`, exactly, in the task's copy",
             "Put the built APK on the owner's phone with `adb install -r`, exactly",
-            "Use the native-screens kind when the task already carries app.json",
+            "Make an app with its own screens (text, lists, forms) from a sentence",
         ],
         "touches": "process, files, network service",
         "limits": [

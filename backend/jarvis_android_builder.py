@@ -1116,10 +1116,66 @@ def read_spec(tdir: Path, *, shipped: bool = False) -> tuple:
         # plain refusal rather than a 500.
         raise BuildRefused("app.json is nested too deeply to check")
     spec = validate_spec(raw)
+    return spec, _canonical_spec(spec)
+
+
+def _canonical_spec(spec: dict) -> str:
     canonical = json.dumps(spec, indent=2, ensure_ascii=True) + "\n"
     if len(canonical.encode("utf-8")) > MAX_SPEC_BYTES:
         raise BuildRefused(f"app.json is larger than {MAX_SPEC_BYTES // 1024} KB once tidied")
-    return spec, canonical
+    return canonical
+
+
+def write_spec(name: str, task: str, raw) -> dict:
+    """Puts the model's screens into the task's `app.json`, checked first: the
+    way a chat turn asks for a native-screens app (2026-12-26 - until then only
+    a paste on the PC could put that file there). No card, the same rule as
+    every file written into a task's own copy. A spec that fails a check writes
+    nothing."""
+    if W.app_meta(name)["kind"] != KIND:
+        raise BuildRefused(NOT_ANDROID)
+    tdir = W.task_dir(name, task)
+    if not tdir.is_dir():
+        raise BuildRefused("that task is gone - it was merged or thrown away")
+    if _waiting(name, task):
+        raise BuildRefused(CARD_WAITING)
+    if isinstance(raw, str):        # how a chat turn sends it: JSON text
+        if len(raw.encode("utf-8")) > MAX_SPEC_BYTES:
+            raise BuildRefused(f"app.json is larger than {MAX_SPEC_BYTES // 1024} KB")
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise BuildRefused(f"app.json is not valid JSON: {exc.msg} (line {exc.lineno}, "
+                               f"column {exc.colno})")
+        except RecursionError:
+            raise BuildRefused("app.json is nested too deeply to check")
+    spec = validate_spec(raw)
+    data = _canonical_spec(spec).encode("utf-8")
+    with W._LOCK:
+        target = W.safe_path(tdir, SPEC_FILE)
+        try:
+            same = validate_spec(json.loads(target.read_bytes().decode("utf-8"))) == spec
+        except (OSError, ValueError, RecursionError, BuildRefused):
+            same = False
+        if not same:
+            target.write_bytes(data)
+            _save_in_history(tdir, [SPEC_FILE])
+    return spec
+
+
+def _save_in_history(tdir: Path, rels: list) -> None:
+    """Saves changed files in the task's git history when they are already
+    there (a paste saves them; so does a saved project, for files new to it),
+    so the merge card shows the version that is built."""
+    tracked = set(W._git(["ls-files", "--", *rels, "settings.gradle.kts"],
+                         tdir).stdout.splitlines())
+    saved = "settings.gradle.kts" in tracked
+    stage = [r for r in rels if r in tracked or (saved and (tdir / r).is_file())]
+    if not stage:
+        return
+    W._git(["add", "-A", "--", *stage], tdir)
+    if W._git(["diff", "--cached", "--name-only"], tdir).stdout.strip():
+        W._git(["commit", "-q", "-m", "Update the Android app"], tdir)
 
 
 # --------------------------------------------------------------------------
@@ -1470,6 +1526,193 @@ def write_template(plan: TemplatePlan) -> dict:
     return {"ok": True, "files": len(texts) + 2,
             "package": plan.package or package_name(plan.project),
             "title": plan.title, "kind": plan.kind, "screens": plan.screens}
+
+
+# --------------------------------------------------------------------------
+#   Changing a project that is already written
+#
+#   THE BUG THIS CLOSES (2026-12-26). The template was written once per task
+#   and never again, so "change the button and build it" built the OLD page
+#   and said nothing: the new files were dropped on the floor. The same for a
+#   native-screens task whose `app.json` changed after the first build - the
+#   APK reads the copy in `assets/`, which stayed as it was.
+#
+#   The same rule as `write_template`: files in a task's own copy, no card,
+#   nothing executed. Only what the request changes is rewritten, and the old
+#   APK is removed, so "install" can never put the version from before the
+#   change on the phone.
+# --------------------------------------------------------------------------
+
+@dataclass
+class UpdatePlan:
+    """What bringing a written project up to date will do."""
+    project: str
+    task: str
+    tdir: Path
+    #: Path inside the task's copy -> the new text.
+    writes: dict = field(default_factory=dict)
+    removes: list = field(default_factory=list)
+    refused: str = ""
+
+    def changed(self) -> list:
+        """The file names that change, for the card's words."""
+        return sorted({Path(rel).name for rel in [*self.writes, *self.removes]})
+
+
+def _disk_text(path: Path) -> Optional[str]:
+    try:
+        return path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _current_look(tdir: Path) -> tuple:
+    """(name, background, accent) a written WebView project has now."""
+    strings = _disk_text(tdir / "app/src/main/res/values/strings.xml") or ""
+    colours = _disk_text(tdir / "app/src/main/res/values/colors.xml") or ""
+    title = re.search(r'<string\sname="app_(?:name)">([^<]*)</string>', strings)
+    background = re.search(r'"jarvis_(?:background)">(#[0-9a-fA-F]{6})<', colours)
+    accent = re.search(r'"jarvis_(?:accent)">(#[0-9a-fA-F]{6})<', colours)
+    if not (title and background and accent):
+        raise BuildRefused("this task's app name or colours were changed by hand, so they "
+                           "cannot be changed here - start a new task")
+    return title.group(1), background.group(1), accent.group(1)
+
+
+def _web_texts(name: str, title: str, background: str, accent: str) -> dict:
+    """The WebView project with its starter page: what `write_template` writes
+    when no page is given."""
+    texts = _texts(name, title, background, accent)
+    texts[f"{ASSET_DIR}/index.html"] = _fill(_DEFAULT_INDEX, title=_xml(title))
+    texts[f"{ASSET_DIR}/app.css"] = _fill(_DEFAULT_CSS, background=background, accent=accent)
+    texts[f"{ASSET_DIR}/app.js"] = _fill(_DEFAULT_JS, title=title.replace("'", ""))
+    return texts
+
+
+def _native_texts(name: str, spec: dict, spec_text: str) -> dict:
+    return _texts(name, spec["name"], spec["bg"], spec["accent"],
+                  package=native_package(spec), native=True, spec_text=spec_text)
+
+
+def _newer(path: Path, than: Path) -> bool:
+    try:
+        return path.stat().st_mtime_ns >= than.stat().st_mtime_ns
+    except OSError:
+        return True
+
+
+def plan_update(name: str, task: str, *, title: str = "", background: str = "",
+                accent: str = "", assets: Optional[dict] = None) -> UpdatePlan:
+    """What to rewrite in a written project so the next build is what was asked
+    for. Nothing is written here. With nothing given, the only thing that can
+    change is a native-screens `app.json` edited since the project was written.
+    A request the project cannot take is refused in words, never ignored."""
+    plan = UpdatePlan(project=name, task=task, tdir=W.task_dir(name, task))
+    tdir = plan.tdir
+    if W.app_meta(name)["kind"] != KIND:
+        plan.refused = NOT_ANDROID
+        return plan
+    if not tdir.is_dir():
+        plan.refused = "that task is gone - it was merged or thrown away"
+        return plan
+    if not is_template(tdir):
+        plan.refused = NOT_TEMPLATE
+        return plan
+    have, want = project_kind(tdir), task_kind(tdir)
+    given = assets or {}
+    asked = bool(given or title or background or accent)
+    old: dict = {}
+    new: dict = {}
+    try:
+        if want == NATIVE or have == NATIVE:
+            if given:
+                raise BuildRefused("this task's app.json makes it a native-screens app, "
+                                   "so there is no web page to pass")
+            if title or background or accent:
+                raise BuildRefused("this task's app.json makes it a native-screens app, so "
+                                   "its name and colours come from app.json")
+            if want != NATIVE:          # no app.json of its own: the built copy stands
+                return plan
+            spec, spec_text = read_spec(tdir)
+            if have == NATIVE:
+                shipped = spec_path(tdir, shipped=True)
+                try:
+                    old_spec, old_text = read_spec(tdir, shipped=True)
+                except BuildRefused:
+                    old_spec, old_text = None, ""
+                # A copy in assets/ edited by hand AFTER app.json is left alone.
+                if old_spec == spec or not _newer(spec_path(tdir), shipped):
+                    return plan
+                old = _native_texts(name, old_spec, old_text) if old_spec else {}
+            else:                       # app.json arrived after a web page was built
+                old = _web_texts(name, *_current_look(tdir))
+            new = _native_texts(name, spec, spec_text)
+        else:
+            if not asked:
+                return plan
+            if not isinstance(given, dict):
+                raise BuildRefused("the page must be given as a set of files")
+            for key, content in given.items():
+                if key not in ASSETS:
+                    raise BuildRefused(f"{str(key)[:40]!r} is not one of this project's "
+                                       f"files - only {', '.join(ASSETS)} are written")
+                if not isinstance(content, str):
+                    raise BuildRefused(f"{key} must be text")
+                if len(content.encode("utf-8")) > MAX_ASSET_BYTES:
+                    raise BuildRefused(f"{key} is larger than {MAX_ASSET_BYTES // 1024} KB")
+            if title or background or accent:
+                now_title, now_bg, now_accent = _current_look(tdir)
+                old = _web_texts(name, now_title, now_bg, now_accent)
+                new = _web_texts(
+                    name, check_title(title) if title else now_title,
+                    check_colour(background, "the background colour") if background else now_bg,
+                    check_colour(accent, "the accent colour") if accent else now_accent)
+    except BuildRefused as exc:
+        plan.refused = str(exc)
+        return plan
+
+    starter = {f"{ASSET_DIR}/{a}" for a in ASSETS}
+    for rel, text in new.items():
+        if old.get(rel) == text:
+            continue                    # nothing asked changes this file
+        if rel in starter and _disk_text(tdir / rel) != old.get(rel):
+            continue                    # a page of its own, not the starter
+        plan.writes[rel] = text
+    for key, content in given.items():
+        plan.writes[f"{ASSET_DIR}/{key}"] = content
+    # A new package moves the one activity: the old one goes, if it is still ours.
+    for rel, text in old.items():
+        if rel.endswith("/MainActivity.kt") and rel not in new \
+                and _disk_text(tdir / rel) == text:
+            plan.removes.append(rel)
+    plan.writes = {rel: text for rel, text in plan.writes.items()
+                   if _disk_text(tdir / rel) != text}
+    return plan
+
+
+def write_update(plan: UpdatePlan) -> dict:
+    """Writes a `plan_update`. When the files it changes are already saved in
+    the task's git history, the change is saved there too, so the merge card
+    shows the version that is built."""
+    if plan.refused:
+        raise BuildRefused(plan.refused)
+    rels = [*plan.writes, *plan.removes]
+    if not rels:
+        return {"ok": True, "changed": []}
+    tdir = plan.tdir
+    if not tdir.is_dir():
+        raise BuildRefused("that task is gone - it was merged or thrown away")
+    with W._LOCK:
+        for rel, text in plan.writes.items():
+            target = W.safe_path(tdir, rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(text.encode("utf-8"))
+        for rel in plan.removes:
+            W.safe_path(tdir, rel).unlink(missing_ok=True)
+        (tdir / APK_REL).unlink(missing_ok=True)
+        _save_in_history(tdir, rels)
+    _audit("android.update", {"files": len(rels)})
+    return {"ok": True, "changed": plan.changed()}
 
 
 # --------------------------------------------------------------------------
@@ -2143,6 +2386,13 @@ def handle_post(route: str, body, *, here: bool = False, store=None, **card) -> 
             done = write_template(plan)
             return 200, {"ok": True, "template": done, "status": status(app, task)}
         if hit[0] == "build":
+            # A changed app.json reaches the copy the APK reads before the card
+            # (never under a card that is already waiting).
+            if is_template(W.task_dir(app, task)) and not _waiting(app, task):
+                update = plan_update(app, task)
+                if update.refused:
+                    return 400, {"ok": False, "error": _sentence(update.refused)}
+                write_update(update)
             return _raise(app, task, plan_build(app, task), BUILD_ACTION, **card)
         if hit[0] == "install":
             return _raise(app, task, plan_install(app, task), INSTALL_ACTION, **card)

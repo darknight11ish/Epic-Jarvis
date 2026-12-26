@@ -906,6 +906,154 @@ def t_the_template_write_is_the_only_write_a_second_build_does_not_do():
     A._reset_for_tests()
 
 
+def t_a_change_is_built_not_dropped():
+    """2026-12-26: a second build in the same task used to ignore the new page
+    and build the old one, without a word."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    assets = tdir / "app/src/main/assets"
+    apk = tdir / A.APK_REL
+    with FakeToolchain(_TMP / "tc-change"), NoProcess():
+        tool.prepare(dict(base, index_html="<h1>one</h1>"))
+        css = (assets / "app.css").read_text(encoding="utf-8")
+        apk.parent.mkdir(parents=True, exist_ok=True)
+        apk.write_bytes(b"old")
+        state, text = tool.prepare(dict(base, index_html="<h1>two</h1>"))
+        check("the second request's page is the one that will be built",
+              (assets / "index.html").read_text(encoding="utf-8") == "<h1>two</h1>", state)
+        check("the file not sent is left as it was",
+              (assets / "app.css").read_text(encoding="utf-8") == css)
+        check("the card says which file changed", "(index.html)" in text, text[:200])
+        check("the APK from before the change is gone, so install cannot send it",
+              not apk.exists())
+        apk.write_bytes(b"same")
+        state, text = tool.prepare(dict(base))
+        check("asking again with nothing new changes nothing",
+              apk.exists() and "put your changes" not in text, text[:200])
+        state, text = tool.prepare(dict(base, title="New Name", background="#000000"))
+        strings = (tdir / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+        colours = (tdir / "app/src/main/res/values/colors.xml").read_text(encoding="utf-8")
+        check("a new name and colour reach the project",
+              "New Name" in strings and "#000000" in colours, (strings, colours))
+        check("a page of the owner's own is not replaced by a starter",
+              (assets / "index.html").read_text(encoding="utf-8") == "<h1>two</h1>")
+        check("a starter stylesheet follows the new colour",
+              "#000000" in (assets / "app.css").read_text(encoding="utf-8"))
+        state, _ = tool.prepare(dict(base, title='Bad "name"'))
+        check("a name Android cannot take is refused, not ignored",
+              isinstance(state, AG._AndroidRefused), state)
+
+
+def t_a_change_to_a_saved_task_is_saved_too():
+    """Files already in the task's git history (a paste saves them) are saved
+    again, so the merge card shows the version that is built."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    rel = "app/src/main/assets/index.html"
+    W.apply_change(app["app"], app["tasks"][0], [("write", rel, "<h1>saved</h1>")], "paste")
+    with FakeToolchain(_TMP / "tc-saved"), NoProcess():
+        tool.prepare(dict(base))
+        tool.prepare(dict(base, index_html="<h1>newer</h1>"))
+    saved = W._git(["show", "HEAD:" + rel], tdir).stdout
+    check("the change is in the task's history", saved == "<h1>newer</h1>", saved)
+
+
+def t_a_changed_app_json_reaches_the_built_copy():
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    spec = {"name": "Notes", "package_tail": "notes", "start": "a",
+            "bg": "#101828", "accent": "#7cc4ff",
+            "screens": [{"id": "a", "kind": "text", "title": "A", "body": ["first"]}]}
+    (tdir / "app.json").write_text(json.dumps(spec), encoding="utf-8")
+    shipped = tdir / "app/src/main/assets/app.json"
+    with FakeToolchain(_TMP / "tc-spec"), NoProcess():
+        tool.prepare(dict(base))
+        spec["screens"][0]["body"] = ["second"]
+        spec["package_tail"] = "notes_two"
+        (tdir / "app.json").write_text(json.dumps(spec), encoding="utf-8")
+        state, text = tool.prepare(dict(base))
+        check("the copy the app reads has the new words",
+              "second" in shipped.read_text(encoding="utf-8"), state)
+        java = sorted(p.parent.name for p in (tdir / "app/src/main/java").rglob("MainActivity.kt"))
+        check("a new package id leaves one activity, not two", java == ["notes_two"], java)
+        state, _ = tool.prepare(dict(base, index_html="<h1>x</h1>"))
+        check("a web page for a native-screens app is refused, not dropped",
+              isinstance(state, AG._AndroidRefused) and "native-screens" in state.problem,
+              state)
+
+
+def t_one_chat_turn_carries_the_screens():
+    """The whole path a model's tool call takes, argument checks included."""
+    app = fresh_app()
+    spec = {"name": "One", "package_tail": "one", "bg": "#101828", "accent": "#7cc4ff",
+            "start": "a", "screens": [{"id": "a", "title": "A", "kind": "text",
+                                       "body": ["Hi"]}]}
+    with FakeToolchain(_TMP / "tc-turn"), Ran() as ran:
+        call = OneCall({"project": app["id"], "task": app["tasks"][0],
+                        "app_json": json.dumps(spec)}).run()
+    check("one card and one build for a screens app asked for in chat",
+          len(call.gate_calls) == 1 and len(ran.calls) == 1
+          and call.told.get("built") is True, (call.told, call.gate_calls))
+    A._reset_for_tests()
+
+
+def t_screens_can_be_written_from_chat():
+    """2026-12-26: the multi-screen kind had no way in from chat - the tool
+    refused `app_json`, so only a paste on the PC could make one."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    shipped = tdir / "app/src/main/assets/app.json"
+    spec = {"name": "Chores", "package_tail": "chores", "bg": "#101828",
+            "accent": "#7cc4ff", "start": "home", "screens": [
+                {"id": "home", "title": "Home", "kind": "text", "body": ["Hello"],
+                 "buttons": [{"label": "List", "action": {"do": "open", "screen": "jobs"}},
+                             {"label": "Hi", "action": {"do": "show", "text": "Hi"}}]},
+                {"id": "jobs", "title": "Jobs", "kind": "list",
+                 "items": [{"title": "Bins", "detail": "Tuesday"}]},
+                {"id": "add", "title": "Add", "kind": "form", "save_label": "Save",
+                 "fields": [{"key": "job", "label": "Job"}]}]}
+    with FakeToolchain(_TMP / "tc-screens"), NoProcess():
+        bad = dict(spec, permissions=["INTERNET"])
+        state, _ = tool.prepare(dict(base, app_json=json.dumps(bad)))
+        check("a spec that fails a check is refused and writes nothing",
+              isinstance(state, AG._AndroidRefused) and not (tdir / "app.json").exists()
+              and not A.is_template(tdir), state)
+        state, _ = tool.prepare(dict(base, app_json="{not json"))
+        check("text that is not JSON is refused in words",
+              isinstance(state, AG._AndroidRefused) and "not valid JSON" in state.problem,
+              state)
+        state, _ = tool.prepare(dict(base, app_json=json.dumps(spec),
+                                     index_html="<p></p>"))
+        check("screens and a web page together are refused",
+              isinstance(state, AG._AndroidRefused) and not A.is_template(tdir), state)
+        state, text = tool.prepare(dict(base, app_json=json.dumps(spec)))
+        check("screens sent in chat become a native-screens build",
+              isinstance(state, A.CommandPlan) and A.project_kind(tdir) == A.NATIVE
+              and "native screens: 3 screens" in text, (state, text[:200]))
+        spec["screens"][0]["body"] = ["Changed"]
+        state, text = tool.prepare(dict(base, app_json=json.dumps(spec)))
+        check("new screens in the same task are what gets built",
+              "Changed" in shipped.read_text(encoding="utf-8"), state)
+    # A web-page app can be turned into a screens app in the same task.
+    app = fresh_app()
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    with FakeToolchain(_TMP / "tc-switch"), NoProcess():
+        tool.prepare(dict(base, index_html="<h1>page</h1>"))
+        state, text = tool.prepare(dict(base, app_json=json.dumps(spec)))
+    java = sorted(p.parent.name for p in (tdir / "app/src/main/java").rglob("MainActivity.kt"))
+    check("a page app given screens becomes a screens app with one activity",
+          A.project_kind(tdir) == A.NATIVE and java == ["chores"], (state, java))
+
+
 def main():
     try:
         for name, fn in list(globals().items()):
