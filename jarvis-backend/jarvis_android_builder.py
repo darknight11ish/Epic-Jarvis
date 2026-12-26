@@ -1178,6 +1178,30 @@ def _save_in_history(tdir: Path, rels: list) -> None:
         W._git(["commit", "-q", "-m", "Update the Android app"], tdir)
 
 
+#: The files of a web app that are the owner's own: the page, and the name and
+#: colours. The rest of the project is Atlas's fixed files.
+_LOOK_FILES = ("app/src/main/res/values/strings.xml", "app/src/main/res/values/colors.xml")
+
+
+def _keep_in_history(tdir: Path) -> None:
+    """Saves the app's own files in the task's git history, so the task has a
+    change to bring into the project (2026-12-26 - until then an app made from
+    chat was never saved, and the merge said nothing had changed). Only the
+    owner's files: the page, name and colours, or app.json. The fixed project
+    and the Gradle wrapper (a binary no card can show) stay out; a later task
+    writes them again."""
+    if spec_path(tdir).is_file():
+        rels = [SPEC_FILE]
+    else:
+        rels = [*(f"{ASSET_DIR}/{a}" for a in ASSETS), *_LOOK_FILES]
+    rels = [r for r in rels if (tdir / r).is_file()]
+    if not rels or not (tdir / ".git").exists():
+        return
+    W._git(["add", "-A", "--", *rels], tdir)
+    if W._git(["diff", "--cached", "--name-only"], tdir).stdout.strip():
+        W._git(["commit", "-q", "-m", "Save the Android app"], tdir)
+
+
 # --------------------------------------------------------------------------
 #   The toolchain on this PC
 # --------------------------------------------------------------------------
@@ -1371,6 +1395,8 @@ class TemplatePlan:
     screens: int = 0
     files: list = field(default_factory=list)
     refused: str = ""
+    #: The name and colours the request itself named ("" when it named none).
+    asked: tuple = ("", "", "")
 
     def detail(self) -> dict:
         """What the gate records - no file contents."""
@@ -1435,10 +1461,18 @@ def plan_template(name: str, task: str, *, title: str = "", background: str = ""
             return plan
         plan.files = template_paths(plan.project, package=plan.package, native=True)
         return plan
+    plan.asked = (title, background, accent)
+    # A task started from a project that already has this app (merged in
+    # earlier) keeps its name and colours unless the request names new ones.
     try:
-        plan.title = check_title(title or meta["title"] or name)
-        plan.background = check_colour(background or "#101828", "the background colour")
-        plan.accent = check_colour(accent or "#7cc4ff", "the accent colour")
+        have_title, have_bg, have_accent = _current_look(plan.tdir)
+    except BuildRefused:
+        have_title, have_bg, have_accent = "", "", ""
+    try:
+        plan.title = check_title(title or have_title or meta["title"] or name)
+        plan.background = check_colour(background or have_bg or "#101828",
+                                       "the background colour")
+        plan.accent = check_colour(accent or have_accent or "#7cc4ff", "the accent colour")
     except BuildRefused as exc:
         plan.refused = str(exc)
         return plan
@@ -1496,9 +1530,16 @@ def write_template(plan: TemplatePlan) -> dict:
         texts[f"{ASSET_DIR}/app.js"] = plan.assets.get("app.js") or \
             _fill(_DEFAULT_JS, title=plan.title.replace("'", ""))
     bat, jar = wrapper_files()
+    kept = False
     with W._LOCK:
         for rel, text in texts.items():
             target = W.safe_path(tdir, rel)
+            # A web app's files that came with the project (merged in from an
+            # earlier task) are the owner's: never written over here. A
+            # native app's files all follow app.json.
+            if plan.kind != NATIVE and target.is_file():
+                kept = True
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(text.encode("utf-8"))
         # The two wrapper files are GRADLE's, so they are copied as bytes,
@@ -1522,6 +1563,14 @@ def write_template(plan: TemplatePlan) -> dict:
             if rel.endswith(".bat"):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             target.write_bytes(data)
+    if kept:
+        # What this request asks for, applied to the app that was already there.
+        title, background, accent = plan.asked
+        update = plan_update(plan.project, plan.task, title=title, background=background,
+                             accent=accent, assets=plan.assets or None)
+        write_update(update)
+    with W._LOCK:
+        _keep_in_history(tdir)
     _audit("android.template", {"files": len(texts) + 2})
     return {"ok": True, "files": len(texts) + 2,
             "package": plan.package or package_name(plan.project),
@@ -1697,8 +1746,6 @@ def write_update(plan: UpdatePlan) -> dict:
     if plan.refused:
         raise BuildRefused(plan.refused)
     rels = [*plan.writes, *plan.removes]
-    if not rels:
-        return {"ok": True, "changed": []}
     tdir = plan.tdir
     if not tdir.is_dir():
         raise BuildRefused("that task is gone - it was merged or thrown away")
@@ -1709,8 +1756,12 @@ def write_update(plan: UpdatePlan) -> dict:
             target.write_bytes(text.encode("utf-8"))
         for rel in plan.removes:
             W.safe_path(tdir, rel).unlink(missing_ok=True)
-        (tdir / APK_REL).unlink(missing_ok=True)
-        _save_in_history(tdir, rels)
+        if rels:
+            (tdir / APK_REL).unlink(missing_ok=True)
+            _save_in_history(tdir, rels)
+        _keep_in_history(tdir)
+    if not rels:
+        return {"ok": True, "changed": []}
     _audit("android.update", {"files": len(rels)})
     return {"ok": True, "changed": plan.changed()}
 

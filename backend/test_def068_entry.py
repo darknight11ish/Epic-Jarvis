@@ -1003,6 +1003,65 @@ def t_one_chat_turn_carries_the_screens():
     A._reset_for_tests()
 
 
+def t_a_chat_made_app_can_be_brought_into_the_project():
+    """2026-12-26: a chat-made app was never saved in its task, so the merge
+    said the task had not changed anything."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    name = app["app"]
+    mine = ["app/src/main/assets/app.css", "app/src/main/assets/app.js",
+            "app/src/main/assets/index.html", "app/src/main/res/values/colors.xml",
+            "app/src/main/res/values/strings.xml"]
+    with FakeToolchain(_TMP / "tc-merge"):
+        tool.prepare(dict(base, title="Bins", background="#000000",
+                          index_html="<h1>hi</h1>"))
+        plan = W.plan_merge(name, app["tasks"][0])
+        check("the task has the app's own files to bring in, and no binary",
+              not plan.refused and sorted(f["path"] for f in plan.files) == mine,
+              (plan.refused, plan.files))
+        check("... and the merge works", W.run_merge(plan, approved=True)["ok"], plan.refused)
+        second = W.start_task(name, "Again", source="empty")["task"]
+        tool.prepare({"project": app["id"], "task": second})
+        tdir = W.task_dir(name, second)
+        check("a new task builds the saved app, not the starter page",
+              (tdir / "app/src/main/assets/index.html").read_text() == "<h1>hi</h1>"
+              and A._current_look(tdir)[:2] == ("Bins", "#000000"), A._current_look(tdir))
+        tool.prepare({"project": app["id"], "task": second, "background": "#ffffff"})
+        check("and a change in it is its own change to bring in",
+              A._current_look(tdir)[1] == "#ffffff"
+              and "#ffffff" in (tdir / "app/src/main/assets/app.css").read_text()
+              and [f["path"] for f in W.plan_merge(name, second).files]
+              == ["app/src/main/assets/app.css", "app/src/main/res/values/colors.xml"],
+              W.plan_merge(name, second).files)
+        W.apply_change(name, second, [("write", "notes.md", "x\n")], "A note")
+        check("a paste after a build saves its own file, not the fixed project",
+              sorted(f["path"] for f in W.plan_merge(name, second).files)
+              == ["app/src/main/assets/app.css", "app/src/main/res/values/colors.xml",
+                  "notes.md"], W.plan_merge(name, second).files)
+
+
+def t_a_chat_made_screens_app_can_be_brought_in():
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    name = app["app"]
+    spec = {"name": "Jobs", "package_tail": "jobs", "bg": "#101828", "accent": "#7cc4ff",
+            "start": "home", "screens": [{"id": "home", "title": "Home", "kind": "text",
+                                          "body": ["Hello"]}]}
+    with FakeToolchain(_TMP / "tc-merge-screens"):
+        tool.prepare({"project": app["id"], "task": app["tasks"][0],
+                      "app_json": json.dumps(spec)})
+        plan = W.plan_merge(name, app["tasks"][0])
+        check("the task has app.json to bring in",
+              not plan.refused and [f["path"] for f in plan.files] == ["app.json"],
+              (plan.refused, plan.files))
+        W.run_merge(plan, approved=True)
+        second = W.start_task(name, "Again", source="empty")["task"]
+        state, _ = tool.prepare({"project": app["id"], "task": second})
+        check("a new task builds the saved screens",
+              getattr(state, "app_kind", "") == "native" and state.title == "Jobs", state)
+
+
 def t_screens_can_be_written_from_chat():
     """2026-12-26: the multi-screen kind had no way in from chat - the tool
     refused `app_json`, so only a paste on the PC could make one."""
