@@ -3466,6 +3466,9 @@ CROSS_FILE_DEPENDENCIES = (
     CrossFileDependency("jarvis_models.py", "_get"),
     CrossFileDependency("jarvis_models.py", "_pull_lines"),
     CrossFileDependency("jarvis_models.py", "is_installed"),
+    # 2026-12-26 (#2524): the welcome setup's model downloads go through the
+    # existing download card, jarvis_models.install(ref).
+    CrossFileDependency("jarvis_models.py", "install"),
 )
 
 #: One sentence appended to a cross-file refusal: the deploy is fail-closed here.
