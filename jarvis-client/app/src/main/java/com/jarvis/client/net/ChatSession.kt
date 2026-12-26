@@ -212,6 +212,17 @@ class ChatSession(
      */
     val waiting: StateFlow<String?> = _waiting.asStateFlow()
 
+    /** A step's everyday words ([Steps.headline]) while an answer is on its
+     *  way. It never covers the approval line, and only a named tool covers
+     *  the "waking the model" line. */
+    fun noteStep(words: String) {
+        if (!_streaming.value) return
+        val now = _waiting.value
+        if (now == WAITING["approval"]) return
+        if (now == WAITING["loading"] && words == Steps.HEADLINE_THINKING) return
+        _waiting.value = words
+    }
+
     private val _answerNote = MutableStateFlow<String?>(null)
 
     /**
