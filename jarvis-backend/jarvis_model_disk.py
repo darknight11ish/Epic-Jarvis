@@ -646,6 +646,14 @@ def drive_kind(bus: str, media: str) -> str:
     return ""
 
 
+def _child_env():
+    """The filtered environment every program Atlas starts gets
+    (jarvis_child_env.inherited()), so the pairing token and other secrets
+    in Atlas's own environment never reach PowerShell or nvidia-smi."""
+    import jarvis_child_env
+    return jarvis_child_env.inherited()
+
+
 def _real_drives() -> list:
     """[{"root", "kind", "free", "total"}] for this PC's drives. Windows only."""
     if os.name != "nt":
@@ -653,9 +661,10 @@ def _real_drives() -> list:
     try:
         done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
                                _DRIVE_SCRIPT], capture_output=True, text=True, timeout=30,
+                              env=_child_env(),
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         found = json.loads(done.stdout or "[]")
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, ImportError, subprocess.SubprocessError):
         return []
     out = []
     for row in found if isinstance(found, list) else [found]:
@@ -1072,8 +1081,8 @@ def _power_words() -> str:
     try:
         done = subprocess.run(["nvidia-smi", "--query-gpu=name,power.draw,memory.used",
                                "--format=csv,noheader"], capture_output=True, text=True,
-                              timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except (OSError, subprocess.SubprocessError):
+                              timeout=10, env=_child_env(), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, ImportError, subprocess.SubprocessError):
         return ""
     rows = [r.strip() for r in (done.stdout or "").splitlines() if r.strip()]
     return "" if done.returncode or not rows else "\n".join("- " + r for r in rows)
