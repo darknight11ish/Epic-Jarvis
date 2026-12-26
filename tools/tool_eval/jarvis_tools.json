@@ -2973,6 +2973,59 @@
  {
   "type": "function",
   "function": {
+   "name": "show_visual",
+   "description": "Draws a savable card. flashcards: cards {front,back}. chart: kind bar/line, unit, points {label,value}. flowchart: nodes {id,text,shape start/step/decision/end}, edges {from,to,label}. quiz: questions {question,choices,answer (0=first),explain}. steps: steps {text,detail}. No links or code. Real numbers only. To make study cards they keep, or to quiz them by talking, use quiz_me.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "flashcards",
+       "chart",
+       "flowchart",
+       "quiz",
+       "steps"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "cards": {
+      "type": "array"
+     },
+     "points": {
+      "type": "array"
+     },
+     "nodes": {
+      "type": "array"
+     },
+     "edges": {
+      "type": "array"
+     },
+     "questions": {
+      "type": "array"
+     },
+     "steps": {
+      "type": "array"
+     }
+    },
+    "required": [
+     "type",
+     "title"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "setup_quiz",
    "description": "Explain the owner's Personalize Atlas quiz and stage a choice in it. Use when: the owner asks what the quiz asks, what a question means, which option does what, where they left off, or says to pick an option. Leave \"question\" out to list them; otherwise it is a question id or the owner's words. \"staged_answer\" is one option id: it stages the choice in the open desktop card only. It never applies anything - the owner presses Apply on the PC.",
    "parameters": {
