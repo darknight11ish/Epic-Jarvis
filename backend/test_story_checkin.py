@@ -207,5 +207,22 @@ for q in ("write me a story about a dragon", "write a story for me", "write my s
           "start a new project"):
     check(f"not the desk's: {q}", SP.hear(q) is None, SP.hear(q))
 
+# Spoken wordings that used to fall through (the field test of 2026-12-26).
+for q in ("hows Nana's story coming along", "how is nanas story going", "check in on Nana's story every week",
+          "stop nagging me about Nana's story"):
+    check(f"heard without tidy wording: {q}", bool(_SP.hear(q) and _SP.hear(q).get("found")), _SP.hear(q))
+for q in ("start a story about my dad", "start a story about Grandpa Joe", "start a story about a dragon"):
+    res = Q.answer(q)
+    check(f"never opens a program: {q}", res is None or res.intent != "open_app",
+          None if res is None else res.reply)
+
+# What is still missing: one fixed question at a time, never filled in.
+for q in ("what's missing from Nana's story", "what do you still need to know about Nana's story"):
+    res = Q.answer(q)
+    check(f"asks the next question: {q}",
+          res is not None and res.intent == "story_checkin" and "I won't guess" in res.reply or
+          res is not None and "Nothing is waiting" in res.reply, None if res is None else res.reply)
+check("a story about nobody on the desk is left to the model", _SP.hear("what's missing from Harry Potter's story") is None)
+
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

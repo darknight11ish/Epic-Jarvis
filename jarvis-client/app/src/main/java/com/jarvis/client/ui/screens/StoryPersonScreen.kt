@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -380,7 +382,10 @@ private fun CheckInPage(
         Quiet("Back to More", onClick = onClose)
         Text("Check in", style = MaterialTheme.typography.titleLarge)
         val tree = got?.tree ?: p.tree
-        StoryTree(tree, Modifier.fillMaxWidth().height(200.dp), animate = true, who = p.name)
+        // A square of its own: a full width with a set height made the tree draw over the words.
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            StoryTree(tree, Modifier.size(200.dp), animate = true, who = p.name)
+        }
         Text(tree.name, style = MaterialTheme.typography.titleMedium)
         Text(tree.say, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
         if (busy) Text("Looking…", style = MaterialTheme.typography.bodyMedium)

@@ -41796,6 +41796,12 @@ def _open(s: str) -> Optional[Intent]:
     if re.match(r"\s*(?:please\s+)?(?:start|create|make|begin|open)\s+(?:a\s+|an\s+)?new\s+"
                 r"(?:project|work\s+item)\b", str(s or ""), re.I):
         return None
+    # "START A STORY ABOUT A DRAGON" IS NOT "START AN APP" (2026-12-26): it was
+    # answered "I have asked this PC to open story about a dragon". A story is
+    # the model's to talk about (a relative's is the Story desk's, above).
+    if re.match(r"\s*(?:please\s+)?(?:start|begin|create|make)\s+(?:(?:a|an|the|my)\s+)?"
+                r"(?:new\s+)?(?:family\s+)?stor(?:y|ies)\s+(?:about|of|for|with)\b", str(s or ""), re.I):
+        return None
     got = OPEN.parse(s)
     if got is None:
         return None
