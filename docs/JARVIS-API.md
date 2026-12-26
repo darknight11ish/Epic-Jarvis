@@ -29925,6 +29925,24 @@ back to the front and then asks for the step with a fresh screen. Opening a
 listed app at the owner's request has no card of its own - nothing is tapped,
 typed or sent by it, and the step card says the phone opens the app.
 
+**Saved commands (2026-12-26).** On the phone, the owner can save words they
+like to say ("record bird sounds for me") with a listed app and what to do: a
+button to press, or one of the app's own shortcuts. A sentence that is exactly
+the saved words (`data/AppCommands.kt`) runs it: no model plans anything. A
+press is found on the screen just read and sent to `/run` as a `tap` with the
+owner's words as `why`; a shortcut is sent to `/run` as a `shortcut` step (see
+below). Each raises the same ONE card. The commands stay on the phone. Reading
+and starting another app's shortcuts is something Android allows only the home
+screen app and the phone's assistant, so shortcuts work only while Atlas is
+the assistant.
+
+**A `shortcut` step** is `{"action": "shortcut", "target": {"id": "<shortcut
+id>", "text": "<its name>"}, "why": "..."}` with **no snapshot**: there is no
+screen to check, so the card names the app and the shortcut, and after a yes
+`/step` with `{"run": id}` returns exactly that step. The refusal words apply
+to its name and id (a "New post" or "Delete all" shortcut is refused). The
+planning model is never offered it. An older PC answers `400` for it.
+
 **The backend half.** The Android `AccessibilityService`, the allow-list
 screen, the running banner and the one-tap Stop live in `jarvis-client` (its
 own slice), and the feature is **OFF by default**. It is added by
@@ -29949,7 +29967,7 @@ Same origin and token checks as every other write; body is one JSON object:
 {"allowed": ["com.google.android.deskclock"], the OWNER'S allow-list, from the phone's Settings
  "app": "com.google.android.deskclock",      the app the ONE step is in; must be on the list
  "app_name": "Clock",                        the label the card shows (falls back to the package)
- "step": {"action": "tap",                   tap | swipe | type | back | home
+ "step": {"action": "tap",                   tap | swipe | type | back | home | shortcut
           "target": {"id": "com.google.android.deskclock:id/search", "text": "Search",
                      "class": "android.widget.TextView", "bounds": [0,100,1080,200]},
           "text": "only for type", "why": "open search"},
