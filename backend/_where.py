@@ -2359,6 +2359,7 @@ SHIPPED = (
     # Noticing and updating Ollama itself on one card (2026-12-21); started by
     # jarvis_tool_updates, reached by chat.
     "jarvis_ollama_update.py",
+    "jarvis_app_finder.py",  # "find me an app": F-Droid, GitHub and the web through the web search (2026-12-26) - no patch
     "jarvis_bench.py"
 )
 

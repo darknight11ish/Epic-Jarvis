@@ -809,6 +809,9 @@ object JarvisRuntime {
      */
     fun startScreenTask(text: String?): String? {
         val app = appContext ?: return null
+        // "Search the play store for ..." (the app finder, 2026-12-26): this
+        // phone's own job, typed or said, with or without App control.
+        com.jarvis.client.net.PlayStoreSearch.parse(text)?.let { return openPlayStore(app, it) }
         val store = com.jarvis.client.data.AppControlStore(app)
         if (!store.optionOn()) return null
         val hit = com.jarvis.client.data.AppControlCommand.match(text, store.entries()) ?: return null
@@ -850,6 +853,25 @@ object JarvisRuntime {
             }
         }
         return first
+    }
+
+    /** Opens Google Play's search on this phone. Installs and buys nothing. */
+    private fun openPlayStore(app: Context, words: String): String {
+        val opened = listOf(
+            com.jarvis.client.net.PlayStoreSearch.marketUri(words),
+            com.jarvis.client.net.PlayStoreSearch.webUri(words),
+        ).any { address ->
+            runCatching {
+                app.startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(address),
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }.isSuccess
+        }
+        return if (opened) com.jarvis.client.net.PlayStoreSearch.opening(words)
+        else com.jarvis.client.net.PlayStoreSearch.FAILED
     }
 
     /**
