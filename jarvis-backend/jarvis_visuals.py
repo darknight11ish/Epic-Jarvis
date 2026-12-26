@@ -9,7 +9,7 @@ into a file to save or share (a web page, a picture, a spreadsheet or text).
 
 WHAT IT IS
 Atlas can show an answer as a small picture: flashcards, a bar or line chart,
-a flowchart, a quiz or a step-by-step guide. The picture is NEVER code. The model writes a SMALL JSON
+a flowchart, a quiz, a step-by-step guide, a checklist or a plan. The picture is NEVER code. The model writes a SMALL JSON
 DESCRIPTION from the fixed menu below, plain code (`validate`) checks it, and
 each app draws it by itself - the same "describe, check, draw" shape as
 jarvis_widgets.py ("Widgets you describe"), which is the precedent:
@@ -34,6 +34,12 @@ jarvis_widgets.py ("Widgets you describe"), which is the precedent:
      "steps": [{"text": "Boil the water"},
                {"text": "Steep the tea", "detail": "Three to five minutes."}]}
 
+    {"type": "checklist", "title": "Packing",
+     "items": [{"text": "Passport"}, {"text": "Charger", "detail": "The white one."}]}
+
+    {"type": "plan", "title": "Saturday",
+     "items": [{"when": "9:00", "text": "Gym"}, {"when": "Afternoon", "text": "Shopping"}]}
+
 WHAT THE CHECKER REFUSES (everything not on the menu, with a reason)
   - an unknown type, an unknown key anywhere, a missing key, a key twice;
   - a script, HTML, CSS, colour, size, style or web address: text is cleaned
@@ -46,7 +52,9 @@ WHAT THE CHECKER REFUSES (everything not on the menu, with a reason)
     has an arrow into it and none is marked "start" (nowhere to begin);
   - a quiz question with fewer than two or more than four choices, the same
     choice twice, or an answer that is not the number of one of its choices;
-  - a step-by-step guide with fewer than two steps.
+  - a step-by-step guide with fewer than two steps;
+  - a checklist or plan with no items or more than twenty, or a plan item with
+    no time or day ("when").
 Each app draws only what was compiled into it, so a new visual type means a new
 app release; the phone has no WebView on purpose and this does not add one.
 
@@ -66,6 +74,12 @@ the card is on screen (a PC restart does not matter) and nothing else can be
 smuggled into a file. The web page holds no script and loads nothing; a
 spreadsheet cell that could start a formula gets a leading apostrophe. Nothing
 is written to the PC's disk here: the app saves or shares the text itself.
+
+CHECKLISTS AND PLANS (the owner's pick of 2026-12-26, "nicer answers": lists
+and day plans as tappable cards)
+A tap ticks an item on that screen. Ticks are not saved and nothing is sent to
+the PC: a plan here is a picture of an answer, not the calendar, and a
+checklist is not a to-do list Atlas keeps. A saved file has empty boxes.
 
 QUIZZES AND STEP-BY-STEP GUIDES (step 2 of the visuals plan, 2026-12-12)
 A quiz visual is multiple choice only. The right answer travels inside the
@@ -100,7 +114,7 @@ from typing import Optional
 from urllib.parse import parse_qs, urlsplit
 from xml.sax.saxutils import escape
 
-TYPES = ("flashcards", "chart", "flowchart", "quiz", "steps")
+TYPES = ("flashcards", "chart", "flowchart", "quiz", "steps", "checklist", "plan")
 CHART_KINDS = ("bar", "line")
 SHAPES = ("start", "step", "decision", "end")
 
@@ -126,6 +140,8 @@ MAX_STEP = 120
 MAX_DETAIL = 300
 MIN_STEPS = 2
 MAX_STEPS = 12
+MAX_ITEMS = 20           # a checklist or a plan
+MAX_WHEN = 24            # "9:00", "Saturday morning"
 
 TOP_KEYS = {
     "flashcards": ("type", "title", "cards"),
@@ -133,6 +149,8 @@ TOP_KEYS = {
     "flowchart": ("type", "title", "nodes", "edges"),
     "quiz": ("type", "title", "questions"),
     "steps": ("type", "title", "steps"),
+    "checklist": ("type", "title", "items"),
+    "plan": ("type", "title", "items"),
 }
 REQUIRED = {
     "flashcards": ("type", "title", "cards"),
@@ -140,6 +158,8 @@ REQUIRED = {
     "flowchart": ("type", "title", "nodes", "edges"),
     "quiz": ("type", "title", "questions"),
     "steps": ("type", "title", "steps"),
+    "checklist": ("type", "title", "items"),
+    "plan": ("type", "title", "items"),
 }
 
 _STRIP = set("<>{}`\\")
@@ -348,6 +368,33 @@ def _steps(obj) -> dict:
     return {"steps": steps}
 
 
+def _items(obj, timed: bool) -> dict:
+    """A checklist's items, or a plan's (which must each say when)."""
+    keys = ("when", "text", "detail") if timed else ("text", "detail")
+    items = []
+    for i, it in enumerate(_list(obj, "items", 1, MAX_ITEMS, "items")):
+        what = f"item {i + 1}"
+        _only_keys(it, keys, keys[:-1], what)
+        item = {}
+        if timed:
+            item["when"] = clean_text(it["when"], MAX_WHEN, f"{what} when")
+        item["text"] = clean_text(it["text"], MAX_STEP, f"{what} text")
+        if "detail" in it:
+            more = clean_text(it["detail"], MAX_DETAIL, f"{what} detail", allow_empty=True)
+            if more:
+                item["detail"] = more
+        items.append(item)
+    return {"items": items}
+
+
+def _checklist(obj) -> dict:
+    return _items(obj, timed=False)
+
+
+def _plan(obj) -> dict:
+    return _items(obj, timed=True)
+
+
 def validate(obj) -> dict:
     """The one checked description, rebuilt from scratch (nothing the model
     wrote is passed through). Raises Refused with a reason."""
@@ -359,7 +406,7 @@ def validate(obj) -> dict:
     _only_keys(obj, TOP_KEYS[t], REQUIRED[t], "the visual")
     out = {"type": t, "title": clean_text(obj["title"], MAX_TITLE, "the title")}
     out.update({"flashcards": _flashcards, "chart": _chart, "flowchart": _flowchart,
-                "quiz": _quiz, "steps": _steps}[t](obj))
+                "quiz": _quiz, "steps": _steps, "checklist": _checklist, "plan": _plan}[t](obj))
     return out
 
 
@@ -382,6 +429,9 @@ def describe(visual: dict) -> str:
         return f"{visual['title']}: a quiz of {n} question{'s' if n != 1 else ''}"
     if t == "steps":
         return f"{visual['title']}: a guide of {len(visual['steps'])} steps"
+    if t in ("checklist", "plan"):
+        n = len(visual["items"])
+        return f"{visual['title']}: a {t} of {n} item{'s' if n != 1 else ''}"
     n = len(visual["nodes"])
     return f"{visual['title']}: a flowchart of {n} step{'s' if n != 1 else ''}"
 
@@ -390,7 +440,7 @@ def describe(visual: dict) -> str:
 #   The chat tool's arguments
 # --------------------------------------------------------------------------
 
-_LIST_KEYS = ("cards", "points", "nodes", "edges", "questions", "steps")
+_LIST_KEYS = ("cards", "points", "nodes", "edges", "questions", "steps", "items")
 
 
 def from_tool_args(args) -> dict:
@@ -545,6 +595,8 @@ FORMATS = {
     "flowchart": ("page", "picture", "text"),
     "quiz": ("page", "table", "text"),
     "steps": ("page", "text"),
+    "checklist": ("page", "table", "text"),
+    "plan": ("page", "table", "text"),
 }
 FORMAT_WORDS = {"page": "Web page", "picture": "Picture (SVG)",
                 "table": "Spreadsheet (CSV)", "text": "Plain text"}
@@ -729,6 +781,14 @@ def _page_body(v: dict) -> str:
             answers.append(f"<li>{_x(q['choices'][q['answer']])}.{why}</li>")
         return (f"<ol>{''.join(asked)}</ol><details><summary>Show the answers</summary>"
                 f"<ol>{''.join(answers)}</ol></details>")
+    if t == "checklist":
+        rows = "".join(f"<tr><td>\u2610</td><td>{_x(i['text'])}</td>"
+                       f"<td>{_x(i.get('detail', ''))}</td></tr>" for i in v["items"])
+        return f"<table><tr><th>Done</th><th>Item</th><th>Note</th></tr>{rows}</table>"
+    if t == "plan":
+        rows = "".join(f"<tr><td>{_x(i['when'])}</td><td>{_x(i['text'])}</td>"
+                       f"<td>{_x(i.get('detail', ''))}</td></tr>" for i in v["items"])
+        return f"<table><tr><th>When</th><th>What</th><th>Note</th></tr>{rows}</table>"
     items = "".join(f"<li><p>{_x(s['text'])}</p>"
                     + (f"<p>{_x(s['detail'])}</p>" if s.get("detail") else "") + "</li>"
                     for s in v["steps"])
@@ -769,6 +829,14 @@ def _table(v: dict) -> str:
         for p in v["points"]:
             value = p["value"]
             w.writerow([_cell(p["label"]), int(value) if value == int(value) else value])
+    elif t == "checklist":
+        w.writerow(["Item", "Note"])
+        for i in v["items"]:
+            w.writerow([_cell(i["text"]), _cell(i.get("detail", ""))])
+    elif t == "plan":
+        w.writerow(["When", "What", "Note"])
+        for i in v["items"]:
+            w.writerow([_cell(i["when"]), _cell(i["text"]), _cell(i.get("detail", ""))])
     else:
         w.writerow(["Question", *(f"Choice {i + 1}" for i in range(MAX_CHOICES)),
                     "Right answer", "Why"])
@@ -800,6 +868,11 @@ def _text(v: dict) -> str:
         for i, q in enumerate(v["questions"], 1):
             why = f" {q['explain']}" if q.get("explain") else ""
             lines.append(f"{i}. {'abcd'[q['answer']]}) {q['choices'][q['answer']]}{why}")
+    elif t in ("checklist", "plan"):
+        for i in v["items"]:
+            lines.append(f"{i['when']}: {i['text']}" if t == "plan" else f"[ ] {i['text']}")
+            if i.get("detail"):
+                lines.append(f"    {i['detail']}")
     else:
         for i, s in enumerate(v["steps"], 1):
             lines.append(f"{i}. {s['text']}")

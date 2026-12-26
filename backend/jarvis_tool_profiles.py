@@ -3188,12 +3188,13 @@ PROFILES: dict = {
     "show_visual": {
         "id": "show_visual",
         "title": "Picture cards in the answer",
-        "what": "Draws flashcards, a bar or line chart, a flowchart, a quiz or a "
-                "step-by-step guide as a card under the answer, from a checked "
+        "what": "Draws flashcards, a bar or line chart, a flowchart, a quiz, a "
+                "step-by-step guide, a checklist or a plan as a card under the answer, from a checked "
                 "description - never from code the model wrote - and lets you save "
                 "or share it as a file.",
         "gives": [
             "Ask for a chart, flowchart, quiz, guide or flashcards in chat",
+            "Ask for a checklist or a day plan and tick items off on screen",
             "Use facts from memory, notes, the web or your own message in the card",
             "Save or share the card as a web page, picture, spreadsheet or plain text",
         ],

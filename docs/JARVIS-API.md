@@ -47265,7 +47265,7 @@ same id as a top-level `jarvis_visual`. One card per answer.
 **`GET /api/chat/visual?id=<32 hex>`** - `200 {"ok": true, "visual": {...},
 "description": "Sleep: a bar chart of 3 values", "formats": ["page", ...]}`.
 `visual` is the checked description from `jarvis_visuals.py`'s menu
-(flashcards, chart, flowchart, quiz, steps). `404 {"ok": false, "error":
+(flashcards, chart, flowchart, quiz, steps, checklist, plan). `404 {"ok": false, "error":
 "gone", "message": ...}` once it is no longer kept: cards live in memory only,
 the newest 100, and a restart forgets them.
 
@@ -47282,6 +47282,14 @@ Nothing is written on the PC.
 | `flowchart` | `page`, `picture`, `text` |
 | `quiz` | `page`, `table`, `text` |
 | `steps` | `page`, `text` |
+| `checklist` | `page`, `table`, `text` |
+| `plan` | `page`, `table`, `text` |
+
+A `checklist` is `{"type", "title", "items": [{"text", "detail"?}]}` and a
+`plan` is the same with `"when"` (a short time, such as `9:00`) on every item;
+1 to 20 items. Each app draws a checkbox per item and counts the ticks. Ticks
+stay on that screen: they are not saved and nothing is sent to the PC, and a
+saved file has empty boxes (added 2026-12-26).
 
 `page` is one self-contained web page (no script, loads nothing), `picture` is
 SVG, `table` is CSV (flashcards have no header row, so card apps import them

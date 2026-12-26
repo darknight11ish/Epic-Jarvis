@@ -96,6 +96,8 @@ WORDS = {
     "try_again": "Try again",
     "pick_an_answer": "Tap an answer to check it.",
     "not_saved": "Your answers stay on this screen and are not saved.",
+    "tick_hint": "Tap an item to tick it off. Ticks stay on this screen and are not saved.",
+    "done_of": "{n} of {total} done",
 }
 
 # ── The three drawing rules, in Python, so the worked examples have ONE author ──
@@ -171,6 +173,12 @@ STEPS = {"type": "steps", "title": "Make tea",
                    {"text": "Wait three minutes", "detail": ""},
                    {"text": "Take the bag out"}]}
 STEPS_TWO = {"type": "steps", "title": "Two steps", "steps": [{"text": "First"}, {"text": "Second"}]}
+CHECKLIST = {"type": "checklist", "title": "Packing",
+             "items": [{"text": "Passport"}, {"text": "Charger", "detail": "The white one."},
+                       {"text": "Socks", "detail": ""}]}
+PLAN = {"type": "plan", "title": "Saturday",
+        "items": [{"when": "9:00", "text": "Gym"}, {"when": "Afternoon", "text": "Shopping",
+                  "detail": "Milk and eggs."}]}
 CLEANED = {"type": "flashcards", "title": "  a<b>  title  with\tspaces  ",
            "cards": [{"front": "x" * 200, "back": "line one\nline two"}]}
 
@@ -180,7 +188,8 @@ ACCEPTED = (("flashcards", FC), ("bar chart", BAR), ("line chart with a negative
             ("one-step flowchart", ONE), ("text the checker cleans and cuts", CLEANED),
             ("quiz with and without an explanation", QUIZ),
             ("quiz of one question with four choices and an empty explanation", QUIZ_ONE),
-            ("step-by-step guide with details", STEPS), ("two-step guide", STEPS_TWO))
+            ("step-by-step guide with details", STEPS), ("two-step guide", STEPS_TWO),
+            ("checklist with a detail and an empty one", CHECKLIST), ("day plan", PLAN))
 
 REFUSED = (
     ("an unknown type", {**FC, "type": "html"}),
@@ -230,6 +239,14 @@ REFUSED = (
     ("an empty step", {**STEPS_TWO, "steps": [{"text": "a"}, {"text": "  "}]}),
     ("an unknown step key", {**STEPS_TWO, "steps": [{"text": "a"}, {"text": "b", "link": "x"}]}),
     ("a step that is not an object", {**STEPS_TWO, "steps": [{"text": "a"}, "b"]}),
+    ("a checklist with nothing on it", {**CHECKLIST, "items": []}),
+    ("a checklist of 21 items", {**CHECKLIST, "items": [{"text": "a"}] * 21}),
+    ("a checklist item with a time", {**CHECKLIST, "items": [{"text": "a", "when": "9:00"}]}),
+    ("a checklist item that arrives ticked", {**CHECKLIST, "items": [{"text": "a", "done": True}]}),
+    ("a plan item with no time", {**PLAN, "items": [{"text": "a"}]}),
+    ("a plan item with an empty time", {**PLAN, "items": [{"when": " ", "text": "a"}]}),
+    ("an unknown plan item key", {**PLAN, "items": [{"when": "1", "text": "a", "url": "x"}]}),
+    ("a plan item that is not an object", {**PLAN, "items": ["a"]}),
 )
 
 VALUE_EXAMPLES = ((7.5, "hours"), (6, "hours"), (8.25, ""), (-120, ""), (1250, "steps"),
@@ -278,6 +295,7 @@ def render() -> str:
                 "choices_min": V.MIN_CHOICES, "choices": V.MAX_CHOICES,
                 "questions": V.MAX_QUESTIONS, "step": V.MAX_STEP, "detail": V.MAX_DETAIL,
                 "steps_min": V.MIN_STEPS, "steps": V.MAX_STEPS,
+                "items": V.MAX_ITEMS, "when": V.MAX_WHEN,
             },
         },
         "words": WORDS,
