@@ -6927,7 +6927,7 @@ ANDROID_INSTALL_LOOKUP = "app_install_android"
 #: Every field this tool accepts. A field outside it is refused BEFORE any
 #: file or card, so "build these three apps" cannot become three builds.
 _ANDROID_FIELDS = ("action", "project", "task", "title", "background", "accent",
-                   "index_html", "app_js", "app_css")
+                   "index_html", "app_js", "app_css", "app_json")
 #: The tool's own argument names for the page, mapped to the module's closed
 #: list. The mapping is the ONLY way a name reaches the writer - never a path.
 _ANDROID_ASSETS = (("index_html", "index.html"), ("app_js", "app.js"),
@@ -7079,7 +7079,7 @@ def _prepare_android_app(args: dict):
     if extra:
         return (_AndroidRefused(
             "one app at a time, please - this tool takes an action, a project, a "
-            f"task and the page only ({', '.join(extra)} was sent), so nothing was "
+            f"task and the page or the screens only ({', '.join(extra)} was sent), so nothing was "
             "built"), "Build an Android app")
     action = str(args.get("action") or "build").strip().lower()
     if action not in ("build", "install"):
@@ -7106,6 +7106,14 @@ def _prepare_android_app(args: dict):
             return (_AndroidRefused(f"{what} must be text, so nothing was built"),
                     "Build an Android app")
         words[key] = value
+    screens = args.get("app_json")
+    if screens in (None, ""):
+        screens = None
+    elif assets or words:
+        return (_AndroidRefused(
+            "app_json carries the app's own name, colours and screens, so send it "
+            "without a title, colours or page files, and nothing was built"),
+            "Build an Android app")
     try:
         import jarvis_app_workspace as W
         import jarvis_projects as P
@@ -7131,6 +7139,8 @@ def _prepare_android_app(args: dict):
         wrote = False
         changed = []
         tdir = W.task_dir(app, task)
+        if screens is not None:
+            AB.write_spec(app, task, screens)
         if not AB.is_template(tdir):
             template = AB.plan_template(app, task, title=words.get("title", ""),
                                         background=words.get("background", ""),
@@ -9812,8 +9822,9 @@ TOOLS: dict = {
         ANDROID_APP_TOOL,
         "Build a real Android app in one of the owner's app projects, or put a "
         "built one on their phone (action \"install\"). Atlas writes its own "
-        "fixed project, so the model supplies only the page and an optional name "
-        "- the app gets no permission at all. One card before Gradle, one before "
+        "fixed project, so the model supplies only the page and an optional "
+        "name, or app_json for an app with several screens of its own - the app "
+        "gets no permission at all. One card before Gradle, one before "
         "adb; nothing runs until the owner says yes. To change an app, build "
         "again with only what changes. Name the project; if there are several, "
         "ask instead of guessing.",
@@ -9836,7 +9847,16 @@ TOOLS: dict = {
             "app_js": {"type": "string",
                        "description": "the page's JS, at most 96 KB"},
             "app_css": {"type": "string",
-                        "description": "the page's CSS, at most 96 KB"}},
+                        "description": "the page's CSS, at most 96 KB"},
+            "app_json": {"type": "string",
+                         "description": "screens instead of a page, as JSON: {name, "
+                                        "package_tail, bg, accent, start, "
+                                        "screens: up to 8 of {id, title, kind "
+                                        "text|list|form, body [text] | items "
+                                        "[{title, detail}] | fields [{key, "
+                                        "label}] + save_label, buttons [{label, "
+                                        "action {do: open, screen} or {do: show, "
+                                        "text}}]}}"}},
          "required": []},
         _prepare_android_app, _run_android_app,
         # The lookup name is the gate's OWN action name, chosen by the action

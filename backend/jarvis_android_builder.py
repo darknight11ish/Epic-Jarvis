@@ -1116,10 +1116,66 @@ def read_spec(tdir: Path, *, shipped: bool = False) -> tuple:
         # plain refusal rather than a 500.
         raise BuildRefused("app.json is nested too deeply to check")
     spec = validate_spec(raw)
+    return spec, _canonical_spec(spec)
+
+
+def _canonical_spec(spec: dict) -> str:
     canonical = json.dumps(spec, indent=2, ensure_ascii=True) + "\n"
     if len(canonical.encode("utf-8")) > MAX_SPEC_BYTES:
         raise BuildRefused(f"app.json is larger than {MAX_SPEC_BYTES // 1024} KB once tidied")
-    return spec, canonical
+    return canonical
+
+
+def write_spec(name: str, task: str, raw) -> dict:
+    """Puts the model's screens into the task's `app.json`, checked first: the
+    way a chat turn asks for a native-screens app (2026-12-26 - until then only
+    a paste on the PC could put that file there). No card, the same rule as
+    every file written into a task's own copy. A spec that fails a check writes
+    nothing."""
+    if W.app_meta(name)["kind"] != KIND:
+        raise BuildRefused(NOT_ANDROID)
+    tdir = W.task_dir(name, task)
+    if not tdir.is_dir():
+        raise BuildRefused("that task is gone - it was merged or thrown away")
+    if _waiting(name, task):
+        raise BuildRefused(CARD_WAITING)
+    if isinstance(raw, str):        # how a chat turn sends it: JSON text
+        if len(raw.encode("utf-8")) > MAX_SPEC_BYTES:
+            raise BuildRefused(f"app.json is larger than {MAX_SPEC_BYTES // 1024} KB")
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise BuildRefused(f"app.json is not valid JSON: {exc.msg} (line {exc.lineno}, "
+                               f"column {exc.colno})")
+        except RecursionError:
+            raise BuildRefused("app.json is nested too deeply to check")
+    spec = validate_spec(raw)
+    data = _canonical_spec(spec).encode("utf-8")
+    with W._LOCK:
+        target = W.safe_path(tdir, SPEC_FILE)
+        try:
+            same = validate_spec(json.loads(target.read_bytes().decode("utf-8"))) == spec
+        except (OSError, ValueError, RecursionError, BuildRefused):
+            same = False
+        if not same:
+            target.write_bytes(data)
+            _save_in_history(tdir, [SPEC_FILE])
+    return spec
+
+
+def _save_in_history(tdir: Path, rels: list) -> None:
+    """Saves changed files in the task's git history when they are already
+    there (a paste saves them; so does a saved project, for files new to it),
+    so the merge card shows the version that is built."""
+    tracked = set(W._git(["ls-files", "--", *rels, "settings.gradle.kts"],
+                         tdir).stdout.splitlines())
+    saved = "settings.gradle.kts" in tracked
+    stage = [r for r in rels if r in tracked or (saved and (tdir / r).is_file())]
+    if not stage:
+        return
+    W._git(["add", "-A", "--", *stage], tdir)
+    if W._git(["diff", "--cached", "--name-only"], tdir).stdout.strip():
+        W._git(["commit", "-q", "-m", "Update the Android app"], tdir)
 
 
 # --------------------------------------------------------------------------
@@ -1654,14 +1710,7 @@ def write_update(plan: UpdatePlan) -> dict:
         for rel in plan.removes:
             W.safe_path(tdir, rel).unlink(missing_ok=True)
         (tdir / APK_REL).unlink(missing_ok=True)
-        tracked = set(W._git(["ls-files", "--", *rels, "settings.gradle.kts"],
-                             tdir).stdout.splitlines())
-        saved = "settings.gradle.kts" in tracked
-        stage = [r for r in rels if r in tracked or (saved and (tdir / r).is_file())]
-        if stage:
-            W._git(["add", "-A", "--", *stage], tdir)
-            if W._git(["diff", "--cached", "--name-only"], tdir).stdout.strip():
-                W._git(["commit", "-q", "-m", "Update the Android app"], tdir)
+        _save_in_history(tdir, rels)
     _audit("android.update", {"files": len(rels)})
     return {"ok": True, "changed": plan.changed()}
 
