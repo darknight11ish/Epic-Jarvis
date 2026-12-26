@@ -24145,8 +24145,6 @@ def _undo_offers(bag) -> list:
         return []
 
 
-@_counted_turn
-@_with_work_source
 def _given_saved_things(messages, request) -> bool:
     """True when the server put a `system` message of its own in front of the
     model that the app's request does not carry: recalled facts, the project's
@@ -24161,6 +24159,8 @@ def _given_saved_things(messages, request) -> bool:
         return True
 
 
+@_counted_turn
+@_with_work_source
 def run_local_turn(messages: list, model: str, *, ollama_url: str,
                    stream_out: Callable[[bytes], None],
                    enabled_tools: Optional[set] = None,
