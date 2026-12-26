@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-my-lists-do"
+description = "Enables the my_lists_do command without any pre-configured scope."
+commands.allow = ["my_lists_do"]
+
+[[permission]]
+identifier = "deny-my-lists-do"
+description = "Denies the my_lists_do command without any pre-configured scope."
+commands.deny = ["my_lists_do"]

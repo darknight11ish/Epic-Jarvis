@@ -50,6 +50,7 @@ import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
 import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
 import { mountViewCopy } from "./view-copy.js";
+import { mountMyLists } from "./my-lists.js";
 import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
@@ -18636,6 +18637,8 @@ mountViewCopy(document.getElementById("view-copy"), {
   toast,
   showing: () => state.view === "history" && !document.hidden,
 });
+// "Subscriptions and posts" (my-lists.js), on Work.
+mountMyLists(document.getElementById("my-lists"), { invoke, toast });
 // "What left this PC" (outside-log.js): the list of outside connections, on Trust.
 { const n = document.getElementById("outside-log-note"); if (n) n.textContent = "Every time Atlas reached outside this PC: when, which feature, which service and how much. Never what was said, and never a password or key. This list stays on this PC."; }
 mountOutsideLog(document.getElementById("outside-log"), {

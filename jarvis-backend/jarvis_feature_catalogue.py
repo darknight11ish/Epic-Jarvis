@@ -3,7 +3,7 @@
 The owner's feature list, as data: 199 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 83d0d6f6a969a260c2857274ae7ee30e93e805af8d80e7daa59332d153dc8f20); the apps' Features pages read their own
+`features/features.json` (sha256 2d0f4fb9ac3636343144b07d2e72fa860c3b0c016bb821cb18168b0bcbd7cea0); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "83d0d6f6a969a260c2857274ae7ee30e93e805af8d80e7daa59332d153dc8f20"
+SOURCE_SHA256 = "2d0f4fb9ac3636343144b07d2e72fa860c3b0c016bb821cb18168b0bcbd7cea0"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1043,7 +1043,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Facebook posts kept ready",
         "what": "Keep a Facebook post ready and be reminded to make it. When the time comes, ask for it, copy it and paste it into Facebook. Atlas never posts anything itself.",
-        "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up.",
+        "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up. The PC also has a \"Subscriptions and posts\" card with buttons to change them; on the phone, say it in chat.",
         "asks": "No card: it keeps your own words and sets an ordinary reminder.",
         "limit": "You do the posting and attach any picture yourself: Facebook gives apps no way to post into a group, and clicking through it for you is against its rules. Not yet tried on your PC.",
         "surface": "both",
@@ -1080,7 +1080,7 @@ FEATURES = (
         "group": "Money and health",
         "title": "Your subscription list",
         "what": "Tell Atlas what you subscribe to: the price, when it renews and how to cancel it. It adds up what you pay, reminds you a few days before each renewal, and remembers if signing in to one did not work.",
-        "where": "Chat, in either app: \"add a subscription: Netflix, \u00a310.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up.",
+        "where": "Chat, in either app: \"add a subscription: Netflix, \u00a310.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up. The PC also has a \"Subscriptions and posts\" card with buttons to change them; on the phone, say it in chat.",
         "asks": "No card: it only changes your own list and sets ordinary reminders.",
         "limit": "It is the list you type, not a look at your accounts, and Atlas cannot cancel anything at the company. A failed sign-in is kept as a fixed reason, never a password. Not yet tried on your PC.",
         "surface": "both",

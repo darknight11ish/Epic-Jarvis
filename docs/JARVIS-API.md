@@ -47321,3 +47321,19 @@ records when, for whom, how many items and the file name, never titles or words 
 
 Not yet: projects, recordings, transcripts, photos, notes, facts and board cards; a phone screen.
 
+## 272. Changing subscriptions and drafts (added 2026-12-26)
+
+Chat and Atlas Live take more wordings (no punctuation needed): "10 pounds 99", "renews on the
+third", "change the price of X to 12", "change the X renewal date to 3 May", "rename my X
+subscription to Y", "stop reminding me about X", "remind me about X renewal again", "remind me 5
+days before subscriptions renew" (all of them and new ones), "add a cancel note on X saying ...",
+"draft a facebook post for G on Saturday at 10 saying ...", "change the G post to say ...",
+"rename the G post to H".
+
+PC card "Subscriptions and posts" (`jarvis_my_lists.py`, drop-in `my-lists`, `my_lists.rs`):
+
+- `GET /api/my_lists` - `{subscriptions, posts, default_lead}`.
+- `POST {"do", "id", "value"}` - one of `sub_name`, `sub_price`, `sub_date`, `sub_lead` (-1 is
+  off), `sub_cancelled`, `sub_remove`, `default_lead`, `post_words`, `post_time`, `post_group`,
+  `post_remove`; answers `{said, ...the lists}`. No approval card (as in chat).
+- 423 while App lock hides the private lists.

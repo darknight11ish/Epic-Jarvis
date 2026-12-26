@@ -4445,3 +4445,4 @@ mark.find-current {
 .view-copy-warn { font-weight: 600; }
 .view-copy-preview { margin-top: 0.75rem; }
 .view-copy-words { font-size: 1.25rem; font-weight: 700; user-select: all; }
+.my-list-entry { margin: 0.6rem 0 1rem; }

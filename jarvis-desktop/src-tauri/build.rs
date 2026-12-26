@@ -441,6 +441,9 @@ fn main() {
             // View copy (view_copy.rs): a read, and preview or make, for the Brain only.
             "view_copy_get",
             "view_copy_do",
+            // "Subscriptions and posts" (my_lists.rs): a read and one change, for the Brain only.
+            "my_lists_get",
+            "my_lists_do",
             // Spelling and grammar, checked inside this app (story_grammar.rs).
             "story_grammar",
             // Taking the owner where Jarvis said it would, and more than one

@@ -194,6 +194,7 @@ pub mod selection;
 pub mod setup_questionnaire;
 // Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
+pub mod my_lists;
 pub mod setup_offer;
 pub mod sidecar;
 pub mod skills_menu;
@@ -1693,6 +1694,8 @@ pub fn run() {
             // View copy (view_copy.rs): the Brain's own card.
             view_copy::view_copy_get,
             view_copy::view_copy_do,
+            my_lists::my_lists_get,
+            my_lists::my_lists_do,
             // Spelling and grammar on the Story desk, checked inside this app.
             story_grammar::story_grammar,
             commands::mark_answer,

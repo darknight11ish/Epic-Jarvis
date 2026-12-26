@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 52,
-  "ready_count": 81,
+  "folder_count": 53,
+  "ready_count": 82,
   "folders": [
     {
       "name": "skill-hub",
@@ -424,6 +424,14 @@
       "install": "handler",
       "stack_order": 209,
       "summary": "locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "my-lists",
+      "module": "jarvis_my_lists",
+      "install": "handler",
+      "stack_order": 210,
+      "summary": "the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
