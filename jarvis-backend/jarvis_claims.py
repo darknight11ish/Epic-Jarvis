@@ -214,6 +214,8 @@ READ_ONLY_TOOLS = frozenset({
     # change nothing; its write and delete are in ACTING_TOOLS.
     "vault_read",
     "quiz_me",
+    # Draws a card in the answer and changes nothing (2026-12-26).
+    "show_visual",
     "read_web_page", "read_web_pages", "web_archive", "propose_plan", "feature_guide",
     # goals_list (2026-11-02): it reads the owner's goals and their progress
     # back out of the store and changes nothing - the three goal WRITES are

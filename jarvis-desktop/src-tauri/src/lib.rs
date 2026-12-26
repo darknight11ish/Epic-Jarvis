@@ -222,6 +222,7 @@ pub mod update_care;
 pub mod update_progress;
 pub mod update_window;
 pub mod vision;
+pub mod visuals;
 pub mod voice;
 pub mod voice_fixes;
 mod voice_flow;
@@ -1931,6 +1932,9 @@ pub fn run() {
             // "Spending summaries" (spending.rs): the chat table (Jarvis bar) and
             // the Settings box.
             spending::chat_table,
+            // Picture cards in chat (visuals.rs): fetch one by id, save it.
+            visuals::chat_visual,
+            visuals::save_visual,
             spending::get_spending,
             spending::spending_profile_read,
             spending::spending_profile_save,

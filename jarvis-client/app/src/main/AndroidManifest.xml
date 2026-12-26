@@ -993,6 +993,19 @@
                 android:resource="@xml/send_file_paths" />
         </provider>
 
+        <!-- The picture card the owner shares from a chat answer
+             (docs/JARVIS-API.md section 269): one file in this app's private
+             cache, granted read-only for that one Share. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.cards"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/card_share_paths" />
+        </provider>
+
         <!-- APPLE-WATCH-BRIDGE (start: components). -->
         <!-- Holds port 8484 open for the iPhone's uploads, only while the
              owner's own switch is on (off by default). -->

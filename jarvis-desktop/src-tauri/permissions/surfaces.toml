@@ -2084,6 +2084,18 @@ permissions = [
   "allow-chat-table",
 ]
 
+# Picture cards in chat (JARVIS-API section 269). The Jarvis bar reads the card
+# an answer announced, by id, and saves it to a file the owner picks in
+# Windows' own box (refused in Rust while the private lists are hidden or App
+# lock has locked Atlas).
+[[set]]
+identifier = "chat-visual"
+description = "Read the picture card a chat answer announced, and save it to a file the owner picks."
+permissions = [
+  "allow-chat-visual",
+  "allow-save-visual",
+]
+
 # The Settings box for the same feature: read the saved bank layouts and the
 # categories, check the columns of a new bank file, save or forget a layout,
 # save or reset the category words, ask for suggestions. PC only on the

@@ -1829,6 +1829,33 @@ class JarvisApi(
      * ([Spending.tablePath]). A read. A 404 is "gone"
      * ([Spending.gone]): the PC keeps a table two hours, in memory only.
      */
+    /** `GET /api/chat/visual?id=` - the card an answer announced ([VisualChat]). A read. */
+    suspend fun chatVisual(id: String?): ApiResult<JsonObject> {
+        val path = VisualChat.cardPath(id)
+            ?: return ApiResult.Failed(ApiError.Malformed("no card id to read"))
+        return probe(path)
+    }
+
+    /**
+     * `POST /api/chat/visual/export` - the PC writes the words of a file from
+     * the card sent back. It changes nothing on the PC, so it is not held on a
+     * stale link.
+     */
+    suspend fun exportVisual(json: String): ApiResult<JsonObject> = withContext(Dispatchers.IO) {
+        val target = url(VisualChat.EXPORT_PATH) ?: return@withContext ApiResult.Failed(noAddress())
+        val body = json.toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(target).post(body).authed().build()
+        runCatching {
+            shortCall.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use ApiResult.Failed(errorFor(resp))
+                val obj = runCatching {
+                    JarvisJson.parseToJsonElement(resp.body?.string().orEmpty()) as? JsonObject
+                }.getOrNull()
+                if (obj == null) ApiResult.Failed(ApiError.Malformed("bad json")) else ApiResult.Ok(obj)
+            }
+        }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
     suspend fun chatTable(id: String?): ApiResult<JsonObject> {
         val path = Spending.tablePath(id)
             ?: return ApiResult.Failed(ApiError.Malformed("no table id to read"))

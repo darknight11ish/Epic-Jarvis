@@ -665,6 +665,22 @@
     "lesson_id": "media-transport"
   },
   {
+    "id": "picture-cards",
+    "group": "Talking",
+    "title": "Charts, flashcards and guides in chat",
+    "what": "Ask for flashcards, a bar or line chart, a flowchart, a quiz or a step-by-step guide and Atlas draws it under its answer. You can save or share it as a web page, a picture, a spreadsheet or plain text.",
+    "where": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+    "asks": "Nothing to approve: it only draws. Saving or sharing is your own tap.",
+    "limit": "One picture per answer, text only. A chart's numbers come from the model's answer, so check them. Cards are not kept after a PC restart.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "picture cards",
+      "flowcharts",
+      "charts in chat"
+    ]
+  },
+  {
     "id": "memory-tab",
     "group": "Memory",
     "title": "The Memory tab",

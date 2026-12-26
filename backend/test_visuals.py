@@ -35,11 +35,12 @@ FL = {"type": "flowchart", "title": "Router",
       "nodes": [{"id": "n1", "text": "Unplug", "shape": "start"}, {"id": "n2", "text": "Light on?", "shape": "decision"}],
       "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n1", "label": "no"}]}
 
-# the switch is off unless a real True
-check("off by default", V.enabled() is False and V.enabled({}) is False)
-check("on only for a real true", V.enabled({"visuals": {"enabled": True}}) is True
+# the file-only off switch: on unless [visuals] enabled is there and not True
+# (the owner's switch is the show_visual row under "What asks first")
+check("on with nothing said", V.enabled() is True and V.enabled({}) is True)
+check("off only when the file says so", V.enabled({"visuals": {"enabled": False}}) is False
       and V.enabled({"visuals": {"enabled": "true"}}) is False
-      and V.enabled({"visuals": {"enabled": 1}}) is False)
+      and V.enabled({"visuals": {"enabled": True}}) is True)
 
 # the three first types pass and are rebuilt
 for name, o in (("flashcards", FC), ("chart", CH), ("flowchart", FL)):
@@ -144,6 +145,150 @@ check("step with a web address refused",
       refused({**ST, "steps": [{"text": "open https://x.test"}, {"text": "b"}]}))
 check("a step that is not an object refused", refused({**ST, "steps": ["a", "b"]}))
 check("the menu lists the five types", V.TYPES == ("flashcards", "chart", "flowchart", "quiz", "steps"))
+
+# --------------------------------------------------------------------------
+# Connected to chat, and saving (2026-12-26)
+# --------------------------------------------------------------------------
+import csv  # noqa: E402
+import io  # noqa: E402
+import xml.dom.minidom  # noqa: E402
+
+cases = json.loads((HERE.parent / "jarvis-desktop" / "tests" / "fixtures"
+                    / "visual-cards-cases.json").read_text(encoding="utf-8"))
+made = 0
+for case in cases["accepted"]:
+    v = case["checked"]
+    for fmt in V.FORMATS[v["type"]]:
+        out = V.export(v, fmt)
+        made += 1
+        assert out["text"].strip() and out["filename"].endswith((".html", ".svg", ".csv", ".txt"))
+        if fmt == "picture":
+            xml.dom.minidom.parseString(out["text"])
+        if fmt == "page":
+            assert "<script" not in out["text"] and "default-src 'none'" in out["text"]
+check("every accepted card exports in every format it offers", made >= 30, str(made))
+check("an arrow that is not a node's name is a plain refusal, not a crash",
+      V.handle_post({"visual": {**FL, "edges": [{"from": ["n1"], "to": "n2"}]},
+                     "format": "page"})[0] == 400)
+check("a format the type does not offer is refused",
+      all(V.handle_post({"visual": FC, "format": f})[0] == 400 for f in ("picture", "pdf", None, 3)))
+bad = {**FC, "cards": [{"front": "<script>", "back": "x", "extra": 1}]}
+check("export checks the card again", V.handle_post({"visual": bad, "format": "page"})[0] == 400
+      and V.handle_post({"visual": None, "format": "page"})[0] == 400
+      and V.handle_post(None)[0] == 400)
+formula = {"type": "flashcards", "title": "a & \"b\"", "cards": [{"front": "=1+1", "back": "@x"}]}
+rows = list(csv.reader(io.StringIO(V.export(formula, "table")["text"].lstrip("\ufeff"))))
+check("a spreadsheet cell cannot be a formula, and flashcards get no header row",
+      rows == [["'=1+1", "'@x"]], repr(rows))
+neg = {"type": "chart", "title": "Money", "kind": "line", "unit": "$",
+       "points": [{"label": "Jan", "value": -120}, {"label": "Feb", "value": 40.5}]}
+rows = list(csv.reader(io.StringIO(V.export(neg, "table")["text"].lstrip("\ufeff"))))
+check("a number stays a number in the spreadsheet",
+      rows == [["Label", "Value ($)"], ["Jan", "-120"], ["Feb", "40.5"]], repr(rows))
+check("the file name is safe", V.file_name('a/b:c*?"<>|..', "page") == "a b c.html"
+      and V.file_name("CON", "text") == "Atlas picture.txt"
+      and V.file_name("***", "table") == "Atlas picture.csv")
+
+# the model's arguments: empty fields of other types dropped, a list as text read
+got = V.from_tool_args({**FC, "points": [], "unit": "", "cards": json.dumps(FC["cards"])})
+check("tool arguments are tidied and then checked", got == V.validate(FC), repr(got))
+check("...and {visual: {...}} is read", V.from_tool_args({"visual": FC}) == V.validate(FC))
+for name, args in (("a filled field of another type", {**FC, "points": CH["points"]}),
+                   ("an unknown key", {**FC, "colour": "red"}),
+                   ("not an object", ["flashcards"]),
+                   ("far too long", {**FC, "cards": [{"front": "a" * 100, "back": "b" * 300}] * 40})):
+    try:
+        V.from_tool_args(args)
+        check(f"tool arguments with {name} are refused", False)
+    except V.Refused:
+        check(f"tool arguments with {name} are refused", True)
+
+# kept cards and the two routes
+V.forget()
+vid = V.keep(V.validate(CH))
+code, out = V.handle_get(f"id={vid}")
+check("GET returns the kept card and what it can be saved as",
+      code == 200 and out["visual"] == V.validate(CH) and out["formats"] == list(V.FORMATS["chart"]))
+check("GET for an unknown or bad id is a plain 404",
+      V.handle_get("id=" + "0" * 32)[0] == 404 and V.handle_get("id=../x")[0] == 404
+      and V.handle_get("")[0] == 404)
+first = V.keep(V.validate(FC))
+for _ in range(V.MAX_KEEP):
+    V.keep(V.validate(FC))
+check("only the newest cards are kept", V.fetch(first) is None and V.fetch(vid) is None)
+
+
+class _H:
+    sent = None
+    auth = True
+    body = b""
+
+    def __init__(self, path, body=b""):
+        self.path, self.body = path, body
+
+    def _send(self, code, out):
+        self.sent = (code, out)
+
+    def do_GET(self):
+        self.sent = ("original", None)
+
+    do_POST = do_GET
+
+
+V.install(_H, origin_ok=lambda h: True, token_ok=lambda h: h.auth, read_body=lambda h: h.body)
+V.install(_H, origin_ok=lambda h: True, token_ok=lambda h: h.auth, read_body=lambda h: h.body)
+vid = V.keep(V.validate(FC))
+h = _H(f"/api/chat/visual?id={vid}"); h.do_GET()
+check("the installed GET answers", h.sent[0] == 200)
+h = _H("/api/chat/table?id=1"); h.do_GET()
+check("another path is passed on", h.sent[0] == "original")
+h = _H(V.EXPORT_PATH, json.dumps({"visual": FC, "format": "text"}).encode()); h.do_POST()
+check("the installed POST exports", h.sent[0] == 200 and h.sent[1]["filename"] == "Spanish.txt",
+      repr(h.sent))
+for path, meth in ((f"/api/chat/visual?id={vid}", "do_GET"), (V.EXPORT_PATH, "do_POST")):
+    h = _H(path, b"{}"); h.auth = False; getattr(h, meth)()
+    check(f"{meth} needs the token", h.sent[0] == 401)
+h = _H(V.EXPORT_PATH, b"not json"); h.do_POST()
+check("a body that is not JSON is a 400", h.sent[0] == 400)
+
+# one whole chat turn: the model calls show_visual, the stream names the card
+try:
+    require_shipped("jarvis_agent.py")
+    import test_agent as TA  # noqa: E402  (its helpers; it runs nothing on import)
+    AG = TA.AG
+
+
+    def _turn(calls_made, **kw):
+        rounds = [{"choices": [{"message": {"role": "assistant", "tool_calls": [
+            {"id": f"c{i}", "function": {"name": "show_visual", "arguments": json.dumps(a)}}
+            for i, a in enumerate(calls_made)]}}]},
+            {"choices": [{"message": {"role": "assistant", "content": "Here it is."}}]}]
+        opener, calls = TA.scripted_stream(rounds)
+        streamed = []
+        with TA.NoRealIO():
+            done = AG.run_local_turn(
+                [{"role": "user", "content": "make me flashcards of one Spanish word"}],
+                "qwen3:8b", ollama_url="http://127.0.0.1:11434", stream_out=streamed.append,
+                gate_check=TA.allow, open_stream=opener, enabled_tools={"show_visual"}, **kw)
+        return b"".join(streamed).decode("utf-8"), calls, done
+
+    V.forget()
+    wire, calls, done = _turn([FC, CH])
+    marks = [ln.split()[-1] for ln in wire.splitlines() if ln.startswith(V.STREAM_MARK)]
+    check("the stream names the card", len(marks) == 1 and V.fetch(marks[0]) == V.validate(FC),
+          wire[-400:])
+    told = [m["content"] for m in calls[-1]["messages"] if m.get("role") == "tool"]
+    check("the model is never given the id", marks and all(marks[0] not in t for t in told))
+    check("one card per answer", any("already on the owner's screen" in t for t in told),
+          repr(told))
+    wire, calls, done = _turn([{**FC, "cards": []}])
+    told = [m["content"] for m in calls[-1]["messages"] if m.get("role") == "tool"]
+    check("a bad card comes back to the model in words, and nothing is shown",
+          V.STREAM_MARK not in wire and any("could not be drawn" in t for t in told), repr(told))
+except Exception as exc:  # noqa: BLE001
+    import traceback
+    traceback.print_exc()
+    check("the chat turn test ran", False, repr(exc))
 
 # both apps draw from ONE contract written from this module (slices 2 and 3)
 import subprocess  # noqa: E402

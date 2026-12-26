@@ -51,6 +51,7 @@ WORDS = {
     "shell_exec": ("Ran a command", "Running a command", "run a command"),
     "run_data_script": ("Ran a calculation script", "Running a calculation script", "run a calculation script"),
     "calculator": ("Did a calculation", "Calculating", "do a calculation"),
+    "show_visual": ("Drew a card", "Drawing a card", "draw a card"),
     "file_read": ("Read a file", "Reading a file", "read a file"),
     "my_files": ("Looked through your files", "Looking through your files", "look through your files"),
     "project_read": ("Read a project", "Reading a project", "read a project"),

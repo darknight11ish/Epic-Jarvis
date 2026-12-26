@@ -864,6 +864,10 @@ fn main() {
             // suggestions. PC only on the backend; no card; writes held on a
             // stale link.
             "chat_table",
+            // Picture cards in chat (JARVIS-API section 269; the Jarvis bar
+            // only): read a card by id, and save it where the owner picks.
+            "chat_visual",
+            "save_visual",
             "get_spending",
             "spending_profile_read",
             "spending_profile_save",

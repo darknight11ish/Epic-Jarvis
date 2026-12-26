@@ -188,6 +188,15 @@ class ChatSession(
      */
     val tableId: StateFlow<String?> = _tableId.asStateFlow()
 
+    private val _visualId = MutableStateFlow<String?>(null)
+
+    /**
+     * The id of the picture card that goes with the answer on screen, or null
+     * (`: jarvis-visual <id>`, [VisualChat]). Cleared with the answer, like
+     * [tableId].
+     */
+    val visualId: StateFlow<String?> = _visualId.asStateFlow()
+
     private val _undoIds = MutableStateFlow<List<String>>(emptyList())
 
     /**
@@ -913,6 +922,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _visualId.value = null
         _undoIds.value = emptyList()
         _waiting.value = null
         _answerNote.value = null
@@ -1315,6 +1325,10 @@ class ChatSession(
                                 if (call === c) _tableId.value = result.id
                                 false
                             }
+                            is ChatChunkParser.Result.Visual -> {
+                                if (call === c) _visualId.value = result.id
+                                false
+                            }
                             is ChatChunkParser.Result.Buttons -> {
                                 // Drawn once the answer is done; same guard.
                                 if (call === c) _answerButtons.value = result.buttons
@@ -1603,6 +1617,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _visualId.value = null
         _undoIds.value = emptyList()
         _error.value = null
         _problem.value = null
