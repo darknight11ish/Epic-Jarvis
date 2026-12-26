@@ -12053,6 +12053,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.choices:
             value = setting.options().get(_squash(m.group("value")))
+            if value is None and setting.key == "unlock_method":
+                # "to an Atlas PIN": a choice's own name, said with "a" or "an".
+                value = setting.options().get(R._choice_key(m.group("value")))
             if value is not None:
                 return Intent("app_setting", {"key": setting.key, "value": value})
         if setting is not None and not setting.choices and m.group("value") in ("on", "off"):

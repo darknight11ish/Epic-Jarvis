@@ -65,6 +65,7 @@ import com.jarvis.client.data.PipLayout
 import com.jarvis.client.data.PipMode
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.PipWords
+import com.jarvis.client.data.AtlasLock
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.data.SettingsBackup
@@ -93,6 +94,7 @@ import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.Upload
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import com.jarvis.client.platform.ApprovalKey
+import com.jarvis.client.platform.AtlasLockStore
 import com.jarvis.client.platform.CrashLog
 import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.platform.DisplayRate
@@ -114,6 +116,7 @@ import com.jarvis.client.ui.NavScreens
 import com.jarvis.client.ui.OpenPlace
 import com.jarvis.client.ui.Screen
 import com.jarvis.client.ui.SettingsSearch
+import com.jarvis.client.ui.approval.AtlasLockPrompt
 import com.jarvis.client.ui.approval.BiometricGate
 import com.jarvis.client.ui.approval.CardWaitingLine
 import com.jarvis.client.ui.rememberNavState
@@ -2783,6 +2786,18 @@ class MainActivity : FragmentActivity() {
                     }
                     if (next == now) JarvisRuntime.setNotice(already) else changeSecurity(next)
                 }
+                // "Set the Atlas lock to a PIN" (2026-12-26). Every change asks
+                // for the current lock first, and a new PIN or pattern is typed
+                // on this phone, never in chat (changeSecurity).
+                "unlock_method" -> {
+                    val now = currentSecurity()
+                    val want = com.jarvis.client.net.AppSettingRoute.unlockMethod(change.value)
+                    when (want) {
+                        null -> Unit
+                        now.method -> JarvisRuntime.setNotice(already)
+                        else -> changeSecurity(now.copy(method = want, atlasFingerprint = false))
+                    }
+                }
                 // The phone's own voice, look and update settings (2026-12-20,
                 // the settings review): each through the same setter its
                 // Settings row calls. None of them touches security.
@@ -3488,6 +3503,10 @@ class MainActivity : FragmentActivity() {
             // locked." itself (§4, §9.1) instead of mirroring the lock screen,
             // and the real screen (and its fingerprint ask) comes back the
             // moment the window expands.
+            // Atlas's own PIN or pattern screen, over whatever is shown - the
+            // lock screen included. Nothing is drawn until it is asked for.
+            if (!pipNow.value) com.jarvis.client.ui.approval.AtlasLockHost()
+
             if (pipNow.value) {
                 com.jarvis.client.ui.PipWindow(
                     layout = pipLayout,
@@ -3514,6 +3533,7 @@ class MainActivity : FragmentActivity() {
                 // can see. Composed after NavBackHandler, so it wins.
                 BackHandler(onBack = { moveTaskToBack(true) })
                 LockedScreen(
+                    detail = SecurityRules.lockedDetail(security),
                     message = lockMessage.value,
                     busy = ownerCheckBusy.value,
                     onUnlock = ::unlockApp,
@@ -4775,6 +4795,7 @@ class MainActivity : FragmentActivity() {
                             security = security,
                             availability = availability,
                             onChange = ::changeSecurity,
+                            onChangeOwnLock = ::changeOwnLock,
                             onOpenLockSettings = ::openLockSettings,
                             onBack = {
                                 securityNotice.value = null
@@ -6552,6 +6573,7 @@ class MainActivity : FragmentActivity() {
      * count as being away ([LockSession.endCheck]).
      */
     private suspend fun withOwnerCheck(check: suspend () -> CheckOutcome): CheckOutcome {
+        dropStaleFingerprint()
         lockSession.beginCheck()
         var outcome = CheckOutcome.CANCELLED
         try {
@@ -6619,18 +6641,34 @@ class MainActivity : FragmentActivity() {
      * Every Security change comes through here. Tightening is saved at once,
      * unless it would lock the owner out ([SecurityRules.refuseTightening]).
      * Loosening waits for a check with the method in force NOW - the
-     * stricter one, when the method itself is what is being loosened.
+     * stricter one, when the method itself is what is being loosened. So does
+     * any change to the lock itself ([SecurityRules.lockChanged]), and a new
+     * Atlas PIN or pattern is chosen only after that check ([saveLock]).
      */
     private fun changeSecurity(to: Security) {
         val from = currentSecurity()
         if (to == from || ownerCheckBusy.value) return
         securityNotice.value = null
-        if (!SecurityRules.loosens(from, to)) {
+        val lockChanged = SecurityRules.lockChanged(from, to)
+        if (lockChanged || !SecurityRules.loosens(from, to)) {
             val refused = SecurityRules.refuseTightening(to, BiometricGate.availability(this, to.method))
             if (refused != null) {
                 securityNotice.value = refused
                 return
             }
+        }
+        if (lockChanged) {
+            ownerCheck(
+                title = "Change your lock",
+                method = from.method,
+                whatStays = "nothing was changed",
+                onStop = { securityNotice.value = it },
+            ) {
+                lifecycleScope.launch { saveLock(from, to) }
+            }
+            return
+        }
+        if (!SecurityRules.loosens(from, to)) {
             // The owner is the one holding the phone: turning the lock on
             // does not lock them out of the screen they are on.
             if (to.appLock && !from.appLock) lockSession.lockTurnedOn()
@@ -6657,6 +6695,68 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * A change to the lock itself, after the current lock was passed. A new
+     * Atlas PIN or pattern is typed twice and saved before the setting points
+     * at it; backing out changes nothing. Only the two lock fields are written,
+     * so nothing changed elsewhere meanwhile is put back.
+     */
+    private suspend fun saveLock(from: Security, to: Security, newSecret: Boolean = false) {
+        val store = AtlasLockStore(this)
+        val own = to.method.ownLock
+        var fingerprint = own != null && to.atlasFingerprint
+        if (own != null && (newSecret || from.method != to.method)) {
+            val chosen = AtlasLockPrompt.create(own)
+            if (chosen == null) {
+                securityNotice.value = "Nothing was changed."
+                return
+            }
+            val saved = withContext(Dispatchers.Default) { store.save(own, chosen.secret) }
+            if (!saved) {
+                securityNotice.value = "That ${own.word} could not be saved, so nothing was changed."
+                return
+            }
+            fingerprint = chosen.fingerprintToo
+        }
+        if (fingerprint && !store.armFingerprint()) {
+            fingerprint = false
+            securityNotice.value = AtlasLock.FINGERPRINT_NOT_ON
+        }
+        if (!fingerprint) store.disarmFingerprint()
+        JarvisRuntime.settings.setSecurity(
+            currentSecurity().copy(method = to.method, atlasFingerprint = fingerprint),
+        )
+        if (own == null) store.clear()
+        lockTick.intValue += 1
+    }
+
+    /** "Change Atlas PIN" (or pattern) in Security: the current one first. */
+    private fun changeOwnLock() {
+        val now = currentSecurity()
+        if (now.method.ownLock == null || ownerCheckBusy.value) return
+        securityNotice.value = null
+        ownerCheck(
+            title = "Change your lock",
+            method = now.method,
+            whatStays = "nothing was changed",
+            onStop = { securityNotice.value = it },
+        ) {
+            lifecycleScope.launch { saveLock(now, now, newSecret = true) }
+        }
+    }
+
+    /**
+     * A fingerprint added or removed since the owner allowed it with Atlas's
+     * own lock: it stops counting, and Atlas says so once.
+     */
+    private fun dropStaleFingerprint() {
+        val s = currentSecurity()
+        if (s.method.ownLock == null || !s.atlasFingerprint) return
+        if (AtlasLockStore(this).fingerprintSignature() != null) return
+        JarvisRuntime.settings.setSecurity(s.copy(atlasFingerprint = false))
+        JarvisRuntime.setNotice(AtlasLock.FINGERPRINT_CHANGED)
     }
 
     /**
@@ -6688,6 +6788,8 @@ class MainActivity : FragmentActivity() {
         if (!isChangingConfigurations) JarvisRuntime.setInSight(false)
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
+        // Leaving Atlas closes its own PIN screen, as Android closes its prompt.
+        if (!isChangingConfigurations) com.jarvis.client.ui.approval.AtlasLockPrompt.cancel()
     }
 
     override fun onResume() {
@@ -6707,6 +6809,7 @@ class MainActivity : FragmentActivity() {
         // can have been dropped while the app was away.
         DisplayRate.setChosenHz(JarvisRuntime.appearance.screenRate.value)
         DisplayRate.applyChosen(this, window.peekDecorView())
+        if (JarvisRuntime.isInitialized) dropStaleFingerprint()
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }

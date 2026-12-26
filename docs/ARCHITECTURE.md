@@ -2893,6 +2893,12 @@ apps security audit (M3 and L5, the owner's decisions of 2026-09-25):
   developer tools (`Cargo.toml`'s `devtools` feature), so nothing outside
   this app's own code can read that memory; `capabilities/floating.json`'s
   description says so.
+- **Phone, what opens it** (the owner, 2026-12-26): the phone's own lock (the
+  default), fingerprint only, or an Atlas PIN or pattern (`AtlasLock.kt`, kept
+  as a slow hash behind a Keystore key; `AtlasLockStore.kt`). A signed approval
+  still ends with Android's own prompt, whose key the PC trusts. A forgotten
+  PIN is reset by erasing Atlas on the phone and pairing again. **One-sided on
+  purpose:** the desktop asks Windows Hello, which already has its own PIN.
 - **Phone:** the whole app - including Home's "Stop everything" button,
   which is behind App lock like the rest of the app (JARVIS-API §28); the
   PC's hotkey and tray row are not. **Quick Settings tiles** (2026-09-28,

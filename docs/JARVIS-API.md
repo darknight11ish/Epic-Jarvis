@@ -981,7 +981,9 @@ its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"react
 PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 `follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
 `follow_system`, `heard_sound`, `keep_reading`, `theme`, `floating_bubble`, `pip`, `app_lock`,
-`private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
+`private_lists`, `swipe_to_decide` and `unlock_method` (`"phone"`, `"fingerprint"`,
+`"atlas_pin"` or `"atlas_pattern"`; the phone asks for its current lock first, and a new
+PIN or pattern is typed on the phone only). A key the app does not keep is never sent to it
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
 or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`.
