@@ -26,6 +26,16 @@ use crate::commands::{
 
 pub(crate) const READING_PATH: &str = "/api/reading";
 pub(crate) const NOTES_PATH: &str = "/api/chat-notes";
+pub(crate) const MAIL_NOTES_PATH: &str = "/api/email-notes";
+
+/// Which source's notes: email, else the chat topic notes.
+fn notes_path(list: Option<&str>) -> &'static str {
+    if list == Some("email") {
+        MAIL_NOTES_PATH
+    } else {
+        NOTES_PATH
+    }
+}
 const NOTE_ACTIONS: [&str; 4] = ["edit", "remove", "keep", "use_newer"];
 const MAX_NOTE_CHARS: usize = 400;
 
@@ -213,6 +223,8 @@ pub struct NoteChange {
     #[serde(rename = "do")]
     pub action: Option<String>,
     pub text: Option<String>,
+    /// Which notes: "email", else chats. Never sent in the body.
+    pub list: Option<String>,
 }
 
 /// The body of ONE note change, or why it is not sent.
@@ -234,12 +246,15 @@ pub(crate) fn note_body(change: &NoteChange) -> Result<serde_json::Value, String
     Ok(serde_json::json!({ "line": line, "do": action, "text": text }))
 }
 
-/// The topic notes: `GET /api/chat-notes`.
+/// A source's notes: `GET /api/chat-notes`, or `/api/email-notes`.
 #[tauri::command]
-pub async fn get_chat_notes(app: AppHandle) -> Result<serde_json::Value, String> {
+pub async fn get_chat_notes(
+    app: AppHandle,
+    list: Option<String>,
+) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(READ_TIMEOUT))?
-        .get(format!("{base}{NOTES_PATH}"))
+        .get(format!("{base}{}", notes_path(list.as_deref())))
         .headers(jarvis_headers(&app)?)
         .send()
         .await
@@ -258,7 +273,7 @@ pub async fn change_chat_note(
     let body = note_body(&change)?;
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
-        .post(format!("{base}{NOTES_PATH}"))
+        .post(format!("{base}{}", notes_path(change.list.as_deref())))
         .headers(jarvis_headers(&app)?)
         .json(&body)
         .send()
@@ -292,7 +307,10 @@ mod tests {
             line: Some("ab12".into()),
             action: Some("edit".into()),
             text: Some("  ".into()),
+            ..Default::default()
         };
+        assert_eq!(super::notes_path(Some("email")), "/api/email-notes");
+        assert_eq!(super::notes_path(None), NOTES_PATH);
         assert!(note_body(&empty).is_err());
         assert!(note_body(&NoteChange::default()).is_err());
         assert!(notes_answer(200, r#"{"ok": true, "topics": []}"#).is_ok());

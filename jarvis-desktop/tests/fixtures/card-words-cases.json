@@ -235,6 +235,10 @@
       "title": "Atlas wants to change a note in your Obsidian vault"
     },
     {
+      "action": "email_notes_on",
+      "title": "Atlas wants to keep short notes on your new email"
+    },
+    {
       "action": "email_read",
       "title": "Atlas wants to read your email"
     },
@@ -1481,6 +1485,18 @@
       "notice": {
         "title": "Atlas wants to change a note in your Obsidian vault",
         "summary": "Atlas wants to change a note in your Obsidian vault.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "email_notes_on",
+      "notice": {
+        "title": "Atlas wants to keep short notes on your new email",
+        "summary": "Atlas wants to read your new email to keep short notes.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

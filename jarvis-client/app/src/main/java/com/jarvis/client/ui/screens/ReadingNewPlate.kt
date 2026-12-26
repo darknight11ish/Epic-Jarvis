@@ -58,13 +58,16 @@ internal fun ReadingNewSection(canAct: Boolean) {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
-    var notes by remember { mutableStateOf<ReadingNew.Notes?>(null) }
+    var notes by remember { mutableStateOf<Map<String, ReadingNew.Notes>>(emptyMap()) }
 
     LaunchedEffect(reads) {
-        notes = when (val n = JarvisRuntime.chatNotes()) {
-            is ApiResult.Ok -> ReadingNew.parseNotes(n.value)
-            is ApiResult.Failed -> null
-        }
+        notes = listOf(ReadingNew.CHATS, ReadingNew.EMAIL).mapNotNull { id ->
+            val path = ReadingNew.notesPath(id) ?: return@mapNotNull null
+            when (val n = JarvisRuntime.sourceNotes(path)) {
+                is ApiResult.Ok -> id to ReadingNew.parseNotes(n.value)
+                is ApiResult.Failed -> null
+            }
+        }.toMap()
         when (val r = JarvisRuntime.reading()) {
             is ApiResult.Ok -> {
                 val problem = ReadingNew.problem(r.value)
@@ -106,7 +109,9 @@ internal fun ReadingNewSection(canAct: Boolean) {
         }
     }
     val send: (String) -> Unit = { body -> run { JarvisRuntime.changeReading(body) } }
-    val sendNote: (String) -> Unit = { body -> run { JarvisRuntime.changeChatNote(body) } }
+    val sendNote: (String, String) -> Unit = { path, body ->
+        run { JarvisRuntime.changeSourceNote(path, body) }
+    }
 
     Section(ReadingNew.HEADING, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
@@ -142,9 +147,10 @@ internal fun ReadingNewSection(canAct: Boolean) {
                     for (source in v.sources) {
                         key(source.id) {
                             ReadingSourceBlock(source, enabled, send)
-                            val shown = notes
-                            if (source.id == ReadingNew.CHATS && shown != null) {
-                                ChatNotesList(shown, enabled, sendNote)
+                            val path = ReadingNew.notesPath(source.id)
+                            val shown = notes[source.id]
+                            if (path != null && shown != null) {
+                                SourceNotesList(shown, enabled) { body -> sendNote(path, body) }
                             }
                         }
                     }
@@ -229,26 +235,28 @@ private fun ReadingSourceBlock(source: ReadingNew.Source, enabled: Boolean, send
             Quiet("Read it again", enabled = enabled, onClick = { send(ReadingNew.leaveOutBody(source.id, left, false)) })
         }
     }
-    OutlinedTextField(
-        value = folder,
-        onValueChange = { folder = it },
-        singleLine = true,
-        label = { Text("A folder to leave out, like Holidays/Private") },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Quiet(
-        "Leave out",
-        enabled = enabled && folder.isNotBlank(),
-        onClick = {
-            send(ReadingNew.leaveOutBody(source.id, folder.trim(), true))
-            folder = ""
-        },
-    )
+    if (source.leaveHint.isNotEmpty()) {
+        OutlinedTextField(
+            value = folder,
+            onValueChange = { folder = it },
+            singleLine = true,
+            label = { Text(source.leaveHint) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Quiet(
+            "Leave out",
+            enabled = enabled && folder.isNotBlank(),
+            onClick = {
+                send(ReadingNew.leaveOutBody(source.id, folder.trim(), true))
+                folder = ""
+            },
+        )
+    }
 }
 
-/** The topic notes from saved chats, each with Edit, Remove and, when held, Keep. */
+/** A source's notes (chat topics, email by sender), each with Edit, Remove and, when held, Keep. */
 @Composable
-private fun ChatNotesList(notes: ReadingNew.Notes, enabled: Boolean, send: (String) -> Unit) {
+private fun SourceNotesList(notes: ReadingNew.Notes, enabled: Boolean, send: (String) -> Unit) {
     val chrome = LocalChrome.current
     var editing by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }

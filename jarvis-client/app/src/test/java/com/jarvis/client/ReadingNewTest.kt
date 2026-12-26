@@ -70,6 +70,13 @@ class ReadingNewTest {
     }
 
     @Test
+    fun emailNotesHaveTheirOwnPathAndLeaveOutSenders() {
+        assertEquals("/api/email-notes", ReadingNew.notesPath("email"))
+        assertEquals("/api/chat-notes", ReadingNew.notesPath("chats"))
+        assertEquals(null, ReadingNew.notesPath("photos"))
+    }
+
+    @Test
     fun theMissingLineMatchesTheDesktop() {
         val js = listOf(File("../../jarvis-desktop/src/reading-new-settings.js"), File("../jarvis-desktop/src/reading-new-settings.js"))
             .firstOrNull { it.exists() } ?: return

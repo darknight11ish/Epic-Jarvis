@@ -3067,12 +3067,12 @@ class JarvisApi(
     suspend fun changeReading(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(ReadingNew.PATH, body)
 
-    /** `GET /api/chat-notes` - topic notes from saved chats ([ReadingNew.parseNotes]). A read. */
-    suspend fun chatNotes(): ApiResult<JsonObject> = probe(ReadingNew.NOTES_PATH)
+    /** `GET /api/chat-notes` or `/api/email-notes` - a source's notes ([ReadingNew.parseNotes]). A read. */
+    suspend fun sourceNotes(path: String): ApiResult<JsonObject> = probe(path)
 
-    /** `POST /api/chat-notes` - ONE change to one note. Held on a stale link by the runtime. */
-    suspend fun changeChatNote(body: String): ApiResult<DesktopWrite.Outcome> =
-        postWrite(ReadingNew.NOTES_PATH, body)
+    /** `POST` to the same path - ONE change to one note. Held on a stale link by the runtime. */
+    suspend fun changeSourceNote(path: String, body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(path, body)
 
     /**
      * `GET /api/routines` - the saved routines and the "Run routines by name"

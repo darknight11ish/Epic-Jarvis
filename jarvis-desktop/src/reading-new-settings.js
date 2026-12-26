@@ -46,6 +46,8 @@ function count(v) {
   return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 }
 
+const FOLDER_HINT = "A folder to leave out, like Holidays/Private";
+
 /**
  * The PC's answer, read. A setting needs a key and at least one choice; a
  * source needs an id and a true/false `on`. Half a row is dropped, never drawn.
@@ -85,6 +87,8 @@ export function readReading(answer) {
       older: count(r.older),
       lastRead: Number.isFinite(r.last_read) ? r.last_read : 0,
       leaveOut: (Array.isArray(r.leave_out) ? r.leave_out : []).filter((f) => typeof f === "string" && f),
+      // "" hides the box; a PC that sends no hint leaves out folders.
+      leaveHint: typeof r.leave_hint === "string" ? r.leave_hint.trim() : FOLDER_HINT,
     });
   }
   return { available: true, settings, sources };
@@ -128,7 +132,10 @@ function problemWords(error) {
 }
 
 let view = null;
-let notes = { hidden: false, waiting: false, topics: [] };
+/** The sources whose notes are listed under them. */
+const NOTE_LISTS = ["chats", "email"];
+/** source id -> its notes, read. */
+let notes = new Map();
 /** The note being edited, and its half-typed words. */
 let editing = { id: "", text: "" };
 let busy = false;
@@ -224,8 +231,8 @@ function paintSource(src) {
   const add = el("div", "", "row");
   const input = document.createElement("input");
   input.type = "text";
-  input.placeholder = "A folder to leave out, like Holidays/Private";
-  input.setAttribute("aria-label", `A folder of ${src.label} to leave out`);
+  input.placeholder = src.leaveHint;
+  input.setAttribute("aria-label", `${src.label}: what to leave out`);
   input.value = drafts.get(src.id) || "";
   input.addEventListener("input", () => drafts.set(src.id, input.value));
   const leave = () => {
@@ -236,12 +243,12 @@ function paintSource(src) {
     if (e.key === "Enter") leave();
   });
   add.append(input, button("Leave out", leave));
-  box.append(add);
-  if (src.id === "chats") box.append(paintNotes());
+  if (src.leaveHint) box.append(add);
+  if (notes.has(src.id)) box.append(paintNotes(src.id));
   return box;
 }
 
-/** A source switched here: chat topic notes. ON raises a card on the PC. */
+/** A source switched here: chat or email notes. ON raises a card on the PC. */
 function paintSwitch(src) {
   const toggle = el("label", "", "toggle");
   const check = document.createElement("input");
@@ -253,21 +260,23 @@ function paintSwitch(src) {
   return toggle;
 }
 
-function paintNotes() {
+function paintNotes(id) {
+  const shown = notes.get(id);
   const box = el("div", "", "rn-notes");
-  if (notes.waiting) box.append(el("p", "Waiting for your yes on the approval card.", "note"));
-  if (notes.hidden) {
+  if (shown.waiting) box.append(el("p", "Waiting for your yes on the approval card.", "note"));
+  if (shown.hidden) {
     box.append(el("p", "The notes are hidden while your memory lists are hidden.", "note"));
     return box;
   }
-  for (const group of notes.topics) {
+  for (const group of shown.topics) {
     box.append(el("h4", group.topic));
-    for (const line of group.lines) box.append(paintLine(line));
+    for (const line of group.lines) box.append(paintLine(id, line));
   }
   return box;
 }
 
-function paintLine(line) {
+function paintLine(list, line) {
+  const note = (one, done) => noteChange({ ...one, list }, done);
   const row = el("div", "", "row");
   if (editing.id === line.id) {
     const input = document.createElement("input");
@@ -326,18 +335,21 @@ async function load() {
     say(pc.state, `Could not read it: ${problemWords(error)}`, "bad");
     return;
   }
-  if (view.sources.some((s) => s.id === "chats")) {
+  const read = new Map();
+  for (const id of NOTE_LISTS) {
+    if (!view.sources.some((s) => s.id === id)) continue;
     try {
-      notes = readNotes(await TAURI.core.invoke("get_chat_notes"));
+      read.set(id, readNotes(await TAURI.core.invoke("get_chat_notes", { list: id })));
     } catch {
-      notes = readNotes(null);
+      read.set(id, readNotes(null));
     }
   }
+  notes = read;
   paint();
 }
 
 /** ONE change to one note, then read again. */
-async function note(one, done) {
+async function noteChange(one, done) {
   await send(() => TAURI.core.invoke("change_chat_note", { change: one }), done);
 }
 

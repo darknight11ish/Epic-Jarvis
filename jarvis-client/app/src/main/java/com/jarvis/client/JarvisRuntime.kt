@@ -4636,10 +4636,11 @@ object JarvisRuntime {
     suspend fun reading(): ApiResult<JsonObject> = api.reading()
 
     /** `GET /api/chat-notes`. A read: never held. */
-    suspend fun chatNotes(): ApiResult<JsonObject> = api.chatNotes()
+    suspend fun sourceNotes(path: String): ApiResult<JsonObject> = api.sourceNotes(path)
 
     /** ONE note changed. @return the sentence to show. */
-    suspend fun changeChatNote(body: String): String = readingWrite { api.changeChatNote(body) }
+    suspend fun changeSourceNote(path: String, body: String): String =
+        readingWrite { api.changeSourceNote(path, body) }
 
     /** ONE change (a body from [com.jarvis.client.net.ReadingNew]). @return the sentence to show. */
     suspend fun changeReading(body: String): String = readingWrite { api.changeReading(body) }

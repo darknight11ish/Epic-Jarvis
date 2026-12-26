@@ -19,6 +19,7 @@ bool chat_tidy_weekly
 bool chat_topic_notes
 bool checkin_list
 bool coaching_paused
+bool email_notes
 bool fade_unused
 bool feature_questions
 bool follow_through
@@ -102,6 +103,7 @@ bool-no-toggle chat_tidy_weekly
 bool-no-toggle chat_topic_notes
 bool-no-toggle checkin_list
 bool-no-toggle coaching_paused
+bool-no-toggle email_notes
 bool-no-toggle fade_unused
 bool-no-toggle feature_questions
 bool-no-toggle forms_after_search

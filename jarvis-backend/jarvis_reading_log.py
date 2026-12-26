@@ -67,8 +67,11 @@ LOOK_KIND = "reading_look"
 NOTICE_KIND = "reading_notice"
 
 #: Modules that register a source when imported. A missing one is skipped.
-SOURCE_MODULES = ("jarvis_photo_search", "jarvis_chat_notes")
+SOURCE_MODULES = ("jarvis_photo_search", "jarvis_chat_notes", "jarvis_mail_notes")
 NOTES_PATH = "/api/chat-notes"
+MAIL_PATH = "/api/email-notes"
+#: path -> the module that answers it.
+NOTE_ROUTES = {NOTES_PATH: "jarvis_chat_notes", MAIL_PATH: "jarvis_mail_notes"}
 
 SETTINGS = (
     ("how_often", "How often Atlas looks for new things", "nightly", (
@@ -132,7 +135,8 @@ def load(path: Optional[Path] = None) -> dict:
     except that a broken file never switches a paused source back on: it reads as
     `how_often: ask`."""
     out = {key: default for key, _l, default, _c in SETTINGS}
-    out.update(paused=[], leave_out={}, last_nightly="", last_briefed=0.0, chat_notes=False)
+    out.update(paused=[], leave_out={}, last_nightly="", last_briefed=0.0, chat_notes=False,
+               email_notes=False)
     p = path or settings_path()
     try:
         raw = json.loads(p.read_text(encoding="utf-8"))
@@ -152,6 +156,7 @@ def load(path: Optional[Path] = None) -> dict:
         out["leave_out"] = {str(k): [str(x) for x in v] for k, v in lo.items() if isinstance(v, list)}
     out["last_nightly"] = str(raw.get("last_nightly") or "")
     out["chat_notes"] = raw.get("chat_notes") is True
+    out["email_notes"] = raw.get("email_notes") is True
     try:
         out["last_briefed"] = float(raw.get("last_briefed") or 0)
     except (TypeError, ValueError):
@@ -216,9 +221,15 @@ def _clean_folder(folder: str) -> str:
 
 def leave_out(source: str, folder: str, *, add: bool = True, path: Optional[Path] = None) -> str:
     """Leave one folder (inside the source) out of reading, or take it back."""
-    folder = _clean_folder(folder)
-    if not folder or ".." in folder.split("/"):
-        raise LogError("Name a folder inside it, like Holidays/Private.")
+    src = SOURCES.get(source)
+    if src is not None and src.leave_item:
+        folder = " ".join(str(folder or "").split())[:200]
+        if len(folder) < 3:
+            raise LogError("Name a sender, like news@shop.com or shop.com.")
+    else:
+        folder = _clean_folder(folder)
+        if not folder or ".." in folder.split("/"):
+            raise LogError("Name a folder inside it, like Holidays/Private.")
 
     def fn(d):
         have = [f for f in d["leave_out"].get(source, []) if f.lower() != folder.lower()]
@@ -585,6 +596,9 @@ def get_log() -> Log:
 #   Sources
 # --------------------------------------------------------------------------
 
+FOLDER_HINT = "A folder to leave out, like Holidays/Private"
+
+
 class Source:
     """One thing Atlas reads in the background.
 
@@ -596,7 +610,8 @@ class Source:
     model read."""
 
     def __init__(self, sid: str, label: str, things: str, run: Callable, enabled: Callable[[], bool],
-                 older: Optional[Callable[[], int]] = None, set_on: Optional[Callable] = None):
+                 older: Optional[Callable[[], int]] = None, set_on: Optional[Callable] = None,
+                 leave_hint: str = FOLDER_HINT, leave_item: bool = False):
         self.id = sid
         self.label = label
         self.things = things
@@ -606,6 +621,10 @@ class Source:
         #: set_on(on) -> {"ok", "words"}: a source whose own switch is on the
         #: card. None for one switched elsewhere (photo search).
         self.set_on = set_on
+        #: What the card asks to leave out ("" hides the box).
+        self.leave_hint = leave_hint
+        #: True when what is left out is not a folder (an email sender).
+        self.leave_item = leave_item
 
 
 SOURCES: dict = {}
@@ -613,8 +632,9 @@ SOURCES: dict = {}
 
 def register_source(sid: str, label: str, things: str, run: Callable, enabled: Callable[[], bool],
                     older: Optional[Callable[[], int]] = None,
-                    set_on: Optional[Callable] = None) -> Source:
-    SOURCES[sid] = Source(sid, label, things, run, enabled, older, set_on)
+                    set_on: Optional[Callable] = None, leave_hint: str = FOLDER_HINT,
+                    leave_item: bool = False) -> Source:
+    SOURCES[sid] = Source(sid, label, things, run, enabled, older, set_on, leave_hint, leave_item)
     return SOURCES[sid]
 
 
@@ -823,6 +843,7 @@ def view(*, path: Optional[Path] = None, log: Optional[Log] = None) -> dict:
                 "older": int(src.older()) if src.older and on else 0,
                 "last_read": log.last_read(sid),
                 "leave_out": doc["leave_out"].get(sid, []),
+                "leave_hint": src.leave_hint,
                 "switch": src.set_on is not None})
         except Exception:                                     # noqa: BLE001
             continue
@@ -873,11 +894,11 @@ def handle_post(route: str, body) -> tuple:
 
 
 def _handler(route: str):
-    """The module that answers a route: this one, or the chat notes."""
+    """The module that answers a route: this one, or a source's notes."""
+    import importlib
     import sys
-    if route == NOTES_PATH:
-        import jarvis_chat_notes
-        return jarvis_chat_notes
+    if route in NOTE_ROUTES:
+        return importlib.import_module(NOTE_ROUTES[route])
     return sys.modules[__name__]
 
 
@@ -886,7 +907,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     server's own origin and token checks - no patch."""
     from urllib.parse import urlsplit
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
-    line = "reading    what Atlas reads in the background (GET/POST /api/reading, /api/chat-notes)"
+    line = "reading    what Atlas reads in the background (GET/POST /api/reading, /api/chat-notes, /api/email-notes)"
     if getattr(get0, "_jarvis_reading_log", False):
         return line + " (already on)"
     if read_body is None:
@@ -908,7 +929,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_GET(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route not in (STATE_PATH, NOTES_PATH):
+        if route != STATE_PATH and route not in NOTE_ROUTES:
             return get0(self)
         if not _allowed(self):
             return None
@@ -921,7 +942,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         parts = urlsplit(str(getattr(self, "path", "") or ""))
         route = parts.path.rstrip("/")
-        if route not in (STATE_PATH, NOTES_PATH):
+        if route != STATE_PATH and route not in NOTE_ROUTES:
             return post0(self)
         if not _allowed(self):
             return None

@@ -3853,6 +3853,19 @@ def set_chat_topic_notes(on: bool, *, peer=None, local=None) -> Outcome:
     return Outcome(bool(got.get("ok")), str(got.get("words") or ""), waiting=bool(got.get("waiting")))
 
 
+def set_email_notes(on: bool, *, peer=None, local=None) -> Outcome:
+    """Short notes about new email: ON is ONE card, OFF is at once."""
+    try:
+        import jarvis_mail_notes as MN
+    except Exception:
+        return _missing("email notes")
+    try:
+        got = MN.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, f"Email notes could not be changed ({type(exc).__name__}).")
+    return Outcome(bool(got.get("ok")), str(got.get("words") or ""), waiting=bool(got.get("waiting")))
+
+
 def set_background_how_often(value: str, *, peer=None, local=None) -> Outcome:
     return _set_background("how_often", value)
 
@@ -4280,6 +4293,10 @@ BOOL_SETTINGS: tuple = (
     BoolSetting("chat_topic_notes",
                ("chat topic notes", "topic notes", "chat notes", "notes from my chats"),
                None, set_chat_topic_notes),
+    # Notes about new email (2026-12-26, jarvis_mail_notes.py), drawn the same way.
+    BoolSetting("email_notes",
+               ("email notes", "notes about my email", "notes from my email", "mail notes"),
+               None, set_email_notes),
     BoolSetting("talk_to_type",
                ("talk to type", "talk-to-type", "talk to type on this pc",
                 "dictation", "typing by voice", "typing what i say"),
@@ -9701,7 +9718,7 @@ def explain_setting_words(found: dict) -> str:
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
-    "better_voice", "talk_to_type", "voice_check_locked", "chat_history", "chat_topic_notes",
+    "better_voice", "talk_to_type", "voice_check_locked", "chat_history", "chat_topic_notes", "email_notes",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })
 
@@ -9712,7 +9729,7 @@ _CARDS_ITSELF_ON = frozenset({
 _OFF_AT_ONCE = frozenset("""
     background_learning learn_sensitive_topics learn_paraphrase lights_without_card prompt_coach
     handsfree worth_cards fade_unused merge_repeats jarvis_calendar web_search web_archive
-    chat_topic_notes
+    chat_topic_notes email_notes
     smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
     media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
     pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list

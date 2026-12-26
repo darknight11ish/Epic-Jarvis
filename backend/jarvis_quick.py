@@ -4550,7 +4550,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     # Chat topic notes (2026-12-26): show or forget them; on and off are the
     # "chat topic notes" switch.
-    got = _chat_notes_phrase(text)
+    got = _chat_notes_phrase(text) or _email_notes_phrase(text)
     if got is not None:
         return got
     # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
@@ -24771,6 +24771,8 @@ CHANGE_BY_ASKING = frozenset({
     # Chat topic notes (2026-12-26, jarvis_chat_notes.py): ON is the module's
     # own card, OFF at once; its reader is a real True/False.
     "chat_topic_notes",
+    # Email notes (jarvis_mail_notes.py): the same shape.
+    "email_notes",
     # Immediate either way, and cosmetic or local: each one's own setter says
     # so in its docstring (jarvis_settings_registry.set_prompt_coach,
     # set_humor, set_voice_follows_face, set_pictures).
@@ -50976,6 +50978,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_photo_search(intent.f)
     if n == "chat_notes":
         return _run_chat_notes(intent.f)
+    if n == "email_notes":
+        return _run_email_notes(intent.f)
     if n == "audio_episode":
         return _run_audio_episode(intent.f)
     if n == "place_reminder":
@@ -52726,6 +52730,8 @@ READ_ONLY_INTENTS = frozenset({
     # Chat topic notes by chat (2026-12-26): reads the notes aloud-safe on this
     # PC, or deletes the notes (never a chat); nothing leaves the PC.
     "chat_notes",
+    # Show or forget the email notes: on this PC, never a mail.
+    "email_notes",
     # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
     # file that is never overwritten; nothing leaves the PC.
     "audio_episode",
@@ -58378,6 +58384,36 @@ def _run_chat_notes(f: dict) -> Result:
     except Exception as exc:                                 # noqa: BLE001
         said = f"The chat notes could not be read ({type(exc).__name__})."
     return Result(said, "chat_notes", private=True)
+
+
+_EN_LIST = re.compile(r"^\W*(?:what\s+are|show(?:\s+me)?|read(?:\s+me)?|list)\s+(?:my\s+|the\s+)?"
+                      r"(?:e-?mail|mail)\s+notes\s*[?.!]*$", re.I)
+_EN_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|erase|clear|remove)\s+(?:all\s+)?(?:my\s+|the\s+)?"
+                        r"(?:e-?mail|mail)\s+notes\s*[.!]*$", re.I)
+
+
+def _email_notes_phrase(text) -> Optional[Intent]:
+    head = str(text or "").strip()
+    if len(head) > 120:
+        return None
+    if _EN_LIST.match(head):
+        return Intent("email_notes", {"do": "list"})
+    if _EN_FORGET.match(head):
+        return Intent("email_notes", {"do": "forget"})
+    return None
+
+
+def _run_email_notes(f: dict) -> Result:
+    """Show or forget the email notes. All on this PC."""
+    try:
+        import jarvis_mail_notes as MN
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Email notes are not on this backend yet.", "email_notes", private=True)
+    try:
+        said = MN.forget() if (f or {}).get("do") == "forget" else MN.spoken_list()
+    except Exception as exc:                                 # noqa: BLE001
+        said = f"The email notes could not be read ({type(exc).__name__})."
+    return Result(said, "email_notes", private=True)
 
 
 def _run_photo_search(f: dict) -> Result:

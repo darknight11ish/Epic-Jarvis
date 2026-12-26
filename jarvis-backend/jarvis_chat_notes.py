@@ -562,4 +562,6 @@ def _older() -> int:
         return 0
 
 
-RL.register_source(SOURCE, "Chat topic notes", "chats", run, enabled, _older, set_enabled)
+# No leave-out box: a chat is left out by deleting it or making it temporary.
+RL.register_source(SOURCE, "Chat topic notes", "chats", run, enabled, _older, set_enabled,
+                   leave_hint="")

@@ -21,8 +21,20 @@ import kotlinx.serialization.json.intOrNull
 object ReadingNew {
     const val PATH = "/api/reading"
     const val NOTES_PATH = "/api/chat-notes"
-    /** The one source whose notes are listed under it. */
+    const val MAIL_NOTES_PATH = "/api/email-notes"
+    /** The sources whose notes are listed under them. */
     const val CHATS = "chats"
+    const val EMAIL = "email"
+
+    /** Where a source's notes are read and changed, or null when it has none. */
+    fun notesPath(source: String): String? = when (source) {
+        CHATS -> NOTES_PATH
+        EMAIL -> MAIL_NOTES_PATH
+        else -> null
+    }
+
+    /** What a PC that sends no hint of its own leaves out: a folder. */
+    const val FOLDER_HINT = "A folder to leave out, like Holidays/Private"
     const val HEADING = "Reading new things"
 
     /** The section's note, one constant so ui/SettingsSearch.kt can hold it. */
@@ -51,8 +63,10 @@ object ReadingNew {
         /** Seconds since 1970, or 0 for never. */
         val lastRead: Double,
         val leaveOut: List<String>,
-        /** Switched on and off from this card (chat topic notes). */
+        /** Switched on and off from this card (chat topic notes, email notes). */
         val switchable: Boolean = false,
+        /** What the leave-out box asks for; "" hides the box. */
+        val leaveHint: String = FOLDER_HINT,
     )
 
     data class NoteLine(
@@ -133,6 +147,8 @@ object ReadingNew {
                 older = o.count("older"),
                 lastRead = (o["last_read"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
                 switchable = o.flag("switch") == true,
+                leaveHint = (o["leave_hint"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()
+                    ?: FOLDER_HINT,
                 leaveOut = (o["leave_out"] as? JsonArray).orEmpty().mapNotNull { f ->
                     (f as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.ifEmpty { null }
                 },
@@ -162,7 +178,7 @@ object ReadingNew {
     fun settingBody(key: String, value: String): String =
         body("setting" to JsonPrimitive(key), "value" to JsonPrimitive(value))
 
-    /** Switch a source on or off (chat topic notes: ON raises a card on the PC). */
+    /** Switch a source on or off (chat or email notes: ON raises a card on the PC). */
     fun onBody(source: String, on: Boolean): String =
         body("source" to JsonPrimitive(source), "on" to JsonPrimitive(on))
 

@@ -607,6 +607,12 @@ def _read_chat_topic_notes():
     import jarvis_chat_notes as M
     return M.enabled()
 
+def _read_email_notes():
+    """Notes about new email (2026-12-26). OFF unless switched on."""
+    import jarvis_mail_notes as M
+    return M.enabled()
+
+
 def _read_routines():
     """"Run routines by name" (2026-12-13). ON unless the file says false -
     the module's own default, so this answer cannot disagree with a run."""
@@ -905,6 +911,7 @@ STATE_READERS = {
     "routines_enabled": _read_routines,
     "talk_to_type": _read_talk_to_type,
     "chat_topic_notes": _read_chat_topic_notes,
+    "email_notes": _read_email_notes,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
     "worth_cards": lambda: _read_smart("worth_cards"),

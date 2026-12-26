@@ -86,6 +86,23 @@ check("topic notes are read, and half a line is dropped", () => {
   assert.equal(v.topics[0].lines[0].held, true);
 });
 
+check("what to leave out is the PC's own words, and can be hidden", () => {
+  const sources = [
+    { id: "photos", on: true },
+    { id: "email", on: false, leave_hint: "A sender to leave out, like news@shop.com" },
+    { id: "chats", on: false, leave_hint: "" },
+  ];
+  const got = readReading({ settings: VIEW.settings, sources }).sources.map((s) => s.leaveHint);
+  assert.deepEqual(got, [
+    "A folder to leave out, like Holidays/Private",
+    "A sender to leave out, like news@shop.com",
+    "",
+  ]);
+  const js = read("src/reading-new-settings.js");
+  assert.ok(js.includes('const NOTE_LISTS = ["chats", "email"];'));
+  assert.ok(read("src-tauri/src/reading_new.rs").includes('"/api/email-notes"'));
+});
+
 check("one write call, one nested change, and forgetting takes two presses", () => {
   const js = read("src/reading-new-settings.js");
   assert.ok(js.includes('invoke("set_reading", { change: one })'));

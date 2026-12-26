@@ -2352,6 +2352,7 @@ $SHIPPED = @(
     'jarvis_photo_search.py'     # photo search (2026-12-12): descriptions of one owner-named photos folder, written on this PC; off unless [photo_search] enabled is on
     'jarvis_reading_log.py'      # what Atlas has already read (2026-12-26): only new or changed things are read; sealed reading-log.db
     'jarvis_chat_notes.py'       # topic notes from saved chats (2026-12-26): off until the owner switches it on (a card)
+    'jarvis_mail_notes.py'       # short notes about new email (2026-12-26): off until switched on (a card)
     'jarvis_audio_episode.py'    # audio episodes (2026-12-12): a script and a spoken .wav made on this PC; nothing leaves it
     'jarvis_wake_pc.py'          # wake my PC (2026-12-12): says this PC's network card address for the phone; changes nothing
     'jarvis_private_link.py'     # Tailscale by chat (2026-12-25): says whether it is on and this PC's name; changes nothing
