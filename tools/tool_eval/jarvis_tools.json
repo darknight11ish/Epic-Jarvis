@@ -913,7 +913,7 @@
   "type": "function",
   "function": {
    "name": "github_open_pr",
-   "description": "Open ONE pull request for a new branch, with github_fix_and_push's local stages. \"prepare\" copies the repository at a base branch and makes a NEW branch (never main/master/release/*/hotfix*). \"search\" and \"read\" raise no card; \"write\", \"edit\" and \"check\" each do. \"open\" shows commits, files, check result, push command, title and body, then pushes that ONE branch and opens it - only after the checks passed for that commit. Never a force-push or delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
+   "description": "Open ONE pull request for a new branch. \"prepare\" copies the repository at a base branch and makes a NEW branch (never main/master/release/*/hotfix*). \"search\" and \"read\" raise no card; \"write\", \"edit\" and \"check\" each do. \"open\" shows commits, files, check result, push command, title and body, then pushes that ONE branch and opens it - only after the checks passed for that commit. \"batch\" combines `numbers` into one, on one card, never merging. Never a force-push or delete. \"Epic-Jarvis\" (that is darknight11ish/Epic-Jarvis), or \"my repo\"/\"this repository\", is a valid repository: Atlas fills in the owner, so call the tool - do not ask who owns it.  To merge a pull request that already exists, use github_merge_pr.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -926,9 +926,17 @@
        "write",
        "edit",
        "check",
-       "open"
+       "open",
+       "batch"
       ],
       "description": "which step"
+     },
+     "numbers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "batch: PR numbers"
      },
      "repo": {
       "type": "string",

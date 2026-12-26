@@ -8466,17 +8466,20 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a new branch, with github_fix_and_push's local "
-        "stages. \"prepare\" copies the repository at a base branch and makes a "
+        "Open ONE pull request for a new branch. \"prepare\" copies the repository at a base branch and makes a "
         "NEW branch (never main/master/release/*/hotfix*). \"search\" and "
         "\"read\" raise no card; \"write\", \"edit\" and \"check\" each do. "
         "\"open\" shows commits, files, check result, push command, title and "
         "body, then pushes that ONE branch and opens it - only after the checks "
-        "passed for that commit. Never a force-push or delete.",
+        "passed for that commit. \"batch\" combines `numbers` into one, on one "
+        "card, never merging. Never a force-push or delete.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "read", "search", "write", "edit", "check", "open"],
+                      "enum": ["prepare", "read", "search", "write", "edit", "check",
+                               "open", "batch"],
                       "description": "which step"},
+            "numbers": {"type": "array", "items": {"type": "string"},
+                        "description": "batch: PR numbers"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "base": {"type": "string",
                      "description": "prepare/open: the branch the pull request "
@@ -17200,6 +17203,8 @@ TOOL_HINTS = {
                          r"\bcomments?\b"),
     "github_open_pr": (r"\bgithub\b", r"\bopen\b[\s\S]{0,20}\bpull request\b",
                        r"\bnew pull request\b", r"\bopen a pr\b",
+                       # 2026-12-26: stage "batch" - "batch my PRs".
+                       r"\b(?:batch|combine)\b[\s\S]{0,30}\b(?:pull requests?|prs?)\b",
                        r"\bcreate\b[\s\S]{0,20}\bpull request\b"),
     "github_workflow": (r"\bgithub\b", r"\bcancel\b", r"\bworkflow\b",
                         r"\bre-?run\b", r"\brun\b", r"\bfailed jobs?\b"),
