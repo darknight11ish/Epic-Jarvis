@@ -358,6 +358,15 @@ def _serve_https(handler_cls, bind: str, port: int, context) -> None:
 
 # ------------------------------------------------------------------ sign-in page
 
+# What the sign-in page says for each reason the server gives for refusing a key.
+_REFUSALS = {
+    "device_removed": "That key was removed on your PC. Make a new one there.",
+    "shared_retired": "The old shared key was retired on your PC. Make this device its own key.",
+    "shared_first_pair_only": "Your PC only accepts this device's own key, not the old shared one.",
+    "off_network": "Open this page over NordVPN Meshnet or Tailscale.",
+}
+
+
 def signin_page(nonce: str, *, cert_offered: bool) -> str:
     cert = ""
     if cert_offered:
@@ -391,10 +400,7 @@ sign in there.</p>
 </main><script nonce="{nonce}">
 (function(){{
 var k=document.getElementById("k"),e=document.getElementById("e"),go=document.getElementById("go");
-var words={{device_removed:"That key was removed on your PC. Make a new one there.",
-shared_retired:"The old shared key was retired on your PC. Make this device its own key.",
-shared_first_pair_only:"Your PC only accepts this device's own key, not the old shared one.",
-off_network:"Open this page over NordVPN Meshnet or Tailscale."}};
+var words={json.dumps(_REFUSALS)};
 function submit(){{
   var key=k.value.trim(); if(!key){{e.textContent="Paste the key first.";return;}}
   go.disabled=true; e.textContent="";
