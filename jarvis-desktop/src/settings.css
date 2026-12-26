@@ -211,12 +211,15 @@ body:not(.settings-short) .settings-more-note { display: none; }
    that group's links wrapping beside it - one more line per group, not a box,
    so the ten groups still fit one card. `flex: 1` keeps the label narrow and
    lets `.settings-jump-label`'s min-width do the lining up. */
+/* 2026-12-26: the label sits ABOVE its links. Side by side, some groups' first
+   link landed next to the label and others' under it, which read as a jumble. */
 .settings-jump-place {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1 1 150px;
+  min-width: 0;
   margin-bottom: 6px;
 }
 
@@ -232,7 +235,6 @@ body:not(.settings-short) .settings-more-note { display: none; }
   color: var(--cyan);
   font-size: var(--text-sm);
   text-decoration: none;
-  white-space: nowrap;
 }
 
 .settings-jump-group a:hover,
