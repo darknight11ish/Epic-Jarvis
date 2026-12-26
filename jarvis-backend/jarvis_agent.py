@@ -24392,6 +24392,20 @@ def _undo_offers(bag) -> list:
 
 @_counted_turn
 @_with_work_source
+def _given_saved_things(messages, request) -> bool:
+    """True when the server put a `system` message of its own in front of the
+    model that the app's request does not carry: recalled facts, the project's
+    notes, the about-you card (jarvis_hud.py adds them, _request_for_agent
+    leaves them out of `request`). The chat record keeps the answer's mark so a
+    view copy can lock it. Unsure counts as yes."""
+    try:
+        sent = [m for m in ((request or {}).get("messages") or []) if isinstance(m, dict)]
+        return any(isinstance(m, dict) and m.get("role") == "system" and m not in sent
+                   for m in (messages or []))
+    except Exception:                                   # noqa: BLE001
+        return True
+
+
 def run_local_turn(messages: list, model: str, *, ollama_url: str,
                    stream_out: Callable[[bytes], None],
                    enabled_tools: Optional[set] = None,
@@ -24516,6 +24530,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             messages, (request or {}).get("conversation_id") if isinstance(request, dict) else None)
     except Exception:                                   # noqa: BLE001
         pass
+    # Before anything else is added: what the server put in from the owner's
+    # saved things (kept with the answer, for view copies).
+    used_saved = _given_saved_things(messages, request)
     if private:
         # private-chat.patch (H10, 2026-10-25): a private chat runs NO tool and
         # writes NOTHING. This is the one place every local turn goes through,
@@ -26510,6 +26527,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             # stays the record of everything that ran (field test 2026-12-18,
             # finding 6: a timer and a list add made a later project card).
             "tools_read": [t for t in ran if t not in _NOT_READING],
+            "used_saved": used_saved,
             # my_spending was called in this turn: the chat log marks the whole
             # conversation money-sensitive (jarvis_chat_log.conversation_money)
             "money": bool(watch.spending_asked),

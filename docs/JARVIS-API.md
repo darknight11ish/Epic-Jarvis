@@ -2329,7 +2329,7 @@ path ever appears in it (`routes.rs:67-101`).
 | `/api/memory/used?ids=` | GET | `memory_used` (`brain/used.rs`; the quickbar's "Used 2 memories", the Brain's "Jarvis remembered N things" and, since memory wave 3, its "About <name>"; facts taken out in Rust while Windows Hello hides the memory lists) | `JarvisApi.memoryUsed` / `JarvisRuntime.memoryUsed` (Home's "Used 2 memories", the Brain's "Jarvis remembered N things"; hidden under "Hide memory lists and chat history") | **"Used in this answer"** (the owner's decision, 2026-09-25; `temporary-chat.patch`, `rebuilt/jarvis_memory.py` `used_view()`). Token + origin, like every memory read. `ids` is 1 to 100 comma-separated whole numbers above 0 (`"mem:12"` is read as 12); anything else - `fact:3`, a name, a fraction - is a `400` in words. `200 {"facts": [{"id", "text", "current", "pinned", "created", "valid_to", "erased_at"}], "missing": [id, ...]}`, in the order asked. `current` is the usual rule (`valid_to` empty or ahead) and false for an erased fact; a fact that is no longer current still has its words (an answer about the past may have used it); an **erased** fact never has words - `text` is `""`, never the `[erased]` marker. An id with no fact at all is in `missing`. `501` from an older `jarvis_memory.py` (both apps then say they cannot show which facts these were yet), `503` memory not running. A read: nothing here acts on memory. |
 | `/api/chat/sources?turn_id=` | GET | `chat_sources` (`brain/sources.rs`; the quickbar's "Where this came from") | `JarvisApi.chatSources` / `JarvisRuntime.chatSources` (Home's "Where this came from") | **"Where this came from"** (feasibility I42/I132) - see **§55**, not a memory route (nothing here is a saved fact), listed beside `/api/memory/used` because it is read by the exact same `turn_id` and hidden the same way. |
 | `/api/memory/entities` | GET | `routes.rs` (`memory_entities`; hidden with the other memory lists under Windows Hello, `lock/rules.rs` PRIVATE_LISTS) | **yes, as a list and, since 2026-10-26, a read-only picture** (owner, 2026-09-30: Brain -> "People and things", `net/Entities.kt`; the picture is `net/GalaxyPicture.kt`, at most 48 names, no edit; the Galaxy's interactive map and every write stay the desktop's; ARCHITECTURE.md section 8) | **"Who is my sister?"** (memory wave 3, 2026-09-25; `memory-entities.patch`, `rebuilt/jarvis_memory.py` `entities_view()`). Token + origin. The people, pets, places and things saved facts are linked to: `{"entities": [{"id", "name", "kind", "also": [other names joined to it], "aliases": ["sister"], "fact_ids": [newest first], "facts": n}], "count", "limit"}` - one entry per group (a merge is followed), only entries with at least one current, unerased fact, most facts first, at most 500. Names and aliases exactly as the facts wrote them (aliases lower-cased); no fact's words and no summary. `kind` is `person`, `pet`, `place`, `organisation`, `project`, `thing` or null. An app reads the facts' words by id with `/api/memory/used`. The desktop draws the names under each fact in "Saved automatically" and "What Jarvis knows about you", each opening "About <name>" - that entry's facts, word for word (`brain.js` `paintAbout`, `memory-entities.js`). `501` on a PC whose `jarvis_memory.py` predates it. |
-| `/api/history/conversation?id=` | GET | `brain_history_open` | `JarvisApi.historyConversation` | `chat-history.patch` - **§18**. One kept conversation, read-only: `{id, title, tainted, turns: [{role, text, at, provenance, read_outside, answer_kept} or {role: "assistant", text, at}]}`. `404` if there is no such conversation, `400` for a malformed id, `503` if it cannot be opened (the reason in words). |
+| `/api/history/conversation?id=` | GET | `brain_history_open` | `JarvisApi.historyConversation` | `chat-history.patch` - **§18**. One kept conversation, read-only: `{id, title, tainted, turns: [{role, text, at, provenance, read_outside, answer_kept} or {role: "assistant", text, at, used_saved?}]}` (`used_saved`: the answer ran a tool or was written with something saved about the owner; absent when there is no note). `404` if there is no such conversation, `400` for a malformed id, `503` if it cannot be opened (the reason in words). |
 
 **`/api/models` gains `speed`** (`speed-record.patch`), next to `offload`:
 `{"available": true, "recent": [up to 20 answer rows, oldest first; since
@@ -5138,6 +5138,9 @@ For each `/api/chat` request, while history is on and encryption works:
 - `read_outside`: true if **any** tool ran in that turn - every tool result
   is text Jarvis did not get from the owner. From that turn on, the
   conversation is `tainted`.
+- `used_saved` (answers only, 2026-12-26): the turn ran a tool, or was given recalled facts,
+  project notes or the about-you card, or the answer quotes a saved list. A view copy locks
+  such an answer, and also one with no note (kept as empty, left out of the reply).
 - when (`at`, unix seconds), which app (`device`), which model (`lane`),
   and the turn's number in the conversation.
 - A picture turn: **the words only**, as `picture_caption`. The picture
@@ -47437,8 +47440,9 @@ makes one.
 
 - `GET /api/view_copy?what=home` - `{chats, people, copies, busy, for_max, opening, notes}`.
 - `?what=chat&id=` - every message as `{n, who, at, text, locked, warnings}`. Locked (never in a
-  copy): answers from a turn that ran any tool, passwords/keys/codes, file paths, private
-  addresses, the PC's name. Chats titled "A difficult moment", support and chatbot records are not
+  copy): answers from a turn that ran any tool or was written with saved facts, project notes or
+  a saved list (history's `used_saved` mark), answers with no such mark (older chats),
+  passwords/keys/codes, file paths, private addresses, the PC's name. Chats titled "A difficult moment", support and chatbot records are not
   listed or opened.
 - `?what=person&id=` - Story pages as `{id, title, state, state_name, rough, text, locked, warnings}`.
   Locked: words from a "Keep out" moment, a "Hear it, don't write it" note, passwords, paths.
@@ -47447,6 +47451,7 @@ makes one.
   `make` raises ONE `make_view_copy` card (tier ask only) listing every item. "Just the two of us"
   allows a copy only with `to_them`; otherwise `agreed` must be true.
 - 423 while App lock hides the private lists.
+- **This PC only** (GET and POST): any other device gets 403 `{said, pc_only: true}`.
 
 The file: AES-256-GCM, PBKDF2-SHA256 600,000 rounds, new salt each time, six words from a
 1,980-word list, shown once and stored nowhere. Its content-security policy allows only its own

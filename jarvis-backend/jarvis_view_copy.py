@@ -9,12 +9,18 @@ scrambled with AES-256-GCM under a key made from a six-word passphrase
 (PBKDF2-SHA256, 600,000 rounds, a new salt each time). The passphrase is shown
 once and kept nowhere. Atlas sends nothing; the person sends the file.
 
-What can never go in, whatever is ticked: answers from a turn that used any
-tool (email, files, web, memory), anything that looks like a password or key,
-a file path or this PC's name or address, chats titled "A difficult moment",
-support and chatbot records, and Story pages with words from a "Keep out"
-moment or a "Hear it, don't write it" note. There is no model tool and no chat
-phrase that makes a copy: only the person's own press on the screen.
+What can never go in, whatever is ticked: answers from a turn that ran any
+tool (email, files, web, a memory search) or was written with something Atlas
+has saved about the person (recalled facts, the about-you card, project notes,
+an answer quoting a saved list), answers where Atlas kept no note of which
+(chats from before this was recorded), anything that looks like a password or
+key, a file path or this PC's name or address, chats titled "A difficult
+moment", support and chatbot records, and Story pages with words from a "Keep
+out" moment or a "Hear it, don't write it" note. There is no model tool and no
+chat phrase that makes a copy: only the person's own press on the screen.
+
+Only this PC can list, preview, make or collect the passphrase. A phone or any
+other paired device is refused.
 
 Once someone has opened the file it cannot be taken back. The screen and the
 card say so.
@@ -35,6 +41,7 @@ import urllib.parse
 from pathlib import Path
 
 PATH = "/api/view_copy"
+PC_ONLY = "View copies can only be made on the PC itself."
 ACTION = "make_view_copy"
 ROUNDS = 600_000
 WORDS_IN_PASSPHRASE = 6
@@ -167,8 +174,14 @@ def chat_lines(cid) -> dict:
         elif role != "assistant":
             continue
         locked, warn = "", []
+        saved = t.get("used_saved")
         if role == "assistant" and tool_turn:
             locked = "This answer used a tool (email, files, web or memory), so it can't go in."
+        elif role == "assistant" and saved is True:
+            locked = ("This answer used a tool or something Atlas has saved about you, "
+                      "so it can't go in.")
+        elif role == "assistant" and saved is not False:
+            locked = "Atlas kept no note of what went into this answer, so it can't go in."
         elif text == "(this line could not be opened)":
             locked = "This line could not be opened."
         else:
@@ -179,7 +192,7 @@ def chat_lines(cid) -> dict:
                 warn.append("may repeat private things from earlier in this chat")
             if role == "user" and t.get("provenance") in ("pasted", "shared", "clipboard"):
                 warn.append("you pasted or shared this: check it is not from an email or file")
-        seen_tool = seen_tool or tool_turn
+        seen_tool = seen_tool or tool_turn or (role == "assistant" and saved is not False)
         lines.append({"n": int(t.get("idx") or 0), "who": "You" if role == "user" else "Atlas",
                       "at": int(t.get("at") or 0), "text": text, "locked": locked, "warnings": warn})
     return {"id": cid, "title": conv.get("title") or "A chat", "lines": lines}
@@ -738,6 +751,19 @@ def _refusal(exc: Exception) -> tuple:
     return 503, {"ok": False, "said": f"That did not work ({type(exc).__name__}). Nothing was made."}
 
 
+def _from_this_pc(handler) -> bool:
+    try:
+        import jarvis_owner_check
+        peer = (getattr(handler, "client_address", None) or ("",))[0]
+        try:
+            local = handler.connection.getsockname()[0]
+        except Exception:                                   # noqa: BLE001
+            local = None
+        return bool(jarvis_owner_check.from_this_pc(peer, local))
+    except Exception:                                       # noqa: BLE001
+        return False  # cannot tell: refused
+
+
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """Answers GET and POST /api/view_copy after the server's own checks."""
     get0, post0 = handler_cls.do_GET, handler_cls.do_POST
@@ -750,7 +776,10 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                 self._send(403, {"error": "cross-origin request refused"})
                 return False
             if token_ok(self):
-                return True
+                if _from_this_pc(self):
+                    return True
+                self._send(403, {"ok": False, "said": PC_ONLY, "pc_only": True})
+                return False
         except Exception:                                   # noqa: BLE001
             pass
         self._send(401, {"error": "bad or missing X-Jarvis-Token"})
