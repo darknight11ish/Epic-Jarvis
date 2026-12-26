@@ -7031,10 +7031,12 @@ def _prepare_android_app(args: dict):
             if plan.refused:
                 return (_AndroidRefused(plan.refused), "Put the Android app on the phone")
             return plan, plan.says
-        # BUILD. The template first, and only when the task has none: writing it
-        # is cardless by the module's own rule and the build cannot be PLANNED
-        # until it exists (plan_build refuses a task with no project).
+        # BUILD. The template first when the task has none (writing it is
+        # cardless by the module's own rule, and the build cannot be PLANNED
+        # until it exists), and otherwise whatever this request changes in the
+        # project already there - a change must never be dropped silently.
         wrote = False
+        changed = []
         tdir = W.task_dir(app, task)
         if not AB.is_template(tdir):
             template = AB.plan_template(app, task, title=words.get("title", ""),
@@ -7045,6 +7047,14 @@ def _prepare_android_app(args: dict):
                 return (_AndroidRefused(template.refused), "Build an Android app")
             AB.write_template(template)
             wrote = True
+        else:
+            update = AB.plan_update(app, task, title=words.get("title", ""),
+                                    background=words.get("background", ""),
+                                    accent=words.get("accent", ""),
+                                    assets=assets or None)
+            if update.refused:
+                return (_AndroidRefused(update.refused), "Build an Android app")
+            changed = AB.write_update(update)["changed"]
         plan = AB.plan_build(app, task)
         if plan.refused:
             return (_AndroidRefused(plan.refused), "Build an Android app")
@@ -7052,6 +7062,10 @@ def _prepare_android_app(args: dict):
         if wrote:
             text = ("Jarvis writes this task's Android project first - its own fixed "
                     "files, in the task's own copy, which needs no card.\n\n") + text
+        if changed:
+            text = (f"Atlas first put your changes into this task's project "
+                    f"({', '.join(changed)}), in the task's own copy, which needs no "
+                    "card.\n\n") + text
         return plan, text
     except (_AndroidAsked, _AndroidRefused) as stop:
         return stop, "Build an Android app"
@@ -9652,8 +9666,9 @@ TOOLS: dict = {
         "built one on their phone (action \"install\"). Atlas writes its own "
         "fixed project, so the model supplies only the page and an optional name "
         "- the app gets no permission at all. One card before Gradle, one before "
-        "adb; nothing runs until the owner says yes. Name the project; if there "
-        "are several, ask instead of guessing.",
+        "adb; nothing runs until the owner says yes. To change an app, build "
+        "again with only what changes. Name the project; if there are several, "
+        "ask instead of guessing.",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["build", "install"],
                        "description": "\"build\" (the default), or \"install\""},

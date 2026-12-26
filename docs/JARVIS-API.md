@@ -34027,6 +34027,18 @@ the PC does the work - and both are **risky** (`jarvis_gate._RISK`: reversible
 phone, and a denial never becomes a standing rule
 (`jarvis_gate._NO_RULE_FROM_DENIAL`).
 
+**Changing an app already made (2026-12-26).** The template is written once
+per task, and until now a second build ignored anything new: the old page was
+built and nothing said so. A second build through `android_app` now rewrites
+what the request changes (the three web files, the name, the two colours) and
+leaves the rest; a native-screens task whose root `app.json` has changed gets it
+copied into `assets/app.json` again, by the tool and by the `build` route. It is
+the same rule as the first write (files in the task's own copy, no card), the
+build card names the files that changed, the old APK is removed so `install`
+cannot send it, and a request the project cannot take (a web page for a
+native-screens app) is refused in words. Files already saved in the task's git
+history are saved again, so the merge card shows the version that is built.
+
 ### 166.1 The template: what Jarvis writes, and what it will not take from a model
 
 The project is FIXED. It is strings inside `backend/jarvis_android_builder.py`,
