@@ -1,1 +1,0 @@
-- **"Open reminders", "open help" and "open approvals" no longer claim to open something that does not exist (2026-12-25).** Help opens the tutorials and the FAQ, reminders opens the Brain and says where the list is, and approvals says where a decision is made.

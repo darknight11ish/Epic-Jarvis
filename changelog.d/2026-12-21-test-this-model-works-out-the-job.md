@@ -1,1 +1,0 @@
-- **Test this model works out what a model is for.** Atlas guesses from the presets, the name and what Ollama reports, says why, and you can correct it in chat ("X is for coding"). A model with several jobs is tested for each, and models are only compared on a job they share. The report says what the small coding test does not cover.

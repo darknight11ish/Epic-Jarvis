@@ -1,1 +1,0 @@
-- **Atlas knows what its apps have.** Ask "do you have a monkey face?", "what themes do you have?" or "which animals can you be?" and it answers from a list made from the apps' own code, with no AI model, and says no to things it does not have. "Quiz yourself" checks those answers and names any blind spots.

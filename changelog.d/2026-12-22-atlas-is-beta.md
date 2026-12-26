@@ -1,1 +1,0 @@
-- **Atlas now says it is a beta.** A short note near the top of the README, and the word "Beta" on the About and update screens of both the PC program and the phone app. No popups or banners.

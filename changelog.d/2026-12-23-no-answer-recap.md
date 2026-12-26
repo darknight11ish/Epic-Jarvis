@@ -1,1 +1,0 @@
-- **Answers no longer end with a list of what they just did** ("I calculated..., answered..., and provided..."), which also set off a needless calculator correction.

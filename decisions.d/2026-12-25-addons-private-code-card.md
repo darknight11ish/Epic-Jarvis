@@ -1,1 +1,0 @@
-- **2026-12-25 — Add-ons: your own code is off until approved:** Part of the owner's careful default for add-ons. A private plug-in loads only as the exact files approved on a `modify_own_code` card, compiled from the bytes that were fingerprinted. No gate rule changed. Rules: none.

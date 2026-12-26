@@ -1,1 +1,0 @@
-- **Atlas comes back by itself after a crash.** If the desktop app crashes or freezes, Windows now starts it again quietly in the background, which also brings back the part that answers chat.

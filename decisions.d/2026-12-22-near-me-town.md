@@ -1,1 +1,0 @@
-- **2026-12-22 — "Near me" uses a town the owner types once:** asked how Atlas should know where "near me" is, the owner chose "Type it once": saved on the PC, added to "near me" searches only (so the search service sees it), changeable and removable by chat and in Settings, never added in a temporary chat or to other searches.
