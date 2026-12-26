@@ -54861,6 +54861,16 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     if _made is not None:
         return Result(str(_made.get("reply") or ""),
                       str(_made.get("intent") or "personality_draft"))
+    # "Find me an app" (jarvis_app_finder.py, 2026-12-26): F-Droid, GitHub and
+    # the web through the owner's own web search, then Google Play's search and
+    # the app builder. Plain code; it installs nothing.
+    try:
+        import jarvis_app_finder
+        _apps = jarvis_app_finder.answer(text, private=private)
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        _apps = None
+    if _apps is not None:
+        return Result(_apps[0], "app_finder", read=["web_search"] if _apps[1] else [])
     # An answer to Atlas's own question comes first: "the second one" means
     # nothing to the grammar below. Never in a private chat (no writes there).
     intent = None if private else _take_choice(conversation, text, now)

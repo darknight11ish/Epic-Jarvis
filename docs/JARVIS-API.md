@@ -47507,3 +47507,18 @@ records when, for whom, how many items and the file name, never titles or words 
 
 Not yet: projects, recordings, transcripts, photos, notes, facts and board cards; a phone screen.
 
+## 274. Finding an app (added 2026-12-26)
+
+"Find me an app that ...", "is there an app to ...", typed or in Atlas Live, is
+answered by plain code (`backend/jarvis_app_finder.py`), no route and no model.
+It searches three ways through the owner's own web search (section on web
+search; its switch, offline mode and "ask before every web search" hold):
+`site:f-droid.org/packages`, `site:github.com android app`, and "best android
+app". It lists up to three from each, with the request's words that a result's
+own short description does not mention, links Google Play's search
+(`play.google.com/store/search?c=apps&q=...`) and offers the app builder. It
+installs nothing. The answer is recorded as having read outside text.
+
+On the phone, "search the play store for ..." opens Google Play's search
+there (`net/PlayStoreSearch.kt`), answered by the phone alone.
+
