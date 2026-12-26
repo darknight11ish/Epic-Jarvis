@@ -961,7 +961,8 @@ def _site_login_hook(plan_obj, checker, watch, out):
         try:
             return WT.wait_for_login(
                 domain, raise_card=lambda d: CA.raise_site_login_card(
-                    d, "This website asked for a login while Atlas was working on it.")["card_id"],
+                    d, "This website asked for a login while Atlas was working on it. "
+                       "Saving it lets Atlas sign in here.")["card_id"],
                 still_waiting=CA.card_waiting)
         finally:
             if out is not None:

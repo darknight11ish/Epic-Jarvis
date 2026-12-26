@@ -2648,6 +2648,8 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
     expected_url: Optional[str] = None
     reviewed: dict = {}    # filled in when a final step was shown to the owner
     typed_on: set = set()  # hosts a saved secret was typed on in this run
+    password_typed = None  # (session, step) that typed a saved password
+    password_page = ("", "")  # its host, and the address it was typed at
 
     def stopped(reason: str, first_not_run: int, **extra) -> dict:
         out = {"ok": False, "reason": _redact(reason, used),
@@ -2858,6 +2860,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 return blocked
 
         to_act = step
+        # Was the step just before this click the one that typed a saved password?
+        sends_password = (step.action == "click" and bool(password_typed)
+                          and password_typed == (step.session, i - 1))
         names = _secret_names(step.value) if step.action == "type" else []
         if names:
             if secrets is None:
@@ -2894,6 +2899,9 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 used[secret_name] = str(secret_value)
                 real = real.replace(f"<secret>{secret_name}</secret>", str(secret_value))
             typed_on.add(host)
+            if "site_password" in names:
+                password_typed = (step.session, i)
+                password_page = (host, str(current.get("url") or ""))
             to_act = replace(step, value=real)
 
         try:
@@ -2919,6 +2927,30 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
         except Exception as exc:
             return stopped(f"step {i} ({label}) ran, but the page could not be checked "
                            f"afterwards ({type(exc).__name__}: {exc}) - stopping", i)
+        # One try, then stop: after the click that sends a saved password, look
+        # at the page. A sign-in that did not work pauses that account.
+        report = getattr(secrets, "sign_in_result", None)
+        if sends_password and callable(report):
+            host, before_url = password_page
+            try:
+                seen_now = getter(step.session) or {}
+                outcome = _signin_outcome(seen_now, before_url)
+                if outcome == "failed":
+                    time.sleep(_SIGNIN_RECHECK_S)
+                    seen_now = getter(step.session) or {}
+                    outcome = _signin_outcome(seen_now, before_url)
+            except Exception:
+                outcome = ""       # could not look: the try stays counted
+                seen_now = {}
+            if outcome:
+                report(host, outcome)
+            if outcome == "failed":
+                _mark_waiting(step.session, "login", str(seen_now.get("url") or ""))
+                return stopped(f"after step {i} ({label}): the site did not accept the "
+                               "sign-in, so Atlas will not try again until you say - "
+                               "the page is waiting for you", i, code="needs_owner",
+                               handoff=_handoff_info(step.session, "login",
+                                                     seen_now.get("url")))
         problem = _page_problem(after, allowed, "", notes)
         if problem:
             return stopped(f"after step {i} ({label}): {problem} - stopping", i)
@@ -3740,6 +3772,27 @@ def _may_sign_in(steps: list, n: int, url: str, secrets, typed_on: set) -> bool:
         return may(host, names) is True
     except Exception:
         return False
+
+
+#: How long to wait before looking again when the password box is still there
+#: right after the click that sends it (a page can take a moment to move on).
+_SIGNIN_RECHECK_S = 3.0
+
+
+def _signin_outcome(look: dict, before_url: str) -> str:
+    """What the page shows after a saved password was sent: "ok", "failed", or
+    "" when it cannot be told. "failed" needs a password box that is still there
+    on a sign-in page, or on the very address it was typed at."""
+    challenge = _owner_challenge(look)
+    if challenge == "unusual":
+        return "ok"            # a second step: the password itself was taken
+    if challenge == "captcha":
+        return ""
+    url = str(look.get("url") or "")
+    signin = any(w in url.lower() for w in _SIGNIN_URLS)
+    if any(e.get("password") for e in (look.get("elements") or [])):
+        return "failed" if signin or url == before_url else ""
+    return "" if signin else "ok"
 
 
 def _challenge_words(code: str) -> str:

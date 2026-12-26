@@ -967,6 +967,18 @@ LIMITS: tuple = (
           note="Off by default. On, the browser Atlas works in starts minimized, so a job "
                "does not take over your PC's screen. Watch it in the live view, or open "
                "the window from the taskbar. Applies the next time the browser starts."),
+    # The sentence on the two cards that switch a saved login on
+    # (jarvis_web_tasks.py, the owner's ask of 2026-12-26): some sites forbid
+    # automated sign-in. ON unless turned off. Hiding a warning is the
+    # loosening, so OFF asks one card and ON is at once.
+    Limit("web_sign_in_warning", "web_tasks", "sign_in_warning",
+          "Warn me that some sites forbid automated sign-in", "bool", True,
+          loosening="down", app="both",
+          note="On by default. The warning shows when you save a website login and "
+               "before Atlas first uses it. Turning it off hides that sentence only; "
+               "Atlas still asks before it uses a login.",
+          card_more="Atlas would stop warning you that a site may forbid automated "
+                    "sign-in and lock your account."),
     # Paying with a card the website saved (jarvis_web_tasks.py part 5, the
     # owner's pick of 2026-12-20): at a payment page, the PAY card shows the
     # total and Atlas clicks Pay only after a yes. Off, the page is handed back
