@@ -1093,6 +1093,17 @@ LIMITS: tuple = (
     # a pause in a sentence Smart Turn calls unfinished is kept up to this
     # long. Shorter answers sooner and may cut you off mid-thought; longer
     # waits. Neither direction loosens anything - Live must already be running.
+    # A DROPPED FILE SEND CARRIES ON (2026-12-26, the owner's "build all of it,
+    # decide defaults later"): `[upload] resume`, read by jarvis_upload at each
+    # `begin`. OFF by default. Neither direction loosens anything: it only lets
+    # the phone continue the SAME file (name, size, folder and SHA-256) that
+    # was already approved, within the upload's own 30 minutes - so no card.
+    Limit("upload_resume", "upload", "resume",
+          "Carry on a dropped file send from your phone", "bool", False,
+          app="both",
+          note="Off by default. When on, a file send that loses its connection "
+               "continues where it stopped instead of starting again. The PC "
+               "keeps the part it has for 30 minutes."),
     Limit("live_finish_pause_ms", "live", "max_pause_ms",
           "How long Live waits for you to finish talking",
           "int", 1500, low=500, high=4000, step=250, app="both",
