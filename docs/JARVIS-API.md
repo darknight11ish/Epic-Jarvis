@@ -34045,6 +34045,16 @@ pasted file, then written to the task's root `app.json` (no card) and built as
 above; a spec that fails a check writes nothing. It cannot be sent together
 with a web page, a title or colours, because the spec carries its own.
 
+**Saving a chat-made app into its project (2026-12-26).** Until now an app
+made from chat was never committed in its task, so the merge said the task had
+not changed anything. Writing or changing the project now commits the owner's
+own files: the three web files with `strings.xml` and `colors.xml`, or the
+root `app.json`. The fixed project and the Gradle wrapper (a binary no merge
+card can show) are not committed. A later task writes them again around the
+saved files and never writes over a saved web app. A change pasted in on the
+PC now commits what is already saved and the files in that change, not every
+file in the folder.
+
 ### 166.1 The template: what Jarvis writes, and what it will not take from a model
 
 The project is FIXED. It is strings inside `backend/jarvis_android_builder.py`,
