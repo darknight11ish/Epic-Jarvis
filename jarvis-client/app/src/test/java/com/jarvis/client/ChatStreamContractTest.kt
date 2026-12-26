@@ -90,6 +90,8 @@ class ChatStreamContractTest {
                 is ChatChunkParser.Result.Undo -> false
                 // Token counts and speed (`: jarvis-usage`): not text, not a stop.
                 is ChatChunkParser.Result.Usage -> false
+                // Atlas's mark and the reactions offered (`: jarvis-emoji`): not text, not a stop.
+                is ChatChunkParser.Result.Emoji -> false
                 ChatChunkParser.Result.Ignored -> false
             }
             if (stop) break

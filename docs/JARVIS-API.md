@@ -47591,3 +47591,17 @@ PC card "Subscriptions and posts" (`jarvis_my_lists.py`, drop-in `my-lists`, `my
   off), `sub_cancelled`, `sub_remove`, `default_lead`, `post_words`, `post_time`, `post_group`,
   `post_remove`; answers `{said, ...the lists}`. No approval card (as in chat).
 - 423 while App lock hides the private lists.
+
+## 277. Emojis in chats (added 2026-12-26)
+
+`backend/jarvis_emoji.py`. **Built, not yet run against a real PC or phone.** Nothing here runs, approves or saves anything. The rules are in `decisions.d/2026-12-26-emojis-in-chat.md`.
+
+**On an answer:** one SSE comment before the last chunk, `: jarvis-emoji {"mark"?, "react"?}` (an app that does not know it skips it). `mark` is Atlas's emoji on the owner's newest message: 🎉 😂 😊 💡, by fixed rules on the PC, never on a private or temporary chat or a turn that read something. `react` lists the reactions this answer may get: ❤️ 😂 🎉 🤔 😕. It is left out under an answer that asks something. A crisis turn gets neither.
+
+**`POST /api/emoji/reaction`** `{"conversation_id", "emoji"}` (`""` takes it back) → `{"ok", "noticed"}`, 400 for any other emoji or a bad id. From the drop-in that serves `/api/answer-style` (no patch). It is held in memory for that chat's next turn only (30 minutes at most), given to the local model as how the answer landed and never as a yes, and written nowhere.
+
+**Switches** (`/api/face-extras`, section `emoji`): `emoji_marks`, `emoji_replies` (`off`|`few`|`more`, typed answers only; `few` is carried by the warm manner's own note), `emoji_react`, `emoji_notice`. By chat and Atlas Live: "turn off emojis", "turn emojis back on", "use more emojis", "stop using emojis in your replies", "stop marking my messages", "turn off emoji reactions", "ignore my reactions".
+
+**Said aloud:** `jarvis_speech.say`, the desktop's and the phone's read-aloud all take emoji out first.
+
+**Not yet:** marks and reactions show in the Atlas bar and the phone's Home, not in History or the HUD page, and are gone when the app restarts.

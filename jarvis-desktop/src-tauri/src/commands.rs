@@ -3182,6 +3182,46 @@ pub async fn mark_answer(
     Ok(serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({ "ok": true })))
 }
 
+/// The owner's emoji reaction to the latest answer of one chat
+/// (`jarvis_emoji.py`, POST /api/emoji/reaction); "" takes it back. It is how
+/// the answer landed - it decides nothing and approves nothing. The PC holds it
+/// in memory for that chat's next turn only.
+#[tauri::command]
+pub async fn react_answer(
+    app: AppHandle,
+    conversation_id: String,
+    emoji: String,
+) -> Result<serde_json::Value, String> {
+    if !valid_conversation_id(&conversation_id) {
+        return Err("that chat has no valid id".to_string());
+    }
+    if emoji.chars().count() > 4 {
+        return Err("that is not an emoji".to_string());
+    }
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(APPROVAL_TIMEOUT))?
+        .post(format!("{base}/api/emoji/reaction"))
+        .headers(jarvis_headers(&app)?)
+        .json(&serde_json::json!({ "conversation_id": conversation_id, "emoji": emoji }))
+        .send()
+        .await
+        .map_err(|e| {
+            if e.is_connect() {
+                format!("could not reach the Atlas server at {base}")
+            } else {
+                format!("the reaction could not be sent: {e}")
+            }
+        })?;
+    let status = response.status().as_u16();
+    if !(200..300).contains(&status) {
+        return Err(format!("the server answered HTTP {status}"));
+    }
+    Ok(response
+        .json()
+        .await
+        .unwrap_or_else(|_| serde_json::json!({ "ok": true })))
+}
+
 /// Longest question, answer or "what I wanted" a test draft may carry; the
 /// PC's own limit (`jarvis_feedback.MAX_DRAFT_TEXT`), checked here first.
 pub(crate) const TEST_DRAFT_MAX: usize = 2000;

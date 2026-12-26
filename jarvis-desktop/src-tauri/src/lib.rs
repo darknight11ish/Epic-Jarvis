@@ -1705,6 +1705,7 @@ pub fn run() {
             // Spelling and grammar on the Story desk, checked inside this app.
             story_grammar::story_grammar,
             commands::mark_answer,
+            commands::react_answer,
             // Wave 10 (Q2.1): the saved why and correction on one answer, read
             // back through the same shell family as the mark itself, so the
             // HUD can re-show them when an answer's menu is re-opened.

@@ -373,6 +373,7 @@ import {
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
 import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
+import { emojiFromLine, drawReactions, withoutEmoji } from "./emoji-chat.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -441,6 +442,7 @@ const dom = {
   markRight: $("mark-right"),
   markWrong: $("mark-wrong"),
   answerMarkNote: $("answer-mark-note"),
+  emojiReact: $("emoji-react"),
   // The bar no longer offers a temporary-chat toggle (owner, 2026-10-27): the
   // one Incognito chip is #private below. The temporary marker strip stays -
   // it is still how a chat the PC itself made temporary (a game) says so.
@@ -1635,6 +1637,14 @@ function renderPreviousAnswer({ open = false } = {}) {
       renderMarkdown(p.answer)}</div></section>`).join("")
     + (above > 0 && above >= pairs.length ? line : "");
   dom.previousAnswerBody.querySelectorAll(".thread-q").forEach((p, i) => {
+    // Atlas's mark and your reaction (emoji-chat.js), added as text.
+    if (pairs[i].mark) p.append(` ${pairs[i].mark}`);
+    if (pairs[i].reaction) {
+      const said = document.createElement("p");
+      said.className = "thread-reaction";
+      said.textContent = `You reacted ${pairs[i].reaction}`;
+      p.parentElement?.append(said);
+    }
     p.append(" ", mineButton(pairs[i].question, `thread:${i}`));
   });
   if (open) scrollThreadToNewest();
@@ -4192,6 +4202,13 @@ function consumeLine(rawLine) {
     // drawn once the answer is done (answer-buttons.js).
     const buttons = buttonsFromLine(line);
     if (buttons) state.answerButtons = buttons;
+    // `: jarvis-emoji {json}`: Atlas's mark on the question, and the reactions
+    // this answer may get (emoji-chat.js).
+    const emoji = emojiFromLine(line);
+    if (emoji) {
+      state.emoji = { ...emoji, picked: "" };
+      paintEmojiMark();
+    }
     // `: jarvis-usage {json}`: token counts and speed, shown when done.
     const usage = usageFromLine(line);
     if (usage) state.answerUsage = usage;
@@ -4890,6 +4907,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // A new answer, so no id and no mark until the server gives it one.
   state.turnId = null;
   state.turnMark = "none";
+  state.emoji = null;
   paintAnswerMark();
   // Steps under answers (answer-steps.js): a new question starts its own list.
   state.answerSteps = [];
@@ -5124,7 +5142,42 @@ const TURN_LINE_PREFIX = "\u001fjarvis-turn:";
 /** ...and for the one that is X-Jarvis-Route's lane, where and gate. */
 const ROUTE_LINE_PREFIX = "\u001fjarvis-route:";
 
+/** Atlas's mark, after the question it was for. */
+function paintEmojiMark() {
+  if (!dom.youLine) return;
+  dom.youLine.querySelector(".emoji-mark")?.remove();
+  if (!state.emoji?.mark) return;
+  const span = document.createElement("span");
+  span.className = "emoji-mark";
+  span.textContent = ` ${state.emoji.mark}`;
+  span.title = "Atlas marked this";
+  dom.youLine.append(span);
+}
+
+/** Your reaction row, under a finished answer the PC offers one for. */
+function paintReactions() {
+  const offered = state.phase === "done" ? state.emoji?.react : null;
+  drawReactions(dom.emojiReact, offered, state.emoji?.picked, (emoji) => void sendReaction(emoji));
+}
+
+async function sendReaction(emoji) {
+  const chosen = state.emoji;
+  if (!chosen) return;
+  try {
+    await invokeStrict("react_answer", { conversationId: state.conversationId, emoji });
+  } catch (error) {
+    console.error("[jarvis] reaction failed:", error);
+    return;
+  }
+  if (chosen !== state.emoji) return; // a new answer has started
+  chosen.picked = emoji;
+  const pair = state.thread[state.thread.length - 1];
+  if (pair && pair.answer === state.buffer) pair.reaction = emoji;
+  paintReactions();
+}
+
 function paintAnswerMark() {
+  paintReactions();
   if (!dom.answerMark) return;
   const show = Boolean(state.turnId) && state.phase === "done" && !state.markUnavailable;
   dom.answerMark.hidden = !show;
@@ -5362,6 +5415,8 @@ function finishStream(phase, statusText) {
     );
     carried = state.carrySummary && question === FULLNESS_SUMMARY_ASK ? state.buffer : null;
     state.thread = addToThread(state.thread, question, state.buffer);
+    const marked = state.thread[state.thread.length - 1];
+    if (marked && state.emoji?.mark) marked.mark = state.emoji.mark;
     state.lastTurnAt = Date.now();
     // A note change left on its approval card: follow it, so this answer says
     // what really happened instead of "Waiting…" for ever.
@@ -6205,7 +6260,7 @@ let finishMoment = null;
  *  asterisk asterisk", and a code block (rarely useful spoken at all) is
  *  skipped rather than read character by character. */
 function stripMarkdownForSpeech(text) {
-  return text
+  return withoutEmoji(text) // an emoji is shown, never said
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

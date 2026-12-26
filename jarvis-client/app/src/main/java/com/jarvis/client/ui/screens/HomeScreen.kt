@@ -663,6 +663,8 @@ data class HomeState(
     val choices: List<com.jarvis.client.net.AnswerChoices.Choice> = emptyList(),
     /** Buttons for the question the answer ends on ([com.jarvis.client.net.AnswerButtons]). */
     val answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
+    /** Atlas's emoji mark and your reaction ([com.jarvis.client.net.ChatEmoji]). */
+    val answerEmoji: com.jarvis.client.net.ChatEmoji.Emoji? = null,
     /**
      * The Undo strip for the newest inbox tidy still open to it ("Inbox tidy
      * by voice", 2026-09-28; docs/JARVIS-API.md section 95), or null when
@@ -1219,6 +1221,8 @@ data class HomeActions(
      *  their five minutes running out. A tap approves nothing. */
     val onAnswerButton: (String) -> Unit = {},
     val onAnswerButtonsExpired: () -> Unit = {},
+    /** A tap on an emoji reaction under the answer ("" takes it back). */
+    val onReact: (String) -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
     /** "Think harder and try again" ([com.jarvis.client.net.ChatSession.thinkAgainForLast]). */
@@ -2334,6 +2338,8 @@ private fun ConversationList(
                 onChoicesExpired = actions.onChoicesExpired,
                 answerButtons = state.answerButtons,
                 onAnswerButton = actions.onAnswerButton,
+                emoji = state.answerEmoji,
+                onReact = actions.onReact,
                 onAnswerButtonsExpired = actions.onAnswerButtonsExpired,
                 onTryCloud = actions.onTryCloud,
                 onTryCloudSession = actions.onTryCloudSession,
@@ -4651,6 +4657,8 @@ private fun Reply(
     // Buttons inside answers ([com.jarvis.client.net.AnswerButtons]).
     answerButtons: com.jarvis.client.net.AnswerButtons.Buttons? = null,
     onAnswerButton: (String) -> Unit = {},
+    emoji: com.jarvis.client.net.ChatEmoji.Emoji? = null,
+    onReact: (String) -> Unit = {},
     onAnswerButtonsExpired: () -> Unit = {},
     // "A cloud model could give this one a second look."
     // (jarvis_router.choose(), gate "offer" - docs/JARVIS-API.md, "`offer`
@@ -4720,7 +4728,8 @@ private fun Reply(
                 Gap(4)
                 com.jarvis.client.ui.parts.ReadMineHold(question) { hold ->
                     Text(
-                        question,
+                        // Atlas's mark (ChatEmoji), after the words it is for.
+                        listOfNotNull(question, emoji?.mark?.ifEmpty { null }).joinToString(" "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = chrome.textMid,
                         // A reminder of the question, not a transcript of it.
@@ -5088,6 +5097,10 @@ private fun Reply(
                 if (answerThumbs && !streaming && feedback != null && !feedback.unavailable) {
                     AnswerThumbs(feedback = feedback, canMark = canMark, onMark = onMark)
                 }
+                // Your emoji reaction (ChatEmoji): only when the PC offers it.
+                if (!streaming && !crisis && emoji != null && emoji.react.isNotEmpty()) {
+                    EmojiReactions(emoji, onReact)
+                }
                 // Steps under answers (2026-12-19, net/AnswerSteps.kt): the
                 // tools this answer used, by name, ticked off as they finish.
                 if (jobCard != null) {
@@ -5237,7 +5250,7 @@ private fun ThreadFold(
             Gap(2)
             com.jarvis.client.ui.parts.ReadMineHold(pair.question) { hold ->
                 Text(
-                    pair.question,
+                    listOfNotNull(pair.question, pair.mark.ifEmpty { null }).joinToString(" "),
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid,
                     modifier = hold,
@@ -5263,6 +5276,13 @@ private fun ThreadFold(
             pair.answer.split(PARAGRAPH_BREAK).forEachIndexed { i, paragraph ->
                 if (i > 0) Gap(6)
                 FormattedAnswer(paragraph, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+            }
+            if (pair.reaction.isNotEmpty()) {
+                Text(
+                    "You reacted ${pair.reaction}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                )
             }
         }
     }
@@ -5721,6 +5741,34 @@ private fun AnswerStepsList(lines: List<String>) {
         )
         for (line in lines) {
             Text(line, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        }
+    }
+}
+
+/** The reactions this answer may get ([com.jarvis.client.net.ChatEmoji]); the chosen
+ *  one is filled, and a second tap takes it back. It approves nothing. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmojiReactions(emoji: com.jarvis.client.net.ChatEmoji.Emoji, onReact: (String) -> Unit) {
+    val chrome = LocalChrome.current
+    FlowRow(modifier = Modifier.padding(top = 2.dp)) {
+        for (one in emoji.react) {
+            val on = emoji.picked == one
+            val words = com.jarvis.client.net.ChatEmoji.REACTIONS[one].orEmpty()
+            Box(
+                Modifier
+                    .clip(LocalRadii.current.chipShape)
+                    .background(if (on) chrome.surface2 else Color.Transparent)
+                    .pressable(enabled = true, onClick = { onReact(if (on) "" else one) })
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .semantics {
+                        contentDescription = "React: $words"
+                        stateDescription = if (on) "chosen" else "not chosen"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(one, style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

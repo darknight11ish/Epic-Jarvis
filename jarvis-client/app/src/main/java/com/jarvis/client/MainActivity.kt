@@ -2434,6 +2434,7 @@ class MainActivity : FragmentActivity() {
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
         val answerButtons by chat.answerButtons.collectAsState()
+        val answerEmoji by chat.emoji.collectAsState()
         val answerUsage by chat.answerUsage.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
@@ -5441,6 +5442,7 @@ class MainActivity : FragmentActivity() {
                             cloudCard = cloudCard,
                             choices = answerChoices,
                             answerButtons = answerButtons,
+                            answerEmoji = answerEmoji,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -6127,6 +6129,7 @@ class MainActivity : FragmentActivity() {
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
                                 onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
+                                onReact = { emoji -> scope.launch { chat.react(emoji) } },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.

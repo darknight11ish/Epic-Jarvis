@@ -501,6 +501,7 @@ CLASSIFICATION = {
     "/api/digest/seen": ("ported", ""),
     "/api/events": ("ported", ""),
     "/api/feedback/mark": ("ported", ""),
+    "/api/emoji/reaction": ("ported", "Your emoji reaction to one answer (jarvis_emoji.py): desktop react_answer, phone ChatSession.react."),
     "/api/graph": ("deliberate", "The memory graph is explicitly out of scope on the phone (CLAUDE.md)."),
     "/api/holds/cancel": ("ported", ""),
     "/api/initiative": ("ported", "Brain screen, read-only."),

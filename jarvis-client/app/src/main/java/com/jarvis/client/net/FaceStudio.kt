@@ -44,6 +44,7 @@ object FaceStudio {
         Tab("music", "Music", listOf("music"), say = "\"Stop dancing to my music\", \"just tap your foot\", \"play along with the song\", \"you're dancing too early\".", group = "more"),
         Tab("moving", "Moving about", listOf("moves", "hang"), say = "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\".", group = "more"),
         Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\".", group = "more"),
+        Tab("emoji", "Emojis", listOf("emoji"), say = "\"Turn off emojis\", \"use more emojis\", \"stop marking my messages\", \"ignore my reactions\".", group = "more"),
     )
 
     /** The tabs to draw for [shown], as id to words: "Orb and skin" is just "Orb" where there is no skin. */

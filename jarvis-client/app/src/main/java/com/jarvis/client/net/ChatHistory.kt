@@ -116,7 +116,14 @@ object ChatHistory {
      * One finished turn: what was asked - usually one message, two when text
      * shared from another app went with it - and the whole answer.
      */
-    data class Exchange(val asked: List<UserTurn>, val answer: String) {
+    data class Exchange(
+        val asked: List<UserTurn>,
+        val answer: String,
+        /** Atlas's emoji mark on the question, and your reaction to the answer
+         *  ([ChatEmoji]): shown in the thread only, never sent or kept. */
+        val mark: String = "",
+        val reaction: String = "",
+    ) {
         /** A typed question and its answer - the common case, and the old shape. */
         constructor(question: String, answer: String, provenance: String = Provenance.TYPED) :
             this(listOf(UserTurn(question, provenance)), answer)

@@ -629,6 +629,7 @@ SHIPPED = (
     # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and
     # jarvis_face_extras.py read it lazily.
     "jarvis_chat_react.py",
+    "jarvis_emoji.py",        # emojis in chats: marks, reply emojis, reactions (2026-12-26)
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the
