@@ -368,6 +368,39 @@ B2_NOT_OURS = (
 )
 
 
+#: The ease-of-use audit of 2026-12-26: Atlas's own words and "I'm new" get
+#: written answers, and everyday sentences are not claimed by them.
+ABOUT_CASES = (
+    "what is an approval card", "What is an approval card?", "what's a model",
+    "what is the brain", "what is ollama", "what is a preset", "i'm new",
+    "I'm new, where do I start?", "atlas is confusing", "make the screen simpler", "where are my backups",
+)
+NOT_ABOUT = (
+    "where do i start", "i'm confused", "this is confusing",
+    "what is the model", "what is a model railway", "explain that more simply",
+    "what is the brain made of",
+)
+
+
+def t_atlas_explains_its_own_words():
+    for phrase in ABOUT_CASES:
+        got = Q.match(phrase, now=0)
+        check(f"{phrase!r} has a written answer",
+              got is not None and got.name == "about_word",
+              got.name if got else "the model")
+        words = reply_of(phrase)
+        check(f"{phrase!r}: short, and says Atlas not Jarvis",
+              0 < len(words.split()) <= 60 and "Jarvis" not in words, words)
+    for phrase in NOT_ABOUT:
+        got = Q.match(phrase, now=0)
+        check(f"{phrase!r} is left to whoever had it",
+              got is None or got.name != "about_word",
+              got.name if got else "the model")
+    got = Q.match("switch to one box", now=0)
+    check("'switch to one box' changes the layout",
+          got is not None and got.name == "ui_layout", got.name if got else "the model")
+
+
 def t_the_add_howto_questions_answer_the_real_route():
     for phrase, want in B2_CASES:
         got = Q.match(phrase, now=0)

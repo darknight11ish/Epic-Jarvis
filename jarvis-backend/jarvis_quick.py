@@ -4694,6 +4694,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- Atlas's own words and "I'm new" (2026-12-26). Fixed words.
+    got = _about_word_question(text)
+    if got is not None:
+        return got
+
     # --- the owner's natural TOOL questions, round 2 (2026-11-29) --------------
     # BEFORE the reminder family, the notes lane and the feature lane, because
     # two of the ten measured sentences were claimed by a lane that answered a
@@ -17360,6 +17365,93 @@ def _adding_howto_question(raw) -> Optional[Intent]:
         return Intent("adding_second_pc_howto")
     if re.search(r"\btelegram\b", text):
         return Intent("adding_telegram_howto")
+    return None
+
+
+# --------------------------------------------------------------------------
+# Atlas's own words, and "I'm new" (the ease-of-use audit of 2026-12-26).
+# "What is an approval card", "what is a model" and "I'm new, where do I
+# start" had no written answer and went to the AI model, which may guess; "what
+# is a preset" was read as a preset NAMED "a" and printed a long page about the
+# coding one. Fixed words, whole sentences only, nothing read and nothing
+# changed. A bare "where do I start" or "I'm confused" is deliberately NOT
+# here: in the middle of a chat it is about whatever is being talked about.
+# --------------------------------------------------------------------------
+
+_ABOUT_WHAT = r"(?:what(?:'s|\s+is)|whats|explain|what\s+does)\s+"
+_ABOUT_MEAN = r"(?:\s+(?:mean|in\s+atlas|here))?"
+_ABOUT_WORDS = (
+    ("approval_card", _ABOUT_WHAT + r"(?:an?\s+|the\s+)?approval\s+cards?" + _ABOUT_MEAN),
+    ("brain", _ABOUT_WHAT + r"(?:the\s+)?brain(?:\s+(?:screen|window|tab))?" + _ABOUT_MEAN),
+    # "a model", never "the model": "what is the model" asks which one is on.
+    ("model", _ABOUT_WHAT + r"an?\s+(?:ai\s+|language\s+)?model" + _ABOUT_MEAN),
+    ("ollama", _ABOUT_WHAT + r"ollama" + _ABOUT_MEAN),
+    ("preset", _ABOUT_WHAT + r"a\s+preset" + _ABOUT_MEAN),
+    ("start", r"(?:i'?m|i\s+am)\s+new(?:\s+(?:here|to\s+(?:this|atlas|this\s+app)))?"
+              r"(?:[,;]?\s*(?:so\s+)?where\s+(?:do|should)\s+i\s+(?:start|begin))?"
+              r"|where\s+(?:do|should)\s+i\s+(?:start|begin)\s+with\s+(?:atlas|this\s+app)"),
+    ("confusing", r"(?:atlas|this\s+app)\s+is\s+(?:(?:so|too|really|very)\s+)?confusing"
+                  r"|(?:i'?m|i\s+am)\s+(?:confused\s+by|lost\s+in)\s+(?:atlas|this\s+app)"),
+    ("backups", r"where\s+(?:are|is)\s+(?:my|the|atlas's)\s+backups?"),
+    ("simpler", r"(?:(?:how\s+(?:do|can)\s+i|can\s+you|please)\s+)?make\s+"
+                r"(?:the\s+screen|atlas|the\s+app|it\s+all)\s+(?:look\s+)?simpler"),
+)
+_ABOUT_WORD_RX = tuple((word, re.compile(shape)) for word, shape in _ABOUT_WORDS)
+
+ABOUT_WORD_ANSWERS = {
+    "approval_card": (
+        "An approval card is Atlas asking before it does something that needs "
+        "your yes, like sending a message or changing a file. It shows what will "
+        "happen, with Approve and Deny, and nothing happens until you approve. "
+        "\"What asks first\" in Settings lists what asks."),
+    "brain": (
+        "The Brain is the screen for what Atlas remembers about you, your past "
+        "chats, the AI model and your jobs. Every saved memory there has a "
+        "Forget button."),
+    "model": (
+        "A model is the AI that writes the answers. Atlas runs it on your own "
+        "PC. A bigger one usually answers better, but is slower and needs more "
+        "graphics memory. Ask \"what model are you using\" to see yours."),
+    "ollama": (
+        "Ollama is a free program on your PC that loads and runs the AI models. "
+        "Atlas talks to it for you, so you rarely need to open it."),
+    "preset": (
+        "A preset is a saved choice of AI model, and how it runs, for one kind "
+        "of job such as everyday chat or coding. Only one runs at a time. Ask "
+        "\"list the presets\" to see them, or \"what preset am I on\"."),
+    "start": (
+        "Start small. Ask \"what can you do\" for the tour, or try \"remind me to "
+        "call Mom at 6pm\". Setup is near the top of Settings on the PC. You can "
+        "also ask what a word means."),
+    "confusing": (
+        "Sorry, that's on me. Say \"explain things simply\" for plainer words, "
+        "or ask what a word means, like \"what is a preset\"."),
+    "backups": (
+        "Backups are made only when you ask, on the PC in Settings, Backups, "
+        "which also shows where they are kept. The newest five are kept."),
+    "simpler": (
+        "On the PC, say \"use the one box layout\" for one question box and a "
+        "menu. On the phone, open More and pick Chat only."),
+}
+
+
+def _about_word_question(raw) -> Optional[Intent]:
+    """One of Atlas's own words, "I'm new", or "switch to One box".
+
+    None for everything else, so the feature guide, the model lanes and the AI
+    model keep what they had. Read from the RAW sentence, like the how-to
+    lanes beside it.
+    """
+    text = " ".join(str(raw or "").replace("\u2019", "'").strip().lower().rstrip("?.!").split())
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:atlas|jarvis)[,:]\s+", "", text)
+    if not text or len(text) > 120:
+        return None
+    # "switch to One box" already works as "use the one box layout".
+    if re.fullmatch(r"(?:switch|change)\s+to\s+(?:the\s+)?one\s+box", text):
+        return Intent("ui_layout", {"words": "use the one box layout"})
+    for word, shape in _ABOUT_WORD_RX:
+        if shape.fullmatch(text):
+            return Intent("about_word", {"word": word})
     return None
 
 
@@ -50517,6 +50609,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # the options-understanding audit's B2): one fixed sentence naming the
         # real feature, read-only, listed in READ_ONLY_INTENTS.
         return _run_adding_howto(n)
+    if n == "about_word":
+        return Result(ABOUT_WORD_ANSWERS[f["word"]], "about_word")
     if n in _PLUGIN_INTENTS:
         return _run_plugins(n, f, _client_surface(peer, local, client_surface))
     if n in _SKILL_INTENTS:
@@ -52553,6 +52647,8 @@ READ_ONLY_INTENTS = frozenset({
     # the real feature and change nothing, so they must not clear "cancel that".
     "adding_key_howto", "adding_model_howto", "adding_second_pc_howto",
     "adding_telegram_howto",
+    # Atlas's own words and "I'm new" (2026-12-26): fixed words, nothing read.
+    "about_word",
     # A quote from the local corpus (2026-11-05): reads a file beside the
     # backend, writes nothing, calls no model and raises no card - so it must
     # not take away what "cancel that" would undo.
@@ -53715,7 +53811,9 @@ def answer(text, *, sched=None, now: Optional[float] = None,
         return None
     if quiz is not None:
         return quiz
-    if not private and _multi_clauses(text):
+    # "I'm new, where do I start" is one question, not two jobs.
+    if (not private and _about_word_question(text) is None
+            and _multi_clauses(text)):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
                                   kw=dict(kw, now=t, conversation=conversation))
