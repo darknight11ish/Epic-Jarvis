@@ -1366,7 +1366,7 @@
      },
      "title": {
       "type": "string",
-      "description": "add: the event's name. change/remove: words from the name of the event meant"
+      "description": "add: the name. Else words from the event's name"
      },
      "date": {
       "type": "string",
@@ -1378,7 +1378,7 @@
      },
      "when": {
       "type": "string",
-      "description": "instead of date and time: their words, e.g. \"Friday at 3pm\""
+      "description": "their words instead of date/time: \"Friday 3pm\""
      },
      "end_time": {
       "type": "string",
@@ -1420,11 +1420,15 @@
      },
      "on": {
       "type": "string",
-      "description": "change/remove: the day the event is on now, when several share a name"
+      "description": "day it is on now, if names clash"
      },
      "at": {
       "type": "string",
-      "description": "change/remove: its start time now, HH:MM, likewise"
+      "description": "its start now, HH:MM, likewise"
+     },
+     "just_date": {
+      "type": "string",
+      "description": "one date of a repeat, YYYY-MM-DD"
      }
     },
     "required": [
