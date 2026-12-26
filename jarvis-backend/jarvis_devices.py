@@ -297,6 +297,22 @@ DEVICES_WORDS = {
         "Every device has its own key now, so the old shared key cannot be let back out: "
         "that is what keeps a copied key from reaching Jarvis. To use it again, remove every "
         "device below first (each one pairs again with the QR code afterwards)."),
+    # Cut off a lost phone (2026-12-26). The same sentences in the chat, the
+    # desktop's button and these answers.
+    "cut_off_question": ("Cut off {who}? It stops reaching Atlas at once, and the old shared "
+                         "key stops working on every device but this PC. To use a phone again, "
+                         "pair it again with the QR code. Nothing on the phone is erased."),
+    "cut_off_done": ("Done. {who} can no longer reach Atlas, and the old shared key now works "
+                     "on this PC only."),
+    "cut_off_no_phone": ("No phone had its own key. The old shared key now works on this PC "
+                         "only, so a phone that still had it is cut off too."),
+    "cut_off_next": ("Nothing on the phone was erased. If it is lost, lock it from your Google "
+                     "account (Find My Device) and remove it in Tailscale or NordVPN Meshnet. "
+                     "To pair a phone again: Settings, Devices, Pair a phone."),
+    "cut_off_unreadable": ("The device list cannot be read, so no other device can reach Atlas "
+                           "right now. Restart Atlas and try again."),
+    "cut_off_not_running": ("A key for each device is not running on this PC, so I could not "
+                            "cut the phone off. Run apply-patches.ps1 again, then try once more."),
     "unretire_waiting": ("Waiting for your approval. Other devices can use the old shared "
                          "key again only if you approve the card, on this PC."),
     "registry_unreadable": (
@@ -1693,12 +1709,30 @@ def _log_shared_once(what: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+def connection_allowed(handler) -> bool:
+    """False once the key this open connection came in with stops working: its
+    device was removed, or it used the old shared key from another device and
+    that key was retired. For long-lived connections that do not write through
+    `wfile` (the Live audio stream). Never raises; a check that cannot run
+    says no only when a key is being watched."""
+    watched = getattr(handler, "_jarvis_guard_device", None)
+    if not watched:
+        return True
+    try:
+        if watched == "shared":
+            doc, why = load()
+            return not why and not doc["shared"]["retired"]
+        return is_live(watched)
+    except Exception:
+        return False
+
+
 class _StreamGuard:
-    """Round `handler.wfile` for a request made with a device key: every
-    write first asks whether that device is still paired, and raises
-    BrokenPipeError when it was removed - so an open event stream or a
-    streaming answer ends within one keepalive (about 10 s) of Remove.
-    Everything else passes straight through."""
+    """Round `handler.wfile` for a request made with a device key, or with the
+    shared key from another device: every write first asks whether that key
+    still works, and raises BrokenPipeError when it does not - so an open
+    event stream or a streaming answer ends within one keepalive (about 10 s)
+    of Remove, Retire or Cut off. Everything else passes straight through."""
 
     __slots__ = ("_raw", "_h")
 
@@ -1707,9 +1741,8 @@ class _StreamGuard:
         object.__setattr__(self, "_h", handler)
 
     def _check(self):
-        dev = getattr(self._h, "_jarvis_guard_device", None)
-        if dev and not is_live(dev):
-            raise BrokenPipeError("this device was removed on the PC")
+        if not connection_allowed(self._h):
+            raise BrokenPipeError("this device was cut off on the PC")
 
     def write(self, data):
         self._check()
@@ -1936,7 +1969,7 @@ def wrap_token_ok(original: Callable) -> Callable:
                     _log_shared_once("first-pairing")
             handler._jarvis_device = "pc" if here else "shared"
             _say_why(handler, None)
-            _guard(handler, None)
+            _guard(handler, None if here else "shared")
         except Exception:
             # Something above failed. The PC itself keeps today's rule (never
             # a lockout); another device's shared key is refused, since a
@@ -2735,6 +2768,99 @@ def paired_status() -> dict:
     return {"devices": rows, "readable": not why, "why": why}
 
 
+def _take_away(row: dict) -> None:
+    """Everything a row loses when its device stops being trusted."""
+    row["removed"] = int(_wall())
+    row["token_sha256"] = ""
+    row["approval_key"] = None           # a removed device's signing key goes too
+    # The owner's label goes with the key: removing is how a lost or
+    # given-away device stops being trusted, and a name left behind
+    # would be a name the next owner of that phone could pair under
+    # (docs/MULTI-DEVICE-DESIGN.md). The row keeps `name` for the
+    # history, exactly as it keeps `created`.
+    row["label"] = None
+
+
+def _forget_device(device_id: str) -> None:
+    """Drop what is held in memory about a removed device."""
+    with _SEEN_LOCK:
+        _SEEN.pop(device_id, None)
+    with _BATTERY_LOCK:
+        _BATTERY.pop(device_id, None)
+    _forget_signing(device_id)
+
+
+def phones_paired() -> list:
+    """The names of the paired phones, for "Cut off ...?" (read-only)."""
+    doc, _why = load()
+    return [row_shown(r) for r in _live_rows(doc) if r.get("kind", "phone") == "phone"]
+
+
+def who_words(names: Sequence[str]) -> str:
+    """"Pixel 9", "Pixel 9 (3 pairings) and OnePlus 10T", or "your phone"."""
+    if not names:
+        return "your phone"
+    said = [name if names.count(name) == 1 else f"{name} ({names.count(name)} pairings)"
+            for name in dict.fromkeys(names)]
+    return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+
+
+def cut_off(body, *, here: bool) -> tuple:
+    """POST /api/devices/cut-off {} - a lost or stolen phone (2026-12-26).
+
+    In ONE write: every paired PHONE is removed (as Remove does it) and the
+    old shared key is retired for other devices. Removing alone is not
+    enough: with no device key left, the shared key's first-pairing window
+    opens again, and a phone that still held that key would get back in.
+    Laptops and tablets keep their own keys.
+
+    Immediate and without a card, like Remove and Retire: it only takes access
+    away. From THIS PC only, so whoever holds the lost phone cannot use it to
+    cut off the others. Pairing again is the ordinary QR code."""
+    if not here:
+        return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
+    if body != {}:
+        return _bad()
+    if not armed():
+        return 503, {"ok": False, "reason": "not_running",
+                     "error": DEVICES_WORDS["cut_off_not_running"]}
+    with _U_LOCK:
+        if _U:                       # a waiting "Bring it back" card is withdrawn
+            _U_WITHDRAWN.add(_U["id"])
+            _U.clear()
+    gone: dict = {}
+
+    def change(doc):
+        for row in _live_rows(doc):
+            if row.get("kind", "phone") == "phone":
+                gone[row["id"]] = row_shown(row)
+                _take_away(row)
+        if not doc["shared"]["retired"]:
+            doc["shared"]["retired"] = True
+            doc["shared"]["retired_at"] = int(_wall())
+
+    try:
+        _mutate(change)
+    except Broken:
+        return 503, {"ok": False, "error": DEVICES_WORDS["cut_off_unreadable"]}
+    except OSError as exc:
+        return 503, {"ok": False, "error": f"The device list could not be written "
+                                           f"({type(exc).__name__})."}
+    for device_id in gone:
+        _forget_device(device_id)
+        _audit("devices.removed", {"id": device_id})
+    _audit("devices.cut_off", {"devices": sorted(gone)})
+    _publish("devices", {})
+    names = list(gone.values())
+    said = (DEVICES_WORDS["cut_off_done"].format(who=who_words(names)) if names
+            else DEVICES_WORDS["cut_off_no_phone"])
+    next_words = DEVICES_WORDS["cut_off_next"]
+    problem = why_not()
+    if problem:
+        next_words += f" Before you pair: {problem}"
+    return 200, {"ok": True, "removed": names, "retired": True, "said": f"{said} {next_words}"}
+
+
 def remove(body, *, you: str) -> tuple:
     """POST /api/devices/remove {"id"} - immediate, no card, one device."""
     if not isinstance(body, dict) or set(body) != {"id"} or not isinstance(body["id"], str):
@@ -2756,15 +2882,7 @@ def remove(body, *, you: str) -> tuple:
         # pressed Remove on a row that showed him the label, so "Garden phone
         # was removed" is the answer he is expecting.
         holder["name"] = row_shown(row)
-        row["removed"] = int(_wall())
-        row["token_sha256"] = ""
-        row["approval_key"] = None           # a removed device's signing key goes too
-        # The owner's label goes with the key: removing is how a lost or
-        # given-away device stops being trusted, and a name left behind
-        # would be a name the next owner of that phone could pair under
-        # (docs/MULTI-DEVICE-DESIGN.md). The row keeps `name` for the
-        # history, exactly as it keeps `created`.
-        row["label"] = None
+        _take_away(row)
 
     try:
         _mutate(change)
@@ -2775,11 +2893,7 @@ def remove(body, *, you: str) -> tuple:
                                            f"({type(exc).__name__})."}
     if "name" not in holder:
         return 404, {"ok": False, "reason": "no_such_device", "error": "No such device."}
-    with _SEEN_LOCK:
-        _SEEN.pop(device_id, None)
-    with _BATTERY_LOCK:
-        _BATTERY.pop(device_id, None)
-    _forget_signing(device_id)
+    _forget_device(device_id)
     _audit("devices.removed", {"id": device_id})
     _publish("devices", {})
     return 200, {"ok": True, "id": device_id, "name": holder["name"],
@@ -3791,7 +3905,7 @@ GET_ROUTES = ("/api/pair/session", "/api/devices", "/api/pc/battery",
               "/api/clip/inbox", "/api/clip/held")
 POST_ROUTES = ("/api/pair/start", "/api/pair/cancel", "/api/pair/claim", "/api/pair/collect",
                "/api/devices/remove", "/api/devices/label", "/api/devices/shared",
-               "/api/devices/abilities", "/api/devices/battery",
+               "/api/devices/abilities", "/api/devices/battery", "/api/devices/cut-off",
                "/api/clip/push", "/api/clip/send", "/api/clip/clear",
                CLEANUP_ROUTE, "/api/devices/approval-key",
                "/api/approve/challenge", WEB_SESSION_ROUTE, WEB_LOGOUT_ROUTE,
@@ -4096,6 +4210,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                     if out.get("was_this_device"):
                         # Its own answer still goes out; the next write does not.
                         self._jarvis_guard_device = None
+                elif route == "/api/devices/cut-off":
+                    code, out = cut_off(body, here=here)
                 elif route == "/api/devices/label":
                     code, out = label(body, you=you)
                 elif route == "/api/devices/battery":

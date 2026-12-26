@@ -726,6 +726,14 @@
 
           <!-- The device list -->
           <h3 class="subhead">Paired devices</h3>
+          <!-- A lost or stolen phone (2026-12-26): devices.js asks first. -->
+          <div class="row">
+            <button class="btn" id="dv-cut-off" type="button">Cut off a lost phone&hellip;</button>
+          </div>
+          <span class="hint">
+            Stops a lost or stolen phone reaching Atlas at once. You can also
+            say "cut off my phone" in chat on this PC.
+          </span>
           <ul class="sc-cards" id="dv-list"></ul>
           <span class="status" id="dv-status" role="status"></span>
 

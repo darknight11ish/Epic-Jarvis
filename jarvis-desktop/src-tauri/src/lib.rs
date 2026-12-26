@@ -1971,6 +1971,7 @@ pub fn run() {
             devices::devices_abilities,
             devices::devices_clip,
             devices::devices_shared,
+            devices::devices_cut_off,
             devices::devices_cleanup,
             tool_updates::get_tool_updates,
             tool_updates::check_tool_updates,

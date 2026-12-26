@@ -4782,6 +4782,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _screen_history_phrase(text)
     if got is not None:
         return got
+    # Cut off a lost phone (2026-12-26): asks first; "yes, ..." acts.
+    got = _cut_off_phrase(text)
+    if got is not None:
+        return got
     got = _cloud_settings_prompt(s, text)
     if got is not None:
         return got
@@ -51251,6 +51255,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_ask()
     if n == "pair_phone":
         return _run_pair_phone(f)
+    if n in ("phone_cut_off", "phone_cut_off_ask"):
+        return _run_cut_off(intent, peer=peer, local=local, client_surface=client_surface)
     # The read-only device roster (2026-11-14): `paired_status()` and nothing
     # else, for a phone ("is my phone connected?") and for every other device
     # ("what devices are connected?"). No card, no tool, no write.
@@ -53148,6 +53154,9 @@ READ_ONLY_INTENTS = frozenset({
     # write, nothing added, removed, renamed or retired - so neither may clear
     # what "cancel that" would undo.
     "devices_list",
+    # Asking to cut a phone off only reads the device list and asks "say yes"
+    # (2026-12-26). `phone_cut_off` itself changes things and is not here.
+    "phone_cut_off_ask",
     # Notes and the vault, asked in chat (2026-10-31 field test). The organizer
     # answer only reads the planner's own state/plan, and the two refusals write
     # nothing - so none may clear what "cancel that" would take back. The note
@@ -59608,6 +59617,67 @@ def _place_reminder_phrase(text) -> Optional[Intent]:
 def _run_place_reminder(f: dict) -> Result:
     """Where place reminders are set. Fixed words; nothing is set or sent."""
     return Result(PLACE_REMINDER_WORDS, "place_reminder")
+
+
+# Cut off a lost phone (2026-12-26, jarvis_devices.cut_off). Whole sentences,
+# read on the owner's own words only. The first sentence only ASKS; the one
+# that acts has to say "yes, cut off my phone".
+_CUT_LEAD = r"^\s*(?:(?:hey|ok|okay)\s+)?(?:(?:atlas|jarvis)\b[\s,:]*)?(?:(?:please|can\s+you|could\s+you)\s+)?"
+_CUT_PHONE = r"(?:my|the)\s+(?:(?:lost|stolen|old)\s+)?(?:phone|mobile)"
+_CUT_DO = (r"(?:(?:cut\s+off|cut\s+loose|unpair|disconnect|remove|revoke)\s+" + _CUT_PHONE
+           + r"|cut\s+" + _CUT_PHONE + r"\s+off"
+           + r"|cut\s+off\s+(?:my|the)\s+phone'?s\s+access)"
+           + r"(?:\s+from\s+(?:atlas|jarvis|(?:the|this|my)\s+pc))?")
+_CUT_ASK = re.compile(_CUT_LEAD + r"(?:(?:how\s+do\s+i|i\s+(?:want|need)\s+to)\s+)?" + _CUT_DO
+                      + r"\s*(?:please\s*)?[.!?]?\s*$", re.I)
+_CUT_LOST = re.compile(
+    _CUT_LEAD + r"(?:i(?:\s+have|'ve)?\s+(?:just\s+)?lost\s+my\s+(?:phone|mobile)"
+    r"|my\s+(?:phone|mobile)\s+(?:(?:was|has\s+been|got|is|'s)\s+)?(?:lost|stolen|missing)"
+    r"|someone\s+(?:has\s+)?(?:stole|stolen|took|taken)\s+my\s+(?:phone|mobile))\s*[.!]?\s*$", re.I)
+_CUT_YES = re.compile(_CUT_LEAD + r"yes[,.!]?\s+(?:please\s+)?" + _CUT_DO + r"\s*[.!]?\s*$", re.I)
+CUT_OFF_SAY = "Say \"yes, cut off my phone\" to do it."
+CUT_OFF_LOST = ("If it may be nearby, say \"ring my phone\" first. If it is gone, I can cut "
+                "it off. ")
+CUT_OFF_ON_PC = ("Cutting a phone off is done on the PC. Open Atlas there and say \"cut off my "
+                 "phone\", or use Settings, Devices.")
+
+
+def _cut_off_phrase(text) -> Optional[Intent]:
+    head = str(text or "").strip().replace("\u2019", "'")
+    if not head or len(head) > 120:
+        return None
+    if _CUT_YES.match(head):
+        return Intent("phone_cut_off")
+    if _CUT_LOST.match(head):
+        return Intent("phone_cut_off_ask", {"lost": True})
+    if _CUT_ASK.match(head):
+        return Intent("phone_cut_off_ask")
+    return None
+
+
+def _run_cut_off(intent: Intent, peer=None, local=None,
+                 client_surface: Optional[str] = None) -> Result:
+    """Cut the phone off (or ask first). This PC only: whoever holds a lost
+    phone must not be able to cut the other devices off from it."""
+    try:
+        import jarvis_devices as D
+        import jarvis_owner_check as OC
+        here = (OC.from_this_pc(peer, local)
+                and _client_surface(peer, local, client_surface) != "phone")
+    except Exception:                       # noqa: BLE001 - never act on a guess
+        return Result("I could not check where this was asked from, so I changed nothing. "
+                      "Use Settings, Devices on the PC.", intent.name)
+    if not here:
+        return Result(CUT_OFF_ON_PC, intent.name)
+    if intent.name == "phone_cut_off":
+        code, out = D.cut_off({}, here=True)
+        words = out.get("said") if code == 200 else out.get("error")
+        return Result(words or "I could not cut the phone off.", intent.name)
+    words = (D.DEVICES_WORDS["cut_off_question"].format(who=D.who_words(D.phones_paired()))
+             + " " + CUT_OFF_SAY)
+    if intent.f.get("lost"):
+        words = CUT_OFF_LOST + words
+    return Result(words, intent.name)
 
 
 # Screen history (2026-12-12): searchable words of the window in front, off by default.

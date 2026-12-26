@@ -436,6 +436,26 @@ await check("naming a device: a refusal is the PC's own sentence, and no page er
   assert.deepEqual(errors || [], [], "a refusal is words, never a page error");
 });
 
+await check("a lost phone: asks first, and nothing is sent on No", async () => {
+  const page = await open({ devices: { list: list() } });
+  await page.waitForTimeout(400);
+  const asked = [];
+  page.once("dialog", (d) => { asked.push(d.message()); d.dismiss(); });
+  await page.locator("#dv-cut-off").click();
+  await page.waitForTimeout(300);
+  const before = await calls(page, "devices_cut_off");
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#dv-cut-off").click();
+  await page.waitForTimeout(400);
+  const after = await calls(page, "devices_cut_off");
+  const said = await page.locator("#dv-status").innerText();
+  await page.close();
+  assert.match(asked[0] || "", /^Cut off .+\? It stops reaching Atlas at once/);
+  assert.equal(before.length, 0);
+  assert.equal(after.length, 1);
+  assert.match(said, /can no longer reach Atlas/);
+});
+
 await check("the old key: used elsewhere lately - named, Retire asks, then it is retired", async () => {
   const page = await open({ devices: { list: list({ shared: {
     last_other_seen: NOW - 7200, last_other_address: "100.101.2.3" } }) } });
@@ -1009,7 +1029,8 @@ function fnBody(src, name) {
 await check("CONTROL: the Devices commands are in the settings window's set only", async () => {
   const sets = SURFACES.split("[[set]]");
   for (const cmd of ["pair-phone-address", "pair-start", "pair-session", "pair-cancel",
-    "devices-list", "devices-remove", "devices-label", "devices-shared", "devices-cleanup"]) {
+    "devices-list", "devices-remove", "devices-cut-off", "devices-label", "devices-shared",
+    "devices-cleanup"]) {
     const holders = sets.filter((s) => s.includes(`"allow-${cmd}"`));
     assert.equal(holders.length, 1, `${cmd} is in ${holders.length} sets`);
     assert.match(holders[0], /identifier = "settings-surface"/, cmd);
