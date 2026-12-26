@@ -324,7 +324,7 @@ class Hub:
         self.calls = []
 
     def __call__(self, method, url, *, headers=None, body=None, timeout=None):
-        path = url.split("api.github.com", 1)[1].split("?")[0]
+        path = url[len(GH.GITHUB_API):].split("?")[0]
         self.calls.append((method, path))
         if path == "/user":
             return 200, json.dumps({"login": "me"})

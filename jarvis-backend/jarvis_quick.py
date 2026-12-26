@@ -4186,6 +4186,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # grammar below may claim it.
     if github_comment_ask(text):
         return None
+    got = _github_main(s)
+    if got is not None:
+        return got
 
     # The owner's wake word and sub-agent sentences (2026-12-24): early, so no
     # routine, app or feature reader takes "if I say hey atlas ...".
@@ -9070,6 +9073,43 @@ _GH_LOOSEN_ASK = re.compile(
 _GH_JOB_STOP = re.compile(r"(?:stop|end|cancel)\s+(?:the\s+)?github\s+job")
 
 
+# The main project (2026-12-26): what "my pull requests" means. A set sentence
+# needs an owner/name (or a github.com address), so "my main project is the
+# kitchen" stays with the other lanes.
+_GH_NAME = r"(?P<{}>[\w.:/-]*/[\w.-]+/?)"
+_GH_MAIN_WHAT = r"my\s+main\s+(?:github\s+)?(?:project|repo(?:sitory)?)"
+_GH_MAIN_SET = re.compile(
+    rf"{_GH_MAIN_WHAT}\s+is\s+{_GH_NAME.format('a')}"
+    rf"|(?:set|change)\s+{_GH_MAIN_WHAT}\s+to\s+{_GH_NAME.format('b')}"
+    rf"|(?:use|make)\s+{_GH_NAME.format('c')}\s+(?:as\s+)?{_GH_MAIN_WHAT}")
+_GH_MAIN_NOUN = r"my\s+main\s+(?:github\s+(?:project|repo(?:sitory)?)|repo(?:sitory)?)"
+_GH_MAIN_ASK = re.compile(rf"(?:what|which)(?:'s|\s+is)\s+{_GH_MAIN_NOUN}")
+_GH_MAIN_FORGET = re.compile(rf"(?:forget|clear|remove)\s+{_GH_MAIN_NOUN}")
+
+
+#: "help me set up GitHub" - the verb is not first, so `_connect` misses it.
+_GH_SETUP_HELP = re.compile(
+    r"(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:help\s+me\s+(?:to\s+)?"
+    r"(?:set\s*up|get\s+started\s+(?:with|on))|walk\s+me\s+through\s+(?:setting\s+up\s+)?)"
+    r"\s*(?:my\s+)?github")
+
+
+def _github_main(s: str) -> Optional[Intent]:
+    """The main-project and set-up sentences - before the memory lane, which
+    would read "forget my main repo" as a fact to forget."""
+    if _GH_SETUP_HELP.fullmatch(s):
+        return Intent("connect_account", {"ask": "card", "service": "github",
+                                          "setup": True})
+    m = _GH_MAIN_SET.fullmatch(s)
+    if m:
+        return Intent("github_main", {"set": m.group("a") or m.group("b") or m.group("c")})
+    if _GH_MAIN_ASK.fullmatch(s):
+        return Intent("github_main", {"ask": True})
+    if _GH_MAIN_FORGET.fullmatch(s):
+        return Intent("github_main", {"set": ""})
+    return None
+
+
 def _github_loosen(s: str) -> Optional[Intent]:
     if _GH_JOB_STOP.fullmatch(s):
         return Intent("github_job_stop")
@@ -9111,6 +9151,25 @@ def _run_github_loosen(intent: Intent, peer, local) -> Result:
     f = intent.f
     return Result(JT.request_loosen(f["key"], f["on"], f.get("repo") or "",
                                     here=here), n)
+
+
+def _run_github_main(f: dict) -> Result:
+    n = "github_main"
+    GH = _github_module()
+    if GH is None:
+        return Result(GITHUB_MISSING, n)
+    if f.get("ask"):
+        chosen, main = GH.chosen_main_repo(), GH.main_repo()
+        if chosen:
+            return Result(f"Your main project is {chosen}.", n)
+        if main:
+            return Result(f"You have not chosen one, so \"my pull requests\" means "
+                          f"{main}. Say \"my main project is owner/name\" to change "
+                          "it.", n)
+        return Result("You have not chosen one. Say \"my main project is "
+                      "owner/name\".", n)
+    code, out = GH.set_main_repo(f.get("set") or "")
+    return Result(str(out.get("said") or out.get("error") or ""), n)
 
 
 def _trusted(s: str) -> Optional[Intent]:
@@ -27940,9 +27999,13 @@ def _self_github_reads(s: str) -> Optional[Intent]:
     safely: no module, no token, or the read card switched back on - then the
     sentence keeps its old path (the model, whose tool raises the card).
     """
-    if _GITHUB_FIX_PRS.fullmatch(s):
-        return Intent("pr_fix", {})
     GH = _github_module()
+    if _GITHUB_FIX_PRS.fullmatch(s):
+        # The worker fixes Atlas's own project; with another main project the
+        # model and its tools handle it.
+        if GH is not None and GH.chosen_main_repo() not in ("", GH.OWN_REPO):
+            return None
+        return Intent("pr_fix", {})
     if GH is None:
         return None
     shape, fields = None, {}
@@ -27961,6 +28024,14 @@ def _self_github_reads(s: str) -> Optional[Intent]:
         shape = "pulls"
     if shape is None:
         return None
+    # A project named in full is the one asked about: the model reads it (the
+    # owner's own is never put in its place). Atlas's name means Atlas; else
+    # their main project.
+    named = [m.group(1) for m in GH._FULL_NAME_IN_WORDS.finditer(s)]
+    if any(n.casefold() != GH.OWN_REPO.casefold() for n in named):
+        return None
+    if named or GH._OWN_REPO_WORD.search(s):
+        fields["repo"] = GH.OWN_REPO
     try:
         if not GH.connected():
             return None
@@ -27984,7 +28055,11 @@ def _run_github_own_read(f: dict, peer=None, local=None) -> Result:
     if GH is None:
         return Result(GITHUB_MISSING, name)
     try:
-        repo = str(GH.OWN_REPO)
+        repo = str(f.get("repo") or GH.main_repo())
+        if not repo:
+            return Result("Which project is yours? Say \"my main project is "
+                          "owner/name\", copying it from its GitHub address. I will "
+                          "remember it.", name)
         shape = str(f.get("shape") or "")
         if shape == "pr":
             plan = GH.plan_ci({"repo": repo, "pr": str(f.get("number") or "")})
@@ -28009,6 +28084,8 @@ def _run_github_own_read(f: dict, peer=None, local=None) -> Result:
         return Result("I could not read your GitHub, so I will not guess: " + why,
                       name)
     text = str(out.get("text") or "").strip()
+    if repo.casefold() != str(GH.OWN_REPO).casefold() and shape in ("pulls", "ready"):
+        text = f"From your main project, {repo}: {text}"
     if shape == "main":
         text = (f"From the newest CI run on main in {repo} - the read Jarvis has "
                 f"that names a commit: " + text)
@@ -31240,7 +31317,10 @@ def _connect(s: str) -> Optional[Intent]:
             return None
     sid = C.service_from_words(s)
     if sid:
-        return Intent("connect_account", {"ask": "card", "service": sid})
+        fields = {"ask": "card", "service": sid}
+        if sid == "github" and _GITHUB_SETUP_ASK.search(s):
+            fields["setup"] = True
+        return Intent("connect_account", fields)
     if _CONNECT_LATER.search(s):
         # A BARE "set" ONLY WITH A SERVICE IT KNOWS (2026-10-28). "set my github
         # token" raises the card; "set web search to off" is a SETTING and must
@@ -31250,6 +31330,69 @@ def _connect(s: str) -> Optional[Intent]:
             return None
         return Intent("connect_account", {"ask": "later"})
     return None
+
+
+#: "set up GitHub" (2026-12-26, one flow): every step, not only the token card.
+#: A sentence about the token itself keeps the plain card.
+_GITHUB_SETUP_ASK = re.compile(
+    r"(?:\bset[\s-]*up\b|\bset\s+(?:my\s+|the\s+)?github\s+up\b)"
+    r"(?![\s\S]*\b(?:token|key|password)\b)")
+
+
+def _run_github_setup(C) -> Result:
+    """"Set up GitHub": the token card, then the tools card, then which project
+    is theirs - one sentence starts it and says what is left."""
+    n = "connect_account"
+    GH = _github_module()
+    if GH is None:
+        return Result(GITHUB_MISSING, n)
+    try:
+        connected = GH.connected()
+    except Exception:                       # noqa: BLE001 - unknown is not yes
+        connected = False
+    if not connected:
+        try:
+            C.raise_card("github", "")
+        except C.ConnectAccountError as exc:
+            return Result(str(exc), n)
+        GH.expect_setup()
+        return Result(
+            "Setting up GitHub takes two cards. The first is waiting on your phone "
+            "and in the HUD window: paste a GitHub token into it, never into the "
+            "chat. To make one, open " + C.GITHUB_TOKEN_LINK + " (the name and "
+            "permissions are filled in), choose the projects Atlas may use, press "
+            "Generate token and copy it. When it saves, the second card turns on "
+            "the GitHub tools.", n)
+    lines = ["GitHub setup:", "- Connected: yes."]
+    state = _github_tools_group_state()
+    tools_on = bool(state) and state["on"] >= state["total"]
+    if tools_on:
+        lines.append("- GitHub tools: on.")
+    elif state and state["waiting"]:
+        lines.append("- GitHub tools: a card is waiting for your yes.")
+    else:
+        try:
+            import jarvis_asks_first as AF
+            code, out = AF.request_tool_enable(
+                {"tool": AF.GITHUB_TOOLS_GROUP, "enabled": True}, here=True)
+        except Exception:                   # noqa: BLE001
+            code, out = 0, {}
+        lines.append("- GitHub tools: one card is up now to turn them on."
+                     if code == 202 else
+                     "- GitHub tools: off. " + str(out.get("error") or
+                     "Say \"turn on the GitHub tools\"."))
+    main = GH.main_repo()
+    if main:
+        lines.append(f"- Your main project: {main}. To change it, say \"my main "
+                     "project is owner/name\".")
+    else:
+        lines.append("- Your main project: not chosen yet. Say \"my main project "
+                     "is owner/name\".")
+    if tools_on and main:
+        lines.append("All set. Try \"show my pull requests\".")
+    lines.append("For bigger coding jobs you can also say \"switch to the coding "
+                 "preset\", which loads a bigger model.")
+    return Result("\n".join(lines), n)
 
 
 #: "connect my google tasks", "can you sign in to google calendar", "is my google
@@ -31299,6 +31442,8 @@ def _run_connect(f: dict) -> Result:
         return Result(CONNECT_MISSING, "connect_account")
     ask = str(f.get("ask") or "")
     sid = str(f.get("service") or "")
+    if f.get("setup"):
+        return _run_github_setup(C)
     if ask == "later" or not sid:
         return Result(
             "I can connect three things by talking today: a calendar (the private iCal "
@@ -51815,6 +51960,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_lockdown(intent, peer, local)
     if n.startswith("trusted_"):
         return _run_trusted(intent, peer, local, messages)
+    if n == "github_main":
+        return _run_github_main(intent.f)
     if n.startswith("github_loosen") or n == "github_job_stop":
         return _run_github_loosen(intent, peer, local)
     if n.startswith("screen_"):

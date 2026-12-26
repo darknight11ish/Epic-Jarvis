@@ -57,6 +57,7 @@ import {
   githubGroupSwitchView,
   githubModeRow,
   githubModeSwitchView,
+  githubPrefSwitchView,
   notSwitchableView,
   toolGroupsView,
   toolSwitchView,
@@ -277,6 +278,26 @@ function paintTools() {
       ul.append(li);
     }
     box.append(ul);
+    parts.push(box);
+  }
+  // GITHUB SHORTCUTS (2026-12-26): the PC's own rows, under their own heading.
+  const prefs = tools.githubPrefs;
+  if (prefs && prefs.rows.length) {
+    const box = node("div", "af-group");
+    box.append(node("h4", "subhead", prefs.title || "GitHub shortcuts"));
+    const ul = node("ul", "sc-cards");
+    prefs.rows.forEach((row, i) => {
+      const li = node("li", "sc-gpu");
+      li.dataset.tool = row.id;
+      li.append(node("span", "sc-gpu-name", row.title));
+      const pv2 = githubPrefSwitchView(row, live());
+      li.append(toggle(`af-github-pref-${i}`, TOOLS_LABEL, "", pv2.checked,
+        busy || pv2.disabled, (want, box2) => changeTool(row.id, want, box2)));
+      for (const line of pv2.lines) li.append(node("span", "sc-gpu-role", line));
+      ul.append(li);
+    });
+    box.append(ul);
+    if (prefs.note) box.append(node("p", "note", prefs.note));
     parts.push(box);
   }
   if (tools.vault) {

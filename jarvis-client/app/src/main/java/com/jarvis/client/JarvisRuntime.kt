@@ -4968,6 +4968,24 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * One GitHub shortcut row (2026-12-26): off from here, or the plain-words
+     * switch either way. @return the sentence to show.
+     */
+    suspend fun setGithubPref(row: com.jarvis.client.net.AsksFirst.GithubPref): String {
+        val body = com.jarvis.client.net.AsksFirst.githubPrefBody(row)
+            ?: return com.jarvis.client.net.AsksFirst.GITHUB_PREF_PC_ONLY
+        return when (val r = api.githubPrefWrite(body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.AsksFirst.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
     /** Offline mode on (at once) or off (one approval card). @return the sentence to show. */
     suspend fun setOfflineMode(on: Boolean): String {
         if (!on && _stale.value) return "Not sent: the phone has not heard from your PC lately."

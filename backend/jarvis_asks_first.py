@@ -3835,6 +3835,91 @@ def _remember_tool_off(tool: str, said: str) -> None:
                                       "at": time.time()}
 
 
+#: A row of `github_prefs` is switched through the tool route with this in
+#: front of its id (2026-12-26), the way `github_mode` rides it.
+GITHUB_PREF_PREFIX = "github_pref:"
+GITHUB_PREF_MERGE = "auto_merge:"
+
+
+def github_prefs_view(*, here: bool = False) -> Optional[dict]:
+    """The GitHub settings both apps draw: each row's words and whether it is
+    on. None on a PC without the GitHub module."""
+    try:
+        import jarvis_github as GH
+        import jarvis_trusted as JT
+        explain = GH.explain_level() == GH.EXPLAIN_BEGINNER
+        switches = {k: GH.switch_on(k) for k in GH.LOOSEN_SWITCHES}
+        repos = GH.auto_merge_repos()
+        main, chosen = GH.main_repo(), GH.chosen_main_repo()
+    except Exception:                               # noqa: BLE001 - older PC
+        return None
+
+    def row(key, title, on, line, *, can_on):
+        return {"id": GITHUB_PREF_PREFIX + key, "title": title, "on": on,
+                "line": line, "can_turn_on": can_on,
+                "waiting": key.split(":")[0] != "explain" and JT.loosen_waiting(key)}
+
+    rows = [
+        row("explain", "Explain GitHub in plain words", explain,
+            "GitHub cards start with what a yes does and whether it can be undone. "
+            "Words only: what asks stays the same.", can_on=True),
+        row("job_card", "One card for a whole GitHub job", switches["job_card"],
+            "A yes to a job's first card also covers its file changes, checks in "
+            "the locked box, push and draft. Never a merge. Turning it on is one "
+            "card, from the PC.", can_on=here),
+        row("skip_low_risk", "No cards for low-risk GitHub steps",
+            switches["skip_low_risk"],
+            "Re-running a test or opening a draft happens without a card. Turning "
+            "it on is one card, from the PC.", can_on=here),
+    ]
+    for repo in repos:
+        rows.append(row(GITHUB_PREF_MERGE + repo, f"Merge {repo} by itself", True,
+                        "Your own pull requests there merge once every check "
+                        "passes.", can_on=False))
+    if chosen:
+        where = f"Your main project: {chosen}."
+    elif main:
+        where = f"Your main project: {main} (not chosen yet)."
+    else:
+        where = "Your main project: not chosen yet."
+    return {"title": "GitHub shortcuts", "rows": rows,
+            "note": (f"{where} To change it, say \"my main project is owner/name\" "
+                     "in chat. To let a project merge by itself, say \"merge "
+                     "owner/name by itself\".")}
+
+
+def _request_github_pref(body, *, peer=None, local=None, here=None) -> tuple:
+    """One `github_prefs` row switched. OFF at once from either app; ON of a
+    shortcut is one card, asked from the PC (jarvis_trusted)."""
+    key = body["tool"][len(GITHUB_PREF_PREFIX):]
+    on = body["enabled"]
+    here = _from_this_pc(peer, local) if here is None else here
+    try:
+        import jarvis_github as GH
+        import jarvis_trusted as JT
+    except Exception:                               # noqa: BLE001
+        return 503, {"ok": False, "error": "GitHub tools are not installed on this PC."}
+    repo = ""
+    if key == "explain":
+        code, out = GH.set_explain_level(GH.EXPLAIN_BEGINNER if on
+                                         else GH.EXPLAIN_EXPERIENCED)
+        if code != 200:
+            return code, out
+        return 200, {"ok": True, "changed": True, "message": out["said"],
+                     "tools": tools_status(here=here)}
+    if key.startswith(GITHUB_PREF_MERGE):
+        repo, key = key[len(GITHUB_PREF_MERGE):], "auto_merge"
+    elif key not in GH.LOOSEN_SWITCHES:
+        return 403, {"ok": False, "error": TOOLS_NOT_ON_LIST}
+    if on and not here:
+        return 403, {"ok": False, "error": "That can only be turned on from your PC."}
+    said = JT.request_loosen(key, on, repo, here=here)
+    waiting = JT.loosen_waiting(f"{GITHUB_PREF_MERGE}{repo}" if repo else key)
+    code = 202 if on and waiting else 200
+    return code, {"ok": True, "waiting": code == 202, "message": said,
+                  "tools": tools_status(here=here)}
+
+
 def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable] = None,
                         tier_of: Optional[Callable[[str], str]] = None,
                         spawn: Optional[Callable] = None, write: Optional[Callable] = None,
@@ -3872,6 +3957,8 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
             or not isinstance(body.get("tool"), str):
         return 400, {"ok": False, "error": 'need {"tool": "<name>", "enabled": true|false}'}
     tool, enabled = body["tool"], body["enabled"]
+    if tool.startswith(GITHUB_PREF_PREFIX):
+        return _request_github_pref(body, peer=peer, local=local, here=here)
     if real_tool(tool) == GITHUB_MODE_ID:
         # FULL GITHUB MODE (2026-11-25): its own switch, riding this route the
         # way the master group switch does. ON is requested from the PC only and
@@ -4207,6 +4294,9 @@ def tools_status(*, here: bool = False) -> dict:
             # the off half even though it can never draw the on.
             "github_mode": github_mode_view(here=here),
             "github_group": github_group,
+            # 2026-12-26: the owner's GitHub shortcuts and explanation switch,
+            # drawn as rows by both apps in the PC's own words.
+            "github_prefs": github_prefs_view(here=here),
             "extra": _extra_tool_rows(items, enabled),
             # Q7 (2026-11-06): the tools this build offers that the owner's own
             # [tools].enabled does not name, with the pill's own words. Read

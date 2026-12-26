@@ -47251,3 +47251,24 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. GitHub shortcuts, your main project and one-step setup (added 2026-12-26)
+
+`GET /api/asks_first`'s `tools` object carries `github_prefs`: `title`, `note`
+(where the main project stands and how to change it) and `rows`, each with `id`
+(`github_pref:explain`, `github_pref:job_card`, `github_pref:skip_low_risk` or
+`github_pref:auto_merge:owner/name`), `title`, `line`, `on`, `can_turn_on` and
+`waiting`. Both apps draw the rows in the PC's words; a PC without the object
+draws nothing.
+
+Switching a row goes through `POST /api/asks_first/tools {"tool": <row id>,
+"enabled": bool}`, the route `github_mode` already uses, so there is no new
+route or Tauri command. Off is instant from either app. Turning a shortcut on is
+one `change_own_config` card and is taken from the PC only (403 from a phone);
+merging by itself is turned on only in chat, where the project is named. The
+explanation row is words only and may be switched from either app.
+
+The rest is in chat: "set up GitHub" (token card, then the tools card, then the
+main project), "my main project is owner/name" (what "my pull requests" reads;
+writes still name their project on the card), and the three shortcuts' own
+sentences.

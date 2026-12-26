@@ -33,6 +33,7 @@ import {
   githubGroupSwitchView,
   githubModeRow,
   githubModeSwitchView,
+  githubPrefSwitchView,
   LIGHTS_DETAIL,
   LIGHTS_LABEL,
   LIGHTS_WAITING,
@@ -759,3 +760,17 @@ if (fails.length) {
   process.exit(1);
 }
 console.log("\nWhat asks first: the PC's words, stricter at once, looser on the PC only");
+
+test("GitHub shortcut rows come from the PC, and only turn on from it", () => {
+  const pc = readAsksFirst(C.pc_shipped).tools.githubPrefs;
+  assert.deepEqual(pc.rows.map((r) => r.id),
+    ["github_pref:explain", "github_pref:job_card", "github_pref:skip_low_risk"]);
+  const job = pc.rows[1];
+  assert.equal(job.on, false);
+  assert.equal(githubPrefSwitchView(job, true).disabled, false);
+  assert.equal(githubPrefSwitchView(job, false).disabled, true, "held on a stale link");
+  assert.equal(githubPrefSwitchView({ ...job, canTurnOn: false }, true).disabled, true);
+  assert.equal(githubPrefSwitchView({ ...job, on: true, canTurnOn: false }, false).disabled,
+    false, "off is always possible");
+  assert.equal(githubPrefSwitchView({ ...job, waiting: true }, true).disabled, true);
+});

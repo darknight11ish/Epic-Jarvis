@@ -829,6 +829,14 @@ def _loosen_key(name: str, repo: str) -> str:
     return f"merge:{repo.casefold()}" if name == "auto_merge" else name
 
 
+def loosen_waiting(key: str) -> bool:
+    """Whether a card to turn this on is waiting. `key`: a switch name, or
+    "auto_merge:owner/name"."""
+    name, _, repo = str(key).partition(":")
+    with _LOCK:
+        return _loosen_key(name, repo) in _ASKING
+
+
 def request_loosen(name: str, on: bool, repo: str = "", *,
                    gate_check: Optional[Callable] = None, here: bool = True,
                    start: Optional[Callable] = None) -> str:
