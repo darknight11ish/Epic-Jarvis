@@ -28,7 +28,7 @@ import json
 import os
 import re
 import secrets
-import socket
+import platform
 import threading
 import time
 import urllib.parse
@@ -107,7 +107,7 @@ def never(text: str) -> str:
         return "This could not be checked for passwords, so it stays out."
     if _PATHS.search(text):
         return "This has a file location or a PC address in it."
-    host = socket.gethostname()
+    host = platform.node()
     if len(host) > 3 and re.search(r"(?<![\w-])" + re.escape(host) + r"(?![\w-])", text, re.I):
         return "This has your PC's name in it."
     return ""
