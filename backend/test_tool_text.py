@@ -89,6 +89,14 @@ WHOLE_SURFACE_TOOLS = {"github_pr_scan", "github_merge_pr", "github_fix_and_push
 #: until the owner turns REA on ([rea] enabled AND [tools].enabled both say
 #: yes). 2000 leaves 47 tokens of room.
 PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
+                   # `calendar_write` (2026-12-26, #2500): ONE tool for add,
+                   # change and remove on the Atlas calendar, so its schema
+                   # carries every field an event has (title, date, time, end,
+                   # length, place, notes, reminder, repeat, and which event
+                   # when several share a name). Measured 508 with this
+                   # module's own rule; the cap sits just above it, so any
+                   # growth still fails here.
+                   "calendar_write": 520,
                    "rea_investigate": 2000,
                    # The three GitHub tools of the owner's 2026-11-10 "Everything
                    # at once" decision (github_pr_scan, the carded merge and the
