@@ -207,5 +207,14 @@ for q in ("write me a story about a dragon", "write a story for me", "write my s
           "start a new project"):
     check(f"not the desk's: {q}", SP.hear(q) is None, SP.hear(q))
 
+# Spoken wordings that used to fall through (the field test of 2026-12-26).
+for q in ("hows Nana's story coming along", "how is nanas story going", "check in on Nana's story every week",
+          "stop nagging me about Nana's story"):
+    check(f"heard without tidy wording: {q}", bool(_SP.hear(q) and _SP.hear(q).get("found")), _SP.hear(q))
+for q in ("start a story about my dad", "start a story about Grandpa Joe", "start a story about a dragon"):
+    res = Q.answer(q)
+    check(f"never opens a program: {q}", res is None or res.intent != "open_app",
+          None if res is None else res.reply)
+
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

@@ -1,0 +1,1 @@
+- **Atlas no longer tries to open a program when you say "start a story about my dad".** It now answers about stories, and it understands more ways of asking about a family story, such as leaving out the apostrophe or "stop nagging me about Nana's story".

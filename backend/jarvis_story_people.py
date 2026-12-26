@@ -636,16 +636,20 @@ def due() -> list:
 # Whole sentences only, read by code (jarvis_quick's fast path), so no model sees
 # the desk. Names are matched against the desk's own people and nobody else.
 
-_WHOSE = r"(?:(?P<mine>my)|(?P<x>[^,.?!]{1,60}?)(?:'s|s'))"
+# Spoken and typed words often lose the apostrophe ("hows nana roses story"),
+# so a plain "s" counts as one. A name that matches nobody still goes to the model.
+_WHOSE = r"(?:(?P<mine>my)|(?P<x>[^,.?!]{1,60}?)(?:'s|s'|(?<=[a-z])s))"
 _STORY = _WHOSE + r" (?:life story|story|stories)"
 _OFTEN = r"(?P<often>every week|weekly|every (?:two|2) weeks|every other week|fortnightly|every month|monthly)"
 _ASKS = r"(?:check ?in(?: with me)?|ask me)"
 _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
-    ("look", r"(?:how(?:'s| is| are)|how far along is|how far(?: along)? have (?:we|i) got with) " + _STORY
+    ("look", r"(?:how(?:'?s| is| are)|how far along is|how far(?: along)? have (?:we|i) got with) " + _STORY
              + r"(?: (?:coming(?: along)?|going|getting on|looking|doing))?(?: so far)?"),
     ("look", r"(?:where are we(?: up to)?|how are we doing) (?:with|on) " + _STORY),
     ("look", r"(?:(?:can|could) (?:we|you|i) |let'?s |i want to |i'd like to )?(?:check(?: ?in)? (?:on|about)|"
              r"(?:do|give me) a check[- ]?in (?:on|about)) " + _STORY + r"(?: progress)?"),
+    ("every", r"check ?in (?:on|about) " + _STORY + " " + _OFTEN),
+    ("off", r"stop (?:nagging|reminding|bugging)(?: me)? (?:about|on) " + _STORY + r"(?: anymore| any more)?"),
     ("every", _ASKS + " " + _OFTEN + r" (?:about|on) " + _STORY),
     ("every", _ASKS + r" (?:about|on) " + _STORY + " " + _OFTEN),
     ("off", r"(?:stop (?:checking ?in(?: with me)?|asking(?: me)?)|(?:don'?t|do not) " + _ASKS + r") (?:about|on) "
@@ -699,7 +703,8 @@ _FOR_ME = re.compile(
     r"|write (?:me|us) " + _WHOSE_LIFE + r")", re.I)
 _PROJECT = re.compile(
     r"(?:(?:can|could) (?:we|you) |let'?s |i want to |i'd like to )?(?:start|begin|create|make|set up) "
-    r"(?:a )?(?:new )?(?:family )?(?:story|stories|memoir) project", re.I)
+    r"(?:a )?(?:new )?(?:family )?(?:(?:story|stories|memoir) project"
+    r"|(?:story|memoir) (?:about|for|of) (?:(?:my|our) )?" + _KIN + r"(?: [a-z]+)?)", re.I)
 NOT_FOR_YOU = ("I'd rather not write it for you: it's yours. On the Story desk I ask questions, point out gaps "
                "and help with the order, and you write it. Say \"open the story desk\". On the phone it is under "
                "Brain, Story desk.")
