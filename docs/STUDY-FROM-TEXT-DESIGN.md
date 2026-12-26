@@ -58,7 +58,7 @@ Wrong details in the pasted text (checked in the source):
   reopen this; it needs the owner's explicit yes (section 7, Q1).
 - **One tool table, one permission model.** No tool that shells out to `sa`:
   its own network access and dependency tree would be a second execution path
-  and a card could not show what leaves the PC. Jarvis's own reader and local
+  and a card could not show what leaves the PC. Atlas's own reader and local
   model do the work.
 - **One quiz system, not two.** "Quiz me on my notes" is audit milestone 3
   (FSRS, `py-fsrs`, MIT; its own small database, not memory; a kind on the one
@@ -79,7 +79,7 @@ they copied, a note, a PDF or Word file through the documents feature,
 Flow, in plain words:
 
 1. The owner says "quiz me on this" and gives the text.
-2. Jarvis starts a **temporary chat** and marks the text as outside text.
+2. Atlas starts a **temporary chat** and marks the text as outside text.
 3. The local model writes 5 questions, mixing kinds (recall, explain-why,
    apply-to-a-situation). Each question is tied to the passage it came from.
 4. The owner types an answer to each question, one at a time.
@@ -97,7 +97,7 @@ Design choices:
   are (`backend/eval_memory.py`, `eval_learner.py`): a small test set of
   question, source passage, correct answer and wrong answer, and the grader must
   separate them. Small models grade unreliably, so until it passes, the marks
-  are labelled "Jarvis's guess" in the app.
+  are labelled "Atlas's guess" in the app.
 - **Where a "test tool" is useful.** DeepEval with a local Ollama judge and
   telemetry off may be used by the *developer* in a `tools/`-style script to
   compare graders. It is not shipped or installed by the app.
@@ -118,7 +118,7 @@ must be clean. The feature audit (bugs, both apps, fit) runs with it, as always.
 
 ## 5. Slice B: reading a YouTube transcript (only if the owner says yes)
 
-What it would be: the owner pastes a YouTube link; Jarvis fetches the
+What it would be: the owner pastes a YouTube link; Atlas fetches the
 **caption text only** (no video, no audio) with `youtube-transcript-api` (MIT,
 no API key, unofficial), then runs Slice A on it.
 
@@ -138,7 +138,7 @@ What the owner must accept, plainly:
 How it would follow the rules if allowed:
 
 - **One card per address**, like the approved "news headlines / tell me when
-  this page changes" feature: the card shows the exact link and says "Jarvis
+  this page changes" feature: the card shows the exact link and says "Atlas
   will fetch this video's caption text from YouTube". Nothing else is sent.
   The link itself tells YouTube which video the owner is studying; the card says so.
 - Read-only. Never follows other links. Never acts on what it reads.
@@ -212,10 +212,10 @@ What the second card would add (all unmeasured; the card is not installed):
    is immediate.
 2. **Spoken practice and audio lectures** (later, its own switch, needs
    `study`): a multilingual speech-to-text engine on the PC for a spoken
-   Spanish exercise or an audio file the owner gives Jarvis. Jarvis's speech
+   Spanish exercise or an audio file the owner gives Atlas. Atlas's speech
    engine today (sherpa-onnx, on the processor, 0 GB of graphics memory)
    hears English only, but the same file already offers SenseVoice
-   (multilingual): try that first, measured on Jarvis's own Spanish clips.
+   (multilingual): try that first, measured on Atlas's own Spanish clips.
    `faster-whisper` is only a fallback if SenseVoice is not good enough,
    because a second engine is a second thing to keep safe
    (`backend/jarvis_speech.py`). The phone still does no speech-to-text.
@@ -226,7 +226,7 @@ What the second card would add (all unmeasured; the card is not installed):
    refused; the owner's answer was captions only. A graph database (graphiti)
    also stays out.
 
-The corrected hardware line for the pasted list: Jarvis's everyday model is
+The corrected hardware line for the pasted list: Atlas's everyday model is
 Qwen 3 8B at 16K (about 6.5 GiB on the 8 GB card, with about 6.9 GiB usable),
 not qwen2.5:7b, so nothing should share the 2080 Super with a speech model.
 Anything new that needs graphics memory waits for the second card.
@@ -249,7 +249,7 @@ All nine repos exist (shallow clones read; star counts unverified). Verdicts:
 | yt-to-anki | **GPL-3.0** | Ideas only (clean-room route if ever wanted); also media download is refused. |
 | graphiti | Apache-2.0 | Skip: needs a graph database, telemetry on by default. |
 | srs-benchmark | none | Skip: a research harness on a public dataset, not for personal logs. |
-| faster-whisper | MIT | Optional fallback only; no measured VRAM figure for "small" exists in its README. Jarvis's own speech engine goes first (section 9). |
+| faster-whisper | MIT | Optional fallback only; no measured VRAM figure for "small" exists in its README. Atlas's own speech engine goes first (section 9). |
 | yt-dlp | Unlicense | Not used: it downloads media. |
 
 False claims in the pasted list: openlingo's `src/lib/ai/tools/` (it is one file,
@@ -289,7 +289,7 @@ The source passage is NOT in `Question` until it is answered.
 `counts` are the answered questions only; `again` lists, in question order, every answered question not marked `got_it` AND every question left unanswered (owner, 2026-09-30).
 Limits: `text` 200-20000 characters, `answer` 1-2000, `count` 1-10, 3 open quizzes.
 `grader_verified` is `false` until the grader test set (`backend/quiz_grader_cases.json`)
-has passed on this PC; while false, every app shows "Jarvis's guess" beside a mark.
+has passed on this PC; while false, every app shows "Atlas's guess" beside a mark.
 
 **Errors** (`{"ok": false, "error": <code>, "message": <plain words>}`): `text_too_short`,
 `text_too_long`, `bad_count`, `too_many_quizzes`, `not_found`, `bad_question`,
@@ -299,13 +299,13 @@ On a stale link the apps hold the buttons, like Goals (rule 4).
 
 **Shared words** (both apps, word for word):
 - Page title: `Quiz me on a text`
-- Intro: `Paste some text and Jarvis writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.`
+- Intro: `Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.`
 - Start button: `Write questions`
 - Answer button: `Check my answer`
-- Marks: `Got it` / `Partly` / `Not yet`; label `Jarvis's guess` (while `grader_verified` is false)
+- Marks: `Got it` / `Partly` / `Not yet`; label `Atlas's guess` (while `grader_verified` is false)
 - Finish: `Finish` ; stop: `Stop and forget this quiz`
 - Summary heading: `Look at these again`; empty: `Nothing to look at again.`
-- Outside-text line: `This text is treated as outside text: Jarvis never learns facts from it.`
+- Outside-text line: `This text is treated as outside text: Atlas never learns facts from it.`
 
 **Files.** Backend: `backend/jarvis_quiz.py`, `backend/quiz.patch` (one hunk installing it,
 like `goals.patch`; then run `python3 tools/build_patch_history.py` after `git fetch --unshallow origin`),
@@ -330,7 +330,7 @@ Both apps say these word for word too (desktop `src/quiz.js`, phone `net/Quiz.kt
 - Summary counts line: `2 Got it · 1 Partly · 0 Not yet` (no percentage, no grade)
 - Summary list: one line per question to look at again, `3. <the question's words>` (skipped questions included, no extra label); `(hidden)` in place of the words while the private lists are hidden
 - Close button after the summary: `Close`
-- A PC without the feature: `Your PC's Jarvis does not have Quiz yet - run apply-patches.ps1 on the PC.`
+- A PC without the feature: `Your PC's Atlas does not have Quiz yet - run apply-patches.ps1 on the PC.`
 - Placeholders and small labels: `Paste the text here`, `Type your answer`, `From the text`, `Next question`
 - While the private lists are hidden, `Finish` and `Stop and forget this quiz` stay available in both apps (they show only numbers); questions, answers, comments and passages are hidden.
 
@@ -344,7 +344,7 @@ All five repos exist (shallow clones read; star counts unverified).
 | substudy | Apache-2.0 | Skip: last commit 2024-05, a command-line tool (not a library), needs ffmpeg, its transcribe/translate call OpenAI. Slicing audio by subtitle timing is easy to write ourselves if ever wanted, in the backend, never in the Rust shell. |
 | freelingo | **AGPL-3.0** | Ideas only (no code). Docker + Postgres + Redis; SM-2, not FSRS; has streaks (refused). |
 | mispronunciation repo | Apache-2.0 | Ideas only. **English only** (not Spanish); uses Modal, HuggingFace and Groq clouds; weights not included. espeak/phonemizer is GPL-3 (run as a separate program only). |
-| repeater | Apache-2.0 | Best fit, but not run beside Jarvis (a second scheduler; it checks GitHub for updates daily). Its `Q:` / `A:` / `C:` Markdown card format and the `fsrs` idea inform milestone 3. |
+| repeater | Apache-2.0 | Best fit, but not run beside Atlas (a second scheduler; it checks GitHub for updates daily). Its `Q:` / `A:` / `C:` Markdown card format and the `fsrs` idea inform milestone 3. |
 
 False claims in the pasted list: educhain uses LangChain's parser, not
 "Instructor"; there is no ChatOllama in it (you add it yourself);
@@ -374,14 +374,14 @@ A one-card PC (the same `why` as every other switch; nothing can be turned on):
 
 ```json
 {"id": "study", "name": "Study helper", "what": "Quiz questions are written, and your answers marked, on the second card, so a quiz never slows the everyday chat. The text you paste and the answers you type stay on this PC.", "enabled": false, "active": false, "available": false, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."}
-{"id": "referee", "name": "Referee suggestions", "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.", "enabled": false, "active": false, "available": false, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."}
+{"id": "referee", "name": "Referee suggestions", "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.", "enabled": false, "active": false, "available": false, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Needs a capable second graphics card: only one graphics card found (the NVIDIA GeForce RTX 2080 SUPER)."}
 ```
 
 A capable second card, everything off (the default):
 
 ```json
 {"id": "study", "name": "Study helper", "what": "Quiz questions are written, and your answers marked, on the second card, so a quiz never slows the everyday chat. The text you paste and the answers you type stay on this PC.", "enabled": false, "active": false, "available": false, "needs": [], "model": "qwen3:8b", "model_installed": true, "memory_gib": 7.69, "why": "Off."}
-{"id": "referee", "name": "Referee suggestions", "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.", "enabled": false, "active": false, "available": false, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Off."}
+{"id": "referee", "name": "Referee suggestions", "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.", "enabled": false, "active": false, "available": false, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Off."}
 ```
 
 Both on and working (main switch on, the model installed; `referee` needs no lane, so it is `available`
@@ -389,7 +389,7 @@ whenever it is `active`):
 
 ```json
 {"id": "study", "name": "Study helper", "what": "Quiz questions are written, and your answers marked, on the second card, so a quiz never slows the everyday chat. The text you paste and the answers you type stay on this PC.", "enabled": true, "active": true, "available": true, "needs": [], "model": "qwen3:8b", "model_installed": true, "memory_gib": 7.69, "why": "Working: qwen3:8b on the NVIDIA GeForce RTX 2060, with room for 32,768 tokens of conversation."}
-{"id": "referee", "name": "Referee suggestions", "what": "When a goal step's number reaches your target, Jarvis asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.", "enabled": true, "active": true, "available": true, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Working: it compares the numbers you log with your targets on this PC and loads no model, so it uses none of the card's memory yet."}
+{"id": "referee", "name": "Referee suggestions", "what": "When a goal step's number reaches your target, Atlas asks \"This looks done - tick it?\" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.", "enabled": true, "active": true, "available": true, "needs": [], "model": null, "model_installed": null, "memory_gib": null, "why": "Working: it compares the numbers you log with your targets on this PC and loads no model, so it uses none of the card's memory yet."}
 ```
 
 While a card waits, `pending` lists the id and the row's `why` is `Off. A card to turn it on is waiting for your answer.`
@@ -431,7 +431,7 @@ What it does: Quiz questions are written, and your answers marked, on the second
 Which card: the NVIDIA GeForce RTX 2060 (12 GB, id GPU-8b7e2d44-1c9a-4f3e-a2b6-5e9d0c7f1a23).
 Which model: qwen3:8b, with room for 32,768 tokens - about 7.7 GB of the card's 12 GB.
 
-Jarvis starts a second copy of Ollama that uses only that card and listens on 127.0.0.1:11435 - this PC only, not your network or the internet. Nothing leaves this PC.
+Atlas starts a second copy of Ollama that uses only that card and listens on 127.0.0.1:11435 - this PC only, not your network or the internet. Nothing leaves this PC.
 
 If you did not just ask for this, say no.
 
@@ -443,12 +443,12 @@ Referee suggestions:
 ```
 Turn on "Referee suggestions"?
 
-What it does: When a goal step's number reaches your target, Jarvis asks "This looks done - tick it?" on a card that shows the numbers. Only your tap ticks it: Jarvis never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.
+What it does: When a goal step's number reaches your target, Atlas asks "This looks done - tick it?" on a card that shows the numbers. Only your tap ticks it: Atlas never ticks a step by itself and never runs a test. Today it compares numbers on this PC and loads no model.
 
 Which card: the NVIDIA GeForce RTX 2060 (12 GB, id GPU-8b7e2d44-1c9a-4f3e-a2b6-5e9d0c7f1a23) - it must be there to switch this on, because the later version (reading a project's changes) will use its model.
 Which model: none yet. Nothing is loaded and no second copy of Ollama is started for this. Nothing leaves this PC.
 
-How it asks: at most a few cards a day, one at a time, never while you are in a focus session or Jarvis is in Quiet or Standby. Each card shows the numbers and says "a suggestion from a number, not a check". Your tap ticks the step, the same as ticking it yourself, and you can untick it at once. It never runs a test, and it only looks at your own goals.
+How it asks: at most a few cards a day, one at a time, never while you are in a focus session or Atlas is in Quiet or Standby. Each card shows the numbers and says "a suggestion from a number, not a check". Your tap ticks the step, the same as ticking it yourself, and you can untick it at once. It never runs a test, and it only looks at your own goals.
 
 If you did not just ask for this, say no.
 
@@ -467,10 +467,10 @@ Goal: "run a 5k"
 Step: "get under 30 minutes"
 Evidence: "5k time" is now 29.5 min, and your target is 30 min (lower is better).
 
-This is a suggestion from a number, not a check. Jarvis only compared the latest number you logged with your target. It did not run a test, and it cannot tell whether the work is really finished - only you can say that.
+This is a suggestion from a number, not a check. Atlas only compared the latest number you logged with your target. It did not run a test, and it cannot tell whether the work is really finished - only you can say that.
 
 If you say yes: this step is ticked, the same as if you had ticked it yourself. You can untick it at once in Goals.
-If you say no: nothing changes, and Jarvis will not ask about this step again for a day, then a week, then a month.
+If you say no: nothing changes, and Atlas will not ask about this step again for a day, then a week, then a month.
 ```
 
 For a health or money number the block `This number is private (health or money): it is shown on this screen only and is never read aloud or sent anywhere.` is added before the "If you say yes" line, and the
@@ -516,7 +516,7 @@ the owner's `jarvis_gate.py`, which this repository does not hold - **not checke
   `jarvis_apps.py`'s per-task summary has nothing to be linked to, so only the number candidate is built.
 * **Marking with the bigger local model** (`qwen3:14b`, "One bigger model on both cards"): out of scope for
   `study`. It ties up both cards, so it could not run beside the quiz's lane.
-* The quiz's grader has not been run on the second card's model; marks made there stay "Jarvis's guess".
+* The quiz's grader has not been run on the second card's model; marks made there stay "Atlas's guess".
 * Nothing has run on the real second card.
 
 ## 14. Slice contract (frozen 2026-09-30): YouTube captions
@@ -527,7 +527,7 @@ Slice B, built on the backend (2026-09-30); the apps build from this. The owner'
 
 **The flow (both apps identical).**
 1. The owner pastes a link and presses **Read the captions and write questions**. The app sends `POST /api/youtube/quiz` `{url, count}` (count from the same question-count control the text quiz has; `language` is not offered in the first version). The app does NOT check the link itself beyond "not empty": the PC's refusal message is shown as is.
-2. On **202** the app shows `request.message` ("Waiting for your yes on the approval card.") and **polls `GET /api/youtube/{id}` about every 2 seconds** (stop polling at any end state or when the page closes). The card itself is an ordinary approval (`/api/pending`), decided in the apps' existing approval screens - a **risky approval** (Windows Hello / phone screen lock), never by voice, never from the widget's Approve on the phone without the lock. The desktop widget sends this card's Approve to the Jarvis bar, as for email.
+2. On **202** the app shows `request.message` ("Waiting for your yes on the approval card.") and **polls `GET /api/youtube/{id}` about every 2 seconds** (stop polling at any end state or when the page closes). The card itself is an ordinary approval (`/api/pending`), decided in the apps' existing approval screens - a **risky approval** (Windows Hello / phone screen lock), never by voice, never from the widget's Approve on the phone without the lock. The desktop widget sends this card's Approve to the Atlas bar, as for email.
 3. States: `waiting` -> `fetching` -> `writing` -> `ready`. On `ready` the app opens `request.quiz` as the ordinary quiz (all of section 98 unchanged; answering uses `/api/quiz/{id}/answer`). On `denied`, `timed_out`, `withdrawn`, `refused` or `failed` the app shows `request.message` and offers the link field again. A **Cancel** button (`POST /api/youtube/{id}/cancel`) is shown only in `waiting`; it is never held on a stale link.
 4. `request.truncated` true: show `request.message` above the questions (it already says the quiz covers only the first part).
 5. A quiz with `provenance: "outside"` shows the **outside line** (below) in place of "This text is treated as outside text..." and a small label `From YouTube captions`. Answer marking, Finish, Stop and the crisis message are exactly the text quiz's.
@@ -536,21 +536,21 @@ Slice B, built on the backend (2026-09-30); the apps build from this. The owner'
 * **Rule 4 / stale link:** the start button is held (greyed, with the app's usual "waiting for a live link" words) on a stale link. Polling, Cancel and reading a finished quiz are not held.
 * **Under "Hide memory lists and chat history":** the link field's text, `request.link` and the quiz's words are hidden like the text quiz's; the state message and Cancel stay. Never keep the pasted link anywhere on the app side (not in a saved draft, not in a log, not in a notification). Clear the field once the card is raised.
 * **App lock (desktop):** the page is behind the lock like the rest of Quiz.
-* **Never** put the link or a video id into a notification, a toast, a widget line or the desktop tray. Approval-card titles are the PC's words (`Jarvis wants to fetch the caption text of a YouTube video for a quiz`); an app does not build a card text itself.
-* **A PC without the feature** answers `GET /api/youtube` with 404 (or 503): show "Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC." and hide the block. Do not probe by starting a request.
+* **Never** put the link or a video id into a notification, a toast, a widget line or the desktop tray. Approval-card titles are the PC's words (`Atlas wants to fetch the caption text of a YouTube video for a quiz`); an app does not build a card text itself.
+* **A PC without the feature** answers `GET /api/youtube` with 404 (or 503): show "Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC." and hide the block. Do not probe by starting a request.
 * **Speech:** questions and marks are ordinary answers; none is read aloud (outside text). The crisis message (section 98.4) is shown as for a text quiz.
 * **Keep (section 102):** unchanged in the apps. See the open question below.
 
 **Shared words (both apps, word for word; the PC also sends them in `GET /api/youtube`).**
 * Block title: `Quiz me on a YouTube video`
-* Intro: `Paste a YouTube link and Jarvis reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.`
+* Intro: `Paste a YouTube link and Atlas reads the video's captions (the words shown as subtitles), then quizzes you on them. It asks with a card first, every time.`
 * The terms line (shown under the link field, always visible, not behind a tap): `This breaks YouTube's terms and may be blocked. Only the caption text is fetched - never the video or its sound. The link tells YouTube which video you are studying.`
-* Outside line (during and after the quiz): `The captions are treated as outside text: Jarvis never learns facts from them. Your answers are marked by the model on this PC.`
+* Outside line (during and after the quiz): `The captions are treated as outside text: Atlas never learns facts from them. Your answers are marked by the model on this PC.`
 * Link field placeholder: `Paste a YouTube video link`
 * Start button: `Read the captions and write questions`
 * Cancel: `Cancel`
 * Small label on the quiz: `From YouTube captions`
-* Missing feature: `Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.`
+* Missing feature: `Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 on the PC.`
 * State messages come from the PC (`request.message`); for reference: `waiting`: Waiting for your yes on the approval card. `fetching`: Reading the captions from YouTube... `writing`: Writing the questions... `ready`: Ready. `denied`: You said no, so nothing was fetched. `timed_out`: Nobody answered the card in time, so nothing was fetched. `withdrawn`: You cancelled before the card was answered, so nothing was fetched. `refused`: The card could not be answered, so nothing was fetched. `failed`: Could not make a quiz from that video.
 * Every refusal and failure message comes from the PC (section 112.2); the apps never rewrite it and never show an error code.
 
@@ -577,7 +577,7 @@ The cloud grader, built on the backend (2026-09-30); the apps build from this. T
 2. The owner presses **Grade this better**. The app sends `POST /api/quiz-cloud/grade` `{quiz_id}` (no `service` in the first version). Any refusal is shown as the PC's `message`, word for word, and no card exists.
 3. On **202** the app shows `request.message` and **polls `GET /api/quiz-cloud/{id}` about every 2 seconds** (stop at any end state or when the page closes). The card is an ordinary approval (`/api/pending`), decided in the apps' existing approval screens - a **risky approval** (Windows Hello / phone screen lock), never by voice, never from the phone widget's Approve without the lock. The app does not build the card text.
 4. States: `waiting` -> `sending` -> `ready`. On `ready` the app reloads the quiz (`request.quiz`, or `GET /api/quiz/{id}`): each re-marked question now has `mark.marked_by == "cloud"` and `mark.service`; show `Marked by <service>` beside such a mark. On `denied`, `timed_out`, `withdrawn`, `refused` or `failed` show `request.message`; the marks are unchanged and the button is offered again. **Cancel** (`POST /api/quiz-cloud/{id}/cancel`) only in `waiting`; never held on a stale link.
-5. A quiz with `grader_verified: false` keeps "Jarvis's guess" beside every mark, cloud marks included.
+5. A quiz with `grader_verified: false` keeps "Atlas's guess" beside every mark, cloud marks included.
 
 **Rules for the apps.**
 * **Rule 4 / stale link:** the start button is held (greyed, the usual "waiting for a live link" words). Polling, Cancel and reading a finished quiz are not held.

@@ -31,7 +31,7 @@ WHAT IS CHECKED
      published-base twin.
 
 WHY THE ENVIRONMENT CHECK IS THE IMPORTANT ONE
-`backend/jarvis_child_env.py` exists because Jarvis's own environment holds the
+`backend/jarvis_child_env.py` exists because Atlas's own environment holds the
 pairing token, the Joplin token, the Obsidian key and every `*_KEY` /
 `*_PASSWORD` / `*_SECRET` the owner has set. The old probe handed that whole
 environment to each third-party binary it found. CLAUDE.md rule 3 says a key is

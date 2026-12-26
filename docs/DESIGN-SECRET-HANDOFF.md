@@ -11,7 +11,7 @@ HUD-owned browser session. No real UIA window or browser page has been driven
 from this container - the wiring is proven by its own suite only.
 
 **Why this exists.** `jarvis_ui_control.py` refuses a password-masked control outright
-(`code` `password_control`), and that refusal is right. It also means Jarvis cannot log
+(`code` `password_control`), and that refusal is right. It also means Atlas cannot log
 in anywhere for the owner. The owner-secret hand-off keeps the refusal for the MODEL
 while adding the one flow that is safe: the owner types the secret into a card the HOST
 draws, the host types it into the control the owner approved, and the value never enters
@@ -48,7 +48,7 @@ Two clearly separated boxes, because the model's text is untrusted and the targe
 | box | source | contents |
 |---|---|---|
 | host-verified target | read by the wiring layer from the OS (UIA) or the browser (`page.url`) at the moment the card is raised | page: exact scheme + host + port + path, with the registrable domain emphasised; a red `UNENCRYPTED HTTP` badge when the scheme is not https. window: executable name, PID, window title, control type and `IsPassword=True` |
-| agent-claimed purpose | the tool-call argument, cleaned and capped at 120 chars | shown inside a muted, labelled box: `Jarvis's note (unverified): "..."` |
+| agent-claimed purpose | the tool-call argument, cleaned and capped at 120 chars | shown inside a muted, labelled box: `Atlas's note (unverified): "..."` |
 
 The owner types into a `type=password`, `autocomplete=off` input, then presses one
 button - `[Type into <verified target>]` - or `[Cancel]`.

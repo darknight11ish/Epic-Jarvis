@@ -194,7 +194,7 @@ class R8SourcePinTest {
      * classes into two, and the release build could no longer tell the cards
      * apart: Glance finds a widget's ids by the widget class's canonical name
      * (`GlanceAppWidgetManager.getGlanceIds`), so a merged class made every
-     * board card repaint with the last slot's widget - the owner's "Jarvis
+     * board card repaint with the last slot's widget - the owner's "Atlas
      * widget 2 still says No widget chosen" field-test finding. The mechanism,
      * the dexdump evidence and the phone symptom are all in
      * app/proguard-rules.pro under "A HOME-SCREEN WIDGET'S CLASS NAME IS ITS

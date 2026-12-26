@@ -842,7 +842,7 @@ def t_obsidian_themes_css_and_templates_are_not_features():
         reply = got.reply if got else ""
         check("... saying it is not one of my features",
               "That is not one of my features on this PC." in reply, reply[:260])
-        check("... and naming the thing Jarvis does not change",
+        check("... and naming the thing Atlas does not change",
               "theme" in reply.lower() or "templates" in reply.lower(), reply[:260])
         check("... and pointing at the whole list",
               "Everything Atlas can do" in reply, reply[:260])

@@ -132,7 +132,7 @@ class World:
 
 
 #: The folder the test's allowed files live in - the stand-in for the owner's
-#: "Folders Jarvis may look in" (`jarvis_documents.folders()` on his PC).
+#: "Folders Atlas may look in" (`jarvis_documents.folders()` on his PC).
 ROOT = None
 FILE = None
 

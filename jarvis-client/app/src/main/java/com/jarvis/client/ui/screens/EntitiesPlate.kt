@@ -50,7 +50,7 @@ import java.time.ZoneId
 /**
  * "People and things" on Brain ([Entities], the owner's decision of
  * 2026-09-30, docs/GALAXY-PANEL-DESIGN.md option B): the people, pets,
- * places and things Jarvis's saved facts name. A list grouped by kind -
+ * places and things Atlas's saved facts name. A list grouped by kind -
  * People, Pets, Places, Organisations, Projects, Things, Other - each row a
  * name and how many facts name it. Tap one to read those facts, newest first,
  * 20 at a time ("Show 20 more"), and the **other names those same facts

@@ -120,7 +120,7 @@ def t_round_trip_and_no_plain_text_on_disk():
 
 def t_side_talk_in_live_is_not_kept():
     """The owner's answer of 2026-09-28: a remark the model called "not for
-    me" in Jarvis Live is not kept in chat history at all - not the words,
+    me" in Atlas Live is not kept in chat history at all - not the words,
     not the marker - and the conversation around it is kept as usual."""
     w = World()
     try:
@@ -1069,7 +1069,7 @@ def t_archiving_one_chat_hides_it_and_unarchive_brings_it_back():
         # expects the PC to AND them: one archived Live session, and ?kind=
         # narrows the archive rather than being ignored.
         w.clock.t += 60
-        # Jarvis Live marks the MESSAGE it sends (`live: true`), not the body:
+        # Atlas Live marks the MESSAGE it sends (`live: true`), not the body:
         # that is what makes the conversation kind "live".
         w.log.record_turn({"conversation_id": "conv-archlive", "device": "hud",
                            "messages": [{"role": "user", "content": "a live session",

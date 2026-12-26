@@ -13,7 +13,7 @@ import java.util.Locale
  * "Train my voice": the words and rules, with no Android in them, so every
  * sentence the screen shows is unit-tested (`VoiceTrainingTest`).
  *
- * What the feature is. Jarvis only obeys the owner's voice, and it learns
+ * What the feature is. Atlas only obeys the owner's voice, and it learns
  * that voice from a few recorded sentences. The phone records them - the same
  * recorder and format as the talk button, so the PC checks like with like -
  * and sends them to the PC. The PC does NOT learn from them straight away: it
@@ -140,7 +140,7 @@ object VoiceTraining {
         else -> null
     }
 
-    /** One line: is Jarvis trained on the owner's voice, as the PC last said. */
+    /** One line: is Atlas trained on the owner's voice, as the PC last said. */
     fun stateLine(status: VoiceStatus, answered: Boolean): String {
         val gate = status.gate
         return when {

@@ -385,7 +385,7 @@ def trim_table(conn: sqlite3.Connection, table: str, keep: int,
 
     The newest are decided by `order_by` descending - for traces.db that is
     `id`, the row's own insertion order - so the cap is "the last 10,000
-    things Jarvis did", not an arbitrary 10,000. Idempotent: a table already
+    things Atlas did", not an arbitrary 10,000. Idempotent: a table already
     at or under the cap is not touched (no DELETE is even run).
     """
     if not _IDENT.match(table or "") or not _IDENT.match(order_by or ""):

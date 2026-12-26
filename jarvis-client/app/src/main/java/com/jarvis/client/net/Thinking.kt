@@ -9,13 +9,13 @@ import kotlinx.serialization.json.contentOrNull
 /**
  * Per-model thinking levels (Section 5.5; backend `jarvis_thinking.py`, `thinking.patch`).
  *
- * Lets Jarvis think through complex questions before answering. Thinking
+ * Lets Atlas think through complex questions before answering. Thinking
  * spends conversation room (tokens).
  * Levels: Off / Quick / Deep / Auto per running model.
  * Changing levels needs NO approval card.
  *
  * AND WHEN thinking happens at all is the owner's own choice (2026-10-11):
- * "Only when I ask" (ordinary answers are written straight away; Jarvis
+ * "Only when I ask" (ordinary answers are written straight away; Atlas
  * thinks on the questions the owner asks him to) or "Always". That choice is
  * the PC's, made from either app, and [ONE_SHOT] is the one-question version
  * of asking for it - see its own doc.
@@ -29,13 +29,13 @@ object Thinking {
 
     const val TITLE = "Thinking levels"
     const val DETAIL =
-        "Lets Jarvis think through complex questions before answering. " +
+        "Lets Atlas think through complex questions before answering. " +
             "Thinking spends some of your conversation room."
     const val NOTICE =
-        "Thinking uses conversation room: when Jarvis thinks before answering, " +
+        "Thinking uses conversation room: when Atlas thinks before answering, " +
             "the thinking tokens take up part of the conversation room."
     const val MISSING =
-        "Your PC's Jarvis does not have thinking controls yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas does not have thinking controls yet - run apply-patches.ps1 on the PC."
 
     val LEVEL_LABELS: Map<String, String> = linkedMapOf(
         "off" to "Off",
@@ -51,7 +51,7 @@ object Thinking {
         "auto" to "Automatic. Decides whether to think based on the question (simple questions stay fast, complex questions think deeply).",
     )
 
-    // ------------------------------------------- when Jarvis thinks (2026-10-11) ---
+    // ------------------------------------------- when Atlas thinks (2026-10-11) ---
     //
     // The owner's choice, in two plain words, stored on the PC
     // (`jarvis_thinking.set_when`, in the same small `thinking.json` the levels
@@ -67,7 +67,7 @@ object Thinking {
      *  because thinking on is what returns an empty answer. */
     const val WHEN_DEFAULT = WHEN_ASKED
 
-    const val WHEN_TITLE = "When Jarvis thinks"
+    const val WHEN_TITLE = "When Atlas thinks"
     const val WHEN_DETAIL =
         "Thinking is the extra step some models take before answering. " +
             "It spends part of your conversation room."
@@ -80,9 +80,9 @@ object Thinking {
     )
 
     val WHEN_WHY: Map<String, String> = linkedMapOf(
-        WHEN_ASKED to "Ordinary answers are written straight away. Jarvis thinks " +
+        WHEN_ASKED to "Ordinary answers are written straight away. Atlas thinks " +
             "only on the questions you ask him to think about.",
-        ALWAYS to "Jarvis may think before every answer. Answers can take longer, " +
+        ALWAYS to "Atlas may think before every answer. Answers can take longer, " +
             "and thinking uses part of your conversation room.",
     )
 
@@ -94,7 +94,7 @@ object Thinking {
     // the reason a later message behaves differently.
 
     /** The `/api/chat` body's field: present, and true, only on a question the
-     *  owner asked Jarvis to think about - never sent as `false`, so an
+     *  owner asked Atlas to think about - never sent as `false`, so an
      *  ordinary question is exactly what it was (the same rule
      *  [TemporaryChat.FIELD] follows). */
     const val ONE_SHOT = "think"

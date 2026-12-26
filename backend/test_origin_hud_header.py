@@ -7,7 +7,7 @@ On the server that header is load-bearing in exactly one place: jarvis_hud.py's
 `_origin_ok` accepts a request that carries no `Origin` **only** when it also
 carries that header, because a custom header forces a CORS preflight and so
 cannot be produced by a drive-by simple request from a page the owner merely
-visited - which is what stops such a page approving Jarvis's own pending
+visited - which is what stops such a page approving Atlas's own pending
 commands.
 
 The promises-vs-tests audit (2026-10-04, section 7 item 1 of

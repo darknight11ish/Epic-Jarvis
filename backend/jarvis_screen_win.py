@@ -24,11 +24,11 @@ WHAT IS TESTED, AND WHAT IS NOT
     so plainly ("programs that do not mark password boxes").
 
 SCREEN SAFETY (2026-09-29, the owner's "all three"): the picture is taken with
-every window Jarvis must not show painted SOLID BLACK - not only the one in
+every window Atlas must not show painted SOLID BLACK - not only the one in
 front. The window list (`_list_windows`, EnumWindows, top of the stack first)
 is read just before and just after the grab; `must_hide` says which windows
 go black (a program on the Never look at list, a private browser window,
-Jarvis's own windows, the lock screen and admin prompts, and a browser that is
+Atlas's own windows, the lock screen and admin prompts, and a browser that is
 not in front on a listed site or whose site cannot be read); `mask_rects`
 takes away what an OPAQUE window in front already hides (a see-through or
 click-through one never counts - it could be an invisible overlay); and
@@ -199,10 +199,10 @@ def _protection():
 
 def must_hide(w: dict, never, *, front_hwnd=None,
               address_of: Optional[Callable] = None) -> bool:
-    """Is this window one Jarvis must never show in a picture?
+    """Is this window one Atlas must never show in a picture?
       * a program on the owner's Never look at list (and the lock screen and
         admin prompts, which are never on it);
-      * one of Jarvis's own windows;
+      * one of Atlas's own windows;
       * a private browser window;
       * a browser window, not the one in front, showing a site on the list -
         or one whose site cannot be read while the list holds sites (the
@@ -364,10 +364,10 @@ def unavailable_why() -> str:
     if os.name != "nt":
         return "This is not Windows."
     if not available():
-        return ("The 'uiautomation' package is missing, and Jarvis will not look at the screen "
+        return ("The 'uiautomation' package is missing, and Atlas will not look at the screen "
                 "without it: it is what tells a password box from any other box. In PowerShell "
-                "on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . "
-                "Then restart Jarvis.")
+                "on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . "
+                "Then restart Atlas.")
     return ""
 
 
@@ -790,7 +790,7 @@ def take_picture(snap: dict, whole: bool, never, *, rect_of: Callable, grab: Cal
     cannot be had; anything in the masking raises."""
     if never is None or getattr(never, "broken", True):
         return None
-    # "Protected from Jarvis" (2026-10-31), belt: a direct caller of this
+    # "Protected from Atlas" (2026-10-31), belt: a direct caller of this
     # capture door is refused before a pixel is read, for the target window
     # and for any blocked program visible on a whole-monitor shot.
     if protected_capture_problem(snap):
@@ -833,7 +833,7 @@ def take_picture(snap: dict, whole: bool, never, *, rect_of: Callable, grab: Cal
 
 def capture(snap: dict, whole: bool = False, never=None) -> Optional[bytes]:
     """The picture: a PNG of the window in front (or, with `whole`, its
-    whole monitor), in memory, with every window Jarvis must not show
+    whole monitor), in memory, with every window Atlas must not show
     painted SOLID BLACK (see must_hide and take_picture). `never` is the
     owner's Never look at list (jarvis_screen.NeverLook). None when it cannot
     be taken OR cannot be made safe: FAIL CLOSED. Never touches the disk."""

@@ -86,7 +86,7 @@ and mostly out of date. This file replaces it as the place to start.
 
 1. `cd "$env:USERPROFILE\Epic-Jarvis-main"; git pull`
 2. `$b = (Get-Item "$env:USERPROFILE\Documents\Claude\Open*\Desk*\jarvis_hud.py").DirectoryName; powershell -ExecutionPolicy Bypass -File .\scripts\apply-patches.ps1 -BackendPath $b -FixLineEndings`
-   (Jarvis must be closed first; the script now refuses to run while it is
+   (Atlas must be closed first; the script now refuses to run while it is
    running unless `-Force`.) Green "ALL DONE" = worked and proven. Yellow
    "DONE but NOT fully proven" = applied, some tests could not run (normal on
    the owner's PC). Red "DONE WITH PROBLEMS" = read the list; it prints a
@@ -131,7 +131,7 @@ and mostly out of date. This file replaces it as the place to start.
     in both apps** (`web_search_enable` card via `web-search-switch.patch`);
     settings registry knows devices, crash notes, quick tiles; phone voice
     switches moved to Settings > Voice; phone Settings jump list; greyed panels
-    say why on a stale link; "What Jarvis can reach" explains file-only tools.
+    say why on a stale link; "What Atlas can reach" explains file-only tools.
   - **Phone hardening:** Live/handoff start only with an app-private secret
     (`InternalLaunch`), the approval widget and Mute tile obey App lock, stream
     start single-file, all notification ids in `NotificationIds`, TalkBack labels.
@@ -148,7 +148,7 @@ and mostly out of date. This file replaces it as the place to start.
   - **Supply chain:** telemetry env switches (`jarvis_child_env.py`), `cargo deny`
     checks sources, CI pip installs pinned.
   - **Update script:** rehearse-then-convert, honest summary/exit codes,
-    one-line restore, refuses while Jarvis runs, guards `git` against an outer repo.
+    one-line restore, refuses while Atlas runs, guards `git` against an outer repo.
 
 CI at merge: all 17 checks green (backend, frontend, rust incl. `cargo test` on
 Windows, powershell-5, audit incl. `cargo deny` sources, python-advisories,
@@ -267,7 +267,7 @@ Source: two audits this session (phone, desktop). Verified findings still open:
   section or chat, opening behind App lock; more tile actions (Coming up, Look at
   this, Live). The five long-press shortcuts (Talk, Live, Note, Brief me, What did
   I miss) are static. A hint in both apps saying where the face-free chat is
-  (desktop: the Jarvis bar, Alt+Space; phone: Appearance > face size "Hidden").
+  (desktop: the Atlas bar, Alt+Space; phone: Appearance > face size "Hidden").
 - "Talk about this in Live" share can still start Live once unlocked if another
   app fires it: make it open the Live screen with the shared text and wait for
   Start (like the tile now does).
@@ -374,7 +374,7 @@ section 5 says never compress facts or transcripts. Do: a size line in Brain
 VACUUM/incremental_vacuum after an Erase (at most hourly); **measure** dropping
 retired facts' vectors and int8 vectors with `backend/eval_memory.py` on the
 owner's PC before keeping either; a soft "memory is large" note at 50,000 facts.
-Storage: a read-only "What Jarvis is using" list in both apps (per store, honest
+Storage: a read-only "What Atlas is using" list in both apps (per store, honest
 sizes; Ollama says "estimate"); Brain > Model lists installed models with size and
 last use and offers **Remove behind one card** (never the model in use or its
 rollback copy); gzip audit logs older than 7 days, delete at 90 (they hold tool
@@ -417,7 +417,7 @@ real `.openjarvis` sizes; whether the old Kokoro v0.19 pack stays after upgrade.
   `IsPassword` may read False when accessibility is off; the picture reader's
   Ollama keeps its last prompt in cache (no way found for another request to read
   it); Pictures lane `think:false` behaviour on `qwen2.5vl:7b` untested.
-- Backups: no writer-pause hook, so a restore still needs a Jarvis restart; backups
+- Backups: no writer-pause hook, so a restore still needs an Atlas restart; backups
   are manual only (no "backup is old" nudge, no success/failure notification); no
   "verify this backup opens" button; no size-based prune; old/new schema version
   not checked on restore; folder problems (removed drive, full disk, spaces, network
@@ -483,7 +483,7 @@ real `.openjarvis` sizes; whether the old Kokoro v0.19 pack stays after upgrade.
 **Environment**
 - No local Android compiler (`dl.google.com` blocked): **GitHub Actions is the only
   Kotlin compiler.** The phone build/test/smoke jobs live in a SEPARATE workflow,
-  `Jarvis client` (`.github/workflows/jarvis-client.yml`), which is NOT in the pull
+  `Atlas client` (`.github/workflows/jarvis-client.yml`), which is NOT in the pull
   request's usual check list and only runs when `jarvis-client/` files change.
   **Always read it** (`actions_list list_workflow_runs` with `resource_id
   jarvis-client.yml`, branch filter). It failed silently on my earlier pushes

@@ -901,7 +901,7 @@ jobs:
           python backend/test_settings_rows.py
           node jarvis-desktop/tests/settings-catalogue.mjs
       # The animals' new behaviours as the desktop feeds them (the moments'
-      # relay, the lock rules) and the faces at every speed of Jarvis's
+      # relay, the lock rules) and the faces at every speed of Atlas's
       # voice (the phrase-end finder, the robot's eye pulse). Both also run,
       # whole, in the frontend job's every-suite loop; here - with no browser
       # installed - animal-behaviours runs its browser-free half and skips
@@ -2491,7 +2491,7 @@ jobs:
       # it exists.
       # ---------------------------------------------------------------------
       # Every media clip this app plays is a `data:` URI, and `media-src` said
-      # `'self' blob:` - so the browser refused every one of them and Jarvis
+      # `'self' blob:` - so the browser refused every one of them and Atlas
       # spoke nothing at all, with no error anywhere and no failing test. The
       # CSP is fixed; this is what keeps it fixed.
       - name: Media sources are permitted by the app CSP
@@ -2838,7 +2838,7 @@ jobs:
       # ---------------------------------------------------------------------
       # ONE MORE SCANNER: every way out names the one egress gate.
       #
-      # Jarvis is local-first, not local-only: the outbound hosts this tree
+      # Atlas is local-first, not local-only: the outbound hosts this tree
       # spells can carry a request off this PC, and until 2026-11-16 each
       # sender decided for itself whether it was allowed to. That decision now
       # lives in ONE place (`backend/jarvis_egress_gate.py`, asked by
@@ -2877,7 +2877,7 @@ jobs:
       # suites that pin a COUNT still pass, because a count is not the wording.
       #
       # Measured 2026-11-15 in a clean worktree of origin/main 3beaa66b9: the
-      # desktop's --check exited 0 and the phone's exited 1. 052072133 ("Jarvis
+      # desktop's --check exited 0 and the phone's exited 1. 052072133 ("Atlas
       # knows every paired device") moved a `where` sentence in the contract
       # and re-ran no writer; the phone prints `where` as a row's "why", so its
       # directory described the old Devices row from that merge on, and nothing
@@ -2915,7 +2915,7 @@ jobs:
       # the shape that cost this project a day. Each needs something CI does
       # not have, and each still runs on the owner's PC or not at all:
       #   check_apk_16kb.py    - exits 1 with "no APK found. Build one first."
-      #                          The APK is built in the `Jarvis client`
+      #                          The APK is built in the `Atlas client`
       #                          workflow, so that is where it belongs.
       # A CHECKER WHOSE VALUE IS A HOST ARTEFACT BELONGS IN THE BY-HAND PATH;
       # ONE THAT READS ONLY THE REPOSITORY BELONGS IN THE `audit` JOB. That is

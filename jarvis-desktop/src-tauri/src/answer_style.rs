@@ -32,8 +32,7 @@ pub(crate) const ANSWER_STYLE_PATH: &str = "/api/answer-style";
 /// What a backend without `jarvis_answer_style.py` is told. The Settings page
 /// carries the same sentence as its own fallback, so a PC that answers nothing
 /// at all still says something true.
-pub(crate) const ANSWER_STYLE_MISSING: &str =
-    "Your PC's Jarvis has no answer-layout setting yet - \
+pub(crate) const ANSWER_STYLE_MISSING: &str = "Your PC's Atlas has no answer-layout setting yet - \
                                               run apply-patches.ps1 on the PC.";
 
 /// A 2xx whose body this app cannot read. Never drawn as a chosen style: a

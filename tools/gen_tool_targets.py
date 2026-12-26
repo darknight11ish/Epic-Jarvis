@@ -7,7 +7,7 @@
 THE MEASURED GAP (2026-11-07, feature-awareness audit H7 / live-parity LP-2).
 `jarvis_asks_first.TOOLS_SWITCHABLE` lists every tool an app may switch ON -
 60 of them on 2026-11-05 - and Settings draws a row for each even though the
-backend never read those rows before this run. Chat and Jarvis Live resolve a
+backend never read those rows before this run. Chat and Atlas Live resolve a
 tool switch through `jarvis_settings_registry._TOOL_TARGETS`, and that table
 named only the four reading tools (`calendar_read`, `email_read`,
 `notes_search`, `home_read`). Measured: *"Turn on the browser control tool."*
@@ -52,6 +52,7 @@ Standard library only.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -176,6 +177,10 @@ def names_for(tool: str) -> tuple:
     except Exception:                        # noqa: BLE001 - generator input only
         real = tool
     words = " ".join(str(real).replace("_", " ").split())
+    # A tool whose identifier still carries the old name (`protect_from_jarvis`)
+    # is said with the assistant's name, Atlas: the owner's ruling of
+    # 2026-12-20 is that the word "jarvis" does not work anywhere.
+    words = re.sub(r"\bjarvis\b", "atlas", words)  # atlas-rename: keep
     derived = () if not words else (
         f"the {words} tool",
         f"{words} tool",

@@ -249,7 +249,7 @@ def t_download_drop():
 
 def t_deep_research():
     def search(plan):
-        return {"ok": False, "error": "Jarvis could not reach the search provider."}
+        return {"ok": False, "error": "Atlas could not reach the search provider."}
 
     v = types.SimpleNamespace(allowed=True, outcome="allowed", reason="", tier="ask")
     deps = {"gate": lambda *a, **k: v, "search": search,

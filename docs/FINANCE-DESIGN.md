@@ -13,17 +13,17 @@ Section 9 lists the questions the owner still has to answer.
 ## In short
 
 - **Spending:** the owner drops a bank export (CSV or Excel) into a folder that
-  is already on "Folders Jarvis may look in". They ask "how much did I spend on
+  is already on "Folders Atlas may look in". They ask "how much did I spend on
   food last month?". **Plain Python code adds the numbers up.** The AI model
   only puts a sentence around them. The table appears on screen only.
 - **How the code reads the file:** Python's built-in `csv` module plus
   `openpyxl`, which is already installed (MarkItDown's Excel part brings it). No
-  DuckDB: it would be a new heavy download, and Jarvis has no need to run
+  DuckDB: it would be a new heavy download, and Atlas has no need to run
   model-written database queries for this.
 - **Categories** are plain keyword rules in a small file the owner can read and
   edit. The model may *suggest* a category for a shop name; nothing is kept
   until the owner taps yes.
-- **Retirement what-if:** about 150 lines of Jarvis's own `numpy` code, not
+- **Retirement what-if:** about 150 lines of Atlas's own `numpy` code, not
   monteplan (reasons in section 6). It says "in about 78 of 100 simulated
   futures the money lasts to age 95", never one exact number, with a
   "not financial advice; a simplified model" line every time.
@@ -43,7 +43,7 @@ Section 9 lists the questions the owner still has to answer.
   stored as SQL to run; no bank connections; no new server or port; "never
   reached" is its own answer.
 - **Muse comparison** (`COMPETITORS-MUSE-2026-09-25.md`): Muse links bank
-  accounts through Plaid and kept nudging for more data. Jarvis reads only a
+  accounts through Plaid and kept nudging for more data. Atlas reads only a
   file the owner chose to drop in, and never suggests connecting a bank.
 - **Outside text.** A bank file is a file, so what the tool returns counts as
   outside text (as `my_files` results do): a note written afterwards asks first,
@@ -56,10 +56,10 @@ Section 9 lists the questions the owner still has to answer.
    already decided when the folder was added; nothing new to approve.)
 2. Owner asks in chat, typed or spoken: "how much did I spend on food last
    month?" or "spending by category for 2026".
-3. **First time for a file shape only:** Jarvis says it does not know the
+3. **First time for a file shape only:** Atlas says it does not know the
    columns and opens a small "Check these columns" box on the PC (section 3.1).
    The owner confirms once; it is remembered for files with the same header.
-4. Jarvis answers with one sentence and a small table, drawn from numbers the
+4. Atlas answers with one sentence and a small table, drawn from numbers the
    code computed. Spoken turns say "I have put it on your screen."
 
 ## 3. Spending summaries: design
@@ -80,7 +80,7 @@ Section 9 lists the questions the owner still has to answer.
   owner change any dropdown.
 - **A "profile"** is the confirmed mapping (columns, separator, date order,
   number style, sign rule, header row, skip footer rows). Saved in
-  `spending-profiles.json` in the Jarvis settings folder, keyed by a fingerprint
+  `spending-profiles.json` in the Atlas settings folder, keyed by a fingerprint
   of the header row (a hash of the lowercased header cells, never file content).
   Same header again means no question. The owner can see and delete profiles.
   Nothing here is a secret; the file holds column names and choices only.
@@ -285,7 +285,7 @@ place to do it.
   config editing on the phone". The phone can ask the same questions and read
   the answer, because the PC does the work and sends back only a table over
   Tailscale or Meshnet (screen only, not stored on the phone).
-- If a file needs its columns confirmed, the phone says "Open Jarvis on the PC to
+- If a file needs its columns confirmed, the phone says "Open Atlas on the PC to
   check the columns" instead of asking.
 - `tools/check_parity.py` must be clean (routes classified `pc-only` or shared).
 
@@ -331,11 +331,11 @@ Answer, always in this shape:
   is added by code, like every other sentence in the answer. With no spending in
   retirement there is no balance to project, so neither block is added.
 
-### 6.2 monteplan or Jarvis's own numpy: compared
+### 6.2 monteplan or Atlas's own numpy: compared
 
 | | engineerinvestor/monteplan | ~150 lines of own numpy |
 |---|---|---|
-| Licence | Apache-2.0 | Jarvis's own (MIT) |
+| Licence | Apache-2.0 | Atlas's own (MIT) |
 | Python | needs >= 3.11 | works on the backend's range |
 | Dependencies | numpy, scipy, pydantic, click, pyyaml | numpy (already required) |
 | Install | not on PyPI as far as checked; from source | nothing new |
@@ -410,12 +410,12 @@ monteplan facts above are from the request and not re-checked here.
 - **Econumo:** young project, a Go server, and the edition described was hosted;
   a hosted budget is money data leaving the PC.
 - **Beancount:** GPL-2.0, so it could only ever be a separate program, never part
-  of Jarvis (`THIRD-PARTY-NOTICES.txt` already says no GPL part is inside the
-  apps). Later, Jarvis could read the owner's own `.bean` files with its **own
+  of Atlas (`THIRD-PARTY-NOTICES.txt` already says no GPL part is inside the
+  apps). Later, Atlas could read the owner's own `.bean` files with its **own
   small parser** (plain text: date, account, amounts), no Beancount code.
 - **Fava:** Beancount's web viewer, so the same reasons and one more server.
 - **Bank connections (Plaid, Open Banking, screen-scraping a bank site):**
-  refused. They hand Jarvis's bank credentials or a long-lived token to a third
+  refused. They hand Atlas's bank credentials or a long-lived token to a third
   party and break rule 1; Muse's Plaid links were the most quoted "creepy"
   moment in its reviews.
 
@@ -476,8 +476,8 @@ Q1. Where should the spending answer appear?
   how you ask.
 - A chat answer plus a "Spending" page in Brain with a bar picture.
 
-Q2. Should Jarvis keep the numbers in your chat history?
-- **Keep your question and Jarvis's sentence, but not the table** (recommended):
+Q2. Should Atlas keep the numbers in your chat history?
+- **Keep your question and Atlas's sentence, but not the table** (recommended):
   the history never holds a year of spending.
 - Keep the table too, like other screen-only answers, encrypted on the PC.
 
@@ -489,7 +489,7 @@ Q3. Should the category list start with words filled in?
 - Empty: you build every rule yourself.
 
 Q4. For the retirement calculator, how do you type your numbers?
-- **A small form in both apps, and Jarvis can fill it from chat** (recommended).
+- **A small form in both apps, and Atlas can fill it from chat** (recommended).
 - Chat only.
 
 Smaller choices the builder may make unless told otherwise: the 5 MB / 50,000-row
@@ -814,7 +814,7 @@ for the file picker below (no other device gets it).
   the saved layouts (`label`, `columns`, `sign_sentence`), each waiting file's `name` with
   `needs_setup`, and `pc_only` at the top ("Set up on the PC ..."). **No edit control, no
   form.** The phone also asks the questions in the ordinary chat and draws the table.
-- **Desktop**: Settings, "Spending" (beside "Folders Jarvis may look in"), see section 5.
+- **Desktop**: Settings, "Spending" (beside "Folders Atlas may look in"), see section 5.
 
 ### 5. The PC-only box (desktop builds it; the phone never does)
 
@@ -914,7 +914,7 @@ model on its own. Desktop-only words: "Categories", "Suggest categories", "Add t
 | piece | desktop builder | phone builder |
 |---|---|---|
 | Read the `: jarvis-table` line (and `jarvis_table` on a JSON body) in the chat stream reader | yes (the window that reads `: jarvis-status`) | yes (the SSE reader that reads it) |
-| `GET /api/chat/table` and draw the block in the chat thread (Jarvis bar) | yes (`tests/spending.mjs` against `spending-cases.json` `tables`) | yes (Compose; `SpendingTest.kt` / a contract test against the same file) |
+| `GET /api/chat/table` and draw the block in the chat thread (Atlas bar) | yes (`tests/spending.mjs` against `spending-cases.json` `tables`) | yes (Compose; `SpendingTest.kt` / a contract test against the same file) |
 | Hidden states (Hide lists; desktop App lock) and "never stored" | yes | yes (memory only; not in Room/DataStore) |
 | `GET /api/spending`, the read-only plate | Settings, Spending (shows everything, editable) | Brain, Spending (read-only, "Set up on the PC") |
 | Column check, layouts list, categories editor, suggestions | **yes (PC only)** | **no, on purpose** (ARCHITECTURE section 8 already has the row) |
@@ -1107,7 +1107,7 @@ accepts them too, and leaves full-width digits to the PC).
   what-if hidden", and a **Show** button (both apps, like every hidden section), and no result or form
   value; the form's boxes are emptied when hidden. On the desktop Show asks Windows Hello
   (`reveal_private_answers`) and brings back an EMPTY form; under App lock it cannot lift the lock and
-  says "Still hidden. If Jarvis is locked, unlock it first, then press Show.". The desktop also needs
+  says "Still hidden. If Atlas is locked, unlock it first, then press Show.". The desktop also needs
   the app unlocked while App lock is on (the same rule as the spending table); the phone already
   blocks screenshots in both states. The numbers are wiped when the card scrolls away or the window is
   minimised (the owner kept this, 2026-09-30).

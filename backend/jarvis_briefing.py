@@ -18,8 +18,8 @@ THE OWNER'S DECISIONS THAT SHAPE IT (2026-09-25, CLAUDE.md)
     model, local or cloud. It is kept in this process's memory only (the
     latest one), never written to disk, and never put on the event bus.
 
-WHAT IS IN IT - only what Jarvis can already read on this PC
-  * Today's calendar events - only when the calendar is set up for Jarvis
+WHAT IS IN IT - only what Atlas can already read on this PC
+  * Today's calendar events - only when the calendar is set up for Atlas
     (JARVIS_CALDAV_URL, or the private calendar link
     JARVIS_CALENDAR_ICS_SECRET_URL - Google Calendar's - and `calendar_read`
     in [tools].enabled), read through
@@ -30,7 +30,7 @@ WHAT IS IN IT - only what Jarvis can already read on this PC
   * Today's alarms, reminders and timers still to come, and the open to-do
     items (jarvis_schedule.py).
   * How many approval cards are waiting (jarvis_gate.pending()). A number,
-    and "open Jarvis to answer" - never an Approve.
+    and "open Atlas to answer" - never an Approve.
   * Only when email is set up the same way (JARVIS_IMAP_HOST, `email_check`
     in [tools].enabled, `email_read` not "ask"): HOW MANY unread emails,
     and WHO the newest five are from (the owner's decision of 2026-09-25:
@@ -48,8 +48,8 @@ WHAT IS IN IT - only what Jarvis can already read on this PC
     and App lock hide them with the rest; the summary keeps the count.
   * The weather (the owner's choice, 2026-09-26, the feasibility audit's
     I75): only from the owner's OWN Home Assistant, which already fetches a
-    forecast for its weather device - so Jarvis opens no connection to any
-    weather service. Only when Home Assistant is set up for Jarvis
+    forecast for its weather device - so Atlas opens no connection to any
+    weather service. Only when Home Assistant is set up for Atlas
     (JARVIS_HOME_URL, `home_read` in [tools].enabled) and the gate lets
     `home_read` run without a person (tier "auto" or "notify", as shipped).
     jarvis_home.plan_forecast(): two fixed requests to ONE weather device
@@ -68,7 +68,7 @@ WHAT IS IN IT - only what Jarvis can already read on this PC
     the section out and says why, the same shape weather and email use.
     Headlines are OUTSIDE TEXT (a feed can say anything): a briefing that
     shows one says `news_read` was used, exactly as a calendar title does.
-  * People (Pillar 16, 2026-10-17): a name Jarvis already knows who is
+  * People (Pillar 16, 2026-10-17): a name Atlas already knows who is
     named in one of today's calendar events gets ONE compact line -
     "Alex - 14:30: Lunch with Alex (4 saved facts)" - through
     jarvis_people_crm.briefing_people(). It is the pre-meeting line, never
@@ -84,7 +84,7 @@ WHAT IS IN IT - only what Jarvis can already read on this PC
     is not called here - a 7am briefing does not widen an unattended read.
 
 WHERE IT SHOWS
-Both apps: a notification with only "Jarvis: your morning briefing is
+Both apps: a notification with only "Atlas: your morning briefing is
 ready." (the kind's lock-screen words - never the briefing's own, on a lock
 screen or a Windows toast, whatever the privacy settings), which opens the
 briefing in the app (desktop: Brain -> Work; phone: Mind). The words are
@@ -102,7 +102,7 @@ The same builder, run for "since you last looked" instead of for the day:
 what went off, approval cards waiting, unread email (count and senders,
 under the same settings and the same gate), and what is next. "Since you
 last looked" is defined simply, and said in the answer: the time of the
-owner's previous message to Jarvis, from either app, or the last time
+owner's previous message to Atlas, from either app, or the last time
 "What did I miss?" was asked (touch() below - one time for the whole PC,
 kept in this process's memory only; after a restart it is "the last 12
 hours", and said so). Never more than FIRED_KEEP back: the scheduler keeps
@@ -177,7 +177,7 @@ LOCK_SCREEN = "Atlas: your morning briefing is ready."
 #: at all - see briefing.js/Briefing.kt's own OUTSIDE_LINE, which they keep
 #: unchanged on purpose: it describes a PC from before news feeds existed).
 OUTSIDE_LINE = ("Weather and news: not available. The weather can come only from your own "
-                "Home Assistant, and no news feeds are listed, so Jarvis fetches nothing "
+                "Home Assistant, and no news feeds are listed, so Atlas fetches nothing "
                 "from the internet for this.")
 #: ... when the weather IS in it but news is not (2026-09-27, I49: news is
 #: now a real feature, so this only means "no feeds are listed yet", never
@@ -188,16 +188,16 @@ OUTSIDE_LINE = ("Weather and news: not available. The weather can come only from
 #: (setup/recovery audit, 2026-09-27).
 NEWS_LINE = ("News: not available. No news feeds are listed yet (to add one, say \"add this "
              "feed:\" and the feed's address), so "
-             "Jarvis fetches nothing from the internet for this.")
+             "Atlas fetches nothing from the internet for this.")
 #: ... the other way round: news IS in it but the weather is not.
 WEATHER_LINE = ("Weather: not available. It can come only from your own Home Assistant, "
-                "which is not set up for Jarvis on this PC.")
+                "which is not set up for Atlas on this PC.")
 
 #: The weather's line under "What it includes" (sources()), by state.
 WEATHER_ON = "Included: the weather, from your own Home Assistant ({entity})."
 WEATHER_OFF = ("Not included: the weather. It comes only from your own Home Assistant, which "
-               "is not set up for Jarvis on this PC.")
-WEATHER_ASKS = ("Not included: the weather. Your settings ask for a yes each time Jarvis "
+               "is not set up for Atlas on this PC.")
+WEATHER_ASKS = ("Not included: the weather. Your settings ask for a yes each time Atlas "
                 "reads Home Assistant, and a briefing does not raise a card for that.")
 WEATHER_TITLE = "Weather"
 WEATHER_ACTION = "home_read"
@@ -221,21 +221,21 @@ EMPTY = "No briefing yet. Say \"brief me now\", or set one up to arrive each mor
 
 #: The lines on the schedule_repeat card, in place of its usual paragraph.
 CARD_NOTE = (
-    "Each time, Jarvis puts together a short list on this PC, without the AI model:",
-    "  - today's calendar events, if your calendar is set up for Jarvis",
+    "Each time, Atlas puts together a short list on this PC, without the AI model:",
+    "  - today's calendar events, if your calendar is set up for Atlas",
     "  - people you already know who are named in today's calendar events (the names "
     "are hidden with your memory lists)",
     "  - today's alarms, reminders and timers, and your to-do list",
     "  - how many approval cards are waiting",
     "  - how many unread emails you have and who the newest are from (the number "
     "only, if you turned that off), if email is set up",
-    "  - the weather, from your own Home Assistant, if it is set up for Jarvis",
+    "  - the weather, from your own Home Assistant, if it is set up for Atlas",
     "News is not included: no provider has been chosen.",
     "It only reads. It changes nothing and approves nothing.",
     "",
     "It runs on this PC, by this PC's clock. Reading your calendar, email and Home "
     "Assistant is a request to your own calendar, mail server and Home Assistant, the "
-    "same as asking Jarvis to read them, under the same settings. Nothing else is sent "
+    "same as asking Atlas to read them, under the same settings. Nothing else is sent "
     "anywhere, and nothing goes to the AI model.",
     "The apps say only \"" + LOCK_SCREEN + "\"; the briefing is in the app. It is "
     "read aloud only when you ask (\"read my briefing\").",
@@ -251,12 +251,12 @@ SOURCE_COUNT_ONLY = "Included: how many unread emails you have (the number only)
 
 #: "What did I miss?" - both apps' words (briefing.js, net/Briefing.kt).
 MISSED_LABEL = "What did I miss?"
-MISSED_DETAIL = ("Since you last talked to Jarvis, on either app: what went off, approval "
+MISSED_DETAIL = ("Since you last talked to Atlas, on either app: what went off, approval "
                  "cards waiting, unread email and what is next. Put together on your PC "
                  "without the AI model.")
-MISSED_MISSING = ("Your PC's Jarvis does not have \"What did I miss?\" yet - run "
+MISSED_MISSING = ("Your PC's Atlas does not have \"What did I miss?\" yet - run "
                   "apply-patches.ps1 on the PC.")
-#: With no earlier message known (Jarvis restarted), this far back.
+#: With no earlier message known (Atlas restarted), this far back.
 MISSED_FALLBACK = 12 * 3600.0
 #: Never further back than the scheduler keeps what went off.
 MISSED_LONGEST = S.FIRED_KEEP
@@ -566,11 +566,11 @@ def sources(deps: Optional[Deps] = None) -> dict:
             is_set = any(_env(deps, n) for n in names)
         if tool not in enabled or not is_set:
             return {"state": "off",
-                    "said": f"Not included: {what} is not set up for Jarvis on this PC."}
+                    "said": f"Not included: {what} is not set up for Atlas on this PC."}
         tier = deps.tier_of(action)
         if tier not in ("auto", "notify"):
             return {"state": "asks",
-                    "said": f"Not included: your settings ask for a yes each time Jarvis "
+                    "said": f"Not included: your settings ask for a yes each time Atlas "
                             f"reads {what}, and a briefing does not raise a card for that."}
         return {"state": "on", "said": f"Included: {what}."}
 
@@ -603,7 +603,7 @@ def _news_source(deps: Deps) -> dict:
                                         "address."}
     if deps.tier_of(NEWS_TOOL) not in ("auto", "notify"):
         return {"state": "asks", "said": "Not included: your settings ask for a yes each "
-                                         "time Jarvis reads a news feed, and a briefing does "
+                                         "time Atlas reads a news feed, and a briefing does "
                                          "not raise a card for that."}
     return {"state": "on", "said": f"Included: headlines from {len(listed)} feed"
                                    f"{'s' if len(listed) != 1 else ''}."}
@@ -611,7 +611,7 @@ def _news_source(deps: Deps) -> dict:
 
 def _weather_source(deps: Deps, enabled: set) -> dict:
     """The weather's line under "What it includes": "on" only when Home
-    Assistant is set up for Jarvis and its reads need no person."""
+    Assistant is set up for Atlas and its reads need no person."""
     if WEATHER_TOOL not in enabled or not _env(deps, "JARVIS_HOME_URL"):
         return {"state": "off", "said": WEATHER_OFF}
     if deps.tier_of(WEATHER_ACTION) not in ("auto", "notify"):
@@ -849,7 +849,7 @@ def _read_calendar(now: float, deps: Deps, seen: Optional[dict] = None) -> dict:
     items = calendar_items(events, now)
     if not items:
         return _section("calendar", title, "empty", "Nothing on your calendar today." + (
-            " Some events may be missing: the calendar is larger than Jarvis reads at once."
+            " Some events may be missing: the calendar is larger than Atlas reads at once."
             if out.get("incomplete") else ""))
     shown = items[:MAX_ITEMS]
     more = len(items) - len(shown)
@@ -858,7 +858,7 @@ def _read_calendar(now: float, deps: Deps, seen: Optional[dict] = None) -> dict:
     if out.get("incomplete"):
         # A private calendar link hands over the whole calendar; past
         # jarvis_calendar's cap the rest is not read.
-        summary += (". Some may be missing: the calendar is larger than Jarvis "
+        summary += (". Some may be missing: the calendar is larger than Atlas "
                     "reads at once")
     if more > 0:
         shown.append(f"... and {more} more")
@@ -870,7 +870,7 @@ def _people_events(events: list, now: float) -> list:
 
     The calendar read was asked for today, so this only drops what a server
     sent beyond it (tomorrow's, or one whose start cannot be read at all:
-    a name is never attached to an event Jarvis cannot place in the day)."""
+    a name is never attached to an event Atlas cannot place in the day)."""
     lt = time.localtime(now)
     today = (lt.tm_year, lt.tm_mon, lt.tm_mday)
     kept = []
@@ -884,7 +884,7 @@ def _people_events(events: list, now: float) -> list:
 
 
 def _people_section(events: list, now: float, deps: Deps) -> Optional[dict]:
-    """The People line, or None when nobody Jarvis knows is named in today's
+    """The People line, or None when nobody Atlas knows is named in today's
     events (then the briefing is byte-for-byte what it was before Pillar 16).
 
     `deps.people_section` is None for the real jarvis_people_crm line, a
@@ -1170,11 +1170,11 @@ def _read_email(deps: Deps, purpose: str = "the morning briefing") -> dict:
     where = ("the \"" + p.mailbox + "\" mailbox on " + p.host + ":" + str(p.port)
              + " for " + purpose + ": one connection, search UNSEEN")
     if with_senders:
-        text = ("Jarvis would like to count the unread messages in " + where
+        text = ("Atlas would like to count the unread messages in " + where
                 + ", then read the From line only of the newest " + str(SENDERS_MAX)
                 + " (with PEEK, so nothing is marked as read) - no subject or text is read.")
     else:
-        text = ("Jarvis would like to count the unread messages in " + where
+        text = ("Atlas would like to count the unread messages in " + where
                 + ", the number only - no sender, subject or text is read.")
     try:
         v = deps.gate(EMAIL_ACTION, {"text": text, "for": purpose}, text)
@@ -1215,7 +1215,7 @@ def _read_bills(deps: Deps) -> dict:
     if not p.configured:
         return _section("bills", BILLS_TITLE, "failed", "Not read: email's settings on "
                                                         "this PC need a look.")
-    text = ("Jarvis would like to look for bills in the \"" + p.mailbox + "\" mailbox on "
+    text = ("Atlas would like to look for bills in the \"" + p.mailbox + "\" mailbox on "
             + p.host + ":" + str(p.port) + " for the morning briefing: one connection, "
             "read the From and Subject lines only of the newest 20 unread messages "
             "(with PEEK, so nothing is marked as read). The subject is only matched "
@@ -1540,7 +1540,7 @@ def _approvals_section(deps: Deps) -> dict:
         return _section("approvals", "Approvals", "empty", "No approval cards waiting.")
     return _section("approvals", "Approvals", "ok",
                     ("1 card is" if n == 1 else f"{n} cards are")
-                    + " waiting for your yes or no. Open Jarvis to answer.")
+                    + " waiting for your yes or no. Open Atlas to answer.")
 
 
 def _read_news(deps: Deps) -> dict:
@@ -1641,7 +1641,7 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     if "calendar" in got:
         sections.append(got["calendar"])
         # The People line (Pillar 16): today's events that name someone
-        # Jarvis already knows. It adds no read of its own - the raw events
+        # Atlas already knows. It adds no read of its own - the raw events
         # are this same calendar read's answer - and the apps already blank
         # its items while the private lists are hidden.
         people = _people_section(cal_seen.get("events") or [], now, deps)
@@ -1776,7 +1776,7 @@ def touch(now: Optional[float] = None) -> Optional[float]:
     """The owner is here: a chat message from either app (jarvis_quick's
     answer_turn calls this for every one), or "What did I miss?" asked in
     an app. Returns the time before this one - "when you last looked" - or
-    None when this process has seen none (Jarvis restarted since). In
+    None when this process has seen none (Atlas restarted since). In
     memory only; the time, never the words."""
     now = time.time() if now is None else float(now)
     with _SEEN_LOCK:
@@ -1901,7 +1901,7 @@ def _timed_out_section(deps: Deps, since: float, now: float) -> Optional[dict]:
 
 
 def _auto_facts_section(since: float, now: float) -> Optional[dict]:
-    """Facts Jarvis saved by itself (background learning) since `since` -
+    """Facts Atlas saved by itself (background learning) since `since` -
     the SAME list "Saved automatically" shows (jarvis_auto_learn.list_auto).
     None when that module cannot be read at all; the section is then left
     out, like a source not set up."""
@@ -1938,9 +1938,9 @@ def _waiting_section(deps: Deps, since: float) -> dict:
         new = sum(1 for t in created if t >= since)
         if new:
             s["summary"] = s["summary"].replace(
-                " Open Jarvis to answer.",
+                " Open Atlas to answer.",
                 (" 1 of them came up" if new == 1 else f" {new} of them came up")
-                + " since then. Open Jarvis to answer.")
+                + " since then. Open Atlas to answer.")
     return s
 
 
@@ -2028,12 +2028,12 @@ def build_missed(*, sched=None, now: Optional[float] = None, deps: Optional[Deps
                                                                   f"({box.get('error', 'unknown')})."))
     sections.append(_next_section(sched, now))
     if cut:
-        heading = ("What you missed in the last 24 hours. You last talked to Jarvis before "
+        heading = ("What you missed in the last 24 hours. You last talked to Atlas before "
                    "that, and what went off earlier is not kept.")
     elif known:
-        heading = f"What you missed since {_since_words(start, now)}, when you last talked to Jarvis."
+        heading = f"What you missed since {_since_words(start, now)}, when you last talked to Atlas."
     else:
-        heading = ("What you missed in the last 12 hours. Jarvis restarted since you last "
+        heading = ("What you missed in the last 12 hours. Atlas restarted since you last "
                    "talked to it, so it does not know when that was.")
     b = {
         "id": "b" + uuid.uuid4().hex[:10],
@@ -2133,7 +2133,7 @@ def _on_fire(job_id: str, *, sched=None, deps: Optional[Deps] = None) -> None:
 #        more), and 202 {"waiting": true} at once. Only tier "ask" with
 #        outcome "approved" turns it on; a toml that makes the action "auto"
 #        is refused (503) rather than read as a person's yes.
-# The value is kept in `briefing.json` in the Jarvis settings folder:
+# The value is kept in `briefing.json` in the Atlas settings folder:
 # {"senders": true|false, "changed": epoch}. No file: on (the default). A
 # file that cannot be read or holds anything else: OFF, and `why` says so -
 # fail towards showing less.
@@ -2144,11 +2144,11 @@ SENDERS_CARD = "\n".join([
     "Show who your new emails are from in the morning briefing?",
     "",
     f"The briefing will list the names your newest unread emails are from (up to "
-    f"{SENDERS_MAX}), next to how many there are. To get them, Jarvis asks your mail "
+    f"{SENDERS_MAX}), next to how many there are. To get them, Atlas asks your mail "
     "server for each email's From line only - never its subject or text - and nothing "
     "is marked as read.",
     "",
-    "The names show only inside the Jarvis apps, and are hidden with your memory lists "
+    "The names show only inside the Atlas apps, and are hidden with your memory lists "
     "and chat history when those are hidden. The notification still says only \""
     + LOCK_SCREEN + "\" Nothing goes to the AI model.",
     "",
@@ -2192,7 +2192,7 @@ def _config_dir():
 
 
 def settings_path():
-    """briefing.json in the Jarvis settings folder - the same folder
+    """briefing.json in the Atlas settings folder - the same folder
     jarvis_auto_learn.py and jarvis_memory use."""
     return _config_dir() / "briefing.json"
 
@@ -2420,7 +2420,7 @@ CHANGES_ACTION = "change_own_config"
 CHANGES_CARD = "\n".join([
     "Add a \"What changed\" part to the morning briefing?",
     "",
-    "Jarvis would keep a short list of the briefing's own lines (today's calendar "
+    "Atlas would keep a short list of the briefing's own lines (today's calendar "
     "lines, your to-do lines, how many emails are unread, and which unread emails "
     "look like bills - only the sender and the word \"bill\", \"payment due\" or "
     "\"overdue\", never the subject) from the last two days "
@@ -3079,9 +3079,9 @@ SIGNAL_SOURCES = {"sleep": "Sleep", "steps": "Steps"}
 SIGNAL_CARD_FMT = "\n".join([
     "Show your {label} in the morning briefing?",
     "",
-    "Each time the briefing is made, Jarvis would read ONE sensor from your own Home "
+    "Each time the briefing is made, Atlas would read ONE sensor from your own Home "
     "Assistant, {entity}, and show its value as it is. Nothing is kept except the "
-    "sensor's name, nothing leaves your PC and nothing goes to the AI model. Jarvis "
+    "sensor's name, nothing leaves your PC and nothing goes to the AI model. Atlas "
     "never scores it or gives advice about it.",
     "",
     "If you did not just do this, say no.",
@@ -3149,9 +3149,9 @@ def _signals_ready(deps: Deps) -> str:
     """"" when Home Assistant is set up and its reads need no person, else
     one plain reason."""
     if WEATHER_TOOL not in deps.tools_enabled() or not _env(deps, "JARVIS_HOME_URL"):
-        return "Home Assistant is not set up for Jarvis on this PC."
+        return "Home Assistant is not set up for Atlas on this PC."
     if deps.tier_of(WEATHER_ACTION) not in ("auto", "notify"):
-        return "your settings ask for a yes each time Jarvis reads Home Assistant."
+        return "your settings ask for a yes each time Atlas reads Home Assistant."
     return ""
 
 

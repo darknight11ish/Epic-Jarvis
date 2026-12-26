@@ -51,7 +51,7 @@ const check = async (name, fn) => {
 const STALE = { connected: true, stale: true };
 const LIVE = { connected: true, stale: false };
 
-/** The Jarvis bar, opened on one waiting card. */
+/** The Atlas bar, opened on one waiting card. */
 const openBar = (over = {}, vp = { width: 750, height: 900 }) =>
   K.open(browser, base, "index.html", {
     attention: K.ATTENTION_CLEAR,
@@ -78,7 +78,7 @@ const says = (page, sel) => page.locator(sel).innerText();
 const denied = { id: K.APPROVAL_PLAIN.id, approved: false, optionId: undefined };
 const approved = { id: K.APPROVAL_PLAIN.id, approved: true, optionId: undefined };
 
-/* ── The Jarvis bar ──────────────────────────────────────────────────────── */
+/* ── The Atlas bar ──────────────────────────────────────────────────────── */
 
 await check("bar, STALE: Deny is offered, and pressing it sends a deny", async () => {
   const page = await openBar({ link: STALE });

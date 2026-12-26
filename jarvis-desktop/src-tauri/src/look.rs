@@ -5,8 +5,8 @@
 //!
 //! WHAT THIS DOES
 //! * **Look at this** (the hotkey; hotkeys.rs `capture_screen`, renamed):
-//!   ONE look at the window in front. It is taken BEFORE the Jarvis bar
-//!   comes up - once the bar is in front, Jarvis's own window is what would
+//!   ONE look at the window in front. It is taken BEFORE the Atlas bar
+//!   comes up - once the bar is in front, Atlas's own window is what would
 //!   be seen, and that is a pause - by asking this PC (`POST /api/screen
 //!   {"do":"look","want":"picture"}`), which checks for a password box, the
 //!   Never look at list and capture protection, takes the picture in memory,
@@ -29,7 +29,7 @@
 //!   always-on-top badge that is hidden from screen captures). No card to
 //!   start - the owner's own act - but held on a stale link (rule 4) and
 //!   while App lock would ask. While it is on, a fresh look is taken when the
-//!   owner STARTS a question: the bar opened by its hotkey, or "Hey Jarvis"
+//!   owner STARTS a question: the bar opened by its hotkey, or "Hey Atlas"
 //!   heard. It is used by that one question. It asks for no picture: "Watch
 //!   with me" answers questions about the screen, it does not attach one.
 //! * **Stop** (the badge, the bar, the tray, "stop watching", Stop
@@ -40,7 +40,7 @@
 //!
 //! WHAT THIS REFUSES: to look at anything but the PC this app runs on. The
 //! PC's routes refuse a request from another machine, and this app refuses
-//! when it is pointed at another machine's Jarvis (`voice::is_loopback_base`),
+//! when it is pointed at another machine's Atlas (`voice::is_loopback_base`),
 //! so a look can never be a look at a screen the owner is not sitting at.
 //!
 //! NOTHING HERE READS THE SCREEN. The one picture that crosses is the PC's
@@ -60,7 +60,7 @@ pub const BADGE_LABEL: &str = "watch-badge";
 /// Payload: `{ "status": <GET /api/screen or a screen_watch event>, "stale":
 /// bool, "say"? }` - to every window. Fixed words and numbers only.
 pub const SCREEN_STATUS: &str = "screen-status";
-/// Payload to the Jarvis bar after a look: `{ "ok": bool, "note"?, "said"? }`.
+/// Payload to the Atlas bar after a look: `{ "ok": bool, "note"?, "said"? }`.
 /// The note names the program the owner asked about (it is on the owner's own
 /// screen, and stays there); never a word from the screen. `{ "closed": true }`
 /// when the bar closed: nothing about the last look stays on it.
@@ -110,28 +110,28 @@ pub(crate) const STARTS: &[&str] = &["button", "tray", "hotkey", "voice"];
 /// A session is on on this PC, as far as this app knows (the tray's row).
 static ON_HERE: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell on \
-     the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-pub(crate) const PICTURE_MISSING: &str = "This PC's Jarvis is missing this feature. In PowerShell \
-     on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis.";
-const STALE_HELD: &str = "Reconnecting to Jarvis. Looking at the screen waits until the \
+pub(crate) const MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell on \
+     the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+pub(crate) const PICTURE_MISSING: &str = "This PC's Atlas is missing this feature. In PowerShell \
+     on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas.";
+const STALE_HELD: &str = "Reconnecting to Atlas. Looking at the screen waits until the \
      connection is back - try again in a moment.";
-pub(crate) const APP_LOCK_HELD: &str = "Jarvis is locked (App lock). Open the Atlas bar and \
-     unlock it with Windows Hello, then ask Jarvis to look.";
-pub(crate) const NOT_THIS_PC: &str = "Jarvis only looks at the screen of the PC it runs on, and \
-     this app is set to a Jarvis on another machine. Change the address in Settings, Connection, \
+pub(crate) const APP_LOCK_HELD: &str = "Atlas is locked (App lock). Open the Atlas bar and \
+     unlock it with Windows Hello, then ask Atlas to look.";
+pub(crate) const NOT_THIS_PC: &str = "Atlas only looks at the screen of the PC it runs on, and \
+     this app is set to an Atlas on another machine. Change the address in Settings, Connection, \
      if this PC is the one to look at.";
-/// The Jarvis bar's line when a look could not be taken and the PC gave no
+/// The Atlas bar's line when a look could not be taken and the PC gave no
 /// reason of its own.
-const NO_LOOK: &str = "Jarvis could not look at your screen just now.";
+const NO_LOOK: &str = "Atlas could not look at your screen just now.";
 /// The plain words when a look WAS taken but nothing could be attached and the
 /// PC gave no reason of its own.
-const NO_PICTURE: &str = "Jarvis looked at your screen, but could not attach a picture of it. \
+const NO_PICTURE: &str = "Atlas looked at your screen, but could not attach a picture of it. \
      Your question can still be asked without one.";
 
 /// How often this app tells the PC "I am still here" while a session is on
 /// (the heartbeat). The PC ends a session after about 45 seconds of silence,
-/// so a closed or crashed app cannot leave Jarvis watching with nobody to
+/// so a closed or crashed app cannot leave Atlas watching with nobody to
 /// see the sign. 12 s leaves three beats inside that window.
 pub(crate) const HEARTBEAT_EVERY: Duration = Duration::from_secs(12);
 /// The PC's silence limit, in seconds (the backend's number, not ours).
@@ -383,7 +383,7 @@ pub(crate) fn answer(status: u16, body: &str) -> Result<serde_json::Value, Strin
     Err(commands::backend_refusal(status, body))
 }
 
-/// What the Jarvis bar says about one look: the note when it looked, else the
+/// What the Atlas bar says about one look: the note when it looked, else the
 /// PC's own sentence about why not. Never a word from the screen.
 pub(crate) fn look_line(out: &serde_json::Value) -> String {
     let said = |key: &str| {
@@ -555,7 +555,7 @@ pub(crate) async fn run_watch(
 
 /// The Never look at list, for Settings: "list" reads it, "add" is instant
 /// (stricter), "remove" raises ONE approval card on this PC (it loosens what
-/// Jarvis may see) and answers "pending" - the card is decided in the bar.
+/// Atlas may see) and answers "pending" - the card is decided in the bar.
 #[tauri::command]
 pub async fn screen_never(
     app: AppHandle,
@@ -613,28 +613,28 @@ pub fn look_from_hotkey(app: &AppHandle) {
 
 async fn look_then_bar(app: &AppHandle) {
     if !crate::voice::is_loopback_base(&commands::jarvis_base(app)) {
-        commands::notify(app, "Jarvis", NOT_THIS_PC);
+        commands::notify(app, "Atlas", NOT_THIS_PC);
         return;
     }
     if let Some(why) = held(app) {
-        commands::notify(app, "Jarvis", why);
+        commands::notify(app, "Atlas", why);
         return;
     }
     let started = std::time::Instant::now();
     let out = match post(app, "/api/screen", attach_body(false), ATTACH_TIMEOUT).await {
         Ok(out) => out,
         Err(why) => {
-            commands::notify_guarded(app, "Jarvis", &why, None);
+            commands::notify_guarded(app, "Atlas", &why, None);
             return;
         }
     };
     let line = look_line(&out);
     let ok = out.get("ok").and_then(|v| v.as_bool()) == Some(true);
     on_status(app, &out);
-    // The bar comes up only now: a window of Jarvis's own in front is what a
+    // The bar comes up only now: a window of Atlas's own in front is what a
     // look would have seen.
     if let Err(err) = crate::windows::show_quickbar(app) {
-        eprintln!("[look] unable to show the Jarvis bar: {err}");
+        eprintln!("[look] unable to show the Atlas bar: {err}");
     }
     crate::emit_quickbar(
         app,
@@ -658,8 +658,8 @@ async fn look_then_bar(app: &AppHandle) {
     crate::emit_quickbar(app, crate::events::FOCUS_INPUT, ());
 }
 
-/// "Watch with me": a question is about to start (the Jarvis bar's hotkey,
-/// or "Hey Jarvis" heard) - take ONE fresh look, now, before the bar or the
+/// "Watch with me": a question is about to start (the Atlas bar's hotkey,
+/// or "Hey Atlas" heard) - take ONE fresh look, now, before the bar or the
 /// answer is in front. Does nothing unless a session is on. Waits (a little)
 /// for the PC's answer; never fails a question - no look is just no look.
 pub(crate) async fn ask(app: &AppHandle) {
@@ -702,7 +702,7 @@ pub(crate) fn ask_blocking(app: &AppHandle) {
     tauri::async_runtime::block_on(ask(app));
 }
 
-/// The Jarvis bar's hotkey with a session on: the look first, then the bar.
+/// The Atlas bar's hotkey with a session on: the look first, then the bar.
 /// Without a session (or with the bar already showing) it is the plain
 /// toggle.
 pub fn toggle_bar_with_look(app: &AppHandle) -> Result<bool, String> {
@@ -725,9 +725,9 @@ pub fn toggle_bar_with_look(app: &AppHandle) -> Result<bool, String> {
     Ok(false)
 }
 
-/// The Jarvis bar closed: a look held for follow-ups is thrown away now.
+/// The Atlas bar closed: a look held for follow-ups is thrown away now.
 /// Fire and forget; nothing is held on a stale link for this - it only
-/// makes Jarvis keep less.
+/// makes Atlas keep less.
 pub fn bar_closed(app: &AppHandle) {
     // The bar's own note about the last look goes with it, held or not.
     crate::emit_quickbar(app, SCREEN_LOOK, serde_json::json!({ "closed": true }));
@@ -772,15 +772,15 @@ pub fn toggle_from_tray(app: &AppHandle) {
 }
 
 // ---------------------------------------------------------------------------
-// The badge: "Jarvis is watching - 24 min left - Stop", always on top
+// The badge: "Atlas is watching - 24 min left - Stop", always on top
 // ---------------------------------------------------------------------------
 
 /// Opens the badge at the top of the main screen. It shows only what the
 /// sign says (fixed words and minutes) and its buttons, so it is not behind
 /// App lock, like the Live badge and the floating face: the owner must always
-/// be able to see that Jarvis is watching, and stop it. It is hidden from
+/// be able to see that Atlas is watching, and stop it. It is hidden from
 /// screen captures (`set_content_protected`), so it never shows up in
-/// Jarvis's own pictures of the screen - whether Windows honours that for
+/// Atlas's own pictures of the screen - whether Windows honours that for
 /// every capture method is checked on the owner's PC, not here.
 pub fn show_badge(app: &AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(BADGE_LABEL) {
@@ -946,7 +946,7 @@ mod tests {
             capture_why(&json!({ "ok": false, "said": "There's a password box in front." })),
             "There's a password box in front."
         );
-        // A look that worked and said nothing about a picture: the PC's Jarvis
+        // A look that worked and said nothing about a picture: the PC's Atlas
         // does not know the field yet.
         assert_eq!(capture_why(&json!({ "ok": true })), PICTURE_MISSING);
         assert_eq!(capture_why(&json!({})), NO_PICTURE);
@@ -1033,10 +1033,10 @@ mod tests {
         assert_eq!(
             answer(
                 403,
-                r#"{"error":"Jarvis can only look at the screen of the PC it runs on."}"#
+                r#"{"error":"Atlas can only look at the screen of the PC it runs on."}"#
             )
             .unwrap_err(),
-            "Jarvis can only look at the screen of the PC it runs on."
+            "Atlas can only look at the screen of the PC it runs on."
         );
         // Never the raw body when the PC gave no sentence.
         let raw = answer(500, "Traceback (most recent call last)").unwrap_err();

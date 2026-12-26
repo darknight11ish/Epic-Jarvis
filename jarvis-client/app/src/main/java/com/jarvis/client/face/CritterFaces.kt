@@ -69,7 +69,7 @@ abstract class CritterFace(
     /**
      * Whether one of the face's own-timed talking gestures (a nod, a paw or
      * a mitten, a tilt - the timing used until the host hands the pose
-     * Jarvis's phrase ends) is playing at clock [t]: its pose's `gesturing`,
+     * Atlas's phrase ends) is playing at clock [t]: its pose's `gesturing`,
      * the desktop's `gesturing(t)`, checked against it by CritterPoseTest.
      * The host asks before it switches the gestures over to the phrase ends
      * part way into an answer, so a gesture is never cut off half way. A
@@ -200,7 +200,7 @@ abstract class CritterFace(
      * showing the live animal. So [FaceFrame.still] is part of the key.
      *
      * One per size STEP ([LAYER_STEP] pixels), not per exact size: while
-     * Jarvis speaks or listens the face's radius wobbles a few percent with
+     * Atlas speaks or listens the face's radius wobbles a few percent with
      * the voice, and keyed by the exact size that was a new node and a new
      * offscreen buffer almost every frame. Rounded up to a step, the wobble
      * lands on one size, or two neighbours that both stay here. The picture
@@ -408,7 +408,7 @@ abstract class CritterFace(
 
     /**
      * THE SLEEPING Zs (owner, 2026-09-28): small z's rising from beside the
-     * head while the animal is on standby - never while Jarvis cannot be
+     * head while the animal is on standby - never while Atlas cannot be
      * reached ([FaceFrame.zsW] fades them out then: the hollow ring alone
      * says that). Where each is, how big and how see-through is
      * [CritterPose.zs] - the desktop's own numbers, checked against its
@@ -534,7 +534,7 @@ object Monkey : CritterFace("monkey", "Monkey", CritterShaders.MONKEY) {
  * The robot (the owner's fifth face, 2026-09-28): a small cute robot that
  * floats, a soft shadow on the ground below it. No mouth and no orb - its
  * glowing eyes on its visor are its face, in the state's colour (`hot`, the
- * colour the animals' orbs glow in), and while Jarvis speaks they pulse with
+ * colour the animals' orbs glow in), and while Atlas speaks they pulse with
  * the real voice ([FaceFrame.mouth]) instead of a mouth moving. Now and then
  * at rest it zips round inside its own space, and it waves or polishes its
  * visor. Everything else is an animal's: this class draws it the same way.

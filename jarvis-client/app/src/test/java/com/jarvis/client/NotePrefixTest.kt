@@ -9,7 +9,7 @@ import java.io.File
 
 /**
  * `#log`, `#obs`, `#joplin` ... at the start of a chat line file a note
- * instead of asking Jarvis - the same prefixes, and the same decisions, as the
+ * instead of asking Atlas - the same prefixes, and the same decisions, as the
  * desktop's quickbar (`jarvis-desktop/src/main.js`, `NOTE_PREFIXES`,
  * `parseNotePrefix`, `fileFromBar`).
  */

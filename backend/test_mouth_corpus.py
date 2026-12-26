@@ -10,7 +10,7 @@ pairs, consonant clusters, about 300 verbs in all their forms, contractions,
 numbers, times, dates, money, units, abbreviations, web addresses, names,
 words spelt the same but said differently, punctuation of every kind, emoji,
 other alphabets, control characters, one-letter and very long answers, the
-720 Harvard sentences, tongue twisters and Jarvis's own replies) was run
+720 Harvard sentences, tongue twisters and Atlas's own replies) was run
 through jarvis_mouth.py in all four voices (13,144 mouth tracks), and 671 of
 them were also spoken by the real Kokoro voice through kokoro_speak(...,
 mouth=[]) as say() does it (2,631 clips; 646 lines in all four voices). The

@@ -6,7 +6,7 @@
  *
  * With "private answers stay on screen" (the default), an answer drawn
  * from email, the calendar or notes is shown, and not read aloud, unless
- * the question was typed. An answer that uses what Jarvis remembers is read
+ * the question was typed. An answer that uses what Atlas remembers is read
  * aloud by default (the owner's choice, 2026-09-24: `memory_aloud`), and
  * kept on screen too when the owner chooses "keep on screen". So for a voice question
  * whose utterance reply said `private_aloud: false` - or did not say at
@@ -38,7 +38,7 @@
  *     table both apps are held to: tests/fixtures/private-aloud-cases.json
  *     (tools/gen_private_aloud_cases.py).
  *
- * Otherwise Jarvis says one fixed line instead, `PRIVATE_LINE`, once.
+ * Otherwise Atlas says one fixed line instead, `PRIVATE_LINE`, once.
  * `private_aloud: true` (the owner chose "voice check is enough", and the
  * very strict check passed) reads everything else aloud as before.
  *
@@ -64,7 +64,7 @@
  * @module private-speech
  */
 
-/** What Jarvis says instead of reading a private answer aloud. */
+/** What Atlas says instead of reading a private answer aloud. */
 export const PRIVATE_LINE = "It's on your screen.";
 
 /** The `: jarvis-status` words that mean a tool ran (or waited on a card). */
@@ -115,7 +115,7 @@ export function isToolRun(data) {
  * weather is read with `home_read`, or answered with no tool at all) - and
  * `read_screen`, an answer about the screen (the owner's answer of
  * 2026-09-28; a read the PC records, not a model tool) - and `read_camera`,
- * an answer about what the phone's camera sees in Jarvis Live (the owner's
+ * an answer about what the phone's camera sees in Atlas Live (the owner's
  * answer of 2026-09-28; off until the 12 GB card passes the photo test) -
  * and `read_web_page`, one page the owner handed over (the owner's request of
  * 2026-10-05, "post a webpage into jarvis and it can read the content out
@@ -126,7 +126,7 @@ export function isToolRun(data) {
  * first - a sensitive saved fact, a private question, the router's private
  * gate, a forgotten event stream - and a stale or dropped stream keeps the
  * answer on screen too. `feature_guide` is the PC's own shipped feature list
- * (2026-11-01): its answer is Jarvis's own words and its own switch states,
+ * (2026-11-01): its answer is Atlas's own words and its own switch states,
  * never the owner's data, so Live speaks it rather than saying "It's on your
  * screen." `follow_video` is a question asked while a YouTube video is
  * watched together (2026-12-23; `jarvis_watch_along.READ_TOOL`): public
@@ -154,7 +154,7 @@ export const SCREEN_READ = "read_screen";
 /** The read an answer about the camera records (jarvis_live.CAMERA_TOOL). */
 export const CAMERA_READ = "read_camera";
 
-/** A `step` event says the screen - or, in Jarvis Live, the camera - was
+/** A `step` event says the screen - or, in Atlas Live, the camera - was
  *  read: a tool run named exactly `read_screen` or `read_camera`. Both keep
  *  to the same rule (the owner's answer of 2026-09-28: camera answers are
  *  read aloud like screen answers). The phone's `PrivateAloud.isScreenRead`. */

@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
  * docs/PROJECTS-DESIGN.md build step 3) - the desktop's Brain -> Projects,
  * in the same words (both apps are checked against the contract file).
  *
- * The list, then one project at a time: how Jarvis should work on it and
+ * The list, then one project at a time: how Atlas should work on it and
  * its notes, the Shareable switch (ON asks with an approval card on the PC;
  * OFF is instant, and works on a stale link), its work list, and its
  * benchmarks - the latest number, "better or worse than last time", a chart
@@ -566,7 +566,7 @@ private fun ProjectView(
 
     val app = p.app
     if (app != null) {
-        // A Jarvis-built app: its files are Jarvis's own folder, not a folder
+        // An Atlas-built app: its files are Atlas's own folder, not a folder
         // the owner chose (AppSection.kt).
         AppSection(p, app, canAct, busy, change)
     } else if (p.kind == "coding") {

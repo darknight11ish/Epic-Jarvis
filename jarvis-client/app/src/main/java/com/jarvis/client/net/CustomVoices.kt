@@ -9,7 +9,7 @@ import kotlinx.serialization.json.intOrNull
 import java.util.Locale
 
 /**
- * Custom voices: Jarvis speaking in a voice the owner recorded
+ * Custom voices: Atlas speaking in a voice the owner recorded
  * (docs/JARVIS-API.md section 15, `backend/jarvis_voices.py`).
  *
  * The PC does all of it - the recording is held there until an approval
@@ -44,7 +44,7 @@ import java.util.Locale
  *
  * Every card-raising request is held on a stale link (rule 4); the ones
  * that only narrow (built-in voice, delete, better voice off) always go.
- * A voice that sounds like the OWNER is refused by the PC: Jarvis speaking
+ * A voice that sounds like the OWNER is refused by the PC: Atlas speaking
  * in the owner's voice could pass its own "is it the owner?" check.
  *
  * Pure: `CustomVoicesTest` reads the PC's real answers from
@@ -105,7 +105,7 @@ object CustomVoices {
     const val SPEED_TITLE = "How fast Atlas speaks"
 
     /** The voice-choice plate's heading when the PC sends none - the desktop's words. */
-    const val SPEAKER_TITLE = "Jarvis's built-in voice"
+    const val SPEAKER_TITLE = "Atlas's built-in voice"
 
     /** The face-voice switch's label when the PC sends none - the desktop's words. */
     const val FACE_TITLE = "Voice follows the face"
@@ -157,12 +157,12 @@ object CustomVoices {
     /**
      * One built-in voice the PC offers: its id, and the word shown. [detail]
      * is the PC's one plain line under the name - only Ashby and Clara (the
-     * two voices made for Jarvis) carry one; "" for every other voice.
+     * two voices made for Atlas) carry one; "" for every other voice.
      */
     data class SpeakerChoice(val id: String, val label: String, val detail: String = "")
 
     /**
-     * "Jarvis's built-in voice": which of Kokoro's own voices - the PC's own
+     * "Atlas's built-in voice": which of Kokoro's own voices - the PC's own
      * choices and words (a new choice needs no phone release), the same
      * shape as [Speed]. [note] is the PC's extra line, or "".
      *
@@ -648,21 +648,21 @@ object CustomVoices {
 
     // "Try it" for one animal, in words. The desktop says exactly the same
     // (custom-voices.js `TRY_*`, held together by the desktop's
-    // tests/custom-voices.mjs). Refused while Jarvis is talking or
+    // tests/custom-voices.mjs). Refused while Atlas is talking or
     // listening, and stopped the moment a question starts
     // (VoiceSession.tryAnimalVoice / turnStarting).
 
     /** While the PC makes the sound. */
     const val TRY_ASKING = "Asking the PC for the sound…"
 
-    /** Refused: Jarvis is talking, or listening to the owner. */
+    /** Refused: Atlas is talking, or listening to the owner. */
     const val TRY_BUSY = "Atlas is busy talking or listening. Try it again in a moment."
 
     /** Cut short: a question or an answer started while it played. */
     const val TRY_STOPPED = "Stopped, because Atlas is talking or listening now."
 
     /** A PC whose backend has no "Try it" route yet. */
-    const val TRY_UPDATE = "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
+    const val TRY_UPDATE = "Your PC cannot play an animal's voice yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas."
 
     /** While it plays. */
     fun tryPlaying(name: String): String = "Playing the $name's voice."
@@ -671,9 +671,9 @@ object CustomVoices {
     fun tryDone(name: String): String = "That was the $name's voice."
 
     // "Hear it" for one built-in voice (2026-09-29): a button on every voice in
-    // "Jarvis's built-in voice". The PC says one fixed line in that voice, by
-    // name, and the voice Jarvis uses does not change. It plays the way "Try
-    // it" does - here, never over Jarvis, stopped when a question or an answer
+    // "Atlas's built-in voice". The PC says one fixed line in that voice, by
+    // name, and the voice Atlas uses does not change. It plays the way "Try
+    // it" does - here, never over Atlas, stopped when a question or an answer
     // starts (VoiceSession.hearVoiceSample / turnStarting) - and says the same
     // words as "Try it" while it asks ([TRY_ASKING]) and when a question cuts it
     // short ([TRY_STOPPED]). The desktop says exactly the same (custom-voices.js
@@ -682,14 +682,14 @@ object CustomVoices {
     /** The button on each voice. */
     const val HEAR_LABEL = "Hear it"
 
-    /** Refused: Jarvis is talking, or listening to the owner, or Jarvis Live has the microphone. */
+    /** Refused: Atlas is talking, or listening to the owner, or Atlas Live has the microphone. */
     const val HEAR_BUSY = "Atlas is busy talking or listening. Try again in a moment."
 
     /** Refused: App lock would ask again (the button is out of reach then; belt and braces). */
     const val HEAR_LOCKED = "Atlas is locked right now. Unlock it, then try again."
 
     /** A PC whose backend has no sample route yet. */
-    const val HEAR_UPDATE = "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Jarvis folder, run: .\\scripts\\apply-patches.ps1 . Then restart Jarvis."
+    const val HEAR_UPDATE = "Your PC cannot play voice samples yet. In PowerShell on the PC, in the Atlas folder, run: .\\scripts\\apply-patches.ps1 . Then restart Atlas."
 
     /** While it plays: the voice's own label ("American (female) - Bella"). */
     fun hearPlaying(label: String): String = "Playing $label."
@@ -764,7 +764,7 @@ object CustomVoices {
     /**
      * Why a request cannot be sent now, or null. [raisesCard] is true for
      * adding a voice, switching to a custom one and turning the better voice
-     * on: those are held on a stale link. The others only narrow what Jarvis
+     * on: those are held on a stale link. The others only narrow what Atlas
      * does, so they always go.
      */
     fun blocker(raisesCard: Boolean, linkBlocker: String?, status: Status?): String? = when {
@@ -909,12 +909,12 @@ object CustomVoices {
         else -> engine
     }
 
-    /** One line: which voice Jarvis speaks in, and with what. */
+    /** One line: which voice Atlas speaks in, and with what. */
     fun nowLine(s: Status): String =
         if (s.active == BUILTIN) {
-            "Jarvis speaks in its built-in voice."
+            "Atlas speaks in its built-in voice."
         } else {
-            "Jarvis speaks in \"${s.activeName}\", made by ${engineWords(s.speakingWith)}."
+            "Atlas speaks in \"${s.activeName}\", made by ${engineWords(s.speakingWith)}."
         }
 
     /** Why the built-in voice is used instead of the chosen one, or null. */

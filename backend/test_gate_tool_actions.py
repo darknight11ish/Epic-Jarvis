@@ -11,7 +11,7 @@ WHY THIS ONE EXISTS (2026-11-01)
 
 That is fail-SAFE - the name takes `unknown_action_tier`, which is "ask" as
 shipped, so nothing ran unattended - and it is still wrong: the card the owner
-was shown was never the one the tool raises, `jarvis_reach`'s "What can Jarvis
+was shown was never the one the tool raises, `jarvis_reach`'s "What can Atlas
 reach" page listed each of them as unclassified, and a card nobody can act on
 is how a real card gets ignored. No patch in `backend/` named any of the four,
 so no run of `apply-patches.ps1` could ever have added them.

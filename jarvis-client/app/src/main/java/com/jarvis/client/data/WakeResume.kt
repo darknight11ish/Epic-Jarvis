@@ -9,12 +9,12 @@ import com.jarvis.client.voice.OrtWakeModels
  *
  * WHY. "Listen on this phone" ([com.jarvis.client.service.WakeWordService])
  * is never started at boot, on purpose: Android does not let an app open the
- * microphone from the background, and Jarvis would not want to anyway - the
+ * microphone from the background, and Atlas would not want to anyway - the
  * microphone opens only from the owner's own tap. So after a restart (or an
  * app update, which also ends it) it was silently off, and nothing said so.
  *
  * WHAT. At boot, if the owner had it on, ONE quiet notification. Tapping it
- * opens Jarvis, which starts listening straight away - from the owner's tap,
+ * opens Atlas, which starts listening straight away - from the owner's tap,
  * with the app in front, the only way Android allows. With App lock on, the
  * fingerprint comes first and listening starts only after it. Nothing is
  * started by the notification itself, and nothing at all if it is ignored.

@@ -42,7 +42,7 @@ WHAT THIS DELIBERATELY DOES NOT DO (phase 1)
 
   * No code packs. A folder or archive holding a `.py`, `.ps1`, `.exe`, `.dll`,
     `.wasm`, any other executable/script suffix or any binary is REFUSED before
-    the card, in one sentence naming the file. Code that runs inside Jarvis
+    the card, in one sentence naming the file. Code that runs inside Atlas
     needs more than a scan; that is phase 2.
   * No network source: a local folder and a local `.zip` only. No git, no URL,
     no marketplace. Nothing here opens a socket, starts a program or writes
@@ -145,7 +145,7 @@ LOCKED_REFUSED = (LOCKED_WORDS + ". Unlock it on this PC first - the pack manage
 
 #: WHERE A PACK CAME FROM, as one of three tiers the install card states
 #: plainly. It is decided by the source, never by anything the pack says about
-#: itself: a folder the owner pointed Jarvis at is theirs, a `.zip` is an
+#: itself: a folder the owner pointed Atlas at is theirs, a `.zip` is an
 #: archive of unknown authorship, and a `.zip` whose own manifest names Hermes
 #: (the agentskills.io skill collection) is still an archive - just one whose
 #: provenance is known. A hash proves bytes, never an author, and none of these
@@ -156,10 +156,10 @@ PROVENANCE_ARCHIVE = "unverified-archive"
 PROVENANCE_TIERS = (PROVENANCE_OWNER_LOCAL, PROVENANCE_HERMES, PROVENANCE_ARCHIVE)
 PROVENANCE_WORDS = {
     PROVENANCE_OWNER_LOCAL: ("Came from a folder on this PC. The scan read exactly "
-                             "these files; who wrote them is not something Jarvis "
+                             "these files; who wrote them is not something Atlas "
                              "can prove."),
     PROVENANCE_HERMES: ("Imported from a Hermes (agentskills.io) archive. The "
-                        "archive says where it came from; Jarvis did not write it "
+                        "archive says where it came from; Atlas did not write it "
                         "and cannot prove who did."),
     PROVENANCE_ARCHIVE: ("Came out of a .zip archive. Nothing in the archive says "
                          "who wrote it, so this is an unverified archive - the scan "
@@ -416,7 +416,7 @@ def _hermes_named(*docs) -> bool:
 
     A pack saying "I came from Hermes" is a claim, not proof - which is why the
     tier it produces is called `imported-hermes` and its card sentence says
-    Jarvis did not write it and cannot prove who did.
+    Atlas did not write it and cannot prove who did.
     """
     for doc in docs:
         if not isinstance(doc, dict):
@@ -435,7 +435,7 @@ def provenance_of(report: dict) -> str:
     """The provenance tier for a scan report: one of PROVENANCE_TIERS.
 
     Decided by WHERE the pack came from, which the scan recorded:
-      * a folder the owner pointed Jarvis at  -> owner-local
+      * a folder the owner pointed Atlas at  -> owner-local
       * a .zip whose own manifest names Hermes -> imported-hermes
       * any other .zip                         -> unverified-archive
     A report with no usable source reads as the cautious tier, never as the
@@ -850,7 +850,7 @@ def _scan_folder_folder(folder: Path) -> dict:
     for bad in ("jarvis_hud.py", "backend"):
         if (Path(folder) / bad).exists():
             return _refused(
-                f"that folder is a Jarvis backend, not a pack - it holds {bad!r} "
+                f"that folder is an Atlas backend, not a pack - it holds {bad!r} "
                 f"- so nothing was read and nothing was installed",
                 report=report)
     # A link is a way out of the folder: a symlink or junction can point at any
@@ -1075,7 +1075,7 @@ def _compatibility(report: dict, manifest: dict) -> dict:
     out["jarvis"] = {"declared": jarvis_min, "running": _jarvis_version(),
                      "ok": True}
     if jarvis_min and not _version_ok(_jarvis_version(), jarvis_min):
-        out["collision"] = (f"that pack needs Jarvis {jarvis_min} or newer and this "
+        out["collision"] = (f"that pack needs Atlas {jarvis_min} or newer and this "
                             f"PC runs {out['jarvis']['running'] or 'an unknown version'}, "
                             f"so nothing was installed")
         return out
@@ -1288,18 +1288,18 @@ def _version_ok(running: str, wanted: str) -> bool:
 
 
 def _restart_line(kind: str) -> str:
-    """Does this need Jarvis restarted? The honest answer, per kind.
+    """Does this need Atlas restarted? The honest answer, per kind.
 
     A skill is read by the model, not loaded into the process: its list is
     re-read on the next turn, so nothing needs restarting. A plug-in is
-    imported at start-up, so its routes and code answer until Jarvis restarts -
+    imported at start-up, so its routes and code answer until Atlas restarts -
     which is why phase 1 has no plug-in case, and the sentence is still here for
     the day one lands.
     """
     if kind == "plugin":
-        return ("A plug-in is loaded when Jarvis starts: until Jarvis is "
+        return ("A plug-in is loaded when Atlas starts: until Atlas is "
                 "restarted its code and its routes answer as they did before. I "
-                "cannot restart Jarvis for you.")
+                "cannot restart Atlas for you.")
     return ("Nothing needs restarting for a skill: the model is given the skill "
             "list again on the next turn, so the change is live at once.")
 
@@ -1467,7 +1467,7 @@ def _scan_zip(zip_path: Path) -> dict:
                         report=report)
     # Where this archive says it came from - the provenance tier's one input
     # for a .zip (2026-11-06, Hermes borrows #5/#8). A claim, never proof: the
-    # tier it produces is `imported-hermes`, and the card says Jarvis did not
+    # tier it produces is `imported-hermes`, and the card says Atlas did not
     # write it and cannot prove who did.
     report["source"]["hermes"] = _hermes_named(manifest, fm)
     kind = str(manifest.get("kind") or "skill").strip().lower() or "skill"
@@ -2610,7 +2610,7 @@ def list_packs() -> dict:
 
     Read-only for the files. Each pack's whole manifest is re-hashed against the
     disk as it is listed (Q3: an installed pack is immutable), so a pack whose
-    bytes changed behind Jarvis's back is shown as `tampered` and is marked so
+    bytes changed behind Atlas's back is shown as `tampered` and is marked so
     in the ledger. The states are kept apart because they are different problems
     for the owner: installed, turned off, tampered, removed, missing.
 

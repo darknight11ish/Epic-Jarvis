@@ -1,7 +1,7 @@
 # The second graphics card
 
-**Short version:** everything Jarvis can do with a second graphics card is
-built, and all of it is **off**. Nothing can be switched on until Jarvis sees
+**Short version:** everything Atlas can do with a second graphics card is
+built, and all of it is **off**. Nothing can be switched on until Atlas sees
 a capable second card in the PC. Each switch, when you turn it on, asks you
 first with an approval card. Turning a switch off never asks.
 
@@ -15,7 +15,7 @@ The numbers behind all of it (how much memory each model needs) are in
 
 ## What "capable" means
 
-Jarvis looks at your graphics cards with `nvidia-smi` (NVIDIA's own
+Atlas looks at your graphics cards with `nvidia-smi` (NVIDIA's own
 command-line tool, installed with the driver). A second card counts only if:
 
 - it is **Turing or newer** (the RTX 20 series, or GTX 16, or later). Older
@@ -39,7 +39,7 @@ once its lane is switched on, and no lane is on yet:
 |---|---|
 | **8 GB** | Learning in the background and the Wiki builder (the 8B model with room for 16,384 tokens, or 8,192 if a monitor is plugged into the card), and Pictures (8,192 tokens) **only when no monitor is plugged into it**. **Not** Longer conversations or Browser control: an 8 GB card holds no more conversation than your main card's 16,384, so they would not help. What it is good for is taking that work **off** the main card, so chat is never slowed by it. About 6.5 GB of its 8 GB is used, so it is tight: if answers get slow, the model may not fully fit. |
 | **10, 11, 12 GB** | Everything, exactly as before (the 8B model with room for 32,768 tokens). |
-| **16 GB and 24 GB** | The same as a 12 GB card. The 8B model's own length is 32,768 tokens, and going past it is not something Jarvis has tested. A bigger model (Qwen 3 14B, about 11.7 GB with 32,768 tokens) would fit, but it is **not switched on**: it would change which model writes your answers, and Jarvis's tool and learning tests were measured on the 8B. That is your call, later. The extra memory stays free until then. |
+| **16 GB and 24 GB** | The same as a 12 GB card. The 8B model's own length is 32,768 tokens, and going past it is not something Atlas has tested. A bigger model (Qwen 3 14B, about 11.7 GB with 32,768 tokens) would fit, but it is **not switched on**: it would change which model writes your answers, and Atlas's tool and learning tests were measured on the 8B. That is your call, later. The extra memory stays free until then. |
 
 The card that runs everyday chat (the "main" card) is: the one named in
 `[compute] primary_gpu` in `jarvis-framework.toml`, if you set it; else the
@@ -57,7 +57,7 @@ while the 2080 SUPER is **GPU 1** and runs the desktop
 PC**, so "the faster card" was never a measured claim here.
 
 The monitor rule above is now only the *fallback for planning*: with nothing
-pinned, Jarvis does not claim to know which card chat is on. It reads
+pinned, Atlas does not claim to know which card chat is on. It reads
 `ollama ps` and `nvidia-smi` and says what it sees - the "Everyday chat runs
 on" setting on the Hardware screen in both apps shows that sentence, the
 facts behind it, and a button to pin a card (one approval card) or to go
@@ -71,7 +71,7 @@ the same thing by hand.
 Brain) there is now **one choice, in plain words**, instead of leaving you to
 work it out from the switches:
 
-- **One model across both cards** (`split`) - Jarvis loads one bigger model
+- **One model across both cards** (`split`) - Atlas loads one bigger model
   and spreads it across both cards, so you get a model neither card could hold
   on its own. It is **slower per word**, because every word has to cross from
   one card to the other and back, and it needs **both cards to itself**, so
@@ -95,7 +95,7 @@ approval card the "One bigger model on both cards" switch already raises
 until you say yes on that card. Its own row is still lower down the page -
 **it is the same setting, and either control moves both.**
 
-**There is nothing to keep in step.** Jarvis does not save "which one you
+**There is nothing to keep in step.** Atlas does not save "which one you
 picked" anywhere. It works the answer out from the switches themselves every
 time it reads them, so the choice and the switches cannot disagree. This is
 deliberate: a saved "mode" beside the switches would be a second thing to keep
@@ -105,7 +105,7 @@ invites.
 
 **The spread setting, plainly.** For one model to cross both cards, Ollama has
 to be told to use every card it can see. That is one setting
-(`OLLAMA_SCHED_SPREAD=1`), and **Jarvis sets it on the copy of Ollama it
+(`OLLAMA_SCHED_SPREAD=1`), and **Atlas sets it on the copy of Ollama it
 starts for this** - you do not set it, and your everyday Ollama is not changed
 at all. Your everyday Ollama stays pinned to your main card by the one command
 in "The one command to run" below, exactly as before. **You never need to
@@ -133,12 +133,12 @@ The main switch must be on before any feature can be.
 | Feature | What it does | Model | Memory on the card |
 |---|---|---|---|
 | **Longer conversations** (`long_context`) | When a chat grows past what the main card has room for, that answer is written on the second card, which has room for twice as much of it (32,768 tokens; the everyday model on the main card has 16,384). Short chats stay on the fast main card. | `qwen3:8b` with room for 32,768 tokens, on any capable card (10, 11 or 12 GB). | about 7.7 GB |
-| **Pictures** (`vision`) | A message with a picture (a screenshot from Alt+Shift+S) goes to a picture-reading model on the second card, so Jarvis actually sees it. Pictures still never go to the internet. | `qwen2.5vl:7b` | about 7.2 GB (**an estimate** - see "Not checked" below) |
+| **Pictures** (`vision`) | A message with a picture (a screenshot from Alt+Shift+S) goes to a picture-reading model on the second card, so Atlas actually sees it. Pictures still never go to the internet. | `qwen2.5vl:7b` | about 7.2 GB (**an estimate** - see "Not checked" below) |
 | **Learning in the background** (`learning`) | The memory learner (which suggests facts for you to review) runs on the second card, so it never slows chat down, and it waits only 10 seconds of quiet instead of 45. If the second card does not answer, that pass is skipped (it is not moved to the main card after only the short wait). For the next 10 minutes learning then works as it did before: the full wait, on the main card. After that the second card is tried again. | same as Longer conversations | shared |
-| **Browser control** (`browser_control`) | Jarvis can work a web page for you, one approved step at a time. Needs Longer conversations on too, and `"browser_control"` in `[tools].enabled`. Its approval card is a different kind from the others (`second_card_browser_enable` in `jarvis-framework.toml`, which must stay `"ask"`), and it says plainly that the pages are on the internet, so what Jarvis types or clicks there reaches that website. | same as Longer conversations | shared |
+| **Browser control** (`browser_control`) | Atlas can work a web page for you, one approved step at a time. Needs Longer conversations on too, and `"browser_control"` in `[tools].enabled`. Its approval card is a different kind from the others (`second_card_browser_enable` in `jarvis-framework.toml`, which must stay `"ask"`), and it says plainly that the pages are on the internet, so what Atlas types or clicks there reaches that website. | same as Longer conversations | shared |
 | **Wiki builder** (`wiki`) | Turns documents you put in your vault's `Jarvis Wiki/Sources` folder into linked wiki pages, one approval card each. See "Wiki builder" below. | same as Longer conversations | shared |
-| **Study helper** (`study`) | "Quiz me on a text" and Spanish practice write their questions, and mark your answers, on the second card, so a quiz never slows the everyday chat. Your text and answers stay on this PC. The marks stay "Jarvis's guess" until the grader test has been run on this model too (`eval_quiz_grader.py`, JARVIS-API section 108.3). Using the bigger model for marking is not built. | same as Longer conversations | shared |
-| **Referee suggestions** (`referee`) | When a goal step's number reaches its target, Jarvis asks "This looks done - tick it?" on a card with the numbers. Only your tap ticks it; it never runs a test and never ticks by itself (at most 3 cards a day, none in a focus session or Quiet). Today it compares numbers on this PC and loads **no model**, so it starts no second Ollama and does not stop "One bigger model on both cards". It needs the card only because the later version (reading a project's changes) will use its model. JARVIS-API section 108. | none yet | none |
+| **Study helper** (`study`) | "Quiz me on a text" and Spanish practice write their questions, and mark your answers, on the second card, so a quiz never slows the everyday chat. Your text and answers stay on this PC. The marks stay "Atlas's guess" until the grader test has been run on this model too (`eval_quiz_grader.py`, JARVIS-API section 108.3). Using the bigger model for marking is not built. | same as Longer conversations | shared |
+| **Referee suggestions** (`referee`) | When a goal step's number reaches its target, Atlas asks "This looks done - tick it?" on a card with the numbers. Only your tap ticks it; it never runs a test and never ticks by itself (at most 3 cards a day, none in a focus session or Quiet). Today it compares numbers on this PC and loads **no model**, so it starts no second Ollama and does not stop "One bigger model on both cards". It needs the card only because the later version (reading a project's changes) will use its model. JARVIS-API section 108. | none yet | none |
 
 The second card holds **one model at a time**. If Pictures and Longer
 conversations are both on, the second card swaps between the two models as
@@ -174,7 +174,7 @@ pair has an RTX 2060 with more memory than the RTX 2080 Super, but the
 the slower card, and answers come out at roughly its pace. **Real speed has
 not been measured yet** - the card is installed (2026-10-05), but no lane is
 switched on, so nothing about the split's speed has been measured. Once one is,
-the desktop's Hardware screen "Measure" button (or asking Jarvis one
+the desktop's Hardware screen "Measure" button (or asking Atlas one
 question and timing it) tells the truth about it.
 
 **Turning it on**: Settings → "Second graphics card" (desktop) or Brain
@@ -182,20 +182,20 @@ question and timing it) tells the truth about it.
 both cards" toggle underneath them. It asks with one approval card first
 (`second_card_combined_enable`), the same as any other switch here.
 
-## Jarvis noticing you might want the bigger model
+## Atlas noticing you might want the bigger model
 
-Jarvis can also notice, on its own, that this conversation could use the
+Atlas can also notice, on its own, that this conversation could use the
 bigger model above - and OFFER to turn it on. It never turns it on by
 itself; the offer is the exact same approval card the switch above already
-raises, just raised by Jarvis instead of by your own tap, with one added
+raises, just raised by Atlas instead of by your own tap, with one added
 line saying what it noticed.
 
-Two things Jarvis watches for, each its own switch under "When to suggest
+Two things Atlas watches for, each its own switch under "When to suggest
 the bigger model" (same screen, both on to start):
 
-- **When Jarvis is visibly struggling** - it had to ask the model to try a
+- **When Atlas is visibly struggling** - it had to ask the model to try a
   tool call again more than a couple of times in one conversation.
-- **When you correct an answer more than once** - you told Jarvis it got
+- **When you correct an answer more than once** - you told Atlas it got
   something wrong more than once in the same conversation (a "wrong" mark,
   or saying something like "that's wrong" or "try again").
 
@@ -203,7 +203,7 @@ It only ever offers when a genuinely capable second card is actually there
 right now - the exact same check the switch above needs, never a looser
 one - and it will not nag: at most a few offers wait for an answer at any
 time, never while you are mid-conversation, and a "no" keeps it quiet for a
-day, then a week, then a month. Turning either switch off just means Jarvis
+day, then a week, then a month. Turning either switch off just means Atlas
 never asks that way; it never stops you turning the switch above on
 yourself, any time.
 
@@ -211,15 +211,15 @@ yourself, any time.
 
 If your PC has a THIRD card - besides the everyday one and the second one
 above - and it is capable (the same rule as the second card: Turing or
-newer, 8 GB or more), Jarvis finds it and shows it, but it does nothing on
+newer, 8 GB or more), Atlas finds it and shows it, but it does nothing on
 its own. That is on purpose: which of the five switches above runs on which
-physical card is a real decision, and Jarvis never makes it for you by
+physical card is a real decision, and Atlas never makes it for you by
 guessing "the biggest card wins" or any other default.
 
-**The card must be the one you approved (2026-09-30).** Jarvis picks the
+**The card must be the one you approved (2026-09-30).** Atlas picks the
 third card afresh each time it looks (most memory first, then the lowest
 number), so swapping, moving or adding a card can put a different one in
-the third place. When you approve a move, Jarvis saves the card's own id
+the third place. When you approve a move, Atlas saves the card's own id
 with it, and the move only counts while that same card is in the third
 place. If it is not, nothing runs on the new card, the app says so in
 words, your choice is kept, and the feature keeps working on the second
@@ -251,11 +251,11 @@ the second one, because how fast splitting one model across even two cards
 really is has not been measured yet (the card is installed; no lane is on, so
 nothing about the split has been measured).
 Adding a third untested unknown on top of a first untested one is not a
-decision Jarvis makes on its own.
+decision Atlas makes on its own.
 
 ## What happens when a switch is on
 
-Jarvis starts a **second copy of Ollama** (the program that runs the models)
+Atlas starts a **second copy of Ollama** (the program that runs the models)
 that:
 
 - listens on `127.0.0.1:11435` - this PC only. Not your network, not
@@ -278,15 +278,15 @@ default) and it starts.
 
 **Standby frees this card too.** Choosing Standby (tray menu or phone)
 stops this copy, which frees everything it held on the card. It stays
-stopped until you use a second-card feature again, or Jarvis leaves
+stopped until you use a second-card feature again, or Atlas leaves
 Standby; background learning does not wake it. The big model is stopped
 the same way, unless it is in the middle of a job you asked for - that is
 left to finish.
 
-When every switch is off again, Jarvis stops that copy. It never stops an
+When every switch is off again, Atlas stops that copy. It never stops an
 Ollama it did not start: if something else is already using port 11435,
-Jarvis says so and leaves it alone. Its log is `second-card-ollama.log` in
-the Jarvis settings folder (`%USERPROFILE%\.openjarvis\` unless you moved it).
+Atlas says so and leaves it alone. Its log is `second-card-ollama.log` in
+the Atlas settings folder (`%USERPROFILE%\.openjarvis\` unless you moved it).
 
 ## Fitting the card
 
@@ -297,14 +297,14 @@ cards listed with the same driver version.
 
 ## The one command to run: keep everyday Ollama on the main card
 
-Your everyday Ollama (the one Jarvis chats with) must only use the main card.
+Your everyday Ollama (the one Atlas chats with) must only use the main card.
 Otherwise, once the second card is in, it may put the everyday model on the
 second card, where it is slower and takes memory the features need.
 
-Jarvis cannot change another program's settings, so this is yours to run,
-once. Jarvis shows the exact line, with your card's real id already filled
+Atlas cannot change another program's settings, so this is yours to run,
+once. Atlas shows the exact line, with your card's real id already filled
 in, on the second-card screen (`pin_command` in `GET /api/second-card`). It
-looks like this - **use the one Jarvis shows, not this example**, because the
+looks like this - **use the one Atlas shows, not this example**, because the
 id below is made up:
 
 ```powershell
@@ -321,7 +321,7 @@ when it starts. The first says "use only the main card". The second
 card. Nothing is written to a file. To undo both later:
 `[Environment]::SetEnvironmentVariable('CUDA_VISIBLE_DEVICES', $null, 'User'); [Environment]::SetEnvironmentVariable('OLLAMA_VULKAN', $null, 'User')`.
 
-Jarvis checks this for you, as well as it can (`main_ollama_pinned`): it
+Atlas checks this for you, as well as it can (`main_ollama_pinned`): it
 reads that setting, and asks `nvidia-smi` whether an Ollama it did not start
 is using the second card. Windows sometimes does not tell `nvidia-smi` which
 program uses which card, so a "yes" is a good sign, not a guarantee.
@@ -348,7 +348,7 @@ everyday Ollama, which the switches could not do before
    leaves the PC. Say yes on the PC or the phone.
 
 **On the phone:** open the Brain (the button on Home), then the "Second graphics
-card" section, under Model. It shows what Jarvis found, the main switch and
+card" section, under Model. It shows what Atlas found, the main switch and
 one switch per feature. Turning one on raises the approval card; the switch
 says "Waiting for your approval. Approve it on your PC or on this phone's
 Home screen." until you answer it. If the card ends without turning the
@@ -392,7 +392,7 @@ so), and it never falls back to the second card by itself.
 
 1. **Make the folders, once.** In Obsidian (or Explorer), inside your vault,
    make a folder called `Jarvis Wiki`, and inside that a folder called
-   `Sources`. Jarvis uses the same vault as `#obs` and the notes search:
+   `Sources`. Atlas uses the same vault as `#obs` and the notes search:
    `[notes.obsidian] vault_directory` in `jarvis-framework.toml`, or
    `JARVIS_OBSIDIAN_VAULT`.
 2. **Drop a document in.** Put a `.md` or `.txt` file in `Jarvis Wiki/Sources`.
@@ -455,7 +455,7 @@ estimate (about 3 bytes per token, on the cautious side).
 ## The better voice (custom voices)
 
 A sixth use of the second card, with its **own** switch - it is not one of
-the five above and is not listed by `GET /api/second-card`. When Jarvis
+the five above and is not listed by `GET /api/second-card`. When Atlas
 speaks in a custom voice you recorded (`backend/README.md`, "Custom
 voices"), it normally makes that voice on the processor (ZipVoice). With the
 better voice on, it starts **F5-TTS** on the second card instead, in its own
@@ -464,7 +464,7 @@ program, for a more natural copy of the voice.
 - **Off by default.** Turning it on is one approval card
   (`better_voice_enable`); off is immediate. It can only be turned on when a
   capable second card is detected.
-- **On demand.** Nothing starts until Jarvis actually speaks in a custom
+- **On demand.** Nothing starts until Atlas actually speaks in a custom
   voice. While F5-TTS loads, the processor's copy of the same voice speaks,
   so there is never silence.
 - **It does not hold the card.** It stops after 10 minutes with nothing to
@@ -493,7 +493,7 @@ program, for a more natural copy of the voice.
 
 - **Real `nvidia-smi` output from your PC.** The tests replay lines in
   `nvidia-smi`'s documented CSV format with made-up values. In particular,
-  exactly how many MB a 12 GB RTX 2060 reports is not known here; Jarvis
+  exactly how many MB a 12 GB RTX 2060 reports is not known here; Atlas
   treats anything from 11.5 GB up as a 12 GB card to allow for that.
 - **Ollama accepting a card id in `CUDA_VISIBLE_DEVICES`.** Ollama's own
   documentation (docs/gpu.mdx) says ids are "more reliable" than numbers,

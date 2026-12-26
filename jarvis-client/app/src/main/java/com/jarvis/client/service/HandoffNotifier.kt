@@ -23,10 +23,10 @@ import com.jarvis.client.net.Handoff
  *
  * An ALERT, not a status line: its own channel at high importance, because
  * the conversation waits for the owner. What it says:
- *  - the site and the reason only ("Gemini needs you" / "Jarvis paused: a
+ *  - the site and the reason only ("Gemini needs you" / "Atlas paused: a
  *    captcha..."), never a word from the page and never the goal;
  *  - while App lock or "Hide memory lists and chat history" is on, not even
- *    that: "A website Jarvis is using needs you" ([Handoff.alert]), and the
+ *    that: "A website Atlas is using needs you" ([Handoff.alert]), and the
  *    lock-screen version is the same generic line.
  * It ALWAYS stays on this phone (`setLocalOnly(true)`): a hand-off is only
  * ever solved here or on the PC, never on a watch.

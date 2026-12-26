@@ -4,7 +4,7 @@
     python3 tools/check_feature_list.py
 
 The owner asked, 2026-10-08: *"is there a button where I can find the entire
-feature set of Jarvis on my desktop or android phone? It's important I can know
+feature set of Atlas on my desktop or android phone? It's important I can know
 all the features, with an extend button on each feature where I can get
 additional info."*  `features/features.json` is that list, and this is the
 check that keeps it honest (docs/FEATURES-LIST-DESIGN.md).
@@ -167,7 +167,7 @@ places where the catalogue's own words mislead a reader holding the phone:
     `Brain, Now`, `Brain, Model`, `Brain, Projects` or `Brain, History` and never
     named the phone at all. The phone's Brain is ONE scroll with seven headings
     ("Waiting for you", "What Jarvis knows about you", "What Atlas is doing",
-    "Money and time", "Your projects and goals", "Your learning", "Jarvis on your
+    "Money and time", "Your projects and goals", "Your learning", "Atlas on your
     PC") and no tabs, so the same three words are a dead end there; and
   * **Settings sections the phone's Settings screen does not draw.** Six `both`
     rows sent the reader to `Settings, Hardware and models`, `Second graphics
@@ -335,9 +335,9 @@ INTERNAL = {
     "attention": "the interruption-budget read; the card 'attention-budget' names it",
     "compute": "the graphics-card plan is drawn inside the Models/Compute card the 'Compute' entry names",
     "config": "the settings file's own read; the card that shows and changes it is 'settings-file'",
-    "digest": "the daily brief is drawn in the Jarvis bar's own waiting line, not a screen of its own; 'attention-budget' names it",
+    "digest": "the daily brief is drawn in the Atlas bar's own waiting line, not a screen of its own; 'attention-budget' names it",
     "gate_history": "read-only past approvals; the card is 'past-approvals'",
-    "initiative": "what Jarvis noticed by itself, drawn in the Now pane 'now' names",
+    "initiative": "what Atlas noticed by itself, drawn in the Now pane 'now' names",
     "jobs": "the background-job list is one pane of the Work tab; the 'jobs' entry names it",
     "ledger": "the audit chain, read and drawn inside the Trust tab 'trust' names",
     "memory": "the memory counts read behind the Learning card; 'memory-learning' names it",
@@ -424,18 +424,18 @@ LESSON_EXEMPT = {
     "temporary-chat": "one switch in the chat head; its own label is the lesson",
     "private-chat": "one chip in the chat head, and its own strip line says what it does: no memory, nothing kept, no tools, no changes",
     "history-search": "a search box over the list it is above",
-    "file-history": "the drawer explains itself: it lists the copies Jarvis "
+    "file-history": "the drawer explains itself: it lists the copies Atlas "
                     "took and asks before a restore",
     "people-dossier": "clicking a name in People and things opens it; the card "
                       "names the person and says it is read-only",
     "media-read": "it is one sentence in a chat - name a file and read the "
                   "answer; the module docstring and the tool description are the lesson",
-    "quiz": "the deck screen explains itself; it is revision, not a Jarvis feature",
+    "quiz": "the deck screen explains itself; it is revision, not an Atlas feature",
     # The VoiceStudio client ships before its surface: the speaking-voice
     # wiring and the one-card Settings switch are the next slice, so there
     # is nothing to teach yet (docs/VOICESTUDIO.md).
     "voicestudio": "the client ships before the voice wiring and its Settings switch, so there is nothing to teach yet",
-    "decks": "the deck screen explains itself; a deck is yours, not Jarvis's",
+    "decks": "the deck screen explains itself; a deck is yours, not Atlas's",
     "pc-help": "five answers on one card; the card is the lesson",
     "web-search": "a switch in Settings and a sentence saying search leaves the PC",
     "browser-engine": "a switch in Settings; the card says what it does",
@@ -443,15 +443,15 @@ LESSON_EXEMPT = {
     "settings-by-asking": "saying a setting in words; the reply names the setting",
     "settings-entry": "the way into Settings; the tray row and Ctrl+K say where",
     "start-the-model-lane": "one button on the standing line, which names the lane that is down and says what pressing it does",
-    "restart-the-model-lane": "automatic and nothing to press; the line says what Jarvis did, in its own words",
+    "restart-the-model-lane": "automatic and nothing to press; the line says what Atlas did, in its own words",
     "data-sandbox": "one switch in Settings whose card says what it does; the PC's own line says what the last card did",
     "focus-presets": "the preset card explains itself in the PC's own words; its one action stays disabled until the lane/apply patch, so a lesson would teach a button that does nothing yet",
     "cloud-escalation": "the Cloud row's own apply card and the one standing-switch card say what they change, where the key lives and what still must not leave; the fixed chat answers now do the teaching, so a separate lesson would repeat the cards",
     "write-like-me": "the training screen it would teach is the next UI slice; this row is the catalogue half, so a lesson now would teach a screen that is not built yet",
     "setup-questionnaire": "the card explains itself: fourteen questions in the owner's own words, a read-only plan naming each effect, and one Apply that asks twice; a lesson would repeat the card",
     "reminder-actions": "the Reminders lesson was written before a reminder could carry an action and does not teach it; this is a work item for the teaching side, and until then the HUD's own Then row says, in one sentence under the field, what will happen when the reminder goes off",
-    "anti-slop": "one switch, one mode and one line saying what OFF costs, on the How Jarvis talks card that already has its own lesson; a lesson would repeat the card's own words, and the card is the lesson",
-    "plugin-switch": "the two chat tools and the modify_own_code card are the whole feature, and both answers already say what a toggle means: it lands the next time Jarvis starts; a lesson would repeat the card and the reply",
+    "anti-slop": "one switch, one mode and one line saying what OFF costs, on the How Atlas talks card that already has its own lesson; a lesson would repeat the card's own words, and the card is the lesson",
+    "plugin-switch": "the two chat tools and the modify_own_code card are the whole feature, and both answers already say what a toggle means: it lands the next time Atlas starts; a lesson would repeat the card and the reply",
     "call-recording": "the two sentences in the chat are the whole feature, and both say what will happen: the phone records on speaker, this PC transcribes and labels, and a note named for the date and time is written when the call ends; the approval card says the same thing again, so a lesson would repeat the reply and the card",
     # The product check (2026-11-04) is ONE card and ONE report, and the
     # report IS the teaching: every count, every set-aside reason and the
@@ -460,12 +460,12 @@ LESSON_EXEMPT = {
     # lesson would paraphrase the report the owner is already holding.
     "product-check": "the one card and the report are the whole feature, and the report itself says what every count and set-aside reason means; a lesson would repeat the answer the owner is already reading",
     # Added with the row (2026-11-06, the phone doors' catalogue fix). The door
-    # is ONE button under Settings, Folders Jarvis may look in, and that
+    # is ONE button under Settings, Folders Atlas may look in, and that
     # button's own sentence (Upload.DETAIL on the phone) already says where the
     # file goes; the PC's ONE card then names the file, its size and the folder.
     # A lesson would repeat the button and the card, and the phone has no
     # tutorial page for it to live on yet.
-    "document-from-phone": "the door explains itself: the button's own sentence says the file goes into a folder Jarvis may look in, into a new folder called From my phone, and the PC's ONE card names the file, its size and the folder; a lesson would repeat the button and the card",
+    "document-from-phone": "the door explains itself: the button's own sentence says the file goes into a folder Atlas may look in, into a new folder called From my phone, and the PC's ONE card names the file, its size and the folder; a lesson would repeat the button and the card",
     # The connected-GitHub surface (2026-11-07, the owner's "Read + actions"
     # decision given the catalogue row it never had). There is no screen to
     # teach - it is chat tools and their own cards - and the tool dossier
@@ -547,7 +547,7 @@ TEACHING_GAP = {
         "prompt coach - nothing about holding a key to type what you say"),
     "about": (
         "intro",
-        "teaches what Jarvis is and the five rules it will not break; the About "
+        "teaches what Atlas is and the five rules it will not break; the About "
         "page's own subject - the version, the licences and the credits - is in "
         "no step"),
     "photo-reminder": (
@@ -577,7 +577,7 @@ TEACHING_GAP = {
         "feeds and watched pages are in no step"),
     "updates": (
         "limits-and-notes",
-        "teaches limits, starting Jarvis, logs and crash notes; no step "
+        "teaches limits, starting Atlas, logs and crash notes; no step "
         "mentions an update, a version or a release page"),
     "tool-updates": (
         "model-page",
@@ -621,7 +621,7 @@ TEACHING_GAP = {
     "phone-apps": (
         "phone-extras",
         "teaches the phone's floating face, quick tiles and screen rate; "
-        "nothing about the list of apps Jarvis may open on the phone, the card "
+        "nothing about the list of apps Atlas may open on the phone, the card "
         "that adds or removes one, or the opt-in control_phone tool"),
     # Added with the row (2026-11-02, the self-explain coverage audit): the
     # price radar is built, off by default and reachable by asking about it,
@@ -675,7 +675,7 @@ def settings_section_ids() -> list:
     THE FOURTH KIND OF COVER ID, and the difference matters. A `covers` id may
     name a screen/menu/route (checked against the three registries), a LESSON,
     or now a real `jarvis_settings_registry.SECTIONS` section id. Gemini's
-    ruling (c) of 2026-10-31 requires the "Protected from Jarvis" feature row to
+    ruling (c) of 2026-10-31 requires the "Protected from Atlas" feature row to
     carry BOTH its section id (`protection`) and its Settings menu id
     (`settings.protection`): the section is the thing the row IS, the menu id is
     where it opens.

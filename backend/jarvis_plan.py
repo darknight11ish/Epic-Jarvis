@@ -112,7 +112,7 @@ MULTI_PASS_RATE = 0.9
 TOOL_LIST = "full"        # which of ollama_tool_eval's two lists gates this
 
 #: A safety result older than this many days is not trusted. The model, the
-#: tool list and Jarvis's own rules can all change under a result, so the gate
+#: tool list and Atlas's own rules can all change under a result, so the gate
 #: must be re-measured rather than trusted for ever (2026-10-18): the module
 #: docstring promised a stale file was refused, but the code never checked the
 #: date. The runner writes `run_at` with every result; a file that does not say
@@ -247,7 +247,7 @@ def fill(step: "PlanStep", earlier: str) -> "PlanStep":
 
 def refusal_for_taint(tainted: bool) -> str:
     return ("A multi-step plan can only come from your own words, never from "
-           "something Jarvis read this turn (an email, a file, a web page). "
+           "something Atlas read this turn (an email, a file, a web page). "
            "Ask again outside that context, or ask for one step at a time.")
 
 
@@ -321,7 +321,7 @@ def describe(p: Plan) -> str:
     condition 1: never a vaguer summary than each step's own card would give.
     Each step's arguments are shown word for word (bug audit 2026-09-28, F1:
     a safe step used to run with values the owner never saw)."""
-    lines = [f"Jarvis would like to do this, in {len(p.steps)} step(s): {p.goal}", ""]
+    lines = [f"Atlas would like to do this, in {len(p.steps)} step(s): {p.goal}", ""]
     for i, s in enumerate(p.steps, 1):
         tag = ""
         if s.risky:

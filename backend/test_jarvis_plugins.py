@@ -12,7 +12,7 @@ What this proves, without the owner's PC and without the real jarvis_hud.py:
     it was handed;
   - the loading ORDER is the old patch stack's own order (`stack_order`), so
     a route's precedence is what it was when the feature was a patch;
-  - one bad module does not stop the others and does not stop Jarvis: a
+  - one bad module does not stop the others and does not stop Atlas: a
     folder with no manifest, a manifest that will not parse, a module that
     is not there, a module whose install() raises - each is named in the
     banner and in `status()`, and every other module still loads;

@@ -226,7 +226,7 @@ class Preflight:
                        "no task value can be named until it is fixed (step 1)")
         out.extend([
             "  step 1 - this deploy writes the repository's backend files (the run prints it).",
-            "  step 2 - update each task above in Task Scheduler, restart Jarvis, and run",
+            "  step 2 - update each task above in Task Scheduler, restart Atlas, and run",
             "           this deploy again so it can check both halves.",
             "  This check only READ the machine: no file, task, lane or model was changed.",
         ])
@@ -1000,7 +1000,7 @@ def main(argv: Optional[list] = None) -> int:
     live_dir = Path(args.live_dir) if args.live_dir else None
     verdict = preflight(repo_root=root, live_dir=live_dir,
                         run_machine=not args.repo_only)
-    print("Jarvis lane launcher check - read-only: starts, stops and changes nothing")
+    print("Atlas lane launcher check - read-only: starts, stops and changes nothing")
     print(f"  repository: {root}")
     print(f"  live file : {live_launcher(live_dir)}")
     print("")

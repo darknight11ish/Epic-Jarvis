@@ -14,7 +14,7 @@ import java.util.Locale
  * from, and the PC records that with it. A message with no tag, or a tag the
  * PC does not know, is treated as "not the owner's own words" (fail closed),
  * so getting this wrong in the careful direction costs nothing but a fact
- * Jarvis does not learn.
+ * Atlas does not learn.
  *
  * The phone's tags:
  * - [TYPED] - typed into the chat box.

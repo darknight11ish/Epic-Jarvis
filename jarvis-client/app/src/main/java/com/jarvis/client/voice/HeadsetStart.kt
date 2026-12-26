@@ -1,7 +1,7 @@
 package com.jarvis.client.voice
 
 /**
- * May a headset's voice-command press start Jarvis Live with no tap? (The
+ * May a headset's voice-command press start Atlas Live with no tap? (The
  * owner's choice of 2026-12-22.) Pure, so HeadsetStartTest can hold each rule.
  *
  * Android does not say who sent `VOICE_COMMAND`: the headphones and any other

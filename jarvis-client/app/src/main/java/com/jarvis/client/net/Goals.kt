@@ -17,7 +17,7 @@ import kotlinx.serialization.json.put
  * `jarvis_goals.py`).
  *
  * The owner says "insulate the garage before winter" and writes - or asks
- * Jarvis in an ordinary chat message to suggest, then pastes in - a short
+ * Atlas in an ordinary chat message to suggest, then pastes in - a short
  * plan: a few named steps, each with a rough date ("by"). Typing the goal's
  * own words is enough to create a draft ([createBody]): the PC fills in a
  * one-step placeholder if no plan is given yet, and creating one raises no
@@ -32,7 +32,7 @@ import kotlinx.serialization.json.put
  * and are immediate, like a to-do item.
  *
  * NOTHING HERE EVER ACTS. When a step needs real action (search for
- * installers, draft an email), the owner asks Jarvis in ordinary chat, and
+ * installers, draft an email), the owner asks Atlas in ordinary chat, and
  * THAT goes through the exact same per-action approval card any chat turn
  * already uses - this module adds no new way to act, and no new gate logic.
  *
@@ -107,7 +107,7 @@ object Goals {
     const val DONE_TAG = "Done"
     const val ALL_STEPS_DONE = "Every step is marked done."
 
-    const val MISSING = "Your PC's Jarvis does not have Goals yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC."
     const val TOO_OLD = "Not changed. Your PC's Atlas does not have Goals yet - run apply-patches.ps1 on the PC."
     const val ALREADY_GONE = "That goal is not there any more."
     const val NOT_AVAILABLE = "Not changed. Atlas's scheduler is not available on your PC right now."

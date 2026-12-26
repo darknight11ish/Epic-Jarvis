@@ -2,7 +2,7 @@
 
     python3 test_barge_in.py   (the runner: python -B backend/run_suites.py test_barge_in.py)
 
-WHAT THIS PROVES, IN PLAIN WORDS. The module takes Jarvis's known reference PCM
+WHAT THIS PROVES, IN PLAIN WORDS. The module takes Atlas's known reference PCM
 out of the microphone signal with a small NLMS echo canceller, then asks one
 question about what is left: is there 350 ms of speech-shaped sound in it, and
 does the owner check say it is the owner's voice? The design is

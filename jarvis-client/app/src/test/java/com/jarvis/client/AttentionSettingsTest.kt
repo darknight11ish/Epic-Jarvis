@@ -105,7 +105,7 @@ class AttentionSettingsTest {
             method.contains(".authed()"))
         // The CARD call, not the short one: raising the budget can raise an
         // approval card, and the PC writes its HTTP answer only when that gate
-        // returns (up to 900 s). The 20 s short call reported "Jarvis took too
+        // returns (up to 900 s). The 20 s short call reported "Atlas took too
         // long to answer." while the card was still up (the 2026-10-24 round-2
         // audit, M1).
         assertTrue("the write must use the card call:\n$method",
@@ -180,27 +180,27 @@ class AttentionSettingsTest {
         // app adds nothing and never says "a card is waiting" itself.
         val raise = AttentionSettings.answer(AttentionSettings.classifyPost(200, obj(
             """{"ok":true,"loosening":true,"approved":true,"from":2,"to":6,
-                "said":"Jarvis may now speak up to 6 times a day."}""")))
-        assertEquals("Jarvis may now speak up to 6 times a day.", raise.sentence)
+                "said":"Atlas may now speak up to 6 times a day."}""")))
+        assertEquals("Atlas may now speak up to 6 times a day.", raise.sentence)
 
         // Zero is a real setting, not a missing one.
         val none = AttentionSettings.answer(AttentionSettings.classifyPost(200, obj(
             """{"ok":true,"changed":true,"from":3,"to":0,
-                "said":"Jarvis will not speak up on its own today."}""")))
-        assertEquals("Jarvis will not speak up on its own today.", none.sentence)
+                "said":"Atlas will not speak up on its own today."}""")))
+        assertEquals("Atlas will not speak up on its own today.", none.sentence)
     }
 
     @Test
     fun `a refusal is the PC's own words, and nothing is pretended to have changed`() {
         // 409: the raise's card was denied on the PC. The PC's own sentence.
         val denied = AttentionSettings.answer(AttentionSettings.classifyPost(409, obj(
-            """{"ok":false,"error":"You said no, so Jarvis still speaks up to 2 times a day."}""")))
-        assertEquals("You said no, so Jarvis still speaks up to 2 times a day.", denied.sentence)
+            """{"ok":false,"error":"You said no, so Atlas still speaks up to 2 times a day."}""")))
+        assertEquals("You said no, so Atlas still speaks up to 2 times a day.", denied.sentence)
         assertFalse("nothing was written", denied.changed)
 
         // 409: the card timed out.
         val timedOut = AttentionSettings.answer(AttentionSettings.classifyPost(409, obj(
-            """{"ok":false,"error":"The card was not answered in time, so Jarvis still speaks up to 2 times a day."}""")))
+            """{"ok":false,"error":"The card was not answered in time, so Atlas still speaks up to 2 times a day."}""")))
         assertTrue(timedOut.sentence.startsWith("The card was not answered in time"))
         assertFalse(timedOut.changed)
 
@@ -210,10 +210,10 @@ class AttentionSettingsTest {
         assertEquals("That has to be a whole number between 0 and 24.", out.sentence)
         assertFalse(out.changed)
 
-        // 503: the PC's Jarvis cannot ask about it at all.
+        // 503: the PC's Atlas cannot ask about it at all.
         val cannot = AttentionSettings.answer(AttentionSettings.classifyPost(503, obj(
-            """{"ok":false,"error":"Your PC's Jarvis cannot ask you about that yet, so nothing was changed."}""")))
-        assertTrue(cannot.sentence.startsWith("Your PC's Jarvis cannot ask"))
+            """{"ok":false,"error":"Your PC's Atlas cannot ask you about that yet, so nothing was changed."}""")))
+        assertTrue(cannot.sentence.startsWith("Your PC's Atlas cannot ask"))
         assertFalse(cannot.changed)
     }
 

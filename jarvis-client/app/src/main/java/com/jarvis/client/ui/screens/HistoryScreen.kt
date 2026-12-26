@@ -112,7 +112,7 @@ private val PIN_ROLES = setOf("user", "assistant", "support", "chatbot")
  * support chat, a chat with another AI, a comparison) and "Show" narrows the
  * list to one kind; "Forget a time frame…" is at the top; an opened
  * conversation can be carried on ("Continue this chat", [onContinue]) when
- * it is a chat or a Live session, says why not otherwise, shows Jarvis's
+ * it is a chat or a Live session, says why not otherwise, shows Atlas's
  * answers without their markdown marks, and has Copy on each answer.
  *
  * - The switch, "Keep chat history on this PC". Turning it ON raises an
@@ -2550,7 +2550,7 @@ private fun Conversation(
     }
     // Is this the chat Home is in? Read once when it opens.
     val homeChat = remember(id) { JarvisRuntime.homeKeptChatId() == id }
-    // What this chat taught and Jarvis still uses (section 79): a read, shown
+    // What this chat taught and Atlas still uses (section 79): a read, shown
     // under the head for chats and Live sessions (the second chat audit).
     var facts by remember(id) { mutableStateOf<ChatLog.Taught?>(null) }
     val loadedKind = loaded?.kind
@@ -3098,7 +3098,7 @@ private fun Conversation(
                 com.jarvis.client.ui.parts.ReadMineHold(turn.text, enabled = mine) { hold ->
                     Text(
                         if (here.isEmpty()) {
-                            // Jarvis's answers (and a chatbot record's lines)
+                            // Atlas's answers (and a chatbot record's lines)
                             // without their markdown marks - no "**" or "#" (the
                             // chat audit, 2026-09-28). While "Find in this chat"
                             // has words, the words are shown exactly as kept, so
@@ -3152,7 +3152,7 @@ private fun Conversation(
                             style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                     }
                 }
-                // "Fork from here" on the owner's messages and Jarvis's kept answers
+                // "Fork from here" on the owner's messages and Atlas's kept answers
                 // (never a support, chatbot or comparison record - not forkable).
                 // Its screen-reader name holds the visible words and says which message.
                 val forkAt = turn.idx

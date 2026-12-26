@@ -10,7 +10,7 @@ The owner: update every applicable tool, "but ask with a card first". Proves:
 3. the runner is only reached after a yes; a failed runner is said, not hidden;
 4. the model check has its own one-time card, then folds into the report;
 5. chat: "update my tools" reaches request_apply, nothing is updated without a
-   check, and the phrases do not steal "update jarvis".
+   check, and the phrases do not steal "update atlas".
 No network, no pip, no Ollama is touched: every fetch and runner is a fake.
 """
 from __future__ import annotations
@@ -177,7 +177,7 @@ for text, kind in (("update my tools", "all"), ("can you update your tools?", "a
     i = Q.match(text)
     check(f"chat: {text!r} -> tool_updates_apply/{kind}",
           i is not None and i.name == "tool_updates_apply" and i.f["kind"] == kind)
-check("chat: 'update jarvis' keeps its own path", Q.match("update jarvis").name == "update_start")
+check("chat: 'update atlas' keeps its own path", Q.match("update atlas").name == "update_start")
 check("chat: 'check for tool updates' keeps its own path",
       Q.match("check for tool updates").name == "tool_updates_run")
 TU._reset_for_tests()

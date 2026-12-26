@@ -5,7 +5,7 @@
 Runs anywhere; no voice model needed. The committed fixtures in
 fixtures/mouth/ are two real Kokoro sentences (made on the dev machine with
 the real model: the WAV say() returned, and each speech sound's time) - so
-the mouth shapes are checked on Jarvis's real voice without the model.
+the mouth shapes are checked on Atlas's real voice without the model.
 
 With JARVIS_KOKORO_DIR pointing at a kokoro-en-v0_19 folder (model.onnx,
 voices.bin, tokens.txt, espeak-ng-data), it also runs the real thing: the
@@ -189,7 +189,7 @@ def t_clause_end():
     # (text espeak consumed for one clause, more text follows, piper-phonemize's
     #  answer) - every row measured against piper-phonemize (docs/LIPSYNC.md).
     cases = [
-        ("Hello, m", True, ","), ("y name is Jarvis. I", True, "."),
+        ("Hello, m", True, ","), ("y name is Atlas. I", True, "."),
         ("t's 7:45 a.m. now!", False, "!"), ("hi... t", True, ""),
         ("Wait—what? (", True, "?"), ("Really.)", True, "."), (' "Yes."', True, "."),
         ("a) one; b", True, ";"), ("What?! N", True, "?"), ("Yes!? N", True, "!"),
@@ -235,7 +235,7 @@ def t_segments_fold_marks():
 
 
 # ---------------------------------------------------------------------------
-#   The mouth on Jarvis's real voice (committed fixtures)
+#   The mouth on Atlas's real voice (committed fixtures)
 # ---------------------------------------------------------------------------
 
 def _fixtures():
@@ -1125,7 +1125,7 @@ def t_pin_is_written_down_once():
 # ---------------------------------------------------------------------------
 
 REAL_SENTENCES = [
-    "Hello, my name is Jarvis.",
+    "Hello, my name is Atlas.",
     "It's 7:45 a.m. on Tuesday, September 28th.",
     "You have 2 new emails: one from Dr. Patel, and one from the U.S. Postal Service.",
     "Wait... let me check that again.",
@@ -1254,8 +1254,8 @@ def t_real_model_v1():
     # where a pause is cut (docs/LIPSYNC.md) - the check is the length, within 1%.
     cfg1 = sherpa_onnx.GenerationConfig()
     cfg1.sid, cfg1.speed = 3, 1.0
-    plain = eng.generate("Hello, my name is Jarvis. Yes. No.", cfg1)
-    got = J.speak(eng, "Hello, my name is Jarvis. Yes. No.", 3, 1.0, 0.0, pitch_up=S.pitch_up,
+    plain = eng.generate("Hello, my name is Atlas. Yes. No.", cfg1)
+    got = J.speak(eng, "Hello, my name is Atlas. Yes. No.", 3, 1.0, 0.0, pitch_up=S.pitch_up,
                   silence_scale=cfg.silence_scale, paths=p, wait=10.0)
     check("real v1.0: the sound is the one sherpa-onnx makes on its own (same length, within 1%)",
           got is not None and abs(len(got[0]) - len(plain.samples)) <= 0.01 * len(plain.samples),

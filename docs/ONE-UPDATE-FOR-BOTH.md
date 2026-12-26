@@ -22,9 +22,9 @@ called three commands could get the order wrong in a later edit; a page that
 calls one cannot.
 
 1. **It asks first.** One press opens a question that names the backend folder
-   by path, says that the backend step writes into the folder Jarvis runs from
+   by path, says that the backend step writes into the folder Atlas runs from
    and copies every file it touches into a `_jarvis-backup-<date>` folder
-   first, says that Jarvis is stopped while it works, says which half goes
+   first, says that Atlas is stopped while it works, says which half goes
    first, and says what happens if the first half fails. Cancel changes
    nothing.
 2. **The backend.** Since 2026-10-17 a press also chooses a PACE, and the
@@ -51,14 +51,14 @@ calls one cannot.
    downloaded, checked against the public key compiled into this build, and
    installed. Nothing about that check changed.
 4. **Restart.** The new executable is on disk and the old process is still
-   running, and Jarvis was stopped for step 2, so the card offers the same
+   running, and Atlas was stopped for step 2, so the card offers the same
    Restart button the desktop-only install already offered.
 
 **Both or neither (the owner's standing rule, stated 2026-11-20 21:12 PT).**
-*"when I update Jarvis the HUD and backend should always update at the same
+*"when I update Atlas the HUD and backend should always update at the same
 time."* The in-app action therefore installs nothing when the backend half
 cannot run: it says in one plain line which folder or program is missing, and it
-never claims Jarvis was updated. The Windows installer path cannot be hooked
+never claims Atlas was updated. The Windows installer path cannot be hooked
 (the updater runs it and exits the process), so a desktop-only update can still
 happen - and **section 9** is what finishes its backend half automatically on
 the next start.
@@ -118,8 +118,8 @@ The **backend folder** (the one holding `jarvis_hud.py`), in this order:
 
 1. the box on the card — `updates.backend_folder` in the app's own settings
    store;
-2. the folder this app already starts Jarvis from — the `jarvis_hud.py` argument
-   in Settings → More options → "Starting Jarvis for you", which is the owner's
+2. the folder this app already starts Atlas from — the `jarvis_hud.py` argument
+   in Settings → More options → "Starting Atlas for you", which is the owner's
    own typing;
 3. that setting's working folder, if it names one;
 4. `JARVIS_BACKEND` — the environment variable
@@ -143,10 +143,10 @@ the rule is a test rather than a comment.
 
 ## 3. What the owner must configure once
 
-One thing: **the Jarvis program folder**, in Settings → Updates → "Update both
-halves" → "The Jarvis program folder on this PC", then "Save these two
+One thing: **the Atlas program folder**, in Settings → Updates → "Update both
+halves" → "The Atlas program folder on this PC", then "Save these two
 folders". The backend folder box can be left blank — it then resolves to the
-folder this app already starts Jarvis from.
+folder this app already starts Atlas from.
 
 ## 4. The five rules, checked
 
@@ -186,8 +186,8 @@ work deliberately did not take:
 1. **The program folder is typed in by hand.** It is a text box, and typing a
    path is exactly the kind of thing this project tries to avoid asking for.
    The alternative is a Windows folder picker, the same one Backups and
-   "Folders Jarvis may look in" use — it would need a new Rust command, since
-   the existing pickers add the folder to Jarvis's own read list, which is not
+   "Folders Atlas may look in" use — it would need a new Rust command, since
+   the existing pickers add the folder to Atlas's own read list, which is not
    what this is.
 2. **Whether the app may write into the backend folder at all.** This control
    does what `scripts/apply-patches.ps1` does — backups first, and the patcher's
@@ -263,7 +263,7 @@ An update patches the backend and then runs several hundred suites against it;
 tonight's real run measured 2h8m, and part of that was a second thing happening
 beside it. So an update is now exclusive on this PC:
 
-- **The file.** `update-in-progress.lock` in the folder Jarvis keeps its own
+- **The file.** `update-in-progress.lock` in the folder Atlas keeps its own
   data in (`OPENJARVIS_CONFIG_DIR`, then `JARVIS_CONFIG_DIR`, then
   `~/.openjarvis`), holding `{pid, started_at, updated_at, pace}`. It is taken
   before a file is patched and removed on every way out; a crash leaves it, and
@@ -335,7 +335,7 @@ halves `ok`.
 ## 9. One update, both halves - and everything the halves need (2026-11-20/21)
 
 The owner's standing rule, stated 2026-11-20 21:12 PT after two half-updates
-left the HUD saying MISMATCH: **"when I update Jarvis the HUD and backend should
+left the HUD saying MISMATCH: **"when I update Atlas the HUD and backend should
 always update at the same time."** Three places had to change, and one of them
 is not about code at all:
 
@@ -436,7 +436,7 @@ against the live folder at the chosen pace. Success still needs the same proof:
 the live files are this repository's bytes, `VERSION` equals the installed
 desktop's FileVersion, and only then are the two halves claimed to match. A
 refusal from the deploy tool itself is printed **verbatim** and claims nothing;
-a refusal for any other reason (Jarvis still running, a missing file, a
+a refusal for any other reason (Atlas still running, a missing file, a
 half-applied stack) keeps the old behaviour and never switches route. One
 `ROUTE:` line on the card says what happened, in the measured words: "the patch
 stack refused 51 hunks on a deployed install; the deploy route carried the
@@ -497,7 +497,7 @@ injected output - no real hour is ever waited for:
    compares it with the installed desktop's own version. A run a bound ended
    whose marker read back as the installed desktop's version is reported as
    `partial` and says: **the backend's files and version are updated; the full
-   check did not finish within the bound; restart Jarvis and it will read IN
+   check did not finish within the bound; restart Atlas and it will read IN
    SYNC.** That "will read IN SYNC" is a promise about the next start, not a
    claim about now - only a restart's own handshake may say IN SYNC, and the
    proven path still reaches `both halves now match` only from that handshake.
@@ -550,7 +550,7 @@ injected output - no real hour is ever waited for:
    **07:55:57Z = 07:55 PT - 48m 10s in - the silence bound ended that healthy
    run**: *"The patch run was ended by the silence bound after 48m 10s (no new
    output arrived for 15m) ... The full check did not finish within the bound ...
-   Restart Jarvis and it will read IN SYNC."* The backend half had genuinely
+   Restart Atlas and it will read IN SYNC."* The backend half had genuinely
    succeeded (the restart logged *"Jarvis Desktop 0.2.491 and the backend
    0.2.491 - IN SYNC"*), and the lane restore line worked (`LANE: ... warmed
    the recorded qwen3.5:9b at 196608`). The only fault was that **one proof

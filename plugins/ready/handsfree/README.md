@@ -8,7 +8,7 @@ the card. i want jarvis to be able to write text messages to contacts for me in
 particular among the full fledged handsfree mode"*).
 
 **Drop-in.** Copy this folder into the backend's `jarvis_plugins\` folder (or
-run `scripts\add-plugin.ps1 -Name handsfree`) and restart Jarvis. The module it
+run `scripts\add-plugin.ps1 -Name handsfree`) and restart Atlas. The module it
 names ships with this repository (`backend/jarvis_handsfree.py`), copied into
 the backend by `scripts/apply-patches.ps1`; this folder adds no patch and
 changes no `jarvis_hud.py` line. The gate rows it needs (`send_text_message`,

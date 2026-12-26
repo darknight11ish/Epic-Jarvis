@@ -1,7 +1,7 @@
-# What Jarvis already is (read this before researching anything)
+# What Atlas already is (read this before researching anything)
 
 Every studio agent reads this first. It exists so no agent spends an hour
-on the web finding something Jarvis already has, or re-reading a project an
+on the web finding something Atlas already has, or re-reading a project an
 earlier report already covered. **Looking for a newer version, a better
 option or an update to something listed here is welcome; rediscovering it
 is not.** When in doubt, `grep -ril <topic> docs backend jarvis-desktop/src
@@ -10,7 +10,7 @@ jarvis-client` before searching the web.
 Snapshot: 2026-09-27. The code is the truth; if this page disagrees with
 it, say so in your report.
 
-## The hardware Jarvis is built for: one OR two graphics cards
+## The hardware Atlas is built for: one OR two graphics cards
 
 - **One card works fully.** Today that is an RTX 2080 Super, 8 GB, Turing
   (compute capability 7.5: no FP8, no bf16 tensor cores, no FlashAttention
@@ -37,7 +37,7 @@ the code, one question at a time after the owner's yes** (ARCHITECTURE §11;
 lane is configured on the owner's PC**: the lane list comes from
 `litellm-proxy.yaml`, which `backend/README.md` (~line 2339) says does not
 exist there, so every turn is local. Talking to an outside AI through its
-API is designed in `docs/CHATBOT-DRIVER-DESIGN.md`; the owner chose Gemini's website instead, and "Talk to a chatbot for me" is built (JARVIS-API §87; one card per conversation; the driver core `jarvis_chatbot.py`, `/api/chatbot/*` routes and both apps' screens) and reaches: nine chatbot websites in a visible window with a spare account each (the old "driven openly, nothing that hides it" rule was reversed by the owner on 2026-09-29: the headless browser runs with stealth on and the visible browser is a plain real browser, the visible browser stays the default, Jarvis still never solves a captcha) (Gemini, ChatGPT, Claude, Copilot, Perplexity, DeepSeek, Grok, Le Chat, Meta AI; shared base `jarvis_chatbot_web.py`), six services by API key (`jarvis_chatbot_api.py`, OpenAI-style: OpenAI, DeepSeek, Mistral, xAI, OpenRouter, Groq), and a second local AI on the PC (`jarvis_chatbot_local.py`). None is tried against the real sites yet. "Ask several and compare" is built too (`jarvis_chatbot_compare.py`, one card, one summary; up to 3 chatbots on one card, 4 on two - confirmed by the owner). The API services have a monthly money limit each, set on the PC (`py -3 jarvis_chatbot_api.py limit|price|spent`; an estimate from an UNVERIFIED default price list; no limit = not used; JARVIS-API §87.4.1). Customer-support chats are built too (`jarvis_support.py` + `jarvis_support_widget.py`, JARVIS-API §65; Groupon first, a typed help page for any other company; ONE card listing every detail Jarvis may give, ONE card per offer, "are you a bot?" and identity checks handed to the owner, no opening AI line; kept in the encrypted history) - not yet tried against Groupon's real site. **"Solve it here"** (2026-09-28, `jarvis_handoff.py`, JARVIS-API §87.8): a conversation or support chat paused at a captcha, sign-in or "unusual activity" page alerts the phone, which can show a live picture of that one PC browser window and pass the owner's taps and typing to it - only while paused there, never saved; the desktop shows the same alert. A cloud turn carries only the owner's newest words, never private,
+API is designed in `docs/CHATBOT-DRIVER-DESIGN.md`; the owner chose Gemini's website instead, and "Talk to a chatbot for me" is built (JARVIS-API §87; one card per conversation; the driver core `jarvis_chatbot.py`, `/api/chatbot/*` routes and both apps' screens) and reaches: nine chatbot websites in a visible window with a spare account each (the old "driven openly, nothing that hides it" rule was reversed by the owner on 2026-09-29: the headless browser runs with stealth on and the visible browser is a plain real browser, the visible browser stays the default, Atlas still never solves a captcha) (Gemini, ChatGPT, Claude, Copilot, Perplexity, DeepSeek, Grok, Le Chat, Meta AI; shared base `jarvis_chatbot_web.py`), six services by API key (`jarvis_chatbot_api.py`, OpenAI-style: OpenAI, DeepSeek, Mistral, xAI, OpenRouter, Groq), and a second local AI on the PC (`jarvis_chatbot_local.py`). None is tried against the real sites yet. "Ask several and compare" is built too (`jarvis_chatbot_compare.py`, one card, one summary; up to 3 chatbots on one card, 4 on two - confirmed by the owner). The API services have a monthly money limit each, set on the PC (`py -3 jarvis_chatbot_api.py limit|price|spent`; an estimate from an UNVERIFIED default price list; no limit = not used; JARVIS-API §87.4.1). Customer-support chats are built too (`jarvis_support.py` + `jarvis_support_widget.py`, JARVIS-API §65; Groupon first, a typed help page for any other company; ONE card listing every detail Atlas may give, ONE card per offer, "are you a bot?" and identity checks handed to the owner, no opening AI line; kept in the encrypted history) - not yet tried against Groupon's real site. **"Solve it here"** (2026-09-28, `jarvis_handoff.py`, JARVIS-API §87.8): a conversation or support chat paused at a captcha, sign-in or "unusual activity" page alerts the phone, which can show a live picture of that one PC browser window and pass the owner's taps and typing to it - only while paused there, never saved; the desktop shows the same alert. A cloud turn carries only the owner's newest words, never private,
 tainted or picture turns (ARCHITECTURE §4). Big-model switch across both
 cards (`jarvis_big_model.py`). Simple commands answered without the model
 (`jarvis_quick.py`). Short tool list with more on request; MCP bridge for
@@ -54,13 +54,13 @@ for the screen only, §71 - no index). **After the chat audit (2026-09-28,
 JARVIS-API §18.6, both apps):** every History row has a kind (chat, live,
 support, chatbot, compare; no "imported" - §85's import only proposes
 facts) and an empty `project` column; "Show" filters by kind; "Continue
-this chat" carries a chat or Live session on in the Jarvis bar / on Home
+this chat" carries a chat or Live session on in the Atlas bar / on Home
 (same conversation id, newest kept messages that fit, taint carried); the
 whole current conversation is a scrolling thread; a new conversation after
 30 quiet minutes; "Earlier chats" links; chatbot chats and comparisons kept
 (outside text, never learned from); crisis chats titled "A difficult
 moment"; support records never auto-deleted and unticked in Forget a time
-frame; the HUD's chat box opens the Jarvis bar. Not built, proposals only:
+frame; the HUD's chat box opens the Atlas bar. Not built, proposals only:
 rename, pin, archive, branching, edit-and-resend, wider word search.
 **"Forget a time frame"**
 (2026-09-28, `jarvis_forget_range.py`, JARVIS-API §64, both apps; merged): a checked list of the facts saved
@@ -69,24 +69,24 @@ Forget does, 10 minutes of Undo; also by voice ("forget what you learned
 last week" fills in the list - never removes anything).
 
 **Voice** (all speech work happens on the PC; the phone never does
-speech-to-text) - "Hey Jarvis" (openWakeWord; livekit-wakeword candidate),
+speech-to-text) - "Hey Atlas" (openWakeWord; livekit-wakeword candidate),
 the owner voice check before any words exist, Silero VAD, Smart Turn v3.2,
 Parakeet speech-to-text (sherpa-onnx), Kokoro text-to-speech (v0.19's
 voices, or v1.0's - a 350 MB one-line install, pinned in
 `jarvis_kokoro.py`; the choice is saved by NAME, a **Hear it** button on
 every voice in both apps, British voices asked for British English on v1.0;
-**Ashby and Clara**, two blended voices made for Jarvis by one owner-run line
+**Ashby and Clara**, two blended voices made for Atlas by one owner-run line
 into a pinned copy of the pack's voice file, checked against the owner's voice
 print, never for an animal; JARVIS-API §94, §94.7), custom voices (ZipVoice on the processor, F5 on
 the second card; Pocket TTS built, off), speaking from the first comma,
-spoken-style answers, "stop" and barge-in, "One moment", "I heard you". **Jarvis Live** (2026-09-28,
+spoken-style answers, "stop" and barge-in, "One moment", "I heard you". **Atlas Live** (2026-09-28,
 `jarvis_live.py`, JARVIS-API §63, `docs/LIVE-DESIGN.md`): a back-and-forth
 conversation started and ended by the owner, both apps (badge and tray on the
 PC, Live screen and notification on the phone), the voice check on every
 clip, cards pause it, Mic off, calls pause it, side talk ignored and not
 kept in history, tap buttons, more time after a crisis turn, the
 `hands_free_live` and (PC only) `live_end` settings, one "Interrupting
-Jarvis" setting for Live and ordinary voice, a Home strip and an app-icon
+Atlas" setting for Live and ordinary voice, a Home strip and an app-icon
 shortcut on the phone, Brain's "Now" tab (renamed from "Live"); the camera
 is built OFF until the 12 GB card passes `jarvis_live_photo_test.py`.
 Reviewed and fixed 2026-09-28 (`docs/studio-2026-09-28/live-review-*.md`).
@@ -109,7 +109,7 @@ and video control; focus sessions; Windows UI control plans
 recovery code; live preflight check; "stop everything" hotkey; Projects
 (2026-09-28: projects, notes, benchmarks with charts, in Brain on both
 apps - `jarvis_projects.py`, `docs/PROJECTS-DESIGN.md`; running tests and
-Jarvis writing code are later steps).
+Atlas writing code are later steps).
 
 **Safety** - one permission model and approval cards (ARCHITECTURE §3),
 named ways out of the PC (§4), Windows Hello for risky approvals, App lock,
@@ -121,7 +121,7 @@ widget, floating face, 20 faces plus three animals - red panda, pygmy owl,
 sea otter - with "voice follows the face" and lip-sync (`docs/CRITTERS.md`,
 merged into `main` by PR #20 and into this branch). Phone: `jarvis-client/` (Compose):
 widgets, quick tile, share target, assistant role (no speech-to-text),
-"Also on my phone", floating Jarvis.
+"Also on my phone", floating Atlas.
 
 ## Already researched - read the report, don't redo it
 
@@ -155,7 +155,7 @@ full-duplex voice models (skip the voice check and cards), GPL audio tools
   voice once, switch off by default, the otter not on "Sky") was NOT applied
   there as of 2026-09-28 10:30 UTC (`FACE_VOICE_DEFAULT = True`, the otter
   still speaker "4"); the owner asked the mascot session to fix it. That branch also has
-  **real lip-sync**: the animals' mouths follow Jarvis's voice through a
+  **real lip-sync**: the animals' mouths follow Atlas's voice through a
   mouth track carried in the WAV, timed by Kokoro itself per sentence, on both apps (fixes the studio's finding
   that the desktop mouth ran on a made-up rhythm).
 - On this branch (`claude/jarvis-ai-assistant-research-ff37vy`): the
@@ -166,21 +166,21 @@ full-duplex voice models (skip the voice check and cards), GPL audio tools
   (2026-09-29, API §62 and §96; `jarvis_screen.py`, `jarvis_screen_win.py`,
   `screen.patch`): on the PC the Look at this key, the bar's Watch button, an
   always-on-top badge, a tray row and a Never look at list; on the phone the
-  assistant gesture (words only, off by default, Security switch "Let Jarvis
+  assistant gesture (words only, off by default, Security switch "Let Atlas
   read this phone's screen"), "Watch this phone with me" (Android screen
   sharing, one picture per question, needs Usage access) and the PC's
   watching shown on Home with Stop. Words only by default; "picture mode"
   (built, off by default, one approval card, runs on the processor) lets a
   small picture reader look at a cleaned picture. The Windows readers and the phone's Android parts have
   not run on a real machine yet. The voice setting "Answers about your screen
-  after "Hey Jarvis"" (`hands_free_screen`) is in both apps. **Screen safety**
+  after "Hey Atlas"" (`hands_free_screen`) is in both apps. **Screen safety**
   (2026-09-29, API §62.13; `jarvis_secrets.py`, `jarvis_secret_rules.py`,
   `jarvis_picture.py`): anything that looks like a key, token, password or card
   number is hidden (`[hidden]`, and painted solid black in a picture) before a
   look's words or a picture are used - the PC's and the phone's alike; the
   PC's picture is taken with every Never look at window, private browser
-  window and Jarvis window painted black; a private browser window in front is
-  a pause; the text reader runs inside Jarvis (pywinrt) with word positions.
+  window and Atlas window painted black; a private browser window in front is
+  a pause; the text reader runs inside Atlas (pywinrt) with word positions.
   Not run on a real PC yet. **Pictures the owner attaches to a chat are cleaned
   the same way** (2026-09-29, "Yes, clean them too"; `jarvis_chat_picture.py`,
   JARVIS-API §36): before any model sees one, secrets are painted solid black;
@@ -207,7 +207,7 @@ full-duplex voice models (skip the voice check and cards), GPL audio tools
   reminder (§83), PC help (§84), bring in old chats (§85), widgets you
   describe (§86), model tryouts, desktop polish. Read those sections before
   proposing anything near them.
-- **Built 2026-09-28:** Jarvis Live (`docs/LIVE-DESIGN.md`; voice
+- **Built 2026-09-28:** Atlas Live (`docs/LIVE-DESIGN.md`; voice
   conversation plus a camera kept off until the 12 GB card passes a photo
   test; four reviews and their fixes, branch `studio-live-fixes`), the money
   limit and its hard stop (answer-length caps), Compare, the screen-answers

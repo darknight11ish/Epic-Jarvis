@@ -5,16 +5,16 @@ one that takes the screen.
     python3 backend/test_handoff_front.py
 
 THE OWNER'S DECISION (2026-10-09), in his own words: "1 by default with the
-option for 2 in the settings of Jarvis". When a captcha or a sign-in page blocks
-the browser window Jarvis is driving:
+option for 2 in the settings of Atlas". When a captcha or a sign-in page blocks
+the browser window Atlas is driving:
 
   * "Leave it where it is" (THE DEFAULT, and the narrower one): the window is not
     touched - it keeps its size, its place and whatever is in front of it - and
-    the PC says plainly WHICH window Jarvis is stuck on, so the owner solves it
+    the PC says plainly WHICH window Atlas is stuck on, so the owner solves it
     there when they are ready.
   * "Bring it to the front": that one window is raised and activated the moment
-    Jarvis is stuck. It takes the owner's screen and their keyboard away from
-    whatever they were doing - MORE than Jarvis was doing before - so choosing it
+    Atlas is stuck. It takes the owner's screen and their keyboard away from
+    whatever they were doing - MORE than Atlas was doing before - so choosing it
     is ONE approval card, and (jarvis_owner_check.PC_ONLY_ACTIONS) it is approved
     on the PC with Windows Hello. Going back is instant.
 
@@ -329,7 +329,7 @@ def t_the_last_card_in_plain_words():
              "The card was turned down, so the window still stays where it is."),
             (V("approved"), "on",
              "You approved the card, so the window comes to the front when a captcha stops "
-             "Jarvis.")):
+             "Atlas.")):
         w = World(verdict)
         w.req(HF.BRING_TO_FRONT)
         w.run_card()
@@ -390,7 +390,7 @@ def t_the_card_says_what_it_changes():
     check("the card says the default and how to go back",
           "left exactly where it is" in text and "Leave it where it is" in text
           and "instant" in text)
-    check("the card says Jarvis still never solves the captcha",
+    check("the card says Atlas still never solves the captcha",
           "never solves" in text)
     check("the card says what happens if the owner says no",
           "If you say no" in text and "stays where it is" in text)

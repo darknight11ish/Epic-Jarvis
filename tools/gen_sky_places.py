@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the list of towns Jarvis can find without going online.
+"""Write the list of towns Atlas can find without going online.
 
 "Show the sun and moon behind the animal" needs to know roughly where the
 owner is. The owner types a town once on the PC (Settings -> Appearance);

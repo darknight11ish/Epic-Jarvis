@@ -9,7 +9,7 @@ WHAT IT IS FOR, IN PLAIN WORDS
 A project is one place for one thing the owner is working on: an app
 ("Jarvis Desktop", a coding project) or "run a half marathon" (a life
 project). This module keeps each project's name, kind, instructions ("how
-Jarvis should work on this", in the owner's words), a few pinned project
+Atlas should work on this", in the owner's words), a few pinned project
 notes, its one folder (coding only), a Shareable switch (off by default),
 its work list (a named list on the one scheduler), the ids of the goals it
 is linked to - and its benchmarks: named measurements with dated results,
@@ -24,12 +24,12 @@ WHAT IS BUILT HERE, AND WHAT IS NOT (build steps 1 and 2 only)
     command, opens a socket, calls a model or writes a file outside
     projects.db.
   * APPS (2026-09-29, docs/APPS-IN-PROJECTS-DESIGN.md): a coding project
-    may be a Jarvis-built app - `app` names its folder under
+    may be an Atlas-built app - `app` names its folder under
     `<settings folder>/apps/` (jarvis_app_workspace.py), never together with
     a `folder`. Its tasks, the merge card and the routes are in
     jarvis_apps.py; this file keeps the link (the `app` column), makes or
     adopts the folder when the project is made, and never deletes it.
-  * Not built: running benchmarks (the fence, build step 6), Jarvis
+  * Not built: running benchmarks (the fence, build step 6), Atlas
     changing code (`project_edit`, build steps 5 and 7 - after the 12 GB
     card is installed and measured, the owner's answer of 2026-09-28), the
     project chat CONTEXT (the `project` column on conversations, below),
@@ -69,17 +69,17 @@ WHO MAY DO WHAT, AND WHICH NEED A CARD (ARCHITECTURE section 3)
     "Life projects"). Only from the apps (the owner's tap) or, for logging,
     from the owner's own typed or spoken words through jarvis_quick.py -
     which already refuses pasted, shared and untagged messages.
-  * A project's folder: it must ALREADY be on "Folders Jarvis may look in"
+  * A project's folder: it must ALREADY be on "Folders Atlas may look in"
     (jarvis_documents.folders()), or inside one of them. Adding a folder to
     that list stays where it is - PC only, one change_own_config card
     (jarvis_documents.request_add); there is no second folder list.
     Choosing a project's folder, and writing or changing a coding
     benchmark's command, are PC-only (jarvis_owner_check.from_this_pc,
-    the same check "Folders Jarvis may look in" uses): folders already are,
+    the same check "Folders Atlas may look in" uses): folders already are,
     and a command's words decide what would run on the PC
     (docs/PROJECTS-DESIGN.md section 6; ARCHITECTURE section 8).
   * The Shareable switch: OFF by default. Turning it ON is ONE approval
-    card (change_own_config, the same action "Folders Jarvis may look in"
+    card (change_own_config, the same action "Folders Atlas may look in"
     uses, so jarvis_gate needs no new line); turning it OFF is instant -
     the shape of every switch that loosens a rule (CLAUDE.md, 2026-09-24).
     Even on, nothing here sends anything; each future send gets its own
@@ -91,14 +91,14 @@ WHO MAY DO WHAT, AND WHICH NEED A CARD (ARCHITECTURE section 3)
     numbers are flagged `keep_on_screen`: never read aloud (the quick
     command's answer is `private`, so the apps keep it on screen), and
     never to be sent anywhere. The owner can mark more, and take their own
-    mark off at once. A mark Jarvis made by itself from the name can come
+    mark off at once. A mark Atlas made by itself from the name can come
     off too, but only with ONE card first (change_own_config, like
     Shareable ON) - because afterwards the numbers may be read aloud (the
     owner's answer of 2026-09-28: `jarvis_sensitive` reads "5k" as money).
     Renaming the benchmark or changing its unit checks the name again.
 
 WHAT IS KEPT, AND WHERE
-`projects.db` in the Jarvis settings folder, beside schedule.db and
+`projects.db` in the Atlas settings folder, beside schedule.db and
 memory.db (JARVIS_PROJECTS_DB overrides it, for the tests). The audit log
 gets ids and counts only - never a name, an instruction, a note or a
 number.
@@ -176,7 +176,7 @@ except Exception:  # pragma: no cover - shipped beside it on the PC
 
 MAX_PROJECTS = 30
 MAX_NAME = 60
-#: "How Jarvis should work on this" - the design's ~1,500 characters. Every
+#: "How Atlas should work on this" - the design's ~1,500 characters. Every
 #: part of a project chat's SYSTEM line has a hard limit (8K tokens on the
 #: 8 GB card, docs/PROJECTS-DESIGN.md section 1).
 MAX_INSTRUCTIONS = 1500
@@ -269,12 +269,12 @@ MAX_SEED_ITEMS = 200
 #: reads must stay readable, and a long plan was the measured failure mode.
 MAX_PLAN_MILESTONES = 9
 MAX_PLAN_ITEMS = 30
-#: A checkpoint/reflection line is the owner's (or Jarvis's) own short lesson.
+#: A checkpoint/reflection line is the owner's (or Atlas's) own short lesson.
 MAX_CHECKPOINT = 500
 CHECKPOINT_KINDS = ("checkpoint", "reflection")
 #: The one folder a hub note is written into when the project names no path.
 HUB_FOLDER = "Projects"
-HUB_NOTE_WORDS = ("This is a one-way copy of the project. Jarvis keeps the project "
+HUB_NOTE_WORDS = ("This is a one-way copy of the project. Atlas keeps the project "
                   "in its own store on this PC; edit it there, not here.")
 HUB_MAX_BYTES = 64 * 1024
 SEED_NOTHING = ("Nothing to import: no goal's step or work-list item can be "
@@ -293,7 +293,7 @@ SEED_ALL_DONE = "Everything from your goals and work lists is already in the pla
 #: a background runner here would be the half-built runner the owner's brief
 #: forbids. What IS built is the LINK, and the status projection below.
 #: The executor values a work item can carry (the review's `executor` column):
-#: the owner does it, or one of the three ways Jarvis may. Nothing here starts
+#: the owner does it, or one of the three ways Atlas may. Nothing here starts
 #: any of them.
 EXECUTORS = ("owner", "jarvis_local", "jarvis_cloud", "jarvis_job")
 #: A linked GitHub PR's read-only projection. `merged` is the state whose
@@ -355,7 +355,7 @@ _WORK_COLUMNS = (
 WORK_COLUMNS = tuple(name for name, _type in _WORK_COLUMNS)
 
 #: The card this module raises: turning Shareable ON, and taking an
-#: automatic private mark off a benchmark. The same action "Folders Jarvis
+#: automatic private mark off a benchmark. The same action "Folders Atlas
 #: may look in" raises, so the gate needs no new line.
 CARD_ACTION = "change_own_config"
 
@@ -363,7 +363,7 @@ TITLE = "Projects"
 EMPTY = "No projects yet."
 NOT_RUNNABLE = ("Running a benchmark's command comes in a later step - nothing runs yet. "
                 "The command is kept, word for word.")
-PC_ONLY_FOLDER = ("A project's folder is chosen on the PC only, from \"Folders Jarvis may "
+PC_ONLY_FOLDER = ("A project's folder is chosen on the PC only, from \"Folders Atlas may "
                   "look in\".")
 PC_ONLY_COMMAND = "A benchmark's command is written on the PC only."
 SHARE_WAITING = "Waiting for your yes on the approval card."
@@ -477,7 +477,7 @@ def _from_this_pc(peer, local) -> bool:
 
 
 def _allowed_folders() -> list:
-    """"Folders Jarvis may look in" - the ONE list (jarvis_documents.py).
+    """"Folders Atlas may look in" - the ONE list (jarvis_documents.py).
     Without that module, none: a project folder cannot be chosen."""
     try:
         import jarvis_documents
@@ -657,19 +657,19 @@ def _inside(root: str, path: str) -> bool:
 
 
 def check_folder(path, allowed: Optional[list] = None) -> str:
-    """The real place of `path` when it is one of "Folders Jarvis may look
+    """The real place of `path` when it is one of "Folders Atlas may look
     in", or a folder inside one of them. ValueError, in words, otherwise."""
     if not isinstance(path, str) or not path.strip():
-        raise ValueError("choose a folder from \"Folders Jarvis may look in\"")
+        raise ValueError("choose a folder from \"Folders Atlas may look in\"")
     real = _real(path.strip())
     listed = _allowed_folders() if allowed is None else list(allowed)
     if not any(_inside(_real(f), real) for f in listed):
-        raise ValueError("that folder is not on \"Folders Jarvis may look in\" - add it "
+        raise ValueError("that folder is not on \"Folders Atlas may look in\" - add it "
                          "there first, on the PC (Settings)")
     if not os.path.isdir(real):
         raise ValueError("that folder does not exist on this PC")
     if _protected(real):
-        raise ValueError("that folder is one Jarvis never looks in")
+        raise ValueError("that folder is one Atlas never looks in")
     return real
 
 
@@ -843,7 +843,7 @@ def _forget_fact(fid: int) -> bool:
     this file causes.
 
     Never a delete and never a word wiped: `retire()` keeps the row and marks
-    it, which is what every "Forget" in Jarvis means (CLAUDE.md, 2026-09-24);
+    it, which is what every "Forget" in Atlas means (CLAUDE.md, 2026-09-24);
     "Erase the words" is `erase()` and stays its own button. False when there
     was nothing left to forget - an already-forgotten fact, or one whose id
     is not there at all, which `retire()` reports as "no row matched".
@@ -851,7 +851,7 @@ def _forget_fact(fid: int) -> bool:
     Unavailable, in words, when the memory layer will not answer: the caller
     has already taken one label off, and it must be able to say plainly that
     the fact itself was NOT forgotten, rather than reporting a success the
-    rest of Jarvis would contradict."""
+    rest of Atlas would contradict."""
     store = _memory_store()
     if store is None:
         raise Unavailable(MEMORY_UNAVAILABLE)
@@ -1352,7 +1352,7 @@ class Projects:
             "mark_auto": m["auto"],
             "mark_auto_removed": bool(m["auto"]) and not auto,
             # How the private mark comes off: "instant" (only the owner's
-            # own mark holds it), "card" (Jarvis's own mark holds it), or
+            # own mark holds it), "card" (Atlas's own mark holds it), or
             # "" (not marked).
             "unmark": ("card" if auto else "instant" if owner else ""),
             "keep_on_screen": sensitive,
@@ -1446,8 +1446,8 @@ class Projects:
             "folder": ({"path": folder, "name": _folder_name(folder),
                         "listed": bool(folder_ok),
                         "said": "" if folder_ok else
-                        "This folder is no longer on \"Folders Jarvis may look in\" (or is "
-                        "gone), so Jarvis does not look in it."} if folder else None),
+                        "This folder is no longer on \"Folders Atlas may look in\" (or is "
+                        "gone), so Atlas does not look in it."} if folder else None),
             "work_list": ({"name": wl, "title": _list_title(wl)} if wl else None),
             "goals": json.loads(r["goals"] or "[]"),
             "benchmarks": len(benches),
@@ -1469,7 +1469,7 @@ class Projects:
         return v
 
     def unlinked_apps(self) -> list:
-        """App folders in Jarvis's apps folder that no project uses: an offer
+        """App folders in Atlas's apps folder that no project uses: an offer
         inside Projects (adopt one with POST /api/projects {"app": {"adopt":
         ...}}). There is no separate list of apps."""
         try:
@@ -1513,7 +1513,7 @@ class Projects:
             raise ValueError('a project is "coding" or "life"')
         app_type, adopt = None, None
         if body.get("app") is not None:
-            # An app Jarvis builds: new (`type`) or an existing folder with no
+            # An app Atlas builds: new (`type`) or an existing folder with no
             # project (`adopt`). Coding only, and never with a folder.
             req = body.get("app")
             if not isinstance(req, dict):
@@ -1600,7 +1600,7 @@ class Projects:
 
     def _make_app(self, c, name: str, app_type: str) -> str:
         """A new, empty app folder for this project (no card: an empty folder
-        in Jarvis's own folder, nothing runs)."""
+        in Atlas's own folder, nothing runs)."""
         W = _workspace()
         import jarvis_apps
         taken = {a["name"] for a in W.list_projects()}
@@ -1678,7 +1678,7 @@ class Projects:
             if "folder" in body:
                 f = body.get("folder")
                 if f in (None, ""):
-                    # Clearing it only lets Jarvis see less: either app.
+                    # Clearing it only lets Atlas see less: either app.
                     new = None
                 else:
                     if r["kind"] != "coding":
@@ -2234,7 +2234,7 @@ class Projects:
         makes), and the label comes off only once that has answered: a memory
         layer that refuses leaves the label in place, so the list still shows
         the fact and the owner can try again - never a list that has taken a
-        fact off while the rest of Jarvis still recalls it.
+        fact off while the rest of Atlas still recalls it.
 
         No card, and no words wiped (that is "Erase the words", its own
         button). Answers {"ok", "fact", "unlabelled", "forgot"} - `forgot` is
@@ -2901,7 +2901,7 @@ class Projects:
                 if row["status"] not in WORK_STATUSES:
                     problem("unknown-work-status", id=row["id"], status=row["status"])
                 # PM3 (2026-11-20): the executor is a label, and an unknown one
-                # would make the app draw a "Jarvis does it" it cannot run.
+                # would make the app draw a "Atlas does it" it cannot run.
                 if row["executor"] is not None and row["executor"] not in EXECUTORS:
                     problem("unknown-executor", id=row["id"],
                             executor=row["executor"])
@@ -4132,7 +4132,7 @@ def compare(latest: Optional[float], previous: Optional[float], better: Optional
     """{"direction": "up"|"down"|"same", "by", "verdict": "better"|"worse"|
     "same"|None, "said", "target_reached"} - or None with no number yet.
     Without `better` there is no verdict: up is not always good (a weight,
-    a 5k time), so Jarvis does not guess."""
+    a 5k time), so Atlas does not guess."""
     if latest is None:
         return None
     reached = None
@@ -4215,7 +4215,7 @@ _WHEN_TAIL = re.compile(r"\s+(today|this morning|this afternoon|this evening|ton
                         r"|just now|yesterday)$")
 _NAME = r"(?P<name>[a-z][a-z' -]{0,38}[a-z]|[a-z])"
 _OWN = r"(?:(?:my|the|our)\s+)?"
-_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay)\s+jarvis\b[\s,]*|jarvis\b[\s,]*|please\s+)+")
+_LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay)\s+atlas\b[\s,]*|atlas\b[\s,]*|please\s+)+")
 
 _LOG_PATTERNS = [
     # 0: "log 5 km run", "log 5 km for my run", "log 72.5 kg weight", "log 30 pages"
@@ -4241,7 +4241,7 @@ def _tidy(text) -> str:
     t = re.sub(r"\s+", " ", t)
     t = _LEAD.sub("", t).strip()
     t = re.sub(r"[\s.!?,]+$", "", t)
-    t = re.sub(r"(?:[\s,]+(?:please|thanks|thank you|jarvis))+$", "", t).strip()
+    t = re.sub(r"(?:[\s,]+(?:please|thanks|thank you|atlas))+$", "", t).strip()
     return t
 
 
@@ -5033,7 +5033,7 @@ def share_card(name: str) -> str:
         "exact words, every time. Nothing is sent by turning this on, and nothing can be "
         "sent today: that part is not built yet.",
         "",
-        "Never shared, whatever this says: health or money numbers, anything Jarvis "
+        "Never shared, whatever this says: health or money numbers, anything Atlas "
         "remembers about you, your email, and passwords or keys.",
         "",
         "Turning it off again is instant, from either app.",
@@ -5199,7 +5199,7 @@ def _read_mode() -> dict:
 def _snapshot_mode_file(path: Path) -> dict:
     """Best-effort guardian copy of `project-mode.json` before it is replaced.
 
-    This file is Jarvis's own small pointer (which project the next turn
+    This file is Atlas's own small pointer (which project the next turn
     belongs to), not the owner's data, so a broken time-machine store must
     never block Project Mode: the answer is recorded honestly in the audit
     row either way. The guardian's own rules still apply - a link is refused,
@@ -5243,7 +5243,7 @@ def _write_mode(doc: dict, *, reason: str = "") -> dict:
     The file that is there now is copied by the guardian BEFORE the replace
     (when one is there to copy), and its answer is returned so the caller can
     link the saved version's ids. Never raises for a failed copy: Project
-    Mode is Jarvis's own pointer, and a time-machine problem must not make
+    Mode is Atlas's own pointer, and a time-machine problem must not make
     switching impossible - the audit row says plainly whether a copy happened.
     """
     path = mode_path()
@@ -5420,7 +5420,7 @@ def auto_route_card(name: str) -> str:
         "nothing goes anywhere until you say yes to that card - every time.",
         "",
         "Never sent, whatever this says: health or money numbers, anything "
-        "Jarvis remembers about you, your email, and passwords or keys.",
+        "Atlas remembers about you, your email, and passwords or keys.",
         "",
         "Turning it off again is instant, from either app.",
         "",
@@ -5722,13 +5722,13 @@ def export_hub(project_id: str, *, gate_check=None, wait_s=None,
 
 # --------------------------------------------------------------------------
 #   Taking a private mark off a benchmark: the owner's own mark at once;
-#   Jarvis's automatic mark with ONE card (the owner, 2026-09-28)
+#   Atlas's automatic mark with ONE card (the owner, 2026-09-28)
 # --------------------------------------------------------------------------
 
 _M_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}}
 
 UNMARK_WORDS = {
-    "off": "The private mark is off. Jarvis may read these numbers aloud now.",
+    "off": "The private mark is off. Atlas may read these numbers aloud now.",
     "denied": "The numbers stay private - you said no.",
     "timed_out": "The numbers stay private - the card timed out.",
     "refused": "The numbers stay private.",
@@ -5746,11 +5746,11 @@ def unmark_card(name: str, project: str, topic: str, unit: str = "") -> str:
     return "\n".join([
         f"Take the private mark off \"{name}\" in the project \"{project}\"?",
         "",
-        f"Jarvis marked this benchmark private by itself, because its name {words} "
+        f"Atlas marked this benchmark private by itself, because its name {words} "
         f"looked like {looks}. While it is marked, its numbers stay on screen: never read "
         "aloud, and never sent anywhere.",
         "",
-        "If you take the mark off, Jarvis may read these numbers aloud, like any other "
+        "If you take the mark off, Atlas may read these numbers aloud, like any other "
         "answer.",
         "",
         "Renaming the benchmark or changing its unit checks it again. You can mark it "
@@ -5822,7 +5822,7 @@ def request_unmark(pid: str, bid: str, body=None, *, store: Optional[Projects] =
                    gate: Optional[Callable] = None, tier_of: Optional[Callable] = None,
                    spawn: Optional[Callable] = None) -> tuple:
     """POST /api/projects/<id>/benchmarks/<bid>/unmark {}. The owner's own
-    mark comes off at once, no card. A mark Jarvis made from the name: 202
+    mark comes off at once, no card. A mark Atlas made from the name: 202
     and ONE card; it comes off only on a person's yes."""
     store = store or get()
     gate = gate or _gate
@@ -5843,7 +5843,7 @@ def request_unmark(pid: str, bid: str, body=None, *, store: Optional[Projects] =
         t = tier_of(CARD_ACTION)
         if t != "ask":
             return 503, {"ok": False, "error": (
-                f"{CARD_ACTION} is tier {t!r} in jarvis-framework.toml; taking Jarvis's own "
+                f"{CARD_ACTION} is tier {t!r} in jarvis-framework.toml; taking Atlas's own "
                 f"private mark off needs a person to say yes, so it must be 'ask'")}
         with _P_LOCK:
             if bid in _M_STATE["pending"]:

@@ -12,7 +12,7 @@
  *
  * The FIRST piece of an answer may be shorter (the owner's decision of
  * 2026-09-24: "speech starts at the first comma"). Making the first
- * sentence's sound is the slowest step before Jarvis says anything, so the
+ * sentence's sound is the slowest step before Atlas says anything, so the
  * first piece is cut as soon as there is a phrase worth saying:
  *
  *   - at `,` `;` or `:` followed by whitespace (so "1,450" and "10:30" are

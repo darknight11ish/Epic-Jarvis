@@ -108,7 +108,7 @@ class JarvisApp : Application() {
                 ApprovalNotifier.CHANNEL_ID,
                 getString(R.string.channel_approval_name),
                 // HIGH, not MAX: it makes a sound and heads-up, it does not take
-                // over the screen. Nothing Jarvis asks for is worth a full-screen
+                // over the screen. Nothing Atlas asks for is worth a full-screen
                 // intent, and an item that claims to be urgent is exactly the one
                 // that should not be able to demand the whole display.
                 NotificationManager.IMPORTANCE_HIGH,

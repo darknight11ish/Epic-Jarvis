@@ -1,5 +1,5 @@
 /**
- * The one place a desktop surface learns what Jarvis is doing.
+ * The one place a desktop surface learns what Atlas is doing.
  *
  * Rust holds a single `GET /api/events` open and fans every frame out to all
  * three windows. Nothing in here opens a connection, polls an endpoint, or
@@ -410,7 +410,7 @@ export function cardHasExpired(expiresAt, now = Date.now()) {
  *    outside text tried to make the reader go faster, so the one response that
  *    must not be available is the fast one — whatever `swipe_ok` says.
  * 3. It is not a state-REPLACING card (review ruling 8.2, 2026-10-20). Those
- *    take two explicit presses of Approve in the Jarvis bar
+ *    take two explicit presses of Approve in the Atlas bar
  *    (replace-confirm.js); a typed "approve" is a gesture, and the whole point
  *    of the guard is that one deliberate-looking act must not restore a backup.
  *    A typed deny still works: refusing costs a retry.
@@ -516,8 +516,8 @@ function normaliseSaid(text) {
 
 /**
  * Where an approval card can be answered, in the one sentence-part every
- * desktop surface uses (F3, audit 3). It used to be "the Jarvis bar" here,
- * "the Jarvis bar and the widget" there, and never the phone - where the
+ * desktop surface uses (F3, audit 3). It used to be "the Atlas bar" here,
+ * "the Atlas bar and the widget" there, and never the phone - where the
  * same card waits on the Home screen. voice.rs has the same words for its
  * two wake-word sentences; tests/faq.mjs holds the two together.
  */
@@ -537,7 +537,7 @@ export function currentLink() {
  * - not connected, with a reason: **Offline**, red, and the first sentence of
  *   the reason - which stream.rs now writes in plain words first.
  * - not connected, no reason yet: **Connecting…**. Before the first hello
- *   nothing has failed; the quickbar used to say "Jarvis is not answering on
+ *   nothing has failed; the quickbar used to say "Atlas is not answering on
  *   127.0.0.1:4719" here, naming an address that may not even be the one set.
  * - connected but stale: **Stale - reconnecting**, amber. The stream is up
  *   and `/api/pending` could not be read, so nothing can be approved; the
@@ -604,7 +604,7 @@ export function faceState(state = link) {
   const activity = String((state && state.activity) || "idle");
   const banked = Boolean(state && state.attention && state.attention.banked);
   // Banked replaces a RESTING face only. Mid-sentence is foreground and keeps
-  // its own state: the budget governs what Jarvis starts, not what it is in
+  // its own state: the budget governs what Atlas starts, not what it is in
   // the middle of.
   if (activity === "idle" && banked) return "banked";
   // `working` has no binding in the spec; the nearest bound state is
@@ -623,12 +623,12 @@ export function faceState(state = link) {
  * `faceState()` above is `jarvis_arbiter.face_state` — activity, with `banked`
  * replacing a resting face. That is the right answer for the reactor. A window
  * or a tray icon answers a slightly bigger question, because it also has to
- * say "something is waiting for you" and "Jarvis is asleep", and the precedence
+ * say "something is waiting for you" and "Atlas is asleep", and the precedence
  * between those is a UI decision rather than the arbiter's.
  *
  * This is that precedence, and it is the same order `tray.rs::spec_state` uses:
  * an error outranks everything, then anything waiting on a human, then what
- * Jarvis is doing, then whether it is awake at all. Exported so the tray and
+ * Atlas is doing, then whether it is awake at all. Exported so the tray and
  * the windows cannot drift — before this the tray showed `approval` and
  * `standby` and the Brain had no way to render either.
  */
@@ -637,7 +637,7 @@ export function surfaceState(state = link, now = Date.now()) {
   // Not reachable for longer than the grace below: standby, whatever the
   // last activity said. The stream keeps the last activity it heard when it
   // drops, so without this a face could talk, or wave "waiting on you", for
-  // ever after Jarvis had gone.
+  // ever after Atlas had gone.
   if (!live && linkOffline(state, now)) return "standby";
   const activity = String((state && state.activity) || "idle");
   if (activity === "error") return "error";
@@ -650,10 +650,10 @@ export function surfaceState(state = link, now = Date.now()) {
 }
 
 /**
- * Whether a resting Jarvis is asleep (standby) rather than awake.
+ * Whether a resting Atlas is asleep (standby) rather than awake.
  *
  * Standby, and Quiet, read as asleep - with one exception (owner,
- * 2026-09-29): a focus session puts Jarvis on Quiet, and it must show the
+ * 2026-09-29): a focus session puts Atlas on Quiet, and it must show the
  * focus buddy, awake and working beside the owner, not a sleeping animal that
  * wakes to say "YouTube can wait" and dozes off again. `powerSetBy` is
  * "focus" only while Quiet is the focus session's own (stream.rs
@@ -668,7 +668,7 @@ export function restingAsleep(state = link) {
 }
 
 /**
- * How long the link may be down or stale before the faces say "Jarvis isn't
+ * How long the link may be down or stale before the faces say "Atlas isn't
  * connected". The same 12 seconds as the phone. It is there for the ordinary
  * reconnect: the server closes the event stream every hour by design and
  * stream.rs reconnects about 3 seconds later, and a face that dropped to
@@ -685,7 +685,7 @@ function linkLive(state) {
 
 /**
  * When the link was last seen to stop being live, by this window, or null
- * while it is live. A window that opens while Jarvis is already down counts
+ * while it is live. A window that opens while Atlas is already down counts
  * from when it opened - it cannot know how long it had been down before.
  */
 let downSince = Date.now();
@@ -693,7 +693,7 @@ let graceTimer = null;
 
 /** Keeps `downSince` in step with `link`, and wakes every subscriber when the
  *  grace runs out - nothing else would, because nothing new arrives from a
- *  Jarvis that is down. */
+ *  Atlas that is down. */
 function noteLive() {
   if (linkLive(link)) {
     downSince = null;
@@ -996,7 +996,7 @@ export async function decide(id, approved, optionId = null) {
  * the lock is on.
  *
  * It asks for the HUD with `target: "hud"` (2026-10-17). The widget's own
- * Approve is NOT this function: it sends no target and keeps the Jarvis bar,
+ * Approve is NOT this function: it sends no target and keeps the Atlas bar,
  * where `heavy-approve.js`'s delay-and-scroll gate lives - see
  * `commands::card_open_target`. `id` is only for the bar fallback a process
  * with no HUD window uses; the HUD draws every waiting card from its own queue.
@@ -1030,14 +1030,14 @@ export async function amend(id, note) {
 }
 
 /**
- * Pause, resume, stop, or add a note to whatever Jarvis is currently
+ * Pause, resume, stop, or add a note to whatever Atlas is currently
  * doing - docs/AUTONOMY-PROPOSALS.md §3d.
  *
  * Distinct from a window's own `cancel_chat`/abort: that closes THIS
  * window's HTTP connection to a turn it started. `activity`/`activityDetail`
  * on `link` are server-wide - visible to every window regardless of which
  * one, if any, is still open on the request that started the work - so
- * stopping "whatever Jarvis is doing right now" needs its own signal to the
+ * stopping "whatever Atlas is doing right now" needs its own signal to the
  * server, not a local abort that only this window can see the effect of.
  *
  * Served by `backend/task-control.patch` (see backend/README.md). A backend

@@ -13,7 +13,7 @@ WHAT IT DOES, IN PLAIN WORDS
        file" turns the LAST draft of that kind into a new .docx through
        jarvis_office, behind the office module's own card (`office_create_file`,
        tier ask, shows every word the file will hold). The file goes only in a folder
-       the owner listed under "Folders Jarvis may look in"; an existing file is never
+       the owner listed under "Folders Atlas may look in"; an existing file is never
        overwritten.
 
 THE RULES IT KEEPS

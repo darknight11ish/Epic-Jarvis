@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE))
 # BACKEND is where the modules under test actually live - this folder
 # in the dev container, $JARVIS_BACKEND on a real install. REPO is this
 # repository. They used to be the same path and are not on the machine
-# that runs Jarvis.
+# that runs Atlas.
 from _where import BACKEND, REPO, missing, explain
 
 _TMP = Path(tempfile.mkdtemp(prefix="jarvis-intake-"))
@@ -159,12 +159,12 @@ def t_remember_command_only_fires_on_the_real_command():
     # request - "remember this: ...", "remember that ..." and "please remember:
     # ..." were all measured being ignored while the bare colon was accepted.
     # The old reason for excluding "remember this:" is gone: the gate's denial
-    # proposal has opened "Jarvis noticed a \"no\" ..." since 2026-10-10, and
+    # proposal has opened "Atlas noticed a \"no\" ..." since 2026-10-10, and
     # that wording is asserted NOT to be a command further down this file
     # (t_the_gate_denial_rule_still_reaches_the_queue).
     check("'Remember this: X' gives X, exactly",
-          got("Remember this: I do not want Jarvis to send email without asking "
-              "me first.") == "I do not want Jarvis to send email without asking me first.")
+          got("Remember this: I do not want Atlas to send email without asking "
+              "me first.") == "I do not want Atlas to send email without asking me first.")
     check("'Please remember: X' gives X too",
           got("Please remember: tabs are on the left") == "tabs are on the left")
     check("'remember when we went to Porto' is conversation, not a command",
@@ -454,9 +454,9 @@ def t_planted_instructions_get_a_warning():
         "Went to Paris last week (week of 2026-09-14)",
         "Mario lives in Lisbon (as of 2023-05-03)", "Works at Acme as a nurse",
         # The gate-denial card, word for word (gate-outcome.patch).
-        "Remember this: I do not want Jarvis to email send without asking me "
+        "Remember this: I do not want Atlas to email send without asking me "
         "first. I just said no when it asked.",
-        "I do not want Jarvis to send email without asking me first",
+        "I do not want Atlas to send email without asking me first",
     ]
     for text in ordinary:
         got = I.injection_flags(text)
@@ -485,7 +485,7 @@ def t_a_denials_proposal_is_marked_as_a_guess_on_the_card():
     the card without the marking. Nothing is dropped: the row is still there to
     Keep or Discard.
     """
-    rows = [{"id": 1, "text": "Jarvis's GUESS, marked as a guess: ...",
+    rows = [{"id": 1, "text": "Atlas's GUESS, marked as a guess: ...",
              "replaces_id": None, "source": I.GUESS_SOURCE},
             {"id": 2, "text": "Mario drives a Tesla", "replaces_id": None,
              "source": "conversation"},
@@ -741,20 +741,20 @@ def t_the_gate_denial_rule_still_reaches_the_queue():
     propose() directly. None of the checks here may stop it: it is not a
     learner turn, not a Remember command, and not a planted instruction. The
     wording is the gate's own since the owner's decision of 2026-10-10 - a
-    guess in Jarvis's words, marked as one, with no reason invented."""
+    guess in Atlas's words, marked as one, with no reason invented."""
     if not _needs_x("the 'your no becomes a proposed rule' path"):
         return
     fresh(SameEmbedder())
     turn = {"role": "user", "content":
-            "Jarvis noticed a \"no\" when it asked to send email. This is Jarvis's "
+            "Atlas noticed a \"no\" when it asked to send email. This is Atlas's "
             "GUESS, marked as a guess: it is not a record of your words. No reason "
             "was given, just the action turned down - and none was made up to fill "
-            "the gap. Jarvis is guessing the owner may want it to ask first before "
+            "the gap. Atlas is guessing the owner may want it to ask first before "
             "it send email again: a guess for the owner to keep or discard."}
     keep = X._local_llm
     # The gate calls propose() with no llm, so propose() uses _local_llm.
     X._local_llm = lambda p, model=None, timeout=60: json.dumps({"facts": [
-        {"text": "Jarvis is guessing the owner wants it to ask first before sending email",
+        {"text": "Atlas is guessing the owner wants it to ask first before sending email",
          "confidence": 0.9}]})
     try:
         X.propose([turn], source="gate_denial")

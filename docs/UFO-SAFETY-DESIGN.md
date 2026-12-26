@@ -5,9 +5,9 @@ patch — nothing here has a call site yet.
 
 ## What was asked
 
-`microsoft/UFO` was suggested as a way for Jarvis to click around in other
+`microsoft/UFO` was suggested as a way for Atlas to click around in other
 Windows apps — reading their accessibility tree instead of guessing pixel
-coordinates. That's a real gap: Jarvis cannot touch any other app's UI today.
+coordinates. That's a real gap: Atlas cannot touch any other app's UI today.
 The question was how this would go through the same approval gate as
 everything else in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
@@ -17,14 +17,14 @@ UFO is built as a live loop: look at the screen, decide the next click, do it,
 look again, decide the next one, repeat until the goal looks done. That loop
 is the entire point of the project — it's what "agent" means there.
 
-Jarvis's permission model (`ARCHITECTURE.md` §2–3) is built the opposite way:
+Atlas's permission model (`ARCHITECTURE.md` §2–3) is built the opposite way:
 **one plan, fully printed, one human decision, then run exactly that plan and
 nothing else.** Rule 3 of the five invariants says "no auto-approve anywhere,
 and no approve-all control anywhere" — and that rule has already been broken
 once by accident, inside the gate itself, which is why it now has a test that
 reads the source with comments stripped to check the rule is actually true.
 
-Running UFO's own loop inside Jarvis would mean: Jarvis asks once ("may I try
+Running UFO's own loop inside Atlas would mean: Atlas asks once ("may I try
 to do X in this app?"), and then clicks around on its own judgment for as long
 as the loop runs, with no card printed for click #2, #3, #47 — a standing
 grant for future, unnamed actions. That is the exact shape §2 forbids. It
@@ -33,7 +33,7 @@ integration.
 
 **So: don't adopt UFO's loop.** What's actually worth taking from it is one
 piece — reading the UI Automation (UIA) tree instead of guessing coordinates —
-and that piece can be wired into Jarvis's existing shape instead of its own.
+and that piece can be wired into Atlas's existing shape instead of its own.
 
 ## What a compliant version looks like
 
@@ -104,15 +104,15 @@ the thing this project's own invariants forbid trading away.
 
 ## What this does not solve, on purpose
 
-- **It's slow for multi-step goals.** A goal that needs a dialog Jarvis
+- **It's slow for multi-step goals.** A goal that needs a dialog Atlas
   couldn't have predicted means stopping and asking again. That's the
   trade for never running an unapproved click.
-- **It does not make "have Jarvis use this app for me" into one request.**
-  It makes "have Jarvis do this exact enumerated sequence in this app" into
+- **It does not make "have Atlas use this app for me" into one request.**
+  It makes "have Atlas do this exact enumerated sequence in this app" into
   one request, repeatable when the sequence needs to change.
 - **This does not decide whether the capability is worth having at all** —
   only how it would have to be shaped if it is. That's a separate call,
-  and a real one: even done exactly like this, letting Jarvis click inside
+  and a real one: even done exactly like this, letting Atlas click inside
   other people's software is new territory for this app.
 
 ## Recommendation

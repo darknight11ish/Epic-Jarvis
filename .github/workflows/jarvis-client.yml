@@ -1,4 +1,4 @@
-name: Jarvis client
+name: Atlas client
 
 on:
   workflow_dispatch:
@@ -339,7 +339,7 @@ jobs:
           set -uo pipefail
           if ! python3 ../tools/check_apk_reflective_keeps.py \
                  app/build/outputs/apk/release/app-arm64-v8a-release.apk; then
-            echo "::error::The release dex is missing a class or constructor that Jarvis creates by name at runtime. See the FAIL lines above and jarvis-client/app/proguard-rules.pro. This is the shape of the 2026-10-27 widget failure: R8 strips what only reflection calls, the build stays green, and a feature is silently dead on the phone."
+            echo "::error::The release dex is missing a class or constructor that Atlas creates by name at runtime. See the FAIL lines above and jarvis-client/app/proguard-rules.pro. This is the shape of the 2026-10-27 widget failure: R8 strips what only reflection calls, the build stays green, and a feature is silently dead on the phone."
             exit 1
           fi
 
@@ -348,7 +348,7 @@ jobs:
       # Android 15 lets a device run with 16 KB memory pages, and there are two
       # independent ways a .so breaks there. Its PT_LOAD segments can be only
       # 4 KB aligned, so dlopen fails - and for this app that is the "hey
-      # Jarvis" spotter, because libonnxruntime.so and libonnxruntime4j_jni.so
+      # Atlas" spotter, because libonnxruntime.so and libonnxruntime4j_jni.so
       # are prebuilt by Microsoft and shipped inside the onnxruntime-android
       # AAR. Or its GNU_RELRO can end mid-page with writable memory inside the
       # page the linker rounds up over, which faults on the first write there.
@@ -1151,7 +1151,7 @@ jobs:
           fi
           echo "Signed with the project key. Publishing."
 
-      # This is the app that actually talks to Jarvis, so it gets the same
+      # This is the app that actually talks to Atlas, so it gets the same
       # phone-reachable delivery as the other one: a plain .apk at a stable URL
       # rather than a zip buried in a run the GitHub mobile app cannot download.
       # Only from main (the owner, 2026-09-28): any other branch's build is
@@ -1245,7 +1245,7 @@ jobs:
           rotation=()
           if [ -f jarvis-client/RELEASE-KEY-ROTATION ]; then
             rotation=(
-              "**[BREAKING: ONE-TIME UNINSTALL + RE-PAIR REQUIRED]** This build is signed with a new release key. Uninstall the old Jarvis app once, install this APK, and pair again. Later updates work normally."
+              "**[BREAKING: ONE-TIME UNINSTALL + RE-PAIR REQUIRED]** This build is signed with a new release key. Uninstall the old Atlas app once, install this APK, and pair again. Later updates work normally."
               ""
             )
           fi
@@ -1284,7 +1284,7 @@ jobs:
           # banner, when the flag is present, is always the first line.
           notes=$(printf '%s\n' \
             "${rotation[@]}" \
-            "**Jarvis for Android $version** - from \`$GITHUB_REF_NAME\`, commit [\`$short\`]($commit_url), built $built_at." \
+            "**Atlas for Android $version** - from \`$GITHUB_REF_NAME\`, commit [\`$short\`]($commit_url), built $built_at." \
             "" \
             "## What's changed" \
             "" \
@@ -1297,7 +1297,7 @@ jobs:
             "**Verify the download:** APK SHA-256 \`$file_sha\`; signing certificate SHA-256 \`$cert_sha\` (lowercase 64-hex, no colons)." \
             "" \
             "If installing says \`INSTALL_FAILED_UPDATE_INCOMPATIBLE\`, the copy on the phone was signed with a different key (builds from before 19 Sep 2026 were). Uninstall it once, install this one, and pair again. Do not uninstall to get past this for any later build - tell the Claude session instead.")
-          title="Jarvis for Android $version ($GITHUB_REF_NAME @ $short)"
+          title="Atlas for Android $version ($GITHUB_REF_NAME @ $short)"
 
           # Replace the old build WITHOUT a moment of having none. The old
           # way deleted the release first and then created the new one, so a

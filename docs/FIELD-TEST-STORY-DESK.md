@@ -230,7 +230,7 @@ Brain, Story desk. If it says "Your PC's Atlas has no Story desk yet - run apply
 #### 1.2 A test folder
 
 Ask the owner to make an empty folder, for example `C:\AtlasStoryTest`, and add it in Settings under
-"Folders Jarvis may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
+"Folders Atlas may look in" (it asks with a card; the owner approves). Open the Story desk and choose it.
 Expect: `Made "Family stories" in AtlasStoryTest. Now add the first person.`
 
 #### 1.3 Make the test audio (about 4 minutes)

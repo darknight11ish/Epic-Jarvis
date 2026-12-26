@@ -2,7 +2,7 @@ package com.jarvis.client.net
 
 /**
  * Small pieces of plain text and one filter that the phone's screen plates
- * (Home's "Jarvis is watching" sign, the app pickers, the Look and picture
+ * (Home's "Atlas is watching" sign, the app pickers, the Look and picture
  * mode plates) share. No Android in this file, so the JVM tests hold it
  * ([com.jarvis.client.ScreenPlateTextTest]).
  *
@@ -27,7 +27,7 @@ object ScreenPlateText {
      */
     const val WAITING_LINK = "Waiting for the connection to your PC."
 
-    /** Under "Watch this phone with me" when Jarvis is not the phone's assistant app. */
+    /** Under "Watch this phone with me" when Atlas is not the phone's assistant app. */
     const val ASSISTANT_HINT = "To ask about the screen, set Atlas as your phone's assistant " +
         "app: Android Settings, Default apps, Digital assistant app."
 

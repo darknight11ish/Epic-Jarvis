@@ -255,7 +255,7 @@ check("an OFF with nothing playing is harmless, and each OFF is its own stop", (
   assert.equal(w.readAloudOn, false);
 });
 
-check("a frame that is not the switch never silences Jarvis", () => {
+check("a frame that is not the switch never silences Atlas", () => {
   const w = midAnswerWindow();
   assert.equal(w.onFrame({ kind: "step", data: {} }), null);
   assert.equal(w.onFrame({ kind: "read_aloud", data: {} }), null);

@@ -1,4 +1,4 @@
-"""WHEN Jarvis thinks is the owner's choice, and asking for it works, 2026-10-11.
+"""WHEN Atlas thinks is the owner's choice, and asking for it works, 2026-10-11.
 
     python3 test_thinking_when.py
 
@@ -16,7 +16,7 @@ WHAT WAS BUILT
   1. A setting with two plain choices (jarvis_thinking.py, stored in the same
      `thinking.json` the thinking levels already live in):
 
-        "Only when I ask"  ordinary answers are written straight away; Jarvis
+        "Only when I ask"  ordinary answers are written straight away; Atlas
                            thinks on the questions the owner asks him to
                            think about
         "Always"           every answer may think first
@@ -383,7 +383,7 @@ def t_the_flag_never_reaches_a_model_as_a_word():
     (think, conversation_id, device, provenance) may ride along as an option
     of the request the model is sent, or as a word in a message.
 
-    Notes on what is safe to assert here: the Jarvis rules block in the system
+    Notes on what is safe to assert here: the Atlas rules block in the system
     message is the repository's own prose, so a bare word like "device" may
     appear inside it. What must never appear is the FIELD - and that is what
     is checked, both as a top-level key of the request and as the exact JSON a

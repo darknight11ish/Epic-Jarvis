@@ -334,7 +334,7 @@ def t_a_lane_whose_key_read_came_back_empty_is_answered_here():
     is SAVED - and then `lane_key()`, which reads the key itself. The two reads
     can disagree: the lane is ready, the key comes back empty, and the resolved
     state then carries a provider's address with no key. `_auth_headers()`
-    falls back to Jarvis's own pairing token when its state's key is empty, so
+    falls back to Atlas's own pairing token when its state's key is empty, so
     using that address would send THIS PC's token to a public provider. No key
     must therefore mean no address: this PC answers instead, exactly as it
     already does for a lane it cannot pay for.
@@ -395,7 +395,7 @@ def t_a_lane_that_cannot_be_paid_for_is_answered_locally():
     with no price, the month's money limit reached, a message it cannot pay for
     - nothing is sent to a paid service at all. The lane goes to the LOCAL
     address instead: this PC answers, nothing is spent, and the request keeps
-    the lane's own name and Jarvis's own pairing token, exactly as a local turn
+    the lane's own name and Atlas's own pairing token, exactly as a local turn
     always did."""
     if missing("jarvis_hud.py"):
         return skip(explain())
@@ -426,7 +426,7 @@ def t_the_request_uses_the_lane_key_not_the_pairing_token():
     api = FakeApi()
     auth = _auth(src, api)
     local = auth({"Content-Type": "application/json"})
-    check("a local request still carries Jarvis's own pairing token",
+    check("a local request still carries Atlas's own pairing token",
           local.get("Authorization") == f"Bearer {PAIRING_TOKEN}", local)
     # What a resolved cloud lane leaves behind, a moment earlier in the request.
     _completions(src, api)
@@ -476,7 +476,7 @@ def t_the_bytes_on_the_wire_name_the_services_model():
 
 def t_a_local_turn_is_completely_unchanged_by_that():
     """The same run for the LOCAL lane: Ollama's address, the local model's own
-    name on the bytes, Jarvis's own pairing token, and nothing written to
+    name on the bytes, Atlas's own pairing token, and nothing written to
     do_POST's parsed request either."""
     if missing("jarvis_hud.py"):
         return skip(explain())
@@ -487,7 +487,7 @@ def t_a_local_turn_is_completely_unchanged_by_that():
           sent.url == "http://127.0.0.1:11434/v1/chat/completions", sent.url)
     check("... keeps the local model's own name on the bytes",
           sent.body.get("model") == LOCAL, sent.body)
-    check("... and still carries Jarvis's pairing token",
+    check("... and still carries Atlas's pairing token",
           sent.headers.get("Authorization") == f"Bearer {PAIRING_TOKEN}", sent.headers)
     check("... and nothing was written to do_POST's parsed request",
           outer.get("model") == LOCAL, outer)
@@ -565,15 +565,15 @@ def t_the_error_message_names_the_right_service():
     # exists to check.
     #
     # The sentence that really did tell the owner to act on JARVIS_URL alone is
-    # the OLD one, and that is what is gone: "Jarvis is not answering on
+    # the OLD one, and that is what is gone: "Atlas is not answering on
     # {JARVIS_URL}. Start it with `uv run jarvis serve`." - a program this setup
     # never installs (chat-stream.patch's own comment says so).
     check("... so the cloud 503's wording is chat-stream's, and nothing in the HUD "
           "still tells the owner to act on JARVIS_URL alone",
           "The cloud model is not set up on this PC" in stream
-          and (not src or "Jarvis is not answering on" not in src),
+          and (not src or "Atlas is not answering on" not in src),
           "expected chat-stream.patch to carry the cloud half, and the old "
-          "`Jarvis is not answering on {JARVIS_URL}` sentence to be gone")
+          "`Atlas is not answering on {JARVIS_URL}` sentence to be gone")
 
 
 if __name__ == "__main__":

@@ -94,12 +94,9 @@ export const FREE_SPEECH = Object.freeze([
 /* ── The wake phrase, as the copy shows it (2026-11-25) ─────────────────────
  *
  * ONE source for every sentence that names the phrase, and it is the phrase
- * the PC REPORTS (`status.wake.phrase`), never a fixed word. The reason is the
- * shipped default and the existing PC are different: a fresh install gets
- * `hey_atlas` (the owner's ruling), while an existing PC keeps whatever its own
- * `jarvis-framework.toml` says - the installer never rewrites that file - so a
- * PC left on `hey_jarvis` must read "Hey Jarvis" here, and a fresh one must
- * read "Hey Atlas". A fixed word would tell one of them the wrong thing.
+ * the PC REPORTS (`status.wake.phrase`), never a fixed word. Since 2026-12-20
+ * that is always "Hey Atlas" (a PC left on the retired `hey_jarvis` reports it
+ * too), but the page still reads it rather than assuming it.
  * `DEFAULT_WAKE_PHRASE` is used only for the moment before the first status
  * answer, so the page never shows an empty label.
  *
@@ -154,7 +151,7 @@ export const DESKTOP_ROUND_LIMIT = 4;
 
 /**
  * The guided test's twenty sentences: new ones, not the training's, so the
- * test measures how Jarvis hears the owner saying something it has not
+ * test measures how Atlas hears the owner saying something it has not
  * learned. Each is a request of the kind the owner really makes, long
  * enough (about two to four seconds) to clear very strict's two seconds of
  * speech when read at an ordinary pace.
@@ -243,7 +240,7 @@ const CLEAR_WHAT_IT_DOES_TEMPLATE =
   "the \"{p}\" check built from those recordings, and the small notes it " +
   "kept from learning your voice in Live. It does not delete your custom " +
   "speaking voices, your chat history or your phone pairing. ONE card approves " +
-  "it: nothing is deleted until you say yes, and voice commands and Jarvis Live " +
+  "it: nothing is deleted until you say yes, and voice commands and Atlas Live " +
   "are refused until you train your voice again.";
 
 /** What the ONE card does, in the phrase this PC reports. */
@@ -1012,10 +1009,6 @@ export function handsFreeLive(phrase) {
                                                 detail: withPhrase(c.detail, phrase) }));
 }
 
-export function wakeConfirmChoices(phrase) {
-  return WAKE_CONFIRM_TEMPLATES.map((c) => ({ ...c, detail: withPhrase(c.detail, phrase) }));
-}
-
 /** The three sentences the "someone else" check asks, in the PC's phrase. */
 export function otherSentences(phrase) {
   return OTHER_SENTENCE_TEMPLATES.map((text) => withPhrase(text, phrase));
@@ -1023,14 +1016,13 @@ export function otherSentences(phrase) {
 const SETTING_NAME_TEMPLATES = {
   strictness: "how strict the voice check is",
   privacy: "private answers",
-  memory: "answers that use what Jarvis remembers",
+  memory: "answers that use what Atlas remembers",
   sensitive_memory: "answers that use sensitive saved facts",
   hands_free: "how far \"{p}\" is trusted",
   hands_free_screen: "answers about your screen or the camera after \"{p}\"",
-  hands_free_live: "how far Jarvis Live is trusted",
-  live_end: "when Jarvis Live ends on this PC",
+  hands_free_live: "how far Atlas Live is trusted",
+  live_end: "when Atlas Live ends on this PC",
   talk_to_type: "talk-to-type",
-  wake_confirm: "the second \"{p}\" check",
   voice_id_model: "the voice-ID model",
   wake_sensitivity: "how easily \"{p}\" wakes",
 };
@@ -1070,7 +1062,7 @@ export const MEMORY = Object.freeze([
     id: "memory_aloud",
     label: "Read aloud",
     recommended: true,
-    detail: "When you ask by voice, answers that use what Jarvis remembers about you are read aloud. Anyone near the speaker will hear them. Questions about email, your calendar, notes, health or money still stay on screen.",
+    detail: "When you ask by voice, answers that use what Atlas remembers about you are read aloud. Anyone near the speaker will hear them. Questions about email, your calendar, notes, health or money still stay on screen.",
   },
   {
     id: "memory_on_screen",
@@ -1082,7 +1074,7 @@ export const MEMORY = Object.freeze([
 /**
  * The owner's decision 13 (2026-09-24): answers that use a SENSITIVE saved
  * fact - health, money, passwords, other people's private details - stay on screen by
- * default, even while "Answers that use what Jarvis remembers" reads the
+ * default, even while "Answers that use what Atlas remembers" reads the
  * rest aloud, and even with "Voice check is enough". Reading them aloud is
  * the looser choice: the voice card, and held on a stale link.
  */
@@ -1102,7 +1094,7 @@ export const SENSITIVE_MEMORY = Object.freeze([
 
 /**
  * The owner's decision of 2026-09-24: a question started hands-free ("Hey
- * Jarvis") is as trusted as one where the talk button is pressed, by
+ * Atlas") is as trusted as one where the talk button is pressed, by
  * default, with this setting to make it stricter. "Only trust the talk
  * button" applies at once; going back is the looser choice - the voice
  * card, and held on a stale link. The default is marked "(default)", not
@@ -1146,7 +1138,7 @@ const HANDS_FREE_SCREEN_TEMPLATES = Object.freeze([
 ]);
 
 /**
- * Jarvis Live under "Only trust the talk button" (the owner's answers of
+ * Atlas Live under "Only trust the talk button" (the owner's answers of
  * 2026-09-28): a Live session is trusted like the talk button by default,
  * however it was started - the owner pressed Start, or said "Hey Atlas,
  * let's talk". Two stricter choices apply at once; each looser one is the
@@ -1159,7 +1151,7 @@ const HANDS_FREE_LIVE_TEMPLATES = Object.freeze([
     id: "live_trust_fully",
     label: "Trust Live fully",
     isDefault: true,
-    detail: "What you say in Jarvis Live is trusted like the talk button, however you started Live.",
+    detail: "What you say in Atlas Live is trusted like the talk button, however you started Live.",
   },
   {
     id: "live_button_start_only",
@@ -1169,14 +1161,14 @@ const HANDS_FREE_LIVE_TEMPLATES = Object.freeze([
   {
     id: "live_like_hey_jarvis",
     label: "Be as careful as with \"{p}\"",
-    detail: "Everything said in Jarvis Live gets the \"{p}\" caution: no facts learned without a card, and memory or private answers stay on screen.",
+    detail: "Everything said in Atlas Live gets the \"{p}\" caution: no facts learned without a card, and memory or private answers stay on screen.",
   },
 ]);
 
 /**
- * When App lock ends Jarvis Live on this PC (the owner's decision of
+ * When App lock ends Atlas Live on this PC (the owner's decision of
  * 2026-09-28): by default when App lock would ask again ("Lock again
- * after", counted from when you last touched a Jarvis window - talking does
+ * after", counted from when you last touched an Atlas window - talking does
  * not count); the looser choice, only when Windows itself locks, is the
  * voice card, held on a stale link. A PC setting - the phone keeps App
  * lock's own rule (docs/ARCHITECTURE.md section 8).
@@ -1186,12 +1178,12 @@ export const LIVE_END = Object.freeze([
     id: "live_end_app_lock",
     label: "When App lock would ask again",
     recommended: true,
-    detail: "With App lock on, Jarvis Live ends when App lock would ask for Windows Hello again (\"Lock again after\" in Security), counted from when you last touched a Jarvis window. Talking does not count.",
+    detail: "With App lock on, Atlas Live ends when App lock would ask for Windows Hello again (\"Lock again after\" in Security), counted from when you last touched an Atlas window. Talking does not count.",
   },
   {
     id: "live_end_windows_lock",
     label: "Only when Windows locks",
-    detail: "Jarvis Live keeps going until Windows itself locks, even after App lock would ask again. Someone who sits down at this PC before then could talk to Jarvis.",
+    detail: "Atlas Live keeps going until Windows itself locks, even after App lock would ask again. Someone who sits down at this PC before then could talk to Atlas.",
   },
 ]);
 
@@ -1200,7 +1192,7 @@ export const LIVE_END_NOTE = "This only matters while App lock is on (Settings, 
 
 /** Under the Live choices while "Same as the talk button" is chosen. */
 export const LIVE_ONLY_WHEN_STRICT_NOTE =
-  "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the talk button\", Jarvis Live is trusted like the talk button already.";
+  "This only matters when \"Only trust the talk button\" is chosen above. With \"Same as the talk button\", Atlas Live is trusted like the talk button already.";
 
 /** Whether the Live setting does nothing now (see LIVE_ONLY_WHEN_STRICT_NOTE). */
 export function liveCovered(view) {
@@ -1234,29 +1226,7 @@ export const TALK_TO_TYPE = Object.freeze([
   {
     id: "on",
     label: "On",
-    detail: "Hold the talk-to-type key (Alt+Shift+T unless you changed it under Shortcuts) and speak, then let go: Jarvis types what you said into the program in front. A quick tap keeps it listening until you tap again. Your voice is checked first and the words are made on this PC; they are not kept in chat history. It never types into a password box, or while Jarvis is locked.",
-  },
-]);
-
-/**
- * "Better voice" (the owner's group, 2026-09-28; docs/JARVIS-API.md section
- * 80). A second "hey Atlas" detector that must agree with the first. One
- * detector is the default (today's behaviour); two is the stricter choice
- * and applies at once; going back to one is the voice card. Two cannot be
- * chosen while the PC does not have the second detector (the PC's words
- * say why: `gate.settings.blocked.wake_confirm`).
- */
-const WAKE_CONFIRM_TEMPLATES = Object.freeze([
-  {
-    id: "one",
-    label: "One detector",
-    isDefault: true,
-    detail: "One detector listens for \"{p}\", as before. Your voice is still checked every time before anything is written down or done.",
-  },
-  {
-    id: "both",
-    label: "Two detectors must agree",
-    detail: "A second, differently built detector (microWakeWord) must also hear \"{p}\" within a second. Fewer false wake-ups; it may miss you a little more often. Measure it on your PC first (the backend README, \"Better voice\").",
+    detail: "Hold the talk-to-type key (Alt+Shift+T unless you changed it under Shortcuts) and speak, then let go: Atlas types what you said into the program in front. A quick tap keeps it listening until you tap again. Your voice is checked first and the words are made on this PC; they are not kept in chat history. It never types into a password box, or while Atlas is locked.",
   },
 ]);
 
@@ -1277,7 +1247,7 @@ export const VOICE_ID_MODEL = Object.freeze([
   {
     id: "resnet221",
     label: "The newer one (not measured yet)",
-    detail: "WeSpeaker's ResNet221. Not measured on real voices here, so Jarvis cannot say how well it keeps other people out; on computer-made voices it let in far more of them. It is slower, too. It cannot tell your voice from a recording or a copy of it either.",
+    detail: "WeSpeaker's ResNet221. Not measured on real voices here, so Atlas cannot say how well it keeps other people out; on computer-made voices it let in far more of them. It is slower, too. It cannot tell your voice from a recording or a copy of it either.",
   },
 ]);
 
@@ -1315,7 +1285,7 @@ function choiceWords(setting, value, phrase) {
     : setting === "memory" ? MEMORY : setting === "sensitive_memory" ? SENSITIVE_MEMORY
       : setting === "hands_free" ? handsFree(phrase) : setting === "hands_free_screen" ? handsFreeScreen(phrase)
         : setting === "hands_free_live" ? handsFreeLive(phrase) : setting === "live_end" ? LIVE_END
-          : setting === "talk_to_type" ? TALK_TO_TYPE : setting === "wake_confirm" ? wakeConfirmChoices(phrase)
+          : setting === "talk_to_type" ? TALK_TO_TYPE
             : setting === "voice_id_model" ? VOICE_ID_MODEL
               : setting === "wake_sensitivity" ? wakeSensitivityChoices(phrase) : [];
   return list.find((c) => c.id === value) || null;
@@ -1350,7 +1320,7 @@ export function memoryMoot(view) {
 }
 
 /** Under the sensitive-facts choices while "Keep on screen" is chosen for
- *  what Jarvis remembers: every answer that uses a saved fact already stays
+ *  what Atlas remembers: every answer that uses a saved fact already stays
  *  on screen, the sensitive ones included (private-speech.js). The choices
  *  stay usable - this one takes over if the memory choice changes. */
 export const SENSITIVE_COVERED_NOTE = "\"Keep on screen\" above already keeps these answers on screen.";
@@ -1373,13 +1343,12 @@ export function currentSetting(status, setting) {
           : setting === "hands_free_live" ? view.handsFreeLive
             : setting === "live_end" ? view.liveEnd
               : setting === "talk_to_type" ? view.talkToType
-                : setting === "wake_confirm" ? view.wakeConfirm
                   : setting === "voice_id_model" ? view.voiceIdModel
                     : setting === "wake_sensitivity" ? view.wakeSensitivity : "";
 }
 
 /** Whether choosing `value` for `setting` loosens it (a card), by the server's rule.
- *  `current` matters for Jarvis Live's three choices only: a move towards
+ *  `current` matters for Atlas Live's three choices only: a move towards
  *  "Trust Live fully" loosens; an unknown one counts as from the strictest. */
 export function loosens(setting, value, current = "") {
   if (setting === "hands_free_live") {
@@ -1394,20 +1363,19 @@ export function loosens(setting, value, current = "") {
     || (setting === "sensitive_memory" && value === "sensitive_aloud")
     || (setting === "hands_free" && value === "same_as_button")
     || (setting === "talk_to_type" && value === "on")
-    || (setting === "wake_confirm" && value === "one")
     || (setting === "voice_id_model" && value === "resnet221")
     || (setting === "wake_sensitivity" && value === "more_sensitive")
     || (setting === "hands_free_screen" && value === "screen_aloud")
     || (setting === "live_end" && value === "live_end_windows_lock");
 }
 
-/** The choice of each "Better voice" setting that needs something installed. */
-const NEEDS_INSTALL = Object.freeze({ wake_confirm: "both", voice_id_model: "resnet221" });
+/** The choice of the "Better voice" setting that needs something installed. */
+const NEEDS_INSTALL = Object.freeze({ voice_id_model: "resnet221" });
 
 /**
  * Why `value` cannot be chosen for `setting` on this PC now - the PC's own
  * words (`gate.settings.blocked`), as a sentence - or "" when it can. Only
- * the two "Better voice" choices that need something installed; a choice
+ * the "Better voice" choice that needs something installed; a choice
  * that is already on is never blocked (going back is always allowed).
  */
 export function blockedWhy(status, setting, value) {
@@ -1449,12 +1417,12 @@ export function settingsView(status) {
   // offered.
   const rawScreen = s.hands_free_screen !== undefined ? s.hands_free_screen : gate.hands_free_screen;
   const handsFreeScreen = rawScreen === "screen_on_screen" || rawScreen === "screen_aloud" ? rawScreen : "";
-  // The seventh, Jarvis Live (the owner's answers of 2026-09-28):
+  // The seventh, Atlas Live (the owner's answers of 2026-09-28):
   // `gate.settings.hands_free_live` (or `gate.hands_free_live`). "" from a
   // PC that does not have it - not offered.
   const rawLive = s.hands_free_live !== undefined ? s.hands_free_live : gate.hands_free_live;
   const handsFreeLive = HANDS_FREE_LIVE_TEMPLATES.some((c) => c.id === rawLive) ? rawLive : "";
-  // The eighth, when App lock ends Jarvis Live on this PC (the owner's
+  // The eighth, when App lock ends Atlas Live on this PC (the owner's
   // decision of 2026-09-28): `gate.settings.live_end` (or `gate.live_end`).
   // "" from a PC that does not have it - not offered.
   const rawEnd = s.live_end !== undefined ? s.live_end : gate.live_end;
@@ -1463,11 +1431,8 @@ export function settingsView(status) {
   // `gate.talk_to_type`). "" from a PC that does not have it - not offered.
   const rawTalk = s.talk_to_type !== undefined ? s.talk_to_type : gate.talk_to_type;
   const talkToType = rawTalk === "off" || rawTalk === "on" ? rawTalk : "";
-  // "Better voice" (2026-09-28): "" from a PC that does not have them - not
+  // "Better voice" (2026-09-28): "" from a PC that does not have it - not
   // offered. Any other value is read as the strict one, never the looser.
-  const rawConfirm = s.wake_confirm !== undefined ? s.wake_confirm : gate.wake_confirm;
-  const wakeConfirm = rawConfirm === undefined || rawConfirm === null || rawConfirm === ""
-    ? "" : rawConfirm === "one" ? "one" : "both";
   const rawModel = s.voice_id_model !== undefined ? s.voice_id_model : gate.voice_id_model;
   const voiceIdModel = rawModel === undefined || rawModel === null || rawModel === ""
     ? "" : rawModel === "resnet221" ? "resnet221" : "titanet";
@@ -1480,7 +1445,6 @@ export function settingsView(status) {
   const rawSens = s.wake_sensitivity !== undefined ? s.wake_sensitivity : obj(obj(status).wake).sensitivity;
   const wakeSensitivity = WAKE_SENSITIVITY_TEMPLATES.some((c) => c.id === rawSens) ? rawSens : "";
   return {
-    wakeConfirm,
     voiceIdModel,
     wakeSensitivity,
     strictness,
@@ -1518,11 +1482,11 @@ export function settingReply(answer, approveWhere) {
   return { text: "Your PC did not say whether it changed.", tone: "bad" };
 }
 
-/* ── How often Jarvis asks you to repeat ─────────────────────────────── */
+/* ── How often Atlas asks you to repeat ─────────────────────────────── */
 
 /**
  * The PC's own counts (`gate.repeat`) in words: one line per setting that
- * has counted anything. "Jarvis asked you to repeat X of the last Y times"
+ * has counted anything. "Atlas asked you to repeat X of the last Y times"
  * - Y is how often it let you in, X how many of those came within 10
  * seconds of being turned away.
  */
@@ -1541,7 +1505,7 @@ export function repeatLines(status) {
     if (accepted) {
       text = `${c.label}: Atlas asked you to repeat ${again} of the last ${accepted} times.`;
     } else {
-      text = `${c.label}: Jarvis has not let a spoken command through yet.`;
+      text = `${c.label}: Atlas has not let a spoken command through yet.`;
     }
     const extra = [];
     if (refused) extra.push(`${refused} turned away`);
@@ -1714,7 +1678,7 @@ export function modelLine(status) {
     };
   }
   return {
-    text: "No voice-ID model is installed, so Jarvis refuses every spoken command and training cannot help yet. Install it first: \"Install the better voice check\" in the backend's README.",
+    text: "No voice-ID model is installed, so Atlas refuses every spoken command and training cannot help yet. Install it first: \"Install the better voice check\" in the backend's README.",
     tone: "warn",
     link: README_MODEL,
     linkText: "Open the README at that step",

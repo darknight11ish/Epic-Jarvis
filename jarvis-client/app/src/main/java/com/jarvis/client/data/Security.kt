@@ -8,13 +8,13 @@ import com.jarvis.client.net.SignedApproval
  * them - with no Android in this file, so the JVM tests can hold each rule.
  *
  * Saved on this phone only ([ClientSettings.security]), never sent to the PC:
- * they decide who may use THIS phone, not what Jarvis may do. The PC's own
+ * they decide who may use THIS phone, not what Atlas may do. The PC's own
  * permission gate is unchanged by any of it.
  *
  * Five settings, all off or at today's behaviour by default:
  *
- * - [Security.appLock]: opening Jarvis needs the fingerprint or phone PIN.
- * - [Security.relockAfter]: how long Jarvis may be away before it locks again.
+ * - [Security.appLock]: opening Atlas needs the fingerprint or phone PIN.
+ * - [Security.relockAfter]: how long Atlas may be away before it locks again.
  * - [Security.approvals]: which approvals need the fingerprint. The default,
  *   [ApprovalCheck.SMALL], is the owner's request of 2026-11-01: a small
  *   read-only card - a web search, a page, the news - is approved by the card
@@ -43,8 +43,8 @@ data class Security(
      */
     val swipeDecides: Boolean = true,
     /**
-     * "End Live when" (the owner's decision of 2026-09-28, the Jarvis Live
-     * extras: the same setting as the PC's). With App lock on, Jarvis Live
+     * "End Live when" (the owner's decision of 2026-09-28, the Atlas Live
+     * extras: the same setting as the PC's). With App lock on, Atlas Live
      * on this phone ends when App lock would ask again (the default, as
      * before), or - looser, so it asks for the fingerprint or PIN - only
      * when the phone's own screen lock comes on ([SecurityRules.liveEndsNow]).
@@ -54,8 +54,8 @@ data class Security(
     /**
      * "Let the assistant gesture read the screen" (the owner's decision of
      * 2026-09-28, docs/SCREEN-DESIGN.md section 3): OFF by default. Turning
-     * it on lets Jarvis read the words on the phone's screen when the owner
-     * invokes the assistant, so it LOOSENS what Jarvis may see and asks for
+     * it on lets Atlas read the words on the phone's screen when the owner
+     * invokes the assistant, so it LOOSENS what Atlas may see and asks for
      * the fingerprint or PIN ([SecurityRules.loosens]); off is instant.
      */
     val screenRead: Boolean = false,
@@ -69,7 +69,7 @@ data class Security(
     val headsetStartsLive: Boolean = false,
     /**
      * The apps the owner never wants looked at, on top of the built-in ones
-     * ([ScreenNever]: Jarvis itself, password managers, bank-looking apps).
+     * ([ScreenNever]: Atlas itself, password managers, bank-looking apps).
      * Adding is stricter, so instant; taking one off loosens, so it asks for
      * the fingerprint or PIN.
      */
@@ -98,7 +98,7 @@ data class Security(
             method == CheckMethod.FINGERPRINT_ONLY
 }
 
-/** How long Jarvis may be out of sight before opening it needs the check again. */
+/** How long Atlas may be out of sight before opening it needs the check again. */
 enum class RelockAfter(val wire: String, val ms: Long, val label: String) {
     NOW("now", 0L, "Straight away"),
     ONE_MINUTE("1m", 60_000L, "1 min"),
@@ -112,11 +112,11 @@ enum class RelockAfter(val wire: String, val ms: Long, val label: String) {
 }
 
 /**
- * When App lock ends Jarvis Live on this phone - the same setting as the PC's
+ * When App lock ends Atlas Live on this phone - the same setting as the PC's
  * (`live_end`: "When App lock would ask again" / "Only when Windows locks").
  */
 enum class LiveEnd(val wire: String, val label: String) {
-    /** The default, strict: when App lock would lock Jarvis again ("Lock again after"). */
+    /** The default, strict: when App lock would lock Atlas again ("Lock again after"). */
     APP_LOCK("app_lock", "When App lock would ask again"),
 
     /** Looser: only when the phone's own screen lock comes on. */
@@ -375,7 +375,7 @@ object SecurityRules {
 
     /**
      * THE OWNER'S RULING OF 2026-10-30, ON THE CARD ITSELF: *"if there is
-     * anything that needs approval for Jarvis on desktop with the Windows Hello
+     * anything that needs approval for Atlas on desktop with the Windows Hello
      * PIN as well, make the Android app require a fingerprint to approve the
      * same card - but I can approve the same level of card on Android as well."*
      *
@@ -588,7 +588,7 @@ object SecurityRules {
 
     /**
      * A risky approval on a phone with no screen lock and no lock turned on
-     * in Jarvis (the owner's decision, 2026-09-25). The PC's words for
+     * in Atlas (the owner's decision, 2026-09-25). The PC's words for
      * Windows Hello have the same shape.
      */
     const val NO_SCREEN_LOCK =
@@ -613,11 +613,11 @@ object SecurityRules {
     }
 
     /**
-     * True when screenshots, screen recording and casting of Jarvis are
+     * True when screenshots, screen recording and casting of Atlas are
      * blocked (Android's FLAG_SECURE, set in MainActivity; apps security
      * audit L5, the owner's decision 2026-09-25). On while App lock or "Hide
      * memory lists and chat history" is on: both say the owner does not want
-     * what Jarvis shows seen by someone else, and a screenshot, a recording
+     * what Atlas shows seen by someone else, and a screenshot, a recording
      * or a cast screen is another way to see it. The whole app, not chosen
      * screens: memory, history and answers are on most of them. Off with
      * both off, so nothing changes for an owner who asked for neither. The
@@ -626,7 +626,7 @@ object SecurityRules {
      * [keyShown]: the pairing token is shown in plain letters on the pairing
      * screen ("Show token", phone walk-through C8, 2026-09-27). While it is,
      * the screen cannot be captured whatever the settings say - the token is
-     * the one secret that opens Jarvis - and the rule falls back to the
+     * the one secret that opens Atlas - and the rule falls back to the
      * settings the moment it is hidden again.
      *
      * [handoffShown]: "Solve it here" shows a live picture of the PC's
@@ -634,13 +634,13 @@ object SecurityRules {
      * either side), so it cannot be captured either while it shows.
      *
      * [formPictureShown]: an approval card shows the picture of a web form
-     * Jarvis filled in (the owner's decision of 2026-09-30, FormReview; never
+     * Atlas filled in (the owner's decision of 2026-09-30, FormReview; never
      * saved, not cleaned), so same rule while it shows.
      *
      * [codeShown]: a backup's ONE-TIME RECOVERY CODE is on screen
      * ([Backup.codeShown], raised by BackupPlate's RecoveryCodeDialog). The
      * code is the only thing that opens a backup holding memory, chat history
-     * and settings, Jarvis keeps no copy of it, and it is shown once - so a
+     * and settings, Atlas keeps no copy of it, and it is shown once - so a
      * screenshot, a screen recording, a cast, or the recent-apps picture taken
      * with the dialog up is the whole key (privacy audit P-3, 2026-10-27). The
      * same shape as [keyShown], which already covers the pairing code.
@@ -752,9 +752,9 @@ object SecurityRules {
     }
 
     /**
-     * Does Jarvis Live on this phone end now, and why ("app_lock" or
+     * Does Atlas Live on this phone end now, and why ("app_lock" or
      * "screen_lock", the PC's end reasons) - or null. [appLockWouldLock]:
-     * App lock would lock Jarvis now ([LockSession.wouldLock]);
+     * App lock would lock Atlas now ([LockSession.wouldLock]);
      * [screenLocked]: the phone's own screen lock is on (Android's
      * KeyguardManager.isDeviceLocked). With App lock off, nothing here ends
      * Live - as before the setting existed.
@@ -855,13 +855,13 @@ object SecurityRules {
 }
 
 /**
- * The app lock's clock: whether Jarvis is unlocked right now, and whether
+ * The app lock's clock: whether Atlas is unlocked right now, and whether
  * Mind's private lists are showing. One per process, fed monotonic times
  * (`SystemClock.elapsedRealtime`) by the activity. Nothing here is saved,
  * so a restarted app always starts locked.
  *
  * The one subtle part is the fingerprint or PIN check itself. Android's PIN
- * screen is a separate window, so asking for the PIN takes Jarvis out of
+ * screen is a separate window, so asking for the PIN takes Atlas out of
  * sight for a few seconds - which with "Straight away" would lock the app
  * the moment it had been unlocked. So an absence that happens during a
  * check is decided when the check ends: a confirmed check means the owner
@@ -888,10 +888,10 @@ class LockSession {
     fun privateHidden(s: Security): Boolean = s.privateLists && !privateShown
 
     /**
-     * Whether App lock WOULD lock Jarvis now, were it brought back in sight:
+     * Whether App lock WOULD lock Atlas now, were it brought back in sight:
      * locked already, or out of sight for "Lock again after" or longer (a
      * fingerprint or PIN check under way does not count). Asks nothing and
-     * changes nothing. Jarvis Live on this phone ends then.
+     * changes nothing. Atlas Live on this phone ends then.
      */
     fun wouldLock(nowMs: Long, s: Security): Boolean {
         if (!s.appLock) return false
@@ -902,13 +902,13 @@ class LockSession {
         return away < 0 || away >= s.relockAfter.ms
     }
 
-    /** Jarvis went out of sight (not a rotation - the activity checks that). */
+    /** Atlas went out of sight (not a rotation - the activity checks that). */
     fun left(nowMs: Long) {
         inSight = false
         if (awayFrom == null) awayFrom = nowMs
     }
 
-    /** Jarvis is back in sight. */
+    /** Atlas is back in sight. */
     fun returned(nowMs: Long, s: Security) {
         inSight = true
         if (checking) return
@@ -926,7 +926,7 @@ class LockSession {
         if (outcome == CheckOutcome.CONFIRMED) {
             // The owner just proved they are here, so an absence that began
             // during the check was the check (Android's PIN screen). Cleared
-            // whether or not Jarvis is back in sight yet: the success can
+            // whether or not Atlas is back in sight yet: the success can
             // arrive a moment before the activity is shown again. An absence
             // from before the check - there should not be one - still counts.
             awayFrom = awayBeforeCheck

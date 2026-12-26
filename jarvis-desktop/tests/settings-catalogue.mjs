@@ -29,7 +29,7 @@
  * It DOES prove one thing the order alone could not: that each row is drawn
  * INSIDE the card its `section` names (2026-10-28, the settings audit's G3 -
  * `supervise` was drawn in the Pictures card while the registry, the generated
- * fixture and every checker said "Starting Jarvis for you").
+ * fixture and every checker said "Starting Atlas for you").
  */
 
 import assert from "node:assert/strict";
@@ -167,9 +167,9 @@ await check("the fixture says how many rows there are, and it is 45 desktop togg
   // 22, 28 to 29 (and two phone rows to three).
   // The two Learning rows (2026-10-28, the settings audit's G1) are bare too:
   // 22 to 24, 29 to 31 (and three phone rows stay three).
-  // "Save facts even when Jarvis had to reword them" (2026-11-02) is bare as
+  // "Save facts even when Atlas had to reword them" (2026-11-02) is bare as
   // well: 24 to 25, 31 to 32.
-  // Wave B's "Personalize Jarvis" reminder (2026-11-03) carries a label id, so
+  // Wave B's "Personalize Atlas" reminder (2026-11-03) carries a label id, so
   // the bare count stays 25 while the desktop total moves to 33: 32 to 33, and
   // the with-id rows 7 to 8.
   // "Hands-free mode" (2026-11-04, JARVIS-API section 191) is BARE as well
@@ -218,8 +218,8 @@ await check("the page has one toggle row per catalogue row, in order", async () 
  * Nothing else checked this before: the fixture's `section` field was copied
  * from the registry into the catalogue, but a row could be drawn inside a
  * different card while the registry said otherwise - which is exactly how
- * `supervise` ("Let Jarvis Desktop start and stop Jarvis") came to live inside
- * the Pictures card while every checker agreed it was in "Starting Jarvis for
+ * `supervise` ("Let Jarvis Desktop start and stop Atlas") came to live inside
+ * the Pictures card while every checker agreed it was in "Starting Atlas for
  * you", and the Pictures body being hidden could hide the switch (2026-10-28
  * settings audit, G3).
  */

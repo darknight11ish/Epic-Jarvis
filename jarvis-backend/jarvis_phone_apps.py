@@ -1,4 +1,4 @@
-"""jarvis_phone_apps.py - the apps Jarvis may open on the phone, managed.
+"""jarvis_phone_apps.py - the apps Atlas may open on the phone, managed.
 
     READ  GET  /api/phone/apps   the list, in the owner's own names
     WRITE POST /api/phone/apps   ONE app, card first: add or remove
@@ -43,7 +43,7 @@ WHAT A LINE MUST BE. The friendly name is what the owner says out loud and the
 package is what Android knows the app by, validated with
 `jarvis_android_control._safe_package` so the two modules cannot disagree about
 what a package may look like (`com.jarvis.` is refused there, which keeps any
-tap out of Jarvis's own Approve button). A line that is not a plain name and a
+tap out of Atlas's own Approve button). A line that is not a plain name and a
 plain package is ignored when READ (the reader's rule, unchanged) and refused
 when WRITTEN (here).
 
@@ -170,7 +170,7 @@ def _rows(table: dict) -> list:
 
 
 def _can_play(package: str) -> bool:
-    """Whether Jarvis also knows this app's own search address, read from the
+    """Whether Atlas also knows this app's own search address, read from the
     module that owns them - never guessed here."""
     try:
         import jarvis_android_control as A
@@ -372,7 +372,7 @@ def check_package(value) -> str:
                 f"{package!r} is not an Android package name (it looks like "
                 f"com.company.app). Nothing was changed.") from None
     if package.startswith("com.jarvis."):
-        raise PhoneAppsError("Jarvis's own app cannot be on this list: a tap in it "
+        raise PhoneAppsError("Atlas's own app cannot be on this list: a tap in it "
                              "could reach its own Approve button. Nothing was changed.")
     if not _PACKAGE.match(package):
         raise PhoneAppsError(f"{package!r} is not an Android package name (it looks "
@@ -553,7 +553,7 @@ def write(action: str, name: str, package: str, *,
         name, package = check_remove(name, before_table)
     p = path or _STATE.get("path") or _toml_path()
     if p is None or not Path(p).is_file():
-        raise PhoneAppsError("Jarvis could not find your settings file on this PC, "
+        raise PhoneAppsError("Atlas could not find your settings file on this PC, "
                              "so nothing was changed.")
     p = Path(p)
     with _LOCK:
@@ -610,11 +610,11 @@ def card_text(action: str, name: str, package: str) -> str:
     """The owner's own words to approve. Built HERE, never by the model, and
     it names both the friendly name and the exact package id."""
     if action == "add":
-        return (f'Let Jarvis open "{name}" ({package}) on your phone?\n\n'
+        return (f'Let Atlas open "{name}" ({package}) on your phone?\n\n'
                 f'This adds ONE line to the [phone_apps] list in your settings '
                 f'file on this PC: "{name}" = "{package}". Nothing else changes, '
                 f'and nothing is written until you approve.')
-    return (f'Stop Jarvis opening "{name}" ({package}) on your phone?\n\n'
+    return (f'Stop Atlas opening "{name}" ({package}) on your phone?\n\n'
             f'This removes that ONE line from the [phone_apps] list in your '
             f'settings file on this PC. Nothing else changes, and nothing is '
             f'written until you approve.')
@@ -681,12 +681,12 @@ def change(body, *, peer=None, local=None) -> tuple:
     try:
         if tier_of(ACTION) != "ask":
             return 503, {"ok": False, "changed": False,
-                         "error": "Your PC's Jarvis cannot ask you about a settings "
+                         "error": "Your PC's Atlas cannot ask you about a settings "
                                   "change yet, so nothing was changed."}
         v = gate(ACTION, detail, prompt)
     except Exception:
         return 503, {"ok": False, "changed": False,
-                     "error": "Jarvis could not put that card to you just now, so "
+                     "error": "Atlas could not put that card to you just now, so "
                               "nothing was changed."}
     if not _person_said_yes(v):
         outcome = getattr(v, "outcome", None)

@@ -45,7 +45,7 @@ export const EMPTY_TODO = "Nothing on your to-do list.";
 
 /** A PC without the scheduler (Rust answers `{available: false}`). */
 export const SCHEDULE_MISSING =
-  "Your PC's Jarvis does not have timers and reminders yet - run apply-patches.ps1 on the PC.";
+  "Your PC's Atlas does not have timers and reminders yet - run apply-patches.ps1 on the PC.";
 
 /** The buttons. */
 import {
@@ -127,7 +127,7 @@ export const STANDBY_DEFAULT_START = "01:00";
 export const STANDBY_DEFAULT_END = "07:00";
 
 /**
- * "Tell me when" (backend jarvis_tellme.py, 2026-09-25): Jarvis looks every
+ * "Tell me when" (backend jarvis_tellme.py, 2026-09-25): Atlas looks every
  * few minutes for an email from someone, or a Home Assistant device doing
  * something, and ONLY tells - urgently, ringing until seen, if asked. Set
  * up by saying or typing it, with ONE approval card on the PC; each sits in
@@ -235,7 +235,7 @@ export const TIMER_ALOUD = "Your timer is done.";
 
 /**
  * The line to say aloud for a `schedule` event, or null. Only a TIMER
- * going off, and only while the Jarvis bar is listening hands-free - "when
+ * going off, and only while the Atlas bar is listening hands-free - "when
  * voice is on" (the owner's decision of 2026-09-25). A kind that notifies
  * nobody says nothing.
  */

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""First-run self test: does this Jarvis backend actually work?
+"""First-run self test: does this Atlas backend actually work?
 
 From this repository's folder, naming your backend folder (the one holding
 jarvis_hud.py) first - one PowerShell line:
 
     $env:JARVIS_BACKEND = "C:\\...\\Desktop program"; py -3 backend\\selftest.py
-    ... py -3 backend\\selftest.py --preflight      the Jarvis that is RUNNING now
+    ... py -3 backend\\selftest.py --preflight      the Atlas that is RUNNING now
 
 Without JARVIS_BACKEND it looks in this repository's own backend folder,
 which holds no jarvis_hud.py; it then says so in one message and stops,
@@ -17,7 +17,7 @@ Ten of the backend's twenty-six modules were rebuilt from inference after the
 originals were found to exist nowhere. They pass sixty-four checks here and the
 owner's own twelve suites - but every one of those runs against a copy of the
 code, in a container, with a mock for anything real. Nothing has ever been
-tested on the machine that runs Jarvis, and the backend has never started at
+tested on the machine that runs Atlas, and the backend has never started at
 all, because until the rebuild `import jarvis_gate` raised ModuleNotFoundError.
 
 So this script is not another unit test. It is the questions a person would ask
@@ -31,7 +31,7 @@ after installing something for the first time:
     Is the model downloaded, and is it on the graphics card?
 
 It changes nothing. It writes no facts, approves nothing, and starts the server
-on a port of its own so a Jarvis you already have running is not disturbed.
+on a port of its own so an Atlas you already have running is not disturbed.
 
 WHAT TO DO WITH THE OUTPUT
 
@@ -45,7 +45,7 @@ With no option it is the first-run check above: it starts its own copy of
 the backend on a spare port, asks it questions, and stops it again.
 
 `--preflight` (added 2026-09-25, the owner's decision after the "Build Your
-Own Jarvis" prompt pack) asks the Jarvis that is already running - the one
+Own Atlas" prompt pack) asks the Atlas that is already running - the one
 the apps talk to - every question a real chain depends on: is it up, does it
 accept the token, is the model there and answering, is every patch and
 module really the one in this repository, is the settings file kept off the
@@ -53,12 +53,12 @@ web, is the gate on, does the scheduler run, does the event stream deliver.
 One line per check, PASS / FAIL / WARN, and "N pass, N fail, N warn" at the
 end; exit code 1 on any FAIL. Read-only - see "--preflight" further down.
 `--with-reads` also reads the calendar and email once; `--with-chat` sends
-the one test question through Jarvis's chat even when tools are on.
+the one test question through Atlas's chat even when tools are on.
 
 It is a separate mode, not the default, because the two answer different
 questions: a fresh copy can pass everything while the long-running one is
 stuck or running an older file - and the first-run check must still work
-before Jarvis has ever started.
+before Atlas has ever started.
 
 ADD ONE CHECK PER REAL INCIDENT. When something breaks for real, add the
 preflight check that would have caught it: one function with
@@ -261,7 +261,7 @@ def openjarvis_autoapprove(package_dir=None) -> tuple:
     """(status, what, detail): does the installed OpenJarvis approve tools by
     itself anywhere? (Gate fix 4a, docs/EXTRACTION-RESEARCH-2026-09-23.md.)
 
-    Jarvis's backend was built on OpenJarvis, and current OpenJarvis has
+    Atlas's backend was built on OpenJarvis, and current OpenJarvis has
     seven places - four server routes, three commands - that hand a tool
     call a callback answering "yes" with nobody asked. A tool call through
     one of those never reaches jarvis_gate. Whether this backend ever calls
@@ -296,10 +296,10 @@ def openjarvis_autoapprove(package_dir=None) -> tuple:
     shown = ", ".join(hits[:10]) + (f" and {len(hits) - 10} more" if len(hits) > 10 else "")
     return (FAIL, f"OpenJarvis approves tools by itself in {len(hits)} place(s)",
             f"In {root}: {shown}. A tool call made through one of these never "
-            "reaches Jarvis's approval gate. This does not prove Jarvis uses "
+            "reaches Atlas's approval gate. This does not prove Atlas uses "
             "them - send this output back so that can be checked. Until then, "
-            "use Jarvis through its own apps, not OpenJarvis's own commands "
-            "(such as `jarvis ask`).")
+            "use Atlas through its own apps, not OpenJarvis's own commands "
+            "(such as `atlas ask`).")
 
 
 # ==========================================================================
@@ -389,7 +389,7 @@ def stage_server() -> None:
         return
 
     print(f"  starting jarvis_hud.py on 127.0.0.1:{port} (a spare port, so a")
-    print("  Jarvis you already have running is not disturbed)\n")
+    print("  Atlas you already have running is not disturbed)\n")
     try:
         proc = subprocess.Popen(
             [sys.executable, str(hud)], cwd=str(BACKEND), env=env,
@@ -499,7 +499,7 @@ def stage_server() -> None:
 # ==========================================================================
 #
 # The self-test used to say nothing about Ollama at all, so the most common
-# way Jarvis goes wrong - part of the model spilling off the graphics card
+# way Atlas goes wrong - part of the model spilling off the graphics card
 # onto the CPU, which makes every answer several times slower and produces
 # no error anywhere - could pass every check above.
 #
@@ -544,7 +544,7 @@ def _lane_bases() -> list:
     the default 127.0.0.1:11434, which held NO models at all, while his running
     lanes were 11435 (qwen3:8b) and 11436 (qwen3.5:9b, 9.8 GB in VRAM, context
     196,608). It therefore reported his configured model as "not downloaded" and
-    "did not answer a one-word question" while Jarvis was answering on that exact
+    "did not answer a one-word question" while Atlas was answering on that exact
     model in 2.3 seconds. The defect was never "11434 is the wrong number": it
     was **asking a port nobody had told it about**. So the ports come from the
     same table the backend itself loads its lanes from."""
@@ -627,7 +627,7 @@ def _is_loopback(url: str) -> bool:
 
 
 def _configured_model():
-    """The model Jarvis is set to use, from jarvis_models.current_model() -
+    """The model Atlas is set to use, from jarvis_models.current_model() -
     the same call the Models screen makes. None if it cannot be told."""
     try:
         sys.path.insert(0, str(BACKEND))
@@ -674,7 +674,7 @@ def doctor(fetch=None, base=None, model=None, env=None) -> list:
     if not _is_loopback(base):
         rows.append((WARN, f"Ollama is set to {base}, which is not this PC",
                      "The self-test only checks Ollama on this PC, so nothing was "
-                     "sent there. Jarvis's rule is that the model runs here; if "
+                     "sent there. Atlas's rule is that the model runs here; if "
                      "that address is deliberate, check it by hand."))
         return rows
 
@@ -686,13 +686,13 @@ def doctor(fetch=None, base=None, model=None, env=None) -> list:
     except Exception as exc:
         rows.append((FAIL, f"Ollama is not answering at {base}",
                      f"{type(exc).__name__}: {exc}\n"
-                     "Jarvis cannot answer anything without it. Start the Ollama "
+                     "Atlas cannot answer anything without it. Start the Ollama "
                      "app from the Start menu, or run: ollama serve"))
         rows.append((SKIP, "the model checks, because Ollama is not answering"))
         return rows
 
     if not model:
-        rows.append((SKIP, "could not tell which model Jarvis is set to use",
+        rows.append((SKIP, "could not tell which model Atlas is set to use",
                      "jarvis_models.current_model() gave no name and JARVIS_MODEL "
                      "is not set, so there is nothing to check for."))
         return rows
@@ -728,13 +728,13 @@ def doctor(fetch=None, base=None, model=None, env=None) -> list:
     if not running:
         rows.append((SKIP, "whether the model fits on the graphics card",
                      "No model is loaded right now, and this test loads nothing. "
-                     "Ask Jarvis anything, then run this again to check it."))
+                     "Ask Atlas anything, then run this again to check it."))
         return rows
     if not mine:
         others = ", ".join(str(m.get("name") or m.get("model")) for m in running)
         rows.append((WARN, f"{model} is not the model loaded right now ({others} is)",
                      "So whether it fits on the graphics card was not checked. "
-                     "Something other than Jarvis may be using Ollama."))
+                     "Something other than Atlas may be using Ollama."))
         return rows
 
     m = mine[0]
@@ -785,17 +785,17 @@ def stage_ollama() -> None:
 
 
 # ==========================================================================
-#   --preflight: the Jarvis that is RUNNING, every live chain
+#   --preflight: the Atlas that is RUNNING, every live chain
 # ==========================================================================
 #
 # Everything above tests a fresh copy of the backend, started on a spare
 # port and stopped again. That answers "does it work at all?". It cannot
-# answer "does the Jarvis I am using right now work?" - a long-running
+# answer "does the Atlas I am using right now work?" - a long-running
 # server can be stuck, running an older copy of a file, or missing a patch
 # while a fresh one passes everything (the prompt pack's "Field Proof":
 # read it from the RUNNING server).
 #
-# So `--preflight` asks the running Jarvis itself, on 127.0.0.1, with the
+# So `--preflight` asks the running Atlas itself, on 127.0.0.1, with the
 # pairing token, and prints one line per check: PASS, FAIL or WARN, one
 # plain sentence, and the fix. It ends "N pass, N fail, N warn" and exits
 # with 1 when anything failed.
@@ -805,8 +805,8 @@ def stage_ollama() -> None:
 # only when web search is switched on and a provider is chosen, and then
 # only through the Test search button's own route (one search for the word
 # "wikipedia"). It asks the model one fixed question ("Reply with the single
-# word: ready"), which may load the model - the same as asking Jarvis
-# anything. It sends that question through Jarvis's own chat only as a
+# word: ready"), which may load the model - the same as asking Atlas
+# anything. It sends that question through Atlas's own chat only as a
 # temporary chat (nothing remembered, nothing kept) and only when no tool is
 # switched on - otherwise the model could choose one; `--with-chat` sends it
 # anyway. It reads the calendar and email only with `--with-reads`.
@@ -1018,8 +1018,8 @@ def _on_path(folder: Path) -> None:
 
 
 def _needs_backend(live: Live, what: str):
-    """The row for a check that cannot run because Jarvis did not answer."""
-    return [(SKIP, f"{what}, because Jarvis is not answering (see the first check)")]
+    """The row for a check that cannot run because Atlas did not answer."""
+    return [(SKIP, f"{what}, because Atlas is not answering (see the first check)")]
 
 
 def _sha(path: Path) -> str:
@@ -1046,13 +1046,13 @@ def _version_tuple(v: str) -> tuple:
 
 # ---------------------------------------------------------------- checks
 
-@preflight_check("backend", "Is Jarvis running, and does it know its token?")
+@preflight_check("backend", "Is Atlas running, and does it know its token?")
 def pf_backend(live: Live) -> list:
     sources = live.token_sources()
     if not sources:
         return [(FAIL, "no pairing token was found on this PC",
-                 "Jarvis keeps it in Windows Credential Manager once it has started "
-                 "once. Start the desktop app (it starts Jarvis), then run this again. "
+                 "Atlas keeps it in Windows Credential Manager once it has started "
+                 "once. Start the desktop app (it starts Atlas), then run this again. "
                  "If you set HUD_TOKEN yourself, set it in this window too.")]
     rows = []
     refused = []
@@ -1062,22 +1062,22 @@ def pf_backend(live: Live) -> list:
             code, body, _raw, _h = live.get("/api/status")
         except Exception as exc:
             live.token = None
-            return [(FAIL, f"Jarvis is not answering at {live.base}",
-                     f"{type(exc).__name__}. Start the desktop app (it starts Jarvis), "
-                     f"or in the backend folder run: py -3 jarvis_hud.py. If Jarvis uses "
+            return [(FAIL, f"Atlas is not answering at {live.base}",
+                     f"{type(exc).__name__}. Start the desktop app (it starts Atlas), "
+                     f"or in the backend folder run: py -3 jarvis_hud.py. If Atlas uses "
                      f"another port, set JARVIS_HUD_PORT in this window first.")]
         if code == 200:
             live.token_where = where
             live.up = True
             live.status = body if isinstance(body, dict) else {}
-            rows.append((PASS, f"Jarvis is answering at {live.base}, and accepts the "
+            rows.append((PASS, f"Atlas is answering at {live.base}, and accepts the "
                                f"pairing token from {where}"))
             break
         refused.append(f"{where}: {code}")
     if not live.up:
         live.token = None
-        return [(FAIL, "Jarvis is running but accepts none of the pairing tokens on this PC",
-                 "Tried (never shown): " + "; ".join(refused) + ". The running Jarvis "
+        return [(FAIL, "Atlas is running but accepts none of the pairing tokens on this PC",
+                 "Tried (never shown): " + "; ".join(refused) + ". The running Atlas "
                  "was probably started with a different HUD_TOKEN. Restart it from the "
                  "desktop app, or set HUD_TOKEN in this window to the one it uses.")]
     try:
@@ -1105,7 +1105,7 @@ def pf_handshake(live: Live) -> list:
         return [(FAIL, "/api/version did not answer", type(exc).__name__)]
     if code != 200 or not isinstance(body, dict):
         return [(FAIL, f"/api/version answered {code}",
-                 "Both apps start by reading it. Restart Jarvis; if it stays, send "
+                 "Both apps start by reading it. Restart Atlas; if it stays, send "
                  "this output back.")]
     live.version = body
     api = body.get("api")
@@ -1162,7 +1162,7 @@ def pf_handshake(live: Live) -> list:
 @preflight_check("model", "Is the model downloaded, loadable, and answering?")
 def pf_model(live: Live) -> list:
     model = None
-    # The running Jarvis's own word for its model - but only for the local
+    # The running Atlas's own word for its model - but only for the local
     # lane: a cloud lane's model is not an Ollama model.
     if isinstance(live.status, dict) and str(live.status.get("lane") or "local") == "local":
         m = live.status.get("model")
@@ -1170,7 +1170,7 @@ def pf_model(live: Live) -> list:
             model = m.strip()
     model = model or _configured_model()
     # NOT the bare default: the model may be on one of the backend's own lanes.
-    # See _ollama_base_with - asking 11434 while Jarvis answers on 11436 is the
+    # See _ollama_base_with - asking 11434 while Atlas answers on 11436 is the
     # false "not downloaded" this now avoids.
     base = (live.ollama_base or _ollama_base_with(model, fetch=live.ollama)).rstrip("/")
     rows = [r if len(r) == 3 else (r[0], r[1], "")
@@ -1198,7 +1198,7 @@ def pf_model(live: Live) -> list:
                 got = json.loads(r.read().decode("utf-8", "replace"))
     except Exception as exc:
         rows.append((FAIL, f"{model} did not answer a one-word question",
-                     f"{type(exc).__name__}. Jarvis cannot answer anything until it "
+                     f"{type(exc).__name__}. Atlas cannot answer anything until it "
                      f"does. Restart Ollama; if it keeps failing, the model may be too "
                      f"big for the card (docs/MODEL-TOPOLOGY.md)."))
         return rows
@@ -1210,7 +1210,7 @@ def pf_model(live: Live) -> list:
         rows.append((PASS, f"{model} loaded and answered a one-word question "
                            f"in {took:.1f} seconds"))
     else:
-        rows.append((FAIL, f"{model} gave an answer Jarvis could not read",
+        rows.append((FAIL, f"{model} gave an answer Atlas could not read",
                      "Restart Ollama and run this again."))
     # Is jarvis-primary running TODAY's rules? (I134, 2026-09-27.) Since the
     # 2026-10-14 fix, with_rules_first (jarvis_agent.py) puts LANE_SYSTEM at the
@@ -1245,7 +1245,7 @@ def pf_model(live: Live) -> list:
                     show = json.loads(r.read().decode("utf-8", "replace"))
             stored = str((show or {}).get("system") or "") if isinstance(show, dict) else ""
             if stored and stored != AG.LANE_SYSTEM:
-                rows.append((WARN, f"{model} is running an older copy of Jarvis's rules",
+                rows.append((WARN, f"{model} is running an older copy of Atlas's rules",
                              "The rules baked into this model (its SYSTEM block) do not "
                              "match jarvis-primary.Modelfile any more - probably the "
                              "character block, or a later wording. Re-run: ollama create "
@@ -1255,7 +1255,7 @@ def pf_model(live: Live) -> list:
     return rows
 
 
-@preflight_check("chat", "Does a question go all the way through Jarvis?")
+@preflight_check("chat", "Does a question go all the way through Atlas?")
 def pf_chat(live: Live) -> list:
     if not live.up:
         return _needs_backend(live, "the chat round trip")
@@ -1271,16 +1271,16 @@ def pf_chat(live: Live) -> list:
         tools = None
     if not live.with_chat:
         if not temporary:
-            return [(SKIP, "a question through Jarvis's own chat",
-                     "This Jarvis cannot hold a temporary chat (temporary-chat.patch), "
+            return [(SKIP, "a question through Atlas's own chat",
+                     "This Atlas cannot hold a temporary chat (temporary-chat.patch), "
                      "so the question would be kept and learned from. Run with "
                      "--with-chat to send it anyway.")]
         if tools is None:
-            return [(SKIP, "a question through Jarvis's own chat",
+            return [(SKIP, "a question through Atlas's own chat",
                      "Could not tell which tools are switched on (/api/reach), and the "
                      "model could choose one. Run with --with-chat to send it anyway.")]
         if tools:
-            return [(SKIP, "a question through Jarvis's own chat",
+            return [(SKIP, "a question through Atlas's own chat",
                      f"Tools are switched on ({', '.join(str(t) for t in tools)}), so "
                      "the model could choose one - which might raise a card or read "
                      "your email. Run with --with-chat to send it anyway; deny any "
@@ -1292,31 +1292,31 @@ def pf_chat(live: Live) -> list:
     try:
         code, got, raw, hdrs = live.post("/api/chat", body, timeout=180)
     except Exception as exc:
-        return [(FAIL, "a question through Jarvis's own chat got no answer",
+        return [(FAIL, "a question through Atlas's own chat got no answer",
                  f"{type(exc).__name__}. The model check above says whether Ollama "
-                 f"works; if it does, restart Jarvis.")]
+                 f"works; if it does, restart Atlas.")]
     took = time.time() - t0
     if code != 200 or not isinstance(got, dict):
-        return [(FAIL, f"Jarvis's chat answered {code}",
+        return [(FAIL, f"Atlas's chat answered {code}",
                  (raw or b"")[:200].decode("utf-8", "replace"))]
     if got.get("error"):
-        return [(FAIL, "Jarvis's chat answered with an error",
+        return [(FAIL, "Atlas's chat answered with an error",
                  str(got.get("error"))[:300])]
     try:
         text = got["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         text = None
     if not isinstance(text, str):
-        return [(FAIL, "Jarvis's chat answer is not in the shape the apps read",
+        return [(FAIL, "Atlas's chat answer is not in the shape the apps read",
                  "Send this output back.")]
     route = _json((hdrs.get("x-jarvis-route") or "").encode("utf-8")) or {}
     where = route.get("where")
     if where and where != "local":
-        return [(WARN, f"a question went through Jarvis's chat in {took:.1f} seconds, "
+        return [(WARN, f"a question went through Atlas's chat in {took:.1f} seconds, "
                        f"but was answered by the {where} lane, not this PC",
                  "Fine for a question about nothing, but check the lane settings if "
                  "you meant everything to stay on this PC.")]
-    return [(PASS, f"a question went all the way through Jarvis's chat and back in "
+    return [(PASS, f"a question went all the way through Atlas's chat and back in "
                    f"{took:.1f} seconds" + (" (a temporary chat: nothing kept)" if temporary
                                             else ""))]
 
@@ -1402,11 +1402,11 @@ def pf_patches(live: Live) -> list:
         if state == "not applied":
             rows.append((FAIL, f"{name} is not in {f}",
                          "Its fix is not running. Run apply-patches.ps1 (backend/README.md, "
-                         "'Apply them'), then restart Jarvis."))
+                         "'Apply them'), then restart Atlas."))
         else:
             rows.append((FAIL, f"only part of {name} is in {f} ({present} of {total} lines)",
                          "An older version of it, or the file was edited by hand. "
-                         "apply-patches.ps1 replaces an older version; then restart Jarvis."))
+                         "apply-patches.ps1 replaces an older version; then restart Atlas."))
     names = {n for n, *_ in states}
     broken = {n for n, _f, s, _p, _t in states if s not in ("applied", "nothing to look for")}
     if names - broken:
@@ -1441,7 +1441,7 @@ def _install_record(backend: Path):
     return doc, ""
 
 
-@preflight_check("modules", "Is the file Jarvis runs the file you think?")
+@preflight_check("modules", "Is the file Atlas runs the file you think?")
 def pf_modules(live: Live) -> list:
     """Compare the installed backend against the record the installer wrote.
 
@@ -1509,11 +1509,11 @@ def pf_modules(live: Live) -> list:
         rows.append((FAIL, f"{rel} has changed since the installer wrote it "
                            f"({got[:8]} now, {want[:8]} when recorded)",
                      "Something edited it after apply-patches.ps1 ran, or a run was "
-                     "interrupted. Run apply-patches.ps1, then restart Jarvis."))
+                     "interrupted. Run apply-patches.ps1, then restart Atlas."))
     for rel in absent:
         rows.append((FAIL, f"{rel} is in the installer's record but not in the backend folder",
                      "The feature it carries is switched off. Run apply-patches.ps1 "
-                     "(it copies every shipped module in), then restart Jarvis."))
+                     "(it copies every shipped module in), then restart Atlas."))
 
     # The shipped modules the record does not speak for: copied in by a run from
     # before the record existed, added by hand, or in a record this run could
@@ -1532,7 +1532,7 @@ def pf_modules(live: Live) -> list:
         if not (live.backend / leaf).is_file():
             rows.append((FAIL, f"{leaf} is not in the backend folder",
                          "The feature it carries is switched off. Run apply-patches.ps1, "
-                         "then restart Jarvis."))
+                         "then restart Atlas."))
         elif rel.endswith(".py"):
             unspoken.append(leaf)
     if unspoken:
@@ -1550,10 +1550,10 @@ def pf_modules(live: Live) -> list:
     if newer_than_start:
         shown = ", ".join(newer_than_start[:6]) + (" and more" if len(newer_than_start) > 6
                                                    else "")
-        rows.append((WARN, f"{len(newer_than_start)} module(s) changed after Jarvis started: "
+        rows.append((WARN, f"{len(newer_than_start)} module(s) changed after Atlas started: "
                            f"{shown}",
-                     "The running Jarvis may still use the old code for them. Restart "
-                     "Jarvis (quit the desktop app and open it again)."))
+                     "The running Atlas may still use the old code for them. Restart "
+                     "Atlas (quit the desktop app and open it again)."))
     return rows
 
 
@@ -1713,7 +1713,7 @@ def _git_out(args: list, cwd, timeout: float = 5.0) -> "str | None":
 def _main_commit(live: Live) -> tuple:
     """(commit, why-not) for `main`, read from this repository's own refs.
 
-    `live.repo` is the copy of the Jarvis files this `selftest.py` is running
+    `live.repo` is the copy of the Atlas files this `selftest.py` is running
     from - the checkout, in a checkout, and the live backend's own folder when
     the owner runs the installed copy. `git rev-parse` fetches nothing, so an
     offline PC answers; a folder that is not a git checkout, or a PC with no
@@ -1746,7 +1746,7 @@ def pf_commits(live: Live) -> list:
         rows.append((WARN,
                      f"MIXED COMMITS: the desktop app came from {_short_commit(d_commit)}, "
                      f"but the backend came from {_short_commit(b_commit)}",
-                     "Two different versions of Jarvis are on this PC, so a feature may "
+                     "Two different versions of Atlas are on this PC, so a feature may "
                      "be in one and missing from the other. When it suits you, open "
                      "Settings, then Updates, and press Update both. Nothing is blocked, "
                      "and this check changed nothing."))
@@ -1886,9 +1886,9 @@ def pf_private_files(live: Live) -> list:
                     or (live.token and live.token in text)):
                 leaks.append(probe + (" (with the token)" if with_token else " (with NO token)"))
     if leaks:
-        return [(FAIL, f"Jarvis SERVES A PRIVATE FILE over HTTP: {', '.join(leaks[:4])}",
+        return [(FAIL, f"Atlas SERVES A PRIVATE FILE over HTTP: {', '.join(leaks[:4])}",
                  "Anything that can reach the port can read it - your settings, code or "
-                 "data. Stop Jarvis now and send this output back; do not use the phone "
+                 "data. Stop Atlas now and send this output back; do not use the phone "
                  "until it is fixed.")]
     said = f" (your settings are in {path})" if path else ""
     return [(PASS, f"none of {len(PRIVATE_PROBES)} addresses serves the settings file or "
@@ -1920,7 +1920,7 @@ def pf_gate(live: Live) -> list:
                      "a 'never' action is refused" if refused
                      else "a 'never' action was ALLOWED",
                      "" if refused else "This is the control the whole project is built "
-                     "around. Send this output back before using Jarvis."))
+                     "around. Send this output back before using Atlas."))
     except Exception as exc:
         rows.append((FAIL, "the approval gate could not be asked", f"{type(exc).__name__}: "
                      f"{exc}"))
@@ -1934,32 +1934,32 @@ def pf_gate(live: Live) -> list:
         caps = (live.version or {}).get("capabilities") or {}
         line = _banner_line(live.desktop_logs(), "approvals")
         if live.version is not None and caps.get("owner_check") != "backend":
-            rows.append((FAIL, "owner-check.patch is in your files, but the running Jarvis "
+            rows.append((FAIL, "owner-check.patch is in your files, but the running Atlas "
                                "did not switch it on",
                          "Until it does, EVERY approval is refused. Check that "
                          "jarvis_owner_check.py is in the backend folder (apply-patches.ps1 "
-                         "copies it), then restart Jarvis."
+                         "copies it), then restart Atlas."
                          + (f" Its start-up line said: {line}" if line else "")))
         elif line and "NOT CHECKED" in line:
             rows.append((FAIL, "the last start-up said approvals are NOT CHECKED",
-                         f"{line}. Run apply-patches.ps1, then restart Jarvis."))
+                         f"{line}. Run apply-patches.ps1, then restart Atlas."))
         elif live.version is not None:
             rows.append((PASS, "the PC's own Windows Hello check for risky approvals is on"
                          + (" (its start-up line is in backend.log)" if line else "")))
     return rows
 
 
-@preflight_check("stop_all", "Does Stop everything reach the running Jarvis?")
+@preflight_check("stop_all", "Does Stop everything reach the running Atlas?")
 def pf_stop_all(live: Live) -> list:
     if not live.up or live.version is None:
         return _needs_backend(live, "Stop everything")
     caps = live.version.get("capabilities") or {}
     if caps.get("stop_all") is True:
         return [(PASS, "Stop everything (the hotkey and the phone's button) reaches it")]
-    return [(WARN, "Stop everything cannot reach the running Jarvis yet",
+    return [(WARN, "Stop everything cannot reach the running Atlas yet",
              "The hotkey and the phone's button still stop speech, and the task Stop "
              "button still works. Run apply-patches.ps1 (stop-all.patch and "
-             "jarvis_stop_all.py), then restart Jarvis.")]
+             "jarvis_stop_all.py), then restart Atlas.")]
 
 
 @preflight_check("scheduler", "Is the scheduler running?")
@@ -1971,43 +1971,43 @@ def pf_scheduler(live: Live) -> list:
     except Exception as exc:
         return [(FAIL, "/api/schedule did not answer", type(exc).__name__)]
     if code == 404:
-        return [(WARN, "this Jarvis has no scheduler yet",
+        return [(WARN, "this Atlas has no scheduler yet",
                  "Timers, reminders and the briefing need schedule.patch. Run "
                  "apply-patches.ps1.")]
     if code == 503 or not isinstance(body, dict):
         return [(WARN, "the scheduler is not installed",
-                 "Copy jarvis_schedule.py in (apply-patches.ps1 does), then restart Jarvis.")]
+                 "Copy jarvis_schedule.py in (apply-patches.ps1 does), then restart Atlas.")]
     if body.get("running") is True:
         n = len(body.get("jobs") or [])
         return [(PASS, f"the scheduler is running ({n} timer(s), reminder(s) or "
                        f"repeat(s) waiting)")]
     return [(FAIL, "the scheduler's loop is NOT running",
              "Timers, reminders and the morning briefing will not go off. Restart "
-             "Jarvis; if it stays, send backend.log back.")]
+             "Atlas; if it stays, send backend.log back.")]
 
 
-@preflight_check("folders", "Folders Jarvis may look in, and reading documents")
+@preflight_check("folders", "Folders Atlas may look in, and reading documents")
 def pf_folders(live: Live) -> list:
     """documents.patch and jarvis_documents.py: on, how many folders, and
     whether PDF and Word reading is installed (MarkItDown) - a line when a
     package is missing, never a download (feasibility guardrail 9)."""
     if not live.up:
-        return _needs_backend(live, "Folders Jarvis may look in")
+        return _needs_backend(live, "Folders Atlas may look in")
     try:
         code, body, _r, _h = live.get("/api/folders")
     except Exception as exc:
         return [(WARN, "/api/folders did not answer", type(exc).__name__)]
     if code == 404 or not isinstance(body, dict) or body.get("available") is False:
-        return [(WARN, "Folders Jarvis may look in is not on",
+        return [(WARN, "Folders Atlas may look in is not on",
                  "Run apply-patches.ps1 (documents.patch and jarvis_documents.py), then "
-                 "restart Jarvis.")]
+                 "restart Atlas.")]
     n = len(body.get("folders") or [])
     rows = [(PASS, f"on, with {n} folder(s) listed" if n else
-             "on, with no folders listed (Jarvis looks in none of your files)")]
+             "on, with no folders listed (Atlas looks in none of your files)")]
     gone = [f.get("path") for f in body.get("folders") or [] if f.get("exists") is False]
     if gone:
         rows.append((WARN, f"{len(gone)} listed folder(s) are not on this PC any more",
-                     "Remove them in Settings, Folders Jarvis may look in."))
+                     "Remove them in Settings, Folders Atlas may look in."))
     docs = body.get("documents") if isinstance(body.get("documents"), dict) else {}
     if docs.get("ready") is True:
         rows.append((PASS, "PDF, Word, Excel and PowerPoint files can be read"))
@@ -2037,7 +2037,7 @@ def pf_instant_email(live: Live) -> list:
     if not notes:
         return [(SKIP, "no \"tell me when\" is watching email right now")]
     if any("Instant: " in n for n in notes):
-        return [(PASS, "connected: your mail server tells Jarvis the moment mail arrives")]
+        return [(PASS, "connected: your mail server tells Atlas the moment mail arrives")]
     said = next((n[n.index("Instant watch not connected"):] for n in notes
                  if "Instant watch not connected" in n), "")
     if said:
@@ -2056,11 +2056,11 @@ def pf_events(live: Live) -> list:
         head = live.events_head()
     except Exception as exc:
         return [(FAIL, "the event stream did not open", f"{type(exc).__name__}. Both apps "
-                 "hold approvals while it is down. Restart Jarvis.")]
+                 "hold approvals while it is down. Restart Atlas.")]
     if "retry:" in head and "hello" in head:
         return [(PASS, "the event stream delivers (approvals and live status reach the apps)")]
     return [(FAIL, "the event stream opened but sent no hello",
-             f"Got: {head[:120]!r}. Both apps will call the link stale. Restart Jarvis.")]
+             f"Got: {head[:120]!r}. Both apps will call the link stale. Restart Atlas.")]
 
 
 @preflight_check("voice", "Are the voice models there?")
@@ -2073,11 +2073,11 @@ def pf_voice(live: Live) -> list:
         return [(WARN, "/api/voice/status did not answer", type(exc).__name__)]
     if code != 200 or not isinstance(body, dict):
         return [(WARN, "voice is not installed on this PC",
-                 "Typing works without it. To talk to Jarvis, see backend/README.md, "
+                 "Typing works without it. To talk to Atlas, see backend/README.md, "
                  "'Voice that works'.")]
     rows = []
     for key, name in (("stt", "speech-to-text (hearing you)"),
-                      ("tts", "the voice (Jarvis speaking)")):
+                      ("tts", "the voice (Atlas speaking)")):
         part = body.get(key) if isinstance(body.get(key), dict) else {}
         if part.get("available") is True:
             rows.append((PASS, f"{name} is installed"))
@@ -2100,7 +2100,7 @@ def pf_reach(live: Live) -> list:
         except Exception:
             body = None
     if body is None:
-        return [(WARN, "this Jarvis cannot list what it can reach yet",
+        return [(WARN, "this Atlas cannot list what it can reach yet",
                  "reach.patch and jarvis_reach.py; run apply-patches.ps1.")]
     rows = []
     by_id = {r.get("id"): r for r in body.get("rows") or [] if isinstance(r, dict)}
@@ -2148,7 +2148,7 @@ def pf_reach(live: Live) -> list:
 def _read_once(live: Live, kind: str, name: str) -> tuple:
     """One real read, asked for with --with-reads: a number, never a word of
     what was read. Uses THIS window's settings, which may differ from the
-    running Jarvis's."""
+    running Atlas's."""
     fn = (live.reads or {}).get(kind)
     try:
         if fn is None:
@@ -2168,18 +2168,18 @@ def _read_once(live: Live, kind: str, name: str) -> tuple:
         return (PASS, f"{name} works ({len(got.get('events') or [])} event(s) in the next day)")
     reason = str((got or {}).get("reason") or "no reason given")[:200]
     return (FAIL, f"{name} is set up but reading failed",
-            f"{reason}. This window's settings were used; if Jarvis's differ, check "
-            f"Settings -> What Jarvis can reach.")
+            f"{reason}. This window's settings were used; if Atlas's differ, check "
+            f"Settings -> What Atlas can reach.")
 
 
 #: The guide the admin-token WARN points to (backend/README.md).
-HOME_USER_GUIDE = "backend/README.md, \"Home Assistant: a user of its own for Jarvis\""
+HOME_USER_GUIDE = "backend/README.md, \"Home Assistant: a user of its own for Atlas\""
 
 
-@preflight_check("home", "Home Assistant: is Jarvis's token a plain user's, and does the "
+@preflight_check("home", "Home Assistant: is Atlas's token a plain user's, and does the "
                          "weather work?")
 def pf_home(live: Live) -> list:
-    """The feasibility audit's I81 (2026-09-26): WARN when Jarvis's Home
+    """The feasibility audit's I81 (2026-09-26): WARN when Atlas's Home
     Assistant token is an administrator's. Two requests to the owner's own
     Home Assistant that read nothing of the house (jarvis_home.check_token).
     The weather is read once only with --with-reads, as a number of days -
@@ -2199,23 +2199,23 @@ def pf_home(live: Live) -> list:
         return [(SKIP, "Home Assistant is not set up on this PC")]
     rows = []
     if state == "admin":
-        rows.append((WARN, "Jarvis's Home Assistant token belongs to an administrator",
+        rows.append((WARN, "Atlas's Home Assistant token belongs to an administrator",
                      "A leaked administrator's token can also use Home Assistant's admin-only "
                      "parts (templates, every event in the house, the error log). Make a user "
-                     "just for Jarvis with Administrator off, and give Jarvis that user's "
-                     f"token: {HOME_USER_GUIDE}. Nothing else changes; Jarvis never needs "
+                     "just for Atlas with Administrator off, and give Atlas that user's "
+                     f"token: {HOME_USER_GUIDE}. Nothing else changes; Atlas never needs "
                      "the admin parts."))
     elif state == "user":
-        rows.append((PASS, "Jarvis's Home Assistant token is a plain user's, not an "
+        rows.append((PASS, "Atlas's Home Assistant token is a plain user's, not an "
                            "administrator's"))
     elif state == "refused":
-        rows.append((FAIL, "Home Assistant does not accept Jarvis's token",
-                     "Make a new long-lived access token (your Jarvis user's profile page in "
+        rows.append((FAIL, "Home Assistant does not accept Atlas's token",
+                     "Make a new long-lived access token (your Atlas user's profile page in "
                      f"Home Assistant, Security) and set JARVIS_HOME_TOKEN again: "
                      f"{HOME_USER_GUIDE}."))
         return rows
     elif state == "insecure":
-        rows.append((FAIL, "Jarvis will not send its Home Assistant token to that address", why))
+        rows.append((FAIL, "Atlas will not send its Home Assistant token to that address", why))
         return rows
     else:
         rows.append((WARN, "Home Assistant did not answer the token check", why))
@@ -2278,21 +2278,21 @@ def pf_sleep(live: Live) -> list:
     mins = max(1, round(secs / 60))
     return [(WARN, f"Windows puts this PC to sleep after {mins} minute(s) on mains power",
              "Alarms, reminders and \"tell me when\" ring on the PC's clock: while it sleeps "
-             "nothing goes off, and the phone cannot reach Jarvis. To keep it awake while "
+             "nothing goes off, and the phone cannot reach Atlas. To keep it awake while "
              "plugged in (the screen can still turn off), run this one line in PowerShell: "
              "powercfg /change standby-timeout-ac 0")]
 
 
-# ---- Can the phone reach Jarvis? ------------------------------------------
+# ---- Can the phone reach Atlas? ------------------------------------------
 #
 # The newcomer play test (docs/studio-2026-09-27/newcomer-playtest.md,
 # "Phone reach"): five things must all be right for the phone to reach
-# Jarvis, and nothing checked them together. This check reads four of them
+# Atlas, and nothing checked them together. This check reads four of them
 # on this PC - the fifth, the phone's own Tailscale or Meshnet, the phone
 # shows itself ("Tailscale (or Meshnet) is off on this phone").
 #
 # READ-ONLY like the rest: it reads Jarvis Desktop's settings file, lists
-# this PC's addresses, opens one connection to Jarvis's own port on this
+# this PC's addresses, opens one connection to Atlas's own port on this
 # PC's mesh address (and closes it), and on Windows asks PowerShell for the
 # firewall rules. It changes nothing. Every step goes through `live.phone`
 # so its test fakes the Windows calls (test_selftest_preflight.py).
@@ -2307,7 +2307,7 @@ MESH_FIRST, MESH_LAST = (100, 64), (100, 127)
 DESKTOP_STORE = "jarvis-desktop.json"
 
 #: The firewall line docs/INSTALL.md section 3.2 gives. PORT is filled in.
-FIREWALL_LINE = ('New-NetFirewallRule -DisplayName "Jarvis backend (private mesh only)" '
+FIREWALL_LINE = ('New-NetFirewallRule -DisplayName "Atlas backend (private mesh only)" '
                  '-Direction Inbound -Action Allow -Protocol TCP -LocalPort PORT '
                  '-RemoteAddress 100.64.0.0/10 -Profile Any')
 
@@ -2324,8 +2324,8 @@ ADDRESS_QUERY = "Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { $_.IPAd
 #: Where each fix happens in Jarvis Desktop, in its own words (settings.html).
 PHONE_BOX = ("Jarvis Desktop, Settings, Connection, \"Let my phone reach this (Tailscale or "
              "NordVPN Meshnet)\"")
-SUPERVISE_SWITCH = ("Jarvis Desktop, Settings, More options, \"Starting Jarvis for you\", "
-                    "\"Let Jarvis Desktop start and stop Jarvis\"")
+SUPERVISE_SWITCH = ("Jarvis Desktop, Settings, More options, \"Starting Atlas for you\", "
+                    "\"Let Jarvis Desktop start and stop Atlas\"")
 
 
 def mesh_address(addr) -> bool:
@@ -2424,10 +2424,10 @@ def _firewall_rules(port: int) -> "list | None":
 
 
 def phone_address(desktop, env, backend) -> tuple:
-    """(address, where it came from, desktop starts Jarvis?) - the address
-    Jarvis is told to listen on for the phone, in the order the three places
-    reach a Jarvis: the desktop app's box (passed on only when it starts
-    Jarvis), JARVIS_HUD_BIND in this window, then the settings file. This PC
+    """(address, where it came from, desktop starts Atlas?) - the address
+    Atlas is told to listen on for the phone, in the order the three places
+    reach an Atlas: the desktop app's box (passed on only when it starts
+    Atlas), JARVIS_HUD_BIND in this window, then the settings file. This PC
     alone (127.0.0.1, the default) counts as no phone address."""
     supervise = bool((desktop or {}).get("supervise") is True)
     v = (desktop or {}).get("bind_address")
@@ -2447,7 +2447,7 @@ _WHERE_WORDS = {
 }
 
 
-@preflight_check("phone", "Can your phone reach Jarvis?")
+@preflight_check("phone", "Can your phone reach Atlas?")
 def pf_phone(live: Live) -> list:
     fns = live.phone or {}
     port = live.port
@@ -2460,17 +2460,17 @@ def pf_phone(live: Live) -> list:
 
     # 1. Is a phone address set, and is it a mesh one?
     if addr is None:
-        return [(WARN, "no phone address is set, so your phone cannot reach Jarvis",
+        return [(WARN, "no phone address is set, so your phone cannot reach Atlas",
                  "Skip this if you do not use the phone. Otherwise type " + suggest + " into "
                  + PHONE_BOX + ", press Save, and switch on " + SUPERVISE_SWITCH + " (that "
-                 "is how the address reaches Jarvis). The Tailscale or NordVPN app shows "
+                 "is how the address reaches Atlas). The Tailscale or NordVPN app shows "
                  "the address.")]
     if not mesh_address(addr):
         return [(FAIL, f"the phone address {addr} is not a Tailscale or Meshnet address "
                        "(100.64.x.x to 100.127.x.x)",
                  f"It is {_WHERE_WORDS.get(where, where)}. Type {suggest} there instead. "
-                 "A home-network address would open Jarvis to everyone on your Wi-Fi, "
-                 "which is why Jarvis refuses it.")]
+                 "A home-network address would open Atlas to everyone on your Wi-Fi, "
+                 "which is why Atlas refuses it.")]
     rows.append((PASS, f"the phone address is {addr} ({_WHERE_WORDS.get(where, where)})"))
 
     # 2. Is Tailscale or Meshnet on, and is that still this PC's address?
@@ -2479,38 +2479,38 @@ def pf_phone(live: Live) -> list:
         if mesh:
             rows.append((FAIL, f"this PC's Tailscale or Meshnet address is now {mesh[0]}, "
                                f"not {addr}",
-                         f"Type {mesh[0]} into {PHONE_BOX}, press Save, then restart Jarvis."))
+                         f"Type {mesh[0]} into {PHONE_BOX}, press Save, then restart Atlas."))
         else:
             rows.append((FAIL, "Tailscale (or Meshnet) is off on this PC: it has no 100.x "
                                "address",
                          "Open Tailscale (or the NordVPN app, then Meshnet) on this PC and "
                          "switch it on. The phone needs it switched on too."))
-        return rows + [(SKIP, "whether Jarvis listens for the phone, because this PC "
+        return rows + [(SKIP, "whether Atlas listens for the phone, because this PC "
                               "does not have that address")] + _firewall_rows(live, fns, port)
     rows.append((PASS, f"Tailscale or Meshnet is on: this PC has {addr}"))
 
-    # 3. Is Jarvis listening there?
+    # 3. Is Atlas listening there?
     if not live.up:
-        rows.extend(_needs_backend(live, "whether Jarvis listens for the phone"))
+        rows.extend(_needs_backend(live, "whether Atlas listens for the phone"))
     elif (fns.get("connects") or _connects)(addr, port):
-        rows.append((PASS, f"Jarvis answers on {addr}:{port}, where the phone looks for it"))
+        rows.append((PASS, f"Atlas answers on {addr}:{port}, where the phone looks for it"))
     else:
         if where == "desktop" and not supervise:
-            fix = ("The desktop app passes this address on only when it starts Jarvis "
+            fix = ("The desktop app passes this address on only when it starts Atlas "
                    "itself, and that is off. Switch on " + SUPERVISE_SWITCH + ", press "
-                   "Save, close the Jarvis you started by hand, then press Start there.")
+                   "Save, close the Atlas you started by hand, then press Start there.")
         elif where == "desktop":
-            fix = ("Restart Jarvis from the desktop app so it picks the address up: "
+            fix = ("Restart Atlas from the desktop app so it picks the address up: "
                    "Settings, More options, Stop, then Start.")
         else:
-            fix = "Restart Jarvis so it reads the address."
-        rows.append((FAIL, f"Jarvis is running, but not listening on {addr}:{port}", fix))
+            fix = "Restart Atlas so it reads the address."
+        rows.append((FAIL, f"Atlas is running, but not listening on {addr}:{port}", fix))
 
     return rows + _firewall_rows(live, fns, port)
 
 
 def _firewall_rows(live: Live, fns: dict, port: int) -> list:
-    """Does Windows Firewall let the phone in on Jarvis's port?"""
+    """Does Windows Firewall let the phone in on Atlas's port?"""
     ask = fns.get("firewall")
     if ask is None:
         if os.name != "nt":
@@ -2531,11 +2531,11 @@ def _firewall_rows(live: Live, fns: dict, port: int) -> list:
              + FIREWALL_LINE.replace("PORT", str(port)))]
 
 
-@preflight_check("data_health", "Is Jarvis's own data healthy?")
+@preflight_check("data_health", "Is Atlas's own data healthy?")
 def pf_data_health(live: Live) -> list:
     """data-health.patch and jarvis_data_health.py (feasibility I97): does
     the chat history database open, does the memory database open, is
-    there room on the disk Jarvis writes its data to, and do the settings
+    there room on the disk Atlas writes its data to, and do the settings
     files parse. Read-only, and the guardrail runs twice - this function
     only ever turns the route's own "ok"/"warn" rows into PASS/WARN, never
     FAIL, matching jarvis_data_health.py's own "WARN, never fix"."""
@@ -2548,7 +2548,7 @@ def pf_data_health(live: Live) -> list:
     if code == 404:
         return [(WARN, "the data health check is not on",
                  "Run apply-patches.ps1 (data-health.patch and "
-                 "jarvis_data_health.py), then restart Jarvis.")]
+                 "jarvis_data_health.py), then restart Atlas.")]
     if code != 200 or not isinstance(body, dict):
         return [(WARN, f"/api/data-health answered {code}", "")]
     checks = body.get("checks") if isinstance(body.get("checks"), list) else []
@@ -2578,23 +2578,23 @@ def pf_credentials(live: Live) -> list:
         return [(SKIP, "Credential Manager, because this is not Windows")]
     except Exception as exc:
         return [(FAIL, "Windows Credential Manager did not answer",
-                 f"{type(exc).__name__}. Jarvis keeps its pairing token and search keys "
+                 f"{type(exc).__name__}. Atlas keeps its pairing token and search keys "
                  f"there; without it the phone needs pairing again after every restart. "
                  f"Restart the PC; if it stays, send this output back.")]
     return [(PASS, "Windows Credential Manager answers (the pairing token and keys are kept "
                    "there)")]
 
 
-@preflight_check("screen", "Can Jarvis look at your screen when you ask?")
+@preflight_check("screen", "Can Atlas look at your screen when you ask?")
 def pf_screen(live: Live) -> list:
     """"Look at this" and "Watch with me" (the owner's decision of
     2026-09-28, docs/SCREEN-DESIGN.md; JARVIS-API section 62). Asks the
-    running Jarvis GET /api/screen whether its Windows readers are in place
+    running Atlas GET /api/screen whether its Windows readers are in place
     (jarvis_screen_win.py and the `uiautomation` package that tells a
     password box from any other box) - and takes NO picture to find out: a
     check that looked at the screen to see whether it could would be the
     thing the feature promises never to do unasked. A WARN says what is
-    missing; nothing here is a FAIL, because the rest of Jarvis works
+    missing; nothing here is a FAIL, because the rest of Atlas works
     without it."""
     if not live.up:
         return _needs_backend(live, "looking at the screen")
@@ -2605,11 +2605,11 @@ def pf_screen(live: Live) -> list:
     if code == 404:
         return [(WARN, "looking at the screen (\"Look at this\", \"Watch with me\") is not on",
                  "Run apply-patches.ps1 (screen.patch, jarvis_screen.py and "
-                 "jarvis_screen_win.py), then restart Jarvis.")]
+                 "jarvis_screen_win.py), then restart Atlas.")]
     if code != 200 or not isinstance(body, dict):
         return [(WARN, f"/api/screen answered {code}", "")]
     if body.get("available") is True:
-        return [(PASS, "Jarvis can look at your screen when you ask: the Windows readers are in "
+        return [(PASS, "Atlas can look at your screen when you ask: the Windows readers are in "
                        "place (this check took no picture)")]
     return [(WARN, "looking at the screen is off on this PC",
              str(body.get("unavailable_why") or "Its Windows readers are not in place."))]
@@ -2621,7 +2621,7 @@ def llama_config_files(env) -> list:
     llama.cpp's source, not tried on the PC): Ollama's engine reads
     %PROGRAMDATA%\\llama.cpp\\config.ini, then %APPDATA%\\llama.cpp\\config.ini,
     before its environment and its own flags - a place a setting can come
-    from that nothing in Jarvis shows."""
+    from that nothing in Atlas shows."""
     out = []
     for var in ("PROGRAMDATA", "APPDATA"):
         base = (env.get(var) or "").strip()
@@ -2656,14 +2656,14 @@ def pf_engine_config(live: Live) -> list:
         return [(SKIP, "the llama.cpp settings files, because this is not Windows")]
     found = llama_config_files(env)
     if not found:
-        return [(PASS, "no llama.cpp config.ini is changing the AI engine behind Jarvis's back")]
+        return [(PASS, "no llama.cpp config.ini is changing the AI engine behind Atlas's back")]
     rows = []
     for where, path in found:
         names = config_ini_names(path)
         rows.append((WARN, f"{where} exists, and Ollama's engine reads settings from it",
                      ("It sets: " + ", ".join(names) + ". " if names else "")
-                     + "These apply to every model on top of Jarvis's own settings, and "
-                     "nothing in Jarvis shows them. If you did not put it there on purpose, "
+                     + "These apply to every model on top of Atlas's own settings, and "
+                     "nothing in Atlas shows them. If you did not put it there on purpose, "
                      "rename it with one line in PowerShell, then quit and restart Ollama: "
                      f"Rename-Item -Path \"{path}\" -NewName 'config.ini.off'"))
     return rows
@@ -2703,7 +2703,7 @@ def run_preflight(live: Live, *, only=None, out=print) -> tuple:
 
 
 def jarvis_version() -> str:
-    """The one version number Jarvis shares across the desktop app, the phone
+    """The one version number Atlas shares across the desktop app, the phone
     app and these backend files: VERSION at the top of this copy of the
     repository (the one apply-patches.ps1 installed from). "unknown" when
     the file is missing or not major.minor.patch."""
@@ -2739,13 +2739,13 @@ def preflight_main(argv) -> int:
     if wrong:
         print(wrong)
         return 2
-    print("Preflight: the Jarvis that is running now, every chain end to end.")
+    print("Preflight: the Atlas that is running now, every chain end to end.")
     print("Read-only: it approves nothing, sends no email, unloads no model and")
     print("changes no setting. The pairing token is used, never shown.")
-    print(f"\nversion : {jarvis_version()} (this copy of the Jarvis files)")
+    print(f"\nversion : {jarvis_version()} (this copy of the Atlas files)")
     print(f"backend : {BACKEND}")
     live = Live(with_reads="--with-reads" in argv, with_chat="--with-chat" in argv)
-    print(f"jarvis  : {live.base}")
+    print(f"atlas  : {live.base}")
     _p, failed, _w, _s, _rows = run_preflight(live)
     if failed:
         print("VERDICT: something is broken. Each FAIL above says what to do.")
@@ -2762,7 +2762,7 @@ def main() -> int:
         print(wrong)
         return 2
     print(__doc__.split("WHY THIS EXISTS")[0].strip())
-    print(f"\nversion : {jarvis_version()} (this copy of the Jarvis files)")
+    print(f"\nversion : {jarvis_version()} (this copy of the Atlas files)")
     print(f"backend : {BACKEND}")
     print(f"python  : {sys.version.split()[0]}  ({sys.executable})")
 

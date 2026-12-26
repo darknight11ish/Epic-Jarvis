@@ -21,7 +21,7 @@
  * What it drives, with no browser:
  *   1. the HUD page (`jarvis_hud.html`) drops a card whose id left the queue,
  *      and hides the box when the queue is empty;
- *   2. the Jarvis bar (`main.js`) closes the open card when the queue no longer
+ *   2. the Atlas bar (`main.js`) closes the open card when the queue no longer
  *      holds it - by ID, not by "is the queue empty", so two cards do not hide
  *      each other;
  *   3. the widget (`widget.js`) does the same, and also closes on
@@ -136,7 +136,7 @@ check("the HUD page has its own fallback read, not only the event", () => {
   const hud = code(page("jarvis_hud.html"));
   assert.match(hud, /es\.addEventListener\("approval"/, "the page must follow the approval event");
   // The beat itself is the pinned part; what rides it may grow. Wave B added
-  // the "Personalize Jarvis" banner's read to the same beat (2026-11-03), so
+  // the "Personalize Atlas" banner's read to the same beat (2026-11-03), so
   // the check is the interval and the calls it must still make, not the exact
   // argument list.
   assert.match(
@@ -148,7 +148,7 @@ check("the HUD page has its own fallback read, not only the event", () => {
 
 // ---------------------------------------------------------------- the bar ----
 
-check("the Jarvis bar closes the open card when the queue no longer holds it", () => {
+check("the Atlas bar closes the open card when the queue no longer holds it", () => {
   const bar = code(page("main.js"));
   const handler = block(bar, "onQueue((queue) => {");
   assert.match(

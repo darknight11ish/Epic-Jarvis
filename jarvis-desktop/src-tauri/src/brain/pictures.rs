@@ -28,7 +28,7 @@
 //!   the drawing program and the folder. ONE named change at a time, and the
 //!   backend refuses all of it unless it came from this PC.
 //!   [`choose_pictures_folder`] opens the same Windows "Select folder" dialog
-//!   "Folders Jarvis may look in" uses and hands the path to that route.
+//!   "Folders Atlas may look in" uses and hands the path to that route.
 //!
 //! **A PROMPT IS THE OWNER'S OWN WORDS.** Nothing here reads a file, an email,
 //! a page or a saved fact, and the picture is never handed to a model. Every
@@ -418,7 +418,7 @@ pub async fn brain_pictures_settings(
 }
 
 /// Choose the folder pictures are kept in: the SAME Windows "Select folder"
-/// dialog "Folders Jarvis may look in" and "Choose a folder for backups" use,
+/// dialog "Folders Atlas may look in" and "Choose a folder for backups" use,
 /// then one settings change. No card, and the PC accepts the path only from
 /// this PC.
 #[tauri::command]
@@ -654,12 +654,12 @@ mod tests {
     fn a_refusal_is_the_pcs_sentence_as_sent() {
         let body = serde_json::json!({
             "ok": false,
-            "error": "Jarvis has no picture-making program set up yet, so it cannot draw one."
+            "error": "Atlas has no picture-making program set up yet, so it cannot draw one."
         })
         .to_string();
         assert_eq!(
             pictures_answer(503, &body, "pictures").unwrap_err(),
-            "Jarvis has no picture-making program set up yet, so it cannot draw one."
+            "Atlas has no picture-making program set up yet, so it cannot draw one."
         );
         // The switch being off is a sentence too, never a red error.
         let off = serde_json::json!({

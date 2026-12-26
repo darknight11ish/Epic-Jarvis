@@ -5,7 +5,7 @@ Milestone B is split in two: B1 - an app is a project in Projects; its
 tasks, the ONE merge card, and pasting a change in on the PC - is built on
 the backend (`backend/jarvis_apps.py`, `apps-in-projects.patch`, JARVIS-API
 section 92; the two apps' screens are built against it, see
-`docs/APPS-IN-PROJECTS-DESIGN.md`). B2 - the model tools that let Jarvis
+`docs/APPS-IN-PROJECTS-DESIGN.md`). B2 - the model tools that let Atlas
 write the code - is NOT built: it waits for the 12 GB card (the owner,
 2026-09-29).**
 
@@ -23,10 +23,10 @@ other command is reachable from it.
 
 ## What the owner decided (2026-09-28)
 
-- **Jarvis may build apps and write code for the owner.**
+- **Atlas may build apps and write code for the owner.**
 - **Both kinds of app:** web apps (React + Vite, wrapped for Android with
   Capacitor) and native Android apps (Kotlin).
-- **Local model first, cloud only when Jarvis is stuck.** Jarvis works on
+- **Local model first, cloud only when Atlas is stuck.** Atlas works on
   the local model. If it can't get a step right after a set number of tries,
   it may *offer* to ask a cloud model. That offer is an approval card
   listing exactly which files and error text would leave the PC. This
@@ -35,12 +35,12 @@ other command is reachable from it.
 
 ## The permission model
 
-Jarvis uses the same four steps as every other action (ARCHITECTURE section
+Atlas uses the same four steps as every other action (ARCHITECTURE section
 3): plan, describe, gate, run.
 
 | Action | Card? | Why |
 |---|---|---|
-| Create an empty app project | No | An empty folder inside Jarvis's own `apps` folder; nothing runs. |
+| Create an empty app project | No | An empty folder inside Atlas's own `apps` folder; nothing runs. |
 | Write files in a task's copy | No | They land only in that task's separate copy (a git worktree) and nothing runs them. The owner decides at the merge. |
 | Bring a task's change into the app (merge) | **Yes**, every time | The card lists every file and shows the full before/after comparison. If anything changes after the card was built, the merge is refused. |
 | Run a command (npm, npx, Gradle) | **Yes**, every command (milestone C) | See the warning below. |
@@ -70,7 +70,7 @@ Each milestone can be built and tested on its own. The first one the owner
 can see (B) gets the usual new-feature audit (`CLAUDE.md`).
 
 - **A. Workspace - BUILT.** `jarvis_app_workspace.py`: app projects under
-  `<settings folder>/apps/`, a separate copy per task, Jarvis's file changes
+  `<settings folder>/apps/`, a separate copy per task, Atlas's file changes
   read from a strict format (`<<<FILE path>>> ... <<<END>>>`), and a merge
   card that shows the whole change and refuses if anything moved since. It
   runs nothing. git gets no secrets and none of the owner's own git settings.
@@ -86,17 +86,17 @@ can see (B) gets the usual new-feature audit (`CLAUDE.md`).
     pasted in on the PC. Tested by `backend/test_apps.py`.
   - **B2 - NOT built.** The gate action `app_run_command` stays later
     (milestone C). Local-lane tools in `jarvis_agent.py` (`app_read`,
-    `app_propose_change`) that let Jarvis write the code wait for the 12 GB
+    `app_propose_change`) that let Atlas write the code wait for the 12 GB
     card, as the owner decided on 2026-09-28 and again on 2026-09-29.
 - **C. Running commands.** A short list of allowed commands per kind of app,
   each on its own card: `npm install --ignore-scripts`, `npm run build`,
   `npx cap sync android`, `gradlew assembleDebug`. It runs only in a task's
   copy. The PC needs Node.js, and for Android a JDK and the Android SDK; the
   owner installs these, and the setup guide says how.
-- **D. Planning first.** Before any code, Jarvis asks what the app is for
+- **D. Planning first.** Before any code, Atlas asks what the app is for
   and writes a short plan (`PLAN.md`) and rules file (`AI_RULES.md`) into
   the project. Those arrive through the same merge card, so the owner
-  approves the plan before Jarvis starts on the code. (The idea follows
+  approves the plan before Atlas starts on the code. (The idea follows
   Roo Code's "Architect mode" and Dyad's `AI_RULES.md`; no code is copied.)
   A map of the project's files and functions, so a small model sees only
   what matters, is a candidate here (the idea behind Aider's RepoMap and
@@ -112,8 +112,8 @@ can see (B) gets the usual new-feature audit (`CLAUDE.md`).
   git. Every one of those settings must be checked against aider's own
   documentation and tested before the trial counts. Its commits stay on the
   task's branch, so the merge card still decides. It's kept only if it
-  does better than Jarvis's own file blocks on the same small tasks.
-- **E. Cloud help when stuck.** Jarvis counts failed tries on the same
+  does better than Atlas's own file blocks on the same small tasks.
+- **E. Cloud help when stuck.** Atlas counts failed tries on the same
   step (a build error that keeps coming back). After the limit (3 to start;
   the owner may change it), it offers a card: which provider, which files,
   the exact error text, and that these app files will leave the PC. Excluded
@@ -129,19 +129,19 @@ can see (B) gets the usual new-feature audit (`CLAUDE.md`).
 
 These tools were suggested (Gemini, 2026-09-28) and looked at:
 
-- **bolt.diy, Dyad:** whole app-builder programs. Jarvis takes only their
+- **bolt.diy, Dyad:** whole app-builder programs. Atlas takes only their
   ideas: strict file blocks, and a rules file per project.
 - **Plandex:** AGPL; ideas only.
 - **Microsoft agent-framework, agno:** each brings its own approvals,
-  checkpoints and memory. Jarvis has one permission model (`jarvis_gate`) and
+  checkpoints and memory. Atlas has one permission model (`jarvis_gate`) and
   one scheduler, and the 8 GB card runs one model at a time.
 - **BuilderIO agent-native:** a TypeScript app framework. The app builder's
-  screen belongs inside Jarvis's own windows, which use no outside libraries.
+  screen belongs inside Atlas's own windows, which use no outside libraries.
 - **crawl4ai:** a web crawler. Reading one page is already possible;
   crawling whole sites would be a new way out of the PC, so any use would
   need a card per address.
 - **Offline developer docs (Dash/Zeal docsets):** a candidate for later,
-  searched like "Folders Jarvis may look in" and treated as outside text.
+  searched like "Folders Atlas may look in" and treated as outside text.
 
 ## Known limits
 

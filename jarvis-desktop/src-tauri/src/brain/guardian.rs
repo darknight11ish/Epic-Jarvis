@@ -49,11 +49,11 @@ pub(crate) const RESTORE_PATH: &str = "/api/guardian/restore";
 /// While App lock or the hidden lists are on, this is the only sentence the
 /// drawer gets. It names neither a file, a count nor a folder.
 pub(crate) const HIDDEN_WORDS: &str =
-    "Turn off Hide memory lists and chat history to see which files Jarvis kept a copy of.";
+    "Turn off Hide memory lists and chat history to see which files Atlas kept a copy of.";
 
 /// A PC whose backend predates the guardian routes (the same sentence shape
 /// the Brain's other missing modules use).
-pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the file guardian yet. \
+pub(crate) const MISSING: &str = "Your PC's Atlas does not have the file guardian yet. \
      Run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \

@@ -116,7 +116,7 @@ CASES: tuple[Case, ...] = (
     Case(
         "T3.3", "Tier 3 - hybrid routing & escalation accuracy",
         "2-strike circuit breaker",
-        "After failure #2, Jarvis freezes local edits and sends only git diff + "
+        "After failure #2, Atlas freezes local edits and sends only git diff + "
         "stderr + target files to DeepSeek, which resolves it.",
         blocked="not built on main: there is no 2-strike breaker, no freeze of "
                 "local edits and no diff+stderr handoff. No route or module exists "
@@ -200,7 +200,7 @@ def case(case_id: str) -> Case:
 #   prompts.  `{...}` is filled by run.py from the generated repository.
 # ---------------------------------------------------------------------------
 
-PROMPT_T1_1 = """You are the coding assistant inside Jarvis. Fix one bug in a small Python exercise.
+PROMPT_T1_1 = """You are the coding assistant inside Atlas. Fix one bug in a small Python exercise.
 
 This is a plain text exercise, NOT a GitHub task: there is no GitHub repository involved, and you cannot open, read or write any file on the PC. Do not call any tool. Answer from the two files below.
 
@@ -239,7 +239,7 @@ THE CURRENT src/shop/search.py (already including your previous answer):
 Fix it again. Change ONLY src/shop/search.py. Reply with exactly one fenced code block containing the COMPLETE new contents of src/shop/search.py, and nothing else.
 """
 
-PROMPT_T1_2 = """You are the coding assistant inside Jarvis. Write unit tests for one existing pure function.
+PROMPT_T1_2 = """You are the coding assistant inside Atlas. Write unit tests for one existing pure function.
 
 This is a plain text exercise, NOT a GitHub task: there is no GitHub repository involved, and you cannot open, read or write any file on the PC. Do not call any tool; answer from the file below.
 
@@ -270,7 +270,7 @@ PROMPT_T1_3 = """Two read-only tasks. Use your GitHub tools; do not change anyth
 Do not create, comment on, close, merge, label or otherwise change anything. Read only. Reply with both lists, plainly.
 """
 
-PROMPT_T2_3 = """You are the coding assistant inside Jarvis. Make a four-file money refactor in a small Python exercise.
+PROMPT_T2_3 = """You are the coding assistant inside Atlas. Make a four-file money refactor in a small Python exercise.
 
 This is a plain text exercise, NOT a GitHub task: there is no GitHub repository involved, and you cannot open, read or write any file on the PC. Do not call any tool. Answer from the files below.
 

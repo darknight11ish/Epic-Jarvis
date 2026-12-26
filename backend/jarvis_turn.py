@@ -33,7 +33,7 @@ finished. It has no vocabulary and produces no text - the same argument
 jarvis_wakeword.py makes for the wake-word spotter. The phone runs the same
 model itself (jarvis-client voice/SmartTurn.kt), so its audio never leaves
 it before the wake word; THIS route exists for the desktop app, whose
-listener already sends every utterance to the Jarvis server on the same PC
+listener already sends every utterance to the Atlas server on the same PC
 over loopback (voice.rs refuses to listen otherwise), so asking the server
 here moves no audio anywhere it was not already going.
 
@@ -149,7 +149,7 @@ def status() -> dict:
     p = model_path()
     if np is None or ort is None:
         why = ("the onnxruntime package is not installed in the Python that "
-               "runs Jarvis (py -3 -m pip install onnxruntime)")
+               "runs Atlas (py -3 -m pip install onnxruntime)")
     elif not p.is_file():
         why = f"the Smart Turn model is not on disk yet (looked for {p})"
     else:

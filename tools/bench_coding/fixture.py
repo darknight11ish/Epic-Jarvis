@@ -41,7 +41,7 @@ from pathlib import Path
 
 #: The branch and identity of every disposable repo. Nothing here is a person.
 BRANCH = "main"
-AUTHOR = "Jarvis Benchmark"
+AUTHOR = "Atlas Benchmark"
 EMAIL = "benchmark@jarvis.invalid"
 
 _FILES: dict[str, str] = {}
@@ -67,8 +67,8 @@ __pycache__/
 _add("README.md", '''
 # bench-shop
 
-A tiny basket and search library that the Jarvis coding benchmark owns. It is
-not part of Jarvis and nothing in it is imported by the product.
+A tiny basket and search library that the Atlas coding benchmark owns. It is
+not part of Atlas and nothing in it is imported by the product.
 
     py -3 -m pytest -q
     py -3 -m ruff check src tests
@@ -80,7 +80,7 @@ _add("pyproject.toml", '''
 [project]
 name = "bench-shop"
 version = "0.1.0"
-description = "a disposable project for the Jarvis coding benchmark"
+description = "a disposable project for the Atlas coding benchmark"
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]

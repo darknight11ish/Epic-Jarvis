@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  *
  * ON BY DEFAULT. The PC's store answers `"on": true` when it has never been
  * switched off (`calendar-settings.json` absent = on), so the owner gets a
- * calendar without asking for one, which is what "built into Jarvis" means.
+ * calendar without asking for one, which is what "built into Atlas" means.
  * Turning it OFF hides it in both apps and stops the widget updating; **nothing
  * is deleted**, and the line under the switch says so, because "off" reading as
  * "deleted" is the one thing this control must never imply.

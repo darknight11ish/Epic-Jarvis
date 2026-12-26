@@ -458,7 +458,7 @@ class ChatMenuTest {
             "nothing is said when there is no finished answer to open",
             composer.contains("askLine = com.jarvis.client.net.AnswerMenuAsk.NO_ANSWER"),
         )
-        // Drawn by this screen and dismissible - never a Jarvis bubble. The
+        // Drawn by this screen and dismissible - never an Atlas bubble. The
         // line is one composable ([AnswerMenuLine]), shared with the face bar,
         // so the two boxes cannot word it differently.
         assertTrue(

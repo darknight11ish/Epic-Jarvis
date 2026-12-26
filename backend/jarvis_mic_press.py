@@ -58,7 +58,7 @@ WAITING = ("Waiting for your approval. Nothing has changed yet. Approve the card
            "and the microphone button will do that.")
 ONE_CARD = ("A card to change the microphone button is already waiting. Answer "
             "that one first. Nothing was changed.")
-NO_CARD = ("Jarvis could not raise the approval card, so nothing was changed.")
+NO_CARD = ("Atlas could not raise the approval card, so nothing was changed.")
 
 
 def _config_dir() -> Path:

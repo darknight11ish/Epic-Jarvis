@@ -513,11 +513,11 @@ def t_the_engine():
           "COLI_ALLOWED_HOSTS" not in env and "COLI_ALLOW_INSECURE_BIND" not in env
           and env["COLI_API_KEY"] == KEY and env["CUDA_VISIBLE_DEVICES"] == "-1"
           and env["PATH"] == "/bin")
-    # CONN-2: built from an allowlist, so no secret of Jarvis's goes to colibri.
+    # CONN-2: built from an allowlist, so no secret of Atlas's goes to colibri.
     for uuid in (None, G.U_2060):
         env = BM.engine_env(KEY, cuda_uuid=uuid, base=_CHILD_BASE)
         how = "card" if uuid else "no card"
-        check(f"engine_env ({how}): no token, key, password or secret of Jarvis's "
+        check(f"engine_env ({how}): no token, key, password or secret of Atlas's "
               f"reaches colibri", not _leaked(env), repr(_leaked(env)))
         check(f"engine_env ({how}): what Windows needs to start a program is kept, "
               f"and CUDA_PATH",
@@ -999,7 +999,7 @@ def t_deep_questions():
             pass
     with World() as w:
         w.switches(master=True, deep_questions=True)
-        # A file an older Jarvis wrote, in plain text: neither read nor
+        # A file an older Atlas wrote, in plain text: neither read nor
         # added to (security audit L2). Deleting it is the owner's call.
         lines = [json.dumps({"v": 1, "id": f"deep_old{i:04d}", "question": "q", "state": "done",
                              "answer": "a" * 100, "queued": i}) for i in range(105)]

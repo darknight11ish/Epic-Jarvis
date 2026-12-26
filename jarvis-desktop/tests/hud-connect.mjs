@@ -32,7 +32,7 @@
  *   5. THE GRANT IS THE NARROW ONE. `hud.json` holds `hud-lane`, and that set
  *      is exactly `allow-read-model-lane` + `allow-start-model-lane` - never
  *      the automatic-restart switch, and no new route: the same two commands
- *      the Jarvis bar sends. The page's own POST stays refused by the shell's
+ *      the Atlas bar sends. The page's own POST stays refused by the shell's
  *      fetch shim, so the grant is the only way the action leaves that page.
  *   6. THE THREE COPIES ARE ONE FILE. `jarvis_hud.html` lives in three places
  *      (the desktop page and the two backend copies) and is byte-identical in

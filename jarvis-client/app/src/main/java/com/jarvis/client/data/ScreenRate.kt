@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The phone's **screen** refresh rate: "while Jarvis is on screen, ask the
+ * The phone's **screen** refresh rate: "while Atlas is on screen, ask the
  * screen for this rate".
  *
  * ## What this can and cannot do - verified on the owner's phone, not assumed
@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
  * [tookNote].
  *
  * So the promise this setting makes, and the only one it may ever make, is
- * **"while Jarvis is on screen, ask for this rate"**. It must never promise to
+ * **"while Atlas is on screen, ask for this rate"**. It must never promise to
  * change the phone, and the wording in `ui/screens/ScreenRatePlate.kt` says so
  * in the owner's own words.
  *
@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
  * a number of Hz in them and both live on this phone, and a future agent will
  * otherwise assume one duplicates the other:
  *  - the face's Frame rate is how often the animal is **drawn**. It is a
- *    budget for Jarvis's own animation, saved per device, and picking 30 there
+ *    budget for Atlas's own animation, saved per device, and picking 30 there
  *    makes the animal move at 30 frames a second on a panel that is still
  *    running at 120.
  *  - this is what the **panel** is asked to run at. It changes nothing about

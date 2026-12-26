@@ -13,7 +13,7 @@ internal object SettingsSearchMore {
 
     /** The PC's own row titles (backend/jarvis_limits.py), held by SettingsWordsTest. */
     const val LIVE_TITLES =
-        "How long Jarvis Live waits before it turns off; " +
+        "How long Atlas Live waits before it turns off; " +
             "Let me say \"hold on\" to pause Live's quiet timer; " +
             "How long a plain \"hold on\" waits; " +
             "Keep Live open while Atlas is thinking; " +
@@ -31,7 +31,7 @@ internal object SettingsSearchMore {
     const val NOTIFY_TITLES =
         "Speak up when an alarm rings; Chime when a reminder is due; " +
             "Say when the morning briefing is ready; Say when a website needs you; " +
-            "Say when Personalize Jarvis is unfinished; " +
+            "Say when Personalize Atlas is unfinished; " +
             "Be quiet during quiet hours; Quiet hours start; Quiet hours end; "
 
     /** The PC's own row titles (backend/jarvis_limits.py), held by SettingsWordsTest. */
@@ -53,9 +53,9 @@ internal object SettingsSearchMore {
             "Earlier questions Atlas re-reads; " +
             "Most remembered text in one question; " +
             "Look for people and things in what you save; " +
-            "How sure Jarvis must be that it is your voice; " +
+            "How sure Atlas must be that it is your voice; " +
             "Trusted mode: uses of one action; Suggestions Atlas makes on its own; " +
-            "Keep Jarvis quiet during my hours; " +
+            "Keep Atlas quiet during my hours; " +
             "Unload the graphics cards during my hours; My hours start; " +
             "My hours end; "
 

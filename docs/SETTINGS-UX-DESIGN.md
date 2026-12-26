@@ -25,7 +25,7 @@ owner can choose, so those are questions at the end, not decisions taken here.
 - **The group headings stay out of the results while a search is on.** This
   used to say the three frequency bands kept their headings so the page still
   said *where* a thing lived; the bands were removed on 2026-10-27 (see the
-  amendment below), the page's one remaining heading is "What Jarvis does", and
+  amendment below), the page's one remaining heading is "What Atlas does", and
   a ranked list with a category heading partway down it is two orders at once.
   So a search puts that heading away with the "Jump to:" list and brings both
   back when the box is empty.
@@ -57,7 +57,7 @@ The cause, and the two halves of it:
   (`settings-search.js` reads each card's parts out of the DOM), so a switch is
   found by whatever it currently says. It never had this defect.
 - The **phone matched a hand-kept index** (`SettingsSearch.kt`), and that index
-  held each section's heading, its prose and the names Jarvis answers to - and
+  held each section's heading, its prose and the names Atlas answers to - and
   none of the names printed on the switches. `FindAnything.kt` reads the same
   index, so both of the phone's boxes were blind in the same way.
 
@@ -148,7 +148,7 @@ thing the page says where nobody has to scroll for it.
   read-back can say IN SYNC while the run is still going (the measured 0.2.492
   proof run ended by the 3-hour ceiling at 20:32:11Z). In that window the card
   says the two halves are not claimed to match YET and names the read-back that
-  settles it: restart Jarvis and the next handshake reads IN SYNC.
+  settles it: restart Atlas and the next handshake reads IN SYNC.
 
 ### "Clean up duplicate/inactive devices" (2026-11-21, ruling 5.6)
 
@@ -185,9 +185,9 @@ pairing fresh rows while dead ones stayed. Its whole shape is the owner's own
   the search cannot un-hide one either.
 - **The classification bands are gone** (2026-10-27; the owner answered
   question 1 below by removing them). Every card, id, anchor and jump link is
-  unchanged, and "What Jarvis does" stays as the one heading because it is a
+  unchanged, and "What Atlas does" stays as the one heading because it is a
   fact about those cards, not a guess about how often they are needed.
-- **The desktop's four other windows, the HUD, the widget and the Jarvis bar
+- **The desktop's four other windows, the HUD, the widget and the Atlas bar
   are untouched.**
 
 ## What it costs
@@ -246,7 +246,7 @@ consistent enough to build against.
 
 **1. The "Rare" band.** *Answered 2026-10-27: both frequency bands were removed
 - see the amendment above.* The question was asked when the page had three
-headings - Everyday, Rare, What Jarvis does - and Rare was where the
+headings - Everyday, Rare, What Atlas does - and Rare was where the
 machine-level cards lived (security, voices, hardware, the second graphics
 card, backups, updates).
 
@@ -292,7 +292,7 @@ Three things changed, and one deliberately did not:
 - **The Everyday and Rare bands are gone** from `settings.html` and from its
   jump list, with their two headings and two labels. Every card, section id,
   anchor and jump link is unchanged; the jump list is one unlabelled group of
-  the editable cards, then the one labelled "What Jarvis does" group. The
+  the editable cards, then the one labelled "What Atlas does" group. The
   heading that is left says what those cards do (report, not change), which is
   a fact on the page rather than a claim about how often the owner needs them.
   Question 1 below is therefore answered: the bands are removed, not folded.

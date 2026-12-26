@@ -24,7 +24,7 @@ chat turn's own lines lifted from the whole patch stack:
     injected_facts / injected_ids / injected_sensitive count them;
     JARVIS_MEMORY_K=0 is still no memory at all; past recall's labels are
     untouched;
-  * on a conversation's FIRST question the Jarvis rules still go first;
+  * on a conversation's FIRST question the Atlas rules still go first;
   * the routes: token and origin like forget, one id and one true/false,
     409 in words, a reply without the words, 501 from an older store;
   * a pinned fact never gets a "retire this?" card from answer marks;
@@ -417,7 +417,7 @@ def t_a_first_question_keeps_the_rules_first():
         return
     require_shipped("jarvis_agent.py")
     import jarvis_agent as AG
-    # The Personalize Jarvis line (jarvis_agent.with_setup_state_note, Wave B
+    # The Personalize Atlas line (jarvis_agent.with_setup_state_note, Wave B
     # 2026-11-03) is ONE system line added to every local turn while the quiz is
     # unfinished, and it lands just before the question - the place this check
     # pins the recalled block into. Correct to send, so it is stubbed here; its
@@ -453,7 +453,7 @@ def t_a_first_question_keeps_the_rules_first():
     got = sent[0]["messages"] if sent else []
     # "tonight" also gets the line about today, which is not this test's subject.
     got = [m for m in got if not str(m.get("content", "")).startswith("Right now on this PC it is ")]
-    check("what goes to the model starts with the Jarvis rules, word for word",
+    check("what goes to the model starts with the Atlas rules, word for word",
           bool(got) and got[0] == {"role": "system", "content": AG.LANE_SYSTEM}, got[:1])
     check("then the recalled block with the pinned list, then the question",
           len(got) == 3 and got[1]["content"].split("---FACTS---\n", 1)[1].startswith(

@@ -1073,8 +1073,8 @@ def notice_for(item: dict) -> dict:
     except Exception:
         _words = " ".join("".join(c if c.isascii() and c.isalnum() else " "
                                   for c in str(item.get("action") or "")).split())[:60].strip()
-        title = (f'Jarvis wants your OK for "{_words}"' if _words
-                 else "Jarvis is asking for your approval")
+        title = (f'Atlas wants your OK for "{_words}"' if _words
+                 else "Atlas is asking for your approval")
     if tool_name:
         title = f'Jarvis wants to offer "{tool_name}" to the AI model'
 
@@ -2058,7 +2058,7 @@ def _unstamped_approval(rid, tier, action, row):
         by = None
     _audit("gate.unstamped_approval", {"id": rid, "action": action, "by": by})
     return Verdict(False, tier, action,
-                   "it was marked approved, but not through Jarvis's own approval "
+                   "it was marked approved, but not through Atlas's own approval "
                    "check (POST /api/approve on this PC), so it was refused", rid,
                    outcome="refused")
 

@@ -628,7 +628,7 @@ def parse_login_words(text) -> Optional[tuple]:
     """("list", "") / ("forget", site) / ("save", site), or None. Whole
     sentences only; anything else is not ours."""
     t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
-    t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
+    t = _re.sub(r"^(?:hey )?(?:atlas)[, ]+", "", t)
     t = _re.sub(r"^(?:please |can you |could you )", "", t).rstrip("?. ")
     if _LIST_RX.match(t) or _LIST_RX.match(t + "?"):
         return ("list", "")

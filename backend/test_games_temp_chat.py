@@ -6,7 +6,7 @@ automatically.
 The owner's decision, 2026-09-27 (CLAUDE.md; docs/OWNER-QUESTIONS-2026-09-27.md
 Q19): "Games and role-play run in a temporary chat automatically" - the
 recommended option, chosen over leaving it to the owner to switch on
-temporary chat by hand. The problem it solves: "Jarvis learns automatically
+temporary chat by hand. The problem it solves: "Atlas learns automatically
 by default" (CLAUDE.md, 2026-09-24), so a game or role-play session -
 invented characters, made-up scenarios - could get mistakenly learned as
 real facts about the owner.

@@ -153,7 +153,7 @@ async fn check(app: &AppHandle) -> DriftReport {
     {
         Ok(r) => r,
         Err(e) if e.is_connect() => {
-            return DriftReport::failed(format!("Jarvis is not answering at {base}"))
+            return DriftReport::failed(format!("Atlas is not answering at {base}"))
         }
         Err(e) => return DriftReport::failed(format!("{ROUTE}: {e}")),
     };
@@ -304,7 +304,7 @@ mod tests {
     /// failed or skipped check used to be built and then read by nothing.
     #[test]
     fn every_outcome_says_something() {
-        let failed = DriftReport::failed("Jarvis is not answering at http://x");
+        let failed = DriftReport::failed("Atlas is not answering at http://x");
         assert!(failed.summary().contains("not answering"));
         let none = DriftReport::unavailable("this backend has no /api/visual-spec yet");
         assert!(none.summary().contains("no /api/visual-spec"));

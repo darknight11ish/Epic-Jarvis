@@ -1,17 +1,17 @@
-# Lip-sync: how the mouths follow Jarvis's voice
+# Lip-sync: how the mouths follow Atlas's voice
 
 The owner's request, 2026-09-28: "Make sure the mouths do a great job of
-matching Jarvis's voice."
+matching Atlas's voice."
 
 ## In plain words
 
-When Jarvis speaks, the whole sound clip for that sentence reaches the app
+When Atlas speaks, the whole sound clip for that sentence reaches the app
 **before** it starts playing. So the app listens to the clip once, up front,
 and writes down what a mouth would be doing at every hundredth of a second:
 
 | Number (0 to 1) | What it means | Sounds that push it up |
 |---|---|---|
-| **level** | how loud Jarvis is right now | everything; this is what the twenty non-animal faces react to |
+| **level** | how loud Atlas is right now | everything; this is what the twenty non-animal faces react to |
 | **open** | how far the mouth is open. 0 = shut | open vowels ("ah") most; it drops to 0 in pauses and for **m, b, p** |
 | **wide** | lips spread, teeth showing | "ee", "i", and hissing sounds like "s" |
 | **round** | lips pushed into a circle | "oo", "o", "w" |
@@ -20,7 +20,7 @@ That list of numbers is the **mouth track**. While the clip plays, each
 face reads the track at the exact point of the sound you are hearing, so the
 mouth cannot drift out of step, even if the computer or phone is busy.
 
-- It works for Jarvis's normal voice, the three animal voices (pitched up
+- It works for Atlas's normal voice, the three animal voices (pitched up
   by default, and whatever voice, pitch - deeper or higher - and pace the
   owner picks for each animal since 2026-09-28), and recorded custom
   voices, because it only looks at the sound itself. The Kokoro timing
@@ -40,7 +40,7 @@ There is nothing to switch on and no setting. If a mouth ever looks early or
 late on your PC or phone, say so - the timing numbers are below, and the
 fix is one number.
 
-**Since 2026-09-28 the PC can do better for its own voice.** When Jarvis
+**Since 2026-09-28 the PC can do better for its own voice.** When Atlas
 speaks in its built-in voice (Kokoro), the PC works out the exact moment of
 every speech sound from Kokoro itself and sends the mouth shapes inside the
 same sound file; both apps use them instead of guessing the shape from the
@@ -250,7 +250,7 @@ small.
 
 ### The test speech
 
-Jarvis's real voice: Kokoro-82M v0.19 (the sherpa-onnx `kokoro-en-v0_19`
+Atlas's real voice: Kokoro-82M v0.19 (the sherpa-onnx `kokoro-en-v0_19`
 release, Apache-2.0 - the model the owner's PC uses), built exactly as
 `backend/jarvis_speech.py` builds it (`OfflineTtsKokoroModelConfig`, `lang
 en-us`), each clip made through `jarvis_speech.kokoro_speak` so the animal
@@ -344,7 +344,7 @@ about 30 ms the very first time (the JavaScript engine is still compiling).
 The Kotlin copy on a desktop JVM: the same 10 s in about 30 ms the first
 time and 7-12 ms after. **Not measured on a phone** (there is no Android
 device here); a phone is several times slower than this machine, but
-Jarvis speaks sentence by sentence (usually 2-6 s each), the analysis runs
+Atlas speaks sentence by sentence (usually 2-6 s each), the analysis runs
 once per sentence, before it plays, and not on the drawing thread.
 
 ## Known limits
@@ -462,13 +462,13 @@ audio in node. Two new test clips: `kokoro-default-wide-deep.wav` (a
 
 To change the analysis: change `lipsync.js` and `LipSync.kt` the same way,
 run `python3 tools/gen_lipsync.py`, then `node jarvis-desktop/tests/lipsync.mjs`.
-If a quality check fails, the change made the mouths worse on Jarvis's real
+If a quality check fails, the change made the mouths worse on Atlas's real
 voice - that is the point of those checks.
 
 ## Mouths from Kokoro's own timing (the PC, 2026-09-28)
 
 The owner's choice, 2026-09-28: "Build it" - take the timing of each speech
-sound from Jarvis's voice engine instead of guessing it from the sound.
+sound from Atlas's voice engine instead of guessing it from the sound.
 
 ### In plain words
 
@@ -533,7 +533,7 @@ no block, and the apps do exactly what the sections above describe.
    shape with a weight that fades before and after it (Cohen and Massaro's
    "dominance" model of coarticulation), so shapes blend instead of
    jumping. Shapes by sound (the groups adapted from HeadTTS's
-   misakiToOculusViseme, MIT; the numbers are Jarvis's own, all in one
+   misakiToOculusViseme, MIT; the numbers are Atlas's own, all in one
    table `K` / `_V` / `_CLASS`):
    - **m, b, p shut for their whole sound** (open forced to 0; closing over
      50 ms before, opening over 50 ms after; a sound given no time still
@@ -689,7 +689,7 @@ mouth out from the sound, as before.
   `speed`. The old pack's name `/Cast_output_0` also exists in v1.0 but is
   something else (a Cast of a ReduceMax), which is why the old one-time step
   refused v1.0: it followed the name into the wrong chain.
-- **It is the lengths, measured:** for "Hello, my name is Jarvis." the
+- **It is the lengths, measured:** for "Hello, my name is Atlas." the
   output sums to 94 frames = 94 x 600 = 56,400 samples, and sherpa-onnx's
   sound for that sentence is 56,400 samples. The slice (2,026 nodes, 45
   weights, no noise nodes) gave exactly the model's own second output in
@@ -697,7 +697,7 @@ mouth out from the sound, as before.
 - **What differs is the reading of the words**, not the timing: sherpa-onnx
   reads v1.0 text with its own front end (`KokoroMultiLangLexicon`, read in
   sherpa-onnx v1.13.8's source), which - with a `lang` and no lexicon, as
-  Jarvis runs it - (1) changes every ":" to ",", every wide Chinese mark to
+  Atlas runs it - (1) changes every ":" to ",", every wide Chinese mark to
   its plain twin and every run of white space to one space (so a blank line
   no longer ends a sentence), (2) sends the whole text to espeak-ng as
   before, but (3) **joins a short sentence (10 sounds or fewer) onto the
@@ -752,7 +752,7 @@ pinned pack, 2026-09-29):
 by name).** The timing copy belongs to the MODEL file (`model.onnx`, by size
 and fingerprint), never to one voices file. The style of each voice - the one
 input the timing needs besides the words - is read from whatever voices file
-Jarvis's voice engine is told to use (`jarvis_speech._sherpa_tts_paths()["voices"]`,
+Atlas's voice engine is told to use (`jarvis_speech._sherpa_tts_paths()["voices"]`,
 the same paths `kokoro_speak` hands both sherpa-onnx and `jarvis_mouth`): the
 pack's `voices.bin`, or a larger file with blended voices added
 (`voices-jarvis.bin`) - the same layout, more rows. Each file is loaded as
@@ -852,21 +852,21 @@ audio-only fallback is unchanged. `test_mouth.py` now also checks
 ## At every pace (the voice-speed check, 2026-09-28)
 
 The owner asked: "Do a check that the animal models work properly when the
-speed of Jarvis's voice is slowed or sped up."
+speed of Atlas's voice is slowed or sped up."
 
 ### In plain words
 
 **Yes, the mouths and the robot's eyes keep up at every speed.** The
-mouths were checked on 196 sentences of Jarvis's real voice, at seven
+mouths were checked on 196 sentences of Atlas's real voice, at seven
 speeds from half speed to double speed, in all five faces' voices, the plain
 voice used for a crisis answer, and the deepest pitch the owner can pick.
 They open and shut with the words, shut in every pause, and never jump,
 at every speed.
 
 **One thing was wrong, and is fixed in the pose code:** the animals'
-talking gestures are meant to land where Jarvis finishes a sentence. The
+talking gestures are meant to land where Atlas finishes a sentence. The
 part that finds sentence ends waits for a short quiet in the voice, and it
-waited too long: at the normal speed and faster, Jarvis's sentences follow
+waited too long: at the normal speed and faster, Atlas's sentences follow
 each other with only about a tenth of a second of quiet, and it missed
 almost all of them - so once the apps switch that on, the animals would
 have all but stopped gesturing while they talk. It now waits a third as
@@ -879,12 +879,12 @@ when they do.)
 
 | What | Where | Range |
 |---|---|---|
-| "How fast Jarvis speaks" (both apps) | `jarvis_voices.speed()` | Slower 0.85, Normal 1.0, Faster 1.15 |
+| "How fast Atlas speaks" (both apps) | `jarvis_voices.speed()` | Slower 0.85, Normal 1.0, Faster 1.15 |
 | ...set by hand in the settings file | `[voice] tts_speed` | 0.5 to 2.0 |
 | each animal's own pace ("Each animal's voice") | `jarvis_voices.FACE_VOICES` / the owner's choice | Slower, Normal, Faster - times the owner's own |
 | together (`builtin_voice()`) | Kokoro is asked for pace / f, f = 2^(pitch/12) | 0.7225 to 1.3225 from the apps; 0.5 to 2.0 by hand |
 | the crisis plain voice (`tts_voice(plain=True)`) | the owner's speed, no animal pace, no pitch | as the owner's speed |
-| the phone's own fallback voice (Android text-to-speech) | never changed by Jarvis | the phone's default |
+| the phone's own fallback voice (Android text-to-speech) | never changed by Atlas | the phone's default |
 
 **Nothing changes how fast a clip is played back.** The desktop never sets
 `playbackRate` (its lip clock would follow it if it did: face-voice.js
@@ -966,7 +966,7 @@ pace:
 with it, at most one gesture every 2 s, as before. The ones still missed
 are short sentences - "Okay.", "Done.", "Right," - with less than
 `TALK_MIN`, 0.6 s, of talking before them, fewer of which reach it the
-faster Jarvis talks. With no gap at all between the clips the numbers are
+faster Atlas talks. With no gap at all between the clips the numbers are
 the same.) Inside one clip (the 196 clips above) it now also finds more
 sentence ends and commas: 32, 27, 25, 18, 15, 16 and 10 of 35 sentence
 ends (before: 25, 15, 10, 1, 1, 1 and 7), and it fired where there was no
@@ -990,7 +990,7 @@ folder, not committed.
   built here.
 - **The owner's PC**, and Bluetooth (see "Why 50 ms").
 - **The phone's own fallback voice** (Android's text-to-speech, used only
-  when the PC's voice is not there) is not sped up or slowed down by Jarvis
+  when the PC's voice is not there) is not sped up or slowed down by Atlas
   at all; its mouth follows its loudness as before.
 - **The sentence-end gestures are not switched on in either app yet**, so
   nothing on screen uses the phrase finder today; the numbers above are

@@ -1,14 +1,14 @@
-Third-party notices - Jarvis for Android
+Third-party notices - Atlas for Android
 ========================================
 
-Jarvis is MIT-licensed, copyright (c) 2026 darknight11ish. This app is built
+Atlas is MIT-licensed, copyright (c) 2026 darknight11ish. This app is built
 with parts made by other people, and those parts keep their own licences.
 They are listed here, with the notices and licence texts their licences ask
 to travel with each copy. The PC's own list is THIRD-PARTY-NOTICES.txt at
 the top of the source (github.com/darknight11ish/Epic-Jarvis).
 
-NON-COMMERCIAL: the "hey Jarvis" wake-word models below are licensed for
-non-commercial use only. That is why Jarvis is a free, non-commercial,
+NON-COMMERCIAL: the "hey Atlas" wake-word models below are licensed for
+non-commercial use only. That is why Atlas is a free, non-commercial,
 sideloaded app and is never sold or put on Google Play.
 
 The versions are the ones in jarvis-client/app/build.gradle.kts. Keep this
@@ -108,7 +108,7 @@ hey_atlas.onnx (in assets/wakeword/, added 2026-11-25) - the owner's own
   negative features derive from the davidscripka/openwakeword_features
   dataset released under that licence.
 
-stop_head.bin (in assets/wakeword/) - Jarvis's own small "stop" model,
+stop_head.bin (in assets/wakeword/) - Atlas's own small "stop" model,
   trained on openWakeWord embeddings of synthetic voices, so it is treated
   under the same CC BY-NC-SA 4.0 terms as the models above. The voices it
   was trained on: Piper's LibriTTS-R voice ("LibriTTS-R: A Restored
@@ -167,10 +167,10 @@ says so:
 
   update/ApkUpdater.kt - adapted from its update/AppUpdater.kt and the
   shape of its update JSON: the version + sha256 + size manifest, and the
-  rule that a download which does not match it is refused. Jarvis only adds
+  rule that a download which does not match it is refused. Atlas only adds
   this check to the download it already had; nothing installs itself.
 
-Jarvis's versions are narrower on purpose: the backup carries this phone's
+Atlas's versions are narrower on purpose: the backup carries this phone's
 SETTINGS ONLY - never the pairing token, chats, saved memories, pictures or
 logs - and a restore still ends at Android's own installer, opened by the
 owner's tap. No Mobile Harness name or branding is used, and no other part

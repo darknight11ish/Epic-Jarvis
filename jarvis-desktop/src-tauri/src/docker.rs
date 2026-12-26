@@ -1,4 +1,4 @@
-//! Settings -> Docker: the containers Jarvis itself uses on this PC
+//! Settings -> Docker: the containers Atlas itself uses on this PC
 //! (backend/jarvis_docker.py; docs/DOCKER-INTEGRATION-DESIGN.md).
 //!
 //! ONE command, `docker_containers`, Settings only:
@@ -7,9 +7,9 @@
 //!    (rule 4: no exception because it is only a container). A start raises
 //!    ONE approval card on the PC.
 //!  * "auto_on"  - "Start web search by itself": ONE card, held on a stale link.
-//!  * "auto_off" - at once, never held: it only makes Jarvis do less.
+//!  * "auto_off" - at once, never held: it only makes Atlas do less.
 //!
-//! Nothing here runs `docker`. Every refusal (not Jarvis's container, a missing
+//! Nothing here runs `docker`. Every refusal (not Atlas's container, a missing
 //! image, a port beyond this PC, a privileged one) is the backend's.
 use std::time::Duration;
 
@@ -20,7 +20,7 @@ use crate::look;
 /// The two things a service can be told.
 pub(crate) const RUNS: &[&str] = &["start", "stop"];
 
-const STALE_HELD: &str = "The connection to Jarvis is catching up, so this is held until it \
+const STALE_HELD: &str = "The connection to Atlas is catching up, so this is held until it \
      does - try again in a moment.";
 const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
 const LIST_PATH: &str = "/api/docker/containers";

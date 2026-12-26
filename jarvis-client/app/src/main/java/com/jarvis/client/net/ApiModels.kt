@@ -332,7 +332,7 @@ data class ModelSpeed(
 
 /**
  * What happens if the human answers *wrongly* — a different question from
- * whether Jarvis had to ask at all (§4).
+ * whether Atlas had to ask at all (§4).
  */
 @Serializable
 data class Risk(
@@ -473,7 +473,7 @@ object PcOnlyActions {
         "handoff_bring_to_front",
         "github_trusted_mode",
         // `desktop_update` was here from 2026-10-26 to 2026-11-18: "the update
-        // card replaces this PC's own executable and patches the folder Jarvis
+        // card replaces this PC's own executable and patches the folder Atlas
         // runs from, so only the PC can approve it". The owner took it out on
         // 2026-11-18 - "the phone should be able to ask for that same update,
         // with the phone's own fingerprint" - exactly as `raise_api_limit` left
@@ -487,7 +487,7 @@ object PcOnlyActions {
         // 2026-11-04: the product check opens one Amazon product page in the
         // owner's own signed-in browser window on the PC.
         "product_check",
-        // 2026-11-05: the ONE card that makes Jarvis ask LESS about one thing -
+        // 2026-11-05: the ONE card that makes Atlas ask LESS about one thing -
         // what needs a card, a second yes, or Windows Hello.
         "change_approval_policy",
         // 2026-11-25: full GitHub mode's card. ASKING to turn the mode on is
@@ -577,7 +577,7 @@ data class PendingItem(
     @SerialName("expires_at_ms") val expiresAtMs: Long? = null,
     /**
      * When the PC raised the card, in seconds by the PC's clock (the gate's
-     * `created`); null from a PC that does not say. Jarvis Live reads it:
+     * `created`); null from a PC that does not say. Atlas Live reads it:
      * only a card raised in THIS Live session holds Live
      * (voice.LiveRules.cardInSession; unknown counts - fail closed). Kept
      * as the raw JSON so a PC that sends it in another shape can never make
@@ -709,7 +709,7 @@ data class PendingItem(
      * outside text tried to rush the reader.
      *
      * The reason for the exception is that the first two are facts about what
-     * Jarvis is about to do and the third is a property of words a stranger
+     * Atlas is about to do and the third is a property of words a stranger
      * wrote. Honouring the third would let anyone who puts "URGENT" in an
      * email decide whether this phone interrupts its owner, and doing it
      * repeatedly is how an alert becomes background noise. A raise still

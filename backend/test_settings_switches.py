@@ -122,7 +122,7 @@ def t_every_switch_writes_the_tool_the_model_is_offered():
     # GitHub tools joined that set with the GitHub branch. The carded
     # `github_create_repo` (wave 13, 2026-11-09) is a model tool like the rest,
     # so it has its row on the PC's Tools page too - the 61st; project_read,
-    # the read half of "Jarvis takes over dev work", is the 62nd (a read
+    # the read half of "Atlas takes over dev work", is the 62nd (a read
     # decided under file_read's own action, so its row is real); hands-free's
     # send_text_message joined with that branch, and the four pack-manager
     # tools (2026-11-05) with the pack manager. Wave 16's three GitHub tools

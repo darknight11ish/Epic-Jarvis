@@ -180,7 +180,7 @@ def windows_host():
 # ---------------------------------------------------------------------------
 
 def t_the_lane_is_the_one_the_chat_uses():
-    """`OLLAMA_URL`'s port decides, so the lane started is the lane Jarvis
+    """`OLLAMA_URL`'s port decides, so the lane started is the lane Atlas
     would talk to. The owner's is 11436, not Ollama's own 11434."""
     check("the owner's everyday address is his everyday lane",
           L.target(url="http://127.0.0.1:11436").key == "everyday")
@@ -490,7 +490,7 @@ def t_the_lane_that_is_up_is_the_only_thing_that_clears_the_warning():
     lane = L.LANES[0]
     known = L.status(lane, probe_fn=Up(up=False), tasks_fn=lambda: REAL_TASKS)
     check("a real down lane can be started", known["can_start"] is True, known)
-    # `target()` is what says "Jarvis is not pointed at a lane here", and that
+    # `target()` is what says "Atlas is not pointed at a lane here", and that
     # is a `down` with no press - never an invented lane. The three things
     # `target()` reads are the route's own address, the environment and the
     # fallback, so this reads it the way a PC with none of them set does: this
@@ -747,7 +747,7 @@ def t_the_install_wires_both_routes_behind_the_same_checks():
 
 
 # ---------------------------------------------------------------------------
-#   Direction 2: Jarvis starts the lane ITSELF when it finds it dead
+#   Direction 2: Atlas starts the lane ITSELF when it finds it dead
 #
 #   The owner's decision of 2026-10-14: "Also restart the lane automatically
 #   when it dies." Nothing below starts a task or opens a socket to a real lane:
@@ -825,8 +825,8 @@ def t_a_lane_that_dies_is_started_again_by_itself():
               "no second way for anything to be launched",
               second["action"] == "restart" and "changed" in second, second)
         check("... and the sentence it leaves is the backend's own, naming what "
-              "Jarvis did and when",
-              "Jarvis started the local model again at" in second["note"]
+              "Atlas did and when",
+              "Atlas started the local model again at" in second["note"]
               and "not running" in second["note"], second["note"])
         state = L.status(lane, probe_fn=probe, tasks_fn=lambda: REAL_TASKS)
         check("... and both apps can read that sentence off the route they "
@@ -940,7 +940,7 @@ def t_the_cooldown_and_the_attempt_cap_really_hold():
 
 
 def t_reaching_the_cap_falls_back_to_the_warning_and_stops():
-    """What happens at the cap, in the owner's terms: Jarvis stops, the standing
+    """What happens at the cap, in the owner's terms: Atlas stops, the standing
     warning of PR #409 is what remains, and the button of #418 is still there."""
     clean()
     lane = L.LANES[0]
@@ -957,7 +957,7 @@ def t_reaching_the_cap_falls_back_to_the_warning_and_stops():
               "remains", state["state"] == "down", state["state"])
         check("... the owner's own button is still offered to him",
               state["can_start"] is True, state)
-        check("... and the sentence says in plain words that Jarvis has stopped "
+        check("... and the sentence says in plain words that Atlas has stopped "
               "trying, and why",
               "stopped trying" in state["auto_note"]
               and str(L.AUTO_ATTEMPTS) in state["auto_note"], state["auto_note"])
@@ -1058,14 +1058,14 @@ def t_the_owner_can_turn_it_off_and_that_is_immediate():
 def t_the_sentence_the_apps_show_comes_from_here_and_expires():
     """One place writes the words, and a piece of news stops being news."""
     now = 12000.0
-    fresh = {"note": "Jarvis started the local model again at 08:19.",
+    fresh = {"note": "Atlas started the local model again at 08:19.",
              "note_kind": "start", "note_at": now}
     check("a restart that has just happened is shown",
           L._note_of(fresh, now) == fresh["note"], L._note_of(fresh, now))
     check("... and half an hour later it is not - news is not a mark",
           L._note_of(fresh, now + L.NOTE_S + 1) == "",
           L._note_of(fresh, now + L.NOTE_S + 1))
-    gave_up = {"note": "Jarvis started the local model 3 times ...",
+    gave_up = {"note": "Atlas started the local model 3 times ...",
                "note_kind": "gave-up", "note_at": now}
     check("... but a sentence that is still TRUE does not expire: 'it has "
           "stopped trying' stands while it is still so",

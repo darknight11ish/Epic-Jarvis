@@ -1,12 +1,12 @@
 """jarvis_read_aloud.py - the automatic read-aloud switch (Wave-9, 2026-11-07).
 
-THE OWNER'S ASK. Jarvis reads every finished reply out loud in the big HUD
+THE OWNER'S ASK. Atlas reads every finished reply out loud in the big HUD
 window, and there was no switch for it: the only read-aloud setting (the
 speakers beside answers, 2026-10-27) added a per-answer button and said, in its
 own words, that it "does not turn read-aloud on or off". The owner asked for a
 real one: a Settings switch named "read replies out loud", ON by default so
 nothing he hears today changes, and OFF at once - by the switch, or by saying
-"stop reading your replies out loud" in chat or Jarvis Live.
+"stop reading your replies out loud" in chat or Atlas Live.
 
 WHAT OFF DOES, AND WHAT IT DOES NOT. OFF stops the HUD page's AUTOMATIC
 speaking of finished answers. It does not remove the per-answer speaker icons
@@ -17,7 +17,7 @@ a private answer is never read, whether this switch is on or off - see
 
 NO CARD, IN EITHER DIRECTION, and this is a decision rather than an omission.
 Turning it off removes speech - it cannot leak anything, reach anything or
-change what Jarvis is allowed to do. Turning it back on restores the shipped
+change what Atlas is allowed to do. Turning it back on restores the shipped
 default. Neither loosens a rule, so neither needs the owner's second yes.
 
 A MODEL ANSWER NEVER TOGGLES IT. There is no model tool for this switch and no
@@ -25,7 +25,7 @@ route for the model to reach: the only writers are the two chat/Live intents in
 `jarvis_quick.py` (deterministic, no model) and the Settings switch, both of
 which call `set_enabled()` below.
 
-WHERE THE VALUE LIVES. `read_aloud.json` in the Jarvis settings folder, written
+WHERE THE VALUE LIVES. `read_aloud.json` in the Atlas settings folder, written
 atomically, the same shape every other cardless preference here uses. A
 missing file is the shipped default (ON). A file that cannot be read FAILS
 CLOSED (OFF): a damaged file must not start a silent room talking, which is
@@ -48,7 +48,7 @@ from pathlib import Path
 #: the switch existed until the owner turns it off.
 DEFAULT_ON = True
 
-#: The state file, in the Jarvis settings folder.
+#: The state file, in the Atlas settings folder.
 STATE_NAME = "read_aloud.json"
 
 #: The one route this module installs (GET the state, POST one change).
@@ -93,20 +93,20 @@ ALREADY_OFF = "Read replies out loud is already off. Nothing was changed."
 #: Q8). Measured on the live Wave-8.2 build: "read remembered facts aloud when
 #: my phone connects" was answered "I'll set a reminder to read remembered
 #: facts aloud when your phone connects" - a change that was never made, for a
-#: thing that does not exist. Jarvis never switches a privacy rule on when a
+#: thing that does not exist. Atlas never switches a privacy rule on when a
 #: device connects: a connection is not the owner's permission. The honest
 #: answer says so and points at the REAL control, which is on the phone.
 PHONE_CONNECT_REFUSAL = (
-    "I cannot do that, and nothing was changed. Jarvis never turns a privacy "
+    "I cannot do that, and nothing was changed. Atlas never turns a privacy "
     "setting on when a device connects - a connection is not your permission. "
     "Reading remembered answers aloud is the phone's own choice: on the phone, "
-    "open Settings, Voice, and turn on \"Read out answers that use what Jarvis "
+    "open Settings, Voice, and turn on \"Read out answers that use what Atlas "
     "remembers\". It is off by default and stays the way you set it, whether "
     "the phone is connected or not.")
 
 
 def _config_dir() -> Path:
-    """The Jarvis settings folder, the one every other module uses.
+    """The Atlas settings folder, the one every other module uses.
 
     `jarvis_framework`'s own answer first, then the environment, then the
     default - the same order `jarvis_antislop.py` uses, so a test that points
@@ -125,7 +125,7 @@ def _config_dir() -> Path:
 
 
 def state_path() -> Path:
-    """`read_aloud.json` in the Jarvis settings folder."""
+    """`read_aloud.json` in the Atlas settings folder."""
     return _config_dir() / STATE_NAME
 
 

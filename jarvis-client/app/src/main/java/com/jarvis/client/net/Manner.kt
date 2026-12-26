@@ -7,11 +7,11 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * "How Jarvis talks": warm and brief (the default), or plain (the owner's
+ * "How Atlas talks": warm and brief (the default), or plain (the owner's
  * decision of 2026-09-25; docs/JARVIS-API.md section 27; backend
  * `jarvis_manner.py`, `manner.patch`).
  *
- * Manner changes only how Jarvis words its answers - never what it does, asks
+ * Manner changes only how Atlas words its answers - never what it does, asks
  * or remembers - so neither choice raises an approval card. It is still ONE
  * change sent to the PC, so it is held on a stale link like every other
  * (rule 4). The PC sends its own words with every `GET /api/manner` and Mind
@@ -44,12 +44,12 @@ object Manner {
     val MANNERS = listOf("warm", "plain")
     const val DEFAULT = "warm"
 
-    /** The backend's event kind for "how Jarvis talks" changed somewhere. */
+    /** The backend's event kind for "how Atlas talks" changed somewhere. */
     const val EVENT = "manner"
 
-    const val TITLE = "How Jarvis talks"
+    const val TITLE = "How Atlas talks"
     const val DETAIL =
-        "Changes only how Jarvis words its answers. It never changes what Jarvis does, what it asks " +
+        "Changes only how Atlas words its answers. It never changes what Atlas does, what it asks " +
             "you, or what it remembers."
     const val SPOKEN = "Spoken answers stay short and easy to listen to either way."
     val LABEL: Map<String, String> = linkedMapOf(
@@ -61,10 +61,10 @@ object Manner {
         "plain" to "Neutral and businesslike: just the answer, with no small talk.",
     )
     val SAID: Map<String, String> = linkedMapOf(
-        "warm" to "Jarvis will now answer warmly and briefly.",
-        "plain" to "Jarvis will now answer plainly.",
+        "warm" to "Atlas will now answer warmly and briefly.",
+        "plain" to "Atlas will now answer plainly.",
     )
-    const val MISSING = "Your PC's Jarvis does not have this setting yet - run apply-patches.ps1 on the PC."
+    const val MISSING = "Your PC's Atlas does not have this setting yet - run apply-patches.ps1 on the PC."
 
     /**
      * The four dials are the desktop editor's (docs/ARCHITECTURE.md §8 says
@@ -78,7 +78,7 @@ object Manner {
     /** The list's heading on Mind, above the PC's presets. */
     const val PERSONALITIES_TITLE = "Personalities"
 
-    // Humour (the owner's decision, 2026-09-27): "a switch in 'How Jarvis
+    // Humour (the owner's decision, 2026-09-27): "a switch in 'How Atlas
     // talks', off to start; never on cards, errors or serious topics." A
     // second, independent switch beside manner, on the SAME `/api/manner`
     // route, so setting one never resets the other.
@@ -87,8 +87,8 @@ object Manner {
         "Off by default. Never as part of an approval, an error message, or a serious or " +
             "sensitive topic."
     val HUMOR_SAID: Map<Boolean, String> = mapOf(
-        true to "Jarvis may now use a little humour, when it fits.",
-        false to "Jarvis will not use humour.",
+        true to "Atlas may now use a little humour, when it fits.",
+        false to "Atlas will not use humour.",
     )
 
     data class Choice(val id: String, val label: String, val why: String)

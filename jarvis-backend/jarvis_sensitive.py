@@ -2915,7 +2915,7 @@ def fact_topic(text: str) -> str:
     if key in CATEGORIES:
         r = reason_for([key])
         return r[len("about "):-len(", a sensitive topic")]
-    return "a topic Jarvis could not check"
+    return "a topic Atlas could not check"
 
 
 # ==========================================================================
@@ -3418,7 +3418,7 @@ def _main(argv) -> int:
     ap.add_argument("--measure", required=True, help="a .jsonl file of labelled lines")
     ap.add_argument("--with-model", action="store_true",
                     help="also ask the local model (Ollama on this PC)")
-    ap.add_argument("--model", help="the model to ask (default: the one Jarvis learns with)")
+    ap.add_argument("--model", help="the model to ask (default: the one Atlas learns with)")
     ap.add_argument("--ollama", help="Ollama's address (default OLLAMA_URL or 127.0.0.1:11434)")
     ap.add_argument("--timeout", type=float, default=MODEL_TIMEOUT)
     ap.add_argument("--show", action="store_true", help="list every miss and false positive")

@@ -1,5 +1,5 @@
 /**
- * Galaxy: the people and things Jarvis knows about (the owner's choice of
+ * Galaxy: the people and things Atlas knows about (the owner's choice of
  * 2026-09-28; docs/RESEARCH-AUDIT-2026-09-28.md section 8; src/galaxy-view.js,
  * brain.js renderGraph / select / findInGalaxy; JARVIS-API.md section 71).
  *
@@ -196,7 +196,7 @@ async function galaxy(extra = {}, brainExtra = {}) {
 await check("the view says what it is in plain words, and its id stays `galaxy`", async () => {
   // The owner's IA recommendations (2026-11-09): "the Galaxy view's
   // label/title should say what it is, in plain words: 'The memory map - what
-  // Jarvis remembers'". Renamed in words only: the view id, the tab id and the
+  // Atlas remembers'". Renamed in words only: the view id, the tab id and the
   // selectors every other test uses are unchanged.
   const html = read("src/brain.html");
   const js = read("src/brain.js");
@@ -347,7 +347,7 @@ await check("every dot's name is reachable in the running window, through the bo
   // A real type-and-read round trip over the names that are easiest to get
   // wrong: one with a space, a short one, one with no kind at all, one that is
   // only an alias, and a generated one.
-  for (const name of ["Priya", "Lisbon", "Miso", "Initech", "Marta", "Jarvis app", "Blue bike", "Okafor", "Name 1", "Name 31"]) {
+  for (const name of ["Priya", "Lisbon", "Miso", "Initech", "Marta", "Atlas app", "Blue bike", "Okafor", "Name 1", "Name 31"]) {
     await page.fill("#graph-search", name);
     await page.waitForTimeout(140);
     const line = await page.locator("#graph-find").innerText();
@@ -373,7 +373,7 @@ await check("the running window draws the cap, and says how many names it left o
   const errors = page.__errors;
   await page.close();
   // The count line is the honest half: "240 names" over a 648-name list would
-  // read as "these are all the names Jarvis knows".
+  // read as "these are all the names Atlas knows".
   assert.match(stat, new RegExp(`^${MAX_RENDERED_NODES} of ${big.entities.length} names · `), stat);
   assert.equal(buttons, MAX_RENDERED_NODES, `the window drew ${buttons} buttons`);
   assert.equal(dots, buttons, "a dot with no button, or a button with no dot");

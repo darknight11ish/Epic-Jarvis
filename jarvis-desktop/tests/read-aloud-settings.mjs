@@ -124,7 +124,7 @@ test("a chat change reaches the row through the approval queue - not just at pag
   resetPc();
   const row = await loadRow();
   assert.equal(row.box.checked, false);
-  // The value moves: a chat sentence on the PC (or Jarvis Live).
+  // The value moves: a chat sentence on the PC (or Atlas Live).
   row.setPc({ enabled: true });
   row.fire("approvals-changed", { count: 1, items: [] });
   await settle();

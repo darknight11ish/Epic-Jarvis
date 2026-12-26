@@ -138,7 +138,7 @@ _DIFFERENT = {
 _REPO_ASKS = "Creating a repository always asks on its own card."
 
 #: Said at the top of a card a window would otherwise have covered.
-SECRET_ASKS = ("Asking by itself: something Jarvis read holds what looks like a "
+SECRET_ASKS = ("Asking by itself: something Atlas read holds what looks like a "
                "password or key, so no earlier yes covers this.")
 
 
@@ -457,7 +457,7 @@ def prepare_plan(args: dict, job: str) -> tuple:
         "Running the repository's own checks always asks for itself.",
         "Each line happens once. Anything not listed here asks on its own card, "
         "and so does everything left if the pull request moves or a check turns "
-        "red. It ends after 60 minutes or if Jarvis restarts."]
+        "red. It ends after 60 minutes or if Atlas restarts."]
     with _LOCK:
         stops = _STOPS[0]
     return {"job": job, "lines": lines, "stops": stops}, "\n".join(card)
@@ -642,13 +642,13 @@ def bar() -> dict:
 #: plus the one repository the window reaches. Creating a repository was taken
 #: out of it by the owner (2026-12-23): it always asks on its own card.
 OPEN_CARD = (
-    "Trusted for one hour? While it is on, Jarvis does GitHub work without asking "
+    "Trusted for one hour? While it is on, Atlas does GitHub work without asking "
     "each time: merging a pull request, pushing to a pull request's branch, "
     "comments, new issues, re-runs, reviews, labels, PR titles, closing one issue. "
     "Creating a repository always asks by itself. "
     "GitHub only \u2014 nothing else on this PC. It never "
     "approves anything already waiting for you, it ends by itself in 60 minutes or "
-    "if Jarvis restarts, and it ends the moment you say 'trusted mode off'. Every "
+    "if Atlas restarts, and it ends the moment you say 'trusted mode off'. Every "
     "action is still listed as it happens. Approve with Windows Hello.\n\n"
     "Repository: {repo}")
 

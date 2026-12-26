@@ -1,5 +1,5 @@
 """jarvis_tool_updates.py - "Check for tool updates", on request: is each
-Python package, Rust building block and pinned GitHub-hosted tool Jarvis is
+Python package, Rust building block and pinned GitHub-hosted tool Atlas is
 built from still the newest version, or is a newer one out.
 
 NEW MODULE, shipped whole. tool-updates.patch adds one call at start-up,
@@ -10,7 +10,7 @@ and jarvis_stop_all.py), which answers GET /api/tool_updates and POST
 
 THE OWNER'S REQUEST (asked directly, not from the feasibility backlog):
 "a feature that allows me to run it on request that looks for updates of
-current tools that are integrated into Jarvis already (through GitHub)."
+current tools that are integrated into Atlas already (through GitHub)."
 
 REPORT ONLY - NEVER AN UPDATE ITSELF
 This never runs `pip install`, `cargo update`, or anything else that changes
@@ -27,7 +27,7 @@ This is a new named way out of the PC (docs/ARCHITECTURE.md section 4): it
 calls PyPI, crates.io and (if `GITHUB_TOOLS` below is ever non-empty)
 GitHub's API, over the internet. The owner decided: ask with a card the
 FIRST time this check is ever run; once approved, `tool_updates.json` in the
-Jarvis settings folder remembers it (`{"approved": true, "changed": epoch}`)
+Atlas settings folder remembers it (`{"approved": true, "changed": epoch}`)
 and every later run skips the card - the shape
 `jarvis_asks_first.loosen_what_asks_first` uses for "ask once, remember the
 answer, never ask that same thing again", simplified: there is no ON/OFF
@@ -106,7 +106,7 @@ GITHUB TOOLS: WHY THE LIST BELOW IS EMPTY TODAY
 The brief's own two candidates were checked against the real docs, and
 neither actually fits this shape, so nothing is hand-written here as a
 guess:
-  * **Everything / `es.exe` (voidtools)** is NOT integrated into Jarvis at
+  * **Everything / `es.exe` (voidtools)** is NOT integrated into Atlas at
     all - `backend/README.md` ("Owner steps") and `docs/JARVIS-API.md`
     section 35.6 both say so plainly: "'Where's that file?' does not use
     Everything (`es.exe`)... it is a separate program to install and keep
@@ -118,7 +118,7 @@ guess:
     against; it is always current by construction. Comparing it to
     "GitHub's latest release" would always say "up to date" and add
     nothing a real check could ever catch.
-  * **livekit-wakeword** (`livekit/livekit-wakeword`, the "hey Jarvis"
+  * **livekit-wakeword** (`livekit/livekit-wakeword`, the "hey Atlas"
     detector's optional training step) IS integrated and IS pinned - but to
     a COMMIT (`95448a7559c453fcd87645bd67b247ffb45f85b0`,
     `backend/README.md`, "Train my voice"), not a named release. GitHub's
@@ -190,26 +190,26 @@ ACTION = "check_tool_updates"
 # ---------------------------------------------------------------------------
 
 TITLE = "Check for tool updates"
-DETAIL = ("Jarvis can look up whether the Python packages, the Rust building blocks and any "
+DETAIL = ("Atlas can look up whether the Python packages, the Rust building blocks and any "
           "pinned GitHub-hosted tool it is built from have a newer version out. It only "
           "reports - it never installs or changes anything itself; it shows the exact command "
-          "to run yourself. The first time you run this, Jarvis asks once, because it means "
+          "to run yourself. The first time you run this, Atlas asks once, because it means "
           "reaching the websites that publish them (PyPI for Python, crates.io for Rust, and "
           "GitHub) over the internet; after that one yes it never asks again.")
-MISSING = "Your PC's Jarvis cannot check for tool updates yet - run apply-patches.ps1 on this PC."
+MISSING = "Your PC's Atlas cannot check for tool updates yet - run apply-patches.ps1 on this PC."
 BUTTON_LABEL = "Check for tool updates"
 WAITING = "Waiting for your yes on the approval card."
 
 CARD = "\n".join([
-    "Let Jarvis check for tool updates?",
+    "Let Atlas check for tool updates?",
     "",
-    "Jarvis will ask three services, on the open internet, which version of each tool it is "
+    "Atlas will ask three services, on the open internet, which version of each tool it is "
     "built from is newest: PyPI (pypi.org) for its Python packages, crates.io for the Rust "
     "building blocks in Jarvis Desktop, and GitHub (api.github.com) for any pinned tool "
     "installed from there. Only a tool or package's NAME and the version number it is pinned "
     "to are ever sent - never a file path, a folder name, or anything about you.",
     "",
-    "This only reports. Jarvis never installs, upgrades or changes a file by itself - it "
+    "This only reports. Atlas never installs, upgrades or changes a file by itself - it "
     "shows you the exact command to run yourself, and stops there.",
     "",
     "This is the only time you are asked: once you say yes, later checks (the same button) "
@@ -222,7 +222,7 @@ CARD = "\n".join([
 
 #: How the last card went, in words the apps show.
 LAST_WORDS = {
-    "approved": "You said yes. Jarvis is checking now, and will not ask again.",
+    "approved": "You said yes. Atlas is checking now, and will not ask again.",
     "denied": "The card was turned down, so nothing was checked.",
     "timed_out": "Nobody answered the card in time, so nothing was checked.",
     "refused": "Your PC's settings do not let this be approved, so nothing was checked.",
@@ -251,7 +251,7 @@ class GithubTool:
 GITHUB_TOOLS: tuple = ()
 
 GITHUB_TOOLS_NOTE = ("No hand-installed tool pinned to one fixed GitHub release is checked "
-                      "yet. Everything (es.exe) is not actually used by Jarvis today; colibri "
+                      "yet. Everything (es.exe) is not actually used by Atlas today; colibri "
                       "always installs \"the newest release\", so there is no pinned version "
                       "to compare; livekit-wakeword is pinned to a commit, not a release, which "
                       "this check cannot honestly compare against \"the latest release\". See "
@@ -535,9 +535,9 @@ def _set_models_approved() -> None:
 #   only reached after a person's yes) opens a socket.
 # ---------------------------------------------------------------------------
 
-_PYPI_UA = "Jarvis-tool-update-check/1 (local, non-commercial)"
-_CRATES_UA = "Jarvis-tool-update-check/1 (local, non-commercial)"
-_GITHUB_UA = "Jarvis-tool-update-check/1 (local, non-commercial)"
+_PYPI_UA = "Atlas-tool-update-check/1 (local, non-commercial)"
+_CRATES_UA = "Atlas-tool-update-check/1 (local, non-commercial)"
+_GITHUB_UA = "Atlas-tool-update-check/1 (local, non-commercial)"
 _TIMEOUT = 20.0
 
 
@@ -1099,7 +1099,7 @@ def not_checked(additions: Optional[Callable[[], list]] = None) -> list:
 
 def _summary(outdated: int, checked: int, unreachable: int, code_change: int = 0) -> str:
     if checked == 0 and unreachable == 0:
-        return "Jarvis has nothing to check yet."
+        return "Atlas has nothing to check yet."
     parts = []
     if checked:
         s = "s" if checked != 1 else ""
@@ -1246,8 +1246,8 @@ def _run_in_background(run: Callable[[], dict]) -> None:
 def _decide(pid: str, gate: Callable, tier_of: Callable, write: Callable[[], None],
            run: Callable[[], dict]) -> None:
     detail = {"text": CARD, "what": "check online for newer versions of "
-                                    "the tools Jarvis is built from",
-              # True: approving it is what lets Jarvis ask PyPI, crates.io and
+                                    "the tools Atlas is built from",
+              # True: approving it is what lets Atlas ask PyPI, crates.io and
               # GitHub over the internet.
               "leaves_this_pc": True}
     try:
@@ -1453,7 +1453,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 #   done ONLY by this module, ONLY for a row the last report listed as
 #   outdated, and ONLY after a card for THAT ONE update is answered yes:
 #     * a Python package  -> card action `modify_own_code` (it changes the
-#       code Jarvis runs), then `pip install name==target` in this Python
+#       code Atlas runs), then `pip install name==target` in this Python
 #     * an Ollama model   -> card action `download_model` (the same card the
 #       model installer raises), then a re-pull of the same name
 #   WHAT IS NOT UPDATED, ON PURPOSE, AND SAID SO: Rust crates (they need the
@@ -1478,9 +1478,9 @@ _VER_RE = re.compile(r"^[0-9][0-9A-Za-z.!+_-]{0,39}$")
 _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$")
 
 MODELS_CARD = "\n".join([
-    "Let Jarvis check which of your Ollama models have a newer version?",
+    "Let Atlas check which of your Ollama models have a newer version?",
     "",
-    "Jarvis will ask Ollama's public model library (registry.ollama.ai) for the newest "
+    "Atlas will ask Ollama's public model library (registry.ollama.ai) for the newest "
     "fingerprint of each model you have installed. Only the model's NAME is sent - never a "
     "file path, a chat, or anything about you.",
     "",
@@ -1661,7 +1661,7 @@ def _card_for(item: dict) -> tuple:
             f"{item['target']}?",
             "", f"Released {item.get('released') or 'on an unknown date'}; "
                 f"{item.get('bump', 'unknown')} change. {adv_words}",
-            "It is installed with pip into the Python Jarvis runs in. Restart Jarvis "
+            "It is installed with pip into the Python Atlas runs in. Restart Atlas "
             "afterwards to use it.",
             "Every installed version is saved first, so \"undo the tool update\" can put "
             "them back.",

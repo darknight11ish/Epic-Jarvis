@@ -39,7 +39,7 @@ pub(crate) const HIDDEN_WORDS: &str =
     "Hidden while App lock or \"Hide memory lists and chat history\" is on.";
 
 /// A PC whose backend predates the route.
-pub(crate) const MISSING: &str = "Your PC's Jarvis does not have the person dossier \
+pub(crate) const MISSING: &str = "Your PC's Atlas does not have the person dossier \
      yet. Run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \

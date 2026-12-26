@@ -4,7 +4,7 @@
  * Each one is a thin front end to `JarvisClient`/the plugin's shared write
  * flow: it never writes a note, never approves a card, and never shows "saved"
  * before the backend says saved. The wait for a card that the owner answers in
- * the Jarvis window is done by polling `GET /api/notes/change` / the capture
+ * the Atlas window is done by polling `GET /api/notes/change` / the capture
  * status route, and the dialog says exactly what it is doing.
  */
 import { App, Modal, Setting } from "obsidian";
@@ -14,9 +14,9 @@ import { clip, isRefusalKind, shortError } from "./protocol";
 import type { WriteKind } from "./types";
 
 const CARD_HINT =
-  "This plugin cannot approve cards. If a card appears, answer it in the Jarvis window on the PC - nothing is written before you do.";
+  "This plugin cannot approve cards. If a card appears, answer it in the Atlas window on the PC - nothing is written before you do.";
 
-/** Ask Jarvis a read-only question about the note or the selection. */
+/** Ask Atlas a read-only question about the note or the selection. */
 export class AskModal extends Modal {
   private question: string;
   private readonly contextText: string;
@@ -42,7 +42,7 @@ export class AskModal extends Modal {
     const { contentEl } = this;
     contentEl.createEl("p", {
       cls: "jarvis-hint",
-      text: "Read-only: Jarvis answers here. It cannot change, save or approve anything from this dialog.",
+      text: "Read-only: Atlas answers here. It cannot change, save or approve anything from this dialog.",
     });
     new Setting(contentEl).setName("Question").addTextArea((text) => {
       text.setValue(this.question).onChange((value) => {
@@ -57,7 +57,7 @@ export class AskModal extends Modal {
     answer.setText("Ask when ready.");
     new Setting(contentEl).addButton((button) =>
       button
-        .setButtonText("Ask Jarvis")
+        .setButtonText("Ask Atlas")
         .setCta()
         .onClick(async () => {
           button.setDisabled(true);
@@ -70,11 +70,11 @@ export class AskModal extends Modal {
               this.notePath,
             );
             answer.setText(
-              outcome.kind === "ok" ? outcome.answer : "Could not ask Jarvis: " + outcome.message,
+              outcome.kind === "ok" ? outcome.answer : "Could not ask Atlas: " + outcome.message,
             );
             liveRegion(answer, outcome.kind === "ok" ? "polite" : "assertive");
           } catch (error) {
-            answer.setText("Could not ask Jarvis: " + shortError(error));
+            answer.setText("Could not ask Atlas: " + shortError(error));
             liveRegion(answer, "assertive");
           } finally {
             button.setDisabled(false);
@@ -159,7 +159,7 @@ export class ReplaceModal extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle("Replace the selection through Jarvis");
+    this.setTitle("Replace the selection through Atlas");
     const { contentEl } = this;
     contentEl.createEl("p", { cls: "jarvis-hint", text: CARD_HINT });
     new Setting(contentEl)
@@ -185,7 +185,7 @@ export class ReplaceModal extends Modal {
     liveRegion(this.resultEl);
     new Setting(contentEl).addButton((button) =>
       button
-        .setButtonText("Ask Jarvis to replace it")
+        .setButtonText("Ask Atlas to replace it")
         .setCta()
         .onClick(async () => {
           if (!this.newText.trim()) {
@@ -199,7 +199,7 @@ export class ReplaceModal extends Modal {
           const show = (message: string, kind?: WriteKind): void => this.showResult(message, kind);
           try {
             await this.plugin.performWrite(
-              "Asking Jarvis to replace the selection in " + this.path,
+              "Asking Atlas to replace the selection in " + this.path,
               (sha) => this.plugin.client.replaceOnce(this.path, this.selection, this.newText, sha),
               show,
               this.path,
@@ -215,8 +215,8 @@ export class ReplaceModal extends Modal {
   /** Say truthfully whether the read-only preview is the whole target or its first 400 characters. */
   private replacePreviewDescription(): string {
     return this.selection.length > 400
-      ? "The first 400 characters of the exact text Jarvis will replace (one whole-word occurrence)."
-      : "This exact text is what Jarvis will replace (one whole-word occurrence).";
+      ? "The first 400 characters of the exact text Atlas will replace (one whole-word occurrence)."
+      : "This exact text is what Atlas will replace (one whole-word occurrence).";
   }
 
   private showResult(message: string, kind?: WriteKind): void {
@@ -237,7 +237,7 @@ export class TagModal extends Modal {
   }
 
   onOpen(): void {
-    this.setTitle("Tag this note through Jarvis");
+    this.setTitle("Tag this note through Atlas");
     const { contentEl } = this;
     contentEl.createEl("p", { cls: "jarvis-hint", text: CARD_HINT });
     new Setting(contentEl)
@@ -253,7 +253,7 @@ export class TagModal extends Modal {
     liveRegion(this.resultEl);
     new Setting(contentEl).addButton((button) =>
       button
-        .setButtonText("Ask Jarvis to add the tag")
+        .setButtonText("Ask Atlas to add the tag")
         .setCta()
         .onClick(async () => {
           if (!this.tag.trim()) {
@@ -264,7 +264,7 @@ export class TagModal extends Modal {
           // No aria-busy around performWrite: the card wait can take minutes.
           try {
             await this.plugin.performWrite(
-              "Asking Jarvis to tag " + this.path,
+              "Asking Atlas to tag " + this.path,
               (sha) => this.plugin.client.addTag(this.path, this.tag, sha),
               (message, kind) => this.showResult(message, kind),
               this.path,

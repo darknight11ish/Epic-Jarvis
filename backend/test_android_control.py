@@ -68,7 +68,7 @@ class NoRealProcess:
 
 
 DEVICES_OUT = b"List of devices attached\nEMULATOR123\tdevice\n\n"
-#: `adb shell dumpsys window` with the home screen in front, not Jarvis. Every
+#: `adb shell dumpsys window` with the home screen in front, not Atlas. Every
 #: input step now asks this first (security audit M3).
 FOCUS_OUT = (b"  mCurrentFocus=Window{1a2b u0 com.android.launcher3/"
              b"com.android.launcher3.Launcher}\n"
@@ -677,7 +677,7 @@ def t_a_malformed_or_failed_dump_is_reported_not_raised():
 def t_inspect_ui_refuses_inside_the_jarvis_app():
     xml = ui_xml(ui_node(text="Approve", bounds="[0,0][100,100]"))
     ui = ui_of(xml, JARVIS_FOCUS)
-    check("a Jarvis app in front: blocked", ui.get("blocked") is True, repr(ui))
+    check("an Atlas app in front: blocked", ui.get("blocked") is True, repr(ui))
     check("... with the one reason word", ui.get("reason") == "jarvis_in_front", repr(ui))
     check("... and NO nodes at all come back", ui.get("nodes") == [], repr(ui))
 
@@ -801,7 +801,7 @@ def t_open_app_needs_the_owners_allow_list():
         p = A.plan("EMULATOR123", "open it",
                    [{"action": "open_app", "app": "com.jarvis.client", "why": "x"}],
                    apps={"Jarvis": "com.jarvis.client"})
-    check("... and a list that names Jarvis's own app is still refused",
+    check("... and a list that names Atlas's own app is still refused",
           p.steps == [] and "com.jarvis" not in str(p.steps), repr(p.rejected))
     with NoRealProcess():
         p = A.plan("EMULATOR123", "open it", [{"action": "open_app", "app": "Maps"}],
@@ -983,9 +983,9 @@ def t_the_phone_is_the_one_connected_not_a_guess():
 
 def t_opening_and_playing_work_from_the_phone_where_jarvis_is_in_front():
     """The owner's request: this is asked in a LIVE SESSION ON THE PHONE, so
-    the Jarvis app is what is in front (or, screen off, `dumpsys` says nothing
+    the Atlas app is what is in front (or, screen off, `dumpsys` says nothing
     and the guard reads that as "could not tell"). An unconditional
-    Jarvis-in-front guard refused the one request this feature exists for."""
+    Atlas-in-front guard refused the one request this feature exists for."""
     allow = {"YouTube Music": "com.google.android.apps.youtube.music"}
     JARVIS_FOCUS = (b"  mCurrentFocus=Window{1a2b u0 com.jarvis.client/"
                     b"com.jarvis.client.MainActivity}\n")
@@ -1005,7 +1005,7 @@ def t_opening_and_playing_work_from_the_phone_where_jarvis_is_in_front():
                      "query": "The Weeknd"}], apps=allow)
         out = A.run(p, run_adb=front(JARVIS_FOCUS), approved=True,
                     receipt=lambda *a, **k: "")
-    check("play runs while the Jarvis app is in front - it cannot tap inside it",
+    check("play runs while the Atlas app is in front - it cannot tap inside it",
           out["ok"] is True, repr(out))
     with NoRealProcess():
         p = A.plan("EMULATOR123", "open YouTube Music",
@@ -1017,9 +1017,9 @@ def t_opening_and_playing_work_from_the_phone_where_jarvis_is_in_front():
         p = A.plan("EMULATOR123", "tap", [{"action": "tap", "x": 1, "y": 2}])
         out = A.run(p, run_adb=front(JARVIS_FOCUS), approved=True,
                     receipt=lambda *a, **k: "")
-    check("a TAP is still refused while the Jarvis app is in front",
+    check("a TAP is still refused while the Atlas app is in front",
           out["ok"] is False, repr(out))
-    check("... and the refusal is still the Jarvis-in-front one",
+    check("... and the refusal is still the Atlas-in-front one",
           "does not tap inside its own app" in out.get("reason", ""), repr(out))
     check("the guard's list of package-pinned actions is exactly the two",
           A.PACKAGE_PINNED_ACTIONS == ("open_app", "play"), A.PACKAGE_PINNED_ACTIONS)
@@ -1123,7 +1123,7 @@ def t_a_ui_dump_step_runs_even_with_jarvis_in_front_like_a_screenshot():
         p = A.plan("EMULATOR123", "read the screen",
                    [{"action": "ui_dump", "why": "see what is there"}])
         out = A.run(p, run_adb=caller, approved=True, receipt=lambda *a, **k: "")
-    check("a read-only dump is not blocked by the Jarvis-in-front guard",
+    check("a read-only dump is not blocked by the Atlas-in-front guard",
           out["ok"] is True, repr(out))
     check("... and its tree came back, parsed and scrubbed",
           bool(out.get("ui")) and out["ui"][0]["ok"] is True

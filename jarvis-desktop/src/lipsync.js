@@ -154,7 +154,7 @@
   }
   function coef(ms) { return 1 - Math.exp(-1000 / FPS / ms); }
 
-  // The tuning, measured on Jarvis's real voice (Kokoro) in its default and
+  // The tuning, measured on Atlas's real voice (Kokoro) in its default and
   // three animal voices - docs/LIPSYNC.md has the numbers. Hz for band
   // edges, dB for levels and thresholds, ms for smoothing. The Kotlin copy
   // has the same table.
@@ -616,7 +616,7 @@
   }
 
   // ---- Where the phrases end, worked out before they are heard ----------------
-  // The talking gestures (docs/CRITTERS.md) land on the end of one of Jarvis's
+  // The talking gestures (docs/CRITTERS.md) land on the end of one of Atlas's
   // phrases. The whole clip is read before it plays, so the ends can be found
   // ahead of time from its own loudness (`level`) with the same rules as the
   // live finder (critter-pose.js pauseStep, PAUSE): a phrase end is a stretch

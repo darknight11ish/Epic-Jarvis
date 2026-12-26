@@ -92,7 +92,7 @@ LINK_ASKED = (
     "are you connected to my phone",
     "are you connected to my phone right now",
     "are you still connected to my phone",
-    "is jarvis connected to my phone",
+    "is atlas connected to my phone",
     "are you linked to my phone",
     "are you linked with the phone",
     "do you have a connection to my phone",
@@ -105,7 +105,7 @@ LINK_ASKED = (
 #: question); the rest are ordinary language that must keep going to the model.
 NEAR_MISSES = (
     "is my phone connected",
-    "is my phone connected to jarvis",
+    "is my phone connected to atlas",
     "can you see my phone",
     "what phone is paired",
     "which phone is connected",
@@ -126,11 +126,11 @@ NEAR_MISSES = (
 UNKNOWN_WORDS = (
     "I do not know which phone you are using yet: no request from a phone has "
     "carried its own model details to this PC, so I will not guess. Ask me from "
-    "the Jarvis app on the phone and I will answer from what it sends.")
+    "the Atlas app on the phone and I will answer from what it sends.")
 
 #: The old roster-based answer's live-connection words. No state may reuse
 #: them: PR #1292 removed them because a pairing record is not a connection.
-ROSTER_LIVE_WORDS = ("connected to Jarvis right now", "reachable now",
+ROSTER_LIVE_WORDS = ("connected to Atlas right now", "reachable now",
                      "reachable right now")
 
 #: On a request that is not the phone's, no live-connection claim at all.
@@ -230,8 +230,8 @@ def main():
               Q._phone_link(Q.normalize_spoken_command(said)) is not None)
 
     # A leading "hey"/"jarvis" and a trailing "?" are the same question.
-    for said in ("Hey Jarvis, what model of phone am I using right now?",
-                 "jarvis are you connected to my phone?",
+    for said in ("Hey Atlas, what model of phone am I using right now?",
+                 "atlas are you connected to my phone?",
                  "Are you connected to my phone?"):
         got = Q.match(said)
         check(f"same question: {said!r}",
@@ -343,7 +343,7 @@ def main():
                   all(word not in aged_link for word in LINK_LIVE_WORDS),
                   aged_link)
             check("aged: ... and tells the owner where the real check is",
-                  "Open the Jarvis app on the phone" in aged_link, aged_link)
+                  "Open the Atlas app on the phone" in aged_link, aged_link)
 
         # Ages are words, and the words do not guess: minutes, hours, days.
         check("ages: 30 seconds reads as 'just now'",
@@ -379,7 +379,7 @@ def main():
         with _Roster([]):
             said = reply("are you connected to my phone")
             check("none: no phone paired says exactly that",
-                  "No phone is paired with Jarvis on this PC yet." in said, said)
+                  "No phone is paired with Atlas on this PC yet." in said, said)
             check("none: ... and names the real pairing doors",
                   "Settings, Devices" in said and "Pair a phone" in said
                   and "Pair with your PC" in said, said)
@@ -409,7 +409,7 @@ def main():
 
     # --- 6. The bite: the old roster-based live answer must not return. -----
     # A roster row heard from TEN SECONDS ago, on a desktop request: the old
-    # answer called that "connected to Jarvis right now". A fresh check-in is
+    # answer called that "connected to Atlas right now". A fresh check-in is
     # still a record, so the answer must give the age and say so.
     if D is not None:
         S.reset()

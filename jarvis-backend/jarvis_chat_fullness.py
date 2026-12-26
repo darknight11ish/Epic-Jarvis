@@ -245,7 +245,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     def do_POST(self):
         if _route(self) != PATH:
             if post0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not an Atlas route"})
             return post0(self)
         if not _allowed(self):
             return None

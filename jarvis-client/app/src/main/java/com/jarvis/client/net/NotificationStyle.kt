@@ -28,7 +28,7 @@ import kotlinx.serialization.json.put
  * classes RemoteViews allows. Two of those animate on their own, with no help
  * from this app: `ViewFlipper` (two or more frames, `autoStart`, a flip
  * interval) and an indeterminate `ProgressBar`. So the animation the owner
- * picks is one SystemUI performs itself: it keeps running when Jarvis' process
+ * picks is one SystemUI performs itself: it keeps running when Atlas' process
  * is dead, it costs this app no wakeups, and it never posts a frame. That is
  * also why an arbitrary animation, a GIF or a Lottie file cannot be offered -
  * those need a custom View class, and RemoteViews refuses every class that is
@@ -70,7 +70,7 @@ object NotificationStyle {
         "Say how the notifications should look - for example, warm orange, a spark, pulsing."
     const val MAX_WORDS = 300
     const val MAX_NAME = 40
-    const val HIDDEN_WORDS = "Hidden - open Jarvis to see it."
+    const val HIDDEN_WORDS = "Hidden - open Atlas to see it."
     const val STILL = "still"
     const val CARD_NOTE =
         "A style is not an approval card: it shows nothing new, adds no button, and changes " +
@@ -373,7 +373,7 @@ object NotificationStyle {
             code in 200..299 -> true to (str(obj?.get("said")) ?: "Done.")
             error != null && obj?.get("ok")?.let { !isTrue(it) } == true -> false to error
             code == 404 || code == 501 -> false to MISSING
-            else -> false to "Jarvis could not do that just now."
+            else -> false to "Atlas could not do that just now."
         }
     }
 

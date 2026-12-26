@@ -30,9 +30,9 @@ LEVELS = (OFF, QUICK, DEEP, AUTO)
 DEFAULT = OFF
 
 TITLE = "Thinking levels"
-DETAIL = ("Lets Jarvis think through complex questions before answering. "
+DETAIL = ("Lets Atlas think through complex questions before answering. "
           "Thinking spends some of your conversation room.")
-NOTICE = ("Thinking uses conversation room: when Jarvis thinks before answering, "
+NOTICE = ("Thinking uses conversation room: when Atlas thinks before answering, "
           "the thinking tokens take up part of the conversation room.")
 
 WHY = {
@@ -43,7 +43,7 @@ WHY = {
 }
 
 # --------------------------------------------------------------------------
-#   WHEN Jarvis thinks: the owner's choice, in two plain words (2026-10-11)
+#   WHEN Atlas thinks: the owner's choice, in two plain words (2026-10-11)
 # --------------------------------------------------------------------------
 #
 # The level above says HOW HARD a model may think. It never said WHEN, and the
@@ -91,13 +91,13 @@ WHEN_LABELS = {
 }
 
 WHEN_WHY = {
-    WHEN_ASKED: ("Ordinary answers are written straight away. Jarvis thinks "
+    WHEN_ASKED: ("Ordinary answers are written straight away. Atlas thinks "
                  "only on the questions you ask him to think about."),
-    ALWAYS: ("Jarvis may think before every answer. Answers can take longer, "
+    ALWAYS: ("Atlas may think before every answer. Answers can take longer, "
              "and thinking uses part of your conversation room."),
 }
 
-WHEN_TITLE = "When Jarvis thinks"
+WHEN_TITLE = "When Atlas thinks"
 WHEN_DETAIL = ("Thinking is the extra step some models take before answering. "
                "It spends part of your conversation room.")
 
@@ -278,7 +278,7 @@ def get_level(role_or_model: str) -> str:
 
 
 def get_when() -> str:
-    """WHEN Jarvis thinks - WHEN_ASKED or ALWAYS. Never raises, and never
+    """WHEN Atlas thinks - WHEN_ASKED or ALWAYS. Never raises, and never
     returns anything but one of the two: a missing, damaged or unreadable
     setting reads as WHEN_ASKED, the one that cannot make an answer come back
     blank. See the WHEN_ASKED block above."""
@@ -292,7 +292,7 @@ def get_when() -> str:
 
 
 def set_when(when: str) -> Tuple[int, dict]:
-    """Changes WHEN Jarvis thinks. Needs no approval card, like a level: it
+    """Changes WHEN Atlas thinks. Needs no approval card, like a level: it
     changes how much of one answer's conversation room may be spent, on a
     model already loaded on this PC, and it opens no new way out of it."""
     when = str(when or "").lower().strip()
@@ -305,7 +305,7 @@ def set_when(when: str) -> Tuple[int, dict]:
     except Exception as exc:
         return 503, {"error": f"Could not save that just now ({type(exc).__name__})."}
     return 200, {"ok": True, "when": when, "label": WHEN_LABELS.get(when, when),
-                 "message": f"Jarvis thinks {WHEN_LABELS.get(when, when).lower()}.",
+                 "message": f"Atlas thinks {WHEN_LABELS.get(when, when).lower()}.",
                  "why": WHEN_WHY.get(when, "")}
 
 
@@ -466,7 +466,7 @@ def _why_for(level: str) -> str:
     the setting can never disagree."""
     why = WHY.get(level, WHY[OFF])
     if level != OFF and get_when() != ALWAYS:
-        return (why + " Jarvis will think like this only on the questions you "
+        return (why + " Atlas will think like this only on the questions you "
                        "ask him to think about.")
     return why
 
@@ -564,7 +564,7 @@ def handle_get(ollama_url: Optional[str] = None) -> Tuple[int, dict]:
 
 def handle_set(body: Any, ollama_url: Optional[str] = None) -> Tuple[int, dict]:
     """POST /api/thinking:
-      {"when": "when_asked"|"always"} - WHEN Jarvis thinks (the owner's
+      {"when": "when_asked"|"always"} - WHEN Atlas thinks (the owner's
         two-choice setting), or
       {"role": "everyday"|"second"|"third", "level": "off"|"quick"|"deep"|"auto"}
       or {"model": "...", "level": "..."} - how hard one model may think.

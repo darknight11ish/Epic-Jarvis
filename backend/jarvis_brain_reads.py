@@ -33,7 +33,7 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
 
     GET /api/guardian/snapshots?limit=<n>
     GET /api/guardian/diff?path=<file>&sha_before=<sha256>
-        (2026-10-18, LM-2A; JARVIS-API section 140) "What did Jarvis change,
+        (2026-10-18, LM-2A; JARVIS-API section 140) "What did Atlas change,
         and what did this file look like before?": the file guardian's own
         journal (newest first, one bounded page) and the bounded unified diff
         jarvis_file_guardian.diff_versions() already works out. They READ the
@@ -94,7 +94,7 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
     GET /api/selection
         (2026-10-18; JARVIS-API section 141, Pillar 24-B) "What did I
         highlight?": the text the owner has selected in the window in front,
-        for the Jarvis bar's own chip. jarvis_ui_control.read_selection() does
+        for the Atlas bar's own chip. jarvis_ui_control.read_selection() does
         the work and its dict is passed back UNCHANGED - text, app name,
         chars, truncated, scrubbed, or its own plain refusal. The screen's
         privacy rules are that module's, not a second copy. TWO THINGS ARE
@@ -107,7 +107,7 @@ All of them are READS for the apps' Brain screens, behind the pairing token
 and the origin check like every memory and history read. None is a tool: nomodel and no chat turn can call them (jarvis_agent.py offers nothing that
 reaches here), so what they return never reaches the AI model. None writes
 anything. The one read here that is not personal is `GET /api/recent-changes`
-(Task-50, Wave 12): the Brain's "What's new in Jarvis" pane renders the
+(Task-50, Wave 12): the Brain's "What's new in Atlas" pane renders the
 generated `jarvis_recent_changes.py` module - the same bullets the chat's
 "what changed in your last update?" answer reads - so the screen quotes the
 project's own record and never invents a change or a version.
@@ -146,7 +146,7 @@ GUARDIAN_DIFF_PATH = "/api/guardian/diff"
 #: this module is only the door the server already wraps, so it needs no
 #: patch of its own.
 COCKPIT_PATH = "/api/today/cockpit"
-#: The owner's highlighted text, read from THIS PC for the Jarvis bar's own
+#: The owner's highlighted text, read from THIS PC for the Atlas bar's own
 #: chip (Pillar 24-B). Desktop-only: a request from another device is refused
 #: before anything is read (see `handle_get`'s `peer`/`local`).
 SELECTION_PATH = "/api/selection"
@@ -154,7 +154,7 @@ SELECTION_PATH = "/api/selection"
 #: by clicking a person in the apps' "People and things" (LM-4). A GET; the
 #: module is the authority on the answer and on its own privacy rule.
 PEOPLE_DOSSIER_PATH = "/api/people/dossier"
-#: "What's new in Jarvis" (Task-50, Wave 12): the Brain's Tutorials tab renders
+#: "What's new in Atlas" (Task-50, Wave 12): the Brain's Tutorials tab renders
 #: the generated `jarvis_recent_changes.py` module - the same bullets the chat's
 #: "what changed in your last update?" answer reads. A READ: nothing is written,
 #: no card, no model. The module is the authority on the words; this route only
@@ -173,7 +173,7 @@ PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
          RECENT_CHANGES_PATH, MESSAGE_PINS_PATH)
 
-UPDATE = ("This PC's Jarvis is missing part of this feature. Run apply-patches.ps1 on the PC "
+UPDATE = ("This PC's Atlas is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
 
 #: The dossier's own refusals, in the shape `jarvis_people_crm` answers with
@@ -394,7 +394,7 @@ def _snapshot_page(query: str, read_rows, read_usage) -> tuple:
     except Exception:
         usage = {}
     if not total:
-        words = "No saved versions yet: Jarvis has not overwritten a file it keeps a copy of."
+        words = "No saved versions yet: Atlas has not overwritten a file it keeps a copy of."
     else:
         words = (f"Showing the {len(page)} most recent of {total} saved version(s). "
                  "Only this PC's own guardian store is read.")
@@ -552,7 +552,7 @@ SOURCE_NAME = "jarvis_recent_changes.py"
 
 
 def _recent_changes_answer() -> tuple:
-    """(status, answer) for "What's new in Jarvis", from the module itself.
+    """(status, answer) for "What's new in Atlas", from the module itself.
 
     Never invents a list. Three honest answers:
 
@@ -606,7 +606,7 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     way it always has.
     """
     if path == RECENT_CHANGES_PATH:
-        # "What's new in Jarvis" (Task-50): the module's own bullets, or the
+        # "What's new in Atlas" (Task-50): the module's own bullets, or the
         # module's own sentence for a record that carries none. Behind the
         # token, because every read on this module is. `days` also names the
         # skills and plug-ins the owner added (jarvis_changelog.py).
@@ -814,7 +814,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
             or handler_cls.__dict__.get("_jarvis_brain_reads_on")):
         return ("  brain      Search old chats, fact history, a chat's facts, PC help, "
                 "the file guardian's history, its one gated restore, the "
-                "highlighted text, a person's dossier and what's new in Jarvis "
+                "highlighted text, a person's dossier and what's new in Atlas "
                 "(already on)" + widgets + styles)
     get0 = handler_cls.do_GET
     post0 = getattr(handler_cls, "do_POST", None)

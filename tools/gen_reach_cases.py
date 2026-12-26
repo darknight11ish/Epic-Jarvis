@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes "What Jarvis can reach"'s contract file for both apps, and checks it.
+"""Writes "What Atlas can reach"'s contract file for both apps, and checks it.
 
     python3 tools/gen_reach_cases.py            # write both copies
     python3 tools/gen_reach_cases.py --check    # compare only

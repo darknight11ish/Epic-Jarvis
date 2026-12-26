@@ -64,7 +64,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
   *Change it:* Turning automatic learning off makes every correction ask again.
 - **Facts must use your own words.** If I had to reword what you said to make a fact, I ask before saving it.  
   *Who and when:* The check was written on 24 September 2026. On 2 November 2026 you picked a switch that lets reworded facts save by themselves.  
-  *Change it:* The switch is in Settings, Learning: "Save facts even when Jarvis had to reword them". Turning it on asks for your yes.
+  *Change it:* The switch is in Settings, Learning: "Save facts even when Atlas had to reword them". Turning it on asks for your yes.
 - **Old chats are for you, not the AI.** You can search your old chats on screen. The AI is not given them to answer with.  
   *Who and when:* You picked it on 27 September 2026 from a list of options. On 22 December 2026 you chose to change it: the AI on your PC may read old chats when you ask about the past. That is planned but not built yet.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.

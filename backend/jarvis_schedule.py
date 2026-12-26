@@ -43,7 +43,7 @@ nothing here writes to it. The toml's own rule covers timers anyway:
 asked for.
 
 WHAT IS KEPT, AND WHERE
-`schedule.db` in the Jarvis settings folder, beside memory.db and
+`schedule.db` in the Atlas settings folder, beside memory.db and
 feedback.db (JARVIS_SCHEDULE_DB overrides it, for the tests). One row per
 job. A reminder's or a to-do's words are kept in that file as the owner
 said them - plain SQLite on this PC, like memory.db. They are never written
@@ -305,7 +305,7 @@ ACTION_TASKS = ("briefing", "backup")
 # ---- the owner's own words for a task (2026-11-02) --------------------------
 #
 # The owner's decision of 2026-11-02: "scheduled tasks may run any job in his own
-# words - at fire time Jarvis starts it and raises ONE card naming exactly what
+# words - at fire time Atlas starts it and raises ONE card naming exactly what
 # it will do". So a `run-task` block may carry `job` (the owner's phrase) instead
 # of `task` (the closed two-name list, kept exactly as it was). The phrase is
 # resolved through `jarvis_quick.match()` - the SAME pure parse half chat's fast
@@ -318,7 +318,7 @@ ACTION_TASKS = ("briefing", "backup")
 #
 # THE ONE CARD IS THE WHOLE PROMISE (2026-11-03 batch audit, C2). Most chat jobs
 # run with no approval card of their own, and those schedule exactly as before.
-# A few - "forget everything from last week", "update Jarvis", a carded setting
+# A few - "forget everything from last week", "update Atlas", a carded setting
 # change - raise their OWN `jarvis_gate` card when they run. Scheduling one of
 # those would put a SECOND card on screen after the scheduler's own
 # `schedule_action` card, which is not what "ONE card naming exactly what it will
@@ -654,8 +654,8 @@ _NO_ACTION_KIND = ("An action is one of: show a note, open a web page, open a fi
 # ---- a reminder that ASKS, and the owner's own buttons (2026-11-02) ----------
 #
 # The owner's second request of 2026-11-02, verbatim in substance: *"I would like
-# to tell Jarvis exactly how I want the reminder to appear and what interactive
-# elements there are - e.g. 'hey Jarvis remind me to take a medication at 10:00
+# to tell Atlas exactly how I want the reminder to appear and what interactive
+# elements there are - e.g. 'hey Atlas remind me to take a medication at 10:00
 # a.m.' -> at 10:00 a.m. a notification on my Android phone saying 'Did you take
 # your medication?' with a Yes or No button"*, and then *"as much flexibility or
 # options as I want"*.
@@ -677,7 +677,7 @@ _NO_ACTION_KIND = ("An action is one of: show a note, open a web page, open a fi
 #   record   write the answer to the destinations below (the log line itself,
 #            the journal, a goal's progress, a habit tick)
 #   done     mark the reminder done (a one-off leaves "Just went off"; a
-#            repeating one stops repeating - it only ever makes Jarvis quieter)
+#            repeating one stops repeating - it only ever makes Atlas quieter)
 #   snooze   the same one-off copy every other Snooze makes, N minutes later
 #
 # `open-file` / `open-webpage` are deliberately NOT here in this build, and the
@@ -1144,7 +1144,7 @@ _ADDED_COLUMNS = (("list_name", "TEXT"), ("snooze_of", "TEXT"), ("snoozed_to", "
                   ("snooze_count", "INTEGER"), ("resolved_at", "REAL"),
                   ("condition_kind", "TEXT"), ("condition_target", "TEXT"),
                   # Wave D-1 (2026-10-22): "Ready for your review" - a time
-                  # Jarvis finished its part and is waiting for the OWNER. It
+                  # Atlas finished its part and is waiting for the OWNER. It
                   # is never a done state; only act("done") moves a to-do to
                   # done, exactly as before.
                   ("ready_for_review", "REAL"),
@@ -1286,7 +1286,7 @@ def _latch_fired_taint(tag: str) -> bool:
 #: (kept FIRED_KEEP, readable by id); `done` is a to-do ticked off.
 LISTED = ("active", "paused", "waiting")
 
-#: Wave D-1 (Upgrade D6): Jarvis can finish its part, but only the OWNER marks
+#: Wave D-1 (Upgrade D6): Atlas can finish its part, but only the OWNER marks
 #: a task done. This is the one sentence both apps show for that state.
 READY_SAID = "Ready for your review - only you can mark it done."
 
@@ -2125,7 +2125,7 @@ def _digest(text: str) -> str:
 #     rows and their `created_date` are identical in both modes, which is what
 #     makes toggling 100% lossless. The mode is ONE value in this file
 #     (`meta['todo_mode']`), changed from either app's Settings, or by asking
-#     Jarvis in chat (`jarvis_settings_registry.py`'s `todo_carryover` setting
+#     Atlas in chat (`jarvis_settings_registry.py`'s `todo_carryover` setting
 #     is the one door, so a tap and a sentence cannot disagree).
 #
 # The tag words are built HERE, on the PC, and handed to both apps - the same
@@ -3003,7 +3003,7 @@ class Scheduler:
 
         Only the boot line calls this (`start()` below), never `get()`: a
         second process opening the list must not take over the card a running
-        Jarvis is waiting on. It asks; it never answers.
+        Atlas is waiting on. It asks; it never answers.
         """
         stranded, self._stranded = self._stranded, []
         now = self.now()
@@ -3697,7 +3697,7 @@ class Scheduler:
         """The "Done" button: this occurrence is dealt with.
 
         A repeating reminder STOPS repeating (`end`), which is exactly what
-        deleting it would do and only ever makes Jarvis quieter. A one-off
+        deleting it would do and only ever makes Atlas quieter. A one-off
         leaves "Just went off" and is kept DONE_KEEP, like a to-do item ticked
         off. Neither asks a card: an answer that quiets something needs none.
 
@@ -3733,7 +3733,7 @@ class Scheduler:
     #: Waves of work finish; the owner decides when a TASK finished.
     #: "Ready for your review" is therefore its own marker, never `done`.
     def propose_ready(self, jid: str, *, review_note: str = "") -> tuple:
-        """Jarvis has done its part: mark a to-do READY FOR THE OWNER.
+        """Atlas has done its part: mark a to-do READY FOR THE OWNER.
 
         Nothing is completed here (`done` stays False), and there is no route
         that marks a task done except the owner's own `act("done")`.
@@ -5604,7 +5604,7 @@ def set_todo_mode_here(mode) -> str:
 
     This is the ONE door the settings registry calls
     (`jarvis_settings_registry.set_todo_carryover`), so a sentence typed or
-    spoken at Jarvis, the Settings switch on either app and
+    spoken at Atlas, the Settings switch on either app and
     POST /api/schedule/act {"do": "todo_mode"} all end at the same method - they
     cannot disagree about the state. ValueError for anything that is not one of
     the two modes."""
@@ -5761,7 +5761,7 @@ def handle_add(body: dict) -> tuple:
             if kind in ("alarm", "reminder") and ("date" in body or "time" in body):
                 # "Photo to reminder" (2026-09-28, JARVIS-API section 83):
                 # the owner's edited date and time, read as THIS PC's clock
-                # - the PC is Jarvis's only clock - and set by the owner's
+                # - the PC is Atlas's only clock - and set by the owner's
                 # tap, with no card, like any one-off reminder.
                 at = wall_at(body.get("date"), body.get("time"))
                 now = s.now()
@@ -5900,7 +5900,7 @@ def _answer_step(raw) -> Optional[int]:
 # `backend/test_schedule_actions.py`.
 
 def _documents():
-    """`jarvis_documents` - the module that owns "a folder Jarvis may look in" -
+    """`jarvis_documents` - the module that owns "a folder Atlas may look in" -
     or None when it is not beside this file.
 
     Missing is refused rather than guessed at: the allow-list is a security
@@ -5979,7 +5979,7 @@ def _path_problem(path) -> str:
     ext = os.path.splitext(path)[1].lower()
     if ext not in ACTION_FILE_EXTS:
         return NOT_A_FILE
-    # Protected from Jarvis (2026-10-31): opening a blocked file is a read
+    # Protected from Atlas (2026-10-31): opening a blocked file is a read
     # and is refused; a read-only file may still be opened.
     _P = _protection()
     if _P is not None:
@@ -6790,7 +6790,7 @@ def _answer_line(text: str, label: str, at: float) -> str:
 
     The reminder's own words, a colon, and the owner's own button label - never
     an id, a code or the module's private state. Bounded so one long reminder
-    cannot write a paragraph into a journal that Jarvis then has to read back."""
+    cannot write a paragraph into a journal that Atlas then has to read back."""
     subject = " ".join(str(text or "").split())[:80] or "reminder"
     return f"{clock(at)} — {subject}: {' '.join(str(label or '').split())[:MAX_ASK_LABEL]}"
 
@@ -7539,7 +7539,7 @@ def enrich_and_check_condition(reminder, *, readers=None, hide_memory_lists=Fals
     back empty - the caller shows the bare reminder and that is all.
 
     `readers` (all optional; a missing one means "nothing to add"):
-        memory_facts(name) -> list[str]        what Jarvis learned about a name
+        memory_facts(name) -> list[str]        what Atlas learned about a name
         email_reply_since(target, since) -> {"at": epoch} | None
                                                METADATA ONLY - the reader is
                                                never given or asked for a body

@@ -361,7 +361,7 @@ def view(said: str = "") -> dict:
 
 def handle_get(route: str) -> tuple:
     if route != PATH:
-        return 404, {"error": "that address is not a Jarvis route"}
+        return 404, {"error": "that address is not an Atlas route"}
     return 200, view()
 
 
@@ -371,7 +371,7 @@ def handle_post(route: str, body) -> tuple:
     only, so a step is always a sentence the owner wrote and the fast path
     checked; this route does not save one."""
     if route != PATH:
-        return 404, {"error": "that address is not a Jarvis route"}
+        return 404, {"error": "that address is not an Atlas route"}
     if not isinstance(body, dict):
         return 400, {"ok": False, "why": "Send {\"enabled\": true or false} or {\"delete\": name}."}
     try:
@@ -423,7 +423,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     def do_POST(self):
         if _route(self) != PATH:
             if post0 is None:
-                return self._send(404, {"error": "that address is not a Jarvis route"})
+                return self._send(404, {"error": "that address is not an Atlas route"})
             return post0(self)
         if not _allowed(self):
             return None

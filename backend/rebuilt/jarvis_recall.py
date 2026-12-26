@@ -19,7 +19,7 @@ memory decides what is TRUE. This decides what is RELEVANT to one question.
 They fail differently: a memory bug destroys a fact permanently, a recall bug
 attaches the wrong fact to one answer. Keeping them apart is what lets recall
 be tuned freely - and it is the reason the owner could park "reworking
-Jarvis's own recall" without touching the store.
+Atlas's own recall" without touching the store.
 
 THE COST OF GETTING THIS WRONG is not just a poor answer. Facts chosen here
 are injected into the prompt, and memory-prefix.patch records what that cost:
@@ -304,7 +304,7 @@ def select_facts(query: str, facts: Sequence, text_of: Optional[Callable] = None
 def explain(query: str, facts: Sequence, text_of: Optional[Callable] = None) -> list:
     """Why each fact was or was not chosen. For the memory pane.
 
-    INFERRED. It exists because "why did Jarvis bring that up" is the question
+    INFERRED. It exists because "why did Atlas bring that up" is the question
     the memory pane is for, and a relevance score with no explanation is not
     an answer.
     """

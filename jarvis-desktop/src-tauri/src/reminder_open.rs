@@ -90,7 +90,7 @@ pub(crate) fn url_problem(url: &str) -> String {
         return "That web address has a backslash in it.".to_string();
     }
     if commands::validate_external_url(url).is_err() {
-        return "That web address is not one Jarvis will open.".to_string();
+        return "That web address is not one Atlas will open.".to_string();
     }
     // `https://github.com@evil.example/` has a host of `evil.example`; the part
     // before the `@` is userinfo and every resolver ignores it.
@@ -162,7 +162,7 @@ fn target_of(job: &serde_json::Value) -> Result<(String, String), String> {
     if let Some(problem) = job.get("action_problem").and_then(|v| v.as_str()) {
         if !problem.is_empty() {
             // The PC's own re-check, in its own words ("it is not in a folder
-            // Jarvis may look in", "that file is not there any more").
+            // Atlas may look in", "that file is not there any more").
             return Err(problem.to_string());
         }
     }

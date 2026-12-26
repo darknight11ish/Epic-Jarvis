@@ -16,7 +16,7 @@
 //! | label      | role                                                        |
 //! |------------|-------------------------------------------------------------|
 //! | `quickbar` | 750×80 frameless transparent spotlight bar, always on top    |
-//! | `hud`      | 1280×820 frameless HUD pointed at the local Jarvis server    |
+//! | `hud`      | 1280×820 frameless HUD pointed at the local Atlas server    |
 
 pub mod account_addresses;
 pub mod account_secrets;
@@ -153,7 +153,7 @@ pub mod meeting;
 // never a microphone, and only while a face that can dance keeps asking.
 pub mod beat;
 pub mod music;
-// Jarvis's own calendar's ONE switch, for Settings (calendar_settings.rs;
+// Atlas's own calendar's ONE switch, for Settings (calendar_settings.rs;
 // 2026-10-30; JARVIS-API section 168): the phone has drawn this switch since
 // its own slice, and the desktop's calendar lives in the HUD, which has no
 // Settings page - so this is the Settings window's narrow path to it. It reads
@@ -192,7 +192,7 @@ pub mod satellite;
 pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
-// Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
+// Wave B (2026-11-03): the one "Personalize Atlas" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
 pub mod setup_offer;
 pub mod sidecar;
@@ -227,7 +227,7 @@ pub mod voice_fixes;
 mod voice_flow;
 pub mod voice_training;
 // "Write like me" (voiceprint.rs; PR #665, 2026-10-20): the samples and the
-// local ON/OFF switch under Settings -> "How Jarvis talks", over the PC's own
+// local ON/OFF switch under Settings -> "How Atlas talks", over the PC's own
 // loopback route. Settings window only; no card and no model.
 pub mod voiceprint;
 pub mod web_search;
@@ -294,7 +294,7 @@ mod gpu_pace_tests {
     }
 }
 
-/// Default Jarvis orchestrator base. One value, defined in [`commands`], so a
+/// Default Atlas orchestrator base. One value, defined in [`commands`], so a
 /// port change cannot be half-applied — and configuration overrides it at
 /// runtime via [`commands::jarvis_base`]. `JARVIS_HUD_PORT` defaults to 4719
 /// in `jarvis_hud.py`; nothing here assumes any other number.
@@ -456,20 +456,20 @@ pub mod events {
     /// [`crate::voice::summon_push_to_talk`] (the HUD's mic button): put
     /// focus on the mic and say how to talk. Starts no recording.
     pub const VOICE_SUMMON: &str = "voice-summon";
-    /// Payload: [`crate::voice::ListenInfo`]. "Hey Jarvis" listening changed
+    /// Payload: [`crate::voice::ListenInfo`]. "Hey Atlas" listening changed
     /// how it hears while still on: the echo-cancelled microphone stopped
     /// and it carries on through the ordinary one (`note` says so).
     pub const VOICE_LISTENING: &str = "voice-listening";
-    /// Payload: [`crate::voice_flow::BargeOnset`]. "Hey Jarvis" listening
+    /// Payload: [`crate::voice_flow::BargeOnset`]. "Hey Atlas" listening
     /// heard half a second of speech in one utterance: if a reply is
-    /// playing, the Jarvis bar may pause it and ask for the utterance to be
+    /// playing, the Atlas bar may pause it and ask for the utterance to be
     /// checked (`judge_barge_in`). See voice_flow.rs.
     pub const VOICE_BARGE_ONSET: &str = "voice-barge-onset";
     /// Payload: [`crate::voice_flow::BargeVerdict`]. The PC's answer for an
-    /// utterance the Jarvis bar asked about: stop the reply, or carry on.
+    /// utterance the Atlas bar asked about: stop the reply, or carry on.
     pub const VOICE_BARGE_VERDICT: &str = "voice-barge-verdict";
     /// Payload: `f32`, 0.0-1.0 - the microphone's own loudness, while
-    /// push-to-talk or "hey Jarvis" listening holds it open, about 30 times
+    /// push-to-talk or "hey Atlas" listening holds it open, about 30 times
     /// a second. Sent to every window (`emit_all`): the quickbar's reactor
     /// reads it (`voice.js` `setLevel`), and the Widget, the floating face
     /// and the HUD pass it into their faces, so `listening` follows the
@@ -481,13 +481,13 @@ pub mod events {
     /// ended the sentence, and the same answer said the sentence OPENED
     /// with the wake phrase (`jarvis_turn.handle`'s `wake.heard`, the
     /// spotter only). Sent to every window, at most once per utterance and
-    /// never in Jarvis Live, so the mic can show "heard you" at the first
+    /// never in Atlas Live, so the mic can show "heard you" at the first
     /// pause instead of after the whole sentence - the phone buzzes at the
     /// same moment. A cue only: whether Atlas answers is still decided by
     /// the full check of the finished clip (`VOICE_HEARD`).
     pub const VOICE_WAKE_SPOTTED: &str = "voice-wake-spotted";
     /// Payload: [`crate::voice::FaceVoiceCue`] - lip-sync: the mouth track
-    /// of the clip the Jarvis bar is playing, then its playback clock, sent
+    /// of the clip the Atlas bar is playing, then its playback clock, sent
     /// to every window by [`crate::voice::face_voice`] for the faces to
     /// move with (face-voice.js; docs/LIPSYNC.md). No words, no audio.
     pub const FACE_VOICE: &str = "face-voice";
@@ -498,7 +498,7 @@ pub mod events {
     /// Payload: none. Sent to EVERY window: the owner was away longer than
     /// "Lock again after" (or the setting was switched off), so a Show on the
     /// private lists has ended and they are read again, hidden. Every window
-    /// that draws Jarvis's words re-reads or drops what it holds - the Brain's
+    /// that draws Atlas's words re-reads or drops what it holds - the Brain's
     /// lists, the bar's thread, the widget's board, the HUD's memory graph
     /// (`lock::emit_private_hidden`, privacy audit P-1 of 2026-10-27).
     pub const PRIVATE_HIDDEN: &str = "private-hidden";
@@ -529,7 +529,7 @@ pub mod events {
     /// published by the backend and documented elsewhere in §4.)
     pub const JARVIS_EVENT: &str = "jarvis-event";
     /// Payload: [`crate::stream::LinkState`] — whether the stream is up, what
-    /// Jarvis is doing, and how many approvals are waiting.
+    /// Atlas is doing, and how many approvals are waiting.
     pub const JARVIS_LINK: &str = "jarvis-link";
     /// Payload: `{ count, items }` — the approval queue, re-read once by the
     /// backend after the doorbell rang, not once per window.
@@ -647,7 +647,7 @@ pub fn hud_page_labels(app: &AppHandle) -> Vec<String> {
 /// Pushes a value into every HUD page by evaluating a call to its feed.
 ///
 /// The main HUD and every extra chat window load the same page and hold the
-/// same conversation states, so the link, the appearance document, the Jarvis
+/// same conversation states, so the link, the appearance document, the Atlas
 /// bar's state and the one event stream all have to reach all of them - a chat
 /// window that heard none of those would draw a stale link and miss approvals.
 /// Each window is evaluated separately (there is no broadcast eval in Tauri),
@@ -812,7 +812,7 @@ fn spawn_telemetry_loop(app: AppHandle) {
         //: every `SYNC_EVERY` ticks rather than every three seconds (2026-10-09).
         let mut tick: u32 = 0;
         //: Wave B (2026-11-03): when this process started and whether the one
-        //: "Personalize Jarvis" offer has been considered. The offer waits
+        //: "Personalize Atlas" offer has been considered. The offer waits
         //: `setup_offer::OFFER_AFTER` so it cannot race the HUD's first paint,
         //: and then gets exactly one look - not one per tick.
         let launched = std::time::Instant::now();
@@ -836,7 +836,7 @@ fn spawn_telemetry_loop(app: AppHandle) {
             tick = tick.wrapping_add(1);
             if tick.is_multiple_of(notifications::SYNC_EVERY) {
                 notifications::refresh_notification_prefs(app.clone()).await;
-                // The "Personalize Jarvis" state on the same beat (Wave B):
+                // The "Personalize Atlas" state on the same beat (Wave B):
                 // one GET /api/setup, which drives the tray row and the toast.
                 // A failure leaves the state as it was - and "not known" never
                 // becomes an offer.
@@ -1070,7 +1070,7 @@ fn build_hud_window(app: &AppHandle) -> Result<(), String> {
     // actually opened. Hidden, not skipped - it is fully built and warm, and
     // the tray's "Show the HUD window" or the hotkey brings it up instantly.
     let at_login = autostart::launched_at_login();
-    // A Deny clicked on a toast while Jarvis was closed is the OTHER launch
+    // A Deny clicked on a toast while Atlas was closed is the OTHER launch
     // that must not put a window on screen. `docs/ARCHITECTURE.md` rule 2 is
     // "Deny may be a notification action. Approve may not... Approving means
     // opening the app" - so a Deny that opens the app has paid Approve's
@@ -1193,7 +1193,7 @@ pub fn run() {
             // wants a window on screen.
             #[cfg(windows)]
             if let Some(request) = winrt_toast::open_request_from_argv(&_argv) {
-                logfile::log("[jarvis] a notification click asked for Jarvis");
+                logfile::log("[jarvis] a notification click asked for Atlas");
                 winrt_toast::open_from_toast(app, &request);
                 return;
             }
@@ -1268,7 +1268,7 @@ pub fn run() {
         // poster on the event stream reads it, and `state` PANICS on a type
         // that was never managed.
         .manage(notifications::NotificationState::default())
-        // Wave B (2026-11-03): how far the "Personalize Jarvis" quiz has got,
+        // Wave B (2026-11-03): how far the "Personalize Atlas" quiz has got,
         // plus the once-per-launch offer flag. Registered with every other
         // managed type for the same reason: the telemetry loop, the tray row
         // and the HUD's dismiss command all read it, and `state` PANICS on a
@@ -1307,10 +1307,10 @@ pub fn run() {
         // other managed type - the watcher and the drawer's commands read it,
         // and `state` panics on a type that was never managed.
         .manage(clipboard_time_machine::TimeMachineState::default())
-        // The HUD's own chat stream, apart from the Jarvis bar's (hud_proxy.rs).
+        // The HUD's own chat stream, apart from the Atlas bar's (hud_proxy.rs).
         .manage(hud_proxy::HudChatState::default())
         .manage(hud_proxy::SideChatState::default())
-        // Every window's focus changes reach the app lock: a Jarvis bar,
+        // Every window's focus changes reach the app lock: an Atlas bar,
         // Brain or Settings window focused again after the owner was away is
         // hidden and asks Windows Hello (lock.rs `on_window_event`).
         .on_window_event(lock::on_window_event)
@@ -1346,7 +1346,7 @@ pub fn run() {
             hud_proxy::side_chat,
             hud_proxy::side_chat_cancel,
             hud_proxy::hud_ui_command_answer,
-            // Taking the owner where Jarvis said it would (2026-11-03). The
+            // Taking the owner where Atlas said it would (2026-11-03). The
             // route-field path and a `ui.navigate` event both land in
             // `hud_nav::dispatch`, so the areas the app can honestly open are
             // ONE table: a plain "the desktop has no such screen" sentence is
@@ -1423,7 +1423,7 @@ pub fn run() {
             commands::pause_task,
             commands::resume_task,
             commands::stop_task,
-            // "Jarvis is working on your screen, 0:42 - Stop" (screen_work.rs):
+            // "Atlas is working on your screen, 0:42 - Stop" (screen_work.rs):
             // the widget's line, and its Stop, which is the hotkey's.
             screen_work::screen_work,
             screen_work::stop_everything,
@@ -1753,7 +1753,7 @@ pub fn run() {
             tutorials::get_tutorials,
             tutorials::mark_tutorial,
             tutorials::get_faq,
-            // "What's new in Jarvis" (Task-50, Wave 12): the generated
+            // "What's new in Atlas" (Task-50, Wave 12): the generated
             // recent-changes module's own bullets, read by the Brain's
             // Tutorials tab. A read of the project's own record; nothing here
             // writes or approves.
@@ -1891,13 +1891,13 @@ pub fn run() {
             // card, answered by `/api/approve` like every other one.
             handsfree::get_handsfree,
             handsfree::set_handsfree,
-            // The Jarvis bar's "Coach this" (src/prompt-coach-panel.js): one
+            // The Atlas bar's "Coach this" (src/prompt-coach-panel.js): one
             // critique of the words in the box plus the last few turns, asked
             // of the same local model the chat would use. It SENDS NOTHING and
             // decides nothing - the owner's own press of "Send mine" or "Send
             // the suggestion" is what sends a turn - and it raises no card and
             // is never held on a stale link either, for the same reasons as
-            // the switch above. Jarvis bar only.
+            // the switch above. Atlas bar only.
             prompt_coach::coach_prompt,
             email_sending::get_email_sending,
             folders::get_folders,
@@ -1909,7 +1909,7 @@ pub fn run() {
             // "Send a file to your phone…" (2026-11-14, the design's sections
             // 6 and 8; SEND-TO-PHONE-2GB-DESIGN-2026-11-14.md): the Windows
             // OPEN-FILE dialog, then POST /api/files/prepare - the one route
-            // that may name a file OUTSIDE "Folders Jarvis may look in",
+            // that may name a file OUTSIDE "Folders Atlas may look in",
             // because the owner picked it himself. The command takes NO
             // argument, so no page can name a path here; the PC registers the
             // one file and raises the SAME `send_file_to_phone` approval card
@@ -1917,7 +1917,7 @@ pub fn run() {
             // Held on a stale link, because it raises a card. Settings window
             // only.
             folders::prepare_file_for_phone,
-            // Settings' "Protected from Jarvis" (protected.rs; the owner's
+            // Settings' "Protected from Atlas" (protected.rs; the owner's
             // request of 2026-10-31, contract
             // `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`): the list
             // (a read), the two Windows pickers, the programs running now, and
@@ -1928,7 +1928,7 @@ pub fn run() {
             protected::protection_programs,
             protected::add_protection,
             protected::remove_protection,
-            // "Spending summaries" (spending.rs): the chat table (Jarvis bar) and
+            // "Spending summaries" (spending.rs): the chat table (Atlas bar) and
             // the Settings box.
             spending::chat_table,
             spending::get_spending,
@@ -2086,7 +2086,7 @@ pub fn run() {
             voice::start_automatic_listening,
             voice::stop_automatic_listening,
             voice::speak_reply,
-            // Jarvis Live: a back-and-forth voice conversation (live.rs).
+            // Atlas Live: a back-and-forth voice conversation (live.rs).
             live::live_status,
             live::live_start,
             live::live_stop,
@@ -2115,7 +2115,7 @@ pub fn run() {
             handoff::handoff_mode,
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:
-            // "1 by default with the option for 2 in the settings of Jarvis"):
+            // "1 by default with the option for 2 in the settings of Atlas"):
             // leave that one window exactly where it is (the default), or ask
             // to bring it to the front - ONE approval card on this PC with
             // Windows Hello. Settings only; it raises no window itself.
@@ -2192,7 +2192,7 @@ pub fn run() {
             voice_flow::get_voice_moment,
             voice::summon_push_to_talk,
             voice::hud_open_bar,
-            // Lip-sync: the Jarvis bar's clip, for the faces in every window.
+            // Lip-sync: the Atlas bar's clip, for the faces in every window.
             voice::face_voice,
             voice::get_voice_status,
             voice::set_wake_word,
@@ -2296,10 +2296,10 @@ pub fn run() {
                             }
                         }
                         // Never held: not by a stale link, not by App lock,
-                        // not by a waiting card. Stopping only makes Jarvis
+                        // not by a waiting card. Stopping only makes Atlas
                         // do less (backend/jarvis_stop_all.py).
                         "stop_everything" => commands::stop_everything_now(app),
-                        // Jarvis Live's own key, OFF until the owner picks
+                        // Atlas Live's own key, OFF until the owner picks
                         // one (the owner's decision of 2026-09-28). Start is
                         // held on a stale link and under App lock, exactly
                         // as the tray's row; End never is.
@@ -2309,7 +2309,7 @@ pub fn run() {
                         // like the tray's row; stopping never is.
                         "toggle_watch" => look::toggle(app, "hotkey"),
                         // Clipboard history (Pillar 14B): opens the transform
-                        // drawer at the Jarvis bar, under App lock like every
+                        // drawer at the Atlas bar, under App lock like every
                         // other way in. It captures nothing by itself - the
                         // history is a separate switch, off until the owner
                         // turns it on in the drawer.
@@ -2362,7 +2362,7 @@ pub fn run() {
         push_to_hud(app, "appearance", &appearance);
 
         // And same reason again, for the button beside the box: a HUD that
-        // reloads while the Jarvis bar is already up would otherwise offer to
+        // reloads while the Atlas bar is already up would otherwise offer to
         // open a bar that is on screen (`windows.rs` `publish_bar_state`).
         windows::publish_bar_state(app);
     });
@@ -2566,7 +2566,7 @@ pub fn run() {
             // The floating progress box (progress_box.rs).
             progress_box::spawn(handle.clone());
 
-            // Windows Hello's app lock: hides the Jarvis bar, the Brain and
+            // Windows Hello's app lock: hides the Atlas bar, the Brain and
             // Settings once the owner has been away longer than "Lock again
             // after" (lock.rs). Does nothing while the lock is off.
             lock::spawn_watch(handle.clone());
@@ -2577,7 +2577,7 @@ pub fn run() {
             // at every launch, nothing written to disk, no word of it logged.
             clipboard_time_machine::spawn_watch(handle.clone());
 
-            // A Deny clicked on a toast while Jarvis was CLOSED. The
+            // A Deny clicked on a toast while Atlas was CLOSED. The
             // single-instance callback above only fires when a process is
             // already running, so this launch is the only place a cold-start
             // Deny can be seen at all - without it the app simply opened and
@@ -2586,14 +2586,14 @@ pub fn run() {
             // that itself. See winrt_toast.rs.
             #[cfg(windows)]
             winrt_toast::decide_denied_at_startup(&handle);
-            // And a Snooze clicked while Jarvis was closed - the same wait.
+            // And a Snooze clicked while Atlas was closed - the same wait.
             #[cfg(windows)]
             winrt_toast::snooze_at_startup(&handle);
-            // And a Stop clicked while Jarvis was closed - it answers
+            // And a Stop clicked while Atlas was closed - it answers
             // nothing, so there is nothing to wait for.
             #[cfg(windows)]
             winrt_toast::stop_at_startup(&handle);
-            // And a click on a toast's BODY, or its Open action, while Jarvis
+            // And a click on a toast's BODY, or its Open action, while Atlas
             // was closed (2026-11-13). The window is up either way - this only
             // asks, so it has nothing to wait for - but an approval's marker
             // carries its card's id, and that card has to be opened with it.
@@ -2624,13 +2624,13 @@ pub fn run() {
             appearance::adopt_at_startup(&handle);
 
             // "Match Windows light or dark mode". Reads Windows' own setting
-            // every couple of seconds and holds a switch while Jarvis is busy
+            // every couple of seconds and holds a switch while Atlas is busy
             // or an approval is waiting - see system_theme.rs for why this
             // is not `prefers-color-scheme` in the pages.
             system_theme::start(&handle);
 
             // Bind the accelerators. A failure here is not fatal: another
-            // application may already own a combination, and Jarvis still works
+            // application may already own a combination, and Atlas still works
             // from the tray in that case.
             #[cfg(desktop)]
             {
@@ -2638,7 +2638,7 @@ pub fn run() {
                 // A blank accelerator means `hotkeys::apply` already left it
                 // unbound because its own default lost to another action's
                 // saved key (finding #7, 2026-09-27) - that is not "another
-                // application", it is Jarvis settling a fight with itself,
+                // application", it is Atlas settling a fight with itself,
                 // and it already says so in the Settings page's own error
                 // for that row, so it does not belong in this toast.
                 let refused: Vec<String> = bound
@@ -2687,7 +2687,7 @@ pub fn run() {
             );
 
             // The first-run walkthrough. Last, deliberately: everything above
-            // this line is what makes Jarvis actually work, and a walkthrough
+            // this line is what makes Atlas actually work, and a walkthrough
             // that opened before the tray icon or the event stream existed
             // would be explaining surfaces that were not there yet.
             //
@@ -2702,7 +2702,7 @@ pub fn run() {
                     ));
                 }
                 // Wave B (2026-11-03, ruling Q3): the walkthrough stays the
-                // first-run surface, and the "Personalize Jarvis" quiz follows
+                // first-run surface, and the "Personalize Atlas" quiz follows
                 // it ONCE. The order matters: the walkthrough is what makes the
                 // five day-one choices, and the quiz assumes they are made
                 // (the card says so in its own words). This decides on the PC's
@@ -2718,7 +2718,7 @@ pub fn run() {
     app.run(|app, event| match event {
         // Both windows are hidden rather than destroyed, so the process
         // normally stays alive on its own. The guard covers the case where the
-        // HUD is closed outright: Jarvis keeps living in the tray. An explicit
+        // HUD is closed outright: Atlas keeps living in the tray. An explicit
         // `AppHandle::exit(code)` carries `Some(code)` and is let through.
         tauri::RunEvent::ExitRequested { code, api, .. } => {
             if code.is_none() {

@@ -5,7 +5,7 @@
 # derived from what each page actually invokes, not from what seemed plausible.
 
 # ---------------------------------------------------------------------------
-# Every Jarvis-authored window reads the one event stream. Answering a gate is
+# Every Atlas-authored window reads the one event stream. Answering a gate is
 # split out below: the whole point of the fan-out is that the surfaces that do
 # render approvals answer through the same command rather than each holding
 # their own logic — but a window with no approval UI has no business holding it.
@@ -53,14 +53,14 @@ permissions = ["allow-get-theme"]
 # Choosing the theme. Two windows offer a picker — settings and the Brain — and
 # `set_theme` fans the choice out to all four surfaces, so a third window
 # holding this grant would gain nothing and widen the surface for no reason.
-# (The Jarvis bar changes the theme when ASKED, through `bar-appearance` below,
+# (The Atlas bar changes the theme when ASKED, through `bar-appearance` below,
 # not through this set.)
 [[set]]
 identifier = "theme-write"
 description = "Change the theme for every window."
 permissions = ["allow-set-theme", "allow-set-theme-follow-system"]
 
-# Asking the Jarvis bar to change one of this computer's own looks (2026-12-12,
+# Asking the Atlas bar to change one of this computer's own looks (2026-12-12,
 # the owner asked that "every setting and tool can be adjusted through chat or
 # atlas live"): "switch to the light theme", "turn off the floating face",
 # "turn on the progress box". The PC names the change in X-Jarvis-Route's
@@ -132,7 +132,7 @@ permissions = [
 # DECIDES NOTHING - the HUD, behind App lock, is where Deny and Approve are -
 # so those two windows get only this, not `approvals` above. The same command
 # is the widget's redirect too, and that caller sends no target: it keeps the
-# Jarvis bar, where the delay-and-scroll gate lives (2026-10-17).
+# Atlas bar, where the delay-and-scroll gate lives (2026-10-17).
 [[set]]
 identifier = "open-card"
 description = "Open a waiting approval card in the HUD window. Decides nothing."
@@ -143,7 +143,7 @@ permissions = ["allow-open-approval-in-quickbar"]
 # not need the jarvis widget or jarvis bar to do so").
 #
 # One command, and NOT a permission path of its own: `decide_approval` is the
-# same command the Jarvis bar and the widget call, so every check written for
+# same command the Atlas bar and the widget call, so every check written for
 # it applies to this window unchanged - the stale-link refusal, the cut-off
 # refusal (commands.rs), Windows Hello for the card the settings say needs it,
 # and the App-lock rule (a window the lock covers approves nothing; the bar
@@ -156,7 +156,7 @@ permissions = ["allow-open-approval-in-quickbar"]
 # whose id is on screen, or answer anything with a stale link.
 [[set]]
 identifier = "hud-approvals"
-description = "Answer ONE waiting approval card from the HUD, through the same decide_approval the Jarvis bar and the widget use. Deny works on any card; Approve is held by Windows Hello where the settings ask for it, refused while the link is stale, and refused while App lock covers this window."
+description = "Answer ONE waiting approval card from the HUD, through the same decide_approval the Atlas bar and the widget use. Deny works on any card; Approve is held by Windows Hello where the settings ask for it, refused while the link is stale, and refused while App lock covers this window."
 permissions = ["allow-decide-approval"]
 
 # Keeping ONE plain new fact from the HUD's Memory tab (the owner's ruling of
@@ -177,7 +177,7 @@ permissions = ["allow-brain-memory-decide"]
 
 # The fixed Stop everything control on the HUD (owner-approved 2026-10-22):
 # the SAME command the Alt+Shift+X hotkey, the tray and the widget use. It stops
-# the running turn and Jarvis's speech, approves nothing and starts nothing, and
+# the running turn and Atlas's speech, approves nothing and starts nothing, and
 # is never held on a stale link or App lock. Separate from `task-control` on
 # purpose: this window gets no pause/resume/stop-task/inject/screen-work rights.
 [[set]]
@@ -185,13 +185,13 @@ identifier = "hud-stop"
 description = "The HUD's fixed Stop everything control: stops the running turn and speech, approves and starts nothing, and is never held on a stale link or App lock."
 permissions = ["allow-stop-everything"]
 
-# Pause, resume or stop the turn Jarvis is running right now, and annotate it.
+# Pause, resume or stop the turn Atlas is running right now, and annotate it.
 # Granted to the two windows that actually draw those controls - the quickbar
 # and the widget - and to nothing else, the same reasoning `approvals` above
 # gives for withholding itself from the settings window.
 #
 # Separate from `approvals` because it is a different question: `approvals`
-# answers a gate Jarvis is waiting on, this interrupts work already running.
+# answers a gate Atlas is waiting on, this interrupts work already running.
 # A window could plausibly want one and not the other.
 # A side question while a task runs (2026-12-15, the owner: "asking atlas in
 # chat without disrupting the tasks being completed"). Its own stream slot
@@ -211,7 +211,7 @@ permissions = [
   "allow-resume-task",
   "allow-stop-task",
   "allow-inject-task-note",
-  # "Jarvis is working on your screen, 0:42 - Stop" (screen_work.rs): which
+  # "Atlas is working on your screen, 0:42 - Stop" (screen_work.rs): which
   # screen-control plan runs (ids and times only, never its words), and the
   # line's Stop, which is exactly the Stop everything hotkey - it stops, it
   # never approves or starts anything.
@@ -240,7 +240,7 @@ permissions = [
   "allow-speak-reply",
   # Interrupting by talking (voice_flow.rs): ask for one utterance the
   # listener already heard to be checked by the PC as "stop or not" - never
-  # transcribed, sent only to this PC's Jarvis. Records nothing itself.
+  # transcribed, sent only to this PC's Atlas. Records nothing itself.
   "allow-judge-barge-in",
   # The `flow` block of /api/voice/status (a read), and the "One moment."
   # clip (GET /api/voice/moment).
@@ -261,14 +261,14 @@ permissions = [
 # microphone opens only when the owner holds that button - the `voice` set
 # above, which stays with the quickbar alone.
 #
-# And the HUD's own "Open the Jarvis bar" button, beside that window's own
+# And the HUD's own "Open the Atlas bar" button, beside that window's own
 # chat box, which chats as HUD and has no Temporary chat, New conversation,
 # "Used in this answer" or crisis panel (reversed 2026-10-06) - `hud_open_bar`,
 # which sends nothing either.
 #
 # The same button hides the bar again when it is already up (the owner's ask of
 # 2026-10-09: one button that toggles, labelled from what the shell says is on
-# screen). `hide_quickbar` is the Jarvis bar's own hide, so the worst this page
+# screen). `hide_quickbar` is the Atlas bar's own hide, so the worst this page
 # can do with it is take the bar off screen - less than `hud_open_bar` already
 # lets it do, and it decides nothing, approves nothing and hides nothing else.
 [[set]]
@@ -280,10 +280,10 @@ permissions = [
   "allow-hide-quickbar",
 ]
 
-# The HUD's own read-aloud, in Jarvis's voice instead of the webview's
+# The HUD's own read-aloud, in Atlas's voice instead of the webview's
 # (TASK-51, 2026-11-09; the owner's decision of 2026-11-08 and Gemini's Q7;
 # docs/JARVIS-API.md section 206). ONE command, `speak_reply` - the SAME one
-# the Jarvis bar's spoken answers already use: it asks THIS PC's backend for
+# the Atlas bar's spoken answers already use: it asks THIS PC's backend for
 # the sound of a piece of text (`POST /api/voice/say`) in the voice the PC is
 # configured to speak in (Kokoro's chosen speaker, or one of the owner's custom
 # voices), and returns it as a `data:audio/wav` URI the page plays.
@@ -307,14 +307,14 @@ permissions = [
 # one `speak_reply` call to this set.
 [[set]]
 identifier = "hud-speech"
-description = "Ask this PC to speak a piece of an answer in Jarvis's configured voice, and play it here. No microphone, no recording, no setting and no approval."
+description = "Ask this PC to speak a piece of an answer in Atlas's configured voice, and play it here. No microphone, no recording, no setting and no approval."
 permissions = ["allow-speak-reply"]
 
-# The HUD page's requests to Jarvis, made in Rust with the token, so the page
+# The HUD page's requests to Atlas, made in Rust with the token, so the page
 # never holds it (apps security audit M2; hud_proxy.rs). Its reads from a
 # fixed list, its chat, and the right/wrong mark on one answer - the same
 # `mark_answer` the quickbar uses. No approve or deny (they are answered in
-# the Jarvis bar or the widget), no memory writes (the Brain's), no settings.
+# the Atlas bar or the widget), no memory writes (the Brain's), no settings.
 [[set]]
 identifier = "hud-link"
 description = "The HUD page's reads from a fixed list, its chat, and the right/wrong mark, sent by Rust. Decides nothing."
@@ -351,7 +351,7 @@ permissions = [
   # is kept in this window and the phone has no card at all.
   "allow-hud-connect-account-save",
   "allow-hud-connect-account-cancel",
-  # The "Personalize Jarvis" banner's "Not now" (Wave B, 2026-11-03; ruling
+  # The "Personalize Atlas" banner's "Not now" (Wave B, 2026-11-03; ruling
   # Q4): the page holds no token and its own POSTs are refused, so this is the
   # one write it can make - `POST /api/setup/progress {"dismiss": true}`,
   # whose whole effect is one timestamp in `setup.json`. It is navigation
@@ -371,14 +371,14 @@ permissions = [
 # grant even if a window asked for one.
 #
 # `set_attention_limits` (2026-10-08) writes the two numbers the budget card
-# shows: how many times a day Jarvis may speak up unasked, and the hour the
+# shows: how many times a day Atlas may speak up unasked, and the hour the
 # brief arrives. It can still approve nothing - turning the budget DOWN, and
 # moving the hour, apply at once, and turning it UP is a loosening that the
 # BACKEND puts to the owner on its own approval card before writing anything.
 # The window grants the ask, never the yes.
 [[set]]
 identifier = "attention-surface"
-description = "Read the daily brief, mark it read, mute spoken interruptions until tomorrow, and set how often Jarvis may speak up or when the brief arrives. Approves nothing."
+description = "Read the daily brief, mark it read, mute spoken interruptions until tomorrow, and set how often Atlas may speak up or when the brief arrives. Approves nothing."
 permissions = [
   "allow-get-digest",
   "allow-mark-digest-seen",
@@ -446,7 +446,7 @@ permissions = [
   "allow-stream-chat",
   "allow-cancel-chat",
   # Before a screen capture is sent: does the local model see pictures?
-  # Reads the model's name from Jarvis and its abilities from loopback
+  # Reads the model's name from Atlas and its abilities from loopback
   # Ollama. Sends nothing about the picture (vision.rs).
   "allow-local-model-vision",
   "allow-set-route-lane",
@@ -482,7 +482,7 @@ permissions = [
   # nothing else - the app lock still applies. It changes no setting.
   # "Earlier chats" uses it too, for the Brain's History tab.
   "allow-open-fix-place",
-  # "Continue this chat" and Jarvis Live's "Move it here" (the chat audit,
+  # "Continue this chat" and Atlas Live's "Move it here" (the chat audit,
   # 2026-09-28): the one conversation to carry on, read from History - a
   # chat or a Live session only, refused while the private lists are hidden.
   "allow-chat-continue-open",
@@ -498,7 +498,7 @@ permissions = [
   # `send`) - it opens no way out of the PC, keeps nothing (the PC writes no
   # chat history, no fact and no count), raises no approval card and is never
   # held on a stale link, for exactly the reasons the switch's own set above
-  # gives. The Jarvis bar's alone: the button lives beside the box that holds
+  # gives. The Atlas bar's alone: the button lives beside the box that holds
   # the words it reads.
   "allow-coach-prompt",
   # "Chat about this project" on the bar (src/chat-project.js, PR #1976,
@@ -537,7 +537,7 @@ permissions = [
   "allow-clipboard-tm-transform",
 ]
 
-# "Used in this answer" under the quickbar's answer, and "Jarvis remembered N
+# "Used in this answer" under the quickbar's answer, and "Atlas remembered N
 # things" in the Brain (the owner's decision, 2026-09-25): the words of the
 # few facts an answer used or automatic learning just saved, by id (brain/
 # used.rs) - held back like every memory list while "Windows Hello for memory
@@ -563,7 +563,7 @@ permissions = [
   # the whole warning, and it is a read of the same conversation.
   #
   # It used to be granted only by the `brain-memory` set, which the Brain holds
-  # and the Jarvis bar does not: the bar's copy of this exact flow asked, was
+  # and the Atlas bar does not: the bar's copy of this exact flow asked, was
   # refused by Tauri, and swallowed the refusal into the number 0, so the bar
   # said "some other facts stay" where the Brain named the count. Same read,
   # same question, so it belongs beside the two calls it is part of
@@ -609,12 +609,12 @@ permissions = [
   "allow-note-targets",
   # The gear on the widget's own bar, and the fix buttons on its offline card
   # ("Reconnect", "Show me where"). Both call the same navigation-only command
-  # the Jarvis bar and the Brain already hold: it opens or focuses the Settings
+  # the Atlas bar and the Brain already hold: it opens or focuses the Settings
   # window (or the Brain) at a named place, changes no setting and approves
   # nothing (plain_errors.rs `open_fix_place`). The widget's offline card had
   # been invoking it since it was written, and every one of those taps was
   # refused at the ACL - the permission was never granted to this surface, so
-  # the one button offered when Jarvis is unreachable did nothing at all.
+  # the one button offered when Atlas is unreachable did nothing at all.
   "allow-open-fix-place",
 ]
 
@@ -631,7 +631,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "settings-surface"
-description = "Read and write the connection settings, backend supervision, the log location and whether Jarvis starts with Windows. Privileged: keep this to the settings window."
+description = "Read and write the connection settings, backend supervision, the log location and whether Atlas starts with Windows. Privileged: keep this to the settings window."
 permissions = [
   # The global accelerators. A write, and a privileged-feeling one — it binds
   # keys machine-wide — so it sits with the other settings-only powers rather
@@ -664,7 +664,7 @@ permissions = [
   # Updating BOTH halves in one press (2026-10-13, the owner's own request):
   # the Python backend's patches through the one script allowed to change that
   # folder, then the signed desktop release. `update_both` replaces the
-  # executable AND writes into the folder Jarvis runs from, so it is the
+  # executable AND writes into the folder Atlas runs from, so it is the
   # largest thing in this list and it sits here for the same reason
   # `install_update` does - behind the window a person had to open on purpose.
   # It is one command rather than two the page could reorder, so the order
@@ -723,14 +723,14 @@ permissions = [
   # the event stream is stale; leaving it to Ollama always goes through.
   "allow-set-chat-card",
   # "When to suggest the bigger model": the two settings that decide
-  # whether Jarvis may OFFER "One bigger model on both cards" on its own
-  # (2026-09-27). No card either way - it only changes whether Jarvis
+  # whether Atlas may OFFER "One bigger model on both cards" on its own
+  # (2026-09-27). No card either way - it only changes whether Atlas
   # offers, never what it may do without a person's yes - so it sits here
   # with manner/humour, not with the switch above.
   "allow-set-second-card-suggest",
   # "Big model (slow)": what was found (colibri, Python, memory, the models
   # and their drives) and one switch at a time. Turning a switch ON lets
-  # Jarvis start colibri on this PC for background jobs once its approval
+  # Atlas start colibri on this PC for background jobs once its approval
   # card is approved, so it sits with the other settings-only powers. It
   # approves nothing itself - ON only raises the card, and is held while the
   # event stream is stale - and there is no form that sends more than one
@@ -816,7 +816,7 @@ permissions = [
   # sent to the PC.
   "allow-get-account-addresses",
   "allow-save-account-address",
-  # "What Jarvis can reach": every way Jarvis can reach something outside
+  # "What Atlas can reach": every way Atlas can reach something outside
   # itself, whether each is on, where it goes (a host only) and whether it
   # asks first - written by the PC from its settings, never by the model.
   # A read: it changes nothing, and no key or private link is in it.
@@ -824,7 +824,7 @@ permissions = [
   # "Limits and frequency" (backend/limits-read.patch + limits-settings.patch,
   # 2026-10-08): the limits the owner can change, read and written through ONE
   # table on the PC. The READ changes nothing. The WRITE approves nothing: a
-  # number turned DOWN applies at once, and turning one UP that lets Jarvis do
+  # number turned DOWN applies at once, and turning one UP that lets Atlas do
   # more is a loosening the BACKEND puts to the owner on its own approval card
   # before writing anything. Held on a stale link in Rust, like every other
   # change sent to the PC.
@@ -879,7 +879,7 @@ permissions = [
   # setting in this window of that shape: it opens no way out of the PC, takes
   # no action and loosens no rule (the design's choice B, written down so "no
   # card" stays a decision and never an oversight). The "Coach this" button
-  # beside the box in the Jarvis bar is a later piece of work, with its own
+  # beside the box in the Atlas bar is a later piece of work, with its own
   # commands.
   "allow-get-prompt-coach",
   "allow-set-prompt-coach",
@@ -920,7 +920,7 @@ permissions = [
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.
   "allow-get-email-sending",
-  # "Folders Jarvis may look in" (backend/documents.patch, 2026-09-26): the
+  # "Folders Atlas may look in" (backend/documents.patch, 2026-09-26): the
   # list (a read); adding ONE folder through the Windows folder picker - the
   # PC raises one approval card, held on a stale link in Rust; removing one
   # at once; bringing in a Notion export through the Windows file picker,
@@ -938,7 +938,7 @@ permissions = [
   "allow-notion-sync-check",
   "allow-notion-sync-apply",
   "allow-prepare-file-for-phone",
-  # "Protected from Jarvis" (the owner's request of 2026-10-31; contract
+  # "Protected from Atlas" (the owner's request of 2026-10-31; contract
   # `.dsh-scratch/PROTECTED-ITEMS-2026-10-31/CONTRACT.md`): the list (a read);
   # a folder or file chosen through the Windows pickers - the pickers run in
   # Rust, so this window gets only the chosen path; the programs running now
@@ -974,7 +974,7 @@ permissions = [
   # by QR code, with a key per device. Starting a pairing is PC only on the
   # backend too; the QR code is drawn in Rust and only the picture reaches
   # this page, never its text. Pair a phone ends in ONE approval card
-  # (Windows Hello, PC only), answered in the Jarvis bar or the widget like
+  # (Windows Hello, PC only), answered in the Atlas bar or the widget like
   # every other - held on a stale link in Rust. Removing a device and
   # retiring the old shared key only take access away: at once, never held.
   # Labelling a device (docs/MULTI-DEVICE-DESIGN.md, the first slice,
@@ -1021,7 +1021,7 @@ permissions = [
   # owner answers), so it is held on a stale link in Rust. Nothing here prunes
   # on load or on a timer: the owner presses, reads, and confirms.
   "allow-devices-cleanup",
-  # "How Jarvis talks" (backend/manner.patch): warm and brief, or plain, and
+  # "How Atlas talks" (backend/manner.patch): warm and brief, or plain, and
   # the Humour switch beside it (the owner's decision, 2026-09-27). Wording
   # only; no card either way; held on a stale link in Rust.
   "allow-get-manner",
@@ -1112,7 +1112,7 @@ permissions = [
   # wake word, the stop word and Smart Turn (GET /api/voice/status). A read:
   # it records nothing and changes nothing. Training stays on the phone.
   "allow-get-voice-status",
-  # The PC's "hey Jarvis" switch, one direction at a time. OFF is immediate
+  # The PC's "hey Atlas" switch, one direction at a time. OFF is immediate
   # and never held - it only narrows what listens. ON approves nothing: the
   # server raises ONE approval card (change_own_config), and ON is held
   # while the event stream is stale.
@@ -1121,7 +1121,7 @@ permissions = [
   # custom voices (voice_training.rs). Recording opens the microphone, so it
   # sits here with the other settings-only powers and nowhere else; the
   # recordings are held in the app's memory, never in the page, never on
-  # disk, and sent only to this Jarvis. Everything that widens who Jarvis
+  # disk, and sent only to this Atlas. Everything that widens who Atlas
   # obeys, what it reads aloud or how it speaks only raises ONE approval
   # card (and is held while the event stream is stale): finishing a
   # training, loosening a setting, adding a voice, switching to one, the
@@ -1230,7 +1230,7 @@ permissions = [
   # anything - the owner still confirms the result with Save.
   "allow-crash-notes",
   "allow-find-python",
-  # "What Jarvis can see" (Settings -> Look at this and Watch with me): whether
+  # "What Atlas can see" (Settings -> Look at this and Watch with me): whether
   # a look or a Watch with me session is on right now, in fixed words and
   # numbers only - never a program, a site, a title or a word from the screen
   # (look.rs). The page needs it to say whether this PC can look at all, and
@@ -1267,7 +1267,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 # The Brain window, and only the Brain window.
 #
-# Split into three sets rather than one, because reading what Jarvis knows,
+# Split into three sets rather than one, because reading what Atlas knows,
 # putting a file back, and replacing the model that answers every question are
 # three different powers. A capability file can grant the first without the
 # third, which is the whole reason the ACL exists.
@@ -1316,7 +1316,7 @@ permissions = [
   "allow-brain-watch-seen",
 ]
 
-# Changing what Jarvis is made of. Removing a skill takes an ability away for
+# Changing what Atlas is made of. Removing a skill takes an ability away for
 # good, and switching a model replaces the weights that answer every question
 # the owner asks. Neither is undoable from the same screen that did it —
 # rollback exists for models, but nothing reinstalls a removed skill, because
@@ -1344,7 +1344,7 @@ permissions = [
   "allow-brain-ask-about-update",
 ]
 
-# Changing what Jarvis remembers about the owner.
+# Changing what Atlas remembers about the owner.
 #
 # Its own set rather than part of `brain-act`, because that set is explicitly
 # the things that "move toward a state the owner already had" and forgetting is
@@ -1358,7 +1358,7 @@ permissions = [
 # every other item here.
 [[set]]
 identifier = "brain-memory"
-description = "Keep or discard a proposed fact, reword one, stop one being recalled, erase the words of one for good, export the store, read what Jarvis believed at a past moment, turn the background learner on or off, list what it saved automatically and turn its three automatic-learning switches on (an approval card) or off, retry a failed learning check (which approves and saves nothing), pin or unpin a fact on \"Always keep in mind\", and tag or untag a fact for \"Between us\". One fact per decision; there is no bulk form."
+description = "Keep or discard a proposed fact, reword one, stop one being recalled, erase the words of one for good, export the store, read what Atlas believed at a past moment, turn the background learner on or off, list what it saved automatically and turn its three automatic-learning switches on (an approval card) or off, retry a failed learning check (which approves and saves nothing), pin or unpin a fact on \"Always keep in mind\", and tag or untag a fact for \"Between us\". One fact per decision; there is no bulk form."
 permissions = [
   "allow-brain-memory-decide",
   "allow-brain-memory-forget",
@@ -1389,7 +1389,7 @@ permissions = [
   "allow-brain-memory-learning-auto",
   "allow-brain-memory-learning-sensitive",
   # The third switch (2026-11-02, option C1 of the memory-card research):
-  # "Save facts even when Jarvis had to reword them". The Brain draws it
+  # "Save facts even when Atlas had to reword them". The Brain draws it
   # beside the other two in the same card (brain.js paintAutoSettings), so the
   # Brain must hold it - leaving it to `learning-settings` alone left the
   # switch drawn here and refused here. One setting per call; ON raises ONE
@@ -1462,13 +1462,13 @@ permissions = [
 # names are the owner's words, so Rust hides them with the private lists and
 # holds every write on a stale link.
 #
-# "Continue this chat" (the chat audit, 2026-09-28) brings up the Jarvis bar
+# "Continue this chat" (the chat audit, 2026-09-28) brings up the Atlas bar
 # and names the chat to carry on - the id only; the bar reads it itself
 # (chat_continue_open, in quickbar-surface). Copy on an opened old answer
 # uses the same private copy as the bar's own Copy (clipboard_privacy.rs).
 [[set]]
 identifier = "brain-history"
-description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, pin or unpin ONE message and read the one list of pinned messages (no card), fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Jarvis bar to continue, and copy an old answer. No bulk delete."
+description = "List, read and search the chat history kept on the PC, sort chats under the owner's own tags (and switch on overnight tag suggestions, which only ever raise a card), put a divider above one of their own messages, pin or unpin ONE message and read the one list of pinned messages (no card), fork a chat from a message into a new one, archive or bring back one conversation (reversible, card-free, and its archived list), delete one conversation, change its two settings (turning it on only raises an approval card), hand a chat to the Atlas bar to continue, and copy an old answer. No bulk delete."
 permissions = [
   "allow-brain-history-list",
   "allow-brain-history-open",
@@ -1557,8 +1557,8 @@ permissions = [
 # is a read - the words taken out in Rust while "Windows Hello for memory
 # lists and chat history" hides the private lists. A change names ONE job
 # (pause, resume, delete, done, add time) or adds ONE to-do item; none raises
-# a card, because none can make Jarvis do more - a repeating job's card is
-# raised on the PC when it is SET, by talking to Jarvis. Every change is held
+# a card, because none can make Atlas do more - a repeating job's card is
+# raised on the PC when it is SET, by talking to Atlas. Every change is held
 # while the event stream is stale. There is no "delete all". Since 2026-09-25
 # a change may also be a Snooze (one job that went off, no card), and ONE
 # NAMED list ("shopping") may be cleared after the page's "are you sure?",
@@ -1709,16 +1709,16 @@ permissions = [
 ]
 
 # "File history" (LM-2C; JARVIS-API section 140; brain/guardian.rs): the copies
-# Jarvis took of a file before changing it - the module's own bounded diff, and
+# Atlas took of a file before changing it - the module's own bounded diff, and
 # ONE restore that asks the PC, which raises the EXISTING undo_action card in
-# the Jarvis bar. Nothing is approved here. The whole drawer hides in Rust under
+# the Atlas bar. Nothing is approved here. The whole drawer hides in Rust under
 # App lock and "Hide memory lists and chat history" before a file name is read,
 # and the list itself rides on brain_read's allowlist (`guardian_history`), so
 # only these two commands need a grant of their own. The Brain window only: no
 # other page draws a Restore button.
 [[set]]
 identifier = "brain-guardian"
-description = "Read the bounded difference of one file version Jarvis kept, and ask the PC to put it back (the PC raises ONE undo_action card in the Jarvis bar). The list is a brain_read section. Hidden whole under App lock and the hidden lists. Approves nothing."
+description = "Read the bounded difference of one file version Atlas kept, and ask the PC to put it back (the PC raises ONE undo_action card in the Atlas bar). The list is a brain_read section. Hidden whole under App lock and the hidden lists. Approves nothing."
 permissions = [
   "allow-guardian-diff",
   "allow-guardian-restore",
@@ -1916,7 +1916,7 @@ permissions = [
 ]
 
 # "Photo to reminder" (photo-reminder.patch; the owner's choice of
-# 2026-09-28): a picture - a screen capture in the Jarvis bar, a picture file
+# 2026-09-28): a picture - a screen capture in the Atlas bar, a picture file
 # in the Brain's Coming up - goes to the PC, which reads its words with
 # Windows' own text recognition and PROPOSES a reminder; a scan sets nothing
 # up. The owner's tap then adds ONE one-off reminder (no card, like any
@@ -2008,10 +2008,10 @@ permissions = [
 # history" hides the private lists. A change is ONE action from a fixed list
 # (brain/projects.rs ACTIONS) - the page never names a URL - and the PC
 # decides which raise a card: Shareable ON and taking off a private mark
-# Jarvis made itself, one change_own_config card each. Every change is held
+# Atlas made itself, one change_own_config card each. Every change is held
 # while the event stream is stale, except Shareable OFF. A coding project's
 # folder comes only from the Windows folder picker (a typed path is
-# refused in Rust), and the PC accepts only one on "Folders Jarvis may look
+# refused in Rust), and the PC accepts only one on "Folders Atlas may look
 # in". Nothing here runs a benchmark's command: that is a later step.
 [[set]]
 identifier = "brain-projects"
@@ -2026,7 +2026,7 @@ permissions = [
 # the owner's decision of 2026-09-28). Reading the status or the list for
 # some days is a read - the list's words hidden in Rust while "Windows Hello
 # for memory lists and chat history" hides the private lists, or App lock
-# has locked Jarvis. A change is ONE of two actions from a fixed list
+# has locked Atlas. A change is ONE of two actions from a fixed list
 # (brain/forget_range.rs) - the page never names a URL: "Forget these" sends
 # the ids still ticked, and the PC raises ONE card carrying the count and the
 # days - every title and date stays on the page - (never approved here,
@@ -2035,7 +2035,7 @@ permissions = [
 # removed, within 10 minutes, with no card; it is never held.
 [[set]]
 identifier = "brain-forget-range"
-description = "Read what Jarvis learned and the chats from some days, ask the PC to forget the ticked ones (the PC raises ONE approval card), and Undo within 10 minutes. Approves nothing."
+description = "Read what Atlas learned and the chats from some days, ask the PC to forget the ticked ones (the PC raises ONE approval card), and Undo within 10 minutes. Approves nothing."
 permissions = [
   "allow-forget-range-read",
   "allow-forget-range-write",
@@ -2043,10 +2043,10 @@ permissions = [
 
 # "Inbox tidy by voice" (backend/inbox-tidy.patch; JARVIS-API section 95; the
 # owner's decision of 2026-09-28). The tidy itself is an ordinary approval
-# card, decided in the Jarvis bar (never by voice, never from the widget's
+# card, decided in the Atlas bar (never by voice, never from the widget's
 # one line). This set is only the Undo strip under the bar's input: reading
 # whether a tidy is open to Undo is a read (the PC's words taken out in Rust
-# while Jarvis is locked or the private lists are hidden), and Undo puts back
+# while Atlas is locked or the private lists are hidden), and Undo puts back
 # what the last tidy changed - one tap, no card, held on a stale link and
 # while the words are hidden. It cannot start a tidy or approve anything.
 [[set]]
@@ -2061,7 +2061,7 @@ permissions = [
 # JARVIS-API section 132; the owner's pick of 2026-12-13). Reading whether the
 # receipts that answer named can still be undone is a read (only ids, whether
 # each can be undone and the PC's sentence about the last Undo card reach the
-# page; the PC is not asked while Jarvis is locked or the private lists are
+# page; the PC is not asked while Atlas is locked or the private lists are
 # hidden). Undo asks the PC for ONE undo_action approval card - held on a
 # stale link and while the words are hidden. It cannot approve that card.
 [[set]]
@@ -2073,13 +2073,13 @@ permissions = [
 ]
 
 # "Spending summaries" (backend/spending.patch; JARVIS-API section 100; the
-# owner's decision of 2026-09-30). The Jarvis bar reads the table a chat answer
+# owner's decision of 2026-09-30). The Atlas bar reads the table a chat answer
 # announced, by id: a read, never held on a stale link, and never asked for
-# while the private lists are hidden or App lock has locked Jarvis. It cannot
+# while the private lists are hidden or App lock has locked Atlas. It cannot
 # write anything and cannot reach the Settings box's commands.
 [[set]]
 identifier = "spending-table"
-description = "Read the spending table a chat answer announced, by its id (a read; hidden in Rust while the private lists are hidden or Jarvis is locked)."
+description = "Read the spending table a chat answer announced, by its id (a read; hidden in Rust while the private lists are hidden or Atlas is locked)."
 permissions = [
   "allow-chat-table",
 ]
@@ -2102,8 +2102,8 @@ permissions = [
   "allow-spending-suggest",
 ]
 
-# The picture of a filled-in web form on the "Jarvis wants to submit this form"
-# card (docs/FORM-REVIEW-DESIGN.md, 2026-09-30). One read, for the Jarvis bar's
+# The picture of a filled-in web form on the "Atlas wants to submit this form"
+# card (docs/FORM-REVIEW-DESIGN.md, 2026-09-30). One read, for the Atlas bar's
 # full card only - never the widget or a notification. Answers nothing while
 # App lock is on, never logs the picture, cannot approve or change anything.
 [[set]]
@@ -2116,15 +2116,15 @@ permissions = ["allow-form-review-picture"]
 # is a read. ONE thing per call to the running session - pause, resume, +10
 # minutes, stop, and the widget's Lock on - no card (jarvis_focus.py says
 # why); resume, extend and lock are held on a stale link in Rust, pause and
-# stop are not (they only make Jarvis do less). Starting one is its own set,
+# stop are not (they only make Atlas do less). Starting one is its own set,
 # the Brain's alone: the widget shows and steers a session, it does not start
 # one.
-# Jarvis Live (live.rs; docs/LIVE-DESIGN.md; the owner's answers of
+# Atlas Live (live.rs; docs/LIVE-DESIGN.md; the owner's answers of
 # 2026-09-28): a back-and-forth voice conversation on this PC. Start needs no
 # card (the owner's own act) but is held on a stale link and while App lock
-# would ask; Stop and Mute only make Jarvis hear less and are never held. The
+# would ask; Stop and Mute only make Atlas hear less and are never held. The
 # microphone itself is voice.rs's and only a server on this PC hears it. The
-# Jarvis bar holds the whole set; the always-on-top badge holds it too, so
+# Atlas bar holds the whole set; the always-on-top badge holds it too, so
 # the owner can always end Live from the sign that says it is on.
 [[set]]
 identifier = "face-studio"
@@ -2150,7 +2150,7 @@ permissions = [
 
 [[set]]
 identifier = "live"
-description = "Jarvis Live: read the session (fixed words and minutes, never what was said), start it (no card; held on a stale link and under App lock), stop it, more time, carry on, mute or unmute."
+description = "Atlas Live: read the session (fixed words and minutes, never what was said), start it (no card; held on a stale link and under App lock), stop it, more time, carry on, mute or unmute."
 permissions = [
   "allow-live-status",
   "allow-live-start",
@@ -2160,12 +2160,12 @@ permissions = [
 ]
 
 # Live's microphone holds - closed while a card is shown or an answer is
-# spoken under "Interrupt by tap only" (live.rs `live_hold`). Only the Jarvis
+# spoken under "Interrupt by tap only" (live.rs `live_hold`). Only the Atlas
 # bar shows cards and plays answers, so only it holds this; the badge never
 # calls it (the 2026-09-28 desktop audit, #5).
 [[set]]
 identifier = "live-hold"
-description = "Jarvis Live: keep the microphone closed while the Jarvis bar shows a card or speaks an answer under \"Interrupt by tap only\", and open it again after."
+description = "Atlas Live: keep the microphone closed while the Atlas bar shows a card or speaks an answer under \"Interrupt by tap only\", and open it again after."
 permissions = ["allow-live-hold"]
 
 # "Look at this" and "Watch with me" (look.rs; docs/SCREEN-DESIGN.md; the
@@ -2173,9 +2173,9 @@ permissions = ["allow-live-hold"]
 # never a program, a site, a title or a word from the screen) and one verb on
 # it: start (no card - the owner's own act - but held on a stale link and
 # under App lock), more time (held on a stale link), stop and "the bar
-# closed" (never held: they only make Jarvis look less). The Jarvis bar holds
+# closed" (never held: they only make Atlas look less). The Atlas bar holds
 # it, and so does the always-on-top badge, so the owner can always stop
-# watching from the sign that says Jarvis is.
+# watching from the sign that says Atlas is.
 [[set]]
 identifier = "screen-watch"
 description = "Watch with me: read the session (fixed words and minutes, never a word from the screen), start it (no card; held on a stale link and under App lock), more time, stop it."
@@ -2184,10 +2184,10 @@ permissions = [
   "allow-screen-watch",
 ]
 
-# The Never look at list - programs and websites Jarvis never looks at. Only
+# The Never look at list - programs and websites Atlas never looks at. Only
 # Settings shows it (the names are the owner's bank, among other things): read
 # it, add to it at once (stricter), and take an entry off with ONE approval
-# card on this PC (it loosens what Jarvis may see).
+# card on this PC (it loosens what Atlas may see).
 [[set]]
 identifier = "screen-never-look"
 description = "Read the Never look at list, add a program or website to it at once, or ask to take one off (one approval card on this PC)."
@@ -2205,13 +2205,13 @@ permissions = ["allow-screen-picture"]
 
 # The headless browser's switch (browser_engine.rs; backend/jarvis_browser_engine.py;
 # the owner's decision of 2026-09-29): Obscura, a browser with no window, that
-# Jarvis may choose for plain reading. Read it, turn it on (ONE approval card on
-# this PC, held on a stale link) or off (at once), and pick which browser Jarvis
+# Atlas may choose for plain reading. Read it, turn it on (ONE approval card on
+# this PC, held on a stale link) or off (at once), and pick which browser Atlas
 # uses by default. Only Settings shows it; it carries a switch position, a mode
 # and words - never a word from a web page.
 [[set]]
 identifier = "browser-engine"
-description = "Read the headless browser's setting, ask to turn it on (one approval card on this PC), turn it off at once, or pick which browser Jarvis uses by default."
+description = "Read the headless browser's setting, ask to turn it on (one approval card on this PC), turn it off at once, or pick which browser Atlas uses by default."
 permissions = ["allow-browser-engine"]
 
 # The data and maths sandbox's switch (sandbox_exec.rs; LM-1C, 2026-10-18;
@@ -2308,7 +2308,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "learning-settings"
-description = "Read the three learning switches and their waiting cards, turn background learning on (one approval card on this PC) or off at once, turn automatic remembering of sensitive topics on (one card) or off, and turn \"Save facts even when Jarvis had to reword them\" on (one card) or off (2026-11-02). Settings only; it never reads a saved fact, never forgets one and never exports anything."
+description = "Read the three learning switches and their waiting cards, turn background learning on (one approval card on this PC) or off at once, turn automatic remembering of sensitive topics on (one card) or off, and turn \"Save facts even when Atlas had to reword them\" on (one card) or off (2026-11-02). Settings only; it never reads a saved fact, never forgets one and never exports anything."
 permissions = [
   "allow-brain-memory-learning",
   "allow-brain-memory-learning-status",
@@ -2320,7 +2320,7 @@ permissions = [
 # The big coding model's switch (2026-10-22; `big_coder.rs`; backend
 # `jarvis_big_coder.py`, route added by `big-coder.patch`, JARVIS-API §126).
 # Read the switch and ask for it ON (the PC raises ONE approval card) or OFF at
-# once. It never starts or stops the model - that pauses Jarvis's own lanes and
+# once. It never starts or stops the model - that pauses Atlas's own lanes and
 # is the model's separate call. Settings only: no other window draws it.
 # ---------------------------------------------------------------------------
 [[set]]
@@ -2395,11 +2395,11 @@ permissions = [
 ]
 
 # "Talk to a chatbot for me" (backend/chatbot-routes.patch; the owner's decisions of
-# 2026-09-27 and 2026-09-28): Jarvis asks an AI chatbot about something for
+# 2026-09-27 and 2026-09-28): Atlas asks an AI chatbot about something for
 # the owner, within limits approved on ONE card. Reading the conversation is
 # a read (the goal and the transcript taken out in Rust while the private
 # lists are hidden). Starting one and changing its limits each raise a card
-# on the PC and are held on a stale link; Stop and Pause only make Jarvis do
+# on the PC and are held on a stale link; Stop and Pause only make Atlas do
 # less and are not held; Resume raises the task's own card and is held. The
 # Brain's alone.
 [[set]]
@@ -2417,10 +2417,10 @@ permissions = [
 ]
 
 # "Chat with customer support for me" (jarvis_support.py; the owner's
-# decisions of 2026-09-28): Jarvis chats with a company's customer support in
+# decisions of 2026-09-28): Atlas chats with a company's customer support in
 # the owner's name. Reading the chat is a read (the owner's words taken out in
 # Rust while the private lists are hidden). Starting one raises ONE card on
-# the PC and is held on a stale link; Stop and Take over only make Jarvis do
+# the PC and is held on a stale link; Stop and Take over only make Atlas do
 # less and are not held; Decline and "Say something else" send words and are
 # held; accepting an offer is only ever the offer's own card. Export writes
 # a file the owner picks, and is held while the private lists are hidden. The
@@ -2457,12 +2457,12 @@ permissions = [
 #
 # This is the one thing that window persists, and it is shared rather than
 # local — the server holds it so the phone sees the same choice. It changes how
-# Jarvis LOOKS and nothing else: it cannot approve anything, start anything, or
+# Atlas LOOKS and nothing else: it cannot approve anything, start anything, or
 # reach the connection settings.
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "appearance"
-description = "Read and write which face Jarvis wears and how each state looks. Cosmetic; approves nothing."
+description = "Read and write which face Atlas wears and how each state looks. Cosmetic; approves nothing."
 permissions = ["allow-get-appearance", "allow-set-appearance"]
 
 # Reading it, and nothing else. The widget wears the owner's face (it used to
@@ -2471,7 +2471,7 @@ permissions = ["allow-get-appearance", "allow-set-appearance"]
 # shared with the phone. Neither may change them: that is the Faces window.
 [[set]]
 identifier = "appearance-read"
-description = "Read which face Jarvis wears and whether that choice is shared with the phone. Cosmetic and read-only."
+description = "Read which face Atlas wears and whether that choice is shared with the phone. Cosmetic and read-only."
 permissions = ["allow-get-appearance"]
 
 # The sun, the moon and the weather, read only: the Widget and the floating
@@ -2520,7 +2520,7 @@ identifier = "stories-open"
 description = "Open the Story desk window."
 permissions = ["allow-open-stories"]
 
-# The "Everything Jarvis can do" button (2026-10-08,
+# The "Everything Atlas can do" button (2026-10-08,
 # docs/FEATURES-LIST-DESIGN.md), and the same row in the tray menu, which calls
 # `windows::show_features` in process and needs no grant for it. Opens a window
 # that reads one bundled list of text and draws it; it changes nothing, on this
@@ -2535,7 +2535,7 @@ permissions = ["allow-open-stories"]
 # window that has no reason to hold it.
 [[set]]
 identifier = "features-open"
-description = "Open the read-only \"Everything Jarvis can do\" window."
+description = "Open the read-only \"Everything Atlas can do\" window."
 permissions = ["allow-open-features"]
 
 # ---------------------------------------------------------------------------
@@ -2584,7 +2584,7 @@ permissions = [
   "allow-get-tutorials",
   "allow-mark-tutorial",
   "allow-get-faq",
-  # "What's new in Jarvis" (Task-50, Wave 12): the generated recent-changes
+  # "What's new in Atlas" (Task-50, Wave 12): the generated recent-changes
   # module's own bullets. A read of the project's own record - nothing written,
   # no card. Its one control uses the `open-fix-place` grant this window
   # already holds (brain.js's own navigation), asking for `updates`.
@@ -2592,7 +2592,7 @@ permissions = [
 ]
 
 # Settings -> Docker (docker.rs; backend/jarvis_docker.py;
-# docs/DOCKER-INTEGRATION-DESIGN.md): the containers Jarvis itself uses on this
+# docs/DOCKER-INTEGRATION-DESIGN.md): the containers Atlas itself uses on this
 # PC, start or stop one (held on a stale link; a start is one approval card),
 # and "Start web search by itself" (one card on, instant off). Settings only.
 [[set]]
@@ -2605,7 +2605,7 @@ permissions = ["allow-docker-containers"]
 # "make this a setting for both options with 1 as the default"). Read the
 # choice, its two names, the PC's own lines and whether a card is waiting; or
 # set it - "Stop early" is applied at once and NEVER held on a stale link
-# (it only makes Jarvis do less), "Keep offering it" is ONE approval card on
+# (it only makes Atlas do less), "Keep offering it" is ONE approval card on
 # this PC with Windows Hello and is held on a stale link.
 #
 # Settings only, and deliberately NOT the hand-off's own routes: this carries
@@ -2619,10 +2619,10 @@ permissions = ["allow-handoff-mode"]
 
 # What a captcha does about the browser window it is blocking (handoff.rs
 # `handoff_front`; backend/jarvis_handoff_front.py; the owner's decision of
-# 2026-10-09: "1 by default with the option for 2 in the settings of Jarvis").
+# 2026-10-09: "1 by default with the option for 2 in the settings of Atlas").
 # Read the choice, its two names, the PC's own lines and whether a card is
 # waiting; or set it - "Leave it where it is" is applied at once and NEVER held
-# on a stale link (it only makes Jarvis do less - it touches no window at all),
+# on a stale link (it only makes Atlas do less - it touches no window at all),
 # "Bring it to the front" is ONE approval card on this PC with Windows Hello and
 # is held on a stale link.
 #
@@ -2642,10 +2642,10 @@ permissions = ["allow-handoff-front"]
 # something (a read - it starts nothing); ask the PC to start it (that runs the
 # owner's OWN Windows logon task, the same one his logon already runs
 # unattended, so NO approval card); and the owner's own switch for whether
-# Jarvis starts a lane that died by itself, where OFF is immediate and only
-# narrows what Jarvis does.
+# Atlas starts a lane that died by itself, where OFF is immediate and only
+# narrows what Atlas does.
 #
-# The Jarvis bar and the widget hold all three: they are the two windows that
+# The Atlas bar and the widget hold all three: they are the two windows that
 # draw that standing line, and the bar's own Start button is a desktop caller
 # of both routes (tools/check_parity.py counts them `ported`).
 #
@@ -2661,7 +2661,7 @@ permissions = ["allow-handoff-front"]
 # on" (the PC refuses a start on any other lane, and on a PC with no such task).
 [[set]]
 identifier = "model-lane"
-description = "The local model lane: read whether it is running and whether starting it would do anything, start it (the owner's own Windows logon task - no approval card), and switch the automatic restart on or off. The Jarvis bar and the widget hold all three; the HUD holds the read and the start through `hud-lane` and not the switch."
+description = "The local model lane: read whether it is running and whether starting it would do anything, start it (the owner's own Windows logon task - no approval card), and switch the automatic restart on or off. The Atlas bar and the widget hold all three; the HUD holds the read and the start through `hud-lane` and not the switch."
 permissions = [
   "allow-read-model-lane",
   "allow-start-model-lane",
@@ -2753,7 +2753,7 @@ permissions = [
 ]
 
 # The HUD calendar's writes (2026-10-29, the owner's desktop HUD request for a
-# real calendar in Jarvis). Its READ needs nothing new: `GET /api/calendar?days=N`
+# real calendar in Atlas). Its READ needs nothing new: `GET /api/calendar?days=N`
 # goes through `hud-link`'s `hud-get`, whose `allowed_get` accepts that one
 # route with one bounded `days` value and nothing else, and whose reply loses
 # every title, place and note in `lock/rules.rs` while App lock or "Hide memory
@@ -2855,12 +2855,12 @@ permissions = [
 # narrowed in Rust to the fields the menu draws (`personalities_answer`), so
 # the manner mode, the four dials and the owner's custom definitions are not
 # reachable from this window either. Nothing here raises a card: a personality
-# changes only how answers are worded, never what Jarvis does, asks, remembers
+# changes only how answers are worded, never what Atlas does, asks, remembers
 # or sends (jarvis_manner.py says so). The switch is held on a stale link like
 # every other write; the read decides nothing.
 [[set]]
 identifier = "hud-personalities"
-description = "Read the ten personalities and the owner's own - the PC's answer narrowed to the personality half - and switch ONE of them. Wording only, no card, held on a stale link; nothing else about how Jarvis talks is reachable here."
+description = "Read the ten personalities and the owner's own - the PC's answer narrowed to the personality half - and switch ONE of them. Wording only, no card, held on a stale link; nothing else about how Atlas talks is reachable here."
 permissions = [
   "allow-hud-personalities",
   "allow-hud-switch-personality",
@@ -2886,7 +2886,7 @@ permissions = [
 # through this set either - the shell pushes that into the page in any case.
 [[set]]
 identifier = "hud-faces"
-description = "Switch WHICH face model Jarvis wears and WHICH Galaxy look it shows: one face id and one look id, each proved against its own list (the spec's faces, galaxy-presets.js's built looks) and saved through the Faces window's own appearance save. Cosmetic - no card, no colours, no bindings and no animal switch are reachable here."
+description = "Switch WHICH face model Atlas wears and WHICH Galaxy look it shows: one face id and one look id, each proved against its own list (the spec's faces, galaxy-presets.js's built looks) and saved through the Faces window's own appearance save. Cosmetic - no card, no colours, no bindings and no animal switch are reachable here."
 permissions = [
   "allow-hud-set-face",
   "allow-hud-set-galaxy-look",
@@ -2935,7 +2935,7 @@ permissions = [
 ]
 
 # The HUD's own Live button (2026-10-27). The owner asked for "a live mode
-# button in the left column of the Jarvis HUD", and it has to be the BAR'S
+# button in the left column of the Atlas HUD", and it has to be the BAR'S
 # control rather than a second idea of Live - so it sends the bar's own two
 # commands, with the bar's own arguments. There is no HTTP route for starting
 # Live (`backend/jarvis_live.py` answers /api/live/stream with the frozen 501
@@ -2952,7 +2952,7 @@ permissions = [
 # word anyone said.
 [[set]]
 identifier = "hud-live"
-description = "Start or end Jarvis Live from the HUD's left rail, and read the session's state. The bar's own live_start/live_stop; held on a stale link and under App lock in Rust, no card, and no microphone is opened here."
+description = "Start or end Atlas Live from the HUD's left rail, and read the session's state. The bar's own live_start/live_stop; held on a stale link and under App lock in Rust, no card, and no microphone is opened here."
 permissions = [
   "allow-live-status",
   "allow-live-start",
@@ -2960,7 +2960,7 @@ permissions = [
 ]
 
 # ---------------------------------------------------------------------------
-# Taking the owner where Jarvis said it would, and more than one conversation
+# Taking the owner where Atlas said it would, and more than one conversation
 # window at once (2026-11-03, the F6 wave).
 #
 # `hud-nav`: ONE command, `open_jarvis_area`, called by the injected HUD chrome

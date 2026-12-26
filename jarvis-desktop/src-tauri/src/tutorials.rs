@@ -13,7 +13,7 @@
 //! * [`get_faq`] - `GET /api/faq`.
 //! * [`get_recent_changes`] - `GET /api/recent-changes` (Task-50, Wave 12): the
 //!   generated `jarvis_recent_changes.py` module's own bullets, for the "What's
-//!   new in Jarvis" pane. A read of the project's own record - it never writes,
+//!   new in Atlas" pane. A read of the project's own record - it never writes,
 //!   never invents a change and never carries the owner's data.
 //!
 //! The token goes out in `X-Jarvis-Token`, with `X-Jarvis-Client: hud`, through
@@ -33,7 +33,7 @@ use crate::commands::{
 pub(crate) const TUTORIALS_PATH: &str = "/api/tutorials";
 pub(crate) const TUTORIALS_PROGRESS_PATH: &str = "/api/tutorials/progress";
 pub(crate) const FAQ_PATH: &str = "/api/faq";
-/// "What's new in Jarvis": the recent-changes module, behind the same token as
+/// "What's new in Atlas": the recent-changes module, behind the same token as
 /// every other Brain read (Task-50).
 pub(crate) const RECENT_CHANGES_PATH: &str = "/api/recent-changes";
 
@@ -41,13 +41,13 @@ pub(crate) const RECENT_CHANGES_PATH: &str = "/api/recent-changes";
 const TUTORIALS_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// What a backend without `jarvis_tutorials.py` is told to do about it.
-pub(crate) const TUTORIALS_UPDATE: &str = "This PC's Jarvis does not have the tutorials yet. \
+pub(crate) const TUTORIALS_UPDATE: &str = "This PC's Atlas does not have the tutorials yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// What a backend without `/api/recent-changes` is told - the same thing to do,
 /// and said in this pane's own words so it cannot send the owner looking for a
 /// tutorial that is already there.
-pub(crate) const RECENT_CHANGES_UPDATE: &str = "This PC's Jarvis does not have the changes \
+pub(crate) const RECENT_CHANGES_UPDATE: &str = "This PC's Atlas does not have the changes \
      list yet. Update the backend by running apply-patches.ps1, then open this again.";
 
 /// The states the route accepts - the backend's own `STATES`, plus
@@ -146,7 +146,7 @@ pub async fn get_faq(app: AppHandle) -> Result<Value, String> {
     tutorials_answer(status, &body, "questions")
 }
 
-/// "What's new in Jarvis": the generated module's own bullets, and its own
+/// "What's new in Atlas": the generated module's own bullets, and its own
 /// sentence when the record carries none (Task-50, Wave 12).
 ///
 /// The answer is the backend's, passed on unchanged - the pane renders

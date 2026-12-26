@@ -14,8 +14,8 @@ import com.jarvis.client.net.ScreenText
  * In this order (cheapest and strictest first):
  *  1. the setting "Let the assistant gesture read the screen" - OFF unless the
  *     owner turned it on (which asked for the fingerprint or PIN). Off, the
- *     gesture only opens Jarvis, exactly as before this feature;
- *  2. which app is in front: Jarvis itself, a password manager, a bank-looking
+ *     gesture only opens Atlas, exactly as before this feature;
+ *  2. which app is in front: Atlas itself, a password manager, a bank-looking
  *     app and anything on the owner's Never look at list are refused before
  *     the screen's words are read at all ([ScreenNever.blocked]); an app the
  *     system does not name is refused too ("cannot tell" is a pause);
@@ -28,7 +28,7 @@ object LookGate {
 
     /** The outcome of one gesture. */
     sealed class Outcome {
-        /** The owner's setting is off: just open Jarvis, as always. */
+        /** The owner's setting is off: just open Atlas, as always. */
         object Off : Outcome()
 
         /** Not looked at, with the plain sentence saying why. */

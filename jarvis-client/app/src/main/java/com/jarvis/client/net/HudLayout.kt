@@ -161,7 +161,7 @@ object HudLayout {
         Card("brain.work.briefing", "Morning briefing", "The three lines worth reading first.", BODY, menu = "brain.work.briefing"),
         Card("brain.work.retirement", "Retirement what-if", "What the numbers look like later.", BODY, menu = "brain.work.retirement"),
         Card("brain.memory.learning", "Learning", "How much Atlas remembers and whether it learns.", BODY, menu = "brain.memory.learning"),
-        Card("brain.memory.topics", "Topics", "A mode for each topic of what Jarvis learns.", BODY, menu = "brain.memory.topics"),
+        Card("brain.memory.topics", "Topics", "A mode for each topic of what Atlas learns.", BODY, menu = "brain.memory.topics"),
         Card("brain.memory.profile", "Always keep in mind", "Facts pinned to every answer.", BODY, menu = "brain.memory.profile"),
         Card("brain.memory.wiki", "Wiki", "The wiki Atlas builds from your notes.", BODY, menu = "brain.memory.wiki"),
         Card("brain.model.models", "Models", "Which model answers, and where it runs.", BODY, menu = "brain.model.models"),

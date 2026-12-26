@@ -15,7 +15,7 @@ import kotlinx.serialization.json.put
  *
  * `GET /api/skills` is read the way the desktop reads it: a `skills` list
  * (or a bare list, which the phone's `probe` hands over as `items`), each
- * with a name, a scan verdict, a description, a path, and Jarvis's own notes
+ * with a name, a scan verdict, a description, a path, and Atlas's own notes
  * about the skill (`skill-notes.patch`) - shown, because they go into the
  * model's context every time the skill is used.
  *
@@ -45,7 +45,7 @@ object Skills {
         val verdict: String,
         /** The verdict reads as clean ("clean", "ok", "pass"). */
         val clean: Boolean,
-        /** The lines under it: description, path, then each of Jarvis's notes. */
+        /** The lines under it: description, path, then each of Atlas's notes. */
         val lines: List<String>,
     )
 

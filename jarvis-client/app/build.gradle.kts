@@ -128,7 +128,7 @@ fun buildVersionCode(): Int = VERSION_CODE_BASE + (ciRunNumber() ?: 0)
 
 /**
  * The version people see (Android's app info, and About in the app): the one
- * version number Jarvis shares across the desktop, the phone and the backend,
+ * version number Atlas shares across the desktop, the phone and the backend,
  * read from the VERSION file at the top of the repository (0.2.0), with the
  * last part replaced by this build's number on CI - the same shape as the
  * desktop installer's version (desktop-release.yml). So a CI build reads
@@ -479,7 +479,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okio:okio:3.6.0")
 
-    // Runs the "hey Jarvis" spotter (voice/OrtWakeModels.kt) on the phone.
+    // Runs the "hey Atlas" spotter (voice/OrtWakeModels.kt) on the phone.
     // Microsoft's official build, from Maven Central. PINNED to 1.22.0 and
     // not to be bumped without unzipping the new AAR first: 1.30.0's
     // AndroidManifest adds INTERNET, ACCESS_NETWORK_STATE and a
@@ -568,7 +568,7 @@ dependencies {
     //
     // That is the point of the move, not a tidy-up: the JVM suites run in the
     // required `phone-unit-tests` job, which always runs, while the emulator
-    // job (smoke, in `Jarvis client`) is path-filtered and can sit "Expected"
+    // job (smoke, in `Atlas client`) is path-filtered and can sit "Expected"
     // forever on a pull request that does not touch the phone. A contract
     // break now fails a check that is required to merge.
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")

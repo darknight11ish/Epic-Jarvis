@@ -19,7 +19,7 @@
  * - a stale link greys "Forget these" and the second yes, never Undo;
  * - hidden with the private lists (counts only, Show) - and the PINNED
  *   chats' titles are hidden with the rest;
- * - "forget what you learned last week" in the Jarvis bar opens the Brain
+ * - "forget what you learned last week" in the Atlas bar opens the Brain
  *   here, with the days filled in (main.js -> brain.js);
  * - CONTROL: the two commands are the Brain's alone; Rust holds "forget" and
  *   "confirm" on a stale link and refuses them while the list is hidden;
@@ -285,7 +285,7 @@ await check("CONTROL: the Brain's two commands; forget held and hidden-refused i
     assert.ok(!panel.includes(never), `forget-range-panel.js mentions ${never}`);
   }
   assert.doesNotMatch(panel, /invoke\("(approve|deny|decide|resolve)/, "the page answers a card");
-  // The Jarvis bar hands the place on, and only this one place.
+  // The Atlas bar hands the place on, and only this one place.
   const main = read("src/main.js");
   assert.match(main, /route\.open_brain !== FORGET_RANGE_PLACE/);
   assert.match(main, /localStorage\.setItem\(BRAIN_PLACE_KEY/);
@@ -675,7 +675,7 @@ await check("hidden with the private lists: counts and Show only", async () => {
   assert.equal(after, 4);
 });
 
-await check("the Jarvis bar's request opens History here, with the days filled in", async () => {
+await check("the Atlas bar's request opens History here, with the days filled in", async () => {
   const page = await historyTab({ status: C.status_asked.body, place: true });
   const view = await page.locator("#view-history").isVisible();
   const asked = await page.locator(".fr-asked").innerText();

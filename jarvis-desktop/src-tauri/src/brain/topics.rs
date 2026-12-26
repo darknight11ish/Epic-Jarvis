@@ -1,5 +1,5 @@
 //! Topic controls (the owner's request of 2026-09-30, "adjust the brain of
-//! Jarvis to include or exclude different topics"; JARVIS-API.md section 107;
+//! Atlas to include or exclude different topics"; JARVIS-API.md section 107;
 //! `docs/TOPIC-CONTROLS-DESIGN.md`, "Slice contract (frozen)" C1-C10; backend
 //! `jarvis_topics.py`).
 //!
@@ -18,7 +18,7 @@
 //! * [`brain_topics_settings`] - `POST /api/topics/settings {"model_help"}`.
 //! * [`brain_topics_preview`] - `GET /api/topics/preview?id=&mode=`: what a
 //!   change would do, in numbers and one sentence from the PC. A read.
-//! * [`brain_topics_review`] - `GET /api/topics/review`: the facts Jarvis
+//! * [`brain_topics_review`] - `GET /api/topics/review`: the facts Atlas
 //!   sorted by guessing, ten at a time. A memory list.
 //! * [`brain_topics_hidden`] - `GET /api/topics/hidden`: one topic's facts
 //!   ("Show them" on an Off topic). A memory list.
@@ -56,7 +56,7 @@ use crate::commands;
 /// A PC whose backend has no topic controls yet (`words.missing` in the
 /// shared fixture; the phone says the same).
 pub(crate) const TOPICS_MISSING: &str =
-    "Your PC's Jarvis does not have topic controls yet - run apply-patches.ps1 on the PC.";
+    "Your PC's Atlas does not have topic controls yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. \
      Update the backend by running apply-patches.ps1.";
@@ -93,7 +93,7 @@ const HIDDEN_LIMIT_MAX: u32 = 100;
 /// The PC's sentence for each error code the checks here can make. The same
 /// words are in the fixture's `errors`; a test holds them together.
 pub(crate) const ERRORS: [(&str, &str); 15] = [
-    ("bad_request", "Jarvis could not understand that request."),
+    ("bad_request", "Atlas could not understand that request."),
     (
         "bad_name",
         "A topic needs a name of 1 to 24 letters or numbers.",
@@ -585,7 +585,7 @@ pub async fn brain_topics_file(
     Ok(hide_if_private(&app, answer))
 }
 
-/// The "Let Jarvis's local model help sort" switch. No card. Held on a stale
+/// The "Let Atlas's local model help sort" switch. No card. Held on a stale
 /// link.
 #[tauri::command]
 pub async fn brain_topics_settings(
@@ -622,7 +622,7 @@ pub async fn brain_topics_preview(
     Ok(hide_if_private(&app, answer))
 }
 
-/// The facts Jarvis sorted by guessing, ten at a time. A memory list: not
+/// The facts Atlas sorted by guessing, ten at a time. A memory list: not
 /// fetched at all while the private lists are hidden.
 #[tauri::command]
 pub async fn brain_topics_review(
@@ -911,7 +911,7 @@ mod tests {
                  "words": [], "private": true},
             ],
             "waiting": {"topic": 3, "kind": "mode"}, "last": null,
-            "line": "12 things Jarvis knows about Work will be left out of answers.",
+            "line": "12 things Atlas knows about Work will be left out of answers.",
         });
         let hidden = redact_answer(view);
         let text = hidden.to_string();

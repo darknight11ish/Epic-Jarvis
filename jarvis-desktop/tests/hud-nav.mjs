@@ -114,7 +114,7 @@ check("the areas the page chrome switches are the areas the Rust table sends", (
 check("the unknown-area sentence is the one the Rust table words, and it is shown", () => {
   assert.match(
     NAV_RS,
-    /Jarvis asked to open \\"\{area\}\\", but the desktop has no \\"\{area\}\\"/,
+    /Atlas asked to open \\"\{area\}\\", but the desktop has no \\"\{area\}\\"/,
     "hud_nav.rs no longer says the plain 'the desktop has no X' sentence"
   );
   assert.match(BOOT, /channel === "notice"\) handleNotice\(payload\)/,

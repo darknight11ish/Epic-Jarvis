@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  * the same words (both apps are checked against the contract file).
  *
  * The days (a quick choice, or two typed dates), what to look for (what
- * Jarvis learned, chats, or both), then the list from the PC with every item
+ * Atlas learned, chats, or both), then the list from the PC with every item
  * ticked - and the pinned chats it is KEEPING beside them (owner, 2026-11-04):
  * drawn as kept, never tickable, never counted, never sent. The owner unticks
  * anything to keep and taps "Forget these"; the PC raises ONE approval card

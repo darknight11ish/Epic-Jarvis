@@ -1,5 +1,5 @@
 /**
- * Jarvis desktop widget.
+ * Atlas desktop widget.
  *
  * A 320px pane that lives on the desktop. Two states — a 44px mini-pill and an
  * expanded card — plus three jobs:
@@ -291,7 +291,7 @@ const state = {
    *  honesty rule this whole feature exists to hold. */
   taskActivity: "idle",
   /** App lock is on (Settings, Security). While it is, an approval card
-   *  here shows the notice's title only, and Approve opens the Jarvis bar -
+   *  here shows the notice's title only, and Approve opens the Atlas bar -
    *  behind the lock - instead of approving. See `applyAppLock`. */
   appLock: false,
 };
@@ -312,7 +312,7 @@ const TEMP_CRITICAL = 87;
 
 /**
  * How often the widget asks whether the PC's own model is running. The number
- * itself lives in `lane-warning.js` (`HEALTH_BEAT_MS`), shared with the Jarvis
+ * itself lives in `lane-warning.js` (`HEALTH_BEAT_MS`), shared with the Atlas
  * bar - they are watching one fact between them.
  *
  * Nothing on the event bus reports a lane dying, so a probe is the only way to
@@ -324,7 +324,7 @@ const TEMP_CRITICAL = 87;
 let healthBusy = false;
 
 /* ==========================================================================
-   The model lane's row - the ONE action, and what Jarvis did by itself
+   The model lane's row - the ONE action, and what Atlas did by itself
 
    TWO owner decisions, on one read of one route.
 
@@ -362,7 +362,7 @@ function paintLane() {
   // Each half guards on its OWN element, not on the other's: a window that has
   // the automatic line but not the button must still draw the line (the audit
   // of 2026-10-14 found this gated on `dom.modelStart`, which would have hidden
-  // "Jarvis restarted it" in any window whose button markup went missing).
+  // "Atlas restarted it" in any window whose button markup went missing).
   if (dom.modelStart) {
     if (laneStarting) {
       // While a start is in flight the last read is shown as "starting", so a
@@ -492,7 +492,7 @@ if (typeof ResizeObserver !== "undefined") {
    off target, with Pause / Resume, Lock on and Stop - ONE thing per tap, no
    card. Resume and Lock on wait while the link is stale (Rust refuses them
    too); Pause and Stop do not. Never what was in front: the PC sends only
-   booleans and counts, and says the distraction out loud through the Jarvis
+   booleans and counts, and says the distraction out loud through the Atlas
    bar (focus.rs play_callout), not here.
    ========================================================================== */
 
@@ -677,10 +677,10 @@ async function tickHabitFromStrip(id, button) {
 }
 
 /* ==========================================================================
-   "Jarvis is working on your screen, 0:42 - Stop" (screen-work.js)
+   "Atlas is working on your screen, 0:42 - Stop" (screen-work.js)
 
    Asked of the PC every two seconds, and only while the event stream says
-   Jarvis is working - an idle Jarvis costs no requests. Rust answers from
+   Atlas is working - an idle Atlas costs no requests. Rust answers from
    GET /api/task's running list (screen_work.rs), so the line shows only
    while a screen-control plan really runs. When the stream stops saying
    "working" the PC is asked once more, and a failed last ask hides the line
@@ -703,7 +703,7 @@ async function loadScreenWork({ hideOnError = false } = {}) {
     const got = await invokeStrict("screen_work");
     paintScreenWork(nextScreenWork(screenWork.view, got, Date.now()));
   } catch (error) {
-    // Nothing new is known. Keep the line while Jarvis still reports it is
+    // Nothing new is known. Keep the line while Atlas still reports it is
     // working; drop it once it does not.
     if (hideOnError) paintScreenWork(null);
   } finally {
@@ -904,7 +904,7 @@ function boardCanPress(action) {
   return BOARD_NEVER_HELD.includes(action) || linkWords(currentLink()).canAct;
 }
 
-/** Under App lock the tiles that act open the locked Jarvis bar instead
+/** Under App lock the tiles that act open the locked Atlas bar instead
  *  (the owner, 2026-09-28) - like the approval's Approve. Stop everything
  *  and Brief me (which opens the Brain behind the lock) are unchanged. */
 function boardOpensBar(action) {
@@ -1011,7 +1011,7 @@ function postFace() {
 
 /**
  * Reads the owner's face. `fromServer` once at boot - `get_appearance` asks
- * Jarvis, so a face or colour changed on the phone arrives - and from memory
+ * Atlas, so a face or colour changed on the phone arrives - and from memory
  * (`appearance_snapshot`) after that. Never `get_appearance` from inside the
  * `appearance-changed` listener: that command broadcasts the same event, and
  * listening to your own echo is a loop.
@@ -1246,11 +1246,11 @@ function applyHealth(report) {
       warn.down ? `${warn.words} ${warn.fix}` : "",
     );
     // The lane row's two halves - the one action the owner decided it should
-    // offer (2026-10-13) and what Jarvis did about it by itself (2026-10-14)
+    // offer (2026-10-13) and what Atlas did about it by itself (2026-10-14)
     // - are drawn from ONE read of the PC's own `/api/model-lanes`, so this
     // window never invents a lane and a press it cannot honour is not drawn at
     // all. Read whether or not the row is down: "the model went down and
-    // Jarvis started it again" belongs to a lane that is UP, which is exactly
+    // Atlas started it again" belongs to a lane that is UP, which is exactly
     // when this row has cleared.
     refreshLane();
   }
@@ -1293,7 +1293,7 @@ function approvalDetail(approval) {
  * at the PC can read it. So while App lock is on its approval card shows only
  * the notice's short title - never `detail`, `prompt`, the rush quote or the
  * options, which can quote an email or a file - and its Approve opens the
- * Jarvis bar, which asks Windows Hello before it shows, to approve there.
+ * Atlas bar, which asks Windows Hello before it shows, to approve there.
  * Deny stays here, as on the phone's widget: refusing never needs the lock.
  * Rust holds the same rule in `decide_approval`, so this is the courtesy and
  * that is the gate. */
@@ -1306,7 +1306,7 @@ const LOCKED_APPROVE = "Approve in the Atlas bar";
  * this is a decision surface, not a reading one" - widget.css, `.appr-detail`).
  * A card whose reach or reversibility matters cannot honestly satisfy "the
  * whole card's text has been in view" on a surface that never shows the whole
- * text, so - like `locked` and `email` above - its Approve opens the Jarvis
+ * text, so - like `locked` and `email` above - its Approve opens the Atlas
  * bar instead, where the full card and the actual delay-and-scroll gate live
  * (main.js, heavy-approve.js). The detail text itself is UNCHANGED here
  * (unlike `locked`, this is not about hiding anything) - only the button.
@@ -1320,7 +1320,7 @@ const LOCKED_APPROVE = "Approve in the Atlas bar";
  * the locked one, because it is the same sentence: approve it in the bar. */
 const SPOTLIGHT_APPROVE_TITLE =
   "This cannot be undone, leaves this PC, or was pushed up by outside text - " +
-  "read it in full and approve it in the Jarvis bar.";
+  "read it in full and approve it in the Atlas bar.";
 
 /** The one line shown about a card while App lock is on. */
 function lockedTitle(approval) {
@@ -1342,7 +1342,7 @@ function applyAppLock(on) {
 }
 
 /** Whether App lock is on. Fails closed: a read that fails is treated as on,
- *  which only means Approve opens the Jarvis bar. */
+ *  which only means Approve opens the Atlas bar. */
 async function readAppLock() {
   try {
     return (await invokeStrict("get_app_lock")) !== false;
@@ -1353,7 +1353,7 @@ async function readAppLock() {
 }
 
 /** Approve while App lock is on, or on an email/tidy/heavy card: open the card
- *  in the Jarvis bar. That surface is deliberate - the bar is where
+ *  in the Atlas bar. That surface is deliberate - the bar is where
  *  `heavy-approve.js`'s delay-and-scroll gate lives, so this redirect must not
  *  be pointed at a window that approves at once. No target is sent, and the
  *  command treats that as the bar (see `commands::card_open_target`). (The
@@ -1398,7 +1398,7 @@ function openApproval(approval) {
   // Recorded here, not read back at click time, so a swap under the owner's
   // finger cannot move the decision to a card they never saw.
   state.cards.paint(approval.id);
-  // An email is approved in the Jarvis bar, lock or not: this card shows
+  // An email is approved in the Atlas bar, lock or not: this card shows
   // one line, and an email's card is its recipients, subject and every word
   // (the owner's decision of 2026-09-25). Rust refuses an email's Approve
   // from this window too (commands.rs, `waiting_email`).
@@ -1420,7 +1420,7 @@ function openApproval(approval) {
     ? "App lock is on: opens the Atlas bar, which asks Windows Hello, to approve there"
     : email ? "Opens the Atlas bar on this email, to read all of it and approve there"
     : needsFull ? SPOTLIGHT_APPROVE_TITLE : "";
-  // A note changes the plan, so it waits for the unlocked Jarvis bar too.
+  // A note changes the plan, so it waits for the unlocked Atlas bar too.
   const noteRow = dom.apprNoteInput.closest(".appr-note-row");
   if (noteRow) noteRow.hidden = locked;
   dom.apprRisk.textContent = riskLine(approval.risk);
@@ -1472,7 +1472,7 @@ function openApproval(approval) {
  */
 function renderOptions(approval) {
   // No options while App lock is on: their labels are the plan's own words,
-  // and the one button then opens the Jarvis bar, which shows them.
+  // and the one button then opens the Atlas bar, which shows them.
   const options = !state.appLock && Array.isArray(approval.options) ? approval.options : [];
   dom.apprOptions.replaceChildren();
   const multiple = options.length > 1;
@@ -1683,7 +1683,7 @@ async function decide(approved, optionId = null) {
     return;
   }
   // App lock on: this window approves nothing (see `applyAppLock`). Nor,
-  // lock or not, an email: all of it is read in the Jarvis bar first. Nor a
+  // lock or not, an email: all of it is read in the Atlas bar first. Nor a
   // card whose reach or reversibility matters, or that the backend never
   // classified (heavy-approve.js `needsFullCard`, DEEP-AUDITS finding D1):
   // the whole card cannot honestly be said to have been "in view" on a surface
@@ -1879,7 +1879,7 @@ async function sendNote() {
     dom.apprNoteInput.value = "";
     // task-control.patch keeps the note WITH the card; it does not re-plan
     // on its own. The model reads it together with the owner's answer.
-    flash("Note kept with this card.", "ok", "Nothing was approved or denied, and the card is unchanged. Jarvis reads your note together with your answer - to have it plan differently, deny the card.");
+    flash("Note kept with this card.", "ok", "Nothing was approved or denied, and the card is unchanged. Atlas reads your note together with your answer - to have it plan differently, deny the card.");
   } catch (error) {
     flash(String((error && error.message) || error), "bad");
   } finally {
@@ -1914,21 +1914,21 @@ function syncTaskControls() {
   dom.taskNoteInput.disabled = state.taskNoteBusy;
   dom.btnTaskNoteSend.disabled = state.taskNoteBusy;
   // App lock covers task notes too (the owner's decision of 2026-09-26),
-  // like the card's note: a note steers what Jarvis does next, so it waits
-  // for the unlocked Jarvis bar. Rust refuses it from this window as well.
+  // like the card's note: a note steers what Atlas does next, so it waits
+  // for the unlocked Atlas bar. Rust refuses it from this window as well.
   const taskNoteRow = dom.taskNoteInput.closest(".task-note-row");
   if (taskNoteRow) taskNoteRow.hidden = state.appLock;
 }
 
 /**
- * Sends a pause, resume, or stop request for whatever Jarvis is running
+ * Sends a pause, resume, or stop request for whatever Atlas is running
  * right now, through `backend/task-control.patch`'s routes. A rejected
  * invoke (no route on this backend, nothing running, a stale link for
  * Resume) surfaces its real error rather than pretending the task's state
  * changed.
  *
  * Deliberately does not touch `state.taskActivity` on success. An invoke
- * that resolves only means the IPC round trip completed, not that Jarvis
+ * that resolves only means the IPC round trip completed, not that Atlas
  * paused, resumed, or stopped anything - the button swap has to wait for
  * the server's own next `activity` report, or it is a guess wearing the
  * shape of a fact.
@@ -2194,7 +2194,7 @@ startLink();
 
     // Live progress — docs/AUTONOMY-PROPOSALS.md §3c. Only shown while
     // something is actually reported in progress; offline already has its
-    // own row above, and an idle Jarvis has nothing to narrate.
+    // own row above, and an idle Atlas has nothing to narrate.
     const working = link.connected && link.activity === "working";
     const detail = working ? link.activityDetail : "";
     dom.widgetProgress.hidden = !detail;
@@ -2234,13 +2234,13 @@ startLink();
   });
 
   // The face frame: posted to when it loads and whenever what it shows
-  // changes. Read once from Jarvis (so a phone change arrives), then from
+  // changes. Read once from Atlas (so a phone change arrives), then from
   // memory on every change.
   if (dom.faceFrame) dom.faceFrame.addEventListener("load", postFace);
   // A serious moment starting or ending (the `wellbeing` event, section
   // 38.1) is not a link change, so it has its own call to post again.
   onSerious(() => postFace());
-  // Lip-sync: Jarvis's voice and the owner's microphone, passed into the
+  // Lip-sync: Atlas's voice and the owner's microphone, passed into the
   // face (face-voice.js) - an event reaches this page, never its frame.
   relayFaceVoice(dom.faceFrame, listen);
   // A fact saved, a long answer ready, a focus session on or off - for the

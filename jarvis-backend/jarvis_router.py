@@ -1019,7 +1019,7 @@ CLOUD_MODEL_AS_LOCAL = (
     "refused: the everyday model {model} is one of Ollama's cloud models, answered "
     "on ollama.com, not on this PC, so nothing is sent to it. Switch the everyday "
     "model to one that runs on this PC; a cloud model belongs in a cloud lane, "
-    "where Jarvis asks you before each question")
+    "where Atlas asks you before each question")
 
 
 # ==========================================================================
@@ -1770,7 +1770,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
 
     if not lanes:
         # "unavailable", not "no-lanes": jarvis_hud.py:1717 tests for exactly
-        # this string to rewrite the reason when Jarvis is injecting memory
+        # this string to rewrite the reason when Atlas is injecting memory
         # itself. A different name left that branch dead.
         kept = local_decision("unavailable", "no cloud lane was offered")
         if asked and _incognito_turn():

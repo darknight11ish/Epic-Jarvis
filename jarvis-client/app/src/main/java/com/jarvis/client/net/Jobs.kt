@@ -321,7 +321,7 @@ object Jobs {
 
     /**
      * The sentence under a parked job: what it is asking for, then what one
-     * answer means. [actionWords] is already a sentence ("Jarvis wants your OK
+     * answer means. [actionWords] is already a sentence ("Atlas wants your OK
      * for \"send an email\""), so it is not prefixed with another "wants" -
      * the desktop's own line reads `wants: <the same words>`.
      */
@@ -347,7 +347,7 @@ object Jobs {
     fun canCancel(state: String): Boolean = state !in setOf("done", "failed", "cancelled")
 
     // --------------------------------------- a job that ENDED says so (2026-11-16) --
-    // The owner's ask: "can Jarvis give me a progress update and send me
+    // The owner's ask: "can Atlas give me a progress update and send me
     // notifications when I ask on a task that takes a while". The PC has
     // published a `job` event for every change since 2026-11-04, and the
     // durable outbox re-announces a completion it wrote down before a crash.

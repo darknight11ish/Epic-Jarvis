@@ -299,7 +299,7 @@ MAX_BYTES = 8 * 1024 * 1024
 #:
 #: RAISED 600 -> 900 s on the owner's 2026-11-10 00:05 PT Gemini ruling (Q2).
 #: `backend/test_live_settings_parity.py` passed all 935 of its checks in
-#: 606.6 s - 6.6 s over the old cap - because Jarvis grew to 62 switchable
+#: 606.6 s - 6.6 s over the old cap - because Atlas grew to 62 switchable
 #: tools and 180+ features across waves 8-14. The ruling's other half is that
 #: the suite caches its repeated static reads to get back well under this
 #: ceiling; the two changes together make the desk timeout permanent without

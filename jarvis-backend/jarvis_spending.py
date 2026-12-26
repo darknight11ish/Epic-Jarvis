@@ -1,5 +1,5 @@
 """jarvis_spending.py - "How much did I spend on food last month?", added up from a
-bank export the owner dropped into a folder Jarvis may look in.
+bank export the owner dropped into a folder Atlas may look in.
 
 NEW MODULE, shipped whole (with jarvis_money_parse.py, which reads the money and
 the dates). spending.patch adds one call at start-up, `install(Handler, ...)`,
@@ -29,7 +29,7 @@ HOW A QUESTION IS ANSWERED
      secrets in its environment, macros refused) and finds the header row.
   2. The layout key (a hash of the lower-cased column names AND the kind of
      file, csv or xlsx; never file content) is looked up in spending-profiles.json.
-     A layout Jarvis has not seen is NOT guessed at: the tool says so, and the
+     A layout Atlas has not seen is NOT guessed at: the tool says so, and the
      owner confirms the columns once, on the PC ("Check these columns"). A layout
      that is found is then CHECKED against the file (fit_problems): one that does
      not fit is treated like an unseen one, and the tool says which was tried.
@@ -117,13 +117,13 @@ STREAM_MARK = ": jarvis-table "
 # --------------------------------------------------------------------------
 
 TITLE = "Spending"
-DETAIL = ("Drop a bank export (CSV or Excel) into a folder Jarvis may look in, then ask in "
-          "chat, for example \"how much did I spend on food last month?\". Jarvis adds the "
+DETAIL = ("Drop a bank export (CSV or Excel) into a folder Atlas may look in, then ask in "
+          "chat, for example \"how much did I spend on food last month?\". Atlas adds the "
           "numbers up with plain code and shows a small table on screen. The table is never "
           "read aloud, never remembered and never sent anywhere. Account and card numbers "
           "in the file are hidden.")
 PC_ONLY = "Set up on the PC: Settings, Spending. The columns of a new bank file are checked there, once."
-NEEDS_SETUP_ON_PC = ("Open Jarvis on the PC to check the columns of this bank file "
+NEEDS_SETUP_ON_PC = ("Open Atlas on the PC to check the columns of this bank file "
                      "(Settings, Spending). It takes a minute and is remembered.")
 EMPTY_PROFILES = "No bank layouts saved yet."
 HIDDEN_COLUMNS_NOTE = ("A column that looks like an account or card number is not shown, and "
@@ -134,15 +134,15 @@ TABLE_HIDDEN = "Spending table hidden"
 TABLE_GONE = "This table is no longer kept. Ask again to see it."
 SPOKEN_LINE = "I have put it on your screen."
 NO_SENTENCE_LINE = "Here is the table."
-DROPPED_LINE = ("Here is the table. (Jarvis's own summary sentence used a figure that is not in "
+DROPPED_LINE = ("Here is the table. (Atlas's own summary sentence used a figure that is not in "
                 "the table, so it was left out.)")
 
 CAV_ONCE = "{n} rows were in more than one file and were counted once."
 CAV_ONCE_ONE = "1 row was in more than one file and was counted once."
 CAV_SKIPPED = ("{n} rows were left out: totals, closing balances and rows without a date or "
-               "an amount Jarvis could read.")
+               "an amount Atlas could read.")
 CAV_SKIPPED_ONE = ("1 row was left out: a total, a closing balance or a row without a date or "
-                   "an amount Jarvis could read.")
+                   "an amount Atlas could read.")
 CAV_UNCAT = "Uncategorised: {n} rows, {amount}. Add words for them in Settings, Spending."
 CAV_UNCAT_ONE = "Uncategorised: 1 row, {amount}. Add a word for it in Settings, Spending."
 CAV_CURRENCIES = ("This file has more than one currency. Each is added up on its own and "
@@ -191,18 +191,18 @@ SIGN_SENTENCES = {
 SIGN_CHOICES = tuple(SIGN_SENTENCES)
 
 ERRORS = {
-    "no_folder": "The owner has not listed any folders for Jarvis to look in. They can add one "
-                 "on the PC: Settings, Folders Jarvis may look in.",
+    "no_folder": "The owner has not listed any folders for Atlas to look in. They can add one "
+                 "on the PC: Settings, Folders Atlas may look in.",
     "not_allowed": "That file is not inside a folder on the owner's list, so it was not opened.",
     "not_found": "That file could not be found.",
-    "kind": "Jarvis reads CSV and Excel (.xlsx) bank exports. This kind of file is not read.",
+    "kind": "Atlas reads CSV and Excel (.xlsx) bank exports. This kind of file is not read.",
     "macro": "Excel files that can contain macros (.xlsm) are never opened.",
     "too_big": "This file is too big. Export a shorter period (at most 5 MB or 50,000 rows).",
     "unreadable": "This file could not be read as a table.",
     "empty": "The file has no rows in it.",
-    "no_header": "Jarvis could not find the row with the column names. Open Jarvis on the PC "
+    "no_header": "Atlas could not find the row with the column names. Open Atlas on the PC "
                  "and choose it there (Settings, Spending).",
-    "unchecked": ("Jarvis could not check this file for account and card numbers, so it "
+    "unchecked": ("Atlas could not check this file for account and card numbers, so it "
                   "showed nothing."),
     "no_rows": "No rows could be read with these choices.",
     "converter": "Reading Excel files is not available here (openpyxl is not installed).",
@@ -218,8 +218,8 @@ ERRORS = {
     "pc_only": PC_ONLY,
     "needs_setup": NEEDS_SETUP_ON_PC,
     "too_many_profiles": "There are too many saved layouts. Delete one first.",
-    "misfit": ("Jarvis tried the saved layout \"{layout}\" on this file, but it does not fit it: "
-               "{why}. Nothing was added up. Open Jarvis on the PC and check the columns again "
+    "misfit": ("Atlas tried the saved layout \"{layout}\" on this file, but it does not fit it: "
+               "{why}. Nothing was added up. Open Atlas on the PC and check the columns again "
                "(Settings, Spending)."),
     "unanswered": "Choose an answer for every question the box asks before saving.",
     "misfit_save": ("These choices do not fit this file: {why}. If that is right, save them "
@@ -237,9 +237,9 @@ FIT_WHY = {
 COUNTS_LINE = "With these choices, {out} rows count as money out and {inn} as money in."
 COUNTS_UNREAD = "{n} rows could not be read."
 EMPTY_SKIPPED = (" {n} rows in the file were left out because they had no date or amount "
-                 "Jarvis could read. If that looks wrong, check the columns again on the PC "
+                 "Atlas could read. If that looks wrong, check the columns again on the PC "
                  "(Settings, Spending).")
-EMPTY_SKIPPED_ONE = (" 1 row in the file was left out because it had no date or amount Jarvis "
+EMPTY_SKIPPED_ONE = (" 1 row in the file was left out because it had no date or amount Atlas "
                      "could read. If that looks wrong, check the columns again on the PC "
                      "(Settings, Spending).")
 EMPTY_RANGE = " The rows in this file run from {first} to {last}."
@@ -864,7 +864,7 @@ def locate(rows: list, profiles: Optional[dict] = None, kind: str = "") -> tuple
 
 
 # --------------------------------------------------------------------------
-#   A proposal for a layout Jarvis has not seen (the "Check these columns" box)
+#   A proposal for a layout Atlas has not seen (the "Check these columns" box)
 # --------------------------------------------------------------------------
 
 def _header_index(rows: list, header_row) -> Optional[int]:
@@ -1833,7 +1833,7 @@ def _last_day(y: int, m: int) -> _dt.date:
 
 def resolve_period(text, today: Optional[_dt.date] = None) -> tuple:
     """(from_date, to_date, label), each None/None/"All dates in the file" for no
-    period. SpendingError('period') for one Jarvis does not understand."""
+    period. SpendingError('period') for one Atlas does not understand."""
     today = today or _today()
     t = _tidy(text).casefold().replace(" ", "_")
     if t in ("", "all", "all_time", "everything", "all_dates"):
@@ -2362,7 +2362,7 @@ def checked_sentence(text, table: dict, *, spoken: bool = False) -> str:
 
 SLOW_FIRST_TIME = ("A big bank file can take up to a minute the first time, while account and "
                    "card numbers are hidden.")
-NO_TABLE_LINE = ("Jarvis could not add up your spending this time, so it has no figures to "
+NO_TABLE_LINE = ("Atlas could not add up your spending this time, so it has no figures to "
                  "give. Ask again once the bank file is set up.")
 _SPENDING_ASK = re.compile(
     r"\b(?:spen[dt]|spending|expenses?|outgoings?|bank\s+(?:statement|export|file|csv)|"
@@ -3027,7 +3027,7 @@ def describe(args: dict) -> str:
         what = "look through your bank files for subscriptions, price rises and double charges"
     else:
         what = f"add up the spending in {args.get('path') or 'your bank files'}"
-    return (f"Jarvis would like to {what} - only in the folders on your list, on this PC. "
+    return (f"Atlas would like to {what} - only in the folders on your list, on this PC. "
             "Nothing is changed, and nothing is sent anywhere. " + SLOW_FIRST_TIME)
 
 
@@ -3116,7 +3116,7 @@ def view(*, here: bool = False) -> dict:
            "sign_sentences": SIGN_SENTENCES, "needs_setup": NEEDS_SETUP_ON_PC,
            "table_hidden": TABLE_HIDDEN}
     if here:
-        # The PC's file picker: the bank files Jarvis may look at, with their
+        # The PC's file picker: the bank files Atlas may look at, with their
         # paths. Present only on a request from this PC.
         try:
             roots = _docs().folders()

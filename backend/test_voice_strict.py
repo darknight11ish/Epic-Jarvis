@@ -37,7 +37,7 @@ What it proves:
   8. Sub-prints, one per condition: the nearest decides; "train more" ADDS.
   9. The repeat counters: a refusal and an acceptance within 10 s.
  10. The guided repeat test and the "someone else" check.
- 11. The minimum command length, and "hey Jarvis" alone as the wake path.
+ 11. The minimum command length, and "hey Atlas" alone as the wake path.
      The phone's own mic press is the one surface without a check or a
      minimum since 2026-11-02 (backend/test_quick_mic.py); the desktop's
      button and the wake path keep both.
@@ -72,15 +72,12 @@ require_shipped("jarvis_voice_enroll.py", "jarvis_speech.py", "rebuilt/jarvis_vo
 import jarvis_voice as V  # noqa: E402
 import jarvis_voice_enroll as E  # noqa: E402
 import jarvis_speech as S  # noqa: E402
-# THE PHRASE IS PINNED, NOT READ (2026-11-25). This suite's sentences, clips
-# and expected reasons are written for "hey Jarvis"; the SHIPPED template now
-# says `hey_atlas`, so a phrase read from the machine would change this
-# suite's answers with whichever setting the PC happens to hold.
-# test_wakeword.py's t_two_phrases_one_front_end proves both phrases and the
-# shipped default; this suite pins the old one, exactly as that suite's own
-# Env does.
+# THE PHRASE IS PINNED, NOT READ. This suite's sentences, clips and expected
+# reasons are written for "hey Atlas", the only phrase since 2026-12-20, so
+# it pins `hey_atlas` rather than reading whichever setting the PC holds -
+# exactly as test_wakeword.py's own Env does.
 import jarvis_wakeword as W  # noqa: E402
-W.phrase = lambda: "hey_jarvis"
+W.phrase = lambda: "hey_atlas"
 os.environ.setdefault("JARVIS_TEST_UNSEALED_FIXTURES", "1")
 
 FAILED, PASSED, SKIPPED = [], [], []
@@ -432,7 +429,7 @@ def t_may_speak():
 
 
 def t_memory_answers_aloud_by_default():
-    """The owner's choice, 2026-09-24: answers that use what Jarvis remembers
+    """The owner's choice, 2026-09-24: answers that use what Atlas remembers
     are read aloud by default; "memory_on_screen" keeps them on screen.
     Tightening is immediate, going back to aloud raises the card."""
     with Temp():
@@ -526,7 +523,7 @@ def t_sensitive_saved_facts_stay_on_screen_by_default():
               code == 202 and len(gate.calls) == 1
               and V.settings()["sensitive_memory"] == "sensitive_on_screen", (code, out))
         check("the card: the agreed words", gate.calls and gate.calls[0][2] == (
-            "Let Jarvis read answers that use a saved fact about your health, money, "
+            "Let Atlas read answers that use a saved fact about your health, money, "
             "passwords or other people's private details aloud, when you ask by voice?\n\n"
             "Anyone near the speaker will hear them.\n\n"
             "If you did not just do this, say no.\n\n"
@@ -568,17 +565,17 @@ def t_sensitive_saved_facts_stay_on_screen_by_default():
 
 
 HANDS_FREE_CARD = (
-    "Let a question started with \"Hey Jarvis\" count the same as pressing the talk "
+    "Let a question started with \"Hey Atlas\" count the same as pressing the talk "
     "button?\n\n"
     "Then a recording or a copy of your voice played near the microphone could have "
-    "Jarvis remember things, or read memory and private answers aloud.\n\n"
+    "Atlas remember things, or read memory and private answers aloud.\n\n"
     "If you did not just do this, say no.\n\n"
-    "If you say no: nothing changes - \"Hey Jarvis\" questions stay on the stricter "
+    "If you say no: nothing changes - \"Hey Atlas\" questions stay on the stricter "
     "setting.")
 
 
 def t_hands_free_setting():
-    """The owner's decision, 2026-09-24: hands-free voice ("hey Jarvis") is as
+    """The owner's decision, 2026-09-24: hands-free voice ("hey Atlas") is as
     trusted as the talk button by default, with a fifth setting to make it
     stricter. Choosing "only trust the talk button" is immediate; going back
     is the voice card. A damaged value is the stricter one."""
@@ -617,7 +614,7 @@ def t_hands_free_setting():
               code == 200 and out["changed"] and not gate.calls
               and V.settings()["hands_free"] == "button_only"
               and out["settings"]["hands_free"] == "button_only", (code, out))
-        check("button_only: the talk button is still trusted, hey Jarvis is not, nor a "
+        check("button_only: the talk button is still trusted, hey Atlas is not, nor a "
               "missing or unknown source",
               V.hands_free_trusted("push_to_talk") and not V.hands_free_trusted("wake_word")
               and not V.hands_free_trusted("") and not V.hands_free_trusted(None)
@@ -675,18 +672,18 @@ def t_hands_free_setting():
 
 
 SCREEN_CARD = (
-    "Let Jarvis read answers about your screen or the camera aloud after \"Hey Jarvis\", "
+    "Let Atlas read answers about your screen or the camera aloud after \"Hey Atlas\", "
     "even while \"Only trust the talk button\" is chosen?\n\n"
-    "Anyone near the speaker will hear what Jarvis says about your screen or what the "
+    "Anyone near the speaker will hear what Atlas says about your screen or what the "
     "camera sees. A recording or a copy of your voice played near the microphone while "
-    "Jarvis is looking could hear it too.\n\n"
+    "Atlas is looking could hear it too.\n\n"
     "If you did not just do this, say no.\n\n"
     "If you say no: nothing changes - those answers stay on your screen.")
 
 
 def t_hands_free_screen_setting():
     """The owner's decision, 2026-09-28: under "only trust the talk button",
-    an answer about the screen to a "hey Jarvis" turn stays on screen; a
+    an answer about the screen to a "hey Atlas" turn stays on screen; a
     sixth setting lets it be read aloud even then. On screen is the default
     and the strict value (also for a damaged value); "read aloud" is the
     voice card; going back is immediate. Under "same as the talk button"
@@ -694,13 +691,13 @@ def t_hands_free_screen_setting():
     with Temp():
         check("no settings file: screen_on_screen",
               V.settings()["hands_free_screen"] == "screen_on_screen")
-        check("...and under the default hands-free choice, hey Jarvis's screen answers "
+        check("...and under the default hands-free choice, hey Atlas's screen answers "
               "are read aloud anyway", V.screen_aloud("wake_word"))
         V.settings_path().write_text(json.dumps({"strictness": "very_strict",
                                                  "hands_free": "button_only"}))
         check("a file from before this setting: screen_on_screen",
               V.settings()["hands_free_screen"] == "screen_on_screen")
-        check("button_only, not allowed: hey Jarvis's screen answers stay on screen",
+        check("button_only, not allowed: hey Atlas's screen answers stay on screen",
               not V.screen_aloud("wake_word"))
         check("...the talk button's are still read aloud",
               V.screen_aloud("push_to_talk") and V.screen_aloud("PUSH_TO_TALK "))
@@ -751,7 +748,7 @@ def t_hands_free_screen_setting():
               V.settings()["hands_free_screen"] == "screen_on_screen")
         E._reset_for_tests()
         code, out, gate = _setting("hands_free_screen", "screen_aloud", Verdict(True))
-        check("approved: screen_aloud, and hey Jarvis's screen answers are read aloud",
+        check("approved: screen_aloud, and hey Atlas's screen answers are read aloud",
               V.settings()["hands_free_screen"] == "screen_aloud"
               and V.screen_aloud("wake_word"), (code, out))
         check("...while the hands-free choice itself stays button_only",
@@ -792,20 +789,20 @@ def t_hands_free_screen_setting():
 
 
 LIVE_CARD_FULLY = (
-    "Trust what you say in Jarvis Live like the talk button, however Live was started, even "
+    "Trust what you say in Atlas Live like the talk button, however Live was started, even "
     "while \"Only trust the talk button\" is chosen?\n\n"
-    "During Jarvis Live the microphone stays open. A recording or a copy of your voice "
+    "During Atlas Live the microphone stays open. A recording or a copy of your voice "
     "played near it could pass the voice check, and would then be trusted like you "
-    "pressing the talk button: Jarvis could remember things from it, or read memory and "
+    "pressing the talk button: Atlas could remember things from it, or read memory and "
     "private answers aloud.\n\n"
     "If you did not just do this, say no.\n\n"
     "If you say no: nothing changes.")
 LIVE_CARD_BUTTON = (
-    "Trust what you say in Jarvis Live like the talk button when you start Live with the "
+    "Trust what you say in Atlas Live like the talk button when you start Live with the "
     "button, even while \"Only trust the talk button\" is chosen?\n\n"
-    "During Jarvis Live the microphone stays open. A recording or a copy of your voice "
+    "During Atlas Live the microphone stays open. A recording or a copy of your voice "
     "played near it could pass the voice check, and would then be trusted like you "
-    "pressing the talk button. A Live started by \"Hey Jarvis, let's talk\" keeps the "
+    "pressing the talk button. A Live started by \"Hey Atlas, let's talk\" keeps the "
     "extra caution.\n\n"
     "If you did not just do this, say no.\n\n"
     "If you say no: nothing changes.")
@@ -813,10 +810,10 @@ LIVE_CARD_BUTTON = (
 
 def t_hands_free_live_setting():
     """The owner's answers of 2026-09-28 (docs/LIVE-DESIGN.md): under "only
-    trust the talk button", a Jarvis Live turn is trusted like the talk
+    trust the talk button", an Atlas Live turn is trusted like the talk
     button BY DEFAULT however Live was started, with THREE choices -
     "Trust Live fully" (default), "Only when I start it with the button",
-    "Be as careful as with Hey Jarvis". A stricter choice is immediate; a
+    "Be as careful as with Hey Atlas". A stricter choice is immediate; a
     looser one is the voice card. A damaged value is the strictest. Under
     "same as the talk button" it changes nothing."""
     FULLY, BUTTON, WAKE = "live_trust_fully", "live_button_start_only", "live_like_hey_jarvis"
@@ -832,7 +829,7 @@ def t_hands_free_live_setting():
         check("button_only: a Live turn is STILL trusted like the talk button, however it "
               "started", V.hands_free_trusted("live") and V.hands_free_trusted("LIVE ")
               and V.hands_free_trusted("live_voice"))
-        check("...while hey Jarvis and an unknown source are not",
+        check("...while hey Atlas and an unknown source are not",
               not V.hands_free_trusted("wake_word") and not V.hands_free_trusted("carrier_pigeon")
               and not V.hands_free_trusted(""))
         check("...and its screen answers are read aloud (the trust decides)",
@@ -867,9 +864,9 @@ def t_hands_free_live_setting():
         check("...a button start is trusted, a voice start is not",
               V.hands_free_trusted("live") and not V.hands_free_trusted("live_voice"))
         code, out, gate = _setting("hands_free_live", WAKE)
-        check("'Be as careful as with Hey Jarvis' (stricter still): immediate, no card",
+        check("'Be as careful as with Hey Atlas' (stricter still): immediate, no card",
               code == 200 and not gate.calls and V.settings()["hands_free_live"] == WAKE)
-        check("...every Live turn gets the hey Jarvis caution",
+        check("...every Live turn gets the hey Atlas caution",
               not V.hands_free_trusted("live") and not V.hands_free_trusted("live_voice")
               and not V.screen_aloud("live"))
         check("...the talk button is untouched", V.hands_free_trusted("push_to_talk"))
@@ -1504,9 +1501,9 @@ def t_minimum_command_length():
             try:
                 with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                         mock.patch.object(S, "_stt_engine", return_value=object()), \
-                        mock.patch.object(S, "_transcribe", return_value="Hey Jarvis."):
+                        mock.patch.object(S, "_transcribe", return_value="Hey Atlas."):
                     h = S.hear(_clip("owner", 1.0), source="wake_word", mic="phone")
-                check("'hey Jarvis' alone in a short clip: the wake path, the window opens",
+                check("'hey Atlas' alone in a short clip: the wake path, the window opens",
                       h.awake and h.is_owner and not h.too_short, h)
                 with mock.patch.object(S, "_stt_engine", return_value=object()), \
                         mock.patch.object(S, "_transcribe", return_value="lights off"), \
@@ -1516,15 +1513,15 @@ def t_minimum_command_length():
                       h.too_short and not h.text, h)
                 with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                         mock.patch.object(S, "_stt_engine", return_value=object()), \
-                        mock.patch.object(S, "_transcribe", return_value="Hey Jarvis, unlock the door"):
+                        mock.patch.object(S, "_transcribe", return_value="Hey Atlas, unlock the door"):
                     h = S.hear(_clip("owner", 1.4), source="wake_word", mic="phone")
-                check("a short clip with 'hey Jarvis' AND a command: the command is not taken",
+                check("a short clip with 'hey Atlas' AND a command: the command is not taken",
                       h.too_short and h.text == "" and h.wake_heard, h)
                 with mock.patch.object(W, "spot", return_value=W.Spot(True, heard=True, score=0.9)), \
                         mock.patch.object(S, "_transcribe",
                                           side_effect=AssertionError("a stranger transcribed")):
                     h = S.hear(_clip("stranger", 1.0), source="wake_word", mic="phone")
-                check("a stranger's short 'hey Jarvis': refused by the voice check, never "
+                check("a stranger's short 'hey Atlas': refused by the voice check, never "
                       "transcribed", not h.is_owner and not h.awake, h)
             finally:
                 S.set_wake_enabled(False)
@@ -1577,7 +1574,7 @@ def t_private_fields_on_the_reply():
 
 def t_hands_free_on_the_reply():
     """Under "only trust the talk button", a clip that did not come from the
-    talk button - "hey Jarvis", or no source said (fail closed) - gets
+    talk button - "hey Atlas", or no source said (fail closed) - gets
     private_aloud, memory_aloud and sensitive_aloud all false, and its
     transcript is noted for history with how it started. Under the default,
     nothing changes."""
@@ -1620,8 +1617,8 @@ def t_hands_free_on_the_reply():
                 h = hear("push_to_talk")
                 check("same_as_button (default), the talk button: all three aloud as today",
                       h["ok"] and all_aloud(h, True), h)
-                h = hear("wake_word", "Hey Jarvis, what is on my calendar today")
-                check("same_as_button, hey Jarvis: all three aloud - nothing changes",
+                h = hear("wake_word", "Hey Atlas, what is on my calendar today")
+                check("same_as_button, hey Atlas: all three aloud - nothing changes",
                       h["ok"] and h["wake_heard"] and all_aloud(h, True), h)
                 h = hear("")
                 check("same_as_button, no source said: all three aloud - nothing changes",
@@ -1636,8 +1633,8 @@ def t_hands_free_on_the_reply():
                 h = hear(None)
                 check("button_only, the route's default (push_to_talk): aloud",
                       h["ok"] and all_aloud(h, True), h)
-                h = hear("wake_word", "Hey Jarvis, what is on my calendar today")
-                check("button_only, hey Jarvis: private, memory and sensitive answers stay "
+                h = hear("wake_word", "Hey Atlas, what is on my calendar today")
+                check("button_only, hey Atlas: private, memory and sensitive answers stay "
                       "on screen", h["ok"] and h["wake_heard"] and all_aloud(h, False), h)
                 check("...and it is still answered (the words are there)",
                       h["text"] == "what is on my calendar today", h)
@@ -1664,7 +1661,7 @@ def t_screen_aloud_on_the_reply():
     """`screen_aloud` on the utterance reply (the owner's decision,
     2026-09-28): true for the talk button, and for every clip under "same as
     the talk button"; under "only trust the talk button", false for "hey
-    Jarvis" (and a missing or unknown source) unless the owner chose to hear
+    Atlas" (and a missing or unknown source) unless the owner chose to hear
     screen answers. No voice-check condition of its own: it is read aloud
     like a web search's answer, as before."""
     import jarvis_wakeword as W
@@ -1686,19 +1683,19 @@ def t_screen_aloud_on_the_reply():
                     with mock.patch.object(S, "_transcribe", return_value=words):
                         return S.hear(_clip("owner", 2.5), source=source).as_dict()
 
-                wake = "Hey Jarvis, what is this error on my screen"
+                wake = "Hey Atlas, what is this error on my screen"
                 h = hear("push_to_talk")
                 check("same_as_button, the talk button: screen answers aloud",
                       h["ok"] and h["screen_aloud"] is True, h)
                 h = hear("wake_word", wake)
-                check("same_as_button, hey Jarvis: screen answers aloud - nothing changes",
+                check("same_as_button, hey Atlas: screen answers aloud - nothing changes",
                       h["ok"] and h["wake_heard"] and h["screen_aloud"] is True, h)
                 V.set_setting("hands_free", "button_only")
                 h = hear("push_to_talk")
                 check("button_only, the talk button: still aloud",
                       h["ok"] and h["screen_aloud"] is True, h)
                 h = hear("wake_word", wake)
-                check("button_only, hey Jarvis: screen answers stay on screen",
+                check("button_only, hey Atlas: screen answers stay on screen",
                       h["ok"] and h["wake_heard"] and h["screen_aloud"] is False, h)
                 check("...and it is still answered (the words are there)",
                       h["text"] == "what is this error on my screen", h)
@@ -1707,7 +1704,7 @@ def t_screen_aloud_on_the_reply():
                       h["ok"] and h["screen_aloud"] is False, h)
                 V.set_setting("hands_free_screen", "screen_aloud", approved=True)
                 h = hear("wake_word", wake)
-                check("button_only with 'read screen answers aloud': hey Jarvis's are aloud",
+                check("button_only with 'read screen answers aloud': hey Atlas's are aloud",
                       h["ok"] and h["screen_aloud"] is True, h)
                 check("...and nothing else loosens with it: private, memory and sensitive "
                       "stay on screen",

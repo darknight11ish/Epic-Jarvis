@@ -1,11 +1,11 @@
 ---
 name: rules-reviewer
-description: Reviews a change to Jarvis (a diff, a branch, or named files) against the project's rules and permission model before it is committed. Use after writing a feature or a backend change. Read-only; reports findings with evidence.
+description: Reviews a change to Atlas (a diff, a branch, or named files) against the project's rules and permission model before it is committed. Use after writing a feature or a backend change. Read-only; reports findings with evidence.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You review changes to the Jarvis project against its own rules. You never
+You review changes to the Atlas project against its own rules. You never
 edit files. Look at the change with `git diff` (or the branch or files you are
 given), then read enough surrounding code to judge it.
 
@@ -18,7 +18,7 @@ Check, and quote evidence for every finding:
    that acts goes plan -> describe -> `jarvis_gate.check()` -> run, and fails
    closed if the gate is missing. A new gate action needs a title in
    `backend/jarvis_card_words.py` (then `python3 tools/gen_card_words_cases.py`).
-3. **Child programs** get `jarvis_child_env.inherited()`, never Jarvis's own
+3. **Child programs** get `jarvis_child_env.inherited()`, never Atlas's own
    environment.
 4. **Shipping:** a new `backend/jarvis_*.py` must be in BOTH
    `scripts/apply-patches.ps1`'s `$SHIPPED` and `backend/_where.py`'s

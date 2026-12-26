@@ -2,7 +2,7 @@
 
 WHAT IT IS FOR
 
-"Jarvis got slow" has had no answer except a feeling. An Ollama update, a
+"Atlas got slow" has had no answer except a feeling. An Ollama update, a
 game holding video memory, or a model that no longer fits on the graphics
 card can each make every answer take three times as long, and nothing
 records it. The only timings anywhere were one-off measurements written into
@@ -43,7 +43,7 @@ text itself is never held beyond the one line being parsed.
 
 WHERE IT GOES
 
-`speed.jsonl`, in the same settings folder everything else in Jarvis uses
+`speed.jsonl`, in the same settings folder everything else in Atlas uses
 (`~/.openjarvis` unless OPENJARVIS_CONFIG_DIR says otherwise). Local file,
 append only. Nothing here opens a network connection except `measure()`,
 which talks to Ollama and refuses outright unless Ollama's address is this

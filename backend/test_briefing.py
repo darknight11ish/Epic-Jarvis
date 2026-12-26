@@ -571,8 +571,8 @@ def t_it_goes_off_is_built_without_a_model_and_rings_ready():
         check("calendar: today's event at this PC's time (09:30 BST)", "09:30 Dentist" in text, text)
         check("today: the reminder with its words", "12:00 call the bank" in text, text)
         check("to-do: the open item", "renew the prescription" in text)
-        check("approvals: the count, and open Jarvis to answer - never an Approve",
-              "2 cards are waiting for your yes or no. Open Jarvis to answer." in text)
+        check("approvals: the count, and open Atlas to answer - never an Approve",
+              "2 cards are waiting for your yes or no. Open Atlas to answer." in text)
         check("email: the count only", "Email: 3 unread emails." in text)
         check("weather and news: said to be not available, nothing fetched",
               B.OUTSIDE_LINE in text)
@@ -581,7 +581,7 @@ def t_it_goes_off_is_built_without_a_model_and_rings_ready():
         on_disk = b"".join(p.read_bytes() for p in _TMP.rglob("*") if p.is_file())
         check("no line of it reached any file", b"Dentist" not in on_disk
               and b"bank" not in on_disk.replace(b"call the bank", b"")
-              and b"Open Jarvis" not in on_disk)
+              and b"Open Atlas" not in on_disk)
         check("... and none reached the event bus",
               "Dentist" not in json.dumps(w.events))
     finally:
@@ -718,7 +718,7 @@ def t_what_decides_whether_the_calendar_is_read():
 
 
 def t_the_people_line_comes_after_the_calendar_and_only_today():
-    """Pillar 16 (2026-10-17): today's events that name someone Jarvis already
+    """Pillar 16 (2026-10-17): today's events that name someone Atlas already
     knows get ONE compact line, right after the calendar section it came from.
     The line itself is jarvis_people_crm's (test_people_crm.py proves it); here
     the briefing proves the wiring: today's events are handed over, the section
@@ -1236,7 +1236,7 @@ def t_the_weather_from_home_assistant():
         check("the grammar: the plain question, today or tomorrow, is answered without the model",
               all(Q.match(t) is not None and Q.match(t).name == "weather_now" for t in (
                   "what's the weather", "What is the weather like today?", "weather",
-                  "how's the weather tomorrow", "Jarvis, what's the forecast?",
+                  "how's the weather tomorrow", "Atlas, what's the forecast?",
                   "tell me the weather")))
         check("... and anything more goes to the model",
               all(Q.match(t) is None for t in (
@@ -1412,7 +1412,7 @@ def t_the_grammar():
     # happened to run (time audit, 2026-09-30).
     use_tz("Europe/London")
     now = local(2026, 9, 25, 12, 0)
-    for s in ("brief me", "brief me now", "Jarvis, brief me now please", "read my briefing",
+    for s in ("brief me", "brief me now", "Atlas, brief me now please", "read my briefing",
               "what's my briefing", "what is my morning briefing", "give me my briefing",
               "morning briefing", "my briefing", "read me today's briefing", "read out my briefing"):
         got = Q.match(s, now)

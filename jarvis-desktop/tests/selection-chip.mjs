@@ -1,5 +1,5 @@
 /**
- * selection-chip.js + the Jarvis bar's selection chip (Pillar 24-B;
+ * selection-chip.js + the Atlas bar's selection chip (Pillar 24-B;
  * src-tauri/src/selection.rs, GET /api/selection, backend
  * jarvis_ui_control.read_selection(); JARVIS-API section 141).
  *

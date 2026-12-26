@@ -47,7 +47,7 @@ FAILED, PASSED, SKIPPED = [], [], []
 
 def _scratch_root() -> Path:
     """A disposable folder the REAL check_folder() accepts (the OS temp folder
-    is under AppData on Windows, which Jarvis refuses on purpose)."""
+    is under AppData on Windows, which Atlas refuses on purpose)."""
     root = Path(tempfile.mkdtemp(prefix="jarvis-hybrid-"))
     try:
         D.check_folder(str(root))

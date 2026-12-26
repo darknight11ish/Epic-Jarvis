@@ -1,8 +1,8 @@
 /**
  * Lip-sync core (src/lipsync.js): the mouth track every face reads while
- * Jarvis speaks. Needs no browser.
+ * Atlas speaks. Needs no browser.
  *
- * It checks the analysis against Jarvis's real voice - the Kokoro test clips
+ * It checks the analysis against Atlas's real voice - the Kokoro test clips
  * the phone's LipSyncTest also reads (jarvis-client/app/src/test/resources/
  * lipsync/, made as docs/LIPSYNC.md says) - so "the mouth closes in the
  * pauses" and "oo looks round, ee looks spread" are measured on the voice
@@ -104,7 +104,7 @@ check("the Kotlin copy has the same FPS and LEAD_S", () => {
   assert.match(kt, new RegExp(`const val ONSET_S = ${L.ONSET_S}f\\b`));
 });
 
-/* ── Measured on Jarvis's own voice ───────────────────────────────────────── */
+/* ── Measured on Atlas's own voice ───────────────────────────────────────── */
 
 const names = existsSync(CLIPS) ? readdirSync(CLIPS).filter((f) => f.endsWith(".wav")).sort() : [];
 check("the Kokoro test clips are there", () => assert.ok(names.length >= 5, `found ${names.length}`));

@@ -19,7 +19,7 @@ object WakeRules {
         /** "Hey Atlas." on its own: record the next sentence and send that. */
         AWAKE,
 
-        /** Not addressed to Jarvis, or not the owner: dropped without a word. */
+        /** Not addressed to Atlas, or not the owner: dropped without a word. */
         IGNORE,
 
         /** The desktop cannot take wake-word clips right now (switched off, no model): stop listening. */

@@ -9,6 +9,7 @@ appearance.patch	appearance/cc4d9e6.patch	cc4d9e6f38fd1f373b134cda8044549eb979a2
 appearance.patch	appearance/35a1001.patch	35a1001e2028fb245b79606eae6e1e45a8df1750	2026-09-15T02:16:30+00:00	I invented a NameError, then reported it twice as a finding
 appearance.patch	appearance/647c8ad.patch	647c8ade8ab9f1d3ecc2107ceb89880d912d0f3b	2026-09-14T22:30:27+00:00	The backend route, written against the real jarvis_hud.py
 approval-expiry.patch	approval-expiry/ba8799f.patch	ba8799f4c6df6486a22a93b38d079fa9a66ed520	2026-09-24T00:01:50+00:00	Approvals: a countdown on every card, rush and risk on the HUD, one row shape
+approval-notice.patch	approval-notice/dc89874.patch	dc89874fa616c7800ff6d0615d0414779a51707c	2026-12-14T09:24:51+00:00	Batch: main's phone test fix, phone yes starts the PC update, updater outlives Atlas, voice card words (#2143)
 approval-notice.patch	approval-notice/9f0d947.patch	9f0d947abce618f050f494583b45f283dd60a852	2026-11-12T19:27:33-08:00	fix(approvals): the phone may approve tool switches, and the card names the tool
 approval-notice.patch	approval-notice/2b3b275.patch	2b3b2758bec1413d04890ccb311be0d1a79582ec	2026-11-12T18:48:06-08:00	fix(union): make the 2026-11-11 rulings actually cohere - page rows, gate rows, patch stack, default list
 approval-notice.patch	approval-notice/c08d768.patch	c08d768a1a62b1eec61c24d88727642d0c5d753c	2026-10-10T19:59:21-07:00	Approval cards read short: a summary, "Explain more", and a setting
@@ -141,6 +142,7 @@ ollama-direct.patch	ollama-direct/310c72a.patch	310c72a179c13c9d87cdc23a5a35a649
 ollama-direct.patch	ollama-direct/b2c3a98.patch	b2c3a989bd85f94967c053e5140e94b301f5d7db	2026-10-06T23:24:11-07:00	the cloud lane's resolution leaves the HUD, and the six rehearsals find their text again
 ollama-direct.patch	ollama-direct/d03bc52.patch	d03bc52361f9379928d7667a7d664340d566ef05	2026-10-06T20:32:34-07:00	The cloud lane gets a real transport, and DeepSeek is behind it
 ollama-direct.patch	ollama-direct/0fbadf7.patch	0fbadf7f0a3918c9862eae9a563c2def3697378e	2026-09-18T00:10:00+00:00	backend: ollama-direct.patch - local chat was calling a program that never ran
+owner-check.patch	owner-check/cd26e75.patch	cd26e750bbcb7df004497338d4686f78d194a04d	2026-09-25T23:10:37+00:00	Approval gap, step 1: the backend asks Windows Hello itself; no lock, no risky approval
 picture-card.patch	picture-card/39c005e.patch	39c005e915c2c465e1311620914dd9da510aaff0	2026-10-11T02:17:01-07:00	picture-card.patch: anchor its install block on the owner's own lines
 picture-card.patch	picture-card/c16c2b1.patch	c16c2b14736b3d5c4938807688eb8d5b98a96650	2026-10-10T22:03:36-07:00	Give the picture-maker a card, and the chat a choice of three ways
 pictures.patch	pictures/a347e27.patch	a347e277aaff0914fd9094d95c56614306858598	2026-10-11T12:08:18-07:00	Merge main (f1d53b6a) into feat/ask-for-a-picture: the CI failures fixed, the section renumbered to 129, and two real defects the fix exposed

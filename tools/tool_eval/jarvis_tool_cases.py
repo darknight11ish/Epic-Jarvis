@@ -1,4 +1,4 @@
-"""Jarvis-like tool-selection test cases, written in the owner's likely phrasing.
+"""Atlas-like tool-selection test cases, written in the owner's likely phrasing.
 
 Each case: (utterance, expected tool name or None for "no tool", required-arg checks).
 Used by tool_router_eval.py (router recall, runs here with no model) and by
@@ -107,7 +107,7 @@ HELD_OUT = [
     ("jot in my logseq that the car passed its MOT", "append_logseq_journal", {"text": str}),
     ("new joplin page called Ideas: a bird feeder cam", "create_joplin_note", {"title": str, "body": str}),
     ("who wrote Pride and Prejudice", None, {}),
-    ("good night Jarvis", None, {}),
+    ("good night Atlas", None, {}),
 ]
 
 

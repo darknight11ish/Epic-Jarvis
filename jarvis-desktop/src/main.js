@@ -3,7 +3,7 @@
  *
  * Responsibilities:
  *   • bridge to the Rust backend (`invoke`) and its events (`listen`);
- *   • stream `POST /api/chat` from the local Jarvis server and render the
+ *   • stream `POST /api/chat` from the local Atlas server and render the
  *     tokens as markdown into the answer card;
  *   • keep the native window sized to the card as it grows;
  *   • handle the keyboard contract — Enter to send, Esc to dismiss.
@@ -28,7 +28,7 @@ const DEFAULT_ROUTE = { tier: "local", label: "Local", model: null };
 const CLOUD_ROUTE = { tier: "cloud", label: "Cloud", model: null };
 
 /**
- * Sent as `X-Jarvis-Client`. The Jarvis server accepts a request whose `Origin`
+ * Sent as `X-Jarvis-Client`. The Atlas server accepts a request whose `Origin`
  * is not in its allow-list only when this header marks it as a first-party HUD
  * client, and a Tauri WebView's origin (`http://tauri.localhost`) is never in
  * that list.
@@ -47,7 +47,7 @@ const CLIPBOARD_PREVIEW = 90;
 
 /**
  * Quick-capture prefixes. Typing one at the head of the prompt files the rest
- * as a note (see `fileFromBar`) instead of asking Jarvis anything, and shows a
+ * as a note (see `fileFromBar`) instead of asking Atlas anything, and shows a
  * chip while typing; the prefix itself is not part of the note.
  */
 const NOTE_PREFIXES = {
@@ -73,7 +73,7 @@ const ARM_PREFIX = { logseq: "#log ", joplin: "#joplin ", obsidian: "#obs " };
  * existed, so no note was ever filed. A prefixed prompt now goes straight to
  * `/api/notes/capture` (backend note-capture.patch) - the owner's own words,
  * no model, through the approval gate - and the card says how it ended.
- * Searching notes is a question for Jarvis in chat (its notes_search tool).
+ * Searching notes is a question for Atlas in chat (its notes_search tool).
  */
 
 /**
@@ -311,7 +311,7 @@ import {
   parseRoute as parseMenuRoute,
   saveState as saveMenuState,
 } from "./menu-visibility.js";
-// Jarvis Live: the same rules as the phone's (live-rules.js, 2026-09-28).
+// Atlas Live: the same rules as the phone's (live-rules.js, 2026-09-28).
 import {
   BUTTONS,
   cardInSession,
@@ -1137,7 +1137,7 @@ let inboxTidyView = null;
  * "Inbox tidy by voice" (inbox-tidy.js; JARVIS-API.md section 95): ten
  * minutes of Undo after a tidy card was approved. The card itself is decided
  * above, in this bar; this strip only offers Undo - one tap, no card, held on
- * a stale link, and waiting for the unlock while Jarvis is locked (Rust).
+ * a stale link, and waiting for the unlock while Atlas is locked (Rust).
  * It shows counts and the PC's own words, never a sender or a subject.
  */
 if (dom.inboxTidy) {
@@ -1160,7 +1160,7 @@ let spendingView = null;
  * `: jarvis-table <id>` before the answer's sentence, so this asks the PC for
  * the table and draws it under the sentence. In memory only - never stored,
  * never read aloud, no export. Under "Hide memory lists and chat history"
- * and while App lock has locked Jarvis it shows "Spending table hidden" and
+ * and while App lock has locked Atlas it shows "Spending table hidden" and
  * the PC is not asked (Rust, spending.rs `chat_table`).
  */
 if (dom.spendingTable) {
@@ -1178,7 +1178,7 @@ if (dom.spendingTable) {
  * names its receipts (route line `undo`, `: jarvis-undo <id>`, or a note
  * job's `receipt`); the PC is asked whether each can still be undone, and
  * Undo raises the PC's ONE approval card - nothing is put back before the
- * owner's yes there. Held on a stale link and while Jarvis is locked.
+ * owner's yes there. Held on a stale link and while Atlas is locked.
  */
 let undoChangeView = null;
 if (dom.undoChange) {
@@ -1295,7 +1295,7 @@ function paintStepView() {
   syncWindowHeight();
 }
 
-/** Jarvis Live's state in this bar (the Jarvis Live section below). */
+/** Atlas Live's state in this bar (the Atlas Live section below). */
 const LIVE_ME = "desktop";
 /** How long "Heard you - thinking" / "Didn't catch that" stay up. */
 const LIVE_FLASH_MS = 6000;
@@ -1404,7 +1404,7 @@ function paint({ immediate = false } = {}) {
     paintQueued = false;
     lastPaintAt = performance.now();
 
-    // Jarvis Live: while a spoken answer could still be side talk, the
+    // Atlas Live: while a spoken answer could still be side talk, the
     // answer that was on screen stays (liveHeldAnswer).
     const held = liveHeldAnswer();
     dom.answer.innerHTML = renderMarkdown(held ? held.buffer : state.buffer);
@@ -1607,7 +1607,7 @@ function renderPreviousAnswer({ open = false } = {}) {
   }
   dom.previousAnswer.open = open;
   dom.previousAnswerSummary.textContent = threadSummary(pairs.length);
-  // Where what Jarvis reads back begins: the thread shows the whole
+  // Where what Atlas reads back begins: the thread shows the whole
   // conversation, the model is re-sent only the newest questions.
   const above = pairsAboveReadLine(state.thread.length, state.conversation.length);
   const line = `<p class="thread-reads-from" role="note">${escapeHtml(THREAD_READS_FROM)}</p>`;
@@ -1755,7 +1755,7 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
 }
 
 /**
- * "Continue this chat" (from the Brain's History) and "Move it here" (Jarvis
+ * "Continue this chat" (from the Brain's History) and "Move it here" (Atlas
  * Live): this bar carries on a kept conversation - the SAME conversation id,
  * so the PC files the new turns with it and its "read outside text" mark
  * carries over (the PC decides that from its own record); the newest kept
@@ -2064,17 +2064,17 @@ function menuVisibilityFromRoute(route) {
  * The SAME mechanism "Show me where" already uses (plain-errors.js's own
  * button): leave the place under SETTINGS_PLACE_KEY, then ask Rust to open
  * or focus the Settings window; settings.js's own goToPlace() (generalised
- * the same day, to any section id, not only "Starting Jarvis for you")
+ * the same day, to any section id, not only "Starting Atlas for you")
  * takes it from there. Nothing here changes a setting - this only jumps
  * the app to it, the owner still makes the change by hand.
  *
  * Since 2026-10-10 this function is also the door for the `jarvis` kind of
- * "open Jarvis settings" (jarvis_open.py): see handleOpenAppRoute below.
+ * "open Atlas settings" (jarvis_open.py): see handleOpenAppRoute below.
  */
 function openSettingsFromRoute(route) {
   const place = route && typeof route.open_settings === "string" ? route.open_settings : "";
   if (!place) {
-    // "open Jarvis settings" and "open web search" said out loud
+    // "open Atlas settings" and "open web search" said out loud
     // (jarvis_open.py, the owner's request of 2026-10-10) arrive as
     // `open_app_kind: "jarvis"` instead: a program or a Windows panel is
     // opened in Rust (`commands.rs open_app_from_route`, which starts nothing
@@ -2088,10 +2088,10 @@ function openSettingsFromRoute(route) {
 }
 
 /**
- * "open Jarvis settings" / "open web search" (jarvis_open.py, the owner's
- * request of 2026-10-10): the Jarvis kind of an "open ..." answer. Opens or
+ * "open Atlas settings" / "open web search" (jarvis_open.py, the owner's
+ * request of 2026-10-10): the Atlas kind of an "open ..." answer. Opens or
  * focuses the Settings window at the named section, or at the top when the
- * owner asked for Jarvis's settings as a whole.
+ * owner asked for Atlas's settings as a whole.
  *
  * The other two kinds in the same answer are not this window's business: an
  * app or a Windows panel has already been started in Rust by the time the
@@ -2398,8 +2398,8 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
   );
   // Both halves of the lane row are drawn from ONE read of
   // `/api/model-lanes` (`lane-start.js`'s button and `lane-auto.js`'s line about
-  // what Jarvis did by itself). It is read on every beat rather than only while
-  // the standing line is drawn, because "the model went down and Jarvis started
+  // what Atlas did by itself). It is read on every beat rather than only while
+  // the standing line is drawn, because "the model went down and Atlas started
   // it again" belongs to a lane that is UP - which is exactly when that line has
   // cleared. The button hides itself when the lane answers, so one read serves
   // both and nothing is drawn twice.
@@ -2412,7 +2412,7 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
       model: null,
       why: core.detail
         ? `Atlas is not answering: ${core.detail}`
-        : `Jarvis is not answering at ${currentLink().base || "the address set in Settings"}.`,
+        : `Atlas is not answering at ${currentLink().base || "the address set in Settings"}.`,
     });
   } else if (state.route.tier === "offline") {
     applyRoute(DEFAULT_ROUTE);
@@ -2420,7 +2420,7 @@ function applyHealth(report) {  if (!report || !Array.isArray(report.services)) 
 }
 
 /* ==========================================================================
-   The model lane's row - the ONE action, and what Jarvis did by itself
+   The model lane's row - the ONE action, and what Atlas did by itself
 
    TWO owner decisions live here, on one read of one route.
 
@@ -2556,7 +2556,7 @@ async function startTheLane() {
  * state are not on the event bus, and a lane dying is not an event at all: on
  * 2026-10-13 both of the owner's lanes were dead for about five hours while
  * this window's dots stayed green, because nothing ever asked again.
- * Jarvis itself does not need the probe, because a live event stream *is* the
+ * Atlas itself does not need the probe, because a live event stream *is* the
  * proof that it is up, and a better one than a request that succeeded a moment
  * ago - but the report it comes back in is what carries the model's state.
  */
@@ -2683,7 +2683,7 @@ function pictureNoticeWords(check) {
     );
   }
   return (
-    `Jarvis could not check whether your current model${model} can see pictures` +
+    `Atlas could not check whether your current model${model} can see pictures` +
     (check.reason ? ` (${check.reason.replace(/[.\s]+$/, "")})` : "") +
     `. If it can't, it will answer as if the picture were not there. The ` +
     `picture is never sent to an online model instead.`
@@ -2945,7 +2945,7 @@ function openApproval(approval) {
   if (state.decided && state.decided !== approval.id) state.decided = null;
   refreshApproval(approval);
   setPhase("approval");
-  // Jarvis Live: speech pauses and the microphone closes for the card.
+  // Atlas Live: speech pauses and the microphone closes for the card.
   liveCardShown(true);
 
   if (!dom.card.hidden) dom.cardStatusText.textContent = "Paused for approval";
@@ -3009,7 +3009,7 @@ function refreshApproval(approval) {
   }
 
   // The PC's own words for it (notice.title, card-words.js), never the code
-  // name: "Jarvis wants to switch to a different AI model", not `switch_model`.
+  // name: "Atlas wants to switch to a different AI model", not `switch_model`.
   dom.approvalAction.textContent = cardTitle(approval);
   const target = approval.detail && typeof approval.detail === "object"
     ? approval.detail.target || approval.detail.note_target || approval.detail.to
@@ -3085,7 +3085,7 @@ function refreshApproval(approval) {
    The second is the tray badge and the notch count on the reactor's rim. A
    finished job adds to it and makes no sound, which is the whole point of the
    budget: the code path that finishes a job is not the code path that checks
-   whether Jarvis may speak.
+   whether Atlas may speak.
    ========================================================================== */
 
 /** Paints the panel from the link, and opens or closes it as the count moves. */
@@ -3820,7 +3820,7 @@ async function decideApproval(approved, optionId = null) {
   let outcomeHint = "";
 
   try {
-    // "No, and tell Jarvis what to do instead" (2026-11-06, the owner's ruling,
+    // "No, and tell Atlas what to do instead" (2026-11-06, the owner's ruling,
     // Hermes borrow #1). A DENY that carries text in the note field sends that
     // text through the SAME route the note button uses
     // (POST /api/pending/<id>/amend), deliberately BEFORE the decision: the
@@ -3996,7 +3996,7 @@ async function sendNote() {
   try {
     await amendOnBackend(id, note);
     dom.approvalNoteInput.value = "";
-    noteToFeed("Note kept with this card. Nothing was approved or denied, and the card is unchanged. Jarvis reads your note together with your answer - to have it plan differently, deny the card.");
+    noteToFeed("Note kept with this card. Nothing was approved or denied, and the card is unchanged. Atlas reads your note together with your answer - to have it plan differently, deny the card.");
   } catch (error) {
     noteToFeed(String((error && error.message) || error));
   } finally {
@@ -4034,14 +4034,14 @@ function syncTaskControls() {
 }
 
 /**
- * Sends a pause, resume, or stop request for whatever Jarvis is running
+ * Sends a pause, resume, or stop request for whatever Atlas is running
  * right now, through `backend/task-control.patch`'s routes. A rejected
  * invoke (no route on this backend, nothing running, a stale link for
  * Resume) surfaces its real error rather than pretending the task's state
  * changed.
  *
  * Deliberately does not touch `state.taskActivity` on success. An invoke
- * that resolves only means the IPC round trip completed, not that Jarvis
+ * that resolves only means the IPC round trip completed, not that Atlas
  * paused, resumed, or stopped anything — the button swap has to wait for
  * the server's own next `activity` report, or it is a guess wearing the
  * shape of a fact.
@@ -4107,7 +4107,7 @@ async function sendTaskNote() {
 
 /**
  * Pulls a text delta out of one decoded stream object, supporting the shapes
- * Jarvis, Ollama and OpenAI-compatible proxies each emit.
+ * Atlas, Ollama and OpenAI-compatible proxies each emit.
  */
 function deltaFromChunk(chunk) {
   if (typeof chunk === "string") return chunk;
@@ -4327,7 +4327,7 @@ function abortStream() {
  *
  *  The same two calls push-to-talk makes when the owner barges in
  *  (`startPushToTalk`), in the same order: `noteCutOff` only notes anything
- *  while Jarvis is really talking, so it has to run before `stopSpeaking` -
+ *  while Atlas is really talking, so it has to run before `stopSpeaking` -
  *  whose `speechMuted` is what stops the tail being enqueued at all. */
 function silenceStoppedAnswer() {
   noteCutOff();
@@ -4578,7 +4578,7 @@ async function fileFromBar(target, text) {
  * The rules are the HUD's own (`jarvis_hud.html`, section 163.1): the same
  * eight kinds, the same 2,500,000-byte cap, the same plain refusal sentences,
  * a kind and a size checked BEFORE a byte is read, and nothing read from a
- * file Jarvis cannot take. tests/quickbar-attach.mjs lifts this block out of
+ * file Atlas cannot take. tests/quickbar-attach.mjs lifts this block out of
  * this file and runs it, and compares the sentences to the HUD's, so the two
  * windows cannot drift.
  *
@@ -4606,7 +4606,7 @@ const ATTACH_OUTSIDE = "The words count as outside text, so a web search in this
 const ATTACH_AGAIN = "Attach it again for another question.";
 const ATTACH_ONE_FILE = "One file goes with a question, so ";
 const ATTACH_REPLACED = ATTACH_ONE_FILE + "the file dropped before it was replaced.";
-const ATTACH_REFUSED_KIND = "Jarvis can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Jarvis reads.";
+const ATTACH_REFUSED_KIND = "Atlas can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Atlas reads.";
 const ATTACH_REFUSED_PICTURE = "A picture goes in as a picture: attach it with the picture button, and this PC will read its words. Nothing was read from it here.";
 const ATTACH_UNREADABLE = "That file could not be read here.";
 
@@ -4681,7 +4681,7 @@ function attachTake(file, extra){
     attachClear();
     attachShow("That file is " + attachSize(file.size) + ". Files up to "
       + attachSize(ATTACH_MAX_BYTES) + " can be attached; for bigger ones, put it in a "
-      + "folder Jarvis may look in." + attachNone(others + 1), true);
+      + "folder Atlas may look in." + attachNone(others + 1), true);
     return;
   }
   const reader = new FileReader();
@@ -4810,7 +4810,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
   // decision, 2026-09-28, and what a missing or unreadable choice reads as).
   // "Never" is a real choice: then this only fires when the owner starts a new
-  // conversation. Never in the middle of Jarvis Live, which has its own quiet
+  // conversation. Never in the middle of Atlas Live, which has its own quiet
   // rule. The old one stays in History; Continue brings it back.
   const idleWaitMs = storedIdleNewMs();
   if (!liveOnHere() && idleExpired(state.lastTurnAt, Date.now(), state.conversation.length > 0, idleWaitMs)) {
@@ -4821,7 +4821,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     startFreshQuietly(kept ? IDLE_NEW_LINE : IDLE_NEW_LINE_TEMPORARY,
       { carryOn: kept ? ended : null });
   }
-  // Jarvis Live: a spoken turn is marked, and its tap buttons go.
+  // Atlas Live: a spoken turn is marked, and its tap buttons go.
   liveBeforeSend(isLive, provenance);
 
   // A picture goes only to a model that can see it - see "A picture, and a
@@ -5302,7 +5302,7 @@ function finishStream(phase, statusText) {
   // Into the conversation only when the answer really finished: not an
   // error, not Stopped (statusText), not empty, and not SSE that stopped
   // without its end marker. Read BEFORE the empty-answer placeholder below
-  // is written into the buffer - that placeholder is not something Jarvis
+  // is written into the buffer - that placeholder is not something Atlas
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
@@ -5350,7 +5350,7 @@ function finishStream(phase, statusText) {
     if (carried) carryIntoNewChat(carried);
   }
 
-  // Stopped at the length limit: kept (it is what Jarvis said), but the
+  // Stopped at the length limit: kept (it is what Atlas said), but the
   // card says it is not the whole answer, instead of looking finished.
   const cutShort = state.turnCutShort && phase !== "error" && !statusText;
   state.turnCutShort = false;
@@ -5409,7 +5409,7 @@ function finishStream(phase, statusText) {
   // rather than waiting out the throttle.
   commitWindowHeight();
 
-  // A turn spoken to Jarvis gets a spoken answer back; a typed one stays
+  // A turn spoken to Atlas gets a spoken answer back; a typed one stays
   // silent, the same way a phone call and a text message get different
   // replies. Read and cleared here, once, so a follow-up typed while this
   // window is still open does not keep talking back uninvited.
@@ -5431,7 +5431,7 @@ function finishStream(phase, statusText) {
     const remainder = state.buffer.slice(spokenUpTo).trim();
     if (remainder) enqueueSpeech(remainder);
   }
-  // Jarvis Live could not get an answer (nothing came back, nothing was
+  // Atlas Live could not get an answer (nothing came back, nothing was
   // said): one FIXED line, if the PC's switch is on - the phone's rule
   // (2026-12-10; the desktop half 2026-12-12). Never the reply itself.
   const failLine = liveFailLine({
@@ -5446,7 +5446,7 @@ function finishStream(phase, statusText) {
   });
   live.failSay = "";
   if (failLine) sayAside(failLine);
-  // Jarvis Live: tap buttons after a spoken question, and a sentence that
+  // Atlas Live: tap buttons after a spoken question, and a sentence that
   // waited for this answer goes now.
   liveTurnFinished(wasVoiceTurn && !sideTalk && phase !== "error" && !statusText);
 
@@ -5548,7 +5548,7 @@ function carryIntoNewChat(summary) {
 
 /**
  * Forgets the conversation and clears the card, leaving the window open for
- * a fresh question. Only this window's copy exists to forget; what Jarvis
+ * a fresh question. Only this window's copy exists to forget; what Atlas
  * has learned is kept on the backend and is not touched.
  */
 function newConversation() {
@@ -5699,7 +5699,7 @@ dom.reactor?.addEventListener("animationend", (event) => {
    The bar only has to tell it what to show, and it already knows: `faceSignal`
    is the one function every face surface uses (the widget's, the floating
    face's and the HUD's all go through it), so this hands over exactly what they
-   are handed - including the hollow ring while Jarvis cannot be reached, the
+   are handed - including the hollow ring while Atlas cannot be reached, the
    focus session's awake rest and the serious weight of a crisis moment.
 
    The frame is sent only on a real change: `postMessage` across documents is
@@ -5813,7 +5813,7 @@ async function startPushToTalk() {
     announce("Recording a message to send next.");
   } else {
     // Barge-in: holding the mic to talk again is as clear a signal as this
-    // app gets that whatever Jarvis was saying is done mattering right now.
+    // app gets that whatever Atlas was saying is done mattering right now.
     noteCutOff();
     stopSpeaking();
   }
@@ -6082,7 +6082,7 @@ let currentAudio = null;
  *  cleared only by the next `send()`. Without it, "stop" silenced only the
  *  sentence playing at that moment: the stream was still open, so the next
  *  complete sentence - and the tail in `finishStream` - queued itself again
- *  a moment later and Jarvis carried on talking. */
+ *  a moment later and Atlas carried on talking. */
 let speechMuted = false;
 /** Said once per answer when the PC could not make the voice for a line of
  *  it: the bar's own fixed sentence, the same one the HUD draws under an
@@ -6090,7 +6090,7 @@ let speechMuted = false;
  *  guess at the reason - that stays in the console - and never an error:
  *  the answer itself arrived, only its sound did not. */
 const SPEECH_FAILED_LINE =
-  "Jarvis's voice could not read this aloud, so nothing was spoken.";
+  "Atlas's voice could not read this aloud, so nothing was spoken.";
 /** Whether this answer has already said it. Reset by the next `send()`, the
  *  way `state.privateLineSaid` is: one line per answer, not one per
  *  sentence that failed. */
@@ -6128,7 +6128,7 @@ function speechContext() {
 /**
  * Lip-sync (face-voice.js): tells the faces in the other windows - the
  * Widget's, the floating face, the HUD's - about one clip as it plays: its
- * mouth track once, then where the playback is. Every sound Jarvis makes
+ * mouth track once, then where the playback is. Every sound Atlas makes
  * here goes through this - the answer's sentences, "One moment.", a focus
  * line, a timer said aloud - so the animals' mouths move with every word
  * and never without one. Returns the function that stops following it.
@@ -6198,12 +6198,12 @@ function stripMarkdownForSpeech(text) {
  *  speaking a sentence the model was about to keep extending would need it
  *  un-said a moment later. The FIRST piece of an answer (nothing cut yet,
  *  `spokenUpTo` 0) may end sooner, at its first comma once the phrase is
- *  long enough, so Jarvis starts talking sooner. Not fool-proof against
+ *  long enough, so Atlas starts talking sooner. Not fool-proof against
  *  "Dr." or "3.14" - a real sentence splitter is more machinery than a
  *  queue that is, worst case, a little choppier warrants. */
 function checkForSpeakableSentence() {
   if (!state.voiceTurn || speechMuted) return;
-  // Jarvis Live: nothing is said while the answer could still be the side-
+  // Atlas Live: nothing is said while the answer could still be the side-
   // talk marker ("[not for me]"), which is never spoken.
   if (state.liveTurn && couldBeSideTalk(state.buffer)) return;
   for (;;) {
@@ -6266,7 +6266,7 @@ function dropAnswerSpeech() {
   if (aheadClip && !isFixedLine(aheadClip.text)) aheadClip = null;
 }
 
-/** A line Jarvis says in its own fixed words - "It's on your screen." or a
+/** A line Atlas says in its own fixed words - "It's on your screen." or a
  *  card line - never the answer's: always safe to say, whatever the answer. */
 function isFixedLine(text) {
   return text === PRIVATE_LINE || isCardLine(text);
@@ -6384,7 +6384,7 @@ async function drainSpeechQueue() {
       const dataUri = await clip.request;
       // "Stop" may have landed while the backend was making this clip. If it
       // did, the clip is dropped here - playing it now would be exactly the
-      // sentence the owner just asked Jarvis to stop saying.
+      // sentence the owner just asked Atlas to stop saying.
       if (generation !== speechGeneration || speechMuted) return;
       // Checked again right before it is played, not only when its sound
       // was asked for: a tool may have run, or the event stream dropped,
@@ -6431,7 +6431,7 @@ async function playClip(dataUri, generation, text = "") {
   // this, and one already playing is let finish first (it is under a
   // second) - never over the reply.
   momentFlow.replyStarted();
-  // Jarvis Live: a sound was made - a second thought no longer joins it.
+  // Atlas Live: a sound was made - a second thought no longer joins it.
   live.sounded = true;
   if (momentAudio && momentDone) await momentDone;
   // Paused while the PC checks whether the owner is talking: this clip
@@ -6492,7 +6492,7 @@ async function playClip(dataUri, generation, text = "") {
  *  now, drops a clip still being made, and keeps the rest of this reply
  *  quiet even though it is still streaming in - called the moment the owner
  *  starts talking again, on either listening mode, and when the card
- *  closes. The next `send()` lets Jarvis speak again. */
+ *  closes. The next `send()` lets Atlas speak again. */
 function stopSpeaking() {
   stopFocusCallout();
   mineReader.stop();
@@ -6526,7 +6526,7 @@ function stopSpeaking() {
    One line of a focus session ("YouTube can wait."), sent by Rust as SOUND
    (brain/focus.rs play_callout fetches it from this PC's backend - the words
    never reach this window). Played on its own element, never through the
-   answer's queue, and never over Jarvis talking: a line that arrives while
+   answer's queue, and never over Atlas talking: a line that arrives while
    an answer is being spoken is dropped - the next drift says it again.
    "Stop" (stopSpeaking) silences it too. It opens no microphone.
 
@@ -6604,7 +6604,7 @@ document.getElementById("meeting-stop")?.addEventListener("click", () => {
   invoke("meeting_record", { action: "stop" });
 });
 
-/** Whether Jarvis is talking: a clip is being made or played, or more are
+/** Whether Atlas is talking: a clip is being made or played, or more are
  *  queued behind it. */
 function jarvisTalking() {
   return speaking || speechQueue.length > 0 || aheadClip !== null;
@@ -6702,7 +6702,7 @@ listen("voice-level", (event) => {
 });
 
 /** Half a second of speech while listening (voice.rs): pause the reply,
- *  and have the PC say whether it was the owner. Only while Jarvis talks,
+ *  and have the PC say whether it was the owner. Only while Atlas talks,
  *  with the owner's switch on, a PC that can tell the owner's voice, and a
  *  live link (rule 4); the first three seconds of a reply are ignored. */
 listen("voice-barge-onset", (event) => {
@@ -6804,12 +6804,12 @@ function playHeardSound() {
  *  Push-to-talk gets the same treatment directly in `startPushToTalk`, since
  *  holding the button is itself the signal there.
  *
- *  Settings -> Voice, "Interrupt Jarvis while it talks" (barge-in.js): with
- *  it off, this is ignored while Jarvis is talking - the reply plays to the
+ *  Settings -> Voice, "Interrupt Atlas while it talks" (barge-in.js): with
+ *  it off, this is ignored while Atlas is talking - the reply plays to the
  *  end, or until Esc closes the bar. */
 listen("voice-speech-started", () => {
-  // Jarvis Live: the owner's voice stops Jarvis unless "Interrupt by tap
-  // only" is chosen (then the microphone is closed while Jarvis talks).
+  // Atlas Live: the owner's voice stops Atlas unless "Interrupt by tap
+  // only" is chosen (then the microphone is closed while Atlas talks).
   if (liveOnHere()) {
     if (loadInterrupt() !== "voice") return;
     noteCutOff();
@@ -6895,7 +6895,7 @@ async function setAutoListening(enabled) {
     }
     // `echoCancelling` (voice.rs ListenInfo): the microphone goes through
     // Windows' echo cancelling, so "stop" or "hey Atlas" is heard over
-    // Jarvis's own voice. An older build returns nothing - the plain line.
+    // Atlas's own voice. An older build returns nothing - the plain line.
     // `microphone`: which one, by Windows' own name for it - both paths
     // open the default microphone, and a PC with a headset and a webcam
     // has more than one.
@@ -6919,7 +6919,7 @@ function listeningLine(info) {
   const mic = info && typeof info.microphone === "string" && info.microphone.trim()
     ? ` on ${info.microphone.trim()}`
     : "";
-  // "Interrupt Jarvis while it talks" is off in Settings: say so, rather
+  // "Interrupt Atlas while it talks" is off in Settings: say so, rather
   // than promise a "stop" that will be ignored.
   if (!loadBargeIn()) {
     return `Listening for "hey Atlas"${mic}. While Atlas talks, what it hears is ignored (Settings, Voice).`;
@@ -6932,7 +6932,7 @@ function listeningLine(info) {
 /** The listener changed how it hears while still on (voice.rs
  *  VOICE_LISTENING): the echo-cancelled microphone stopped and it carries
  *  on through the ordinary one. Said, so the owner is not left expecting
- *  "stop" to work over Jarvis's voice when it no longer can. */
+ *  "stop" to work over Atlas's voice when it no longer can. */
 listen("voice-listening", (event) => {
   const info = event && event.payload;
   if (!info || !state.autoListening) return;
@@ -6947,7 +6947,7 @@ listen("voice-listening", (event) => {
 listen("voice-heard", (event) => {
   const heard = event && event.payload;
   if (!heard) return;
-  // Jarvis Live's sentences, "let's talk", and the offer to move Live here.
+  // Atlas Live's sentences, "let's talk", and the offer to move Live here.
   if (liveHeard(heard)) return;
   if (!heard.available) {
     // The whole feature is broken, not just this one utterance - repeating
@@ -6961,7 +6961,7 @@ listen("voice-heard", (event) => {
     setAutoListening(false);
     return;
   }
-  // "Interrupt Jarvis while it talks" is off: nothing heard over a reply
+  // "Interrupt Atlas while it talks" is off: nothing heard over a reply
   // is acted on, a new question included (barge-in.js).
   if (ignoreWhileTalking(loadBargeIn(), jarvisTalking())) return;
   // "Hey Atlas" was heard from the owner, but the command after it was
@@ -6974,10 +6974,10 @@ listen("voice-heard", (event) => {
   if (!heard.isOwner) return; // ambient speech that is not the owner - ignored, not announced
   // "Hey Atlas" from the owner: the turn was cut and taken - a small "I
   // heard you". Here, not when the listener cuts: that happens for every
-  // sound in the room, and only the PC knows which were addressed to Jarvis.
+  // sound in the room, and only the PC knows which were addressed to Atlas.
   if (heard.wakeHeard) playHeardSound();
   if (heard.awake) {
-    // "Hey Jarvis." on its own: the PC is listening for the next sentence.
+    // "Hey Atlas." on its own: the PC is listening for the next sentence.
     announce("Listening.");
     return;
   }
@@ -7018,7 +7018,7 @@ async function dismiss() {
   // the bar is about to leave the screen, and clipboard history never leaves
   // a private copy lying in a hidden page.
   if (clipboardDrawer) clipboardDrawer.close();
-  // Jarvis Live: Esc only hides the bar. The conversation, the answer on
+  // Atlas Live: Esc only hides the bar. The conversation, the answer on
   // screen and Live itself carry on (the review's #1 - it used to forget
   // the conversation mid-Live). End Live ends it.
   if (liveOnHere()) {
@@ -7324,7 +7324,7 @@ dom.copy.addEventListener("click", async () => {
   if (!text) return;
   // Feasibility I114, "Private copy": an answer copied from here is kept
   // out of Windows Clipboard History (Win+V) and Cloud Clipboard sync -
-  // both of them ways an answer that never left this PC over Jarvis's own
+  // both of them ways an answer that never left this PC over Atlas's own
   // network could still leave it through Windows' own clipboard features
   // (clipboard_privacy.rs has the how and why). If the privacy command is
   // ever unavailable (an older build), fall back to a plain copy rather
@@ -7342,7 +7342,7 @@ dom.copy.addEventListener("click", async () => {
   }, 1200);
 });
 
-// "Hide the Jarvis bar" - the × on the bar itself (the owner's request,
+// "Hide the Atlas bar" - the × on the bar itself (the owner's request,
 // 2026-10-10). Exactly what Esc does: `hide_quickbar` in Rust drops the pin
 // first, so the next summon starts clean rather than reappearing stuck open.
 // The command is already in the quickbar's own permission set
@@ -7361,7 +7361,7 @@ if (dom.hideBar) {
 // say" primer. Esc-to-hide still works: it is the bar's own keydown handler
 // below, not the removed badge.)
 
-// "Jarvis settings" - the gear on the bar itself (the owner's request,
+// "Atlas settings" - the gear on the bar itself (the owner's request,
 // 2026-10-10). `open_fix_place` is the one door to the Settings window that
 // already existed for this window's own error-fix buttons (plain_errors.rs),
 // and the quickbar already holds `allow-open-fix-place`. It builds the window
@@ -7550,7 +7550,7 @@ dom.taskNoteInput.addEventListener("keydown", (event) => {
 
 /* "Photo to reminder" (photo-reminder.js; JARVIS-API.md section 83): the
    PC reads the dates in the capture and PROPOSES a reminder here. Nothing
-   is set up until "Add a Jarvis reminder" is tapped (ONE photo_add_reminder,
+   is set up until "Add an Atlas reminder" is tapped (ONE photo_add_reminder,
    held on a stale link in Rust). The words are outside text: shown with
    textContent only, never put in the prompt, never sent to the model from
    here, and dropped when the proposal closes. */
@@ -7910,7 +7910,7 @@ onLink((link) => {
   recheckSpeech();
   // The miniature in the bar wears the same state every other face surface
   // wears (faceSignal), so the bar, the widget, the floating face and the HUD
-  // cannot disagree about what Jarvis is doing.
+  // cannot disagree about what Atlas is doing.
   paintBarFace(link);
   // Lockdown (2026-09-28): said in the bar while it is on, from the link.
   if (dom.lockdownStrip && dom.lockdownStrip.hidden === Boolean(link.lockdown)) {
@@ -7959,7 +7959,7 @@ onEvent((frame) => {
 /* Wave-10 Q5 (the Wave-9 audit's F2): the automatic read-aloud switch can be
    turned OFF while this window is already talking. `refreshReadAloud` reads the
    switch at the START of a voice turn, so an OFF clicked in Settings - or said
-   in chat or Jarvis Live, which go through the same backend route - used to
+   in chat or Atlas Live, which go through the same backend route - used to
    take effect only on the NEXT answer. The PC publishes the change on its own
    event bus (`jarvis_read_aloud.py` `_publish`: one `read_aloud` frame,
    `{"enabled": bool}` and nothing else); `read-aloud.js` owns what that frame
@@ -8000,7 +8000,7 @@ onEvent(createReadAloudStop({
 }));
 
 /* ==========================================================================
-   Jarvis Live (live.rs, live-rules.js; docs/LIVE-DESIGN.md)
+   Atlas Live (live.rs, live-rules.js; docs/LIVE-DESIGN.md)
    --------------------------------------------------------------------------
    A back-and-forth voice conversation the owner starts and stops. The PC
    holds the session; the microphone is Rust's (every sentence goes as
@@ -8022,12 +8022,12 @@ onEvent(createReadAloudStop({
      rules), and never while a card raised in this session is on screen;
    - while such a card is shown: speech pauses and the microphone closes
      (cards are decided by tapping only), and the sign says so;
-   - interrupting ("Interrupting Jarvis", one setting): by voice, another
-     voice LOWERS Jarvis's voice while the PC checks it, and it stops only
+   - interrupting ("Interrupting Atlas", one setting): by voice, another
+     voice LOWERS Atlas's voice while the PC checks it, and it stops only
      if it was the owner; by button only, the microphone closes while
-     Jarvis talks and "Stop talking" cuts it off; "Don't interrupt" shows no
+     Atlas talks and "Stop talking" cuts it off; "Don't interrupt" shows no
      Stop talking;
-   - a second thought said before Jarvis made a sound joins the question;
+   - a second thought said before Atlas made a sound joins the question;
    - Esc hides the bar and keeps the conversation (it used to forget it);
    - typing or tapping keeps Live open (the PC's quiet clock);
    - a short tone when Live ends here, and the PC's fixed line for why.
@@ -8074,8 +8074,8 @@ function paintLive() {
     dom.liveStartNew.hidden = !(on && live.carried && live.carried === state.conversationId);
   }
   dom.liveToggle.title = on
-    ? "Jarvis Live is on - click to end it"
-    : "Jarvis Live: talk back and forth, no \"Hey Atlas\" needed";
+    ? "Atlas Live is on - click to end it"
+    : "Atlas Live: talk back and forth, no \"Hey Atlas\" needed";
   const now = Date.now();
   const flash = now < live.flashUntil;
   const sign = liveSign(live.status, LIVE_ME, {
@@ -8182,7 +8182,7 @@ function liveRefused(why) {
   const text = String(why || "").trim() || "Atlas Live could not start.";
   live.noticeNeedsVoice = text.startsWith(NEEDS_VOICE);
   live.resuming = false;
-  // An older PC still says "Jarvis Live": that line is shown as it is too,
+  // An older PC still says "Atlas Live": that line is shown as it is too,
   // so it is never given a second "didn't start" in front.
   live.notice = /^(Atlas|Jarvis) Live/.test(text) ? text : `Atlas Live didn't start. ${text}`;
   clearTimeout(live.noticeTimer);
@@ -8278,7 +8278,7 @@ function liveHeldAnswer() {
   return null;
 }
 
-/** The newest user message, marked as said in Jarvis Live. */
+/** The newest user message, marked as said in Atlas Live. */
 function liveTag(message) {
   return state.liveTurn ? { ...message, live: true } : message;
 }
@@ -8292,7 +8292,7 @@ function liveReleaseHold() {
 
 /** The first answer is slow (the model loading): "One moment.", under its
  *  own switch, once per question (momentFlow), with the microphone held so
- *  Jarvis's own voice is not sent as a sentence (the review's #9). */
+ *  Atlas's own voice is not sent as a sentence (the review's #9). */
 function liveSlowFirstAnswer() {
   if (!state.liveTurn || !state.inFlight || state.chunks || speechMuted) return;
   if (!momentFlow.toolStarted(loadMoment() && voiceFlow.moment, Boolean(momentClip))) return;
@@ -8419,7 +8419,7 @@ function liveHeard(heard) {
       if (reply.say) sayAside(reply.say);
       break;
     case "refused": {
-      // "Hey Jarvis, let's talk" the PC would not start: said aloud, in the
+      // "Hey Atlas, let's talk" the PC would not start: said aloud, in the
       // PC's fixed words, and shown (the review's #7).
       const why = String(heard.reason || "Atlas Live could not start.");
       liveRefused(why);
@@ -8573,7 +8573,7 @@ function liveCardShown(on) {
 }
 
 /** "By button only" / "Don't interrupt": the microphone is closed while
- *  Jarvis talks. */
+ *  Atlas talks. */
 function syncLiveAnswer() {
   const hold = liveOnHere() && loadInterrupt() !== "voice" && speaking;
   if (hold !== live.heldForAnswer) {
@@ -8780,7 +8780,7 @@ listen("live-status", (event) => {
   paintLive();
 });
 
-/* Jarvis Live on the PHONE shows here too ("Jarvis Live is on your phone",
+/* Atlas Live on the PHONE shows here too ("Atlas Live is on your phone",
    Move it here - the review: it was invisible on the PC). The PC's `live`
    event carries the status; a session on THIS PC comes from live.rs's own
    watcher instead (live-status above), so it is not taken twice. */
@@ -9058,8 +9058,8 @@ async function sayAside(line) {
   // second queue of things to say - a second speech path, and one that
   // talks over the NEXT answer instead of this one.
   if (jarvisTalking()) return;
-  // Jarvis Live: the microphone is held closed while a fixed line plays, so
-  // Jarvis's own voice is not sent as a sentence (live.rs `live_hold`).
+  // Atlas Live: the microphone is held closed while a fixed line plays, so
+  // Atlas's own voice is not sent as a sentence (live.rs `live_hold`).
   const holdMic = liveOnHere();
   try {
     if (holdMic) await invoke("live_hold", { what: "answer", on: true });
@@ -9094,7 +9094,7 @@ startLink();
 
 let lastConnected = null;
 onLink((link) => {
-  // The Jarvis dot comes off the stream now. A held-open connection is a
+  // The Atlas dot comes off the stream now. A held-open connection is a
   // stronger liveness signal than a probe that succeeded a moment ago, and it
   // costs nothing.
   const dot = dom.services.querySelector('[data-service="jarvis"]');
@@ -9158,7 +9158,7 @@ onLink((link) => {
   //
   // This is deliberately NOT `data-state`, which is this window's own phase
   // machine (idle / streaming / done / error / approval) and says nothing
-  // about audio. A gate can be open while Jarvis is mid-sentence.
+  // about audio. A gate can be open while Atlas is mid-sentence.
   setVoiceMode(faceState(link));
 
   // Live progress — docs/AUTONOMY-PROPOSALS.md §3c — and pause/stop/inject

@@ -13,7 +13,7 @@
 
 export const READ_MINE = "Read aloud";
 export const STOP_MINE = "Stop reading";
-export const READ_MINE_FAILED = "Jarvis's voice could not read this aloud.";
+export const READ_MINE_FAILED = "Atlas's voice could not read this aloud.";
 const PIECE_MAX = 500;
 
 /** A message cut into pieces one request each, at sentence ends where it can. */

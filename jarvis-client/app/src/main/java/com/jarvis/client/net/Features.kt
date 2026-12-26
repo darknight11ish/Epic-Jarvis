@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, 2026-10-08; the
  * owner's request of the same day: *"is there a button where I can find the
- * entire feature set of Jarvis on my desktop or android phone?"*).
+ * entire feature set of Atlas on my desktop or android phone?"*).
  *
  * The list is NOT here. It is one file - `features/features.json` in the
  * project - copied verbatim into this app's assets as `features.json` and read

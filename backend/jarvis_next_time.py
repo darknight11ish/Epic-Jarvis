@@ -107,7 +107,7 @@ _WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 LIST_TITLE = "Reminder for next time"
 NOT_YET = "Waits for you to talk about it."
 BROUGHT_UP = "Brought up {n} of {max} times."
-SET_WORDS = ("Set: the next time you talk about “{about}”, Jarvis will remind you: "
+SET_WORDS = ("Set: the next time you talk about “{about}”, Atlas will remind you: "
              "“{text}”. At most {max} times, for {days} days - delete it under "
              "Coming up to stop it.")
 ALREADY = "That reminder for next time is already set."

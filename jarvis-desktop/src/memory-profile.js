@@ -2,7 +2,7 @@
  * "Always keep in mind", in the Brain window's Memory tab - the owner's
  * decision of 2026-09-24 (JARVIS-API.md section 6, `/api/memory/profile`).
  *
- * A short list of facts the owner pins. Jarvis reads them with every
+ * A short list of facts the owner pins. Atlas reads them with every
  * question, word for word - a search alone only finds facts that share
  * words or meaning with the question, so "the owner is vegetarian" was
  * missing from "what should I cook tonight?". The list holds fact ids only;
@@ -44,7 +44,7 @@ export const PROFILE_EMPTY =
 
 /** A PC without the list (Rust answers `{available: false}` for 404 / 501). */
 export const PROFILE_MISSING =
-  "Your PC's Jarvis does not have the \"Always keep in mind\" list yet.";
+  "Your PC's Atlas does not have the \"Always keep in mind\" list yet.";
 
 /** The PC's limit when it does not say (jarvis_memory.PROFILE_LIMIT). */
 export const DEFAULT_LIMIT = 1200;

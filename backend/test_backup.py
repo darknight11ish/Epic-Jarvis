@@ -91,7 +91,7 @@ FAILED, PASSED = [], []
 def _scratch_root() -> Path:
     """A disposable folder the REAL jarvis_documents.check_folder() accepts.
 
-    The OS temp folder is not one on Windows: it lives under AppData, and Jarvis
+    The OS temp folder is not one on Windows: it lives under AppData, and Atlas
     refuses any folder under AppData on purpose (it holds keys and browser
     data). Every check here that reaches the real check_folder() was failing
     there for a reason that has nothing to do with backups, so ask first and
@@ -532,7 +532,7 @@ def t_a_database_whose_rows_live_in_the_wal_is_captured_whole():
 
     SQLite keeps recent writes in a write-ahead log (the `-wal` file beside a
     database) and folds them back into the main file later - or never, while a
-    program holds the database open, which Jarvis always does. Measured on the
+    program holds the database open, which Atlas always does. Measured on the
     owner's own install on 2026-10-13: `agents.db` is 4,096 bytes with a
     115,392-byte log beside it, `traces.db` 4,096 with 78,312, and
     `telemetry.db` 4,096 with 28,872 - and a plain copy of the main file alone
@@ -548,7 +548,7 @@ def t_a_database_whose_rows_live_in_the_wal_is_captured_whole():
     """
     conf, _backups = fresh_conf()
     live = conf / "wal-notes.db"
-    # The connection stays OPEN for the whole test, exactly like Jarvis's own
+    # The connection stays OPEN for the whole test, exactly like Atlas's own
     # connections do while it runs: closing the last one checkpoints the log
     # away, and a test that closed it would never have rows in the log at all.
     keeper = sqlite3.connect(str(live))
@@ -669,7 +669,7 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     # ("I wanted it encrypted as well and part of that file"), which took the
     # exclusions from 8 to 7 and the carried databases from 17 to 18 - it lives
     # in its own medical/ folder and now travels under db/medical/health.db.
-    # calendar.db (the Jarvis-owned local calendar, 2026-10-29) took the carried
+    # calendar.db (the Atlas-owned local calendar, 2026-10-29) took the carried
     # databases from 18 to 19: a calendar is closer to a reminder than to the
     # sealed chat transcript, so it is kept and backed up like schedule.db.
     # Both numbers are asserted rather than derived, on purpose - the point is
@@ -685,7 +685,7 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     # left out of the scan, because "a module names a .db nobody wrote down" is
     # exactly the silent gap this pair of checks exists to close.
     # 21 + 9 since 2026-11-05: `key4.db` joined the EXCLUSIONS with the full REA
-    # toolbox. It is NOT a Jarvis store and nothing opens it: it is Firefox's own
+    # toolbox. It is NOT an Atlas store and nothing opens it: it is Firefox's own
     # key database, named in jarvis_rea.py's `_CREDENTIAL_NAMES` as a credential
     # store REA refuses to read, attach to or patch. Like parking-cache.db it is
     # written down rather than left out of the scan, because a `.db` name in a
@@ -785,7 +785,7 @@ def t_the_settings_files_a_json_glob_cannot_reach_are_carried_and_put_back():
 
     The `*.json` glob is why they were missing: a `.toml` and a `.jsonl` are
     not `.json`, so no backup of any kind read the HUD's own settings file -
-    the one file holding every setting the owner changes in Jarvis's window.
+    the one file holding every setting the owner changes in Atlas's window.
     This proves both halves: they go in, and a restore puts them back with
     their bytes intact.
     """
@@ -990,7 +990,7 @@ def t_a_secret_in_a_config_snapshot_would_be_caught():
 
 def t_the_credentials_folder_is_not_swept_into_a_backup():
     """`devices/` holds a SHA-256 of each paired device's token, and the list
-    of devices allowed to talk to Jarvis. It must never travel: it is
+    of devices allowed to talk to Atlas. It must never travel: it is
     authorization state (restoring an old copy re-authorizes a phone the owner
     removed) and it is credential-derived material that rule 3 keeps on the PC
     that checks it.
@@ -1781,7 +1781,7 @@ def t_the_medical_record_travels_and_restores_on_a_pc_that_never_had_the_key():
 def t_a_restore_after_a_new_key_was_minted_opens_the_old_record():
     """Attack 2.2 of the pre-push audit (2026-10-24), proved.
 
-    The hard case is not an EMPTY Credential Manager: a new PC that ran Jarvis
+    The hard case is not an EMPTY Credential Manager: a new PC that ran Atlas
     once before restoring has already minted its OWN random medical key. The
     restore must put the backup's key back over it, and the record must open
     (the module asks for its key per operation, so no stale in-memory key can
@@ -2448,8 +2448,8 @@ def t_the_restore_card_says_what_it_really_does():
     # tier "never" before anybody could see it - see the two tests below, which
     # hold this card against the gate's own list. The meaning is unchanged: the
     # folder the program runs from says the same thing, plainer.
-    check("... and it says plainly that Jarvis's own program files come back too",
-          "program files" in text and "the folder Jarvis runs from" in text, text)
+    check("... and it says plainly that Atlas's own program files come back too",
+          "program files" in text and "the folder Atlas runs from" in text, text)
     check("... and warns that restoring an OLDER backup undoes updates to the code",
           "restoring an OLDER backup" in text and "apply-patches.ps1" in text, text)
 
@@ -2616,7 +2616,7 @@ def t_the_owner_reads_plain_words_and_the_diagnosis_is_kept():
     check("the sentence the owner is shown has no engine-room words in it",
           "tier" not in shown.lower() and "gate" not in shown.lower()
           and "which is not a person" not in shown, shown)
-    check("... and it says what to do instead: restore in Jarvis on the PC",
+    check("... and it says what to do instead: restore in Atlas on the PC",
           "Atlas on your PC" in shown and "Backups" in shown, shown)
     check("... and that nothing changed", "Nothing was restored" in shown, shown)
     check("the diagnosis is KEPT for a bug report in the record's own `why` - which tier "
@@ -3514,9 +3514,9 @@ def t_the_phones_run_needs_no_approval_card_and_says_why_in_code():
       * it ADDS a copy and loosens nothing - it writes one more file into a
         folder the owner already approved, and the folder route's own card is
         where that approval was given (`change_own_config`, the same action
-        "Folders Jarvis may look in" uses). `restore_backup` is the opposite
+        "Folders Atlas may look in" uses). `restore_backup` is the opposite
         direction of the same feature and IS a card, because it replaces
-        everything Jarvis knows; backup-now is the PC's own button's twin.
+        everything Atlas knows; backup-now is the PC's own button's twin.
       * it is NOT in jarvis_owner_check.PC_ONLY_ACTIONS for the CARD's sake -
         the PC-only rule here was about WHO MAY WRITE the file, not about a
         person answering anything, and since 2026-10-24 even that has moved:
@@ -3701,7 +3701,7 @@ def _a_database_with_two_rows(prefix: str):
 
 
 def t_the_snapshot_connections_ask_for_the_ten_second_wait():
-    """Spotlight 5: a backup runs while Jarvis is live and writing. Every
+    """Spotlight 5: a backup runs while Atlas is live and writing. Every
     connection the manifest and the snapshot open must ASK for the same
     10-second wait the rest of the backend asks for; sqlite3.connect's own
     default is 5 seconds, and losing a database out of the archive because a
@@ -3850,7 +3850,7 @@ def t_restore_fails_closed_without_a_verifiable_safety_backup():
     # the file exists but is empty
     (backups / "empty.jbak").write_bytes(b"")
     # b"..." is longer than MIN_FILE_BYTES but starts with the wrong magic
-    (backups / "garbage.jbak").write_bytes(b"NOT a Jarvis backup" * 40)
+    (backups / "garbage.jbak").write_bytes(b"NOT an Atlas backup" * 40)
     # our own magic and header, but the ciphertext's tag is corrupted: shape
     # passes `check_file`, decryption does NOT
     blob = bytearray((backups / out["name"]).read_bytes())
@@ -4016,7 +4016,7 @@ def t_last_restore_survives_reads_a_restart_and_is_dismissed():
 
 
 def t_m1_the_last_restore_record_is_never_swept_into_a_backup():
-    """M1: last-restore.json is Jarvis's own bookkeeping, never owner data."""
+    """M1: last-restore.json is Atlas's own bookkeeping, never owner data."""
     conf, backups = fresh_conf()
     _plant(conf)
     B._save_settings({"folder": str(backups)})

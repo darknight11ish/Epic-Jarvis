@@ -46,7 +46,7 @@ WHAT THIS SUITE PROVES, all read-only and with no network and no real token:
      explicit foreign name passes through unchanged, and when no repository is
      given the existing ask/refusal is exactly what it was;
   6. every GitHub tool whose schema has a `repo` argument carries the sentence
-     that says a bare name is fine and Jarvis fills in the owner - the 2026-11-18
+     that says a bare name is fine and Atlas fills in the owner - the 2026-11-18
      instruction lives in the tool's own description, not in the lane prompt;
   7. a write planned from the bare name shows the FULL name on its card, and a
      read's plan is otherwise byte-for-byte what the full name produced;
@@ -789,7 +789,7 @@ def t_the_fast_path_is_not_used_while_the_read_card_is_on():
 #   8. The lead's live battery (2026-11-18 17:57Z): what the questions reach
 # --------------------------------------------------------------------------
 #
-# The eight questions asked of the live Jarvis at 17:57Z, verbatim. The
+# The eight questions asked of the live Atlas at 17:57Z, verbatim. The
 # evidence is in `~/.openjarvis/logs/jarvis-2026-11-18.jsonl` and
 # `speed.jsonl`: seven answered with no tool call, one (the second) DID call
 # `github_list` and was refused for the bare name. `speed.jsonl`'s `tools`

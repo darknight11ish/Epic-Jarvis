@@ -329,7 +329,7 @@ class ChatLogTest {
         assertEquals("unknown", ChatLog.deviceWord("toaster"))
         assertEquals("unknown", ChatLog.deviceWord(null))
         assertEquals(
-            "In this conversation Jarvis read text that did not come from you - a web page, a file, " +
+            "In this conversation Atlas read text that did not come from you - a web page, a file, " +
                 "an email or another tool's output - from the marked message on.",
             ChatLog.TAINT_LINE,
         )
@@ -413,12 +413,12 @@ class ChatLogTest {
         // The desktop asks the same sentence (one wording for both apps).
         assertEquals(
             "Delete every conversation older than 30 days from your PC now, and from then on? " +
-                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(30),
         )
         assertEquals(
             "Delete every conversation older than 1 year from your PC now, and from then on? " +
-                "This cannot be undone. Facts Jarvis learned stay. Copies in older backups stay until they age out.",
+                "This cannot be undone. Facts Atlas learned stay. Copies in older backups stay until they age out.",
             ChatLog.keepConfirm(365),
         )
     }
@@ -523,11 +523,11 @@ class ChatLogTest {
         )
         assertTrue(
             ChatLog.chatFactsIntro(2)
-                .startsWith("Jarvis learned 2 facts from this chat. They are kept unless you tick them"),
+                .startsWith("Atlas learned 2 facts from this chat. They are kept unless you tick them"),
         )
         assertTrue(
             ChatLog.deleteAndForgetConfirm(0)
-                .endsWith("Facts Jarvis learned stay. Copies in older backups stay until they age out."),
+                .endsWith("Facts Atlas learned stay. Copies in older backups stay until they age out."),
         )
         assertTrue(ChatLog.deleteAndForgetConfirm(2).startsWith("Delete this conversation and forget 2 facts?"))
         assertTrue(ChatLog.chatFactsHiddenLine(2).contains("Your memory lists are hidden, so they are kept."))

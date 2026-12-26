@@ -1199,7 +1199,7 @@ def _egress_refusal(url: str, payload: str, check=None) -> str:
         import jarvis_egress_gate as gate
         d = gate.check_egress("jarvis_cloud_review", url, payload, "cloud_review")
     except Exception as exc:                                    # noqa: BLE001
-        return ("Nothing was sent: Jarvis could not check whether this change may leave "
+        return ("Nothing was sent: Atlas could not check whether this change may leave "
                 f"this PC ({type(exc).__name__}), so it kept it here.")
     return "" if d.allowed else d.words
 
@@ -1460,7 +1460,7 @@ def _json_from_reply(text: str):
     except ValueError:
         pass
     raise CloudReviewError("cloud_unreadable",
-                           "DeepSeek's answer was not the JSON findings Jarvis asked for, so "
+                           "DeepSeek's answer was not the JSON findings Atlas asked for, so "
                            "none of it was used. The local model's work is unchanged.")
 
 
@@ -1758,7 +1758,7 @@ def _run(plan, *, approved=False, gate=None, api=None, adapter=None,
                 entry["state"] = "planned"
             _audit("cloud_review.card", {"outcome": "refused", "error": type(exc).__name__})
             return _base_result(stored, state="refused", offered=True, error="card_unavailable",
-                                message="Jarvis could not raise the approval card, so nothing "
+                                message="Atlas could not raise the approval card, so nothing "
                                         "was sent.")
         if not _person_said_yes(v):
             outcome = str(getattr(v, "outcome", "") or "")

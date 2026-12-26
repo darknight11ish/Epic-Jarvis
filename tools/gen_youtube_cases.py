@@ -54,17 +54,17 @@ def _const(name: str):
 #: (title, intro, terms, outside) are checked against the backend below.
 WORDS = {
     "title": "Quiz me on a YouTube video",
-    "intro": ("Paste a YouTube link and Jarvis reads the video's captions (the words shown as "
+    "intro": ("Paste a YouTube link and Atlas reads the video's captions (the words shown as "
               "subtitles), then quizzes you on them. It asks with a card first, every time."),
     "terms": ("This breaks YouTube's terms and may be blocked. Only the caption text is fetched - "
               "never the video or its sound. The link tells YouTube which video you are studying."),
-    "outside": ("The captions are treated as outside text: Jarvis never learns facts from them. "
+    "outside": ("The captions are treated as outside text: Atlas never learns facts from them. "
                 "Your answers are marked by the model on this PC."),
     "placeholder": "Paste a YouTube video link",
     "start": "Read the captions and write questions",
     "cancel": "Cancel",
     "label": "From YouTube captions",
-    "missing": ("Your PC's Jarvis does not have YouTube quizzes yet - run apply-patches.ps1 "
+    "missing": ("Your PC's Atlas does not have YouTube quizzes yet - run apply-patches.ps1 "
                 "on the PC."),
 }
 

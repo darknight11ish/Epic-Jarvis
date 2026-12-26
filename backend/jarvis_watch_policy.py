@@ -11,7 +11,7 @@ this project adopted on 2026-11-04 from `dsh-superagent`'s `src/policy.ts`.
 WHY IT IS A SEPARATE MODULE, AND WHY THAT IS NOT TIDINESS. The claim being made
 is "the filter costs 0 ms and 0 GPU, and a filtered event NEVER reaches the
 part that might spend either". A claim like that is only worth something if it
-is STRUCTURAL. So this file imports nothing from Jarvis and nothing that can
+is STRUCTURAL. So this file imports nothing from Atlas and nothing that can
 reach a disk, a network or a model: no `jarvis_*`, no `sqlite3`, no `urllib`,
 no `subprocess`, no `jarvis_router`. It has no clock; `now` is an argument.
 Every function here is a total function of its arguments. If somebody later

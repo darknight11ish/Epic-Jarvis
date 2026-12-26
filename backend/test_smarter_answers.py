@@ -133,7 +133,7 @@ def t_the_eval_sees_the_same_shortening():
     sys.path.insert(0, str(HERE.parent / "tools" / "tool_eval"))
     import ollama_tool_eval as E
     got = json.loads(E.outside({"ok": True, "content": "q" * 30_000 + "ANSWER"}))
-    check("the tool test hands the model the same shortened result Jarvis does",
+    check("the tool test hands the model the same shortened result Atlas does",
           "shortened" in got and got["content"].endswith("ANSWER"), str(got)[:200])
 
 
@@ -913,7 +913,7 @@ def t_a_long_file_read_is_a_numbered_slice_with_the_next_range():
 # --------------------------------------------------------------------------
 #   6. a claim that something was shown, opened or sent (2026-11-18)
 # --------------------------------------------------------------------------
-# THE OWNER'S PHONE REPORT. Asked to send a file to his PC, Jarvis denied the
+# THE OWNER'S PHONE REPORT. Asked to send a file to his PC, Atlas denied the
 # catalogue's own feature, and a later answer told him "it's on your screen"
 # about something no tool had put there. That is a claim like any other, so it
 # is checked against the turn's own tool steps - the same shape as

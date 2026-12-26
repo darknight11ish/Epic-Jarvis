@@ -1,6 +1,6 @@
 /**
  * app-settings-route.mjs - "turn off the floating face", "switch to the light
- * theme" asked in the Jarvis bar (typed or Live). The PC names the change in
+ * theme" asked in the Atlas bar (typed or Live). The PC names the change in
  * X-Jarvis-Route's `app_setting`; this computer applies it
  * (src/app-settings-route.js, docs/JARVIS-API.md).
  *

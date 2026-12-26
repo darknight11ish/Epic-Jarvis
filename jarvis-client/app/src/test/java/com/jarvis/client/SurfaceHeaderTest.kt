@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The owner's requirement of 2026-10-31: Jarvis must know whether the owner is
+ * The owner's requirement of 2026-10-31: Atlas must know whether the owner is
  * talking from the Android app or the desktop program, and tailor its answers
  * and features accordingly - by default, with no setup.
  *

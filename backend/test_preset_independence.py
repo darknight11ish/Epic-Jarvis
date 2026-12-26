@@ -10,7 +10,7 @@ self-state questions (read-aloud, GitHub receipt, settings state, presets,
 tools, recent changes) take a `quick:` route and return byte-identical
 answers."* The ruling exists because on the CODING preset these questions used
 to miss the fast path and reach `qwen3-coder-30b-a3b`, which improvised about
-Jarvis's own state (the owner's transcript: a token it had never tested).
+Atlas's own state (the owner's transcript: a token it had never tested).
 
 WHAT THIS SUITE DOES, once per preset, with the preset REALLY selected in the
 PC's own preset-choice file (`jarvis_presets._write_choice`, the same file
@@ -380,7 +380,7 @@ def _settings_specs():
                            f"what is {c.names[0]} set to?", normalize=normalize))
     for n in R.NUMBER_SETTINGS:
         specs.append(_spec(f"settings/number/{n.key}", "settings-state",
-                           "what is the jarvis live timeout set to?"))
+                           "what is the atlas live timeout set to?"))
     return specs
 
 

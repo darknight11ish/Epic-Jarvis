@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-  Update BOTH halves of Jarvis in one command: the backend on your PC and the
+  Update BOTH halves of Atlas in one command: the backend on your PC and the
   desktop app.
 
 .DESCRIPTION
-  Updating Jarvis used to be two jobs in two windows, done in a particular
+  Updating Atlas used to be two jobs in two windows, done in a particular
   order: run scripts\apply-patches.ps1 to patch the backend, then rebuild and
   reinstall the desktop app (docs\INSTALL.md, "Updating everything"). Doing
   them apart is not just more steps - it is the order that matters. The desktop
   app is a client of the backend: it asks the backend what it can do, and tells
   you to run apply-patches.ps1 when the backend is older than the app. So an
-  app updated alone is an app that spends its time saying "your PC's Jarvis
+  app updated alone is an app that spends its time saying "your PC's Atlas
   cannot do that yet", and a backend patched alone waits for an app that knows
   about the new features.
 
@@ -18,8 +18,8 @@
 
     1. Work out which folder is the backend (a saved setting, or -BackendPath).
     2. Get the newest code, without touching anything if it cannot.
-    3. Close Jarvis (the desktop app, and any Jarvis you started in PowerShell).
-       A running Jarvis holds the files the patches change, and the desktop app
+    3. Close Atlas (the desktop app, and any Atlas you started in PowerShell).
+       A running Atlas holds the files the patches change, and the desktop app
        restarts a backend it supervises, so this has to happen first.
     4. Patch the backend - by running scripts\apply-patches.ps1, unchanged. That
        script still rehearses every patch on a throwaway copy, backs everything
@@ -29,11 +29,11 @@
        seconds), and its minisign signature is checked against the app's own
        update key before it is run; building here is the fallback (it needs the
        build tools and takes minutes). Which one is used, and why, is printed.
-    6. Start Jarvis again, and run the live check (backend\selftest.py
+    6. Start Atlas again, and run the live check (backend\selftest.py
        --preflight).
 
   EVERY STEP IS CHECKED BEFORE IT CHANGES ANYTHING. If the backend folder is
-  wrong, or Jarvis is still running and you did not say -Force, this ends with
+  wrong, or Atlas is still running and you did not say -Force, this ends with
   "NOT DONE - nothing was changed", truthfully: nothing has been touched yet.
 
   Run it again any time. It works out what is already done and does the rest.
@@ -78,8 +78,8 @@
   Do not run the live check at the end.
 
 .PARAMETER Force
-  Close a running Jarvis rather than asking you to. This stops the backend
-  process, so anything Jarvis was doing at that moment is cut off.
+  Close a running Atlas rather than asking you to. This stops the backend
+  process, so anything Atlas was doing at that moment is cut off.
 
 .EXAMPLE
   From the folder this repository was unzipped or cloned into. One line:
@@ -265,7 +265,7 @@ function Finish-Run {
     } elseif ($Kind -eq 'stopped') {
         Write-Host $bar -ForegroundColor Red
         if ($script:Changed) {
-            Write-Host " NOT DONE - Jarvis was left as it was (see the notes)" -ForegroundColor Red
+            Write-Host " NOT DONE - Atlas was left as it was (see the notes)" -ForegroundColor Red
         } else {
             Write-Host " NOT DONE - nothing was changed" -ForegroundColor Red
         }
@@ -439,10 +439,10 @@ function Find-Python {
 
 # --- is anything using the backend right now ----------------------------------
 
-# Is this Python process the Jarvis that runs THIS backend folder?
+# Is this Python process the Atlas that runs THIS backend folder?
 #
 # The same rule apply-patches.ps1 uses, verbatim, so the two agree about what
-# "Jarvis is running" means - and this one matters more, because this script
+# "Atlas is running" means - and this one matters more, because this script
 # CLOSES what it names. It used to be "a Python process whose command line
 # contains the backend folder, OR contains jarvis_hud.py", which named the
 # wrong process twice over: the owner's app in ITS folder for a run against
@@ -480,7 +480,7 @@ function Test-NamesThisBackendsHud {
         if (-not $dir) { continue }
         $cand = $dir
         # A relative one is read against the folder being patched, the only
-        # folder whose Jarvis this check is about.
+        # folder whose Atlas this check is about.
         if (-not [System.IO.Path]::IsPathRooted($dir)) { $cand = Join-Path $bp $dir }
         try {
             $full = (Get-Item -LiteralPath $cand -ErrorAction Stop).FullName.TrimEnd('\', '/')
@@ -490,10 +490,10 @@ function Test-NamesThisBackendsHud {
     return $false
 }
 
-# A Python process that IS this backend folder's Jarvis. A program that will
+# A Python process that IS this backend folder's Atlas. A program that will
 # not say what it is running (an elevated one) cannot be judged at all; its pid
 # comes back in $script:UnreadablePython and the caller says so out loud rather
-# than reading it as "not Jarvis".
+# than reading it as "not Atlas".
 function Get-RunningBackend($Backend) {
     $found = @()
     $script:UnreadablePython = @()
@@ -854,7 +854,7 @@ function Test-InstallerSignature($File, $Signature, $Repo) {
     if ($out.Count -gt 0) {
         Say (($out | Select-Object -Last 3 | ForEach-Object { "        $_" }) -join "`n")
     }
-    Info "nothing was run. Use Jarvis's own Settings -> Updates, or -FromSource to build here."
+    Info "nothing was run. Use Atlas's own Settings -> Updates, or -FromSource to build here."
     return $false
 }
 
@@ -1030,7 +1030,7 @@ function Build-AndInstallDesktop($Repo, [switch] $DryRun) {
 # --- the running backend --------------------------------------------------------
 
 # Wait until something answers on the PC's own address, so the live check runs
-# against a Jarvis that is actually up. The handshake answers 401 to a caller
+# against an Atlas that is actually up. The handshake answers 401 to a caller
 # with no token, and that is still an answer.
 function Wait-BackendUp {
     param([int] $Seconds = 45)
@@ -1061,7 +1061,7 @@ $Stamp    = Get-Date -Format 'yyyy-MM-dd-HHmmss'
 $Total    = 6
 
 Say ""
-Say "Jarvis update - the backend on this PC, and the desktop app, in one command"
+Say "Atlas update - the backend on this PC, and the desktop app, in one command"
 Say ""
 
 if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'apply-patches.ps1'))) {
@@ -1089,9 +1089,9 @@ if (-not $BackendPath) {
     Bad "No backend folder is known, and none was given."
     if (Test-Path -LiteralPath (Join-Path $RepoRoot 'jarvis-backend\jarvis_hud.py')) {
         # This repository publishes the backend (jarvis-backend\), and the
-        # folder is only absent when Jarvis has never been installed here - in
+        # folder is only absent when Atlas has never been installed here - in
         # which case the install command is the right one, not this one.
-        Say "  Jarvis does not look installed on this PC yet. Run the install command" Cyan
+        Say "  Atlas does not look installed on this PC yet. Run the install command" Cyan
         Say "  first - it copies the published folder into place and patches it:" Cyan
         Say "      powershell -ExecutionPolicy Bypass -File .\scripts\setup-jarvis.ps1" Cyan
         Say "  Then this command updates both halves from then on." Cyan
@@ -1226,7 +1226,7 @@ if (-not $SkipPatches) {
             catch { Bad "could not close the desktop app: $($_.Exception.Message)" }
             Start-Sleep -Seconds 2
         } elseif ($app) {
-            Say "  Please close the desktop app now (tray icon, then 'Quit Jarvis')." Yellow
+            Say "  Please close the desktop app now (tray icon, then 'Quit Atlas')." Yellow
             Say "  Waiting up to 90 seconds for that..." Yellow
             $deadline = (Get-Date).AddSeconds(90)
             while ((Get-DesktopApp) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
@@ -1253,7 +1253,7 @@ if (-not $SkipPatches) {
         } elseif ($desktopDone -and $release -and $nowVersion -eq "$($release.Version)") {
             # A newer release was published between the two halves.
             $script:DesktopState = 'failed'
-            Add-Problem "HALF DONE: the desktop app is on the newer $nowVersion and the backend is on $want. Restart Jarvis and it finishes the backend."
+            Add-Problem "HALF DONE: the desktop app is on the newer $nowVersion and the backend is on $want. Restart Atlas and it finishes the backend."
         } else {
             $script:DesktopState = 'failed'
             Add-Problem "HALF DONE: the backend is on $want, but the desktop app was not updated (it is $nowVersion). Press Update on the PC, or run this again."
@@ -1324,7 +1324,7 @@ if (-not $SkipPatches -and -not (Test-Path -LiteralPath $apply)) {
 }
 
 # --- 3. nothing may be using the backend while it is patched -------------------
-Step 3 $Total 'Closing Jarvis'
+Step 3 $Total 'Closing Atlas'
 
 $app = Get-DesktopApp
 $running = @(Get-RunningBackend $BackendPath)
@@ -1336,13 +1336,13 @@ $script:AppWasRunning = [bool]$app
 if ($app) { Ok "the desktop app is running (it will be closed, then started again)" }
 if ($running.Count -eq 0 -and -not $app) { Ok "nothing is using the backend" }
 # A Python program that would not say what it is running cannot be judged: say
-# so rather than reading it as "not Jarvis".
+# so rather than reading it as "not Atlas".
 if ($script:UnreadablePython.Count -gt 0) {
-    Warn "$($script:UnreadablePython.Count) Python program(s) would not say what they are running (pid $($script:UnreadablePython -join ', ')). If one of them is Jarvis, this check cannot see it."
+    Warn "$($script:UnreadablePython.Count) Python program(s) would not say what they are running (pid $($script:UnreadablePython -join ', ')). If one of them is Atlas, this check cannot see it."
 }
 
 if ($Print) {
-    if ($app) { Info "would close the desktop app and any Jarvis it started" }
+    if ($app) { Info "would close the desktop app and any Atlas it started" }
     if ($running.Count -gt 0) { foreach ($r in $running) { Info "would close $($r.What)" } }
 } elseif ($app -or $running.Count -gt 0) {
     if ($Force) {
@@ -1360,13 +1360,13 @@ if ($Print) {
         # this waits instead - and it waits before anything has been changed,
         # which is why stopping here is free.
         Say ""
-        Say "  Jarvis has to be closed while the update is applied - it holds the files" Yellow
+        Say "  Atlas has to be closed while the update is applied - it holds the files" Yellow
         Say "  the patches change. Please close it now:" Yellow
         # What was FOUND, named one by one. The old wording printed the desktop
         # app line only when the app process existed, so a run that found only a
         # left-behind python window printed "Please close it now:" followed by a
         # bare line starting with "or" - which reads like a missing sentence.
-        if ($app) { Say "      the desktop app: right-click its tray icon, then 'Quit Jarvis'" Yellow }
+        if ($app) { Say "      the desktop app: right-click its tray icon, then 'Quit Atlas'" Yellow }
         foreach ($r in $running) {
             Say "      $($r.What) - close the window that started it, or end that process" Yellow
         }
@@ -1379,12 +1379,12 @@ if ($Print) {
             if (-not $app -and $running.Count -eq 0) { break }
         }
         if ($app -or $running.Count -gt 0) {
-            Bad "Jarvis is still running, so the update has not started."
+            Bad "Atlas is still running, so the update has not started."
             if ($app) { Say "          the desktop app is still running" Red }
             foreach ($r in $running) { Say "          $($r.What)" Red }
             Say "  Close it, then run this command again. Or add  -Force  and this will" Cyan
             Say "  close it for you (anything it was doing at that moment is cut off)." Cyan
-            Add-Problem 'Jarvis was still running, so the update did not start.'
+            Add-Problem 'Atlas was still running, so the update did not start.'
             Finish-Run 'stopped'
         }
         Ok "closed - carrying on"
@@ -1435,7 +1435,7 @@ if ($SkipPatches) {
         Bad "apply-patches.ps1 exited $code - read its own last screen above"
         Info "that can mean two different things, and its own screen says which: it"
         Info "refused and changed nothing, or it put the patches on and a test failed."
-        Info "Do not start Jarvis until that screen has been read; if it says the files"
+        Info "Do not start Atlas until that screen has been read; if it says the files"
         Info "may be half updated, paste the restore line it printed."
         Add-Problem "the backend update did not finish cleanly (apply-patches.ps1 exited $code) - its own screen above says whether any file was changed"
         Restart-AppIfWeClosedIt
@@ -1544,12 +1544,12 @@ if ($SkipDesktop) {
 }
 
 # --- 6. start it again, and check it -------------------------------------------
-Step 6 $Total 'Starting Jarvis and checking it'
+Step 6 $Total 'Starting Atlas and checking it'
 
 if ($Print) {
     if ($script:AppWasRunning -or $installed) { Info "would start the desktop app again" }
-    if ($NoCheck) { Info "would not wait for Jarvis or run the live check (-NoCheck)" }
-    else { Info "would wait for Jarvis to answer, then run backend\selftest.py --preflight" }
+    if ($NoCheck) { Info "would not wait for Atlas or run the live check (-NoCheck)" }
+    else { Info "would wait for Atlas to answer, then run backend\selftest.py --preflight" }
 } else {
     $started = $false
     # Re-read, rather than deciding from the version read before the install: on
@@ -1571,20 +1571,20 @@ if ($Print) {
         if ($again -and $again.Exe) {
             Info "start it with: `"$($again.Exe)`""
         } else {
-            Info "start Jarvis Desktop from the Start menu (tray icon, then 'Show or hide the Jarvis bar')"
+            Info "start Jarvis Desktop from the Start menu (tray icon, then 'Show or hide the Atlas bar')"
         }
     }
 
     if ($NoCheck) {
         # Nothing is going to look at the backend, so there is no reason to sit
         # here for 45 seconds waiting for it to answer.
-        Warn "the live check was skipped (-NoCheck), so this did not wait for Jarvis to answer"
+        Warn "the live check was skipped (-NoCheck), so this did not wait for Atlas to answer"
     } else {
         if (Wait-BackendUp -Seconds 45) {
-            Ok "Jarvis is answering on this PC"
+            Ok "Atlas is answering on this PC"
         } else {
-            Warn "Jarvis is not answering on 127.0.0.1:4719 yet"
-            Info "the desktop app starts it when 'Let Jarvis Desktop start and stop Jarvis' is on;"
+            Warn "Atlas is not answering on 127.0.0.1:4719 yet"
+            Info "the desktop app starts it when 'Let Jarvis Desktop start and stop Atlas' is on;"
             Info "docs\INSTALL.md step 1.8 starts it by hand"
         }
         $py = Find-Python

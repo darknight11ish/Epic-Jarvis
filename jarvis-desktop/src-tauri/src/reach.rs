@@ -1,10 +1,10 @@
-//! Settings -> "What Jarvis can reach" (the Muse audit, 2026-09-25;
+//! Settings -> "What Atlas can reach" (the Muse audit, 2026-09-25;
 //! backend/reach.patch, backend/jarvis_reach.py; JARVIS-API.md section 24).
 //!
 //! One command, settings window only (permissions/surfaces.toml,
 //! `settings-surface`):
 //!
-//! * [`get_reach`] - `GET /api/reach`: every way Jarvis can reach something
+//! * [`get_reach`] - `GET /api/reach`: every way Atlas can reach something
 //!   outside itself, whether each is on, where it goes (a host name only),
 //!   whether it asks first, one plain line each, and the tools the AI model
 //!   is offered. The PC writes every word of it from its own settings - the
@@ -26,7 +26,7 @@ pub(crate) const REACH_PATH: &str = "/api/reach";
 
 /// What a backend without `jarvis_reach.py` is told to do about it. The
 /// phone says the same (`Reach.MISSING`), and so does the PC.
-pub(crate) const REACH_MISSING: &str = "Your PC's Jarvis cannot list what it can reach yet - \
+pub(crate) const REACH_MISSING: &str = "Your PC's Atlas cannot list what it can reach yet - \
      run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
@@ -58,7 +58,7 @@ pub(crate) fn reach_answer(status: u16, body: &str) -> Result<serde_json::Value,
     Err(backend_refusal(status, body))
 }
 
-/// Every way Jarvis can reach something outside itself: `GET /api/reach`.
+/// Every way Atlas can reach something outside itself: `GET /api/reach`.
 #[tauri::command]
 pub async fn get_reach(app: AppHandle) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);

@@ -6,7 +6,7 @@ export const GROUP_PREFIX = "group.";
 export const WORDS = {
   "title": "Show or hide menus",
   "device_note": "This hides menus on this device only.",
-  "help": "Hiding a menu only tidies it away. Nothing is turned off, and Jarvis can still do it when you ask. Asking Jarvis to hide or show a menu changes every device that hears it.",
+  "help": "Hiding a menu only tidies it away. Nothing is turned off, and Atlas can still do it when you ask. Asking Atlas to hide or show a menu changes every device that hears it.",
   "never_note": "Some things always stay visible: approvals, security, What asks first, and the connection status.",
   "tray_note": "The system-tray menu is not affected.",
   "none_hidden": "Nothing is hidden.",
@@ -204,7 +204,7 @@ export const MENUS = [
   },
   {
     "id": "settings.first-run",
-    "title": "Set up Jarvis",
+    "title": "Set up Atlas",
     "about": "The first-run card: the five choices that matter on a new install.",
     "apps": [
       "desktop"
@@ -218,16 +218,16 @@ export const MENUS = [
     "collapse": false,
     "why": "Desktop only, and never hideable: it is the page a new owner meets first.",
     "names": [
-      "set up jarvis",
+      "set up atlas",
       "first run setup",
       "the setup page",
-      "getting started with jarvis"
+      "getting started with atlas"
     ]
   },
   {
     "id": "settings.setup-questionnaire",
     "title": "First-time setup",
-    "about": "Fourteen questions about how you want Jarvis to behave, with a read-only plan before anything is applied.",
+    "about": "Fourteen questions about how you want Atlas to behave, with a read-only plan before anything is applied.",
     "apps": [
       "desktop",
       "phone"
@@ -249,7 +249,7 @@ export const MENUS = [
   {
     "id": "settings.all-features",
     "title": "All features and abilities",
-    "about": "Every ability Jarvis has, in the PC's own words, and where to change it.",
+    "about": "Every ability Atlas has, in the PC's own words, and where to change it.",
     "apps": [
       "phone"
     ],
@@ -286,8 +286,8 @@ export const MENUS = [
     "names": [
       "atlas calendar",
       "the atlas calendar",
-      "jarvis calendar",
-      "the jarvis calendar"
+      "atlas calendar",
+      "the atlas calendar"
     ]
   },
   {
@@ -313,8 +313,8 @@ export const MENUS = [
   },
   {
     "id": "settings.protection",
-    "title": "Protected from Jarvis",
-    "about": "The folders, files and programs Jarvis may not touch, and what it may do with them.",
+    "title": "Protected from Atlas",
+    "about": "The folders, files and programs Atlas may not touch, and what it may do with them.",
     "apps": [
       "desktop",
       "phone"
@@ -328,16 +328,16 @@ export const MENUS = [
     "collapse": true,
     "why": "Removing an entry always needs this row; hiding it would hide the list itself.",
     "names": [
-      "protected from jarvis",
+      "protected from atlas",
       "the protected list",
       "protection",
-      "what jarvis may not touch"
+      "what atlas may not touch"
     ]
   },
   {
     "id": "settings.files",
     "title": "File from your PC",
-    "about": "The one file Jarvis sent to this phone, with View and Save to Downloads.",
+    "about": "The one file Atlas sent to this phone, with View and Save to Downloads.",
     "apps": [
       "phone"
     ],
@@ -352,7 +352,7 @@ export const MENUS = [
     "names": [
       "file from your pc",
       "files from your pc",
-      "the file jarvis sent"
+      "the file atlas sent"
     ]
   },
   {
@@ -445,7 +445,7 @@ export const MENUS = [
   },
   {
     "id": "settings.manner",
-    "title": "How Jarvis talks",
+    "title": "How Atlas talks",
     "about": "Ten personalities and four dials, warm and brief by default.",
     "apps": [
       "desktop",
@@ -460,7 +460,7 @@ export const MENUS = [
     "collapse": true,
     "why": "",
     "names": [
-      "how jarvis talks",
+      "how atlas talks",
       "manner"
     ]
   },
@@ -575,7 +575,7 @@ export const MENUS = [
   {
     "id": "settings.learning",
     "title": "Learning",
-    "about": "The two learning switches: what Jarvis learns by itself.",
+    "about": "The two learning switches: what Atlas learns by itself.",
     "apps": [
       "desktop",
       "phone"
@@ -661,7 +661,7 @@ export const MENUS = [
   },
   {
     "id": "settings.voices",
-    "title": "Jarvis's voice",
+    "title": "Atlas's voice",
     "about": "Custom voices and the voice pack.",
     "apps": [
       "desktop",
@@ -676,8 +676,8 @@ export const MENUS = [
     "collapse": true,
     "why": "",
     "names": [
-      "jarvis's voice",
-      "jarvis's voices",
+      "atlas's voice",
+      "atlas's voices",
       "custom voices"
     ]
   },
@@ -766,7 +766,7 @@ export const MENUS = [
   {
     "id": "settings.web-search",
     "title": "Web search",
-    "about": "Which search provider Jarvis uses.",
+    "about": "Which search provider Atlas uses.",
     "apps": [
       "desktop",
       "phone"
@@ -1005,7 +1005,7 @@ export const MENUS = [
   },
   {
     "id": "settings.folders",
-    "title": "Folders Jarvis may look in",
+    "title": "Folders Atlas may look in",
     "about": "The folders and the Notion export.",
     "apps": [
       "desktop",
@@ -1021,7 +1021,7 @@ export const MENUS = [
     "why": "",
     "names": [
       "folders",
-      "folders jarvis may look in"
+      "folders atlas may look in"
     ]
   },
   {
@@ -1070,7 +1070,7 @@ export const MENUS = [
   {
     "id": "settings.docker",
     "title": "Docker",
-    "about": "The containers Jarvis uses on this PC, and starting or stopping one.",
+    "about": "The containers Atlas uses on this PC, and starting or stopping one.",
     "apps": [
       "desktop",
       "phone"
@@ -1093,7 +1093,7 @@ export const MENUS = [
   {
     "id": "settings.browser-engine",
     "title": "Browser without a window",
-    "about": "Which browser Jarvis uses for plain reading.",
+    "about": "Which browser Atlas uses for plain reading.",
     "apps": [
       "desktop",
       "phone"
@@ -1161,7 +1161,7 @@ export const MENUS = [
   },
   {
     "id": "settings.handoff-front",
-    "title": "When a captcha stops Jarvis",
+    "title": "When a captcha stops Atlas",
     "about": "Whether the stuck browser window comes to the front.",
     "apps": [
       "desktop",
@@ -1176,7 +1176,7 @@ export const MENUS = [
     "collapse": true,
     "why": "",
     "names": [
-      "when a captcha stops jarvis",
+      "when a captcha stops atlas",
       "the captcha window",
       "does the browser window come to the front",
       "bring the window to the front",
@@ -1264,8 +1264,8 @@ export const MENUS = [
   },
   {
     "id": "settings.start-jarvis",
-    "title": "Starting Jarvis for you",
-    "about": "Let Jarvis start and stop the backend on this PC.",
+    "title": "Starting Atlas for you",
+    "about": "Let Atlas start and stop the backend on this PC.",
     "apps": [
       "desktop"
     ],
@@ -1278,8 +1278,8 @@ export const MENUS = [
     "collapse": false,
     "why": "A row inside the desktop's own More options fold, which is what is hidden.",
     "names": [
-      "starting jarvis for you",
-      "start jarvis automatically"
+      "starting atlas for you",
+      "start atlas automatically"
     ]
   },
   {
@@ -1327,8 +1327,8 @@ export const MENUS = [
   },
   {
     "id": "settings.reach",
-    "title": "What Jarvis can reach",
-    "about": "Which tools Jarvis may use.",
+    "title": "What Atlas can reach",
+    "about": "Which tools Atlas may use.",
     "apps": [
       "desktop",
       "phone"
@@ -1342,14 +1342,14 @@ export const MENUS = [
     "collapse": true,
     "why": "",
     "names": [
-      "what jarvis can reach",
+      "what atlas can reach",
       "reach"
     ]
   },
   {
     "id": "settings.skills-menu",
     "title": "Skills",
-    "about": "The skills Jarvis may follow: install one, import your Hermes skills, turn one off and back on, and edit one.",
+    "about": "The skills Atlas may follow: install one, import your Hermes skills, turn one off and back on, and edit one.",
     "apps": [
       "desktop"
     ],
@@ -1442,7 +1442,7 @@ export const MENUS = [
   {
     "id": "settings.limits",
     "title": "Limits and frequency",
-    "about": "How long an Undo stays possible, how much Jarvis gets on with at once, and the other numbers you can change.",
+    "about": "How long an Undo stays possible, how much Atlas gets on with at once, and the other numbers you can change.",
     "apps": [
       "desktop",
       "phone"
@@ -1460,7 +1460,7 @@ export const MENUS = [
       "the limits",
       "limits and frequencies",
       "limits and frequency",
-      "how often jarvis does things"
+      "how often atlas does things"
     ]
   },
   {
@@ -1486,7 +1486,7 @@ export const MENUS = [
   },
   {
     "id": "settings.about",
-    "title": "About Jarvis",
+    "title": "About Atlas",
     "about": "Version, licences and credits.",
     "apps": [
       "desktop",
@@ -1501,14 +1501,14 @@ export const MENUS = [
     "collapse": false,
     "why": "The version and the licence: on the phone it is the end of the Help screen, which is not hideable.",
     "names": [
-      "about jarvis",
+      "about atlas",
       "about"
     ]
   },
   {
     "id": "settings.notifications",
     "title": "Notifications",
-    "about": "Which notifications Jarvis shows on this PC, quiet hours, and a test.",
+    "about": "Which notifications Atlas shows on this PC, quiet hours, and a test.",
     "apps": [
       "desktop",
       "phone"
@@ -1520,7 +1520,7 @@ export const MENUS = [
     "parent": null,
     "hide": false,
     "collapse": false,
-    "why": "Both apps change the same seven kinds: on the phone they are drawn under \"Notifications from Jarvis\", each row saying it is the PC's; neither app has a hide row for them, so `hide` is False on both.",
+    "why": "Both apps change the same seven kinds: on the phone they are drawn under \"Notifications from Atlas\", each row saying it is the PC's; neither app has a hide row for them, so `hide` is False on both.",
     "names": [
       "notifications",
       "notification settings",
@@ -1611,7 +1611,7 @@ export const MENUS = [
   },
   {
     "id": "settings.floating-avatar",
-    "title": "Floating Jarvis",
+    "title": "Floating Atlas",
     "about": "The floating face or bubble.",
     "apps": [
       "phone"
@@ -1625,7 +1625,7 @@ export const MENUS = [
     "collapse": true,
     "why": "",
     "names": [
-      "floating jarvis",
+      "floating atlas",
       "floating face",
       "the bubble"
     ]
@@ -1633,7 +1633,7 @@ export const MENUS = [
   {
     "id": "settings.pip-mode",
     "title": "Picture-in-picture",
-    "about": "A small Jarvis window that stays on screen over other apps: the face and the answer, the conversation, or Jarvis Live.",
+    "about": "A small Atlas window that stays on screen over other apps: the face and the answer, the conversation, or Atlas Live.",
     "apps": [
       "phone"
     ],
@@ -1677,7 +1677,7 @@ export const MENUS = [
   {
     "id": "settings.screen-rate",
     "title": "Screen refresh rate",
-    "about": "The rate the screen is asked to run at while Jarvis is on screen.",
+    "about": "The rate the screen is asked to run at while Atlas is on screen.",
     "apps": [
       "phone"
     ],
@@ -1720,7 +1720,7 @@ export const MENUS = [
   {
     "id": "settings.hud-window",
     "title": "The big HUD window",
-    "about": "Its own chat box, and the button that opens the Jarvis bar.",
+    "about": "Its own chat box, and the button that opens the Atlas bar.",
     "apps": [
       "desktop"
     ],
@@ -1737,14 +1737,14 @@ export const MENUS = [
       "big hud window",
       "the hud window",
       "hud window",
-      "the big jarvis window",
-      "big jarvis window"
+      "the big atlas window",
+      "big atlas window"
     ]
   },
   {
     "id": "brain.tab.memory",
     "title": "Memory",
-    "about": "What Jarvis knows and how it learns.",
+    "about": "What Atlas knows and how it learns.",
     "apps": [
       "desktop"
     ],
@@ -1841,7 +1841,7 @@ export const MENUS = [
   {
     "id": "brain.tab.tutorials",
     "title": "Tutorials and the FAQ",
-    "about": "How Jarvis works, step by step, and the answers to the usual questions.",
+    "about": "How Atlas works, step by step, and the answers to the usual questions.",
     "apps": [
       "desktop"
     ],
@@ -1864,7 +1864,7 @@ export const MENUS = [
   {
     "id": "brain.tab.galaxy",
     "title": "Galaxy",
-    "about": "The map of what Jarvis knows.",
+    "about": "The map of what Atlas knows.",
     "apps": [
       "desktop"
     ],
@@ -1977,7 +1977,7 @@ export const MENUS = [
   {
     "id": "brain.memory.topics",
     "title": "Topics",
-    "about": "A mode for each topic of what Jarvis learns.",
+    "about": "A mode for each topic of what Atlas learns.",
     "apps": [
       "desktop",
       "phone"
@@ -1997,7 +1997,7 @@ export const MENUS = [
   {
     "id": "brain.memory.auto",
     "title": "Saved automatically",
-    "about": "Facts Jarvis saved without asking.",
+    "about": "Facts Atlas saved without asking.",
     "apps": [
       "desktop",
       "phone"
@@ -2059,7 +2059,7 @@ export const MENUS = [
   {
     "id": "brain.memory.people-things",
     "title": "People and things",
-    "about": "The people and things Jarvis has heard about.",
+    "about": "The people and things Atlas has heard about.",
     "apps": [
       "phone"
     ],
@@ -2096,7 +2096,7 @@ export const MENUS = [
   },
   {
     "id": "brain.memory.known",
-    "title": "What Jarvis knows about you",
+    "title": "What Atlas knows about you",
     "about": "The facts, by topic.",
     "apps": [
       "desktop"
@@ -2110,7 +2110,7 @@ export const MENUS = [
     "collapse": true,
     "why": "",
     "names": [
-      "what jarvis knows about you"
+      "what atlas knows about you"
     ]
   },
   {
@@ -2259,7 +2259,7 @@ export const MENUS = [
   {
     "id": "brain.model.models",
     "title": "Models",
-    "about": "The models Jarvis can use.",
+    "about": "The models Atlas can use.",
     "apps": [
       "desktop",
       "phone"
@@ -2280,7 +2280,7 @@ export const MENUS = [
   {
     "id": "brain.model.resources",
     "title": "Loaded now / Resources",
-    "about": "What is loaded into Jarvis right now, on which graphics card, at which context, and what Jarvis itself is using.",
+    "about": "What is loaded into Atlas right now, on which graphics card, at which context, and what Atlas itself is using.",
     "apps": [
       "desktop",
       "phone"
@@ -2441,7 +2441,7 @@ export const MENUS = [
   {
     "id": "brain.work.chatbot",
     "title": "Talk to a chatbot for me",
-    "about": "Jarvis holds a conversation with another AI for you.",
+    "about": "Atlas holds a conversation with another AI for you.",
     "apps": [
       "desktop",
       "phone"
@@ -2755,7 +2755,7 @@ export const MENUS = [
   {
     "id": "brain.work.jobs",
     "title": "Background jobs",
-    "about": "Long jobs Jarvis is running.",
+    "about": "Long jobs Atlas is running.",
     "apps": [
       "desktop",
       "phone"
@@ -2799,7 +2799,7 @@ export const MENUS = [
   {
     "id": "brain.work.activity",
     "title": "Activity",
-    "about": "What Jarvis did lately.",
+    "about": "What Atlas did lately.",
     "apps": [
       "desktop",
       "phone"
@@ -2917,13 +2917,13 @@ export const MENUS = [
     "why": "",
     "names": [
       "trace",
-      "what jarvis is doing"
+      "what atlas is doing"
     ]
   },
   {
     "id": "brain.now.findings",
     "title": "Findings",
-    "about": "What Jarvis noticed on its own.",
+    "about": "What Atlas noticed on its own.",
     "apps": [
       "phone"
     ],
@@ -2994,7 +2994,7 @@ export const MENUS = [
   {
     "id": "brain.watch.watchlist",
     "title": "GitHub watchlist",
-    "about": "The repos Jarvis watches.",
+    "about": "The repos Atlas watches.",
     "apps": [
       "desktop",
       "phone"
@@ -3208,7 +3208,7 @@ export const MENUS = [
   },
   {
     "id": "safety.live-stop",
-    "title": "Stop button in Jarvis Live",
+    "title": "Stop button in Atlas Live",
     "about": "End Live.",
     "apps": [
       "phone"
@@ -3270,7 +3270,7 @@ export const ALIASES = {
   "a new conversation starts after": "settings.idle-new",
   "abilities and commands": "settings.all-features",
   "about": "settings.about",
-  "about jarvis": "settings.about",
+  "about atlas": "settings.about",
   "account secrets": "settings.account-secrets",
   "accounts": "settings.account-secrets",
   "activity": "brain.work.activity",
@@ -3289,6 +3289,8 @@ export const ALIASES = {
   "as of a date": "brain.memory.as-of",
   "asks first": "settings.asks-first",
   "atlas calendar": "settings.calendar",
+  "atlas's voice": "settings.voices",
+  "atlas's voices": "settings.voices",
   "attention budget": "brain.now.budget",
   "audit chain": "brain.trust.ledger",
   "auto wi-fi reconnect": "settings.wifi-reconnect",
@@ -3301,8 +3303,8 @@ export const ALIASES = {
   "backups": "settings.backup",
   "benchmark results": "brain.model.measured",
   "between us": "brain.memory.between-us",
+  "big atlas window": "settings.hud-window",
   "big hud window": "settings.hud-window",
-  "big jarvis window": "settings.hud-window",
   "big model": "settings.big-model",
   "big model (slow)": "settings.big-model",
   "briefing": "brain.work.briefing",
@@ -3358,8 +3360,8 @@ export const ALIASES = {
   "family stories": "brain.work.stories",
   "faq": "brain.tab.tutorials",
   "feature directory": "settings.all-features",
+  "file atlas sent": "settings.files",
   "file from your pc": "settings.files",
-  "file jarvis sent": "settings.files",
   "files from your pc": "settings.files",
   "finance": "group.finance",
   "finances": "group.finance",
@@ -3367,18 +3369,18 @@ export const ALIASES = {
   "first run setup": "settings.first-run",
   "first time setup": "settings.setup-questionnaire",
   "first-time setup": "settings.setup-questionnaire",
+  "floating atlas": "settings.floating-avatar",
   "floating face": "settings.floating-avatar",
-  "floating jarvis": "settings.floating-avatar",
   "floating window": "settings.pip-mode",
   "focus": "brain.work.focus",
   "focus presets": "settings.focus-presets",
   "focus session": "brain.work.focus",
   "folders": "settings.folders",
-  "folders jarvis may look in": "settings.folders",
+  "folders atlas may look in": "settings.folders",
   "forget a time frame": "brain.history.forget-range",
   "frequently asked questions": "brain.tab.tutorials",
   "galaxy": "brain.tab.galaxy",
-  "getting started with jarvis": "settings.first-run",
+  "getting started with atlas": "settings.first-run",
   "github watchlist": "brain.watch.watchlist",
   "goals": "brain.work.goals",
   "goals & projects": "group.goals-projects",
@@ -3410,20 +3412,17 @@ export const ALIASES = {
   "history entry in brain": "entry.history",
   "history import": "brain.memory.history-import",
   "hotkeys": "settings.shortcuts",
+  "how atlas talks": "settings.manner",
   "how full is this chat": "settings.chat-fullness",
   "how full is this chat settings": "settings.chat-fullness",
-  "how jarvis talks": "settings.manner",
   "how long the hand-off stays on offer": "settings.handoff",
   "how much of a card is shown": "settings.approval-cards",
-  "how often jarvis does things": "settings.limits",
+  "how often atlas does things": "settings.limits",
   "hud window": "settings.hud-window",
   "idle timeout": "settings.idle-new",
   "inbox": "safety.approvals",
   "inside jokes": "brain.memory.between-us",
   "install a skill": "settings.skills-menu",
-  "jarvis calendar": "settings.calendar",
-  "jarvis's voice": "settings.voices",
-  "jarvis's voices": "settings.voices",
   "keyboard shortcuts": "settings.shortcuts",
   "learn automatically": "settings.learning",
   "learning": "settings.learning",
@@ -3482,7 +3481,7 @@ export const ALIASES = {
   "projects": "brain.tab.projects",
   "projects and goals": "group.goals-projects",
   "prompt coach": "settings.prompt-coach",
-  "protected from jarvis": "settings.protection",
+  "protected from atlas": "settings.protection",
   "protected list": "settings.protection",
   "protection": "settings.protection",
   "python sandbox": "settings.sandbox",
@@ -3523,7 +3522,7 @@ export const ALIASES = {
   "security settings": "settings.security",
   "sending email": "settings.email-sending",
   "server address": "settings.connection",
-  "set up jarvis": "settings.first-run",
+  "set up atlas": "settings.first-run",
   "settings": "entry.settings",
   "settings button": "entry.settings",
   "setup page": "settings.first-run",
@@ -3544,9 +3543,9 @@ export const ALIASES = {
   "spending": "settings.spending",
   "spending summaries": "settings.spending",
   "stale-link banner": "safety.stale-link",
-  "start jarvis automatically": "settings.start-jarvis",
-  "starting jarvis for you": "settings.start-jarvis",
-  "stop button in jarvis live": "safety.live-stop",
+  "start atlas automatically": "settings.start-jarvis",
+  "starting atlas for you": "settings.start-jarvis",
+  "stop button in atlas live": "safety.live-stop",
   "stop everything": "safety.stop-everything",
   "stories": "brain.work.stories",
   "story desk": "brain.work.stories",
@@ -3595,15 +3594,14 @@ export const ALIASES = {
   "web search": "settings.web-search",
   "what asks first": "settings.asks-first",
   "what asks first settings": "settings.asks-first",
+  "what atlas can reach": "settings.reach",
   "what atlas is doing": "brain.now.trace",
+  "what atlas knows about you": "brain.memory.known",
+  "what atlas may not touch": "settings.protection",
   "what did i believe": "brain.memory.as-of",
   "what did i believe on this date": "brain.memory.as-of",
-  "what jarvis can reach": "settings.reach",
-  "what jarvis is doing": "brain.now.trace",
-  "what jarvis knows about you": "brain.memory.known",
-  "what jarvis may not touch": "settings.protection",
   "what this backend supports": "settings.backend-supports",
-  "when a captcha stops jarvis": "settings.handoff-front",
+  "when a captcha stops atlas": "settings.handoff-front",
   "when the phone does not answer": "settings.handoff",
   "which card runs chat": "settings.second-card.chat-card",
   "wi-fi reconnect": "settings.wifi-reconnect",

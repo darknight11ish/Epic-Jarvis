@@ -1,4 +1,4 @@
-"""jarvis_update.py - the phone asks Jarvis to update itself; ONE card decides.
+"""jarvis_update.py - the phone asks Atlas to update itself; ONE card decides.
 
 WHAT THE OWNER ASKED FOR (2026-11-18): the desktop program can already update
 itself, but only at the PC, after Windows Hello there. The phone should be able
@@ -12,11 +12,11 @@ fingerprint.
                                 the automatic backup trim off)
 
 THE ACTION IS THE ONE THAT ALREADY EXISTS. `desktop_update`
-(`jarvis_quick.UPDATE_ACTION`) is the gate's name for "update Jarvis itself",
+(`jarvis_quick.UPDATE_ACTION`) is the gate's name for "update Atlas itself",
 tier "ask" in both shipped settings copies and in `jarvis_asks_first.MUST_ASK`
 and `.NEEDS_A_PERSON`. This module does not add a second name: it raises the
 same card, under the same action, with the same written words
-(`jarvis_card_words`: "update Jarvis, then restart it"). What changed is only
+(`jarvis_card_words`: "update Atlas, then restart it"). What changed is only
 WHERE the card may be answered - `jarvis_owner_check.PC_ONLY_ACTIONS` no longer
 holds it, exactly as the chatbot spending-limit card was taken out on
 2026-10-11 for the owner's "let the phone raise it too, with its own
@@ -58,7 +58,7 @@ THE THREE THINGS THIS FILE WILL NEVER DO
     values this module resolved: `powershell -NoProfile -ExecutionPolicy Bypass
     -File <the one script> -BackendPath <the folder it found> -Force`. The
     request body has no field for a command, a path or a version, and it is
-    read for nothing. `-Force` closes a running Jarvis rather than waiting for
+    read for nothing. `-Force` closes a running Atlas rather than waiting for
     a person at the PC, which is what doing it from the phone means; no
     `-SkipTests`, no `-SkipDesktop`, no `-NoCheck` - the card promised both
     halves and a proven update.
@@ -101,7 +101,7 @@ piece of work; `docs/ARCHITECTURE.md` section 8 records that one-sidedness, in
 its own words and for now. The backend half is complete: both routes, the card,
 the phone's fingerprint approval, the runner and its locks.
 
-Standard library only. Written to be read on a machine with no Jarvis install:
+Standard library only. Written to be read on a machine with no Atlas install:
 every path, every clock and every program call can be injected, which is what
 `backend/test_phone_authorized_update.py` does - it never downloads, never
 installs and never starts a PowerShell.
@@ -124,7 +124,7 @@ from urllib.parse import urlsplit
 #   The names, and the one action
 # --------------------------------------------------------------------------
 
-#: The gate's action for "update Jarvis itself". REUSED, never re-spelled: this
+#: The gate's action for "update Atlas itself". REUSED, never re-spelled: this
 #: is `jarvis_quick.UPDATE_ACTION`, `jarvis_card_words`' own card, the
 #: framework's `desktop_update = "ask"` line, `jarvis_asks_first.MUST_ASK` /
 #: `.NEEDS_A_PERSON`, and the desktop's `is_update_card`. A second name for this
@@ -145,7 +145,7 @@ SCRIPT_REL = ("scripts", "update-jarvis.ps1")
 SCRIPT_NAME = "update-jarvis.ps1"
 REPO_ENV = "JARVIS_REPO"
 
-#: The folder Jarvis keeps its own data in, and the three files this module
+#: The folder Atlas keeps its own data in, and the three files this module
 #: keeps there. `update-in-progress.lock` is NOT ours: `tools/update_backend.py`
 #: and the desktop's `backend_update.rs` write the same one, which is the point.
 STATE_NAME = "update-state.json"
@@ -187,10 +187,10 @@ PHASE_WORDS = {
 _STEP_MARKERS = (
     ("finding the backend folder", "starting"),
     ("getting the newest code", "starting"),
-    ("closing jarvis", "closing"),
+    ("closing atlas", "closing"),
     ("patching the backend", "patching"),
     ("updating the desktop app", "installing"),
-    ("starting jarvis and checking it", "restarting"),
+    ("starting atlas and checking it", "restarting"),
     ("running the live check", "checking"),
 )
 
@@ -233,7 +233,7 @@ _LAST: Optional[dict] = None
 # --------------------------------------------------------------------------
 
 def config_dir() -> Path:
-    """The folder Jarvis keeps its own data in.
+    """The folder Atlas keeps its own data in.
 
     The same order every other part of this PC uses: `OPENJARVIS_CONFIG_DIR`,
     then `JARVIS_CONFIG_DIR`, then `jarvis_framework.CONFIG_DIR`, then
@@ -679,7 +679,7 @@ def desktop_lock_words(now: Optional[float] = None) -> str:
     at = time.time() if now is None else float(now)
     started = _number(lock.get("started_at")) or at
     pace = lock.get("pace") if isinstance(lock.get("pace"), str) else "an update"
-    return (f"the PC is already updating Jarvis ({pace}), started "
+    return (f"the PC is already updating Atlas ({pace}), started "
             f"{_words_ago(at - started)}; wait for that one to finish")
 
 
@@ -727,16 +727,16 @@ def refresh_shared_lock(pid: int) -> None:
 # --------------------------------------------------------------------------
 
 #: What the card says the action is, in four words, beside the gate's own title
-#: ("update Jarvis, then restart it") and summary ("update Jarvis itself - the
+#: ("update Atlas, then restart it") and summary ("update Atlas itself - the
 #: backend first, then this app", both in `jarvis_card_words`).
-CARD_WHAT = ("update Jarvis on this PC from the phone: the backend first, then the "
+CARD_WHAT = ("update Atlas on this PC from the phone: the backend first, then the "
              "desktop app, then a restart")
 
 
 def describe(installed_version: str, target_version: str) -> str:
     """The card's words. Five facts, in plain words, and both directions said.
 
-    What it moves to; that Jarvis on the PC closes while the update is applied
+    What it moves to; that Atlas on the PC closes while the update is applied
     and then starts again; that this phone's link drops and comes back by
     itself; that the installer's signature is checked and the backend's own
     changes are rehearsed and tested first; and that nothing else on the PC
@@ -749,24 +749,24 @@ def describe(installed_version: str, target_version: str) -> str:
     """
     here = str(installed_version or "").strip()
     move = f"from {here} to {target_version}" if here else f"to {target_version}"
-    ask = (f"Finish updating Jarvis on the PC to {target_version}? Its desktop app "
+    ask = (f"Finish updating Atlas on the PC to {target_version}? Its desktop app "
            f"is already on it and its backend is not."
            if here and here == str(target_version or "").strip()
-           else f"Update Jarvis on the PC {move}?")
+           else f"Update Atlas on the PC {move}?")
     return (
         f"{ask}\n\n"
-        "If you say yes: Jarvis on the PC closes while the update is applied - it "
+        "If you say yes: Atlas on the PC closes while the update is applied - it "
         "can take half an hour, because every change is tried on a throwaway copy "
         "first and the tests run - and then starts again on the new version. This "
         "phone's link drops while that happens and comes back by itself; you do "
         "not need to pair again.\n\n"
-        "The desktop app's installer is checked against Jarvis's own signing key "
+        "The desktop app's installer is checked against Atlas's own signing key "
         "before it is run, and the backend folder is changed only by this "
         "repository's own update script, which keeps a backup and refuses to "
         "leave it half done.\n\n"
         "Nothing else on the PC changes: no other program is installed, and none "
         "of your documents, mail, notes, photos or saved memory is touched. Only "
-        "Jarvis's own files and its logs are written.\n\n"
+        "Atlas's own files and its logs are written.\n\n"
         "If you say no: nothing changes, and nothing is downloaded."
     )
 
@@ -872,9 +872,9 @@ def obstacle(*, installed_now=None, published_now=None, tier_of=None,
     if busy:
         return _refusal(409, f"an update is already running: {busy}")
     if backend() is None:
-        return _refusal(409, "I cannot find the Jarvis backend folder on this PC",
-                        reason=("the folder Jarvis runs from was not found. Run the "
-                                "installer's backend step once - it tells Jarvis where "
+        return _refusal(409, "I cannot find the Atlas backend folder on this PC",
+                        reason=("the folder Atlas runs from was not found. Run the "
+                                "installer's backend step once - it tells Atlas where "
                                 "that folder is - then ask again"))
     if script() is None:
         return _refusal(409,
@@ -907,7 +907,7 @@ def obstacle(*, installed_now=None, published_now=None, tier_of=None,
         # must not be raised at all.
         return _refusal(409,
                         f"{ACTION} is tier {tier!r} in jarvis-framework.toml; "
-                        "updating Jarvis needs a person to say yes, so it must be "
+                        "updating Atlas needs a person to say yes, so it must be "
                         "'ask'",
                         pending=False)
     return None
@@ -1240,7 +1240,7 @@ def child_env() -> dict:
     child. `jarvis_child_env.inherited()` starts from nothing, copies only the
     OS names a program needs to start and find its files plus `CHILD_ENV_NAMES`
     by name, and drops even an allowed name that looks like a secret. That is
-    the same allowlist every other program Jarvis starts is given.
+    the same allowlist every other program Atlas starts is given.
 
     `PATCHER_ENV` is set because the suite sweep the updater runs belongs to
     this update and must not refuse because of the lock this helper holds.
@@ -1419,7 +1419,7 @@ def _start_helper(doc: dict) -> Optional[str]:
 def _updater_argv(script: Path, backend: Path) -> list:
     """`scripts/update-jarvis.ps1` with the arguments this module owns.
 
-    `-Force` closes a running Jarvis instead of waiting 90 seconds for a person
+    `-Force` closes a running Atlas instead of waiting 90 seconds for a person
     at the PC - which is exactly what "update it from my phone" means. Nothing
     else is passed: no `-SkipTests` (the update must be proven), no
     `-SkipDesktop` (the card promised the new build), no `-NoCheck` (the live
@@ -1465,7 +1465,7 @@ def _helper_args(argv=None) -> _HelperArgs:
 def phase_for_line(line: str) -> Optional[str]:
     """The phase an updater output line names, or None.
 
-    The updater prints `[3/6] Closing Jarvis` and its siblings; its own titles
+    The updater prints `[3/6] Closing Atlas` and its siblings; its own titles
     are the contract here, so the numbers (which a switched-off step changes)
     are not read. Case-insensitive and tolerant of prefix decoration, because
     this reads another program's prose - but the words it looks for are its own,
@@ -2087,7 +2087,7 @@ def change_setting(body, *, backend=None) -> tuple:
     """
     backend = backend or backend_folder()
     if backend is None:
-        return _refusal(409, "I cannot find the Jarvis backend folder on this PC")
+        return _refusal(409, "I cannot find the Atlas backend folder on this PC")
     body = body if isinstance(body, dict) else {}
     values = {}
     if "on_failed_check" in body:

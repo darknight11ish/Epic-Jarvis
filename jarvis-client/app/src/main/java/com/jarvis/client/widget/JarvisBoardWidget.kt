@@ -55,7 +55,7 @@ import com.jarvis.client.service.QuickTileService
 import kotlinx.serialization.json.JsonObject
 
 /**
- * "Jarvis widget" 1, 2 and 3 on the home screen: each draws the saved widget
+ * "Atlas widget" 1, 2 and 3 on the home screen: each draws the saved widget
  * the owner gave its slot under Brain, Widgets ([JarvisWidgets],
  * docs/JARVIS-API.md section 86). The same shape as the Quick Settings tile
  * slots: Android cannot add a widget type at run time, so the app ships
@@ -69,9 +69,9 @@ import kotlinx.serialization.json.JsonObject
  * large and in what order, never what a block may show.
  *
  * THE HOME SCREEN IS PUBLIC. Anyone holding the phone sees it without
- * unlocking Jarvis, so while App lock or "Hide memory lists and chat
+ * unlocking Atlas, so while App lock or "Hide memory lists and chat
  * history" is on, every private block (reminders, timers, Today cards,
- * to-do items, what is playing) shows its label and "Hidden - open Jarvis to
+ * to-do items, what is playing) shows its label and "Hidden - open Atlas to
  * see it." instead of its words ([JarvisWidgets.hide]). Counts, the disk and
  * the focus countdown stay.
  *
@@ -89,7 +89,7 @@ import kotlinx.serialization.json.JsonObject
  * BUTTONS follow the tiles exactly: [QuickTiles.decide] decides, and
  * [QuickTileService.perform] does it - held on a stale link (rule 4) except
  * Stop everything, "Brief me" only opens the app (behind App lock). Under
- * App lock every button but Stop everything only opens Jarvis, which asks
+ * App lock every button but Stop everything only opens Atlas, which asks
  * for the unlock, and does nothing on its own. Never Approve or Deny.
  */
 open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
@@ -312,7 +312,7 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
 
     /** "Brief me" opens the app straight from the tap (the tile's own
      *  OpenBriefing). Under App lock every other button except Stop
-     *  everything only opens Jarvis, which asks for the unlock first, and
+     *  everything only opens Atlas, which asks for the unlock first, and
      *  does nothing on its own ([QuickTiles.widgetOpensApp]); otherwise it
      *  goes through [BoardButtonCallback]. [appLock] null: settings could not
      *  be read, which counts as locked. */
@@ -344,7 +344,7 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
     }
 }
 
-/** Slot 1 ("Jarvis widget 1" in the launcher's widget list). */
+/** Slot 1 ("Atlas widget 1" in the launcher's widget list). */
 class JarvisBoardWidgetOne : JarvisBoardWidget(0)
 
 /** Slot 2. */
@@ -398,9 +398,9 @@ object JarvisBoardWidgets {
 }
 
 /**
- * One button on a home-screen Jarvis widget: the Quick Settings tile's own
+ * One button on a home-screen Atlas widget: the Quick Settings tile's own
  * decision ([QuickTiles.decide]) and action ([QuickTileService.perform]).
- * Under App lock the button is drawn as "open Jarvis" instead and never
+ * Under App lock the button is drawn as "open Atlas" instead and never
  * reaches here ([QuickTiles.widgetOpensApp], the owner's 2026-09-28 rule);
  * a tap on a button drawn before App lock went on is refused here too.
  */
@@ -413,7 +413,7 @@ class BoardButtonCallback : ActionCallback {
         if (!JarvisRuntime.isInitialized) return
         // The button was drawn before App lock went on (the redraw has not
         // happened yet): do nothing, say why, and redraw so the next tap
-        // opens Jarvis. A widget's background tap cannot open the app itself.
+        // opens Atlas. A widget's background tap cannot open the app itself.
         if (QuickTiles.widgetOpensApp(action, JarvisRuntime.settings.security.value.appLock)) {
             QuickTileService.say(app, QuickTiles.WIDGET_LOCKED)
             runCatching { JarvisBoardWidgets.updateAll(app) }

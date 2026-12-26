@@ -10,7 +10,7 @@ every card, so it is checked as hard as a miss); `summary()` is silent on
 benign text and one plain sentence on a hit; a 1 MB string is scanned quickly,
 without raising, and only as far as the documented 200,000-character cap; and
 the module's own source still says it is advisory and imports nothing from
-Jarvis's gate.
+Atlas's gate.
 """
 import ast
 import re
@@ -247,7 +247,7 @@ def t_only_the_first_two_hundred_thousand_characters_are_scanned():
 
 
 # --------------------------------------------------------------------------
-#   The control: it is advisory, and it touches nothing of Jarvis's
+#   The control: it is advisory, and it touches nothing of Atlas's
 # --------------------------------------------------------------------------
 
 def t_the_source_says_it_is_advisory_only():
@@ -290,7 +290,7 @@ def t_the_source_imports_nothing_from_jarvis_or_the_gate():
     check(f"it imports nothing from {gate}", gate not in roots, sorted(roots))
     check("the control can fail: an import of the gate IS caught",
           gate in _imported_roots(f"import {gate}"))
-    check("it imports nothing of Jarvis's at all",
+    check("it imports nothing of Atlas's at all",
           not any(r.startswith("jarvis") for r in roots), sorted(roots))
     check("it never names a gate module anywhere",
           gate not in src and "import jarvis" not in src)

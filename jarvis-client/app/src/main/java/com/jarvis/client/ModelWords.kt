@@ -8,7 +8,7 @@ package com.jarvis.client
  * everyday model on 11436, the coding model on 11435) were dead from about
  * 16:30 until about 21:5x. Neither app said so. The PC's own `GET /api/status`
  * carried `"ollama": false` the whole time - the phone was asking for that
- * route already and simply had no field for it - and Jarvis only admitted it
+ * route already and simply had no field for it - and Atlas only admitted it
  * when he asked a question, with the chat error `model_not_running`.
  *
  * IT IS ITS OWN STATE, not "Atlas isn't connected" ([FaceShellRules.OFFLINE],

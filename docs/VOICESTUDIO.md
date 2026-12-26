@@ -1,4 +1,4 @@
-# VoiceStudio: a separate voice program Jarvis may call
+# VoiceStudio: a separate voice program Atlas may call
 
 **Built 2026-11-04.** The owner-approved Q3/Q4/Q5 (forwarded 2026-11-04) are
 implemented here as a **client, a launcher, a measurement harness and this
@@ -14,7 +14,7 @@ page** - and nothing else yet:
 - `backend/test_voicestudio.py` - 125 checks against a real `http.server` on
   an ephemeral loopback port.
 
-**Not built yet, and said plainly:** Jarvis does not speak with VoiceStudio,
+**Not built yet, and said plainly:** Atlas does not speak with VoiceStudio,
 there is no Settings switch and no route. `jarvis_speech.py` does not import
 the client. That wiring plus its one approval card is the **next slice**.
 What exists today is the whole external side of the join, proved.
@@ -23,13 +23,13 @@ What exists today is the whole external side of the join, proved.
 
 ## 1. What this is, and the one rule that keeps the licence clean
 
-VoiceStudio is an **AGPL-3.0** program by other people. Jarvis is MIT. The two
+VoiceStudio is an **AGPL-3.0** program by other people. Atlas is MIT. The two
 must never become one program:
 
 | Arrangement | Verdict |
 |---|---|
-| VoiceStudio runs as a **separate, unmodified program** on this PC; Jarvis sends it HTTP requests on `127.0.0.1` and reads audio back | **Clean.** Nothing is conveyed and nothing is derived. AGPL SS2 explicitly permits running the unmodified program. |
-| Its Python package imported **into** the Jarvis backend process | **Never.** That is one combined work; the whole of Jarvis would have to be AGPL-3.0. |
+| VoiceStudio runs as a **separate, unmodified program** on this PC; Atlas sends it HTTP requests on `127.0.0.1` and reads audio back | **Clean.** Nothing is conveyed and nothing is derived. AGPL SS2 explicitly permits running the unmodified program. |
+| Its Python package imported **into** the Atlas backend process | **Never.** That is one combined work; the whole of Atlas would have to be AGPL-3.0. |
 | Its source files copied into this repository | **Never.** Publishing them is conveying, and they cannot be labelled MIT. |
 
 So this repository contains **no VoiceStudio code, binary or weight**, and
@@ -39,7 +39,7 @@ standard library plus this repository's own `jarvis_local_http` and
 program, not a bundled part.
 
 **The rule in one line:** the program is the owner's, installed outside the
-repository; Jarvis only ever has a socket to it.
+repository; Atlas only ever has a socket to it.
 
 ---
 
@@ -47,14 +47,14 @@ repository; Jarvis only ever has a socket to it.
 
 | Thing | Value | Why |
 |---|---|---|
-| Address | **`127.0.0.1:11439`**, loopback only | Next free number in Jarvis's own local block (11434 everyday, 11435 second card, 11436 third card, 11437 picture reader). Not VoiceStudio's own `3900`, so the owner's own VoiceStudio window can run beside it. The measured backend listened on `127.0.0.1` only - no `0.0.0.0`, no LAN socket. |
+| Address | **`127.0.0.1:11439`**, loopback only | Next free number in Atlas's own local block (11434 everyday, 11435 second card, 11436 third card, 11437 picture reader). Not VoiceStudio's own `3900`, so the owner's own VoiceStudio window can run beside it. The measured backend listened on `127.0.0.1` only - no `0.0.0.0`, no LAN socket. |
 | Card | **RTX 2080 SUPER, by UUID** | The RTX 2060 holds the everyday model and its lane must never be touched. `CUDA_VISIBLE_DEVICES` is set to the 2080's **UUID**, not an index, because indices can reorder. |
 | The card's identity | `nvidia-smi -L` | `GPU 0: NVIDIA GeForce RTX 2060 (UUID: GPU-...)` / `GPU 1: NVIDIA GeForce RTX 2080 SUPER (UUID: GPU-...)`. The launcher reads this itself and refuses if it cannot find exactly one card whose name contains `2080`. It never falls back to the other card. |
 | Free-memory floor | **5,200 MiB** | A measured floor, not a round guess - the arithmetic is in the launcher beside the constant. It refuses the state the measurement called contention and says which lane is in the way. |
 
 ### The contention verdict this design obeys
 
-The measurement ran VoiceStudio **beside Jarvis's own two resident models**
+The measurement ran VoiceStudio **beside Atlas's own two resident models**
 (`qwen3:8b` on one card, `qwen3.5:4b` on the 2080). It worked, but only by
 oversubscribing the 8 GB card:
 
@@ -67,7 +67,7 @@ oversubscribing the 8 GB card:
   **1,698 MB** idle.
 
 **Verdict: CONTENTION.** So VoiceStudio is **demand-only and serialised**:
-started when it is needed, never on boot, never kept resident beside Jarvis's
+started when it is needed, never on boot, never kept resident beside Atlas's
 own models. The launcher enforces it with the floor above, and `-Stop` releases
 the card again (VoiceStudio also has a 900 s idle unload by its own setting,
 but that path was **not observed** during the measurement - `-Stop` is the one
@@ -93,7 +93,7 @@ never copies a number by hand.
 | Resident VRAM | **1,945.3 MB** app-reported | nvidia-smi delta **~1,750-1,900 MiB** |
 | Idle RAM (no model) | **546.2 MB** working set | 1,698 MB private |
 | Resident RAM (model loaded) | **2,287 MB** working set | 6,721 MB private, incl. paged GPU memory |
-| Weights on disk | **3.043 GB** | never shipped, never fetched by Jarvis |
+| Weights on disk | **3.043 GB** | never shipped, never fetched by Atlas |
 | Egress observed | **Hugging Face only** | no telemetry, update or account calls seen |
 | Disk for the measurement install | **11.61 GB** | deleting `MEASURE/` undoes it |
 
@@ -134,7 +134,7 @@ by the owner in VoiceStudio's own terms:
 | `eustlb/higgs-audio-v2-tokenizer` | no licence found in its metadata (`NOASSERTION`) | `personal_non_commercial_only` |
 
 **Weights are never shipped and never redistributed.** The AGPL does not cover
-them: they have their own terms, and several forbid redistribution. Jarvis
+them: they have their own terms, and several forbid redistribution. Atlas
 neither ships them nor downloads them - the owner's VoiceStudio does, on its
 first speech call, under the owner's own acceptance.
 
@@ -173,7 +173,7 @@ Turning it on is a **hand edit for now**: there is no screen and no route in
 this slice - the same first-slice position `[vault_organizer]` took. And
 turning it on alone changes nothing you would hear, because nothing calls the
 client yet. The next slice wires the voice and adds the one-card Settings
-switch; only then does ON mean "Jarvis may speak with it".
+switch; only then does ON mean "Atlas may speak with it".
 
 ---
 
@@ -245,14 +245,14 @@ So:
 
 ## 8. What this slice does not claim
 
-1. **No clean-GPU baseline.** Both cards carried Jarvis models during every
+1. **No clean-GPU baseline.** Both cards carried Atlas models during every
    measurement, so every latency and VRAM figure here is a *coexistence*
    figure. VoiceStudio alone on an idle 2080 was never measured.
 2. **No soak.** The longest run was about 17 minutes; the 900 s idle unload
    was never observed.
 3. **No listening test.** WAV and MP3 were validated by header, size and
    duration; nobody listened to them.
-4. **No Jarvis-side latency test** while VoiceStudio was loading; driving the
+4. **No Atlas-side latency test** while VoiceStudio was loading; driving the
    live assistant to measure that was out of scope.
 5. **The cold-start 400 was seen once**, not reproduced in a controlled loop.
    The explanation is the error text plus "the next request succeeded", not a

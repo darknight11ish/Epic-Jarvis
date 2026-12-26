@@ -700,8 +700,8 @@ two differ, and nothing in this pass touched `jarvis-backend/` at all.
 
 - **Nothing of the owner's was changed.** His backend folder was read; every
   script run used a copy in `%TEMP%`; `-FixLineEndings` was never passed
-  against his folder; his running Jarvis was not stopped. The one run that hit
-  the "Jarvis is still running" guard was `-Revert`, and it correctly refused
+  against his folder; his running Atlas was not stopped. The one run that hit
+  the "Atlas is still running" guard was `-Revert`, and it correctly refused
   and changed nothing.
 - **The real risk is in acting on this note too early.** The temptation is to
   "just relax the result gate" — it is the line that refuses, and removing it
@@ -990,7 +990,7 @@ because (a) publishes his newer files and (b) leaves the base knowingly stale.
 up and overwrite** - and on 2026-10-11 he settled the half that question 1 had
 left open: **"treat 'the run could not reproduce this file' as step 4's trigger
 on the SAME run."** A file the run could not reproduce must trigger the
-backup-and-overwrite **on the run that noticed it**, and Jarvis must **say what
+backup-and-overwrite **on the run that noticed it**, and Atlas must **say what
 it replaced, by name**. Nothing may be silent.
 
 ### What the trigger was, and why it did not fire

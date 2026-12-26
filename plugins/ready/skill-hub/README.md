@@ -7,7 +7,7 @@ for, leading `/skill` and `/bundle` chains, a project's own skills, and
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
-folder (or run `scripts\add-plugin.ps1 -Name skill-hub`) and restart Jarvis.
+folder (or run `scripts\add-plugin.ps1 -Name skill-hub`) and restart Atlas.
 
 - Module the loader calls: `jarvis_skill_hub.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch

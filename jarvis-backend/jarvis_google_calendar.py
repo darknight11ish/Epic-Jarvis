@@ -97,7 +97,7 @@ THE ONE THING TO SAY PLAINLY ABOUT GOOGLE
 While the owner's Google Cloud project is in "Testing" (with himself added as
 a test user, which the setup doc walks through), it works and only he can use
 it - Google's own caveat is that a refresh token for a Testing-mode app
-expires after 7 days, after which Jarvis will honestly say "the token has
+expires after 7 days, after which Atlas will honestly say "the token has
 expired, connect again". Publishing the app to "In production" with this scope
 means Google's verification review; that is Google's rule, not this module's,
 and docs/GOOGLE-CALENDAR-SETUP.md says so rather than pretending otherwise.
@@ -459,7 +459,7 @@ def refresh_token_present() -> bool:
 
 _ACCESS: dict = {"token": "", "expires_at": 0.0}
 #: The calendar's own name (Google's "primary" calendar summary), for the
-#: status line only. Never an address Jarvis sends anything to.
+#: status line only. Never an address Atlas sends anything to.
 _ACCOUNT: dict = {"name": ""}
 _LOCK = threading.RLock()
 
@@ -575,7 +575,7 @@ def make_state() -> str:
 def state_matches(expected: str, given: Any) -> bool:
     """Constant-time, and a missing or non-text state is never a match.
 
-    A state Jarvis makes is always ASCII (`secrets.token_urlsafe`), so a
+    A state Atlas makes is always ASCII (`secrets.token_urlsafe`), so a
     non-ASCII `given` can never be the real one - and it must be REFUSED
     rather than raise: `hmac.compare_digest` raises `TypeError` on a non-ASCII
     `str`, and an exception here would escape `do_GET` and close the listener,
@@ -670,7 +670,7 @@ def auth_url(flow: Flow, client: str) -> str:
     """The URL the browser is sent to. `access_type=offline` is what asks for
     a refresh token, and `prompt=consent` makes Google hand one back every
     time - without it a second sign-in can come back with an access token
-    only, and Jarvis would work until it expired and then stop."""
+    only, and Atlas would work until it expired and then stop."""
     query = {
         "client_id": client,
         "redirect_uri": flow.redirect_uri,
@@ -740,10 +740,10 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         # a real bad state (an old tab) simply expires.
         if not state_matches(flow.state, query.get("state")):
             _page(self, 400, "That sign-in did not start here",
-                  "Jarvis refused it because the code did not match the sign-in "
-                  "it started. Nothing was saved, and the sign-in Jarvis started "
+                  "Atlas refused it because the code did not match the sign-in "
+                  "it started. Nothing was saved, and the sign-in Atlas started "
                   "is still waiting - finish it in the tab that opened it, or "
-                  "close this tab and start again from Jarvis.")
+                  "close this tab and start again from Atlas.")
             return
 
         # A refusal from Google itself: the owner pressed Cancel, or the
@@ -759,7 +759,7 @@ class _CallbackHandler(BaseHTTPRequestHandler):
             _page(self, 400, "Sign-in was not finished",
                   "Google did not finish the sign-in, so nothing was saved and "
                   "nothing was sent to your calendar. You can close this tab and "
-                  "start again from Jarvis.")
+                  "start again from Atlas.")
             self._stop()
             return
 
@@ -768,7 +768,7 @@ class _CallbackHandler(BaseHTTPRequestHandler):
             flow.finish(outcome="bad_request")
             _page(self, 400, "No code came back",
                   "Google did not send an authorization code, so nothing was "
-                  "saved. Start the connection again from Jarvis.")
+                  "saved. Start the connection again from Atlas.")
             self._stop()
             return
 
@@ -791,8 +791,8 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         flow.finish(outcome="connected",
                     account=result.get("account", ""),
                     expires_at=result.get("expires_at", 0.0))
-        _page(self, 200, "Jarvis is connected to your Google Calendar",
-              "You can close this tab and go back to Jarvis.")
+        _page(self, 200, "Atlas is connected to your Google Calendar",
+              "You can close this tab and go back to Atlas.")
         self._stop()
 
     def _stop(self) -> None:
@@ -832,7 +832,7 @@ def exchange_code(code: str, verifier: str, redirect_uri: str, *,
             str(body.get("error") or "Google answered with error number {}".format(status))[:60]))
     refresh = body.get("refresh_token")
     if not isinstance(refresh, str) or not refresh:
-        raise FlowError("Google did not send a refresh token, so Jarvis would stop "
+        raise FlowError("Google did not send a refresh token, so Atlas would stop "
                         "working when the first access token expired - connect again "
                         "and leave the consent screen's boxes ticked")
     if not _write_secret(TARGET_REFRESH, refresh):
@@ -1084,7 +1084,7 @@ def _outside_field(value: Any) -> str:
 
 
 def _event_row(item: dict) -> dict:
-    """One Google event as a bounded row Jarvis may read out. Every text field
+    """One Google event as a bounded row Atlas may read out. Every text field
     is outside text and capped; nothing is invented."""
     start = item.get("start") if isinstance(item.get("start"), dict) else {}
     end = item.get("end") if isinstance(item.get("end"), dict) else {}
@@ -1285,9 +1285,9 @@ def _spawn(fn: Callable[[], None]) -> None:
 
 
 CARD_TITLES = {
-    "create": "Jarvis wants to add an event to your Google Calendar",
-    "update": "Jarvis wants to change an event in your Google Calendar",
-    "delete": "Jarvis wants to delete an event from your Google Calendar",
+    "create": "Atlas wants to add an event to your Google Calendar",
+    "update": "Atlas wants to change an event in your Google Calendar",
+    "delete": "Atlas wants to delete an event from your Google Calendar",
 }
 
 CARD_WHY = ("Nothing is sent to Google until you say yes. The card shows the exact "
@@ -1588,7 +1588,7 @@ def disconnect(*, revoke: bool = True,
                transport: Optional[Callable] = None) -> dict:
     """Stop using Google, and by default ask Google to forget the permission.
 
-    The refresh token is deleted from Credential Manager either way, so Jarvis
+    The refresh token is deleted from Credential Manager either way, so Atlas
     stops using it immediately; `revoked` says truthfully whether Google
     confirmed the revoke, because a deletion here is not a deletion there."""
     refresh = _read_secret(TARGET_REFRESH)
@@ -1617,7 +1617,7 @@ def disconnect(*, revoke: bool = True,
     if not refresh:
         message = "There was nothing to disconnect."
     elif not revoke:
-        message = ("Forgotten on this PC. Google still lists a permission for Jarvis - "
+        message = ("Forgotten on this PC. Google still lists a permission for Atlas - "
                    "remove it at myaccount.google.com/permissions if you want it gone "
                    "there too.")
     elif revoked:
@@ -1698,7 +1698,7 @@ def _way_words(chosen: str, *, link: bool, signed_in: bool) -> str:
     """The status line's `way`, which must not call a saved thing "not set up".
 
     `mode` is still the separate fact: `connected` below is false while the
-    chosen way is off, because Jarvis is not reading a calendar then. What this
+    chosen way is off, because Atlas is not reading a calendar then. What this
     sentence fixes is the claim that nothing EXISTS - a saved iCal link or a
     saved Google sign-in is set up whether or not it has been chosen."""
     if chosen == "ical":
@@ -1856,7 +1856,7 @@ def parse_meeting(text: str, *, now: Optional[datetime] = None) -> Optional[dict
 
 def connect_sentence() -> str:
     """The two real ways, and where each one lives. This is the answer that
-    replaces the old "Jarvis cannot connect to external calendars".
+    replaces the old "Atlas cannot connect to external calendars".
 
     It reports what is SAVED as well as what is CHOSEN: a saved private iCal
     link with the chosen way still off is set up, and saying "neither is set up

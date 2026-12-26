@@ -45,8 +45,8 @@ class BootReceiver : BroadcastReceiver() {
                 }
                 Log.i(TAG, "restarting link after ${intent.action}")
                 EventService.start(context)
-                // "Hey Jarvis" is NOT restarted here - Android does not let
-                // an app open the microphone from the background, and Jarvis
+                // "Hey Atlas" is NOT restarted here - Android does not let
+                // an app open the microphone from the background, and Atlas
                 // opens it only from the owner's tap anyway. If the owner had
                 // it on, ONE quiet notification says so; its tap opens the
                 // app, which starts listening from there (WakeResume).

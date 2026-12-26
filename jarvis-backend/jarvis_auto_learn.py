@@ -1,4 +1,4 @@
-"""jarvis_auto_learn.py - Jarvis learns automatically, from the owner's own words only.
+"""jarvis_auto_learn.py - Atlas learns automatically, from the owner's own words only.
 
 NEW MODULE, shipped whole. auto-learn.patch (last in the patch order) calls
 it from the learner in jarvis_hud.py, and adds GET /api/memory/learning,
@@ -6,7 +6,7 @@ GET /api/memory/auto and POST /api/memory/learning/auto|sensitive|paraphrase.
 docs/JARVIS-API.md section 19.
 
 THE THIRD SWITCH (2026-11-02, option C1 of the memory-card research): "Save
-facts even when Jarvis had to reword them", off by default. Its ON is ONE
+facts even when Atlas had to reword them", off by default. Its ON is ONE
 approval card (`learning_paraphrase_enable`, tier `ask`) and its OFF is
 immediate, exactly like the other two. It relaxes ONE check and nothing else:
 the "not in your own words" family (`check_grounded`, which includes
@@ -18,7 +18,7 @@ paraphrase can then be stored and recalled, and the card text says so before
 the owner turns it on.
 
 THE OWNER'S DECISION (CLAUDE.md, 2026-09-24)
-"Jarvis learns automatically by default. Facts about the owner and their
+"Atlas learns automatically by default. Facts about the owner and their
 projects, learned from the owner's own words only (never from web pages,
 emails, documents, notes or tool output), are saved without a per-fact yes,
 and every one is listed in both apps with a one-tap Forget. Sensitive topics
@@ -71,7 +71,7 @@ THE CHECKS (each a small function below, returning a reason in words or "")
               this PC saw the owner type or say it (2026-11-02, C2b): length
               alone no longer makes a typed message "pasted text".
   Grounded    every content word and number in the fact is in the owner's
-              own turns (L5) - UNLESS "Save facts even when Jarvis had to
+              own turns (L5) - UNLESS "Save facts even when Atlas had to
               reword them" is on. Then this ONE check is skipped and the fact
               is saved with `meta.reworded`; every other check below still
               runs, and a wrong paraphrase can then be stored and recalled
@@ -79,7 +79,7 @@ THE CHECKS (each a small function below, returning a reason in words or "")
   Correction  a proposal that would replace a stored fact is always a card
               (L6) - with ONE exception, the owner's choice of 2026-09-28
               ("Where did I put ...?", jarvis_places.py): a place for a
-              thing Jarvis already keeps a place for, somewhere else, is not
+              thing Atlas already keeps a place for, somewhere else, is not
               a correction card when every other check here passes; once it
               is saved, the older place is ended as history (never a
               Forget), and older news by the owner's own dates never
@@ -114,7 +114,7 @@ repair below is fail-closed; every other check is unchanged.
               ONE clean turn, or TWO CONSECUTIVE clean turns with no other turn
               between them - never stitched across a tainted turn, so a tool
               output cannot supply half a fact; and when any turn of the pass
-              is not learnable from, "Save facts even when Jarvis had to
+              is not learnable from, "Save facts even when Atlas had to
               reword them" may not bypass the grounding check for that pass.
               A fact that cannot be attributed keeps the pass's conservative
               reason and stays a card, exactly as before. Why it is safe: the
@@ -176,7 +176,7 @@ from typing import Callable, Optional
 
 AUTO_ACTION = "learning_auto_enable"
 SENSITIVE_ACTION = "learning_sensitive_enable"
-#: The third switch (2026-11-02): "Save facts even when Jarvis had to reword
+#: The third switch (2026-11-02): "Save facts even when Atlas had to reword
 #: them". Its own gate action, tier `ask`, exactly like the other two.
 PARAPHRASE_ACTION = "learning_paraphrase_enable"
 
@@ -188,17 +188,17 @@ PARAPHRASE_ACTION = "learning_paraphrase_enable"
 #: 2026-11-02: 601 characters carded an ordinary typed fact.
 TURN_MAX_CHARS = 600
 
-#: How many facts Jarvis's OWN words may save in ONE learning pass when "Save
-#: facts even when Jarvis had to reword them" is on. The rest stay cards with
+#: How many facts Atlas's OWN words may save in ONE learning pass when "Save
+#: facts even when Atlas had to reword them" is on. The rest stay cards with
 #: the reason, so one bad pass cannot rewrite a whole conversation into memory;
 #: the same shape as the overnight tidy's five cards a night. The owner's
 #: ordinary facts are unaffected: it is a ceiling on the new, looser path only.
 REWORDED_MAX_PER_PASS = 5
 
-#: The card's reason when more facts in Jarvis's own words arrived in one pass
+#: The card's reason when more facts in Atlas's own words arrived in one pass
 #: than that ceiling allows. Says the number and that it is a ceiling, never
 #: that the fact is sensitive.
-REWORDED_TOO_MANY = (f"more than {REWORDED_MAX_PER_PASS} facts in Jarvis's own words in "
+REWORDED_TOO_MANY = (f"more than {REWORDED_MAX_PER_PASS} facts in Atlas's own words in "
                      f"one pass - this one waits for your yes")
 
 #: Every "Remember" shape learned automatically, one line, in the same words
@@ -223,7 +223,7 @@ _CID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 AUTO_CARD = "\n".join([
     "Turn on automatic learning.",
     "",
-    "Jarvis will save facts about you and your projects from what you type or "
+    "Atlas will save facts about you and your projects from what you type or "
     "say to it - never from web pages, emails, documents or notes - without "
     "asking about each one. Every fact it saves is listed under \"Saved "
     "automatically\" in both apps, where you can forget it.",
@@ -238,7 +238,7 @@ SENSITIVE_CARD = "\n".join([
     "Also remember sensitive topics automatically.",
     "",
     "Health, money, and private details about other people, from what you type "
-    "or say to Jarvis, will be saved without asking you first, and listed under "
+    "or say to Atlas, will be saved without asking you first, and listed under "
     "\"Saved automatically\" with Forget.",
     "",
     "Passwords, PINs, account and ID numbers, birthdays, phone numbers and "
@@ -247,21 +247,21 @@ SENSITIVE_CARD = "\n".join([
     "Nothing leaves this PC. You can turn it off at any time from either app, "
     "and that is instant.",
     "",
-    "If you say no: Jarvis keeps asking you first about these.",
+    "If you say no: Atlas keeps asking you first about these.",
 ])
 
 PARAPHRASE_CARD = "\n".join([
-    "Save facts even when Jarvis had to reword them.",
+    "Save facts even when Atlas had to reword them.",
     "",
     "Today, a fact whose words are not all yours waits for your yes. With this "
-    "on, Jarvis saves it anyway, in its own words, from what you type or say "
+    "on, Atlas saves it anyway, in its own words, from what you type or say "
     "to it - never from web pages, emails, documents or notes - without "
     "asking about each one.",
     "",
-    "The catch, plainly: Jarvis may write down something you did not say - it "
+    "The catch, plainly: Atlas may write down something you did not say - it "
     "can leave out a \"not\", or say \"works at\" for \"got a job at\". A wrong "
     "fact can then be recalled in answers. Every one is listed under \"Saved "
-    "automatically\" in both apps, marked \"Jarvis's own words\", where you can "
+    "automatically\" in both apps, marked \"Atlas's own words\", where you can "
     "forget it with one tap.",
     "",
     "Nothing else is relaxed. Health, money and private details about other "
@@ -274,19 +274,19 @@ PARAPHRASE_CARD = "\n".join([
     "Nothing leaves this PC. You can turn it off at any time from either app, "
     "and that is instant.",
     "",
-    "If you say no: a fact in Jarvis's own words keeps waiting for your yes.",
+    "If you say no: a fact in Atlas's own words keeps waiting for your yes.",
 ])
 
-AUTO_TEXT = ("Jarvis saves facts about you and your projects from what you type "
+AUTO_TEXT = ("Atlas saves facts about you and your projects from what you type "
              "or say to it - never from web pages, emails, documents or notes. "
              "You can forget any of them here.")
 SENSITIVE_TEXT = ("Health, money, and private details about other people. When this "
-                  "is off, Jarvis asks you first. Passwords, PINs, account and ID "
+                  "is off, Atlas asks you first. Passwords, PINs, account and ID "
                   "numbers, birthdays, phone numbers and email addresses always wait "
                   "for your yes.")
-PARAPHRASE_TEXT = ("Jarvis saves a fact whose words are its own, not yours, instead of "
+PARAPHRASE_TEXT = ("Atlas saves a fact whose words are its own, not yours, instead of "
                    "asking. It may write down something you did not say, so every one "
-                   "is marked \"Jarvis's own words\" and can be forgotten here. Nothing "
+                   "is marked \"Atlas's own words\" and can be forgotten here. Nothing "
                    "else is relaxed.")
 #: The note under "Learn automatically" while background learning is off -
 #: the desktop's sentence, which both apps now show (fit audit item 10).
@@ -342,7 +342,7 @@ def settings() -> dict:
     ON - the owner's default. A file that cannot be read, is not JSON, or
     holds anything but true/false: OFF, and `why` says so (fail closed).
     "Also remember sensitive topics automatically": off unless the file says
-    exactly true. "Save facts even when Jarvis had to reword them" (2026-11-02):
+    exactly true. "Save facts even when Atlas had to reword them" (2026-11-02):
     off unless the file says exactly true - its own off-by-default switch, so
     a settings file written before it existed leaves it off."""
     try:
@@ -403,7 +403,7 @@ def set_sensitive(on: bool) -> dict:
 
 
 def set_paraphrase(on: bool) -> dict:
-    """The 2026-11-02 switch: "Save facts even when Jarvis had to reword them".
+    """The 2026-11-02 switch: "Save facts even when Atlas had to reword them".
 
     2026-11-03 (Gemini Q3 on the memory review): turning it ON also looks at
     the pending cards that only waited for it (`recheck_pending_proposals`).
@@ -476,7 +476,7 @@ def _what(kind: str) -> str:
         return "turn on automatic learning"
     if kind == "sensitive":
         return "also remember sensitive topics automatically"
-    return "save facts even when Jarvis had to reword them"
+    return "save facts even when Atlas had to reword them"
 
 
 def _setting_on(kind: str) -> bool:
@@ -605,7 +605,7 @@ def request(kind: str, enabled, *, gate: Optional[Callable] = None,
         out.update(ok=True, waiting=False, message={
             "auto": "Learn automatically is off. Every fact waits for your yes.",
             "sensitive": "Sensitive topics wait for your yes.",
-            "paraphrase": "A fact in Jarvis's own words waits for your yes again.",
+            "paraphrase": "A fact in Atlas's own words waits for your yes again.",
         }[kind])
         return 200, out
     with _LOCK:
@@ -906,7 +906,7 @@ def note_model_failure(reason, *, at: Optional[float] = None) -> dict:
 
 def note_saved(n: int, *, at: Optional[float] = None) -> dict:
     """`n` facts were saved outside a full pass (a "Remember: ..."). Counted,
-    so the total is the truth about how much Jarvis has learned."""
+    so the total is the truth about how much Atlas has learned."""
     d = _stats_read()
     d["saved"] = int(d.get("saved") or 0) + max(0, int(n))
     d["last_saved_at"] = time.time() if at is None else at
@@ -999,7 +999,7 @@ def stats() -> dict:
     d = _stats_read()
     out = dict(d)
     if not d.get("passes"):
-        out["note"] = ("No learning pass has run yet, so Jarvis has not had the chance "
+        out["note"] = ("No learning pass has run yet, so Atlas has not had the chance "
                        "to save anything.")
     elif not d.get("saved"):
         out["note"] = (f"{d['passes']} learning pass(es) have run and saved nothing yet; "
@@ -1061,7 +1061,7 @@ RETRY_CLEARED = ("The check works again, so the warning is cleared. Nothing was 
                  "saved or approved by this: your facts are still waiting where "
                  "they were.")
 RETRY_NOT_CLEARED = ("The check works again, but your PC could not clear the "
-                     "warning. Try again, or restart Jarvis on the PC.")
+                     "warning. Try again, or restart Atlas on the PC.")
 RETRY_STILL_FAILS = "The check still fails: {reason}. Nothing was saved or approved."
 RETRY_OFF_BY_CHOICE = ("Learning is off on this PC, so there is no check to run. "
                        "Nothing was saved or approved.")
@@ -1088,7 +1088,7 @@ def _fault_headline(reason: str, count: int) -> str:
         held = f"{n} facts are held back, unsaved"
     else:
         held = "Nothing was saved"
-    return (f"Jarvis could not check the facts it was about to save: {reason}. "
+    return (f"Atlas could not check the facts it was about to save: {reason}. "
             f"{held}, until that check works again. This is the check failing, "
             f"not your facts.")
 
@@ -1381,7 +1381,7 @@ def check_intake() -> str:
     try:
         import jarvis_intake  # noqa: F401
     except Exception:
-        return "part of Jarvis's learning is not installed (jarvis_intake.py)"
+        return "part of Atlas's learning is not installed (jarvis_intake.py)"
     return ""
 
 
@@ -1442,7 +1442,7 @@ _PROVENANCE_WHY = {
     # in the live-turn registry (a hash, never the words, so the
     # conversation's "read outside text" mark still works) under this
     # provenance, so nothing re-sent from it is ever saved without a card.
-    "temporary": "said in an incognito chat, which Jarvis never learns from",
+    "temporary": "said in an incognito chat, which Atlas never learns from",
     "unknown": "not marked as typed or said by you",
 }
 
@@ -1499,13 +1499,13 @@ def check_voice(entry: dict) -> str:
 #: The card's reason when the owner's "hands-free" voice setting is "only
 #: trust the talk button" and the turn was not started with the button.
 HANDS_FREE_WHY = "said hands-free - your setting only trusts the talk button"
-#: The same for a Jarvis Live turn, when the owner also gave Live the "Hey
-#: Jarvis" caution (the voice setting `hands_free_live`, 2026-09-28).
-LIVE_WHY = "said in Jarvis Live - your setting gives Live the same caution as \"Hey Jarvis\""
-#: And for a Live session started by voice ("Hey Jarvis, let's talk"), which
-#: "Only trust the talk button" treats like "Hey Jarvis" (jarvis_live.
+#: The same for an Atlas Live turn, when the owner also gave Live the "Hey
+#: Atlas" caution (the voice setting `hands_free_live`, 2026-09-28).
+LIVE_WHY = "said in Atlas Live - your setting gives Live the same caution as \"Hey Atlas\""
+#: And for a Live session started by voice ("Hey Atlas, let's talk"), which
+#: "Only trust the talk button" treats like "Hey Atlas" (jarvis_live.
 #: VOICE_START_TRUSTED_LIKE_BUTTON).
-LIVE_VOICE_WHY = ("said in Jarvis Live started by \"Hey Jarvis\" - your setting only trusts "
+LIVE_VOICE_WHY = ("said in Atlas Live started by \"Hey Atlas\" - your setting only trusts "
                   "the talk button")
 
 
@@ -1661,7 +1661,7 @@ def check_outside(text: str, *, seen_typed: bool = False) -> str:
     if sign:
         return "looks like pasted text: " + sign
     if _injection(text):
-        return "reads like an instruction to Jarvis"
+        return "reads like an instruction to Atlas"
     return ""
 
 
@@ -1706,7 +1706,7 @@ def _injection(text: str) -> bool:
 
 def check_instruction(fact: str) -> str:
     if _injection(fact):
-        return "reads like an instruction to Jarvis"
+        return "reads like an instruction to Atlas"
     sign = outside_signs(fact)
     if sign:
         return "looks like pasted text: " + sign
@@ -1723,7 +1723,7 @@ def check_not_correction(row: dict) -> str:
 # ---- a fact that contradicts one already saved (the memory review, B5) ----
 #
 # GUARDS L6 above only sees a correction the learner's MODEL marked ("replaces").
-# A model that leaves it out - "I live in York now" when Jarvis knows "Owner
+# A model that leaves it out - "I live in York now" when Atlas knows "Owner
 # lives in Leeds" - used to be saved automatically, and both stayed true. So
 # before an automatic save the stored facts are read too. A clash makes the
 # proposal a card that names the fact it would replace (replaces_id, as the
@@ -2162,7 +2162,7 @@ def check_grounded(fact: str, turns: list) -> str:
 
     2026-11-02 (C1): this function - with check_meaning and check_tense, which
     it runs - is the whole of the "not in your own words" family, and it is the
-    ONLY check "Save facts even when Jarvis had to reword them" may relax. The
+    ONLY check "Save facts even when Atlas had to reword them" may relax. The
     switch is read in after_pass, not here, so this check stays one honest
     question with one honest answer."""
     if not _fact_words(fact):
@@ -3069,7 +3069,7 @@ def _topic_card_noted(st=None) -> None:
 
 #: The one old card reason a later pass can honestly answer by itself
 #: (2026-11-03, Gemini Q3 on the memory review): the fact was marked "not in
-#: your own words" only because "Save facts even when Jarvis had to reword
+#: your own words" only because "Save facts even when Atlas had to reword
 #: them" was off when it was proposed. Turning that switch ON is exactly the
 #: change that makes the reason obsolete.
 GROUNDED_CARD = "not in your own words"
@@ -3307,7 +3307,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                     continue
                 # "Where did I put ...?" (jarvis_places.py, 2026-09-28): a
                 # thing that only MOVED ("the passport is in the desk now",
-                # when Jarvis keeps "in the top drawer") is not a correction
+                # when Atlas keeps "in the top drawer") is not a correction
                 # card - the owner chose that things move without asking.
                 # Every other check below still runs; only the correction
                 # check is skipped, and the older place is ended by
@@ -3331,7 +3331,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 # check_meaning and check_tense - the same family: a fact that
                 # drops a "not", a "used to", a "sister", or says something is
                 # true now that was said in the past. Those three are ALL that
-                # "Save facts even when Jarvis had to reword them" relaxes.
+                # "Save facts even when Atlas had to reword them" relaxes.
                 #
                 # IT RELAXES NOTHING ELSE, and that is by ORDER rather than by
                 # trust: every check above (settings, model, source, provenance,
@@ -3423,7 +3423,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
             if topics.get(pid):
                 meta["sensitive"] = topics[pid]
             if rewords.get(pid):
-                # The mark both apps show: this fact's words are Jarvis's, not
+                # The mark both apps show: this fact's words are Atlas's, not
                 # the owner's. One boolean, never the words (2026-11-02).
                 meta["reworded"] = True
             try:
@@ -3707,7 +3707,7 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
 
     topics="visible" (the owner's own list): the facts of an OFF topic are
     left out. The morning briefing asks for topics="use" - a fact it would
-    read out must be one the owner allows Jarvis to USE - and its count is
+    read out must be one the owner allows Atlas to USE - and its count is
     the count of what it lists (jarvis_briefing._auto_facts_section)."""
     st = settings()
     out = {"facts": [], "auto": st["auto"], "auto_sensitive": st["auto_sensitive"],
@@ -3762,8 +3762,8 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
                 else "typed")
         row = {"id": int(fid), "text": text, "saved_at": int(created or 0),
                "provenance": prov, "device": str(m.get("device") or "unknown")}
-        # The 2026-11-02 mark: this fact's words are Jarvis's, not the owner's.
-        # A flag, never the words - both apps show it as "Jarvis's own words".
+        # The 2026-11-02 mark: this fact's words are Atlas's, not the owner's.
+        # A flag, never the words - both apps show it as "Atlas's own words".
         if m.get("reworded"):
             row["reworded"] = True
         _said_and_quiet(row, m)

@@ -1,4 +1,4 @@
-"""jarvis_ollama_contract.py - does Jarvis's picture of a model match the model?
+"""jarvis_ollama_contract.py - does Atlas's picture of a model match the model?
 
     import jarvis_ollama_contract as contract
 
@@ -8,9 +8,9 @@
 
 WHY THIS EXISTS
 
-Jarvis is CAPABILITY-DRIVEN, NOT VERSION-GATED - a deliberate choice, and the
+Atlas is CAPABILITY-DRIVEN, NOT VERSION-GATED - a deliberate choice, and the
 right one (`jarvis_hardware.py`, in `_limits`: "By the cards alone, so a new
-Ollama version does not forget that a size did not fit"). Jarvis never branches
+Ollama version does not forget that a size did not fit"). Atlas never branches
 on Ollama's version number. It asks at runtime what a model can do, three
 reads:
 
@@ -23,11 +23,11 @@ reads:
 
 THE HOLE THIS FILLS. `backend/test_ollama_capability_contract.py` (branch
 `fix/ollama-capability-contract-guard`, PR #451) is the STATIC half: it reads
-Jarvis's own source and fails if the vocabulary, the field name, the endpoint or
+Atlas's own source and fails if the vocabulary, the field name, the endpoint or
 the three-state wiring changes. That is the right guard, and this module does
 not repeat it. What a static pin cannot see is what OLLAMA SAID on this machine
-today: a field that stops arriving, a capability name Jarvis has never heard of,
-or a model that plainly has a capability while the list Jarvis reads does not
+today: a field that stops arriving, a capability name Atlas has never heard of,
+or a model that plainly has a capability while the list Atlas reads does not
 name it. This module is the RUNTIME half - the same contract, asked of the real
 server. The two are meant to be read together, and
 `backend/test_ollama_contract.py`'s `t_the_static_guard_agrees_when_it_is_here`
@@ -35,18 +35,18 @@ holds them together the moment PR #451 lands.
 
 THE THREE OUTCOMES, AND WHAT EACH MEANS
 
-  (a) UNDERSTOOD          - a capability list came back, Jarvis knows every name
-                            on it, and nothing Jarvis uses is absent. Say
+  (a) UNDERSTOOD          - a capability list came back, Atlas knows every name
+                            on it, and nothing Atlas uses is absent. Say
                             nothing; there is nothing to fix.
-  (b) UNKNOWN_CAPABILITIES - the list carries at least one name Jarvis has never
+  (b) UNKNOWN_CAPABILITIES - the list carries at least one name Atlas has never
                             heard of (Ollama grows new ones). LOG IT ONCE and
                             carry on. This is NOT an error and never blocks
                             anything: an extra name cannot take tools or vision
                             away, because those reads ask for one name each.
-  (c) MISSING_EXPECTED    - a capability Jarvis USES, which this model's own
+  (c) MISSING_EXPECTED    - a capability Atlas USES, which this model's own
                             /api/show metadata plainly shows it has, is absent
-                            from the list Jarvis reads. That is the under-use
-                            this module exists to name: Jarvis will answer
+                            from the list Atlas reads. That is the under-use
+                            this module exists to name: Atlas will answer
                             without tools it could have offered, or drop a
                             picture it could have shown the model.
 
@@ -54,7 +54,7 @@ There is also a fourth state, and it is deliberately NOT an outcome:
 
   * `verdict is None`     - Ollama did not send a usable list at all (absent
                             field, a value that is not a list, or an empty one),
-                            and the metadata shows nothing missing. Jarvis cannot
+                            and the metadata shows nothing missing. Atlas cannot
                             tell what this model can do. That is exactly the
                             state `_model_can_use_tools()` calls `None`...
 
@@ -105,7 +105,7 @@ from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
 
 # --------------------------------------------------------------------------
-#   THE CONTRACT - every literal here came from a line of Jarvis's own code
+#   THE CONTRACT - every literal here came from a line of Atlas's own code
 # --------------------------------------------------------------------------
 #
 # These are the SAME literals `backend/test_ollama_capability_contract.py`
@@ -126,12 +126,12 @@ MISSING_EXPECTED = "missing_expected"
 VERDICTS: Tuple[str, ...] = (UNDERSTOOD, UNKNOWN_CAPABILITIES, MISSING_EXPECTED)
 
 #: The capability names JARVIS ITSELF reads - the only ones whose absence can
-#: make Jarvis under-use a model. `tools` (jarvis_agent.py:3668), `vision`
+#: make Atlas under-use a model. `tools` (jarvis_agent.py:3668), `vision`
 #: (jarvis_agent.py:5742), `thinking` (jarvis_thinking.py:249).
 JARVIS_USES: Tuple[str, ...] = ("tools", "vision", "thinking")
 
 #: Names that are never news. `completion` is on every model Ollama serves; the
-#: rest are the ones Jarvis reads. A name that is NOT here is logged once as
+#: rest are the ones Atlas reads. A name that is NOT here is logged once as
 #: outcome (b) - which is the point of (b), not a fault.
 KNOWN_CAPABILITIES: Tuple[str, ...] = ("completion",) + JARVIS_USES
 
@@ -198,7 +198,7 @@ class Report:
 
     @property
     def usable(self) -> bool:
-        """Did Ollama send a capability list Jarvis can read at all?"""
+        """Did Ollama send a capability list Atlas can read at all?"""
         return self.said is not None
 
     @property
@@ -249,7 +249,7 @@ def _capability_list(show) -> Optional[Tuple[str, ...]]:
     """The names Ollama listed, in its own order, deduped. None when it did not
     say.
 
-    EXACTLY the rule Jarvis's own two reads use
+    EXACTLY the rule Atlas's own two reads use
     (`jarvis_agent.py:3667`, `:5741`: `isinstance(caps, list) and caps`): an
     absent field, a value that is not a list, and an EMPTY list all mean "Ollama
     did not say". None of them means "the model cannot" - that is what keeps a
@@ -313,18 +313,18 @@ def _note(verdict: Optional[str], said, missing, unknown) -> str:
     listed = ", ".join(said) if said else "nothing"
     if verdict == MISSING_EXPECTED:
         names = ", ".join(repr(name) for name in missing)
-        return (f"Jarvis is about to under-use this model: Ollama's own answer "
+        return (f"Atlas is about to under-use this model: Ollama's own answer "
                 f"shows this model has {names}, but its {SHOW_FIELD} list "
-                f"({listed}) does not name it, so Jarvis will do without it.")
+                f"({listed}) does not name it, so Atlas will do without it.")
     if verdict == UNKNOWN_CAPABILITIES:
         names = ", ".join(repr(name) for name in unknown)
-        return (f"Ollama lists a capability Jarvis does not know - {names} - "
+        return (f"Ollama lists a capability Atlas does not know - {names} - "
                 f"beside the ones it does ({listed}). This is not an error: "
-                f"Jarvis carries on and uses what it knows.")
+                f"Atlas carries on and uses what it knows.")
     if verdict == UNDERSTOOD:
-        return (f"Ollama says this model can do: {listed}. Jarvis knows every "
+        return (f"Ollama says this model can do: {listed}. Atlas knows every "
                 f"one of those names.")
-    return (f"Ollama sent no usable {SHOW_FIELD} list for this model, so Jarvis "
+    return (f"Ollama sent no usable {SHOW_FIELD} list for this model, so Atlas "
             f"cannot tell what it can do. Nothing is known to be missing, and "
             f"this is NOT a pass.")
 
@@ -332,7 +332,7 @@ def _note(verdict: Optional[str], said, missing, unknown) -> str:
 def classify(show, *, model: str = "", url: str = "", when: str = "") -> Report:
     """Sort one /api/show answer into the three outcomes. No I/O, never raises.
 
-    The precedence is deliberate: a capability Jarvis uses that the model
+    The precedence is deliberate: a capability Atlas uses that the model
     plainly has comes first, because that is the one that costs the owner
     something. An unknown name is news, not a fault, so it comes next.
     """
@@ -347,7 +347,7 @@ def classify(show, *, model: str = "", url: str = "", when: str = "") -> Report:
     if missing:
         verdict: Optional[str] = MISSING_EXPECTED
     elif said is None:
-        # Ollama did not answer a question Jarvis asked. Reported as no verdict,
+        # Ollama did not answer a question Atlas asked. Reported as no verdict,
         # never as "understood" - see the module docstring.
         verdict = None
     elif unknown:

@@ -65,7 +65,7 @@ export const LABELS = {
   pointed: "There it is.",
   otherWindow: "It is in another window",
   noPoint: "Nothing on this screen to point at for this step.",
-  // "What's new in Jarvis" (Task-50, Wave 12): the generated recent-changes
+  // "What's new in Atlas" (Task-50, Wave 12): the generated recent-changes
   // module's own bullets, with the one door to the card that can install.
   whatsNew: "What's new in Atlas",
   whatsNewVersion: "This PC runs Atlas",
@@ -100,7 +100,7 @@ export const LABELS = {
  *   * `{ selector }` - a control in THIS window, which is `brain.html`. It is
  *     found, scrolled to and marked, so the owner sees the real thing rather
  *     than a picture of it.
- *   * `{ file, id, label }` - a control in a different window (the Jarvis bar,
+ *   * `{ file, id, label }` - a control in a different window (the Atlas bar,
  *     Settings, the HUD, the Faces window). No script here can highlight it, so
  *     the step says which window to open instead of pretending.
  *     `tests/tutorials.mjs` checks that the file really holds that id, so this
@@ -108,7 +108,7 @@ export const LABELS = {
  *
  * `prompt-field` and `approval-card` were `{ selector }` entries until
  * 2026-10-10 and belonged to neither kind: the ids are in `index.html` - the
- * Jarvis bar's prompt field and its approval card - while this panel is drawn
+ * Atlas bar's prompt field and its approval card - while this panel is drawn
  * in `brain.html` (`brain.js` calls `showTutorials($("tutorials-root"))` and
  * `id="tutorials-root"` is in brain.html). `pointAt` searched the Brain's own
  * document, found nothing, and said "Nothing on this screen to point at for
@@ -130,7 +130,7 @@ export const CONTROL_POINTS = {
   // Other windows - pointed at by naming the window, which is all that is
   // honest from here.
   "prompt-field": { file: "index.html", id: "prompt-field", label: "The Atlas bar's own prompt field" },
-  "approval-card": { file: "index.html", id: "approval", label: "The approval card in the Jarvis bar" },
+  "approval-card": { file: "index.html", id: "approval", label: "The approval card in the Atlas bar" },
   "hotkeys": { file: "settings.html", id: "hotkey-rows", label: "Settings → Hotkeys" },
   "asks-first": { file: "settings.html", id: "asks-first", label: "Settings → What asks first" },
   "faces": { file: "faces.html", id: "face-n", label: "The Faces window" },
@@ -170,7 +170,7 @@ export const TRY_ACTIONS = {
   "switch-model": "the model actually changed, confirmed by the PC's own answer",
   "measure-hardware": "a hardware measurement finished and was reported",
   "open-crash-notes": "the crash-notes list really drew a note",
-  "finish-set-up": "the Set up Jarvis card was finished",
+  "finish-set-up": "the Set up Atlas card was finished",
   "spending-summary": "a spending summary was really read back",
   "ask-home-status": "Home Assistant answered a status question",
   "open-memory": "the Memory tab was really opened",
@@ -514,7 +514,7 @@ export async function showTutorials(root) {
   const body = el("div", "tutorials-body");
   root.append(body);
 
-  // "What's new in Jarvis" (Task-50, Wave 12) sits at the TOP of the one Help
+  // "What's new in Atlas" (Task-50, Wave 12) sits at the TOP of the one Help
   // place: it is the question the owner asks first after an update. The box is
   // drawn now and filled asynchronously, so a slow backend never holds up the
   // tutorials list below it.
@@ -670,7 +670,7 @@ export async function showTutorials(root) {
 }
 
 /**
- * "What's new in Jarvis" (Task-50, Wave 12): the one Help place shows what
+ * "What's new in Atlas" (Task-50, Wave 12): the one Help place shows what
  * changed, read from the generated `jarvis_recent_changes.py` module through
  * `get_recent_changes`.
  *
@@ -869,7 +869,7 @@ export async function loadFaq() {
   return invoke("get_faq", {});
 }
 
-/** "What's new in Jarvis": the generated module's own bullets (Task-50). */
+/** "What's new in Atlas": the generated module's own bullets (Task-50). */
 export async function loadRecentChanges() {
   return invoke("get_recent_changes");
 }

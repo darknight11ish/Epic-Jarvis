@@ -1,7 +1,7 @@
 /**
  * Settings -> "Backups" (the owner's decision of 2026-09-27, CLAUDE.md:
  * "one locked backup file into a folder the owner picks ... locked with a
- * recovery code only the owner has (shown once) ... Jarvis keeps only the
+ * recovery code only the owner has (shown once) ... Atlas keeps only the
  * last few"; backend jarvis_backup.py, backup.patch; JARVIS-API.md section
  * 44).
  *
@@ -9,7 +9,7 @@
  *  - get_backup: GET /api/backup - the folder, a waiting card, the last
  *    backup and the last restore's outcome. A read.
  *  - set_backup_folder: the Windows folder picker (the same one "Folders
- *    Jarvis may look in" uses), then ONE approval card on the PC. Held on
+ *    Atlas may look in" uses), then ONE approval card on the PC. Held on
  *    a stale link.
  *  - backup_now: no card - the folder was already approved. Returns a
  *    fresh recovery code, shown here ONCE and never asked for again.
@@ -24,12 +24,12 @@
  *    never content. Changes nothing.
  *  - restore_backup(name, code): ONE approval card that always needs
  *    Windows Hello. Its answer may carry a SECOND one-time recovery code -
- *    for the safety backup Jarvis makes of the current state first, so
+ *    for the safety backup Atlas makes of the current state first, so
  *    the restore itself can be undone.
  *
  * The recovery code is never sent anywhere by this page, never written to
  * this app's own storage, and disappears from the screen once this panel
- * is left - Jarvis does not keep a second copy either.
+ * is left - Atlas does not keep a second copy either.
  *
  * @module backup-settings
  */

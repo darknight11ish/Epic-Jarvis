@@ -322,7 +322,7 @@ def t_the_owner_is_told_about_the_other_token_sources():
     code, out, err = _run_main("where", store=FakeStore(None), environ={},
                                desktop=FakeStore(None))
     check("where, nothing saved anywhere: still says a desktop-typed token would win",
-          "When the desktop app starts Jarvis" in out and "HUD_TOKEN is set" not in out, out)
+          "When the desktop app starts Atlas" in out and "HUD_TOKEN is set" not in out, out)
     code, out, err = _run_main("forget", store=FakeStore("saved-token-1"), environ={},
                                desktop=FakeStore(None))
     check("forget, no HUD_TOKEN, no desktop token: deleted, and no false HUD_TOKEN claim",

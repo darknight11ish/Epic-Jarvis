@@ -20,13 +20,13 @@
 
 ## 1. Overview & Objectives
 
-This document specifies the complete design for **running local AI directly on the Android phone** and enabling **seamless two-way synchronization** with the main Jarvis installation running on the desktop PC.
+This document specifies the complete design for **running local AI directly on the Android phone** and enabling **seamless two-way synchronization** with the main Atlas installation running on the desktop PC.
 
 ### Two Modes of Operation
 1. **Offline Companion Mode (Autonomous Fallback):**
    When the phone is away from home, out of signal, or the desktop PC is asleep/disconnected, the phone does not freeze into a disconnected state. Instead, it activates a local, compact on-device language model (GGUF format, such as *Llama 3.2 1B/3B* or *Qwen 2.5 1.5B*). The local model answers questions, captures thoughts, takes notes, schedules local reminders, and records new facts into an offline memory queue.
 2. **Connected Mobile Lane (Collaborative Operation):**
-   When the phone is connected over Tailscale or NordVPN Meshnet to the desktop PC, the phone's local model is recognized by the desktop Jarvis as an available edge worker. The phone can be selected as a lightweight compute lane, execute on-the-go tasks, or process mobile-specific context locally before streaming results back to the desktop.
+   When the phone is connected over Tailscale or NordVPN Meshnet to the desktop PC, the phone's local model is recognized by the desktop Atlas as an available edge worker. The phone can be selected as a lightweight compute lane, execute on-the-go tasks, or process mobile-specific context locally before streaming results back to the desktop.
 3. **Automatic Two-Way Re-synchronization:**
    The instant the phone re-establishes a live link with the desktop PC (`LinkState.CONNECTED`), an idempotent background sync protocol uploads offline conversations, ingests offline memories into the desktop's long-term brain, updates tasks, and downloads new desktop state to the phone.
 
@@ -109,8 +109,8 @@ Adapted from the core native layer in `orailnoor/cross-platform-llm-client`:
 ### 4.2 Loading Models on the Phone (`ModelStore`)
 The user can provide or update the on-device model in two simple ways:
 
-1. **Direct Transfer from Desktop Jarvis (Recommended):**
-   - The desktop Jarvis backend provides a model transfer helper:
+1. **Direct Transfer from Desktop Atlas (Recommended):**
+   - The desktop Atlas backend provides a model transfer helper:
      `POST /api/models/transfer-to-phone`
    - The desktop verifies the SHA-256 of a recommended lightweight GGUF model (e.g. `qwen2.5-1.5b-instruct-q4_k_m.gguf` ~1.08 GB), slices it into signed chunks, and transfers it directly over the private mesh link into the phone app's model storage.
    - Eliminates third-party downloads on the phone and guarantees cryptographic integrity.
@@ -198,7 +198,7 @@ The phone packages all records with `sync_status = 'PENDING'` into a single JSON
 2. **Memories Ingestion:**
    - Non-sensitive memories are ingested directly into `memory.db` following standard auto-learn rules.
    - Sensitive memories (e.g. health, finances) raise a standard **Approval Card** on the desktop:
-     *"Jarvis learned this while your phone was offline: 'Dentist appointment is scheduled for Thursday at 3 PM'. Keep this memory?"*
+     *"Atlas learned this while your phone was offline: 'Dentist appointment is scheduled for Thursday at 3 PM'. Keep this memory?"*
    - Adheres strictly to **Rule 4** (no silent auto-approval of sensitive facts).
 3. **Task & Notes Reconciliation:**
    Offline notes and reminders are inserted into desktop notes/schedules.

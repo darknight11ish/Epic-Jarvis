@@ -6,7 +6,7 @@ picked, and **one tap** that records it happened that day.
 **Drop-in, and this one replaces NO patch.** Nothing about `jarvis_hud.py`
 changes to add this, and there is nothing in the core to take out: the feature
 was born as a folder. Copy this folder into the backend's `jarvis_plugins\`
-folder (or run `scripts\add-plugin.ps1 -Name habits`) and restart Jarvis.
+folder (or run `scripts\add-plugin.ps1 -Name habits`) and restart Atlas.
 
 - Module the loader calls: `jarvis_habits.install()` (takes the core's Handler)
 - The patch this replaces: none - this is not a feature that used to be a patch
@@ -15,7 +15,7 @@ folder (or run `scripts\add-plugin.ps1 -Name habits`) and restart Jarvis.
 
 ## What it keeps, and where
 
-`habits.db` beside `goals.db` in the Jarvis settings folder: one row per habit,
+`habits.db` beside `goals.db` in the Atlas settings folder: one row per habit,
 and **one row per habit per DAY**. A second tap on the same day changes
 nothing - the table's primary key is `(habit, day)`. Stopping a habit deletes
 its reminder and **keeps every tick**.

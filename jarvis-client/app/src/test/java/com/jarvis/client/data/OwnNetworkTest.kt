@@ -82,7 +82,7 @@ class OwnNetworkTest {
 
     /**
      * What the owner types goes through [BaseUrl.normalise] first (which adds
-     * http:// and Jarvis's port): the rule still holds, and the address named
+     * http:// and Atlas's port): the rule still holds, and the address named
      * in the sentence is the one the app would have used.
      */
     @Test
@@ -118,6 +118,6 @@ class OwnNetworkTest {
     fun `a password in the address is not echoed`() {
         val said = OwnNetwork.problem("http://me:hunter2@evil.com:4719")!!
         assertFalse(said, "hunter2" in said)
-        assertTrue(said, said.startsWith("Jarvis's address is not on your own networks"))
+        assertTrue(said, said.startsWith("Atlas's address is not on your own networks"))
     }
 }

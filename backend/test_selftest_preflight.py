@@ -3,11 +3,11 @@
     python3 backend/test_selftest_preflight.py
 
 The owner's decision of 2026-09-25 (CLAUDE.md, after the "Build Your Own
-Jarvis" prompt pack): a live preflight check on the PC - every real chain
-tested end to end against the RUNNING Jarvis, "N pass, N fail, N warn", one
+Atlas" prompt pack): a live preflight check on the PC - every real chain
+tested end to end against the RUNNING Atlas, "N pass, N fail, N warn", one
 new check per real incident.
 
-No network here. A stand-in Jarvis answers the HTTP calls (and records
+No network here. A stand-in Atlas answers the HTTP calls (and records
 every one), a stand-in Ollama answers doctor()'s three reads and the one
 question, and a folder built from this repository plays the owner's
 backend folder: every shipped module copied in, and the owner's own files
@@ -15,7 +15,7 @@ made from the whole patch stack (backend/_stack.py). What is proved:
 
   * the registry: every check the owner asked for is there, in order, and
     two checks cannot share a name;
-  * a healthy Jarvis gives no FAIL, and the summary line is "N pass, N fail,
+  * a healthy Atlas gives no FAIL, and the summary line is "N pass, N fail,
     N warn";
   * READ-ONLY: in a whole run the only POSTs are the one chat question and
     Test search - never an approval, a denial, a power or model change, or
@@ -26,7 +26,7 @@ made from the whole patch stack (backend/_stack.py). What is proved:
     a WARN, with the `ollama create` line to fix it - never a FAIL, since the
     model still answers;
   * the pairing token is sent, and never printed;
-  * each check FAILs (or WARNs) on the thing it is there for: Jarvis down,
+  * each check FAILs (or WARNs) on the thing it is there for: Atlas down,
     no token, a token nobody accepts, a request with no token accepted, a
     private file served over HTTP, a patch missing or half there, a module
     that differs or is missing or changed after the start, the owner check
@@ -39,7 +39,7 @@ made from the whole patch stack (backend/_stack.py). What is proved:
   * a check that raises is its own FAIL and the rest still run;
   * the phone-reach check (newcomer play test, 2026-09-27): no phone
     address is a WARN, a home-network one a FAIL, Tailscale/Meshnet off or
-    moved a FAIL, Jarvis not listening there a FAIL with the fix that fits
+    moved a FAIL, Atlas not listening there a FAIL with the fix that fits
     where the address came from, and a missing firewall rule a WARN with
     the exact one-line fix - every Windows call faked;
   * which commit each piece came from (Gemini's ruling Q8, 2026-11-15): the
@@ -277,7 +277,7 @@ def t_the_registry():
 def t_a_healthy_jarvis_passes_and_says_so():
     live, fake, ollama = _live()
     p, f, w, s, rows, text = _run(live)
-    check("a healthy Jarvis: no FAIL", f == 0,
+    check("a healthy Atlas: no FAIL", f == 0,
           "\n".join(f"{k}: {st} {what} {d}" for k, st, what, d in rows if st == S.FAIL))
     check("the last line is 'N pass, N fail, N warn'",
           text.strip().splitlines()[-1].startswith(f"{p} pass, 0 fail, {w} warn"),
@@ -339,12 +339,12 @@ def t_model_rules_freshness():
     # only={"model"} skips "backend"/"handshake", which is where live.status
     # would normally be filled in from a real /api/status - so it is given
     # directly, the same shape pf_model reads it in.
-    live, fake, ollama = _live(FakeJarvis(), FakeOllama(system="You are Jarvis (an old draft)."))
+    live, fake, ollama = _live(FakeJarvis(), FakeOllama(system="You are Atlas (an old draft)."))
     live.status = {"lane": "local", "model": MODEL}
     _, _, _, _, rows, _ = _run(live, only={"model"})
     model_rows = _rows(rows, "model")
     check("a stale rules block: WARN with the fix line",
-          any(st == S.WARN and "older copy of Jarvis's rules" in what
+          any(st == S.WARN and "older copy of Atlas's rules" in what
               and "ollama create jarvis-primary" in d for st, what, d in model_rows), model_rows)
     check("never a FAIL for this on its own", not any(st == S.FAIL for st, _w, _d in model_rows))
 
@@ -352,7 +352,7 @@ def t_model_rules_freshness():
     live.status = {"lane": "local", "model": MODEL}
     _, _, _, _, rows, _ = _run(live, only={"model"})
     check("today's rules, word for word: no warning about them",
-          not any("older copy of Jarvis's rules" in what for _st, what, _d in _rows(rows, "model")))
+          not any("older copy of Atlas's rules" in what for _st, what, _d in _rows(rows, "model")))
 
     live, fake, ollama = _live(FakeJarvis(), FakeOllama())
     live.status = {"lane": "local", "model": MODEL}
@@ -360,7 +360,7 @@ def t_model_rules_freshness():
           ollama.system is None)
     _, _, _, _, rows, _ = _run(live, only={"model"})
     check("... and it really is quiet",
-          not any("older copy of Jarvis's rules" in what for _st, what, _d in _rows(rows, "model")))
+          not any("older copy of Atlas's rules" in what for _st, what, _d in _rows(rows, "model")))
 
 
 def t_jarvis_down():
@@ -369,7 +369,7 @@ def t_jarvis_down():
     live, _f, _o = _live(fake)
     p, f, w, s, rows, text = _run(live)
     first = _rows(rows, "backend")
-    check("Jarvis down: the first check FAILs and says how to start it",
+    check("Atlas down: the first check FAILs and says how to start it",
           first and first[0][0] == S.FAIL and "not answering" in first[0][1]
           and "desktop app" in first[0][2], first)
     check("the checks that need it are skipped, not failed",
@@ -585,7 +585,7 @@ def t_modules():
           "not warned about on every run",
           not any(st == S.WARN and "jarvis_hud.html" in what for st, what, _d in mod), mod)
 
-    # 5. Files edited after the running Jarvis started: WARN, restart it.
+    # 5. Files edited after the running Atlas started: WARN, restart it.
     fake = FakeJarvis()
     fake.routes[("GET", "/api/version")] = (200, {"api": 1, "started": time.time() - 3600,
                                                   "capabilities": {"stop_all": True}})
@@ -597,8 +597,8 @@ def t_modules():
     live, _f, _o = _live(fake, backend=d3)
     _p, _fails, _w, _s, rows, _t = _run(live, only={"backend", "handshake", "modules"})
     mod = _rows(rows, "modules")
-    check("files newer than the running Jarvis: WARN, restart it",
-          any(st == S.WARN and "changed after Jarvis started" in what and "Restart" in d_
+    check("files newer than the running Atlas: WARN, restart it",
+          any(st == S.WARN and "changed after Atlas started" in what and "Restart" in d_
               for st, what, d_ in mod), mod)
 
 
@@ -844,7 +844,7 @@ def t_owner_check_and_stop_all():
     check("owner-check in the files but not switched on: FAIL",
           any(st == S.FAIL and "did not switch it on" in what for st, what, _d in gate), gate)
     stop = _rows(rows, "stop_all")
-    check("Stop everything not reaching Jarvis: a WARN, not a FAIL",
+    check("Stop everything not reaching Atlas: a WARN, not a FAIL",
           stop and stop[0][0] == S.WARN, stop)
     logs = Path(tempfile.mkdtemp(prefix="jarvis-preflight-logs-"))
     (logs / "backend.log").write_text(
@@ -904,7 +904,7 @@ def t_folders_and_instant_email():
     inst = _rows(rows, "instant_email")
     check("an email watch whose connection is down: a WARN with its own line",
           inst[0][0] == S.WARN and "connection dropped" in inst[0][2], inst)
-    job["note"] = "Until Friday. Instant: your mail server tells Jarvis the moment mail arrives."
+    job["note"] = "Until Friday. Instant: your mail server tells Atlas the moment mail arrives."
     live, _f, _o = _live(fake)
     _p, f, _w, _s, rows, _t = _run(live, only={"backend", "instant_email"})
     check("connected: PASS", _rows(rows, "instant_email")[0][0] == S.PASS)
@@ -1030,7 +1030,7 @@ def t_reads_and_search():
 
 
 def t_home_assistant_token_and_weather():
-    """I81 (2026-09-26): a WARN when Jarvis's Home Assistant token is an
+    """I81 (2026-09-26): a WARN when Atlas's Home Assistant token is an
     administrator's; the weather read once only with --with-reads."""
     weather = []
     home = {"check": lambda: {"state": "admin", "why": "the token belongs to an administrator"},
@@ -1187,7 +1187,7 @@ def t_readme_line_is_one_line():
 # ------------------------------------------------------- the phone check --
 
 def _phone_live(*, up=True, desktop=None, env=None, owns=True, listed=("100.101.1.2",),
-                connects=True, firewall=("Jarvis backend (private mesh only)",), backend=None):
+                connects=True, firewall=("Atlas backend (private mesh only)",), backend=None):
     calls = {"connects": [], "firewall": []}
 
     def connect(addr, port):
@@ -1236,11 +1236,11 @@ def t_phone_home_network_address_fails():
 def t_phone_all_good():
     live, calls = _phone_live(desktop={"bind_address": "100.101.1.2", "supervise": True})
     rows = S.pf_phone(live)
-    check("address set, mesh on, Jarvis listening, firewall rule: all PASS",
+    check("address set, mesh on, Atlas listening, firewall rule: all PASS",
           _statuses(rows) == [S.PASS] * 4, rows)
-    check("it connected to the mesh address on Jarvis's port, once",
+    check("it connected to the mesh address on Atlas's port, once",
           calls["connects"] == [("100.101.1.2", S.DEFAULT_PORT)], calls)
-    check("the firewall was asked about Jarvis's port", calls["firewall"] == [S.DEFAULT_PORT])
+    check("the firewall was asked about Atlas's port", calls["firewall"] == [S.DEFAULT_PORT])
 
 
 def t_phone_mesh_off_or_moved():
@@ -1260,21 +1260,21 @@ def t_phone_not_listening_gives_the_fix_that_fits():
     live, _c = _phone_live(desktop={"bind_address": "100.101.1.2", "supervise": False},
                            connects=False)
     rows = S.pf_phone(live)
-    check("not listening, desktop not starting Jarvis: FAIL naming the switch",
-          rows[2][0] == S.FAIL and "Let Jarvis Desktop start and stop Jarvis" in rows[2][2], rows)
+    check("not listening, desktop not starting Atlas: FAIL naming the switch",
+          rows[2][0] == S.FAIL and "Let Jarvis Desktop start and stop Atlas" in rows[2][2], rows)
     live, _c = _phone_live(desktop={"bind_address": "100.101.1.2", "supervise": True},
                            connects=False)
     rows = S.pf_phone(live)
-    check("not listening, desktop starts Jarvis: restart it there",
+    check("not listening, desktop starts Atlas: restart it there",
           rows[2][0] == S.FAIL and "Stop, then Start" in rows[2][2], rows)
     live, _c = _phone_live(env={"JARVIS_HUD_BIND": "100.101.1.2"}, connects=False)
     rows = S.pf_phone(live)
     check("an address from JARVIS_HUD_BIND is found, and the fix is a restart",
           "JARVIS_HUD_BIND" in rows[0][1] and rows[2][0] == S.FAIL
-          and rows[2][2] == "Restart Jarvis so it reads the address.", rows)
+          and rows[2][2] == "Restart Atlas so it reads the address.", rows)
     live, calls = _phone_live(desktop={"bind_address": "100.101.1.2"}, up=False)
     rows = S.pf_phone(live)
-    check("Jarvis down: listening is skipped, not failed",
+    check("Atlas down: listening is skipped, not failed",
           rows[2][0] == S.SKIP and not calls["connects"], rows)
 
 
@@ -1342,7 +1342,7 @@ def t_a_model_on_a_lane_is_found_not_called_missing():
     which held NO models at all, while his running lane 11436 held qwen3.5:9b
     (9.8 GB in VRAM, context 196,608) - so the preflight told him his configured
     model was "not downloaded" and "did not answer a one-word question" while
-    Jarvis was answering on that exact model in 2.3 seconds. The rule this pins
+    Atlas was answering on that exact model in 2.3 seconds. The rule this pins
     is NOT "11434 is the wrong number". It is **never report a model missing
     because you asked a port nobody told you about**: the base may move, but only
     to a port that really HOLDS the model - and the CONTROL below is what stops

@@ -283,7 +283,7 @@ def t_a_byte_order_mark_is_kept():
 def t_nothing_is_ever_logged():
     """A whole successful write and a whole refusal, with stdout, stderr and
     every logger captured. A settings path, a value or a refusal's words would
-    all be something the owner never asked Jarvis to write down."""
+    all be something the owner never asked Atlas to write down."""
     p = fresh()
     caught = io.StringIO()
     records = []

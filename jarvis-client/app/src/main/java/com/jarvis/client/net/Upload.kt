@@ -15,7 +15,7 @@ import java.util.Locale
 
 /**
  * ANY file (2026-11-13) - or a Notion export `.zip` - sent from the phone INTO a
- * folder Jarvis already looks in, in three steps (the owner's ask of 2026-11-05;
+ * folder Atlas already looks in, in three steps (the owner's ask of 2026-11-05;
  * the design is `.dsh-scratch/DOC-INTAKE-DESIGN-2026-11-05/DESIGN.md`,
  * section C0; the PC's half is `backend/jarvis_upload.py`, built by its own
  * lane). A document, a photo, an archive, a program or a file with no extension
@@ -58,7 +58,7 @@ import java.util.Locale
  * 50 MB on 2026-11-13, the owner's "reasonably large size"): the PC stores the
  * bytes as a plain file, so the ceiling is no longer tied to the reader's own
  * 50 MiB (`jarvis_documents.MAX_DOC_BYTES`), which still applies when the owner
- * asks Jarvis to READ a landed document. A Notion export goes up to 4 GB
+ * asks Atlas to READ a landed document. A Notion export goes up to 4 GB
  * (raised from 250 MB on 2026-11-09, when the owner chose to send the same
  * export the PC imports). The Notion one is the RAW ZIP BYTES that cross his
  * private network, not the PC's unpacked ceiling - that ceiling is 4 GB too, but
@@ -110,7 +110,7 @@ object Upload {
     const val TITLE = "Send a file from your phone"
 
     /** The sentence under the action, and the promise behind it. */
-    val DETAIL: String = "Pick one or more files and they go into a folder Jarvis may look in, into " +
+    val DETAIL: String = "Pick one or more files and they go into a folder Atlas may look in, into " +
         "a new folder called From my phone. Each is saved as a plain file: never run, never " +
         "opened, never added to the search index, and never shown to a model on this path. " +
         "Files up to ${capWords(Purpose.DOCUMENT)} can be sent, and your PC asks you once per file " +
@@ -186,7 +186,7 @@ object Upload {
         if (purpose == Purpose.NOTION) NOTION_MAX else DOCUMENT_MAX
 
     /** What the phone says when the folder list on the PC is empty: the PC's own line. */
-    const val NO_FOLDERS = "Folders are added on the PC: Settings, Folders Jarvis may look in."
+    const val NO_FOLDERS = "Folders are added on the PC: Settings, Folders Atlas may look in."
 
     /** The line under a disabled button on a stale or missing link (rule 4). */
     const val OFFLINE = "Not connected to the desktop, so nothing can be sent until the link is back."
@@ -220,7 +220,7 @@ object Upload {
         val pc = said.trim()
         if (pc.isNotEmpty()) return pc
         val where = if (folder.isBlank()) "your PC" else "\"$folder\""
-        return "Saved in $where. Ask Jarvis about it whenever you like."
+        return "Saved in $where. Ask Atlas about it whenever you like."
     }
 
     /** The outcome of a whole send, as one plain sentence. */

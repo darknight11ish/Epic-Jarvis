@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 /**
  * "Always keep in mind" on Mind ([MemoryProfile], the owner's decision of
- * 2026-09-24): the facts the owner pinned, which Jarvis reads with every
+ * 2026-09-24): the facts the owner pinned, which Atlas reads with every
  * question, word for word. The one line under the title says so
  * ([MemoryProfile.UNDER], both apps' words), then how many of the list's
  * 1,200 characters are used, then each pinned fact with an Unpin.

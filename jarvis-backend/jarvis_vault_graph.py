@@ -318,7 +318,7 @@ def build(vault: "os.PathLike[str] | str", blocked=None) -> Graph:
 
     `blocked`, when given, is a function from a Path to True/False: a folder or a note
     it says True for is neither walked nor read, and is counted as `protected`. This
-    is how the "Protected from Jarvis" list keeps its promise - the note is never
+    is how the "Protected from Atlas" list keeps its promise - the note is never
     opened, not opened and then hidden."""
     root = Path(vault)
     skipped = {"unreadable": 0, "too_big": 0, "outside_vault": 0, "not_utf8": 0, "over_limit": 0, "protected": 0}

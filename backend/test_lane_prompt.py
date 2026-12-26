@@ -1,9 +1,9 @@
-"""test_lane_prompt.py - the Jarvis rules reach the MAIN lane too (2026-10-14).
+"""test_lane_prompt.py - the Atlas rules reach the MAIN lane too (2026-10-14).
 
     python3 backend/test_lane_prompt.py
 
 THE FAULT THIS HOLDS SHUT. `jarvis_agent.run_local_turn` sent LANE_SYSTEM
-(Jarvis's own rules, the Modelfile's SYSTEM block word for word) only on a
+(Atlas's own rules, the Modelfile's SYSTEM block word for word) only on a
 second-card lane, on the belief - written at the constant - that "the everyday
 model has them built in". The owner's everyday model since 2026-10-10 is
 `qwen3.5:9b`, a plain library pull with NO SYSTEM of its own (`ollama show
@@ -37,7 +37,7 @@ sys.path.insert(0, str(HERE / "rebuilt"))
 from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py")
 import jarvis_agent as AG  # noqa: E402
-# The Personalize Jarvis line (jarvis_agent.with_setup_state_note, Wave B
+# The Personalize Atlas line (jarvis_agent.with_setup_state_note, Wave B
 # 2026-11-03) is ONE system line added to every local turn while the quiz is
 # unfinished - correct to send, but not inside a test that pins the request
 # word for word. test_setup_quiz.py proves that line and its placing.
@@ -149,7 +149,7 @@ def t_the_main_lane_request_starts_with_the_rules():
     """THE test that fails if the main lane loses its prompt again."""
     url, body = first_request([dict(QUESTION)])
     got = body["messages"]
-    check("a fresh main-lane turn is sent with the Jarvis rules as message 0",
+    check("a fresh main-lane turn is sent with the Atlas rules as message 0",
           got[:1] == [RULES], got[:2])
     check("... and the owner's own question still follows it, unchanged",
           got[1:] == [QUESTION], got[1:])
@@ -179,7 +179,7 @@ def t_the_second_card_lane_still_carries_the_rules_once():
                          "long_context", "test")
     url, body = first_request([dict(QUESTION)], lane=lane)
     got = body["messages"]
-    check("a second-card turn starts with the Jarvis rules", got[:1] == [RULES], got[:2])
+    check("a second-card turn starts with the Atlas rules", got[:1] == [RULES], got[:2])
     check("... and carries exactly ONE rules block (the fix must not double it there)",
           rules_in(got) == 1, rules_in(got))
     check("... and the question still follows it", got[1:] == [QUESTION], got[1:])

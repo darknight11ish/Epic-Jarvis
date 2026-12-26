@@ -1,6 +1,6 @@
 //! The interruption budget, the digest, and the one face state the server owns.
 //!
-//! `jarvis_arbiter` decides how many times a day Jarvis may interrupt out loud.
+//! `jarvis_arbiter` decides how many times a day Atlas may interrupt out loud.
 //! When that budget is spent and things are still waiting, the reactor goes to
 //! `banked`: dimmed, still, silent until tapped, with one notch on the rim per
 //! waiting item. This module is where the desktop learns all of that.
@@ -136,7 +136,7 @@ pub async fn set_attention_muted(app: AppHandle, muted: bool) -> Result<serde_js
     Ok(out)
 }
 
-/// Sets **how many times a day Jarvis may speak up unasked**, or **the hour the
+/// Sets **how many times a day Atlas may speak up unasked**, or **the hour the
 /// brief arrives** - the two numbers the Brain's "Interruption budget" card
 /// shows and, until 2026-10-08, could not change anywhere.
 ///
@@ -153,7 +153,7 @@ pub async fn set_attention_muted(app: AppHandle, muted: bool) -> Result<serde_js
 /// own refusal words) and is handed to the page as it is.
 ///
 /// A 404 is a fact about the INSTALL and not about this app: the route arrives
-/// with `attention-settings.patch`, so the copy of Jarvis answering has a patch
+/// with `attention-settings.patch`, so the copy of Atlas answering has a patch
 /// set older than the one that added it - never the state of a current install,
 /// whose route is reachable (until 2026-10-13 the route was in `_desktop_action`
 /// and in no dispatch tuple at all, so a 404 meant "the patch is applied and the
@@ -177,7 +177,7 @@ pub async fn set_attention_limits(
         .await
         .map_err(|e| {
             if e.contains("HTTP 404") {
-                "Your PC's Jarvis does not have this setting yet - run \
+                "Your PC's Atlas does not have this setting yet - run \
                  apply-patches.ps1 on the PC."
                     .to_string()
             } else {

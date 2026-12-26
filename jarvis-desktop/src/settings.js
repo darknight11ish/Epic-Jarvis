@@ -93,7 +93,6 @@ import {
   talkLine as voiceTalkLine,
   turnLine as voiceTurnLine,
   verifierLine as voiceVerifierLine,
-  wakeConfirmLine,
   wakeInfo,
 } from "./voice-settings.js";
 import { paintVoicePanel, startVoicePanel } from "./voice-panel.js";
@@ -364,7 +363,7 @@ let ubBusy = false;
  * `repaint` says which state the action just changed, and is called in the
  * FINALLY INSTEAD of the plain backend repaint - so the state is read back from
  * the PC even when the action failed. A refused supervision save used to leave
- * the tick on screen over a sentence saying the PC is not managing Jarvis
+ * the tick on screen over a sentence saying the PC is not managing Atlas
  * (DESKTOP-STATE-DRIFT 3.5); the tick is now painted from the store by the same
  * read that paints the words.
  */
@@ -405,7 +404,7 @@ async function loadConnection() {
   dom.base.value = settings.base || "";
   dom.tokenState.textContent = TOKEN_SOURCE[settings.tokenSource] ||
     (settings.hasToken ? "set" : "not set");
-  // Only a token typed here can be cleared here. Clearing Jarvis's own, or
+  // Only a token typed here can be cleared here. Clearing Atlas's own, or
   // one from the environment, is not something this button can do.
   dom.clearToken.disabled =
     !["credential-manager", "settings-file"].includes(settings.tokenSource);
@@ -413,7 +412,7 @@ async function loadConnection() {
   dom.storePath.textContent = settings.store || "";
   // Saved by an older version that checked less; the backend is not started
   // with it, so say so instead of letting the field look like it works.
-  // The same for the Jarvis address (own networks only, CLAUDE.md
+  // The same for the Atlas address (own networks only, CLAUDE.md
   // 2026-09-26): Rust never sends anything to a refused one, and the link
   // stays offline saying the same sentence.
   const problems = [];
@@ -459,7 +458,7 @@ dom.clearToken.addEventListener("click", () =>
     await loadConnection();
     reconnect();
     // Cleared means "forget the one typed here", not "use no token": the
-    // app goes back to Jarvis's own, and says so.
+    // app goes back to Atlas's own, and says so.
     return after.hasToken
       ? `Token cleared. Now using ${TOKEN_SOURCE[after.tokenSource] || "the token Atlas made"}.`
       : "Token cleared. No other token was found, so Atlas may refuse this app until it has one.";
@@ -473,7 +472,7 @@ let hideTimer = null;
 // easier to read back and type correctly. Display only - the real
 // `dom.pairingToken.value` (read by nothing else in this file, since there
 // is deliberately no Copy button, CONN-6 above) always keeps the raw,
-// unspaced key Jarvis issued.
+// unspaced key Atlas issued.
 function groupInFours(value) {
   const groups = [];
   for (let i = 0; i < value.length; i += 4) groups.push(value.slice(i, i + 4));
@@ -696,7 +695,7 @@ async function paintBackend({ fields = false, syncSwitch = false } = {}) {
   // The tick is a state claim in its own right. On a save of the supervision
   // setting it is repainted from THIS read whatever `fields` says - a refused
   // save must not leave it ticked over words saying the PC is not managing
-  // Jarvis (DESKTOP-STATE-DRIFT 3.5). `syncSwitch` is set by the save, never by
+  // Atlas (DESKTOP-STATE-DRIFT 3.5). `syncSwitch` is set by the save, never by
   // the five-second poll, so a tick the owner has changed but not saved is not
   // reverted underneath them.
   if ((fields || syncSwitch) && !editing) {
@@ -1481,7 +1480,7 @@ if (faceAuto) {
     setFaceTuning({ ...faceTuning, autoAdjust: faceAuto.checked }));
 }
 paintFaceTuning();
-// Changed in another window - "make the animal sharper" asked in the Jarvis
+// Changed in another window - "make the animal sharper" asked in the Atlas
 // bar (main.js applies it here) - so these rows never show an old choice.
 window.addEventListener("storage", (event) => {
   if (event.key !== FACE_TUNING_KEY && event.key !== null) return;
@@ -1513,7 +1512,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) paintShared();
 });
 
-/* Floating face: a small, always-on-top window with just Jarvis's face -
+/* Floating face: a small, always-on-top window with just Atlas's face -
    no chat box, voice only (2026-09-27). Off by default; read and written
    through get_floating/set_floating (windows::FloatingState, Rust side).
 
@@ -1547,7 +1546,7 @@ paintFloating();
 /** One of those two boxes was clicked. `key` says which half of
  *  `floatingPrefs` it changes; the other half goes back as it was. Both
  *  apply at once and neither asks for an approval card - they change how
- *  Jarvis's own face is shown, not anything Jarvis does. */
+ *  Atlas's own face is shown, not anything Atlas does. */
 async function setFloating(key, box, what) {
   const want = box.checked;
   const next = { ...floatingPrefs, [key]: want };
@@ -1615,7 +1614,7 @@ $("open-faces").addEventListener("click", async () => {
  * settings section>" by voice or chat (jarvis_settings_registry.py,
  * main.js's own openSettingsFromRoute): the quickbar left a place under
  * SETTINGS_PLACE_KEY - any element id this page has, not only
- * START_PLACE's "Starting Jarvis for you". Taken once, and only while
+ * START_PLACE's "Starting Atlas for you". Taken once, and only while
  * fresh; a closed <details> ancestor (only "More options" folds a card
  * away) is opened first, then the place is scrolled to. Nothing is
  * changed - the owner still makes the change, or presses Start, themselves.
@@ -1685,7 +1684,7 @@ function applyPlace(place) {
   const go = () => requestAnimationFrame(() => {
     target.scrollIntoView({ block: "start" });
     if (place === START_PLACE) {
-      // "Starting Jarvis for you": land on its own first useful control,
+      // "Starting Atlas for you": land on its own first useful control,
       // as before "open <a section>" existed for anywhere else.
       const first = dom.startBackend && !dom.startBackend.disabled ? dom.startBackend : dom.supervise;
       if (first) first.focus({ preventScroll: true });
@@ -2099,7 +2098,7 @@ function accelerator(event) {
 
 /** The accelerator as a person reads it. */
 function prettyKey(accel) {
-  // An action that ships OFF (the Jarvis Live key, until the owner picks one).
+  // An action that ships OFF (the Atlas Live key, until the owner picks one).
   if (!accel) return "Off - pick a key";
   return String(accel)
     .split("+")
@@ -2133,14 +2132,14 @@ function renderHotkeys() {
 
     const state = document.createElement("div");
     state.className = "hotkey-state";
-    // A blank `row.accelerator` with an error is Jarvis's OWN doing (its
+    // A blank `row.accelerator` with an error is Atlas's OWN doing (its
     // default lost to another action's saved key, hotkeys.rs's own
     // `apply`) - "in use by another app" would blame the wrong thing here,
     // the exact wrong blame bug audit 2026-09-27 finding #7 already fixed
     // in the startup toast but missed on this row (Opus 5.5 re-check,
     // 2026-09-27). A real OS-level refusal still names "another app",
     // since that one really is one.
-    // An action that ships OFF (row.default is empty - the Jarvis Live key,
+    // An action that ships OFF (row.default is empty - the Atlas Live key,
     // the owner's decision of 2026-09-28) and has no key yet is simply
     // "off": nothing is wrong, and nothing blames another app.
     const offByDefault = !row.default;
@@ -2930,11 +2929,11 @@ dom.updateInstall.addEventListener("click", async () => {
   // appears once a check has found something, and it names the version.
   //
   // BOTH OR NEITHER (the owner's standing rule, stated 2026-11-20 21:12 PT:
-  // *"when I update Jarvis the HUD and backend should always update at the same
+  // *"when I update Atlas the HUD and backend should always update at the same
   // time"*). This ONE press runs the both-halves runner when the backend half
   // can run. When the backend half cannot - the two folders are not set, or the
   // patch program is missing - it installs NOTHING: it says in one plain line
-  // which folder or thing is missing, and never claims Jarvis was updated. The
+  // which folder or thing is missing, and never claims Atlas was updated. The
   // Rust `install_update` command refuses the same case before downloading a
   // byte, so this page is a second witness rather than the only guard.
   report(dom.updateStatus, "Checking both halves…", "");
@@ -2982,7 +2981,7 @@ dom.updateInstall.addEventListener("click", async () => {
     } else {
       // BOTH OR NEITHER: nothing is installed, and the one line names what is
       // missing. "Both are always updated" is only promised where both CAN be;
-      // the one thing this card must never do is install half of Jarvis and call
+      // the one thing this card must never do is install half of Atlas and call
       // it an update.
       const why =
         (where && where.blocked) ||
@@ -3087,7 +3086,7 @@ document.addEventListener("visibilitychange", () => {
    1. **It asks first, and says what will happen.** Both halves in one press is
       a bigger thing than either half, so the press opens a question naming the
       backend folder, the fact that the backend step writes into the folder
-      Jarvis runs from, and the backup it keeps first. Cancel changes nothing.
+      Atlas runs from, and the backup it keeps first. Cancel changes nothing.
 
    2. **It cannot reorder anything.** There is ONE command here, `update_both`,
       and the order lives in Rust (`update.rs`): backend first, this app's own
@@ -3592,7 +3591,7 @@ function paintBothOutcome(outcome) {
     });
   }
   // The same Restart button the desktop-only install uses: either the new
-  // executable is on disk, or Jarvis was stopped for the backend half.
+  // executable is on disk, or Atlas was stopped for the backend half.
   if (outcome && outcome.restartNeeded && dom.updateRestart) {
     dom.updateRestart.hidden = false;
     // A Restart that failed earlier left the button disabled with no way to try
@@ -3810,7 +3809,7 @@ document.addEventListener("click", (event) => {
 
    Turning a switch ON approves nothing: the backend raises ONE approval card
    and answers `pending: true`, and the switch stays off until the owner says
-   yes on that card, in the Jarvis bar, on the widget or on the phone. There
+   yes on that card, in the Atlas bar, on the widget or on the phone. There
    is no event for the card being decided, so this re-reads when the approval
    queue changes (the "approvals-changed" signal every window gets), when the
    window comes back into view, and gently every few seconds while a card is
@@ -3888,7 +3887,7 @@ const SC_POLL_FOR_MS = 10 * 60 * 1000;
    ---------------------------------------------------------------------------
    Two choices, and the line under them says where the model really is:
 
-     leave   - the default. Jarvis pins no card and says so. Immediate.
+     leave   - the default. Atlas pins no card and says so. Immediate.
      pin     - an explicit choice, so it raises ONE approval card
                (action `chat_card_pin`, tier "ask"); the setting is written
                on the PC only after the owner says yes there or on the phone.
@@ -3896,8 +3895,8 @@ const SC_POLL_FOR_MS = 10 * 60 * 1000;
    `status.chat_card` is the backend's own shape: `chosen` (the card id, or
    null), `chosen_name`, `where` (the measured sentence plus the card it was
    read from), `cards` (each card's own facts, and the owner's measured
-   lines), `suggestion` (Jarvis's own, labelled as a suggestion), and
-   `problem` (a sentence when the pin Jarvis remembers is not what Ollama is
+   lines), `suggestion` (Atlas's own, labelled as a suggestion), and
+   `problem` (a sentence when the pin Atlas remembers is not what Ollama is
    actually set to). A backend older than this sends no `chat_card` at all,
    and the whole subsection hides itself - it never invents a card. */
 const SC_CHAT_LEAVE = "leave";
@@ -4345,10 +4344,10 @@ async function scThirdMove(select) {
 }
 
 /**
- * "When to suggest the bigger model" (2026-09-27): whether Jarvis may OFFER
+ * "When to suggest the bigger model" (2026-09-27): whether Atlas may OFFER
  * "One bigger model on both cards" on its own - never what it may do
  * without a person's yes, so NEITHER switch here raises an approval card,
- * exactly like Humour on the "How Jarvis talks" screen. Reads
+ * exactly like Humour on the "How Atlas talks" screen. Reads
  * `status.suggest` (folded into the same GET /api/second-card poll as
  * everything else in this section); an older backend sends none, and the
  * whole subsection hides itself.
@@ -4519,7 +4518,7 @@ function scPaintChat(status) {
       : "Atlas could not read where the model is right now.";
     sc.where.dataset.tone = chat.where && chat.where.card ? "ok" : "";
   }
-  // A pin Jarvis remembers that Ollama is not actually using must never look
+  // A pin Atlas remembers that Ollama is not actually using must never look
   // done: the backend's own sentence says so when it is not.
   const problem = typeof chat.problem === "string" ? chat.problem.trim() : "";
   if (sc.pinProblem) sc.pinProblem.hidden = !problem;
@@ -4683,7 +4682,7 @@ async function scModePick(id, input) {
   } finally {
     scBusy = false;
   }
-  // The choice shows what Jarvis says, never what was clicked.
+  // The choice shows what Atlas says, never what was clicked.
   await loadSecondCard();
 }
 
@@ -4894,7 +4893,7 @@ async function scToggle(sw, input) {
   } finally {
     scBusy = false;
   }
-  // The switch shows what Jarvis says, never what was clicked: ON stays off
+  // The switch shows what Atlas says, never what was clicked: ON stays off
   // until the card is approved.
   await loadSecondCard();
 }
@@ -4914,7 +4913,7 @@ if (sc.pinCopy) {
   });
 }
 
-// "Show the analysis" (2026-10-05): the owner's own look at what Jarvis
+// "Show the analysis" (2026-10-05): the owner's own look at what Atlas
 // knows about each card before choosing one. Nothing here is measured by
 // this page: every line comes from the backend's `chat_card.cards`.
 if (sc.analysisToggle) {
@@ -5310,7 +5309,7 @@ async function bmToggle(sw, input) {
   } finally {
     bmBusy = false;
   }
-  // The switch shows what Jarvis says, never what was clicked.
+  // The switch shows what Atlas says, never what was clicked.
   await loadBigModel();
 }
 
@@ -5339,7 +5338,7 @@ loadBigModel();
    is immediate, is never held, and stops this PC's own listening too.
    Turning it ON approves nothing: the server raises ONE approval card, and
    the Rust holds the request while the event stream is stale. The switch
-   shows what Jarvis last said, never what was clicked.
+   shows what Atlas last said, never what was clicked.
 
    Re-read when the window comes back into view, when the approval queue
    changes while a voice card waits (there is no event for the decision), and
@@ -5359,7 +5358,6 @@ const vc = {
   verifier: $("voice-verifier"),
   stopWord: $("voice-stop-word"),
   turn: $("voice-turn"),
-  wake2: $("voice-wake2"),
   vad: $("voice-vad"),
   wakeOff: $("voice-wake-off"),
   wakeOn: $("voice-wake-on"),
@@ -5397,7 +5395,7 @@ function vcShowProblem(words) {
   vc.state.dataset.tone = "bad";
   vc.state.textContent = words;
   vcWaiting = false;
-  // Nothing to switch when Jarvis could not say what is on.
+  // Nothing to switch when Atlas could not say what is on.
   vc.wakeOff.hidden = true;
   vc.wakeOn.hidden = true;
   vc.wakeOnNote.hidden = true;
@@ -5428,7 +5426,7 @@ function vcPaint(status) {
   // The heading, the button and the status sentence all say the phrase THIS
   // PC reports. An existing PC keeps its own `wake_phrase` (the installer
   // never rewrites `jarvis-framework.toml`), so on one left on `hey_jarvis`
-  // this section says "Hey Jarvis" - the phrase its spotter can hear - and
+  // this section says "Hey Atlas" - the phrase its spotter can hear - and
   // moving it is the explicit switch in Settings (2026-11-25).
   vcPhrase = phraseOf(status);
   if (vc.wakeTitle) vc.wakeTitle.textContent = `Wake phrase: ${vcPhrase}.`;
@@ -5444,7 +5442,6 @@ function vcPaint(status) {
   vcLine(vc.verifier, voiceVerifierLine(status));
   vcLine(vc.stopWord, stopWordLine(status));
   vcLine(vc.turn, voiceTurnLine(status));
-  vcLine(vc.wake2, wakeConfirmLine(status));
   vcLine(vc.vad, speechDetectorLine(status));
 
   const gate = status.gate || {};
@@ -5512,12 +5509,12 @@ startVoicePanel({ reload: loadVoice });
 if (vc.wakeOff) vc.wakeOff.addEventListener("click", () => vcSetWake(false));
 if (vc.wakeOn) vc.wakeOn.addEventListener("click", () => vcSetWake(true));
 
-/* "Interrupting Jarvis" - this PC's own setting (live-rules.js), read by the
-   Jarvis bar each time the listener hears something while Jarvis is
-   talking, in Jarvis Live and out of it. ONE setting since 2026-09-28 (the
-   owner's answer): it replaced "Interrupt Jarvis while it talks" and
-   "Interrupting Jarvis in Live", and an older choice carries over. Not the
-   server's, so it works whatever Jarvis answered above; no card either way,
+/* "Interrupting Atlas" - this PC's own setting (live-rules.js), read by the
+   Atlas bar each time the listener hears something while Atlas is
+   talking, in Atlas Live and out of it. ONE setting since 2026-09-28 (the
+   owner's answer): it replaced "Interrupt Atlas while it talks" and
+   "Interrupting Atlas in Live", and an older choice carries over. Not the
+   server's, so it works whatever Atlas answered above; no card either way,
    since it only changes when this PC listens. */
 const interruptBox = $("voice-interrupt");
 const interruptNote = $("voice-interrupt-note");
@@ -5622,7 +5619,7 @@ if (oneMoment) {
 }
 
 /* "Play a short sound when I finish speaking" - this PC's own too
-   (voice-flow.js), read by the Jarvis bar each time it would play the
+   (voice-flow.js), read by the Atlas bar each time it would play the
    "I heard you" sound. On by default (owner's decision, 2026-09-25). */
 const heardSound = $("voice-heard-sound");
 const heardSoundDetail = $("voice-heard-sound-detail");

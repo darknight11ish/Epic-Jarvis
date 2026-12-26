@@ -27,7 +27,7 @@ the hand-off stays on offer is no longer two constants chosen by hand. It is a
 setting with **two choices, defaulting to the quick cut-off**:
 
 1. **"Stop early" - THE DEFAULT.** About a minute (60 s) of no interaction, then
-   the hand-off ends **and the PC says plainly that Jarvis is stuck on a puzzle
+   the hand-off ends **and the PC says plainly that Atlas is stuck on a puzzle
    in that window, naming it**, leaving the window for the owner to solve there.
 2. **"Keep offering it".** The live picture stays on offer for the full
    15-minute ceiling, so the owner can pick their phone up late.
@@ -50,7 +50,7 @@ what is still open stays checkable against the list of what was asked:
    offering it" (up to the 900 s ceiling).
 2. **Q5 - whether starting a hand-off needs an approval card on the PC.
    ANSWERED: no card.** In the owner's own words, *"your tap is the yes"* - he
-   tapped "Solve it here" on his own phone after Jarvis paused, and that tap is
+   tapped "Solve it here" on his own phone after Atlas paused, and that tap is
    the decision. This confirms the no-card rule the flow was built with (§2 step
    5); it is not a change to it.
 3. **Q10 - whether a customer-support window's page may ever be shown on the
@@ -59,21 +59,21 @@ what is still open stays checkable against the list of what was asked:
    any other window. He did **not** choose "never send a support page", and did
    **not** choose "ask me on the PC first, each session". §3 carries the cost in
    its own "what is *not* protected" list; section 8 has the full statement.
-4. **Q4 - whether the window Jarvis is stuck on is brought to the front.
+4. **Q4 - whether the window Atlas is stuck on is brought to the front.
    ANSWERED: no by default; a setting may turn it on.** The owner's own words:
-   *"1 by default with the option for 2 in the settings of Jarvis"* - leave the
+   *"1 by default with the option for 2 in the settings of Atlas"* - leave the
    window where it is and **name it** as the default, with a **setting** that
    switches to bringing it to the front. The default is **built and merged** and
    is what the code does today; the setting is **owed work, not built yet**.
    Section 8.1 has the full statement.
 
-**In one paragraph:** when the visible browser window Jarvis is driving stops
-on a captcha, a sign-in page or an "unusual activity" page, Jarvis stops
+**In one paragraph:** when the visible browser window Atlas is driving stops
+on a captcha, a sign-in page or an "unusual activity" page, Atlas stops
 there and tells the phone. The owner taps "Solve it here" and sees a live
 picture of *that one window*, which travels only from the PC to the owner's
 own phone over Tailscale or NordVPN Meshnet, is never written down anywhere, and
 is thrown away with the answer. Their taps and typing go back to *that one
-window*, and only while Jarvis is still paused on that page. Jarvis never
+window*, and only while Atlas is still paused on that page. Atlas never
 solves the captcha, never guesses where to tap, and never keeps a picture or
 a typed character. Solving it in the window on the PC still works just as it
 did, and is the fallback when a captcha refuses taps that came this way.
@@ -105,7 +105,7 @@ was built **on** them, not beside them:
    only thing that can start a hand-off.
 3. **`jarvis_browser_control.py`** already refuses to drive a captcha or a
    sign-in with the headless engine, and its help text already promises the
-   owner that Jarvis "never types a password with it and never solves a
+   owner that Atlas "never types a password with it and never solves a
    captcha". It is not part of the hand-off: a browser-control *run* has no
    session the owner can take over, so a captcha there stops the run in words.
 
@@ -126,12 +126,12 @@ Every step names the real call, so a reader can check this against the code.
    for which site, and why - in words, never a picture and never a word from
    the page. It publishes one `handoff` event on the bus, once per
    target+reason, so the phone can raise an alert without polling blind.
-3. **Pause Jarvis.** Nothing else happens on its own. Jarvis sends nothing
+3. **Pause Atlas.** Nothing else happens on its own. Atlas sends nothing
    more to that site, reads nothing from it, and does not retry the step.
    On the PC the Brain shows the same alert and points at the window.
 4. **Alert the phone.** The phone's own notification channel (kept on the
    phone, `setLocalOnly(true)`) says "{site} needs you"; with App lock or
-   "Hide memory lists and chat history" on, only "A website Jarvis is using
+   "Hide memory lists and chat history" on, only "A website Atlas is using
    needs you", and the lock screen never says more. Tapping "Solve it here"
    opens the screen.
 5. **Open the hand-off.** `POST /api/chatbot/handoff/start {"kind","id"}`
@@ -154,7 +154,7 @@ Every step names the real call, so a reader can check this against the code.
    ten named keys - Enter, Backspace, Delete, Tab, Escape, Space, the four
    arrows), or `scroll` (capped at 1500 page pixels). `_relay()` passes exactly
    that to `page.mouse.click` / `page.keyboard.type` / `page.keyboard.press` /
-   `page.mouse.wheel`. Jarvis adds nothing, clicks nothing by itself, and never
+   `page.mouse.wheel`. Atlas adds nothing, clicks nothing by itself, and never
    reads what the owner types.
 8. **Still paused? Check again.** *Every* picture and *every* input first
    re-checks that the session is still paused at the same code with the same
@@ -164,7 +164,7 @@ Every step names the real call, so a reader can check this against the code.
    the hand-off immediately with a reason and a sentence.
 9. **Resume.** The owner presses the driver's **Resume** (which still asks
    with its card, as always) or "End" on the hand-off screen. Ending never
-   asks: it only makes Jarvis do less. `POST /api/chatbot/handoff/end {"h"}`,
+   asks: it only makes Atlas do less. `POST /api/chatbot/handoff/end {"h"}`,
    or any of the enders in §5. The conversation carries on from where it
    paused; the window is left exactly where the owner left it.
 
@@ -184,7 +184,7 @@ windows or tabs, not the clipboard, not memory, not email, not files, not
 credentials. Rule 1 holds because the only destination is the owner's own
 paired phone over their private mesh (Tailscale or NordVPN Meshnet); **no
 public tunnel is opened or reachable** (rule 2), no proxy exists in this path,
-and no spoofing code is added to the visible browser. Jarvis itself never
+and no spoofing code is added to the visible browser. Atlas itself never
 solves, skips, anticipates or clicks a captcha, and never claims to be human.
 
 **Where the "never saved" promise is kept, in the code.** Three places, and a
@@ -267,7 +267,7 @@ show; the routes answer **410** with `ended` and that sentence afterwards.
 Timeout is therefore two clocks, both fail-closed: **nobody looking** and the
 **15-minute ceiling**. Both are refreshed by pictures *and* by inputs, so an
 owner typing slowly on a sign-in form is not cut off mid-way. Nothing about
-ending a hand-off asks for approval: it only makes Jarvis do less, so it is
+ending a hand-off asks for approval: it only makes Atlas do less, so it is
 never held on a stale link (rule 4 holds it the other way - input *is* held when
 the link is stale, ending never is).
 
@@ -279,7 +279,7 @@ not the ceiling, which is exactly what the owner was promised.
 
 | The choice | Idle clock | What happens | Gated? |
 |---|---|---|---|
-| **"Stop early"** (THE DEFAULT, and the stricter one) | **60 s** | The hand-off ends (`idle`) **and the PC says plainly which window Jarvis is stuck on** (`STUCK`: "{site} is waiting on this PC"), naming it, leaving the window for the owner to solve there. The window on the PC is the fallback this feature already promises, so the owner is never left without a way through | **No** - it is the default, it is the narrower choice, and going back to it is immediate from either app, never held on a stale link |
+| **"Stop early"** (THE DEFAULT, and the stricter one) | **60 s** | The hand-off ends (`idle`) **and the PC says plainly which window Atlas is stuck on** (`STUCK`: "{site} is waiting on this PC"), naming it, leaving the window for the owner to solve there. The window on the PC is the fallback this feature already promises, so the owner is never left without a way through | **No** - it is the default, it is the narrower choice, and going back to it is immediate from either app, never held on a stale link |
 | **"Keep offering it"** | the full **900 s** | The live picture stays on offer for the whole ceiling, so the owner can pick their phone up late | **ONE approval card** (`handoff_keep_offering`, tier "ask"), **and on `jarvis_owner_check.PC_ONLY_ACTIONS`**: decided on the PC, with Windows Hello, and refused from any other device |
 
 **Why the longer offer is gated, and the shorter one is not** (the repo's own
@@ -395,7 +395,7 @@ sees another window, and holds no state of its own about what is on the PC.
 
 1. **A notification channel of its own**, kept on the phone
    (`setLocalOnly(true)`), raised from the `handoff` event: "{site} needs
-   you", or "A website Jarvis is using needs you" while App lock or "Hide
+   you", or "A website Atlas is using needs you" while App lock or "Hide
    memory lists and chat history" is on. The lock screen never says the site.
 2. **A screen behind App lock** showing the picture, with the fixed sentences
    from `WORDS` (`tools/gen_handoff_cases.py` writes both apps'
@@ -403,7 +403,7 @@ sees another window, and holds no state of its own about what is on the PC.
 3. **The picture loop**: ask `frame` about once a second, and **only while
    that screen is in front and the app is unlocked** (not composed behind the
    lock screen), hold it in memory for the screen only, drop it when the
-   screen goes, and block screenshots of Jarvis while it shows. The picture is
+   screen goes, and block screenshots of Atlas while it shows. The picture is
    never put in saved state (`onSaveInstanceState`), never cached to disk,
    never logged, and never sent anywhere else.
 4. **Taps as fractions** of the picture; a tap on the margin goes nowhere.
@@ -438,7 +438,7 @@ decision, and the design deliberately does not guess.
 and Q10 in the block at the top of this note and in section 5 (*"make this a
 setting for both options with 1 as the default"*, *"your tap is the yes"*,
 *"Send it - it's my phone, my mesh"*); Q4 in §8.1 below (*"1 by default with
-the option for 2 in the settings of Jarvis"*).
+the option for 2 in the settings of Atlas"*).
 
 ### 8.1 Answered, kept here so the asking stays checkable
 
@@ -457,14 +457,14 @@ at the top of this note and section 5 for the first three; Q4 below):
   run, so the two numbers are still chosen rather than measured (section 9).
 - **Q4 - Is the window brought to the front? — ANSWERED 2026-10-09: no by
   default; a setting may turn it on.** The owner's own words: **"1 by default
-  with the option for 2 in the settings of Jarvis"** - leave the window where
+  with the option for 2 in the settings of Atlas"** - leave the window where
   it is and say which window is stuck (**1**) as the default, with a **setting**
   that switches to bringing it to the front (**2**). He did not choose "bring
   it to the front" as the default. It is recorded in two parts, because they are
   two different kinds of fact:
   - **The default behaviour - built and merged, and it is what the code does
     today.** The hand-off calls no focus, raise or activate: the window **stays
-    wherever the owner left it**, and Jarvis **names the window it is stuck on**
+    wherever the owner left it**, and Atlas **names the window it is stuck on**
     instead (`STUCK`: "{site} is waiting on this PC", section 5; the Brain shows
     the same line and the PC never calls the picture or input routes, section
     7). **No focus stealing** - fronting a browser window takes focus away from
@@ -472,7 +472,7 @@ at the top of this note and section 5 for the first three; Q4 below):
     before. This part commits to nothing new; it is the behaviour the owner
     chose to keep as the default.
   - **The setting he asked for - OWED WORK, NOT BUILT YET. Do not read this as
-    a description of anything that exists.** A Jarvis setting, in the same place
+    a description of anything that exists.** An Atlas setting, in the same place
     the other captcha settings live, that switches to **bringing the window to
     the front** instead of leaving it where it is. It is the **same shape as the
     hand-off's own "when the phone does not answer" setting** (Q1, section 5),
@@ -495,7 +495,7 @@ at the top of this note and section 5 for the first three; Q4 below):
   session so the owner always consciously starts one?
   **Answered by the owner on 2026-10-09: it stays card-free.** In his own
   words, *"your tap is the yes"* - he tapped "Solve it here" on his own phone
-  after Jarvis paused, and that tap is the only yes this needs. No card is put
+  after Atlas paused, and that tap is the only yes this needs. No card is put
   on the first hand-off of a session either; that option was not chosen. This
   confirms what is built (§2 step 5) rather than changing it. What it commits
   to: a hand-off still only ever starts because the owner tapped, on his own
@@ -550,7 +550,7 @@ was asked in:
 - **Q3 - What if the phone never answers?** Today: the conversation stays
   paused, the window stays open, and the offer stays on `GET
   /api/chatbot/status` until the 15 minutes pass or the owner deals with it on
-  the PC. Should Jarvis instead nudge again after a while, ring the phone,
+  the PC. Should Atlas instead nudge again after a while, ring the phone,
   give up after N minutes and stop the conversation, or stay paused
   indefinitely until the owner acts? (Stopping on a timer risks losing a
   half-typed sign-in; staying forever holds a browser window open.)

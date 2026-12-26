@@ -31,12 +31,12 @@ The two decisions, in one breath each:
    anything turns out different from what the card said, no write happens and a
    new card is raised instead.
 2. **Trusted mode, engaged by chat.** The owner says "go trusted for an hour",
-   answers ONE card with Windows Hello, and for sixty minutes Jarvis does GitHub
+   answers ONE card with Windows Hello, and for sixty minutes Atlas does GitHub
    work without asking each time. It covers GitHub only, it ends by itself, it
    never survives a restart, and every action it takes is still listed.
 
 Both are **a grant**: a small record that says "this one yes covers these
-actions, on these targets, until this time". Jarvis already has that machinery,
+actions, on these targets, until this time". Atlas already has that machinery,
 in miniature, for web search - `grant_made()` / `granted()` / `grant_ended()` at
 `jarvis-backend/jarvis_gate.py:1939-1960`, a time-boxed, audited,
 per-conversation grant for ONE action that ends on four conditions, one of them
@@ -53,7 +53,7 @@ Read this once and the rest is plain.
 | **tool** | One ability the AI model can call, such as `github_merge_pr`. The model asks for it by name, with arguments. |
 | **action** | The gate's own name for a kind of change. One tool can have more than one: `github_fix_and_push` decides under `github_fix_and_push` for its prepare and push stages and under `github_fix_write` for its write stage (`backend/jarvis_agent.py:5909-5916`). |
 | **the gate** | `jarvis-backend/jarvis_gate.py`, the single checkpoint every tool call passes through. It reads the owner's tier table ("auto" = do it, "ask" = raise a card, "never" = refuse) and allows, asks, or refuses. |
-| **approval card** | The one-question form Jarvis shows before a change. On the PC it needs Windows Hello; on the phone it needs that phone's fingerprint or PIN over a one-use challenge (`jarvis-backend/jarvis_owner_check.py:166-168`). |
+| **approval card** | The one-question form Atlas shows before a change. On the PC it needs Windows Hello; on the phone it needs that phone's fingerprint or PIN over a one-use challenge (`jarvis-backend/jarvis_owner_check.py:166-168`). |
 | **grant** | The small in-memory record above. It is data a person's yes wrote, not a mood of the model's. |
 | **target** | What a write would touch: the repository, the pull request number, the branch, the file path, and, for a merge, the exact commit. |
 | **stale event stream** | The live feed both apps listen to. When a client has fallen behind, the server tells it (`hello.stale`, `jarvis-backend/jarvis_events.py:60-63`), and the apps then hold Approve rather than let a person approve what they cannot see. |
@@ -114,7 +114,7 @@ another turn.
 The repository already tells the truth about the bans in one sentence
 (`backend/jarvis_github.py:596-602`):
 
-> Jarvis can never force-push, squash-merge or rebase, use an admin bypass, turn
+> Atlas can never force-push, squash-merge or rebase, use an admin bypass, turn
 > on auto-merge, bypass required checks, push directly to main, approve a pull
 > request in your name, edit a comment, dispatch a workflow, use a gist, close or
 > reopen more than one issue at a time, or delete/close repositories or branches;
@@ -247,7 +247,7 @@ presented later as a card approved as drawn.
 
 ### What it is
 
-A **window the owner opens by talking to Jarvis**, during which GitHub work runs
+A **window the owner opens by talking to Atlas**, during which GitHub work runs
 without a card for each write. It is not a setting, it is not remembered, and it
 is not a mode of the model. It is the `grant_made` / `granted` / `grant_ended`
 grant of `jarvis-backend/jarvis_gate.py:1939-1960` widened: same three audit
@@ -257,12 +257,12 @@ shorter life.
 **The opening card, verbatim, as designed with the owner.** This is the exact
 text shown on the PC. Designed, not built.
 
-> Trusted for one hour? While it is on, Jarvis does GitHub work without asking
+> Trusted for one hour? While it is on, Atlas does GitHub work without asking
 > each time: merging a pull request, pushing to a pull request's branch,
 > comments, new issues, re-runs, reviews, labels, PR titles, closing one issue.
 > Creating a repository always asks by itself. GitHub only — nothing else on this PC. It never
 > approves anything already waiting for you, it ends by itself in 60 minutes or
-> if Jarvis restarts, and it ends the moment you say 'trusted mode off'. Every
+> if Atlas restarts, and it ends the moment you say 'trusted mode off'. Every
 > action is still listed as it happens. Approve with Windows Hello.
 
 ### The states
@@ -270,17 +270,17 @@ text shown on the PC. Designed, not built.
 | state | what is true | what the owner sees |
 |---|---|---|
 | **off** (default) | No grant. Every write raises its own card, as now. | Nothing. No bar. |
-| **card up** | Jarvis has asked. Nothing is allowed yet. | One card, with the text above, waiting for Windows Hello on this PC. |
+| **card up** | Atlas has asked. Nothing is allowed yet. | One card, with the text above, waiting for Windows Hello on this PC. |
 | **on** | The grant is live until its expiry or its action cap. Covered GitHub writes run with no card. | The bar, in both apps. |
 | **ended** | The grant is gone; covered writes raise cards again. | The end summary once, then nothing. |
 
 Four reasons end it, and the summary always names which: **the hour was up**,
-**Jarvis restarted**, **the owner said "trusted mode off"**, or **a stale event
+**Atlas restarted**, **the owner said "trusted mode off"**, or **a stale event
 stream voided it**.
 
 ### The sentences
 
-**How it is opened and asked about.** Five phrases, in chat and in Jarvis Live.
+**How it is opened and asked about.** Five phrases, in chat and in Atlas Live.
 Designed, not built.
 
 | the owner says | what happens |
@@ -378,7 +378,7 @@ that boundary:
 ["GitHub App works for about an hour, then every API call returns 401 'Bad
 credentials'"](https://github.com/orgs/community/discussions/211715). If GitHub
 will not trust an automated installation for longer than an hour, sixty minutes
-is defensible for Jarvis. It is also long enough for the job that motivated it:
+is defensible for Atlas. It is also long enough for the job that motivated it:
 four writes on one pull request with a CI run in the middle does not fit in five
 minutes.
 
@@ -554,7 +554,7 @@ shape, the stale clause kept because it is still true):
 
 > 4. The app never acts without the owner's yes. A yes may cover a window the
 >    owner opened - one named job, or trusted mode for one hour - and a window
->    always expires, dies when Jarvis restarts, and lists every action it took.
+>    always expires, dies when Atlas restarts, and lists every action it took.
 >    Acting is blocked when the event stream is stale.
 
 The replacement for `docs/ARCHITECTURE.md` invariant 3, in the same voice:

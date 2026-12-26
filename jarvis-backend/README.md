@@ -1,6 +1,6 @@
 # The base backend
 
-**This folder is a copy of the Python program that is Jarvis on the owner's
+**This folder is a copy of the Python program that is Atlas on the owner's
 PC, published as plain source.** It is here so that this repository can be
 *cloned and run*, rather than only patched: `backend/` is the patch
 directory, and a patch is only useful if you already have the thing it

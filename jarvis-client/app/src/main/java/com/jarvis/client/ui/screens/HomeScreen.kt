@@ -327,7 +327,7 @@ data class HomeState(
     val activity: Activity,
     val faceState: FaceState,
     /**
-     * Jarvis cannot be reached (`JarvisRuntime.faceOffline`): the face shows
+     * Atlas cannot be reached (`JarvisRuntime.faceOffline`): the face shows
      * STANDBY with its hollow ring, and says "Atlas isn't connected".
      */
     val faceOffline: Boolean = false,
@@ -637,7 +637,7 @@ data class HomeState(
     /**
      * The crisis help line (`jarvis_wellbeing.py`, the owner's decision of
      * 2026-09-27; docs/JARVIS-API.md section 38): true only while the
-     * answer on screen is Jarvis's help message after the owner mentioned
+     * answer on screen is Atlas's help message after the owner mentioned
      * wanting to hurt themselves, so [Reply] draws it as a calm, plain
      * panel instead of an ordinary bubble. See
      * [com.jarvis.client.net.ChatSession.crisis].
@@ -724,7 +724,7 @@ data class HomeState(
      */
     val lookLine: String? = null,
     /**
-     * The sign for "Watch with me" on the PC ("Jarvis is watching", paused, or
+     * The sign for "Watch with me" on the PC ("Atlas is watching", paused, or
      * how long is left), or null while it is off. Words only - never anything
      * from the screen. See [com.jarvis.client.net.ScreenRules.sign].
      */
@@ -732,13 +732,13 @@ data class HomeState(
     /** A video watched together ([com.jarvis.client.net.WatchAlong]), while there is one. */
     val watchAlong: com.jarvis.client.net.WatchAlong.View? = null,
     /**
-     * "Watch this phone with me" is offered: the Security switch "Let Jarvis read
+     * "Watch this phone with me" is offered: the Security switch "Let Atlas read
      * this phone's screen" is on. Off, Home shows nothing about it.
      */
     val phoneWatchOffered: Boolean = false,
     /** The sign while THIS phone's screen is being watched, or null. See [com.jarvis.client.net.ScreenWatch.sign]. */
     val phoneWatchSign: com.jarvis.client.net.ScreenRules.Sign? = null,
-    /** Android's Usage access is on for Jarvis (what "Watch this phone" needs). */
+    /** Android's Usage access is on for Atlas (what "Watch this phone" needs). */
     val usageAccess: Boolean = false,
     /** True while a picked photo is being made small enough to send. */
     val pictureBusy: Boolean = false,
@@ -787,7 +787,7 @@ data class HomeState(
      */
     val promiseOffer: String? = null,
     /**
-     * The owner asked Jarvis to think about the NEXT question
+     * The owner asked Atlas to think about the NEXT question
      * ([com.jarvis.client.net.Thinking.ONE_SHOT], the owner's decision of
      * 2026-10-11): the "Think" key beside the chat box is lit, and the key
      * goes out by itself the moment that question is sent. One question only -
@@ -1131,7 +1131,7 @@ data class HomeActions(
     val onVoiceCancel: () -> Unit,
     val onDismissVoiceNotice: () -> Unit,
     /**
-     * Pause, resume, stop, or add a note to whatever Jarvis is running -
+     * Pause, resume, stop, or add a note to whatever Atlas is running -
      * AUTONOMY-PROPOSALS.md §3d; see [com.jarvis.client.JarvisRuntime.pauseTask].
      */
     val onPauseTask: suspend () -> Unit = {},
@@ -1151,10 +1151,10 @@ data class HomeActions(
      * caller saves it and hands it back as [HomeState.faceFraction].
      */
     val onFaceFractionCommitted: (Float) -> Unit = {},
-    /** Jarvis Live: open its screen (ui/screens/LiveScreen.kt), where it starts and ends. */
+    /** Atlas Live: open its screen (ui/screens/LiveScreen.kt), where it starts and ends. */
     val onOpenLive: () -> Unit = {},
     /**
-     * "Jarvis Presets" - the owner's ask of 2026-10-25: the presets control
+     * "Atlas Presets" - the owner's ask of 2026-10-25: the presets control
      * moves out of the chat bar and into the More menu. It opens the Brain's
      * Hardware plate, where [FocusPresetsSection] is drawn - the same
      * destination OpenPlace gives "open focus presets"
@@ -1434,7 +1434,7 @@ fun HomeScreen(
     /** Read in the draw phase only — see VoiceButton. */
     micLevel: State<Float>,
     /**
-     * Jarvis's own voice while he is speaking, null when he is not.
+     * Atlas's own voice while he is speaking, null when he is not.
      *
      * Nullable rather than zeroed, and the difference is the whole point: the
      * face treats null as "no level is coming" and substitutes its own
@@ -1445,7 +1445,7 @@ fun HomeScreen(
     speechLevel: State<Float?>,
     modifier: Modifier = Modifier,
     /**
-     * Jarvis's voice at the moment being heard - `Speaker.mouthNow`, see
+     * Atlas's voice at the moment being heard - `Speaker.mouthNow`, see
      * FaceView's `speechMouth`. Read by the face's frame loop only.
      */
     speechMouth: (FloatArray) -> Boolean = { false },
@@ -1495,7 +1495,7 @@ fun HomeScreen(
 
     // "Was this answer right?" typed into the box asks for the answer's own
     // menu instead of being sent to the PC (the owner's field test of
-    // 2026-11-01: they typed it, the phone sent it, and Jarvis answered it as
+    // 2026-11-01: they typed it, the phone sent it, and Atlas answered it as
     // a question). Pressing Send bumps this number; the answer on screen opens
     // the menu the chevron opens when it sees a new one, and opens nothing at
     // all while an answer is still arriving.
@@ -1552,7 +1552,7 @@ fun HomeScreen(
     // needs the owner: an approval waiting, or a task running or paused,
     // brings the normal layout straight back, because a card nobody can see
     // is a decision nobody can make. So does a desktop that offers no voice -
-    // a microphone that cannot be used is not a way to talk to Jarvis. The
+    // a microphone that cannot be used is not a way to talk to Atlas. The
     // status line stays on screen throughout; it is not something any size
     // can hide.
     //
@@ -1660,7 +1660,7 @@ fun HomeScreen(
         // away (HomeStatus.kt). The signs below are never folded into it.
         HomeStatusBlock(state, actions, chatOnly)
         if (!chatOnly) {
-        // Jarvis Live's sign on Home while it is on (here or on the PC) -
+        // Atlas Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         HomeWebJobStrip()
@@ -2084,7 +2084,7 @@ private fun ConversationList(
     // The PC's own card setting (net/CardSummary, the owner's request of
     // 2026-10-09): read here from the runtime's flow, the same way this file
     // already reads the live status and the pending queue - so a change made on
-    // the PC, or by asking Jarvis, redraws the cards without a restart. It is
+    // the PC, or by asking Atlas, redraws the cards without a restart. It is
     // read once for the whole list, not once per card, and it only ever decides
     // which words a card draws.
     val cardMode by com.jarvis.client.JarvisRuntime.cardMode.collectAsState()
@@ -2166,7 +2166,7 @@ private fun ConversationList(
         }
 
         // "Stop everything" (the owner's decision of 2026-09-25; the
-        // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
+        // desktop's Alt+Shift+X). Shown whenever Atlas is doing anything -
         // on the PC, or talking on this phone - and never held on a stale
         // link: see JarvisRuntime.stopEverything.
         val busy = (state.activity != Activity.IDLE && state.activity != Activity.ERROR) ||
@@ -2174,7 +2174,7 @@ private fun ConversationList(
         if (busy && showStopPlate) {
             item(key = "stop-everything") { StopEverythingPlate(actions) }
         }
-        // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
+        // "Atlas is watching" (owner, 2026-09-28): the PC's Watch with me,
         // said here too, with Stop. Stop is never held on a stale link.
         if (state.watchSign != null) {
             item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
@@ -2402,7 +2402,7 @@ private fun StatusLine(
     val handsfreeLine by com.jarvis.client.JarvisRuntime.handsfreeLine.collectAsState()
 
     // Two different facts, never merged into one word: whether the stream is up,
-    // and whether Jarvis is busy. Collapsing them is how a client ends up
+    // and whether Atlas is busy. Collapsing them is how a client ends up
     // showing "thinking" at a desktop that went away ten minutes ago.
     val (dot, label) = when {
         !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
@@ -3164,13 +3164,13 @@ private fun HudCard(
 /**
  * A newer build of this app, when there is one (net/UpdateCheck.kt). Under
  * the status line rather than in the conversation: it is about the app, not
- * about Jarvis, and it must not push the approval cards down. Not inside
+ * about Atlas, and it must not push the approval cards down. Not inside
  * [NavRow] either, which the owner may set to "Hidden until swiped" - a line
  * about a newer build must not itself sit behind a gesture.
  */
 /**
- * Jarvis Live on Home (the review of 2026-09-28, C2): "Jarvis Live · 24 min
- * left" with End Live and Open while it is on here; "Jarvis Live is on your
+ * Atlas Live on Home (the review of 2026-09-28, C2): "Atlas Live · 24 min
+ * left" with End Live and Open while it is on here; "Atlas Live is on your
  * PC" with Move it here while it runs there. Fixed words only. The talk
  * button meanwhile says Live is already listening (VoiceSession.begin).
  */
@@ -3481,7 +3481,7 @@ private fun HandlePill() {
  * opens the Brain. TalkBack's own action always opens it at once.
  */
 private fun Modifier.tapThrough(label: String, character: Boolean, trick: () -> Boolean = { false }, onTap: () -> Unit): Modifier = this
-    // Merged so TalkBack reads the face's own live description ("Jarvis is
+    // Merged so TalkBack reads the face's own live description ("Atlas is
     // idle") on the same node that offers the action.
     .semantics(mergeDescendants = true) {
         role = Role.Button
@@ -3517,7 +3517,7 @@ private fun Modifier.tapThrough(label: String, character: Boolean, trick: () -> 
  * The face, in its own pane above the conversation.
  *
  * Tapping the face opens Mind: it is the only thing on screen that is
- * obviously *Jarvis*, so it is the right door to what Jarvis is doing. Only
+ * obviously *Atlas*, so it is the right door to what Atlas is doing. Only
  * the face itself, and the caption under it - the pane around it is not a
  * button. It used to be: `pressable` on the whole pane made three quarters
  * of the screen one button that visibly shrank under a resting thumb, and a
@@ -3748,13 +3748,13 @@ private fun ModelDoorsRow(
                 .pressable(onClick = actions.onOpenGalaxy)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
-        // Jarvis Presets, one tap from Home (the owner's ask of 2026-10-26:
+        // Atlas Presets, one tap from Home (the owner's ask of 2026-10-26:
         // "also i want a presets button easily accessibler on the phone app").
         // It calls the SAME action MainActivity wires to Brain + hardware, so it
         // opens the one Brain Hardware plate where FocusPresetsSection is
         // drawn - the destination OpenPlace names for "open focus presets".
         // Navigation only: it reads nothing and adds no route. Since 2026-10-30
-        // this is the ONLY way in: the More menu's "Jarvis Presets" row was the
+        // this is the ONLY way in: the More menu's "Atlas Presets" row was the
         // second way to the same plate and left the shortened menu.
         Text(
             "Presets →",
@@ -3877,7 +3877,7 @@ private fun LaneChip(status: StatusInfo?, onOpenModels: () -> Unit) {
 }
 
 /**
- * Pause, resume, stop, or add a note to whatever Jarvis is running -
+ * Pause, resume, stop, or add a note to whatever Atlas is running -
  * AUTONOMY-PROPOSALS.md §3d, served by the desktop's
  * `backend/task-control.patch`. A desktop without that patch answers 404 and
  * every button here says so rather than pretending to work - see
@@ -3897,7 +3897,7 @@ private fun LaneChip(status: StatusInfo?, onOpenModels: () -> Unit) {
  * What it stopped is reported in the shared notice, in the PC's own words
  * ([com.jarvis.client.net.StopEverything]); this plate never claims it.
  *
- * The sentence that used to sit beside the button ("Stops Jarvis talking and
+ * The sentence that used to sit beside the button ("Stops Atlas talking and
  * anything it is doing on the PC or this phone. Asks nothing first; approves
  * nothing.") was removed on the owner's request of 2026-11-02 - "having the
  * stop button is enough" - so the card now holds only the button.
@@ -3968,11 +3968,11 @@ private fun LockdownPlate() {
 }
 
 /**
- * "Jarvis is watching" - the PC's Watch with me, shown on this phone too
+ * "Atlas is watching" - the PC's Watch with me, shown on this phone too
  * (the owner's decision of 2026-09-28: a visible sign the whole time). The
  * words come from [com.jarvis.client.net.ScreenRules.sign], the same table
  * the PC's own sign is held to. Stop ends the PC's watching; it is offered
- * whatever the link says (stopping only ever makes Jarvis look at less) and
+ * whatever the link says (stopping only ever makes Atlas look at less) and
  * raises no card. Starting is the PC's alone: a request to start from a
  * phone is refused by the PC itself.
  */
@@ -4530,7 +4530,7 @@ private fun NavItem(
 }
 
 /**
- * The owner's last question and Jarvis's answer to it.
+ * The owner's last question and Atlas's answer to it.
  *
  * The question is the "You" line: the composer is cleared on send, so an
  * answer used to sit on Home with nothing to say what it answered.
@@ -4773,7 +4773,7 @@ private fun Reply(
                 }
             }
             // Only once there is a finished answer to act on - copying or
-            // sharing a reply mid-stream would grab a sentence Jarvis has not
+            // sharing a reply mid-stream would grab a sentence Atlas has not
             // finished writing yet.
             if (!streaming && text.isNotBlank()) {
                 // The spending table, right under the checked sentence. It is
@@ -5113,7 +5113,7 @@ private fun Reply(
  * "Earlier in this chat · 3 questions": every finished question and answer
  * of this conversation above the one on screen, oldest first (the chat
  * audit, 2026-09-28 - Home used to show only the last exchange). The
- * desktop's Jarvis bar folds the same thread under the same words
+ * desktop's Atlas bar folds the same thread under the same words
  * ([com.jarvis.client.net.ChatHistory.threadSummary]).
  */
 @Composable
@@ -5164,8 +5164,8 @@ private fun ThreadFold(
     if (skipped > 0) {
         Quiet("Show $skipped older", color = chrome.textMid, onClick = { showAll = true })
     }
-    // The line where what Jarvis reads back begins: only the newest pairs go
-    // to the model (the same numbers Jarvis itself uses), so the owner is not
+    // The line where what Atlas reads back begins: only the newest pairs go
+    // to the model (the same numbers Atlas itself uses), so the owner is not
     // left thinking it read the whole thread.
     val above = words.pairsAboveReadLine(thread.size, words.MAX_EXCHANGES)
     val listState = rememberLazyListState()
@@ -6056,7 +6056,7 @@ private fun WrongFeedbackSheet(
  * The line under either typing box when the words asked for the answer's menu
  * and there is no finished answer to open one for (2026-11-02).
  *
- * Said in this screen's own words, not Jarvis's and not the PC's: nothing was
+ * Said in this screen's own words, not Atlas's and not the PC's: nothing was
  * sent, so the PC has nothing to say about it and no answer is invented. One
  * composable for the chat's box and the full-screen face bar's, so the two
  * cannot word it differently.
@@ -6152,7 +6152,7 @@ private fun Composer(
             com.jarvis.client.offline.PcWaitRules.sendsWithoutLink(linkUp = false, keepOn = state.pcWaitKeepOn) ||
             com.jarvis.client.localai.PhoneLocalCommands.matches(text)) &&
         !state.pictureBusy && !state.attachBusy
-    // Said here - this screen's own words, not Jarvis's bubble and not the
+    // Said here - this screen's own words, not Atlas's bubble and not the
     // PC's sentence - when the words asked for the answer's menu and there
     // was no finished answer to open one for. Nothing was sent, so the PC has
     // nothing to say about it, and no answer is invented.
@@ -6473,7 +6473,7 @@ private fun Composer(
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than
-    // in a Jarvis bubble or as the PC's sentence (nothing was sent, so the PC
+    // in an Atlas bubble or as the PC's sentence (nothing was sent, so the PC
     // said nothing). Dismissible, read out as it appears, and the very same
     // line the full-screen face bar shows ([AnswerMenuLine]).
     askLine?.let { line ->
@@ -6694,7 +6694,7 @@ private fun Composer(
             streaming = state.streaming,
             micAllowed = state.micAllowed,
             voiceOffered = state.voiceOffered,
-            // A press that stops the reply being spoken is not "Jarvis is
+            // A press that stops the reply being spoken is not "Atlas is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
@@ -6725,7 +6725,7 @@ private fun VoiceStrips(state: HomeState, actions: HomeActions) {
             // The PC has the clip. Since 2026-11-02 this phase covers the
             // phone's mic press too, which is NOT voice-checked (the owner's
             // request: a short verbal message should not be "confirmed"); the
-            // line is shared with "hey Jarvis" and Live, which are checked, so
+            // line is shared with "hey Atlas" and Live, which are checked, so
             // it says only what the PC is doing. MicWords.WAITING has the whole
             // reason.
             VoiceStrip(com.jarvis.client.MicWords.WAITING)
@@ -6976,7 +6976,7 @@ private fun VoiceBar(
             streaming = state.streaming,
             micAllowed = state.micAllowed,
             voiceOffered = state.voiceOffered,
-            // A press that stops the reply being spoken is not "Jarvis is
+            // A press that stops the reply being spoken is not "Atlas is
             // answering" - the line would name a reason that no longer holds.
             bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
@@ -7417,7 +7417,7 @@ private fun ProjectChatMarker(name: String) {
  * THE HOME SCREEN'S TOP STRIP IS SPLIT SINCE 2026-11-10. The owner asked for the
  * room the five-card strip took on Home back, so the strip's cards moved like
  * this:
- * - the three INFORMATIONAL cards - Right now, Attention budget and What Jarvis
+ * - the three INFORMATIONAL cards - Right now, Attention budget and What Atlas
  *   is doing - are drawn here, as rows in the menu's own "Top strip" section
  *   ([HudLayout.moreStrip] over the saved layout, so the editor's order and the
  *   app's hide rules still decide). They are things to check, not things to act
@@ -7449,7 +7449,7 @@ private fun ProjectChatMarker(name: String) {
  *   you." gate is untouched - that is a security decision, not discoverability.
  * - "Pinned messages" moved into History's own header as one compact "Pinned"
  *   action: the same PinnedScreen, one tap from where the chats are.
- * - "Jarvis Presets" left for Home's one-tap "Presets ->" door in
+ * - "Atlas Presets" left for Home's one-tap "Presets ->" door in
  *   [ModelDoorsRow], which already sat beside the Galaxy.
  * - Think, Coach this and Incognito moved one tap deeper into [HomeMoreModes],
  *   behind the one "Modes" row.

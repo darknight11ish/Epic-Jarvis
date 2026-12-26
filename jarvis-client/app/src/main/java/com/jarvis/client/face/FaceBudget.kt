@@ -18,13 +18,13 @@ import kotlin.math.min
  * frame costs are passed in - so it is unit-tested on the JVM
  * (`FaceBudgetTest`).
  *
- * The kit (the Jarvis Reactor Kit artifact) is the reference for every number
+ * The kit (the Atlas Reactor Kit artifact) is the reference for every number
  * here. Where the phone differs, the difference is written next to it.
  */
 
 /**
  * The kit's `SOLO.detail = Math.max(1.9, Q.detail)`: its single-face view
- * never draws below a detail of 1.9, and the kit calls that view "what Jarvis
+ * never draws below a detail of 1.9, and the kit calls that view "what Atlas
  * will really look like". Top-level rather than in [QualityTier]'s companion,
  * because enum entries are built before their companion object is.
  */

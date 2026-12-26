@@ -40,7 +40,7 @@ class MemoryProfileTest {
         }
         assertTrue(flat.contains("export const PIN_LABEL = \"Pin\";"))
         assertTrue(flat.contains("export const UNPIN_LABEL = \"Unpin\";"))
-        assertTrue(flat.contains("\"Your PC's Jarvis does not have the \\\"Always keep in mind\\\" list yet.\""))
+        assertTrue(flat.contains("\"Your PC's Atlas does not have the \\\"Always keep in mind\\\" list yet.\""))
         assertTrue(flat.contains("characters used`"))
     }
 

@@ -11,13 +11,13 @@
 //!
 //! ## The four settings (Settings, "Security")
 //!
-//! * **App lock** - off by default. On: opening the Jarvis bar, the Brain,
+//! * **App lock** - off by default. On: opening the Atlas bar, the Brain,
 //!   Settings or the HUD needs Windows Hello, and so does coming back to one
 //!   of them after being away longer than "Lock again after" (straight away,
 //!   1, 5 or 15 minutes; 1 minute by default). One of them left open on
 //!   screen is hidden once that time is up ([`spawn_watch`]). The widget
 //!   stays on the desktop, but while the lock is on its approval card shows
-//!   only the notice's title, and its Approve opens the Jarvis bar - behind
+//!   only the notice's title, and its Approve opens the Atlas bar - behind
 //!   the lock - instead of approving (`commands::answer_approval`,
 //!   `open_approval_in_quickbar`; apps security audit M3, the owner's
 //!   decision 2026-09-25). Deny still works from the widget, as on the phone.
@@ -245,7 +245,7 @@ impl LockState {
     }
 }
 
-/// True when the Jarvis bar, the Brain, Settings, the HUD, the Story desk or an
+/// True when the Atlas bar, the Brain, Settings, the HUD, the Story desk or an
 /// extra chat window has the keyboard focus. Asked of Windows through Tauri each time,
 /// not remembered.
 ///
@@ -291,7 +291,7 @@ fn covered_focused(app: &AppHandle) -> bool {
 //
 // Being honest about what this is worth, because it is easy to overstate:
 //
-// * It DOES keep Jarvis's own windows out of a screen capture made through
+// * It DOES keep Atlas's own windows out of a screen capture made through
 //   Windows' own capture APIs (`PrintScreen`, Snipping Tool, the Game Bar, a
 //   screen recorder, a screen share) on Windows 10 2004 and newer. Before that
 //   build `WDA_EXCLUDEFROMCAPTURE` degrade to `WDA_MONITOR`, where the window
@@ -319,7 +319,7 @@ fn covered_focused(app: &AppHandle) -> bool {
 
 /// The windows a capture is blocked on while the app is locked.
 ///
-/// Every window this app can put Jarvis's words in, by Tauri's own label. The
+/// Every window this app can put Atlas's words in, by Tauri's own label. The
 /// four App lock covers (`Covered`) hide themselves once the owner has been
 /// away, so this list buys nothing for them in that state - but a window is
 /// still on screen between the moment the owner leaves and the moment the
@@ -328,13 +328,13 @@ fn covered_focused(app: &AppHandle) -> bool {
 /// and wrong to leave out. The rest are the windows that stay visible while
 /// locked, which is the gap this feature closes.
 ///
-/// `onboarding` is here for the same reason as the rest: it draws Jarvis's
+/// `onboarding` is here for the same reason as the rest: it draws Atlas's
 /// words, and a one-time window is not a licence to leak them.
 ///
 /// The two badges (`live-badge`, `watch-badge`) are NOT here. They are the
 /// small status marks for a Live session and "Watch with me", drawn over
-/// whatever else is on screen; their words ("Jarvis is watching") are the whole
-/// point of them, and blocking them would hide the notice that Jarvis is
+/// whatever else is on screen; their words ("Atlas is watching") are the whole
+/// point of them, and blocking them would hide the notice that Atlas is
 /// listening or looking - the opposite of what this project wants.
 pub const SNAPSHOT_LABELS: [&str; 10] = [
     crate::QUICKBAR_LABEL,
@@ -373,7 +373,7 @@ pub fn set_pairing_code_shown(on: bool) {
     PAIRING_CODE_SHOWN.store(on, Ordering::SeqCst);
 }
 
-/// True when a screen capture of Jarvis's windows must not show their content.
+/// True when a screen capture of Atlas's windows must not show their content.
 ///
 /// The rule, in one place: a pairing code is on screen, or the Brain's private
 /// lists are hidden (the owner's decision of 2026-10-28: "Hide memory lists and
@@ -606,7 +606,7 @@ impl Asker {
         }
     }
 
-    /// Asked from the tray, which has no page of its own: the Jarvis bar is
+    /// Asked from the tray, which has no page of its own: the Atlas bar is
     /// created at startup, so it is always this app's window to show the
     /// system prompt over (the same fallback [`owner_for`] makes). `label`
     /// is `None` on purpose - the tray is not a covered window, so a
@@ -649,7 +649,7 @@ fn unlock_target(which: Covered, target: Option<&str>) -> &str {
 
 /// The window the unlock prompt is shown over, when a hotkey or the tray
 /// asked to open something: the window being unfolded when it exists, else the
-/// category's own window, else the Jarvis bar (created at startup, so it always
+/// category's own window, else the Atlas bar (created at startup, so it always
 /// does). All are this app's own - the prompt belongs to this process, which is
 /// the one the hotkey or the click just gave the right to come to the front.
 fn owner_for(app: &AppHandle, which: Covered, target: Option<&str>) -> isize {
@@ -954,7 +954,7 @@ pub fn may_open_window(app: &AppHandle, label: &str) -> bool {
 }
 
 /// [`may_open`]'s gate for a sensitive action that opens NO window - the
-/// tray's "Update Jarvis to <version>" row, which patches the live backend
+/// tray's "Update Atlas to <version>" row, which patches the live backend
 /// (DEF-045). With App lock on and the owner away it asks Windows Hello with
 /// the same words and the same fail-closed verdict as every other gate here,
 /// and returns `Ok(())` only once the owner confirmed, so the caller does its
@@ -1198,10 +1198,10 @@ pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
 }
 
 /// True when App lock is on and would ask Windows Hello before showing a
-/// Jarvis window now - the owner has been away longer than "Lock again
-/// after" and no Jarvis window has focus. Jarvis Live on this PC ends then,
+/// Atlas window now - the owner has been away longer than "Lock again
+/// after" and no Atlas window has focus. Atlas Live on this PC ends then,
 /// and cannot start (live.rs): someone else at the PC must not be able to
-/// talk to Jarvis through a session the owner left running. Asks nothing.
+/// talk to Atlas through a session the owner left running. Asks nothing.
 pub fn app_locked(app: &AppHandle) -> bool {
     let security = current(app);
     if !security.app_lock {
@@ -1217,11 +1217,11 @@ const WATCH_EVERY: Duration = Duration::from_secs(5);
 
 /// Locks what was left on screen. Started once, from `setup`.
 ///
-/// The focus check in [`on_window_event`] catches someone clicking a Jarvis
+/// The focus check in [`on_window_event`] catches someone clicking an Atlas
 /// window after the owner left - but a Brain or Settings window left open and
 /// visible on a second screen can be READ without being clicked. So every few
 /// seconds: when the owner has been away longer than "Lock again after", the
-/// Jarvis bar, the Brain, Settings, the HUD and the Story desk are hidden (App lock on), and a Show
+/// Atlas bar, the Brain, Settings, the HUD and the Story desk are hidden (App lock on), and a Show
 /// on the Brain's memory lists ends (private answers on). Opening one again
 /// asks Windows Hello, as ever.
 pub fn spawn_watch(app: AppHandle) {
@@ -1275,7 +1275,7 @@ pub fn spawn_watch(app: AppHandle) {
 /// Tells every window that the private lists are hidden again.
 ///
 /// ONE broadcast, not a list of labels. It used to be two `emit_to` calls
-/// (the Brain and the Jarvis bar), and that is what let privacy audit P-1
+/// (the Brain and the Atlas bar), and that is what let privacy audit P-1
 /// happen: the HUD's memory graph holds the owner's saved fact sentences and
 /// the names of the people in them, the reveal that let it read them
 /// unredacted ends, and this event is the only thing that can say so - but the
@@ -1643,7 +1643,7 @@ mod capture_tests {
     #[test]
     fn the_lock_blocks_once_it_would_ask_for_windows_hello() {
         // The feature: the owner has walked away, so a capture must not show
-        // Jarvis's windows.
+        // Atlas's windows.
         assert!(block(true, false, true));
     }
 
@@ -1873,7 +1873,7 @@ mod capture_tests {
         assert!(
             !SNAPSHOT_LABELS.contains(&crate::live::BADGE_LABEL)
                 && !SNAPSHOT_LABELS.contains(&crate::look::BADGE_LABEL),
-            "a badge that says Jarvis is watching must stay in a capture"
+            "a badge that says Atlas is watching must stay in a capture"
         );
     }
 }
@@ -1966,7 +1966,7 @@ mod capture_probe {
         // we care about.
         RegisterClassW(&class);
 
-        let title = wide("Jarvis capture probe");
+        let title = wide("Atlas capture probe");
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW,
             CLASS.as_ptr(),

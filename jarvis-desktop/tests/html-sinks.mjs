@@ -1,4 +1,4 @@
-// The Jarvis bar can approve things and control tasks, and it paints text a
+// The Atlas bar can approve things and control tasks, and it paints text a
 // model wrote. The one thing standing between a model's words and the page is
 // that every HTML sink is fed escaped or rendered-and-escaped text
 // (`escapeHtml`, `renderMarkdown`) or a constant. This test walks src/*.js and

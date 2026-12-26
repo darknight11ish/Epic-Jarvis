@@ -32,7 +32,7 @@ The DOM drawing of the desktop panel is proven by CI's browser suites and by
 the owner opening it; the phone screen by the same CI build.
 
 The owner's request, in their words: a skippable comprehensive intro tutorial,
-tutorials for each of the major parts of Jarvis, on the desktop program and in
+tutorials for each of the major parts of Atlas, on the desktop program and in
 the Android app, with the progress of tutorial completion recorded and the
 ability to quit a specific tutorial and resume it later. The same tutorials on
 both apps, but a different section for the desktop program and a different
@@ -54,7 +54,7 @@ Two decisions the owner made when asked:
   marker** (`ONBOARDING_VERSION`, stored under `onboarding_version`) precisely so
   that a corrected onboarding can be shown again. That is the pattern this
   design extends, one level down: per tutorial instead of one whole window.
-* `backend/jarvis_pc_help.py` — the "what can this PC do" answers Jarvis gives
+* `backend/jarvis_pc_help.py` — the "what can this PC do" answers Atlas gives
   when asked. Nothing to do with a tutorial, but it is where some of the FAQ's
   facts already live, and the two must not disagree.
 * **Nothing on the phone.** `jarvis-client` has no onboarding, no welcome and no
@@ -73,7 +73,7 @@ and `tools/check_parity.py` has something to check.
   "id": "memory",                       // stable; progress is keyed by this
   "version": 1,                         // bumped when the steps change
   "section": "both",                    // "pc" | "phone" | "both"
-  "title": "What Jarvis remembers",
+  "title": "What Atlas remembers",
   "why": "One line saying what this is for.",
   "minutes": 2,
   "steps": [
@@ -93,14 +93,14 @@ blank card at run time.
 
 **Sections.** `section` splits the catalogue into the two the owner asked for:
 
-* **Desktop** — everything that happens on the PC: the HUD and the Jarvis bar,
+* **Desktop** — everything that happens on the PC: the HUD and the Atlas bar,
   approval cards, Brain, focus sessions, Projects, the wiki and notes,
-  documents, screens and "Look at this", Jarvis Live, the animals, backups, the
+  documents, screens and "Look at this", Atlas Live, the animals, backups, the
   stop-everything hotkey.
 * **Android** — the phone: pairing by QR, talking on the phone, Live, the
   approval card and swiping, notifications, history, Temporary, what stays on
   the PC.
-* **Both** — the intro ("what Jarvis is, and the five rules"), memory and
+* **Both** — the intro ("what Atlas is, and the five rules"), memory and
   learning, what asks first, voice and faces, crisis help, privacy, the FAQ.
 
 A tutorial with `section: "both"` appears in each app's own list, so the owner
@@ -161,7 +161,7 @@ Memory"). So:
   `lib.rs`'s `invoke_handler` beside `hardware::get_pc_help`), because that is
   how every other page reaches the backend.
 * The intro is **offered once** from the Brain's own list (a line at the top:
-  "New here? Start with What Jarvis is"), never a modal that blocks anything.
+  "New here? Start with What Atlas is"), never a modal that blocks anything.
   The existing first-run `onboarding.html` is untouched: it is six screens
   about first setup and how to use it, and this is the reference the owner comes back to.
 
@@ -181,13 +181,13 @@ The intro, then one per major part. Each is 4–8 steps and two minutes.
 
 | # | Section | Tutorial |
 |---|---|---|
-| 1 | both | **What Jarvis is** — the intro: what it runs on, where your words go, the five rules |
-| 2 | both | **Talking to it** — the talk button, "Hey Jarvis", Live, what a voice check does |
+| 1 | both | **What Atlas is** — the intro: what it runs on, where your words go, the five rules |
+| 2 | both | **Talking to it** — the talk button, "Hey Atlas", Live, what a voice check does |
 | 3 | both | **What asks first** — approval cards, the tiers, how to make something stricter |
 | 4 | both | **Memory and learning** — what is learned, what waits, Forget and Erase the words |
 | 5 | both | **Records and history** — chat history, encryption, the read-only approval list, the audit log |
-| 6 | both | **When something is wrong** — errors, "Jarvis isn't connected", the stop-everything hotkey, crisis help |
-| 7 | pc | **The desktop at a glance** — HUD, the Jarvis bar, the tray, the approval widget |
+| 6 | both | **When something is wrong** — errors, "Atlas isn't connected", the stop-everything hotkey, crisis help |
+| 7 | pc | **The desktop at a glance** — HUD, the Atlas bar, the tray, the approval widget |
 | 8 | pc | **Brain** — the settings, the "What asks first" page, your memory lists |
 | 9 | pc | **Focus sessions** — starting one, what it watches (and what it never stores) |
 | 10 | pc | **Timers, reminders and the schedule** — including what needs no card |
@@ -195,7 +195,7 @@ The intro, then one per major part. Each is 4–8 steps and two minutes.
 | 12 | pc | **Notes and the wiki** — Obsidian, Logseq, Joplin, the "Jarvis Wiki" folder |
 | 13 | pc | **Documents, files and search** — asking about PDFs and Word files, the import |
 | 14 | pc | **Screens and pictures** — "Look at this", "Watch with me", what is kept |
-| 15 | pc | **Home, calendar and email** — what Jarvis may read, and what always asks |
+| 15 | pc | **Home, calendar and email** — what Atlas may read, and what always asks |
 | 16 | pc | **The faces** — picking an animal, voices, what the expressions mean |
 | 17 | pc | **Backups and recovery** — the locked backup, the recovery code, what a lost code means |
 | 18 | phone | **Pairing your phone** — QR, the typed code, the card on the PC |
@@ -220,7 +220,7 @@ hold it verbatim.
 
 **Privacy and rules**
 
-1. **Does Jarvis send my things anywhere?** Email, files, credentials and saved
+1. **Does Atlas send my things anywhere?** Email, files, credentials and saved
    memory are only ever read by the model on this PC. Web search, the chatbot
    driver and online weather are the named exceptions, each asks first, and web
    search can be your own SearXNG on this PC.
@@ -235,8 +235,8 @@ hold it verbatim.
 
 **Everyday use**
 
-5. **How do I start talking to it?** The talk button, "Hey Jarvis", or the
-   phone's tile. The same setting can make "Hey Jarvis" stricter than the
+5. **How do I start talking to it?** The talk button, "Hey Atlas", or the
+   phone's tile. The same setting can make "Hey Atlas" stricter than the
    button.
 6. **Why did it keep an answer on screen instead of reading it out?** It used a
    sensitive fact, or a reading tool (email, files, notes, memory), or your
@@ -253,11 +253,11 @@ hold it verbatim.
    stay until you Forget or Erase them — the delete dialog says so, and backups
    keep a copy until they age out.
 10. **What happens if I lose my backup recovery code?** The backup is useless,
-    and nobody can open it — including Jarvis. That is the point of the code.
+    and nobody can open it — including Atlas. That is the point of the code.
 
 **When something is wrong**
 
-11. **It says "Jarvis isn't connected".** The PC's backend is not answering —
+11. **It says "Atlas isn't connected".** The PC's backend is not answering —
     usually the app is closed, asleep, or the model is loading. The tray icon
     says the same thing.
 12. **How do I stop it mid-action?** The stop-everything hotkey, the phone's
@@ -273,7 +273,7 @@ hold it verbatim.
 
 **Setup and upkeep**
 
-16. **How do I update Jarvis?** Pull the repository and run
+16. **How do I update Atlas?** Pull the repository and run
     `scripts/apply-patches.ps1`, then restart. The patcher leaves your
     `jarvis-framework.toml` alone.
 17. **Do I need the second graphics card?** No. Picture understanding and the
@@ -390,7 +390,7 @@ Anything short of that is a book with buttons, which is what ships today.
 Two things it must never do, because they are this project's rules and not
 style choices:
 
-* **It never acts on Jarvis's behalf.** Pointing at a control is not pressing
+* **It never acts on Atlas's behalf.** Pointing at a control is not pressing
   it. If a step could perform the action itself, it could approve, send or
   spend — rule 4 and the gate exist to stop exactly that. A tutorial that
   presses a button is a tutorial that can approve, and there will not be one.
@@ -430,7 +430,7 @@ This is the heart of the request, and the two lists share almost nothing.
 |---|---|
 | The prompt field and the palette | `#prompt`, `#palette` |
 | The approval card, and that the PC decides it | `#approval`, `#approval-approve` |
-| The talk button and "Hey Jarvis" | `#mic`, `#voice-auto` |
+| The talk button and "Hey Atlas" | `#mic`, `#voice-auto` |
 | The HUD window and its talk button | `#talk` in `jarvis_hud.html` |
 | The faces | the Faces window |
 | Hotkeys: stop everything, talk-to-type, Live | Settings → Hotkeys |
@@ -466,7 +466,7 @@ This is the heart of the request, and the two lists share almost nothing.
   editing, not authoring from scratch.
 * **Desktop observation** — cheap and contained. `tutorials.js` is an ES module
   in the **same document** as every control it points at: the Brain panel, the
-  Jarvis bar (`index.html`) and the HUD (`jarvis_hud.html`) are separate
+  Atlas bar (`index.html`) and the HUD (`jarvis_hud.html`) are separate
   windows with no iframes, so `document.querySelector` reaches the real thing.
   Pointing is `scrollIntoView` plus one CSS class; noticing is a listener on
   the named control. No Rust, no new Tauri command, no ACL work.
@@ -528,7 +528,7 @@ What was **not** built, and why:
    platform tutorial once on first launch, never a modal, never twice.
 3. **Can it be replayed?** Yes today, through "Show this one again", and that
    should not change.
-4. **May a tutorial act on Jarvis's behalf, or only point?** Recommended:
+4. **May a tutorial act on Atlas's behalf, or only point?** Recommended:
    **only point, always**, for the reason in §2 — a tutorial that can press a
    button can approve. This is the one answer that changes the design rather
    than the content, so it is worth being explicit about.
@@ -714,14 +714,14 @@ question reads best.
     chats" to return) and on the phone it is the **Archived** chip beside the
     Show chips.
 
-23. **How do I add an event to Jarvis's own calendar?**
-    On the phone: **Brain → Jarvis Calendar → Open the calendar**, pick the day,
+23. **How do I add an event to Atlas's own calendar?**
+    On the phone: **Brain → Atlas Calendar → Open the calendar**, pick the day,
     then **Add**. Type what it is, the date and the times, and press **Save**.
     Tap an event to change it; **Delete** asks "Yes, delete it" first. On the
     PC: the HUD's **Calendar** card, then **+ Add event**; **Open calendar**
     gives the Month, Week and Day views. If the card is not on your main screen,
     press **Edit HUD** and add it. The events live on your PC only and are never
-    synced anywhere. *Where to change it:* **Settings → Jarvis Calendar** is the
+    synced anywhere. *Where to change it:* **Settings → Atlas Calendar** is the
     one ON/OFF switch in both apps; OFF hides every surface and keeps every
     event. Two honest limits: nothing rings yet — the remind-me box is saved,
     but nothing rings — and asking in chat turns the calendar on or off but does
@@ -730,25 +730,25 @@ question reads best.
 24. **How do I put a widget on my home screen?**
     Say what it should show — a heading, numbers, short lists, a bar, and up to
     four one-tap buttons from a fixed menu ("my next 3 reminders, my to-do count
-    and a 10-minute timer button") — and Jarvis makes a **preview**. Nothing is
+    and a 10-minute timer button") — and Atlas makes a **preview**. Nothing is
     added until you press **Add**; **Discard** throws the preview away. You can
     ask for an arrangement too ("put my reminders at the top", "make the count
     big"). Then, on the phone, open **Brain → Widgets** and find **On your home
-    screen**: choose which saved widget each **Jarvis widget** slot shows, then
+    screen**: choose which saved widget each **Atlas widget** slot shows, then
     press **Put it on my home screen**. The phone asks your launcher to place
-    it; a launcher may show its own confirm or refuse, and Jarvis says which of
+    it; a launcher may show its own confirm or refuse, and Atlas says which of
     the three things happened instead of claiming it worked. If your home
     screen will not add a widget by itself, touch and hold it, choose
-    **Widgets**, then **Jarvis**, then "Jarvis widget 1", "2" or "3".
+    **Widgets**, then **Atlas**, then "Atlas widget 1", "2" or "3".
 
 25. **How do I style my notifications?**
-    Say what you want in chat — "make my Jarvis notifications look like a warm
-    orange pulse" — and Jarvis answers with a **preview**: a colour from a short
+    Say what you want in chat — "make my Atlas notifications look like a warm
+    orange pulse" — and Atlas answers with a **preview**: a colour from a short
     list (ice, azure, indigo, ember — the warm orange — rose, mono), a figure
     (spark, ring, dot, star, arrow or none), a motion (still, pulse, flip or
     spinner) and a speed (slow, normal, fast). Nothing is applied until you
     press **Add**; **Discard** throws the preview away. You can also make one in
-    **Settings → Notifications from Jarvis → Notification styles**. It changes
+    **Settings → Notifications from Atlas → Notification styles**. It changes
     only how your own notifications look: it adds no button, no permission and
     no text of its own, and an approval card still offers Deny only. While App
     lock or "Hide memory lists and chat history" is on — or the phone has no
@@ -769,17 +769,17 @@ question reads best.
 
 27. **Does my PDF go to the cloud?**
     No. A file attached in a chat is read on your PC by the same reader that
-    reads a folder Jarvis may look in: it is never uploaded, never written to a
+    reads a folder Atlas may look in: it is never uploaded, never written to a
     temporary file, and never kept with the chat. Only the words it read are
     used, for that one turn, up to 12,000 characters — a longer file says how
     much was left out. PDF, Word, Excel, PowerPoint, text, Markdown and CSV are
     the kinds it reads, one file per turn, up to 2.5 MB; a picture goes in
     through the same **Attach a file** row (the picker offers photos too while
-    Pictures works), and a bigger file belongs in a folder Jarvis may look
+    Pictures works), and a bigger file belongs in a folder Atlas may look
     in. The reader used to lose the first 16 KB of every PDF and Office file;
     that was fixed on 2026-10-30, so the whole file is read now.
 
-28. **What does Jarvis send when I ask about parking?**
+28. **What does Atlas send when I ask about parking?**
     It sends a latitude, a longitude and a radius to the public parking data
     (Seattle's own block-by-block prices inside Seattle, OpenStreetMap
     everywhere), and the place name you said to the map lookup that turns it
@@ -793,11 +793,11 @@ question reads best.
     give instead skips the map lookup, so no words are sent at all.
 
 29. **Why does my widget hide its words?**
-    A widget draws only what Jarvis already shows you — your reminders, timers,
+    A widget draws only what Atlas already shows you — your reminders, timers,
     to-dos, "now playing", a few counts and a free-space bar — and some of those
     are your own words. With "Hide memory lists and chat history" or App lock
     on, the widget keeps its shape and replaces those words with "Hidden - open
-    Jarvis to see it." Nothing is missing; it waits until you prove it is you.
+    Atlas to see it." Nothing is missing; it waits until you prove it is you.
     The counts that carry no words (to-dos left, unread mail, disk space) stay
     visible. *Where to change it:* the same setting named in question 21.
 
@@ -832,7 +832,7 @@ question reads best.
     `21add9d53` the two cards cannot be raised through the installed plugin at
     all** — the build and install addresses answer "503 TypeError" before a card
     exists, and PR #996 is the fix, so treat build-and-install as blocked rather
-    than working until it lands; and Jarvis has no uninstall, so what it
+    than working until it lands; and Atlas has no uninstall, so what it
     installs stays until you remove it.
 
 ## 2. Two walkthroughs
@@ -921,7 +921,7 @@ minutes.*
    characters of the file, and the answer says when it showed only part of a
    longer one. The file's words are treated as information, never as
    instructions, and a card raised after the answer says it was proposed after
-   Jarvis read the file you attached.
+   Atlas read the file you attached.
    *Where:* the answer itself.
 
 6. **Attach it again for a second question.** The chip is gone after sending.
@@ -931,7 +931,7 @@ minutes.*
    *Where:* the same Attach a file control.
 
 **What it does not do.** One file per turn, 2.5 MB at most; a bigger file
-belongs in a folder Jarvis may look in. A picture goes in with the picture
+belongs in a folder Atlas may look in. A picture goes in with the picture
 button, not this one. The file is never uploaded, never written to a temporary
 file, and never inside a backup. Before the 2026-10-30 fix the first 16 KB of
 every PDF and Office file was lost in transit — a Windows pipe said it could
@@ -968,7 +968,7 @@ NOT-TESTABLE are never passes.**
 |---|---|---|
 | History door, archive and Archived list (PC) | The page was driven in Playwright across all six HUD shells, and the archive route has its own backend tests | The installed WebView2 window and the live Python route end to end were not driven (the change's own note) |
 | History door, archive (phone) | The Android app compiles in CI and its JVM tests pass | That change makes no claim about a run on a phone |
-| Jarvis Calendar store and routes | 88 backend checks: add/change/delete, the caps, OFF keeping every event, the DST wall clock, recurrence, no bulk form | A real calendar read in a rebuilt desktop, and any run on a phone, are the owner's field checks |
+| Atlas Calendar store and routes | 88 backend checks: add/change/delete, the caps, OFF keeping every event, the DST wall clock, recurrence, no bulk form | A real calendar read in a rebuilt desktop, and any run on a phone, are the owner's field checks |
 | Calendar card and sheet (PC) | 33 browser-free page checks and the Rust tests | The real WebView2 window — "the geometry of the sheet in the real window is the owner's eye rather than a test" (§168.7) |
 | Parking | 140 offline checks, every socket made to fail, and the phone's short answer with its map link | "The real services answer" is NOT-TESTABLE here: no test and no CI makes a live call, so it is the owner's field check |
 | Attachments | The reader on a real PDF and a real `.docx` bigger than 16 KB, through both reading paths; the file never written, never in a history row and never in a backup | Not proven on a phone: no APK from that change has been installed (its own note) |
@@ -992,7 +992,7 @@ from the `changelog.d/` fragment each change shipped with.
 | Archived is a visible list on both apps | `jarvis-desktop/src/hud-history.js:638-651` ("Your chats" / "Archived"); `jarvis-desktop/src/brain.js:6815-6840`; `jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/HistoryScreen.kt:136, 766` |
 | Hidden until Show / Windows Hello | `jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/SecurityScreen.kt:330-341` (the exact words); `jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/HistoryScreen.kt:581-583, 721`; `jarvis-desktop/src/brain.js:6011-6014`; `docs/JARVIS-API.md:4384-4391` (the route withholds every row, archived included) |
 | Where the hide-lists switch lives | `jarvis-desktop/src/settings.html:1662, 1693-1697`; `jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/SecurityScreen.kt:201-214` |
-| The calendar is Jarvis's own, kept on the PC, with four routes | `docs/JARVIS-API.md:27509-27708` (§164), especially 27532-27555 and 27640-27648 |
+| The calendar is Atlas's own, kept on the PC, with four routes | `docs/JARVIS-API.md:27509-27708` (§164), especially 27532-27555 and 27640-27648 |
 | The calendar's one switch, and OFF keeps every event | `jarvis-desktop/src/calendar-settings.js:56-59, 101`; `docs/JARVIS-API.md:27545-27555, 27650-27653, 28354-28364` |
 | The phone's calendar screen and its words | `jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/BrainScreen.kt:1109-1129`; `jarvis-client/app/src/main/java/com/jarvis/client/net/Calendar.kt:71, 84-94, 127-144`; `jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/CalendarPlate.kt:400, 682, 828, 916` |
 | The HUD's calendar card, Add event and three views | `jarvis-desktop/src/jarvis_hud.html:3566-3576` (card and its two buttons), `3779-3797` (tabs), `3869` (the form's submit); `docs/JARVIS-API.md:28259-28287` |

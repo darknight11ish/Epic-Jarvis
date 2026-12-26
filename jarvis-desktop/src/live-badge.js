@@ -1,5 +1,5 @@
 /**
- * The Jarvis Live badge (live-badge.html; live.rs `show_badge`).
+ * The Atlas Live badge (live-badge.html; live.rs `show_badge`).
  *
  * Draws the sign from the PC's session (`live-status`, fixed words and
  * minutes) with live-rules.js - the same rule the bar and the phone use -
@@ -8,7 +8,7 @@
  * buttons: End Live (never held), Mic off / Mic on / Listen anyway, Carry on
  * (after a voice pause), Resume Live (a session that ended by itself, while
  * it can be resumed), 20 more minutes (the last five), and Show the card
- * (opens the Jarvis bar at the card). Clicking the words opens the bar.
+ * (opens the Atlas bar at the card). Clicking the words opens the bar.
  * Follows the app's theme and text size (the review of 2026-09-28: it read
  * the theme once and ignored the zoom).
  */

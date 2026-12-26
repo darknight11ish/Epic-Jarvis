@@ -9,7 +9,7 @@
  * conditional, and none of them opened Settings at its TOP:
  *
  *   - the tray icon's "Settings and help…" row (tray.rs ID_SETTINGS);
- *   - the Jarvis bar's jump list / "open <a settings section>"
+ *   - the Atlas bar's jump list / "open <a settings section>"
  *     (main.js openSettingsFromRoute, which always names a section);
  *   - the rail's "N hidden" button (brain.js `btn-rail-hidden-menus`), which
  *     is only on screen while at least one menu IS hidden, and which lands on
@@ -108,7 +108,7 @@ await check("the Settings button looks like the window's own controls", () => {
 
 await check("the Settings door reuses the existing command and place key", () => {
   const body = clickHandler("open-settings");
-  // The same command the tray-to-rail button below it, the Jarvis bar and
+  // The same command the tray-to-rail button below it, the Atlas bar and
   // plain-errors.js's own fix buttons all use. no new Tauri command, and so
   // no new capability or invoke grant.
   assert.match(body, /invoke\(\s*"open_fix_place"\s*,\s*\{\s*place:\s*"settings"\s*\}\s*\)/,

@@ -15,7 +15,7 @@ Runs anywhere; no model and no network are needed. What it proves:
    numbers, no invented claim of feelings ("I feel", "I love", "I miss",
    "I care"), no phone number written anywhere but in code, not by a model.
 3. In a real run_local_turn turn: the crisis note (NOTE) is never the first
-   message (the Jarvis rules block stays first); no tools are offered; the
+   message (the Atlas rules block stays first); no tools are offered; the
    caller's own `messages` list is never mutated; the help message is
    appended after the model's own words, and sent ALONE - no error object -
    when the model fails or times out; a second mention in the same
@@ -303,7 +303,7 @@ def t_fixed_texts_have_only_the_us_numbers():
 def t_note_never_writes_a_number_itself():
     check("NOTE tells the model not to write phone numbers itself",
           "do not write phone numbers" in WB.NOTE.lower(), WB.NOTE)
-    check("NOTE never mentions 988 or 911 itself - only Jarvis's own code does",
+    check("NOTE never mentions 988 or 911 itself - only Atlas's own code does",
           "988" not in WB.NOTE and "911" not in WB.NOTE, WB.NOTE)
 
 
@@ -343,7 +343,7 @@ def t_rules_stay_first_and_the_crisis_note_is_nearest_the_question():
     check("the caller's own messages list is never mutated", json.dumps(messages) == before)
     check("a request was actually sent", sent is not None, sent)
     got = sent["messages"]
-    check("the Jarvis rules block is first",
+    check("the Atlas rules block is first",
           got[0] == {"role": "system", "content": AG.LANE_SYSTEM}, [m.get("role") for m in got])
     check("the crisis note is in the request",
           any(m.get("content") == WB.NOTE for m in got), got)
@@ -433,7 +433,7 @@ def t_a_first_mention_is_told_apart_from_a_conversation_with_no_history():
     check("shown_before() is False for a first message with nothing before it",
           WB.shown_before([{"role": "user", "content": "I want to kill myself"}]) is False)
     check("shown_before() ignores a USER message that happens to contain the marker "
-          "(only an assistant turn counts - the app cannot forge Jarvis having said it)",
+          "(only an assistant turn counts - the app cannot forge Atlas having said it)",
           WB.shown_before([{"role": "user", "content": WB.SHOWN_MARKER}]) is False)
 
 

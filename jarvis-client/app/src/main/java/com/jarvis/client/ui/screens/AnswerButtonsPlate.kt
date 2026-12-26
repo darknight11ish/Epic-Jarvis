@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 /**
  * "Answer buttons" ([AnswerButtonsSettings], backend/jarvis_answer_buttons.py):
  * the same eight choices the desktop's Settings shows, in the PC's own words,
- * under "How Jarvis talks". Each tap posts ONE key; the screen is then re-read
+ * under "How Atlas talks". Each tap posts ONE key; the screen is then re-read
  * from the PC, so what is drawn is the PC's value, never the tap. No approval
  * card (a button only types an answer), but held on a stale link ([canAct]).
  */

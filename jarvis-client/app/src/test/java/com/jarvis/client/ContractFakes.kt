@@ -11,7 +11,7 @@ import com.jarvis.client.net.TokenSource
  * `ApiContractTest`, `EventStreamContractTest` and `PicturesConfirmContractTest`
  * used to live in `androidTest`, because `ClientSettings` and `TokenStore` need
  * a `Context` to reach SharedPreferences and the Keystore. A test that needs an
- * emulator is a test that runs in the `Jarvis client` job, and that job is
+ * emulator is a test that runs in the `Atlas client` job, and that job is
  * path-filtered on `pull_request` - a pull request that touches no phone file
  * does not start it - and it is not one of the seven required checks. The wire
  * contract does not belong in the one place a merge cannot be gated on. What

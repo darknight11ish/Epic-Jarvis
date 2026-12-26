@@ -1,12 +1,12 @@
 /**
  * The second chat audit (2026-09-28; docs/studio-2026-09-28/chat-audit2-*.md),
- * on the desktop: the Jarvis bar's thread and the Brain's History, run in the
+ * on the desktop: the Atlas bar's thread and the Brain's History, run in the
  * real frontend over the fake bridge.
  *
  *   node tests/chat-thread.mjs      (needs Playwright, like the other UI tests)
  *
  * The owner's decisions: the scrollable thread hides under "Hide memory lists
- * and chat history"; a line says where Jarvis reads from; the delete dialogs
+ * and chat history"; a line says where Atlas reads from; the delete dialogs
  * say what stays. And the play-test fixes: the question shown above its
  * answer, the thread opening on its newest end, a chat that ended saying so
  * (and saying nothing was kept for a game), row-named buttons, a search that
@@ -44,7 +44,7 @@ async function youWords(page) {
   });
 }
 
-await check("where Jarvis reads from: the pairs above the line", async () => {
+await check("where Atlas reads from: the pairs above the line", async () => {
   assert.equal(CH.pairsAboveReadLine(12, 7), 5);
   assert.equal(CH.pairsAboveReadLine(3, 3), 0, "all of it is read: no line");
   assert.equal(CH.pairsAboveReadLine(3, 9), 0);
@@ -55,14 +55,14 @@ await check("where Jarvis reads from: the pairs above the line", async () => {
 });
 
 await check("Continue is refused while Live is on here, in the phone's words", async () => {
-  assert.equal(CH.CONTINUE_LIVE, "Jarvis Live is on here. End Live first, then continue the chat.");
+  assert.equal(CH.CONTINUE_LIVE, "Atlas Live is on here. End Live first, then continue the chat.");
   assert.match(await (await import("node:fs/promises")).readFile(new URL("../src/main.js", import.meta.url), "utf8"),
     /if \(!moved && liveOnHere\(\)\) \{[\s\S]{0,300}CONTINUE_LIVE/);
 });
 
 await check("the delete sentences say what stays, the same in every dialog", async () => {
   assert.equal(CH.DELETE_STAYS,
-    "Facts Jarvis learned stay. Copies in older backups stay until they age out.");
+    "Facts Atlas learned stay. Copies in older backups stay until they age out.");
   assert.equal(CH.DELETE_STAYS_TICKED,
     "Facts you did not tick stay. Copies in older backups stay until they age out.");
   const named = eraseAlsoChatNamedConfirm({ title: "Dentist", kind: "chat" }, "Today 14:05", 3);
@@ -77,9 +77,9 @@ await check("the delete sentences say what stays, the same in every dialog", asy
 });
 
 await check("what a chat taught, read only", async () => {
-  assert.equal(chatFactsTaught(0), "Jarvis is not using any fact it learned from this chat.");
-  assert.equal(chatFactsTaught(1), "Jarvis learned 1 fact from this chat, and still uses it:");
-  assert.equal(chatFactsTaught(3), "Jarvis learned 3 facts from this chat, and still uses them:");
+  assert.equal(chatFactsTaught(0), "Atlas is not using any fact it learned from this chat.");
+  assert.equal(chatFactsTaught(1), "Atlas learned 1 fact from this chat, and still uses it:");
+  assert.equal(chatFactsTaught(3), "Atlas learned 3 facts from this chat, and still uses them:");
   assert.match(chatFactsTaughtHidden(2), /hidden, so they are not shown here\./);
 });
 
@@ -353,7 +353,7 @@ await check("History: the small i opens one compact card, and Escape or a click 
     "About this conversation");
   const lines = await dialog.locator(".history-info-lines li").allInnerTexts();
   assert.deepEqual(lines.slice(0, 5), [
-    "Had in the Jarvis bar on this PC.",
+    "Had in the Atlas bar on this PC.",
     `Started: ${whenLine(NOW - 7200)}`,
     `Last used: ${whenLine(NOW - 6480)}`,
     "8 messages",
@@ -434,7 +434,7 @@ await check("History: an opened chat says what it taught, read only; a support r
   await page.waitForTimeout(400);
   const support = await page.locator(".history-facts-taught").count();
   await page.close();
-  assert.match(taught, /Jarvis learned 2 facts from this chat, and still uses them:/);
+  assert.match(taught, /Atlas learned 2 facts from this chat, and still uses them:/);
   assert.match(taught, /Owner's dentist is on Mill Road/);
   assert.equal(buttons, 0, "an opened chat's list is for reading, not for changing");
   assert.equal(support, 0);
@@ -443,7 +443,7 @@ await check("History: an opened chat says what it taught, read only; a support r
   await none.waitForTimeout(400);
   const noneText = await none.locator(".history-facts-taught").innerText();
   await none.close();
-  assert.equal(noneText, "Jarvis is not using any fact it learned from this chat.");
+  assert.equal(noneText, "Atlas is not using any fact it learned from this chat.");
 });
 
 await check("History: 'read outside text' marks the answer that read it, and a record says whose words", async () => {

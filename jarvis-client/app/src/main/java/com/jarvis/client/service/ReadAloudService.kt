@@ -41,7 +41,7 @@ import com.jarvis.client.voice.LiveRules
  *
  * THE STOP CONTROL IS THE POINT. A read that carries on out of sight must be
  * stoppable without finding the app again: this notification's Stop, the app's
- * own Stop talking button, "stop" said to Jarvis, and Stop everything all end
+ * own Stop talking button, "stop" said to Atlas, and Stop everything all end
  * it through the same door ([JarvisRuntime.stopReadingAloud]).
  *
  * STARTED ONLY BY A READ. `START_NOT_STICKY`, never at boot, and it stops

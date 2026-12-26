@@ -13,7 +13,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * The ONE place a home-screen widget's outcome is decided, and the ONE rule
  * every draw follows: **a draw always ends in a state that says something.**
  *
- * Why this file exists (the owner's bug, 2026-10-27). Every Jarvis widget sat
+ * Why this file exists (the owner's bug, 2026-10-27). Every Atlas widget sat
  * on a bare spinner for ever, on a Pixel and on a OnePlus, while the app
  * itself was connected and drawing live PC data. The spinner was not this
  * app's: it was Glance's `glance_default_loading_layout`, the static
@@ -50,7 +50,7 @@ object WidgetStates {
     const val INIT_TIMEOUT_MS = 4_000L
 
     /**
-     * How long a "Jarvis widget" 1-3 waits for the PC's `GET /api/widgets/show`
+     * How long a "Atlas widget" 1-3 waits for the PC's `GET /api/widgets/show`
      * answer. The general HTTP client's read timeout is 120 s (deliberately,
      * for chat streams), which is far longer than a home screen should be
      * allowed to say nothing.
@@ -151,7 +151,7 @@ object WidgetStates {
 
     // ------------------------------------------------------------ board ----
 
-    /** Every outcome of a "Jarvis widget" 1-3 draw. [CONTENT] is the only real content. */
+    /** Every outcome of a "Atlas widget" 1-3 draw. [CONTENT] is the only real content. */
     enum class Board { NOT_STARTED, NOT_PAIRED, NO_WIDGET, STALE, GONE, FAILED, TIMED_OUT, CONTENT }
 
     /** What the PC's `GET /api/widgets/show` produced, in the shapes a draw can end in. */
@@ -219,7 +219,7 @@ object WidgetStates {
     /**
      * The quick-link widget's outcome. It used to draw the raw [LinkState],
      * which meant a process the launcher woke only to draw this said
-     * "Offline" even when the truth was "Jarvis is not running here, and this
+     * "Offline" even when the truth was "Atlas is not running here, and this
      * phone may not even be paired". Both of those are worth opening the app
      * for, and neither is "Offline".
      */

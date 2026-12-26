@@ -7,8 +7,8 @@
   "questions": [
     {
       "id": "talk_style",
-      "title": "How should Jarvis talk?",
-      "help": "This changes only how answers are worded. It never changes what Jarvis does or what it asks you first.",
+      "title": "How should Atlas talk?",
+      "help": "This changes only how answers are worded. It never changes what Atlas does or what it asks you first.",
       "section": "talking",
       "version": 1,
       "multi": false,
@@ -28,7 +28,7 @@
     },
     {
       "id": "humour",
-      "title": "Should Jarvis use a little humour?",
+      "title": "Should Atlas use a little humour?",
       "help": "Occasional light humour when it fits. Never on cards, errors, or serious topics.",
       "section": "talking",
       "version": 1,
@@ -49,8 +49,8 @@
     },
     {
       "id": "carefulness",
-      "title": "How careful should Jarvis be before it acts?",
-      "help": "Which of your things Jarvis may read, and whether it asks first. Making it MORE careful happens at once; making it LESS careful asks you on its own card, one for each thing.",
+      "title": "How careful should Atlas be before it acts?",
+      "help": "Which of your things Atlas may read, and whether it asks first. Making it MORE careful happens at once; making it LESS careful asks you on its own card, one for each thing.",
       "section": "reading",
       "version": 1,
       "multi": false,
@@ -68,14 +68,14 @@
         {
           "id": "trusting",
           "label": "Trusting - go ahead without a card",
-          "detail": "Jarvis may read and write those seven without asking. Each one still asks you on its own card before it changes, and it can only be changed from the PC."
+          "detail": "Atlas may read and write those seven without asking. Each one still asks you on its own card before it changes, and it can only be changed from the PC."
         }
       ],
       "all_none": false
     },
     {
       "id": "learning",
-      "title": "How should Jarvis learn?",
+      "title": "How should Atlas learn?",
       "help": "Facts about you and your projects are learned from YOUR own words only. Turning learning on, or letting sensitive topics be learned automatically, asks you on a card. Turning things off is instant.",
       "section": "learning",
       "version": 1,
@@ -102,7 +102,7 @@
     {
       "id": "reading_tools",
       "title": "Which of your things may the AI model read when you ask?",
-      "help": "These are the tools Jarvis may be offered at all. Turning one on shows its own approval card and asks for Windows Hello, on the PC; turning one off is instant. All / None applies to the whole list.",
+      "help": "These are the tools Atlas may be offered at all. Turning one on shows its own approval card and asks for Windows Hello, on the PC; turning one off is instant. All / None applies to the whole list.",
       "section": "reading",
       "version": 1,
       "multi": true,
@@ -132,7 +132,7 @@
     },
     {
       "id": "web_search",
-      "title": "Should Jarvis be able to search the web?",
+      "title": "Should Atlas be able to search the web?",
       "help": "A search still shows its exact words on a card first when private things could slip in. Turning web search on raises its one card; turning it off is instant.",
       "section": "reading",
       "version": 1,
@@ -153,7 +153,7 @@
     },
     {
       "id": "search_asking",
-      "title": "How often should Jarvis ask before a web search?",
+      "title": "How often should Atlas ask before a web search?",
       "help": "By default a search asks only when it could include something private. Asking before EVERY search is stricter and instant; turning that back off raises a card.",
       "section": "reading",
       "version": 1,
@@ -174,8 +174,8 @@
     },
     {
       "id": "search_provider",
-      "title": "Which search service should Jarvis use?",
-      "help": "The service only sees the words of a search Jarvis decides to make. Some need a key you add later in Settings; changing this is instant.",
+      "title": "Which search service should Atlas use?",
+      "help": "The service only sees the words of a search Atlas decides to make. Some need a key you add later in Settings; changing this is instant.",
       "section": "reading",
       "version": 1,
       "multi": false,
@@ -215,7 +215,7 @@
     },
     {
       "id": "screen_pictures",
-      "title": "What may Jarvis look at or draw on this PC?",
+      "title": "What may Atlas look at or draw on this PC?",
       "help": "Each of these has its own existing card or switch. Picture mode and the headless browser each raise their own card when turned on. All / None applies to the whole list.",
       "section": "screen",
       "version": 1,
@@ -233,7 +233,7 @@
         },
         {
           "id": "pictures",
-          "label": "Let me ask Jarvis to make pictures",
+          "label": "Let me ask Atlas to make pictures",
           "detail": ""
         },
         {
@@ -319,7 +319,7 @@
     {
       "id": "voice",
       "title": "Which voice options should be on?",
-      "help": "These only change how Jarvis sounds. This questionnaire never starts voice training - that stays your own step, in Settings. All / None applies to the whole list.",
+      "help": "These only change how Atlas sounds. This questionnaire never starts voice training - that stays your own step, in Settings. All / None applies to the whole list.",
       "section": "voice",
       "version": 1,
       "multi": true,
@@ -400,7 +400,7 @@
     },
     {
       "id": "main_use",
-      "title": "What will you mostly use Jarvis for?",
+      "title": "What will you mostly use Atlas for?",
       "help": "This recommends one of the existing work presets. It changes NO model by itself: a preset is only applied by choosing it in the preset selector, where its own ONE card asks you.",
       "section": "models",
       "version": 1,
@@ -441,8 +441,8 @@
     },
     {
       "id": "personality",
-      "title": "Which personality should Jarvis have?",
-      "help": "The personality changes how Jarvis words things - its tone and character - and nothing else: not what it does, not what it asks you first, and no approval card. It is the same choice the Personality control in Settings makes.",
+      "title": "Which personality should Atlas have?",
+      "help": "The personality changes how Atlas words things - its tone and character - and nothing else: not what it does, not what it asks you first, and no approval card. It is the same choice the Personality control in Settings makes.",
       "section": "talking",
       "version": 2,
       "multi": false,
@@ -502,8 +502,8 @@
     },
     {
       "id": "antislop",
-      "title": "Should Jarvis avoid AI-sounding writing?",
-      "help": "The Anti-Slop filter takes out the phrases that make writing sound machine-made. It changes only the words, so neither direction asks on a card. \"During\" filters as Jarvis writes; \"after\" audits the answer and lists what it would change instead.",
+      "title": "Should Atlas avoid AI-sounding writing?",
+      "help": "The Anti-Slop filter takes out the phrases that make writing sound machine-made. It changes only the words, so neither direction asks on a card. \"During\" filters as Atlas writes; \"after\" audits the answer and lists what it would change instead.",
       "section": "talking",
       "version": 2,
       "multi": false,
@@ -515,20 +515,20 @@
         },
         {
           "id": "during",
-          "label": "Yes, filter it as Jarvis writes",
+          "label": "Yes, filter it as Atlas writes",
           "detail": "The filter works while the answer is written."
         },
         {
           "id": "after",
           "label": "Yes, but only list what it would change first",
-          "detail": "Jarvis answers normally, then audits its own wording."
+          "detail": "Atlas answers normally, then audits its own wording."
         }
       ],
       "all_none": false
     },
     {
       "id": "lights_without_card",
-      "title": "May Jarvis switch lights, plugs and fans without a card?",
+      "title": "May Atlas switch lights, plugs and fans without a card?",
       "help": "On means a light, plug or fan in your home can be switched without a card each time. Turning that on raises ONE approval card first; turning it back off is instant. Nothing else in your home changes.",
       "section": "reading",
       "version": 2,
@@ -549,8 +549,8 @@
     },
     {
       "id": "reworded_memories",
-      "title": "Should Jarvis save a fact when it had to reword it?",
-      "help": "Facts are normally learned from your own words. With this on, Jarvis may also save a fact whose words are its own - which is how it can keep something you implied rather than said. Off by default; turning it on raises its own card.",
+      "title": "Should Atlas save a fact when it had to reword it?",
+      "help": "Facts are normally learned from your own words. With this on, Atlas may also save a fact whose words are its own - which is how it can keep something you implied rather than said. Off by default; turning it on raises its own card.",
       "section": "learning",
       "version": 2,
       "multi": false,
@@ -570,8 +570,8 @@
     },
     {
       "id": "chat_history",
-      "title": "Should Jarvis keep your chats and voice transcripts on this PC?",
-      "help": "On keeps the conversation on this PC so Jarvis can pick it up later; it is kept encrypted. Off means nothing is written. Turning it back on raises its own card; turning it off is instant.",
+      "title": "Should Atlas keep your chats and voice transcripts on this PC?",
+      "help": "On keeps the conversation on this PC so Atlas can pick it up later; it is kept encrypted. Off means nothing is written. Turning it back on raises its own card; turning it off is instant.",
       "section": "learning",
       "version": 2,
       "multi": false,
@@ -592,7 +592,7 @@
     {
       "id": "media_index",
       "title": "Should recordings and videos be searchable by their words?",
-      "help": "On keeps readable words from recordings and videos in the folders you listed, so Jarvis can find them later. Off stops keeping them and is instant; turning it back on raises its own card.",
+      "help": "On keeps readable words from recordings and videos in the folders you listed, so Atlas can find them later. Off stops keeping them and is instant; turning it back on raises its own card.",
       "section": "learning",
       "version": 2,
       "multi": false,
@@ -633,8 +633,8 @@
     },
     {
       "id": "voice_speed",
-      "title": "How fast should Jarvis speak?",
-      "help": "This only changes how fast spoken answers are read. It never changes what Jarvis says, and no card either way.",
+      "title": "How fast should Atlas speak?",
+      "help": "This only changes how fast spoken answers are read. It never changes what Atlas says, and no card either way.",
       "section": "voice",
       "version": 2,
       "multi": false,
@@ -659,7 +659,7 @@
     },
     {
       "id": "one_moment",
-      "title": "Should Jarvis say \"One moment\" while it thinks?",
+      "title": "Should Atlas say \"One moment\" while it thinks?",
       "help": "The short spoken line before a slower answer. Off hides it everywhere both apps speak, and no card either way.",
       "section": "voice",
       "version": 2,
@@ -680,7 +680,7 @@
     },
     {
       "id": "live_idle_seconds",
-      "title": "How long should Jarvis Live wait before it turns itself off?",
+      "title": "How long should Atlas Live wait before it turns itself off?",
       "help": "How long Live keeps listening after it last hears you. This never starts Live and never opens the microphone; no card either way.",
       "section": "voice",
       "version": 2,
@@ -711,8 +711,8 @@
     },
     {
       "id": "bigger_model_hints",
-      "title": "Should Jarvis offer the bigger model when it would help?",
-      "help": "These only decide whether Jarvis OFFERS a bigger model at a moment it might help. Every offer still needs your yes, and no model is switched by this answer. All / None applies to the whole list.",
+      "title": "Should Atlas offer the bigger model when it would help?",
+      "help": "These only decide whether Atlas OFFERS a bigger model at a moment it might help. Every offer still needs your yes, and no model is switched by this answer. All / None applies to the whole list.",
       "section": "models",
       "version": 2,
       "multi": true,

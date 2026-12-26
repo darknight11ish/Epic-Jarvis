@@ -1,7 +1,7 @@
-# Topic controls: include or exclude topics in Jarvis's brain (design, 2026-09-30)
+# Topic controls: include or exclude topics in Atlas's brain (design, 2026-09-30)
 
 Status: **backend and both apps built 2026-09-30** (a first audit's fixes are in). The owner asked
-(2026-09-30): "add the ability to adjust the brain of Jarvis to include or exclude
+(2026-09-30): "add the ability to adjust the brain of Atlas to include or exclude
 different topics". The backend (JARVIS-API section 107) is built and tested; the
 last section of this file, **"Slice contract (frozen)"**, is what the apps are
 built against and wins over anything above it where they differ (its last part
@@ -47,7 +47,7 @@ Owner's answers (2026-09-30):
 What this is **not**:
 
 - Not chat tags. Tags label whole chats in History (`docs/CHAT-TAGS-DESIGN.md`).
-  Topics filter what Jarvis learns and uses. Section 2 says how they differ.
+  Topics filter what Atlas learns and uses. Section 2 says how they differ.
 - Not a new way to save or send anything anywhere. Nothing leaves the PC
   (rule 1). No cloud model is involved in sorting.
 - Not the memory graph. The Galaxy stays desktop-only (CLAUDE.md standing rule).
@@ -116,7 +116,7 @@ topic_skips   topic_id, day, n      (a COUNT of facts not saved; no words)
   feature ships nothing about learning or answers changes** (tested, section 9).
 - One topic per fact (`fact_id` is the key). When a fact fits two topics, the
   stricter one wins and the other is kept as `alt_topic_id` (an id, no words) so
-  the check list can say "Jarvis filed this under Work; it also fits Family".
+  the check list can say "Atlas filed this under Work; it also fits Family".
 - `private` survives rename (it belongs to the id). Only the owner sets it on a
   topic of their own; setting it is immediate, clearing it is a card.
 - Erase keeps the row: the topic id is a label, not words, like `meta.kind`
@@ -149,7 +149,7 @@ topic_skips   topic_id, day, n      (a COUNT of facts not saved; no words)
    the learner's own local model (loopback, not a cloud model, the same checks
    `jarvis_sensitive.learner_model()` makes), one short call with a random data
    tag, JSON only, "unsure" allowed. Stored as `how="model"`, `checked=0`, shown
-   in the check list as "Jarvis guessed". The model can only choose among topic
+   in the check list as "Atlas guessed". The model can only choose among topic
    names it is given; it can never create a topic, change a mode, or move a fact
    **out of** a topic that layer 1 or 2 chose. Unsure, no answer, or a timeout is
    Unsorted (with the "unsure" flag from section 4.3).
@@ -166,12 +166,12 @@ owner's own tap ("File under...") always wins and sets `how="owner"`,
   current fact and writes labels only: `how="rule"`, `checked=0`. It never edits,
   retires or hides a fact, and never calls a model. It is one job on the one
   scheduler, paced like the overnight tidy. Layer 3 over old facts is a separate
-  opt-in switch ("Let Jarvis's local model help sort"), off to start, at most 20
+  opt-in switch ("Let Atlas's local model help sort"), off to start, at most 20
   facts a night, and the first time it is turned on it is an ordinary switch (it
   reads the owner's own facts with the local model, as the learner already does,
   so no card; a note in the app says so).
 - **Unchecked labels still count.** If they did not, Off would leak every fact
-  the owner had not yet reviewed. The app says so: "Jarvis sorted 212 of your
+  the owner had not yet reviewed. The app says so: "Atlas sorted 212 of your
   230 facts by guessing from the words. Check them so switching a topic off works
   as you expect."
 - **"Check these"** is a list of unchecked facts in batches of 10, grouped by
@@ -191,10 +191,10 @@ A mode is two switches: **learn** and **use**.
 
 | Mode | Plain words for the app | learn | use |
 |---|---|---|---|
-| `both` | Learn and use. Jarvis remembers new things about this and uses them in answers. | yes | yes |
-| `use_only` | Use, but don't learn. Jarvis keeps what it knows and uses it, but saves nothing new. | no | yes |
-| `learn_only` | Learn, but don't use. Jarvis keeps learning quietly, but leaves this out of its answers. | yes | no |
-| `off` | Off. Jarvis neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. | no | no |
+| `both` | Learn and use. Atlas remembers new things about this and uses them in answers. | yes | yes |
+| `use_only` | Use, but don't learn. Atlas keeps what it knows and uses it, but saves nothing new. | no | yes |
+| `learn_only` | Learn, but don't use. Atlas keeps learning quietly, but leaves this out of its answers. | yes | no |
+| `off` | Off. Atlas neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. | no | no |
 
 If a fact had two topics the effective mode is the AND of both (stricter wins).
 
@@ -229,7 +229,7 @@ listed in the table below. Default-deny means a reader added next year is
 filtered without anyone remembering to. When no topic has use = no, the filter
 is skipped entirely (fast path, byte-identical results).
 
-### 4.3 When Jarvis is unsure
+### 4.3 When Atlas is unsure
 
 The rule follows the sensitive-topic rule: **unsure stays in the more protected
 class.** Concretely, "sure" means a layer 1 or 2 hit that names one topic.
@@ -323,7 +323,7 @@ immediate.**
 | Deleting a topic | a confirm in the app, and the "where do its facts go" choice |
 
 The card names the topic and says what changes in plain words, for example:
-"Turn Health back on for answers? Jarvis will use your health facts again. They
+"Turn Health back on for answers? Atlas will use your health facts again. They
 are still kept on screen and not read aloud, and new health facts still wait for
 your yes unless 'Also remember sensitive topics automatically' is on." So the
 owner's example (Health to "Learn and use" without sensitive auto-learning) is
@@ -360,7 +360,7 @@ calls (no parallel path). Because the owner wants the options offered:
   topic id, the app shows the four options, nothing changes until the owner taps
   (the same tap-to-finish shape CHAT-TAGS §5 uses for older chats).
 - A looser phrase ("use my health topic again") goes through the same card as
-  the picker. Unknown topic name: Jarvis lists the topics that exist.
+  the picker. Unknown topic name: Atlas lists the topics that exist.
 - New route fields need the desktop whitelist (`commands.rs` route keys and its
   test) and the phone's `ChatSession.kt` reader, as chat tags do.
 - **Per-chat override (later):** "for this chat, leave out Work". A stricter-only
@@ -369,14 +369,14 @@ calls (no parallel path). Because the owner wants the options offered:
 
 ## 6. The screens (both apps)
 
-Location: **Brain -> Memory**, a new "Topics" section beside "What Jarvis
+Location: **Brain -> Memory**, a new "Topics" section beside "What Atlas
 remembers" / "Saved automatically". Same wording in both apps from one shared
 fixture (section 8).
 
 Each topic row: colour + icon + name (never colour alone), fact count, and the
 current mode as a small button with its plain name. Tapping the mode opens the
 **picker with the four modes**, the current one marked, and a line built from a
-preview: "12 things Jarvis knows about Work will be left out of answers." (via
+preview: "12 things Atlas knows about Work will be left out of answers." (via
 `GET /api/topics/preview`). Private topics show "Private" and, when the choice
 is looser, "This will ask for your OK first."
 
@@ -386,7 +386,7 @@ are in each row's menu. Names are limited to 24 characters; errors are one plain
 sentence per code.
 
 Beginner wording (owner is a beginner developer; no jargon): "A topic is a
-folder for things Jarvis knows. Pick what Jarvis may do with each folder."
+folder for things Atlas knows. Pick what Atlas may do with each folder."
 Skip counts read "3 new things not saved since Monday". Nothing says "classifier".
 
 - **Hide memory lists and chat history / App lock:** topic **names are the
@@ -516,7 +516,7 @@ owner's PC, written on `docs/MEMORY-SCOREBOARD.md` after each change).
 ## 11. Turned down / later
 
 - **Turned down:** using a cloud model to sort topics (rule 1); a "topics graph"
-  or topic tree on the phone (standing rule); letting Jarvis create or rename
+  or topic tree on the phone (standing rule); letting Atlas create or rename
   topics by itself; letting a topic mode bypass or replace the sensitive gate;
   auto-confirming the check list; fact text in `X-Jarvis-Route`.
 - **Later:** per-chat "for this chat, leave out Work" (stricter-only, in memory);
@@ -530,7 +530,7 @@ owner's PC, written on `docs/MEMORY-SCOREBOARD.md` after each change).
 
 Ask two at a time; recommendation first.
 
-1. **When Jarvis is not sure a new fact belongs to a topic you turned off
+1. **When Atlas is not sure a new fact belongs to a topic you turned off
    learning for:**
    - **Ask you with a card** (recommended): nothing is lost and nothing is saved
      by mistake, at the cost of an occasional card.
@@ -589,7 +589,7 @@ Written 2026-09-30, after the backend was built. **This is what the two apps are
 |---|---|---|---|
 | Brain -> Memory -> **Topics** section: rows, the four-choice picker, "Check these", "Show them", add / rename / colour / reorder / delete | routes below | `topics.js`, `brain.html` / `brain.js` / `brain.css` (Memory tab), `src-tauri/src/brain/topics.rs` (+ `routes.rs` allowlist, `capabilities/brain.json`, `permissions/*.toml`) | `net/Topics.kt`, `ui/screens/TopicsPlate.kt` (with `AutoLearnPlate` / `MemoryCountsPlate`), `net/JarvisApi.kt`, `JarvisRuntime.kt` |
 | "Left out N facts because of your topic settings" in the "Used" area, from `topics_left_out` in the chat route header | `X-Jarvis-Route` field | reader in `commands.rs` (route keys + its test) | `net/ChatSession.kt` |
-| The picker opened by asking Jarvis ("switch off my work topic") | `open_brain: "topics"`, `topic_id` in the route header | same whitelist as above | same reader as above |
+| The picker opened by asking Atlas ("switch off my work topic") | `open_brain: "topics"`, `topic_id` in the route header | same whitelist as above | same reader as above |
 | A topic-question card ("This might be about Work, which you set to not learn.") | pending row gains `topic_ask: true` | relabel its two buttons | relabel its two buttons |
 | Lists: the "not used in answers" tag, pins "paused", "Used" for a switched-off topic, `topics_hidden` | fields below | the existing lists | the existing lists |
 | Keyword editing (`words`) | route takes it | **yes** (add / edit dialog) | **no**: shows `Keywords are set on your PC.` (deep configuration; ARCHITECTURE.md section 8) |
@@ -609,7 +609,7 @@ Every phone Kotlin change is unverified until CI compiles it (no local Android b
  "facts": 41, "unchecked": 3, "hidden": false, "skipped_week": 0}
 ```
 
-`mode` is one of `both`, `use_only`, `learn_only`, `off`. `hidden` is true exactly when `mode` is `off`. `facts` counts facts in use (a Forgotten or erased one is not counted); `unchecked` is how many of them Jarvis sorted by guessing and the owner has not checked (always 0 for Unsorted); `skipped_week` is how many new things were not saved for this topic in the last 7 days (a count - never words). Unsorted is `{"id": 1, "system": true, "name": "Unsorted", ...}` and is always first; the others follow in `ord`.
+`mode` is one of `both`, `use_only`, `learn_only`, `off`. `hidden` is true exactly when `mode` is `off`. `facts` counts facts in use (a Forgotten or erased one is not counted); `unchecked` is how many of them Atlas sorted by guessing and the owner has not checked (always 0 for Unsorted); `skipped_week` is how many new things were not saved for this topic in the last 7 days (a count - never words). Unsorted is `{"id": 1, "system": true, "name": "Unsorted", ...}` and is always first; the others follow in `ord`.
 
 `GET /api/topics` -> `200`:
 
@@ -641,12 +641,12 @@ Requests (all JSON, all `POST` are held on a stale link):
 | `POST /api/topics/mode` | `{"id": int, "mode": str}` | 200 or 202 as above |
 | `POST /api/topics/file` | `{"ids": [int] (1..200), "topic_id": int}` | file by the owner's tap. A batch of MORE THAN ONE leaving a private topic for a looser one -> 202 + card |
 | | `{"ids": [int], "confirm": true}` | "These are right" |
-| `POST /api/topics/settings` | `{"model_help": bool}` | the "Let Jarvis's local model help sort" switch; no card |
+| `POST /api/topics/settings` | `{"model_help": bool}` | the "Let Atlas's local model help sort" switch; no card |
 | `GET /api/topics/preview` | `?id=<int>&mode=<mode>` | below |
 | `GET /api/topics/review` | `?after=<cursor>&limit=10` | below |
 | `GET /api/topics/hidden` | `?id=<int>&after=<fact id>&limit=100` | below |
 
-`GET /api/topics/preview` -> `{"ok": true, "id", "mode", "affected": int, "pinned": int, "stops_learning": bool, "loosens": bool, "needs_card": bool, "private": bool, "line": str, "card_line": str}`. `line` is the sentence to show under the picker (built by the PC: "12 things Jarvis knows about Work will be left out of answers." plus, when they apply, "Jarvis will stop saving new things about Work." and "1 pinned fact about Work will pause until you switch it back on."); `card_line` is `"This will ask for your OK first."` when `needs_card`, else `""`. Show `line`, then `card_line` on its own line. Read it again each time the selection in the picker changes.
+`GET /api/topics/preview` -> `{"ok": true, "id", "mode", "affected": int, "pinned": int, "stops_learning": bool, "loosens": bool, "needs_card": bool, "private": bool, "line": str, "card_line": str}`. `line` is the sentence to show under the picker (built by the PC: "12 things Atlas knows about Work will be left out of answers." plus, when they apply, "Atlas will stop saving new things about Work." and "1 pinned fact about Work will pause until you switch it back on."); `card_line` is `"This will ask for your OK first."` when `needs_card`, else `""`. Show `line`, then `card_line` on its own line. Read it again each time the selection in the picker changes.
 
 `GET /api/topics/review` -> `{"ok": true, "facts": [{"id", "text", "saved_at", "topic": <suggested topic id>, "alt": id \| null, "how": "rule" \| "model", "checked": false, "held_back": bool}], "next": "<cursor>" \| null, "total": int, "batch": 10}`, ordered by `topic` then `id`, so the app groups by consecutive `topic`. `held_back` is true when the suggested topic may not be used in answers (so the fact is already being left out). Pass `next` as `after` for the next batch.
 
@@ -685,7 +685,7 @@ Unsorted is a row like the others (fixed name, no rename / delete / private / ke
 
 ### C4. The screens
 
-**Placement.** Brain -> Memory, a new "Topics" section beside "What Jarvis remembers" and "Saved automatically". Heading `words.title`, then `words.intro`.
+**Placement.** Brain -> Memory, a new "Topics" section beside "What Atlas remembers" and "Saved automatically". Heading `words.title`, then `words.intro`.
 
 **The picker (the four choices, offered every time the owner changes a mode).** Tapping a row's mode button opens a small dialog: the topic's name, a radio list of the four `modes` (name as the label, `sentence` as its description), the current one selected. Choosing a different one reads `GET /api/topics/preview` and shows `line` and `card_line`. A **Change** button sends `POST /api/topics/mode`; **Cancel** does nothing. `200`: close and redraw. `202`: close, show the waiting state. An error: `message` in the dialog. Nothing is sent until Change is tapped. The picker always lists all four choices, in the order `both`, `use_only`, `learn_only`, `off`.
 
@@ -701,7 +701,7 @@ Unsorted is a row like the others (fixed name, no rename / delete / private / ke
 
 **The chat.** When an answer's route header has `topics_left_out` > 0, add to the "Used" area (with "Used 2 memories"): `words.left_out` ({n}), or `words.left_out_one`. When the header has `open_brain: "topics"`: open Brain -> Memory -> Topics; with `topic_id`, open that topic's picker (changing nothing). "Left out" is a count, so it is not hidden by the lock settings.
 
-**Lists elsewhere.** In "What Jarvis knows about you" and "Saved automatically": a fact whose topic (its `topic` id, looked up in the topics view) is `learn_only` carries the small tag `words.not_used_tag`. `topics_hidden` > 0 adds a line `words.kept_hidden` ({n}) with a link to Topics. A paused pin shows `words.pin_paused` ({name}). A "Used" fact with `left_out: true` shows `words.used_left_out` instead of words. A pending card with `topic_ask: true` labels its Accept button `words.ask_save` and its Decline button `words.ask_skip`.
+**Lists elsewhere.** In "What Atlas knows about you" and "Saved automatically": a fact whose topic (its `topic` id, looked up in the topics view) is `learn_only` carries the small tag `words.not_used_tag`. `topics_hidden` > 0 adds a line `words.kept_hidden` ({n}) with a link to Topics. A paused pin shows `words.pin_paused` ({name}). A "Used" fact with `left_out: true` shows `words.used_left_out` instead of words. A pending card with `topic_ask: true` labels its Accept button `words.ask_save` and its Decline button `words.ask_skip`.
 
 **Screen reader.** A row's mode button reads `words.screen_reader` ("Work, 41 facts, Use but don't learn, button: change mode"). The picker is a radio group whose descriptions are the mode sentences. Never colour alone: the icon and the name always show.
 
@@ -715,19 +715,19 @@ Every word is in the fixture, `words` (and `errors`, `modes`, `last_words`): `ti
 
 | id | Name | Sentence |
 |---|---|---|
-| `both` | Learn and use | Jarvis remembers new things about this and uses them in answers. |
-| `use_only` | Use, but don't learn | Jarvis keeps what it knows and uses it, but saves nothing new. |
-| `learn_only` | Learn, but don't use | Jarvis keeps learning quietly, but leaves this out of its answers. |
-| `off` | Off | Jarvis neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. |
+| `both` | Learn and use | Atlas remembers new things about this and uses them in answers. |
+| `use_only` | Use, but don't learn | Atlas keeps what it knows and uses it, but saves nothing new. |
+| `learn_only` | Learn, but don't use | Atlas keeps learning quietly, but leaves this out of its answers. |
+| `off` | Off | Atlas neither learns nor uses this. What it knows is kept, not deleted, and comes back when you switch it on. |
 
-`help_plain` (shown in the section's help): "Topic names and facts are stored in the same plain file on this PC. Jarvis's sorting is a guess from the words, in English only; check it." Nothing in the apps says "classifier".
+`help_plain` (shown in the section's help): "Topic names and facts are stored in the same plain file on this PC. Atlas's sorting is a guess from the words, in English only; check it." Nothing in the apps says "classifier".
 
 ### C7. The card (exact wording; the PC writes it, the apps show it word for word)
 
 The card is the PC's ordinary approval card, action `topic_loosen`, decided by tapping on either device (never by voice; no Windows Hello). Example, Health from "Learn, but don't use" to "Learn and use":
 
 ```
-Turn Health back on for answers? Jarvis will use your Health facts again.
+Turn Health back on for answers? Atlas will use your Health facts again.
 
 Facts that count as sensitive are still kept on screen and not read aloud, and new ones still wait for your yes unless "Also remember sensitive topics automatically" is on.
 
@@ -735,7 +735,7 @@ Health would become: Learn and use.
 If you say no: nothing about your topics changes.
 ```
 
-A card that came from a change asked after Jarvis read outside text adds: `This was asked after Jarvis read outside text (an email, a web page, a file). Only say yes if it is what you want.` The card's title in "What asks first" comes from `jarvis_card_words.TITLES["topic_loosen"]`: "turn a private topic back on, or let it learn or be used again". When it ends, `GET /api/topics` `last.message` is one of `last_words` (in the fixture). The card is in "What asks first" (group "Jarvis's own settings, memory and voice"); it is **not** on the short list an app may loosen.
+A card that came from a change asked after Atlas read outside text adds: `This was asked after Atlas read outside text (an email, a web page, a file). Only say yes if it is what you want.` The card's title in "What asks first" comes from `jarvis_card_words.TITLES["topic_loosen"]`: "turn a private topic back on, or let it learn or be used again". When it ends, `GET /api/topics` `last.message` is one of `last_words` (in the fixture). The card is in "What asks first" (group "Atlas's own settings, memory and voice"); it is **not** on the short list an app may loosen.
 
 ### C8. Rules the apps must keep
 

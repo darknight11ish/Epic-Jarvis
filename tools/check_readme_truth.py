@@ -16,7 +16,7 @@ false statement living on it at once:
     for weeks, and it called two pull requests "in flight" that had merged.
 
 That last one is the expensive kind: a beginner reads it first, and the page
-that is supposed to teach them what Jarvis is tells them a download does not
+that is supposed to teach them what Atlas is tells them a download does not
 exist while it does. Prose has no compiler, so this is the compiler for the
 four things that can be checked mechanically.
 
@@ -400,7 +400,7 @@ def main(argv=None) -> int:
                 not bad_scripts,
                 "\n".join(f"{s} - there is no such file" for s in bad_scripts) or "")
 
-    # 3a. No pull-request number: the page is about what Jarvis does, not
+    # 3a. No pull-request number: the page is about what Atlas does, not
     #     about the pull requests that did it.
     prs = PR_RE.findall(text)
     ok &= check("the README names no pull-request number",

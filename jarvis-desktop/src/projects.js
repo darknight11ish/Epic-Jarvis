@@ -11,7 +11,7 @@
  * unit; its `scales` are where a chart's bottom and top go.
  *
  * What asks first (the PC decides, never this page): Shareable ON, and
- * taking off a private mark Jarvis made by itself - one approval card each.
+ * taking off a private mark Atlas made by itself - one approval card each.
  * Everything else is the owner writing down their own things, no card.
  *
  * @module projects
@@ -20,7 +20,7 @@
 /** The screens' own words. Keep in step with the contract file. */
 export const WORDS = {
   title: "Projects",
-  under: "One place for each thing you are working on - an app, or a goal like a half marathon: how Jarvis should help, your notes, and numbers you track. Kept on your PC.",
+  under: "One place for each thing you are working on - an app, or a goal like a half marathon: how Atlas should help, your notes, and numbers you track. Kept on your PC.",
   new: "New project",
   name: "Name",
   kind_life: "Life - numbers you track",
@@ -28,8 +28,8 @@ export const WORDS = {
   create: "Create",
   coding_on_pc: "A coding project's folder is chosen on your PC. Make coding projects there.",
   set_on_pc: "Set on your PC",
-  instructions: "How Jarvis should work on this",
-  instructions_under: "In your own words. Saved for later: Jarvis does not read this in chats yet.",
+  instructions: "How Atlas should work on this",
+  instructions_under: "In your own words. Saved for later: Atlas does not read this in chats yet.",
   notes: "Project notes",
   notes_under: "Short lines to keep in mind for this project, one per line.",
   save: "Save",
@@ -37,7 +37,7 @@ export const WORDS = {
   folder_none: "No folder yet.",
   folder_choose: "Choose a folder…",
   folder_clear: "Clear",
-  folder_under: "Only a folder on \"Folders Jarvis may look in\" (Settings), or one inside it.",
+  folder_under: "Only a folder on \"Folders Atlas may look in\" (Settings), or one inside it.",
   shareable: "Shareable",
   shareable_under: "Off by default: nothing from this project is shared. Turning it on asks you with an approval card first; turning it off is instant.",
   work_list: "Work list",
@@ -72,7 +72,7 @@ export const WORDS = {
   private_label: "private - not read aloud",
   mark_private: "Mark private",
   remove_mark: "Remove the private mark",
-  remove_mark_card: "Jarvis marked this itself. Removing the mark asks you with an approval card first, because afterwards its numbers may be read aloud.",
+  remove_mark_card: "Atlas marked this itself. Removing the mark asks you with an approval card first, because afterwards its numbers may be read aloud.",
   remove_mark_yours: "You marked this. Removing your mark is instant.",
   waiting_card: "Waiting for your yes on the approval card.",
   chart_empty: "No numbers yet - log the first one.",
@@ -87,8 +87,8 @@ export const WORDS = {
   delete_yes: "Delete",
   delete_no: "Keep it",
   command_on_pc: "A benchmark's command is written and changed on your PC.",
-  missing: "Your PC's Jarvis does not have Projects yet - run apply-patches.ps1 on the PC.",
-  stale: "The connection to Jarvis is catching up, so nothing can be sent until it does.",
+  missing: "Your PC's Atlas does not have Projects yet - run apply-patches.ps1 on the PC.",
+  stale: "The connection to Atlas is catching up, so nothing can be sent until it does.",
   back: "All projects",
   open: "Open",
   life: "Life",
@@ -147,7 +147,7 @@ export const APP_WORDS = {
   adopt_title: "Add an app I already have",
   adopt_under: "These app folders are already in Atlas's apps folder but have no project. Adding one only links it - nothing runs.",
   adopt: "Add",
-  cant_run: "Jarvis cannot run this yet. Run it yourself and log the number.",
+  cant_run: "Atlas cannot run this yet. Run it yourself and log the number.",
   delete_app_project_q: "Delete the project \"{name}\"? Its benchmarks and every number logged go with it. The app's files stay on this PC and can be added back later. This cannot be undone.",
   deleted_app_kept: "Deleted. The app's files stay on this PC and can be added back.",
   app_project: "App",
@@ -169,7 +169,7 @@ export const PLAN_WORDS = {
   project: "Project",
   all_projects: "All projects",
   under: "The plan Atlas keeps for this project: the steps that are ready now, every step by its stage, the milestones, and the activity log. Read from your PC; nothing here is guessed.",
-  missing: "Your PC's Jarvis cannot show a project's plan yet - update it by running apply-patches.ps1 on the PC.",
+  missing: "Your PC's Atlas cannot show a project's plan yet - update it by running apply-patches.ps1 on the PC.",
   hidden: "The plan is hidden until Windows Hello confirms it is you.",
   reading: "Reading the plan…",
   export: "Export hub note to Obsidian",
@@ -246,7 +246,7 @@ export const PLAN_WORDS = {
   ci_unknown: "checks unknown",
   executor: "Who does it: {who}",
   executor_owner: "you",
-  executor_jarvis_local: "Jarvis, on this PC",
+  executor_jarvis_local: "Atlas, on this PC",
   executor_jarvis_cloud: "Atlas, in the cloud",
   executor_jarvis_job: "an Atlas job",
 };
@@ -630,7 +630,7 @@ export function taskChange(t) {
     { files: t.files, added: t.added, removed: t.removed });
 }
 
-/** "Latest version: Jarvis: Add a dark mode, 3 Oct" and "7 saved versions". */
+/** "Latest version: Atlas: Add a dark mode, 3 Oct" and "7 saved versions". */
 export function versionLines(app) {
   if (!app.gitOk) return [app.said || APP_WORDS.git_missing];
   if (!app.main || !app.main.head) return [APP_WORDS.no_versions];
@@ -766,7 +766,7 @@ export function notesFrom(textarea) {
 
 /**
  * What the private-mark button does for one benchmark, or null when it has
- * none: "card" (Jarvis's own mark - the PC asks with a card first) or
+ * none: "card" (Atlas's own mark - the PC asks with a card first) or
  * "instant" (only the owner's own mark). Never offered while a card waits.
  */
 export function unmarkOffer(b) {
@@ -1090,7 +1090,7 @@ export function linkedPrWords(item) {
   return fill(PLAN_WORDS.linked_pr, { number: numberWords(n), state, checks });
 }
 
-/** "Who does it: Jarvis, on this PC" for one card. */
+/** "Who does it: Atlas, on this PC" for one card. */
 export function executorWords(item) {
   const executor = text(item && item.executor) || "owner";
   return fill(PLAN_WORDS.executor,

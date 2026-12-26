@@ -1,4 +1,4 @@
-"""test_local_calendar.py - the Jarvis-owned local calendar (jarvis_local_calendar.py).
+"""test_local_calendar.py - the Atlas-owned local calendar (jarvis_local_calendar.py).
 
     py -3 test_local_calendar.py
 
@@ -579,8 +579,8 @@ def t_the_owners_own_phrase_turns_it_off():
         import jarvis_quick as Q
         check("'jarvis_calendar' is in jarvis_quick's CHANGE_BY_ASKING list",
               "jarvis_calendar" in Q.CHANGE_BY_ASKING)
-        intent = Q.match("turn off the jarvis calendar")
-        check('"turn off the jarvis calendar" is a real intent',
+        intent = Q.match("turn off the atlas calendar")
+        check('"turn off the atlas calendar" is a real intent',
               intent is not None and intent.name == "feature_switch",
               None if intent is None else intent.name)
         result = Q.run(intent, None, 0.0) if intent is not None else None
@@ -589,7 +589,7 @@ def t_the_owners_own_phrase_turns_it_off():
         check("... and answers in this module's own words, not a bare 'Done'",
               result is not None and "Atlas calendar is off" in result.reply,
               None if result is None else result.reply)
-        back = Q.match("turn on the jarvis calendar")
+        back = Q.match("turn on the atlas calendar")
         result = Q.run(back, None, 0.0) if back is not None else None
         check("... and the other way round turns it back on",
               C.is_on() is True

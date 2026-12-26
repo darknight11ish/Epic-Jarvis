@@ -162,7 +162,7 @@ def _infolist(zf) -> list:
     try:
         infos = zf.infolist()
     except (zipfile.BadZipFile, OSError, ValueError) as exc:
-        _refuse(f"Jarvis will not open this file: its list of parts cannot be read "
+        _refuse(f"Atlas will not open this file: its list of parts cannot be read "
                 f"({type(exc).__name__}), so it is not a valid zip. Nothing was opened.")
     if not isinstance(infos, list):
         infos = list(infos)
@@ -181,7 +181,7 @@ def _archive_problem(zf, *, max_members: int, max_total_bytes: int,
     """Refuse an archive from its own directory before any part is opened."""
     infos = _infolist(zf)
     if len(infos) > max_members:
-        _refuse(f"Jarvis will not open this file: it is a zip holding more than "
+        _refuse(f"Atlas will not open this file: it is a zip holding more than "
                 f"{max_members:,} separate parts, which is more than a normal document "
                 f"or book has. Nothing was opened.")
     total = 0
@@ -189,22 +189,22 @@ def _archive_problem(zf, *, max_members: int, max_total_bytes: int,
     for info in infos:
         why = member_name_problem(str(getattr(info, "filename", "") or ""))
         if why:
-            _refuse(f"Jarvis will not open this file: {why}. Nothing was opened.")
+            _refuse(f"Atlas will not open this file: {why}. Nothing was opened.")
         if _is_dir(info):
             continue
         size = max(0, int(getattr(info, "file_size", 0) or 0))
         total += size
         packed += max(0, int(getattr(info, "compress_size", 0) or 0))
         if max_total_bytes and total > max_total_bytes:
-            _refuse(f"Jarvis will not open this file: its parts say they would unpack "
+            _refuse(f"Atlas will not open this file: its parts say they would unpack "
                     f"to more than {_size_words(max_total_bytes)}, which is "
                     f"what a zip bomb looks like. Nothing was opened.")
     if total > 0 and packed == 0:
-        _refuse("Jarvis will not open this file: it says it holds data but no "
+        _refuse("Atlas will not open this file: it says it holds data but no "
                 "compressed bytes at all, which a real document never does. "
                 "Nothing was opened.")
     if packed > 0 and max_ratio and total / packed > max_ratio:
-        _refuse(f"Jarvis will not open this file: it claims to shrink its parts by "
+        _refuse(f"Atlas will not open this file: it claims to shrink its parts by "
                 f"more than {max_ratio} times, which is what a zip bomb looks like. "
                 f"Nothing was opened.")
 
@@ -270,53 +270,53 @@ def read_xml_member(zf, member_name: str, *,
     """
     why = member_name_problem(member_name)
     if why:
-        _refuse(f"Jarvis will not open this file: {why}. Nothing was opened.")
+        _refuse(f"Atlas will not open this file: {why}. Nothing was opened.")
     _archive_problem(zf, max_members=max_members, max_total_bytes=max_total_bytes,
                      max_ratio=max_ratio)
     infos = _infolist(zf)
     info = next((i for i in infos
                  if str(getattr(i, "filename", "") or "") == member_name), None)
     if info is None:
-        _refuse(f"Jarvis will not open this file: it has no part called "
+        _refuse(f"Atlas will not open this file: it has no part called "
                 f"{member_name!r}, so there is no text to read.")
     if _is_dir(info):
-        _refuse(f"Jarvis will not open this file: {member_name!r} is a folder in "
+        _refuse(f"Atlas will not open this file: {member_name!r} is a folder in "
                 f"the archive, not a document part.")
     declared = max(0, int(getattr(info, "file_size", 0) or 0))
     if declared > max_member_bytes:
         # A safe use of the header: it can only make us refuse EARLIER. If it
         # lies low, the bounded read below is what decides.
-        _refuse(f"Jarvis will not open this file: the part {member_name!r} says it "
+        _refuse(f"Atlas will not open this file: the part {member_name!r} says it "
                 f"is bigger than {_size_words(max_member_bytes)} once unpacked, "
                 f"which is more than one document part should be. Nothing was opened.")
     if _is_encrypted(info):
-        _refuse("Jarvis will not open this file: one part is locked with a "
-                "password, and Jarvis does not ask for or keep document passwords. "
+        _refuse("Atlas will not open this file: one part is locked with a "
+                "password, and Atlas does not ask for or keep document passwords. "
                 "Nothing was opened.")
     try:
         with zf.open(info) as fp:
             raw = fp.read(max_member_bytes + 1)
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError,
             zlib.error, OSError, ValueError) as exc:
-        _refuse(f"Jarvis will not open this file: the part {member_name!r} could "
+        _refuse(f"Atlas will not open this file: the part {member_name!r} could "
                 f"not be read ({_reason(exc)}), so the file may be damaged or not "
                 f"a real Office or EPUB file. Nothing was opened.")
     if not isinstance(raw, (bytes, bytearray)):
-        _refuse(f"Jarvis will not open this file: the part {member_name!r} did not "
+        _refuse(f"Atlas will not open this file: the part {member_name!r} did not "
                 f"come back as data. Nothing was opened.")
     if len(raw) > max_member_bytes:
-        _refuse(f"Jarvis will not open this file: the part {member_name!r} is bigger "
+        _refuse(f"Atlas will not open this file: the part {member_name!r} is bigger "
                 f"than {_size_words(max_member_bytes)} once unpacked, "
                 f"which is more than one document part should be. Nothing was opened.")
     if _declares_doctype(raw):
-        _refuse("Jarvis will not open this file: it carries instructions for "
+        _refuse("Atlas will not open this file: it carries instructions for "
                 "defining its own text shortcuts (a DOCTYPE or ENTITY). A real "
                 "document never needs those, and they can make one small file "
                 "expand until the PC runs out of memory. Nothing was opened.")
     try:
         return ET.fromstring(bytes(raw))
     except (ET.ParseError, ValueError):
-        _refuse(f"Jarvis will not open this file: the part {member_name!r} is not "
+        _refuse(f"Atlas will not open this file: the part {member_name!r} is not "
                 f"readable as a document part, so the document may be damaged or "
                 f"not a real Office or EPUB file. Nothing was opened.")
 

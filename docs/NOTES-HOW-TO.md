@@ -1,8 +1,8 @@
-# Your Obsidian notes: what Jarvis can do, and how
+# Your Obsidian notes: what Atlas can do, and how
 
 This page is for you, not for the code. It says what to say or click to read
 and change a note in your Obsidian vault, what should happen next, and what
-Jarvis will refuse. Every sentence on it was checked against the matcher the
+Atlas will refuse. Every sentence on it was checked against the matcher the
 code really uses and the words the approval cards really say - not written
 from a wish list.
 
@@ -31,7 +31,7 @@ to a note that already exists - one line, one word in bold, one tag - is:
    exact before and after (a long entry says how much of it is on screen).
    While your memory lists are hidden, the card shows only a count and none of
    the note's words.
-3. **Backed up first.** Right after your yes, and before the write, Jarvis
+3. **Backed up first.** Right after your yes, and before the write, Atlas
    takes a File Guardian copy of the note. If that copy cannot be made,
    nothing is written.
 4. **One Undo.** The answer says "You can undo it.", and one Undo puts the
@@ -72,7 +72,7 @@ These are read-only: no approval card, no write, no model.
 
 | Say | What happens |
 |---|---|
-| "what does my Shopping note say?" | Jarvis quotes the note's text. It reads the first 4,000 characters, then says "…and N more characters." |
+| "what does my Shopping note say?" | Atlas quotes the note's text. It reads the first 4,000 characters, then says "…and N more characters." |
 | "read my note Shopping" / "what is in my Shopping note?" | The same read. |
 | "which notes mention milk?" / "find my notes about milk" | Matches titles first, then words inside notes. Answers with the count and up to five titles - never note bodies. It looks through at most the first 500 notes and says so when it stopped early. |
 | "open my Shopping note" | Names the note and opens the Brain window where the Notes plate is. |
@@ -218,7 +218,7 @@ never "repaired". The card previews the property line.
 
 ## Add a wikilink
 
-Say: **"add a link to Workout log in my chat"**. Jarvis appends one line,
+Say: **"add a link to Workout log in my chat"**. Atlas appends one line,
 `[[Workout log]]`, at the end of the note. One link per request; a link that
 is already in the note says so and changes nothing; reciprocal links and
 picking a `#section` from chat are not built. (The route behind it can link
@@ -437,7 +437,7 @@ the real wording.
    3x5" bold in workout log.md. You can undo it.' The line becomes
    `- [ ] **squats 3x5**`.
 
-There is no "log my session" sentence that invents text: Jarvis writes the
+There is no "log my session" sentence that invents text: Atlas writes the
 words you give it. Say the sets and reps as you did above, and tick when the
 session is done.
 
@@ -462,7 +462,7 @@ message names what to change.
 | "Deleting a line inside a note is not built, so nothing was changed." | You asked to delete a line or a paragraph, not a whole note. | Delete whole notes from chat by name ("delete my Shopping note" or "delete notes Shopping, Workout and Ideas"): one to twenty notes go to the vault's `.trash` on ONE card that names every one. To change a line, add, format, replace, tag, rename a heading or move a line into a section instead. |
 | "I can read one note at a time; tell me which one." | "read my notes" is not a thing. | Name one note. |
 | "Name the notes to organize, for example ..." | A scoped organizer plan had no valid selection. | Name the notes exactly, e.g. "organize these notes: Welcome, Alpha". |
-| "That is not one of my features on this PC. Jarvis does not change your Obsidian theme, styles or templates - only Obsidian does that." | Themes, CSS and template files are Obsidian's own, not Jarvis's. | Change them in Obsidian; Jarvis can create a note from a template, not edit Obsidian's template files. |
+| "That is not one of my features on this PC. Atlas does not change your Obsidian theme, styles or templates - only Obsidian does that." | Themes, CSS and template files are Obsidian's own, not Atlas's. | Change them in Obsidian; Atlas can create a note from a template, not edit Obsidian's template files. |
 | "that is not one of the built-in templates" / "say the meeting's topic" | The template name or its required subject is missing. | Use workout log, meeting notes, daily journal or project note; add the topic or name. |
 
 A note that is larger than 2 MiB, is not `.md` or `.txt`, is hidden, is inside

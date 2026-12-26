@@ -27,14 +27,14 @@ const MAX_CAPTURE_WIDTH: u32 = 1920;
 ///
 /// Was 1.5 s, and the owner's backend answers `/api/status` slower than that:
 /// its traceback showed the 200 being written to a socket this probe had
-/// already closed (WinError 10053), while the tray reported "offline: Jarvis
+/// already closed (WinError 10053), while the tray reported "offline: Atlas
 /// Core" against a server that was up. `/api/status` probes :8000 and :4000
 /// itself, and on Windows a connect to a closed local port takes about two
 /// seconds to fail. The probe is on-demand and never on a timer, so waiting
 /// longer costs nothing but a slower answer when something really is down.
 ///
 /// Nothing in THIS app probes :8000 (the old OpenJarvis agent, never run
-/// here) - the desktop's "Core" light is Jarvis's own server, read from the
+/// here) - the desktop's "Core" light is Atlas's own server, read from the
 /// event stream. The :8000 probe is inside the backend's `/api/status`, whose
 /// code is not in this repository, so it cannot be removed from here; until
 /// it is, and while :4000 (LiteLLM, the future cloud lane) is probed the same
@@ -49,7 +49,7 @@ const CHAT_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const JARVIS_CLIENT: &str = "hud";
 
 /// The header that tells the server WHICH app is asking (2026-10-31, the
-/// owner's requirement that Jarvis tailors answers to the phone or the desktop).
+/// owner's requirement that Atlas tailors answers to the phone or the desktop).
 /// Additive to [`JARVIS_CLIENT`], which the origin and cloud-escalation rules
 /// still read; this one chooses words only, is not authentication, and is never
 /// logged. The Android app sends `phone`; a request with no header at all is
@@ -203,7 +203,7 @@ pub const DEFAULT_BASE: &str = "http://127.0.0.1:4719";
 /// the token with every request. The base is then EMPTY: a request to
 /// `"/api/..."` is refused by reqwest while it is being built (a relative
 /// URL), before anything touches the network, and [`jarvis_headers`] -
-/// which every request to Jarvis takes - refuses first anyway with the
+/// which every request to Atlas takes - refuses first anyway with the
 /// sentence [`base_problem`] gives. The event stream stays offline with that
 /// sentence as its reason (`stream.rs`), which every window shows the way it
 /// shows any other connection error, and Settings shows it in red under the
@@ -668,8 +668,8 @@ pub async fn open_features(app: AppHandle) -> Result<(), String> {
 /// should read again: the walkthrough then opens once more for everyone who
 /// closed an older one. The same idea as Ollama's versioned
 /// `onboarding-v1.completed` marker. Version 2 (2026-09-24) corrected the
-/// memory screen: version 1 said Jarvis only remembered what you approved,
-/// and Jarvis now learns automatically by default.
+/// memory screen: version 1 said Atlas only remembered what you approved,
+/// and Atlas now learns automatically by default.
 ///
 /// The 2026-10-05 walkthrough added two screens ON THE END (how to talk to
 /// it, and where the settings are) and left the memory screen at version 2's
@@ -822,7 +822,7 @@ pub fn get_api_settings(app: AppHandle) -> serde_json::Value {
 #[tauri::command]
 pub fn reveal_pairing_token(app: AppHandle) -> Result<String, String> {
     jarvis_token_for(&app).ok_or_else(|| {
-        "there is no token yet - start Jarvis once and it makes one for itself".to_string()
+        "there is no token yet - start Atlas once and it makes one for itself".to_string()
     })
 }
 
@@ -831,7 +831,7 @@ pub fn reveal_pairing_token(app: AppHandle) -> Result<String, String> {
 /// loopback-only. Read by `sidecar::start()` when it launches the child.
 ///
 /// Not the same setting as `base`: `base` is where THIS client's own windows
-/// look for Jarvis (almost always loopback); this is where the backend
+/// look for Atlas (almost always loopback); this is where the backend
 /// ALSO listens, so a phone on the same tailnet can reach it too. Two
 /// different questions, so two different settings — conflating them would
 /// mean a Tailscale address here also becoming the origin the desktop's own
@@ -856,7 +856,7 @@ pub fn supervised_bind_address(app: &AppHandle) -> Option<String> {
 /// loopback only", the safe default.
 ///
 /// **What is accepted is a short list, not "anything but 0.0.0.0".** The
-/// Settings note promises this "never opens Jarvis to the whole internet, or
+/// Settings note promises this "never opens Atlas to the whole internet, or
 /// even to your home Wi-Fi — only to your own devices on that private
 /// network", and `docs/INSTALL.md` says the same: "Bind to the specific
 /// Tailscale address, not 0.0.0.0. Then the port is not reachable from the
@@ -887,7 +887,7 @@ pub(crate) fn validate_bind_address(addr: &str) -> Result<(), String> {
         return Err(
             "refusing to bind every network interface (0.0.0.0) — set this \
              computer's own Tailscale or NordVPN Meshnet address instead, so \
-             Jarvis is reachable from your private network and nowhere else"
+             Atlas is reachable from your private network and nowhere else"
                 .to_string(),
         );
     }
@@ -930,7 +930,7 @@ pub(crate) fn validate_bind_address(addr: &str) -> Result<(), String> {
     }
     Err(format!(
         "{addr} is not a Tailscale or NordVPN Meshnet address (those start \
-         with 100.64 up to 100.127). Binding it could open Jarvis to your \
+         with 100.64 up to 100.127). Binding it could open Atlas to your \
          home Wi-Fi or the internet, so it is refused"
     ))
 }
@@ -1015,7 +1015,7 @@ pub(crate) fn connection_change_needs_hello(base: bool, token: bool) -> bool {
 }
 
 /// The one sentence the Windows Hello prompt shows for this change.
-const CONNECTION_HELLO: &str = "Windows Hello: changing the Jarvis server address or      token needs your confirmation, because every request with the token goes to that      address.";
+const CONNECTION_HELLO: &str = "Windows Hello: changing the Atlas server address or      token needs your confirmation, because every request with the token goes to that      address.";
 
 #[tauri::command]
 pub async fn set_api_settings(
@@ -1127,7 +1127,7 @@ pub async fn set_api_settings(
         crate::voice::stop_listening_because(
             &app,
             format!(
-                "The Jarvis server address changed to {base_after}, so listening for \
+                "The Atlas server address changed to {base_after}, so listening for \
                  \"hey Atlas\" stopped. Turn it on again to listen with the new address."
             ),
         );
@@ -1236,7 +1236,7 @@ fn validate_base(base: &str) -> Result<(), String> {
 /// the `message` in own-network-cases.json. The phone's `OwnNetwork.MESSAGE`
 /// (`phone_message` there) shares its first half and names only the .ts.net
 /// and .nord names, the only ones the phone can connect to.
-pub(crate) const OWN_NETWORK_MESSAGE: &str = "Jarvis's address {address} is not on your own \
+pub(crate) const OWN_NETWORK_MESSAGE: &str = "Atlas's address {address} is not on your own \
      networks, so this app will not send your pairing key there: use this PC (localhost), your \
      home network (an address like 192.168.x.x or 10.x.x.x, or a name ending in .local), \
      Tailscale (a name ending in .ts.net) or NordVPN Meshnet (a name ending in .nord).";
@@ -1486,7 +1486,7 @@ mod short_toast_tests {
 /// is on and the words could carry private detail: nothing but this. The
 /// title stays; the detail is one click away, behind the lock.
 pub const LOCKED_TOAST_BODY: &str =
-    "Open Jarvis to see what happened - it will ask you to unlock it first.";
+    "Open Atlas to see what happened - it will ask you to unlock it first.";
 
 /// Where a failure toast points for the details the toast leaves out.
 pub const DETAILS_IN_LOG: &str = "Details: Settings, More options, Open the log folder.";
@@ -1509,7 +1509,7 @@ pub fn toast_privacy_on(app: &AppHandle) -> bool {
     crate::lock::current(app).app_lock || crate::lock::private_hidden(app)
 }
 
-/// The body of a failure toast, as plain words: what went wrong in Jarvis's
+/// The body of a failure toast, as plain words: what went wrong in Atlas's
 /// own sentence, then where the details are. Never the raw error - that goes
 /// to the log, scrubbed, by [`notify_failed`]. While `locked`, only
 /// [`LOCKED_TOAST_BODY`]. Pure, so it is tested.
@@ -1529,7 +1529,7 @@ pub fn failure_body(locked: bool, plain: &str, details: Details) -> String {
     }
 }
 
-/// A toast for something that failed. `plain` is Jarvis's own sentence;
+/// A toast for something that failed. `plain` is Atlas's own sentence;
 /// `raw` is the system's error text, which is kept OUT of the toast (it can
 /// hold file paths, addresses or a user name) and written to the log,
 /// scrubbed. App lock or hidden private lists: the generic
@@ -1713,7 +1713,7 @@ async fn probe(
 ) -> ServiceStatus {
     let started = Instant::now();
 
-    // Jarvis is not unauthenticated. Probing it bare meant `_origin_ok` fell
+    // Atlas is not unauthenticated. Probing it bare meant `_origin_ok` fell
     // through to its `X-Jarvis-Client` check — reqwest sends no Origin — and
     // answered 403 every time, so the core dot read "unhealthy" against a
     // perfectly healthy server.
@@ -1772,7 +1772,7 @@ async fn probe(
     }
 }
 
-/// Pings the local Jarvis backend and the cloud lane's own state, and returns a
+/// Pings the local Atlas backend and the cloud lane's own state, and returns a
 /// structured report. Both are probed concurrently, so the command costs
 /// roughly one timeout in the worst case rather than two.
 ///
@@ -1803,7 +1803,7 @@ pub async fn check_server_health(app: AppHandle) -> Result<HealthReport, String>
         .build()
         .map_err(|e| format!("unable to build the HTTP client: {e}"))?;
 
-    // A refused address: Jarvis is not asked at all (the probe below would
+    // A refused address: Atlas is not asked at all (the probe below would
     // only fail on the empty base), and the sentence says why.
     require_base_allowed(&app)?;
     let base = jarvis_base(&app);
@@ -1812,7 +1812,7 @@ pub async fn check_server_health(app: AppHandle) -> Result<HealthReport, String>
         probe(
             &client,
             "jarvis",
-            "Jarvis Core",
+            "Atlas Core",
             format!("{base}/api/status"),
             headers.clone(),
         ),
@@ -1831,7 +1831,7 @@ pub async fn check_server_health(app: AppHandle) -> Result<HealthReport, String>
 
     if !jarvis.online {
         return Err(format!(
-            "the Jarvis backend did not answer at {base} — {}",
+            "the Atlas backend did not answer at {base} — {}",
             jarvis.detail
         ));
     }
@@ -1944,7 +1944,7 @@ pub async fn read_model_lane(app: AppHandle) -> Result<serde_json::Value, String
     }
     if status.as_u16() == 404 {
         return Err(format!(
-            "this Jarvis backend has no `{PATH}` route - apply the backend \
+            "this Atlas backend has no `{PATH}` route - apply the backend \
              patches (model-lanes.patch) to turn it on"
         ));
     }
@@ -1987,7 +1987,7 @@ pub async fn start_model_lane(app: AppHandle) -> Result<serde_json::Value, Strin
     }
     if status.as_u16() == 404 {
         return Err(format!(
-            "this Jarvis backend has no `{PATH}` route - apply the backend \
+            "this Atlas backend has no `{PATH}` route - apply the backend \
              patches (model-lanes.patch) to turn it on"
         ));
     }
@@ -2006,13 +2006,13 @@ pub async fn start_model_lane(app: AppHandle) -> Result<serde_json::Value, Strin
     Err(server_sentence(status.as_u16(), PATH, &detail))
 }
 
-/// Whether Jarvis starts the model lane itself when it finds it down - `POST
+/// Whether Atlas starts the model lane itself when it finds it down - `POST
 /// /api/model-lanes/auto`.
 ///
 /// THIS IS THE OWNER'S OWN SWITCH, and it is the answer to the one thing an
 /// automatic restart cannot know: a dead process carries no intent, so "it
 /// crashed" and "I closed it on purpose" look exactly alike from here. OFF is
-/// immediate and only narrows what Jarvis does; ON is the same action the
+/// immediate and only narrows what Atlas does; ON is the same action the
 /// button beside it takes in the same second, so neither direction raises a
 /// card. The whole argument is in `backend/jarvis_model_lanes.py`'s header,
 /// `docs/ARCHITECTURE.md` §8 and `docs/JARVIS-API.md` §137.3.
@@ -2039,7 +2039,7 @@ pub async fn set_model_lane_auto(app: AppHandle, on: bool) -> Result<serde_json:
     }
     if status.as_u16() == 404 {
         return Err(format!(
-            "this Jarvis backend has no `{PATH}` route - apply the backend \
+            "this Atlas backend has no `{PATH}` route - apply the backend \
              patches (model-lanes.patch) to turn it on"
         ));
     }
@@ -2079,7 +2079,7 @@ pub(crate) fn all_measured_online(
 /// down, or never measured, could read as every service healthy. That is the
 /// owner's own complaint, in his words: "3 of 3 services are running but
 /// jarvis is still not replying properly". The summary now says only what was
-/// measured: that Jarvis answered, and what the backend's own `ollama` field
+/// measured: that Atlas answered, and what the backend's own `ollama` field
 /// said about its model server - answering, not answering, or not reported.
 ///
 /// Nothing here asks anything. The model verdict rides on the row as
@@ -2117,12 +2117,12 @@ pub(crate) fn summarise_health(services: &[ServiceStatus]) -> (usize, usize, Str
         // words and no count: the PC is fine while the thing that answers is
         // not, and "all services online" is exactly the sentence that hid it.
         Some(row) if core_answered && row.model_online == Some(false) => {
-            "Jarvis is reachable, the model server is not answering.".to_string()
+            "Atlas is reachable, the model server is not answering.".to_string()
         }
         // An older backend answered without the field. It never said the model
         // was fine, so this must not be summarised as fine.
         Some(row) if core_answered && row.model_online.is_none() => {
-            "Jarvis is reachable; the model server's state is unknown (this PC's \
+            "Atlas is reachable; the model server's state is unknown (this PC's \
              backend does not report it)."
                 .to_string()
         }
@@ -2130,7 +2130,7 @@ pub(crate) fn summarise_health(services: &[ServiceStatus]) -> (usize, usize, Str
         // or this report has no model row to judge.
         _ if offline.is_empty() => {
             if core_answered && model.is_some() {
-                "Jarvis is reachable and the model server is answering.".to_string()
+                "Atlas is reachable and the model server is answering.".to_string()
             } else {
                 "Every service this check asked answered.".to_string()
             }
@@ -2153,7 +2153,7 @@ pub(crate) fn summarise_health(services: &[ServiceStatus]) -> (usize, usize, Str
 // Chat streaming
 // ---------------------------------------------------------------------------
 
-/// Shared `reqwest` client settings for talking to the Jarvis server.
+/// Shared `reqwest` client settings for talking to the Atlas server.
 ///
 /// There is deliberately no *total* timeout: a chat response is a long-lived
 /// body, and `Client::timeout` covers the read as well as the connect, so it
@@ -2195,7 +2195,7 @@ pub fn jarvis_headers(app: &AppHandle) -> Result<reqwest::header::HeaderMap, Str
     Ok(headers)
 }
 
-/// Opens a chat stream against the Jarvis server and forwards each line of the
+/// Opens a chat stream against the Atlas server and forwards each line of the
 /// response body to the frontend over `on_event`.
 ///
 /// The request is made from Rust rather than from the WebView on purpose:
@@ -2415,13 +2415,13 @@ pub(crate) fn chat_attachment_problem(att: &ChatAttachment) -> Option<String> {
             );
         }
         return Some(
-            "Jarvis can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Jarvis reads."
+            "Atlas can read PDF, Word, Excel, PowerPoint, Markdown, text and CSV files in a chat, and that one is not a kind Atlas reads."
                 .into(),
         );
     }
     if att.size == 0 || att.size > CHAT_ATTACH_MAX_BYTES {
         return Some(format!(
-            "That file is {}. Files up to {} can be attached; for bigger ones, put it in a folder Jarvis may look in.",
+            "That file is {}. Files up to {} can be attached; for bigger ones, put it in a folder Atlas may look in.",
             attach_size_words(att.size),
             attach_size_words(CHAT_ATTACH_MAX_BYTES)
         ));
@@ -2552,7 +2552,7 @@ pub async fn stream_chat(
         add_chat_think(body, think == Some(true));
         add_chat_project(body, project.as_deref(), private);
         // This build's own facts, for "is there an update?" and "update
-        // Jarvis" answered in chat (2026-10-26). The value comes from Rust,
+        // Atlas" answered in chat (2026-10-26). The value comes from Rust,
         // never from the page: `chat_extras` above keeps only checked page
         // fields, and this is added after it.
         body.insert("desktop".into(), crate::update::desktop_chat_facts(&app));
@@ -2617,7 +2617,7 @@ pub const ROUTE_LINE_PREFIX: &str = "\u{1f}jarvis-route:";
 /// `quick` (answer-memory.js) and `open_settings` (main.js's
 /// `openSettingsFromRoute`) are read by the page itself, not by
 /// [`quick_intent_from_route`]'s own separate read of the raw header lower
-/// in this file - that one decides whether Rust brings the Jarvis bar
+/// in this file - that one decides whether Rust brings the Atlas bar
 /// forward; this is what tells the PAGE the same fact, and is a different
 /// reader of the same value, not a duplicate mechanism.
 pub fn route_line_from_header(header: &str) -> Option<String> {
@@ -2658,13 +2658,13 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         // one). The page checks both again, and nothing is filed until the
         // owner taps a chat.
         "history_q",
-        // "open Notion", "open settings", "open Jarvis settings"
+        // "open Notion", "open settings", "open Atlas settings"
         // (jarvis_open.py, the owner's request of 2026-10-10). `open_app` is
         // the program or the `ms-settings:` address, `open_app_kind` says
         // which of the four it is, `open_app_built` says whether the backend
         // named the program itself (read as a boolean below), and
         // `open_app_note` is the one extra sentence for a phrase with two
-        // readings. `open_place` is the Jarvis Settings section id, and ""
+        // readings. `open_place` is the Atlas Settings section id, and ""
         // means the top of that window - a real answer, so it is passed on
         // exactly as it arrives.
         //
@@ -2882,7 +2882,7 @@ fn choices_from_route(route: &serde_json::Value) -> Vec<serde_json::Value> {
 ///
 /// The one caller today, in [`stream_chat`], checks this for `"open_chat"`
 /// (the floating face, 2026-09-27: "open a chat" and close phrasings) and
-/// brings the Jarvis bar forward — the same shape [`turn_id_from_route`] and
+/// brings the Atlas bar forward — the same shape [`turn_id_from_route`] and
 /// [`route_line_from_header`] already use to read one field off this header,
 /// kept separate from both because this one is acted on in Rust, never sent
 /// to a page.
@@ -2895,7 +2895,7 @@ pub fn quick_intent_from_route(header: &str) -> Option<String> {
 /// `(kind, target, built)` - or `None` when this answer names no program.
 ///
 /// Two of `jarvis_open.py`'s kinds are WINDOWS, not programs: `jarvis` is
-/// Jarvis's own Settings window (with `open_place`), and `brain` (2026-10-31)
+/// Atlas's own Settings window (with `open_place`), and `brain` (2026-10-31)
 /// is the Brain's own places (`open_brain`: the window itself, History, the
 /// Tutorials). The page opens those through `open_fix_place`; Rust must start
 /// nothing for them. This is the ONE place that decision is made -
@@ -2927,7 +2927,7 @@ pub fn open_app_target_from_route(header: &str) -> Option<(String, String, bool)
     Some((kind.to_string(), target.to_string(), built))
 }
 
-/// "open Notion", "open settings", "open Jarvis settings" (jarvis_open.py,
+/// "open Notion", "open settings", "open Atlas settings" (jarvis_open.py,
 /// the owner's request of 2026-10-10): opens what the owner named, and answers
 /// with the one plain sentence to show when it could not.
 ///
@@ -3377,7 +3377,7 @@ async fn pump_chat(
         // The server's own sentence when it sent one (`{"error": "..."}`, or
         // `{"error": {"message": ...}}`), not the whole JSON body - which
         // used to put the route dictionary, reasons and ids and all, on the
-        // card under "Jarvis could not answer". The page picks the plain
+        // card under "Atlas could not answer". The page picks the plain
         // words from the status and the sentence; the body goes behind
         // "Details", scrubbed there.
         let said = error_text_from_body(body);
@@ -3432,13 +3432,13 @@ async fn pump_chat(
         == Some("open_chat")
     {
         if let Err(err) = crate::windows::show_quickbar(app) {
-            eprintln!("[jarvis] \"open a chat\": the Jarvis bar could not be shown: {err}");
+            eprintln!("[jarvis] \"open a chat\": the Atlas bar could not be shown: {err}");
         } else {
             crate::emit_quickbar(app, crate::events::FOCUS_INPUT, ());
         }
     }
 
-    // "open Notion", "open settings", "open Jarvis settings" (jarvis_open.py,
+    // "open Notion", "open settings", "open Atlas settings" (jarvis_open.py,
     // the owner's request of 2026-10-10): acted on HERE, in Rust, for the same
     // reason "open a chat" is - the owner's words arrive on this stream, which
     // this side already owns, so no page has to hold a permission to start a
@@ -3507,7 +3507,7 @@ async fn pump_chat(
 // Approval gates
 // ---------------------------------------------------------------------------
 
-/// Answers a pending autonomy approval, from the Jarvis bar or the widget.
+/// Answers a pending autonomy approval, from the Atlas bar or the widget.
 ///
 /// `approved` picks the endpoint: `/api/approve` or `/api/deny`. Both carry
 /// `{"id": …, "by": "desktop_spotlight"}` so the server can attribute the
@@ -3605,7 +3605,7 @@ async fn answer_approval(
         .filter(|o| !o.is_empty())
     {
         return Err(format!(
-            "this Jarvis cannot approve one option out of several yet, so \
+            "this Atlas cannot approve one option out of several yet, so \
              nothing was sent - option {option:?} was not chosen. Deny works \
              normally; approving needs a server route that can carry the choice."
         ));
@@ -3663,12 +3663,12 @@ async fn answer_approval(
         return Err(
             "this request was cut off before it reached the card, so no one has seen \
              all of what would run - approving it is refused. Deny still works; ask \
-             Jarvis for a shorter version of the same thing."
+             Atlas for a shorter version of the same thing."
                 .to_string(),
         );
     }
 
-    // The update card (2026-10-26). "Update Jarvis" answered in chat raises ONE
+    // The update card (2026-10-26). "Update Atlas" answered in chat raises ONE
     // approval card (backend/jarvis_quick.py, action `desktop_update`); the
     // owner's Approve here is what makes this shell run its own updater. Read
     // BEFORE the decision is sent, from the queue this process already holds -
@@ -3678,7 +3678,7 @@ async fn answer_approval(
 
     // The widget approves nothing while App lock is on (apps security audit
     // M3, the owner's decision 2026-09-25): it sits on the desktop outside
-    // the lock, so its Approve opens the Jarvis bar - which asks Windows
+    // the lock, so its Approve opens the Atlas bar - which asks Windows
     // Hello first - and the owner approves there. Deny still works from the
     // widget, as it does from the phone's. Checked here, in the command,
     // not only by the widget's button.
@@ -3705,10 +3705,10 @@ async fn answer_approval(
         }
     }
 
-    // An email is approved in the Jarvis bar only, lock or not (the owner's
+    // An email is approved in the Atlas bar only, lock or not (the owner's
     // decision of 2026-09-25: the card shows the recipients, the subject
     // and every word). The widget shows one line of a card, so its Approve
-    // for an email opens the Jarvis bar, where all of it can be read. Deny
+    // for an email opens the Atlas bar, where all of it can be read. Deny
     // still works from the widget. Checked here, in the command, not only
     // by the widget's button.
     if approved {
@@ -3747,7 +3747,7 @@ async fn answer_approval(
             }
             AnsweredFrom::Notification => {
                 return Err(
-                    "a notification can deny, never approve - open Jarvis to approve".to_string(),
+                    "a notification can deny, never approve - open Atlas to approve".to_string(),
                 )
             }
         }
@@ -3856,7 +3856,7 @@ async fn post_task_control(
     // applied, and saying so beats a bare status code.
     if status.as_u16() == 404 {
         return Err(format!(
-            "this Jarvis backend has no `{path}` route - apply the backend \
+            "this Atlas backend has no `{path}` route - apply the backend \
              patches (task-control.patch) to turn it on"
         ));
     }
@@ -3883,7 +3883,7 @@ fn server_sentence(code: u16, path: &str, body: &str) -> String {
     }
 }
 
-/// Pause, resume, or stop whatever Jarvis is running right now, and add a
+/// Pause, resume, or stop whatever Atlas is running right now, and add a
 /// note to it — `docs/AUTONOMY-PROPOSALS.md` §3d, served by
 /// `backend/task-control.patch`. Stop and Pause need no approval card.
 /// Resume does not carry on by itself: the server raises one card listing
@@ -3936,7 +3936,7 @@ fn stop_body(agent: Option<u32>) -> serde_json::Value {
 /// "Stop everything" (the owner's decision of 2026-09-25; the hotkey,
 /// `Alt+Shift+X` by default). Speech stops HERE first - every window that
 /// speaks is told at once, before the backend is asked, so a dead link never
-/// keeps Jarvis talking - and so does any microphone this app has open
+/// keeps Atlas talking - and so does any microphone this app has open
 /// (talk-to-type's and push-to-talk's), then `POST /api/stop_all` stops the
 /// running task, the answer's remaining tools and every registered stopper
 /// (`backend/jarvis_stop_all.py`). A notification says what was stopped.
@@ -4005,7 +4005,7 @@ async fn post_stop_all(app: &AppHandle) -> Result<serde_json::Value, String> {
     }
     if status.as_u16() == 404 {
         return Err(format!(
-            "this Jarvis backend has no `{PATH}` route - apply the backend \
+            "this Atlas backend has no `{PATH}` route - apply the backend \
              patches (task-control.patch) to turn it on"
         ));
     }
@@ -4017,9 +4017,9 @@ async fn post_stop_all(app: &AppHandle) -> Result<serde_json::Value, String> {
 pub const STOP_SPEECH: &str = "Stopped speaking.";
 /// The toast's words while App lock is on: what happened here, nothing the
 /// PC said about what it stopped.
-pub const STOP_LOCKED_BODY: &str = "Stopped speaking. Open Jarvis to see what else was stopped.";
+pub const STOP_LOCKED_BODY: &str = "Stopped speaking. Open Atlas to see what else was stopped.";
 /// The PC answered without a sentence of its own (`StopEverything.PC_SILENT`).
-pub const STOP_PC_SILENT: &str = "Jarvis stopped what it was doing.";
+pub const STOP_PC_SILENT: &str = "Atlas stopped what it was doing.";
 /// The PC could not be asked (`StopEverything.NOT_REACHED`); why follows.
 pub const STOP_NOT_REACHED: &str = "Nothing else could be stopped.";
 
@@ -4039,7 +4039,7 @@ pub fn stop_everything_words(result: Result<serde_json::Value, String>) -> Strin
         }
         Err(e) if e.contains("has no `/api/stop_all` route") => {
             format!(
-                "{STOP_SPEECH} This PC's Jarvis cannot stop anything else yet - run \
+                "{STOP_SPEECH} This PC's Atlas cannot stop anything else yet - run \
                  apply-patches.ps1 on the PC (stop-all.patch). The Stop button on a running \
                  task still works."
             )
@@ -4072,9 +4072,9 @@ pub async fn inject_task_note(
 }
 
 /// App lock covers notes too (the owner's decision of 2026-09-26): the
-/// widget sits outside the lock, and a note steers what Jarvis does next,
+/// widget sits outside the lock, and a note steers what Atlas does next,
 /// so with App lock on a note - to a running task or kept with a card - is
-/// added in the Jarvis bar, which asks Windows Hello first. Checked here,
+/// added in the Atlas bar, which asks Windows Hello first. Checked here,
 /// in the command, not only by the widget hiding its note rows.
 fn refuse_widget_note_when_locked(
     app: &AppHandle,
@@ -4092,12 +4092,12 @@ fn refuse_widget_note_when_locked(
 ///
 /// Going quieter always goes through; waking (`"active"`) is held while the
 /// event stream is stale - rule 4, "block acting when the event stream is
-/// stale" - since it is the direction that makes Jarvis do more. The server
+/// stale" - since it is the direction that makes Atlas do more. The server
 /// still decides through its gate (`power_manage`).
 pub async fn set_power_mode(app: &AppHandle, mode: &str) -> Result<String, String> {
     if mode == "active" && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "the event stream is stale, so waking Jarvis is held until it \
+            "the event stream is stale, so waking Atlas is held until it \
                     reconnects - going quieter still works"
                 .to_string(),
         );
@@ -4110,7 +4110,7 @@ pub async fn set_power_mode(app: &AppHandle, mode: &str) -> Result<String, Strin
             .unwrap_or("The power mode request was sent.")
             .to_string()),
         Err(e) if e.contains("has no `/api/power` route") => Err(
-            "this Jarvis backend cannot change power mode yet - apply the backend \
+            "this Atlas backend cannot change power mode yet - apply the backend \
              patches (power-mode.patch) to turn it on"
                 .to_string(),
         ),
@@ -4523,7 +4523,7 @@ pub fn get_floating(app: AppHandle) -> windows::FloatingPrefs {
 /// [`windows::FLOATING_SIZES`]) it also sets and remembers the face's size.
 /// All three are off/default/down-by-default choices, like every new surface in
 /// this app; all apply at once with no approval card — none changes anything
-/// Jarvis does, asks or remembers, only how its own state is shown on screen,
+/// Atlas does, asks or remembers, only how its own state is shown on screen,
 /// so `asks_first.rs`'s list of things that ask first does not apply here.
 ///
 /// ONE command for the three, rather than a second `set_floating_click_through`
@@ -4615,7 +4615,7 @@ pub fn get_app_lock(app: AppHandle) -> bool {
 
 /// Whether App lock and "Hide memory lists and chat history" are on, as two
 /// yes/no answers and nothing else from the settings - all a face needs to
-/// hold back the small nod it gives when Jarvis saves a fact, which never
+/// hold back the small nod it gives when Atlas saves a fact, which never
 /// plays while either is on (the owner's rule, 2026-09-28; face-moments.js).
 /// Changes arrive as the `security-changed` event every window hears; this
 /// is the answer before the first one. Reveals nothing a window could not
@@ -4635,14 +4635,14 @@ pub fn get_lock_flags(app: AppHandle) -> serde_json::Value {
 ///   card" click, and the HUD is the fuller surface (the whole card, with its
 ///   own Approve and Deny, #488).
 /// * [`CardOpen::Quickbar`] - the widget's redirect for App lock, email/tidy
-///   and heavy cards: the Jarvis bar is where `heavy-approve.js`'s
+///   and heavy cards: the Atlas bar is where `heavy-approve.js`'s
 ///   delay-and-scroll gate lives, and moving a button's destination must not
 ///   remove a safety property. The widget sends no target, which lands here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CardOpen {
     /// The full HUD window.
     Hud,
-    /// The Jarvis bar, the surface that carries the delay-and-scroll gate.
+    /// The Atlas bar, the surface that carries the delay-and-scroll gate.
     Quickbar,
 }
 
@@ -4704,7 +4704,7 @@ pub fn open_approval_in_quickbar(
     }
 }
 
-/// Whether the widget's Approve for `id` must go to the Jarvis bar instead:
+/// Whether the widget's Approve for `id` must go to the Atlas bar instead:
 /// the card is an email (action `send_email`), OR this process has not read
 /// that card at all yet - an id it cannot see might be an email, so it
 /// fails closed, the same way the Windows Hello check treats an unknown card
@@ -4720,7 +4720,7 @@ fn waiting_email(app: &AppHandle, id: &str) -> bool {
     }
 }
 
-/// Whether the pending card `id` is the update card ("update Jarvis").
+/// Whether the pending card `id` is the update card ("update Atlas").
 ///
 /// Fails CLOSED, like the two around it: an id this process has not read yet,
 /// or a row with no action, is NOT the update card, so nothing is started.
@@ -4765,7 +4765,7 @@ fn waiting_cut_off(app: &AppHandle, id: &str) -> bool {
 /// failure to open is only logged: the refusal is what the caller needs.
 fn show_approval_in_quickbar(app: &AppHandle) {
     if let Err(err) = windows::show_quickbar(app) {
-        eprintln!("[jarvis] could not open the Jarvis bar for an approval: {err}");
+        eprintln!("[jarvis] could not open the Atlas bar for an approval: {err}");
         return;
     }
     crate::emit_quickbar(app, crate::events::SHOW_APPROVAL, ());
@@ -4793,7 +4793,7 @@ pub(crate) fn note_target(target: &str) -> Result<&'static str, String> {
         // "vault" meant Joplin until 2026-09-24; it is Obsidian's word.
         "obsidian" | "obs" | "daily" | "vault" => Ok("obsidian"),
         other => Err(format!(
-            "\"{other}\" is not a note app Jarvis knows - Logseq, Joplin or Obsidian"
+            "\"{other}\" is not a note app Atlas knows - Logseq, Joplin or Obsidian"
         )),
     }
 }
@@ -4834,7 +4834,7 @@ pub(crate) fn note_targets_answer(status: u16, body: &str) -> Result<serde_json:
     if status == 404 || (200..300).contains(&status) {
         // A backend from before this: a bare GET was "no note with that id".
         return Err(
-            "this PC's Jarvis does not say which note apps are set up yet - \
+            "this PC's Atlas does not say which note apps are set up yet - \
                     copy the new backend files in (run apply-patches.ps1)"
                 .to_string(),
         );
@@ -4917,7 +4917,7 @@ async fn note_answer(response: reqwest::Response, path: &str) -> Result<serde_js
     }
     if status.as_u16() == 404 && !body.contains("\"state\"") {
         return Err(
-            "this Jarvis backend cannot file notes yet - apply the backend \
+            "this Atlas backend cannot file notes yet - apply the backend \
                     patches (note-capture.patch) to turn it on. Nothing was filed."
                 .to_string(),
         );
@@ -4942,7 +4942,7 @@ pub(crate) const SECOND_CARD_PATH: &str = "/api/second-card";
 /// What a backend without `jarvis_second_card.py` is told to do about it.
 /// The page shows this sentence; it never sees a status code or a body.
 pub(crate) const SECOND_CARD_UPDATE: &str =
-    "This PC's Jarvis does not have the second graphics card part yet. \
+    "This PC's Atlas does not have the second graphics card part yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// A transport failure in plain words. Never the request, never a header:
@@ -4976,7 +4976,7 @@ fn second_card_refusal(code: u16, body: &str) -> String {
             }
             s
         }
-        _ => format!("Jarvis refused the request (HTTP {code})."),
+        _ => format!("Atlas refused the request (HTTP {code})."),
     }
 }
 
@@ -5075,7 +5075,7 @@ pub(crate) fn second_card_feature(feature: &str) -> Result<&str, String> {
 /// answer names the cards and their hardware ids (`GPU-...`) and carries the
 /// one-line PowerShell `pin_command`; it never carries a token. The token goes
 /// out in `X-Jarvis-Token` through [`jarvis_headers`], with `X-Jarvis-Client:
-/// hud`, the same as every other call to Jarvis, and is never logged or put in
+/// hud`, the same as every other call to Atlas, and is never logged or put in
 /// an error.
 #[tauri::command]
 pub async fn get_second_card(app: AppHandle) -> Result<serde_json::Value, String> {
@@ -5112,7 +5112,7 @@ pub async fn set_second_card(
     let feature = second_card_feature(&feature)?;
     if enabled && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be turned on until \
+            "The connection to Atlas is catching up, so nothing can be turned on until \
              it does. Turning things off still works."
                 .to_string(),
         );
@@ -5162,7 +5162,7 @@ pub async fn set_third_card(
     };
     if assign.is_some() && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be moved until it \
+            "The connection to Atlas is catching up, so nothing can be moved until it \
              does. Moving it back off still works."
                 .to_string(),
         );
@@ -5235,7 +5235,7 @@ pub async fn set_chat_card(
     }
     if !leaving && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so a card cannot be pinned until \
+            "The connection to Atlas is catching up, so a card cannot be pinned until \
              it does. Going back to leaving it to Ollama still works."
                 .to_string(),
         );
@@ -5278,7 +5278,7 @@ pub(crate) fn second_card_suggest_signal(signal: &str) -> Result<&str, String> {
 /// /api/second-card/suggest {"signal", "enabled"}`.
 ///
 /// NO approval card either way (jarvis_second_card.py's own docstring: this
-/// only changes whether Jarvis may OFFER "combined" on its own, never what
+/// only changes whether Atlas may OFFER "combined" on its own, never what
 /// it may do without a person's yes - the same reasoning [`set_manner`] and
 /// [`set_humor`] already use). Held on a stale link all the same (rule 4:
 /// nothing is sent while the link is stale). Settings window only, like
@@ -5292,7 +5292,7 @@ pub async fn set_second_card_suggest(
     let signal = second_card_suggest_signal(&signal)?;
     if app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be sent until it does."
+            "The connection to Atlas is catching up, so nothing can be sent until it does."
                 .to_string(),
         );
     }
@@ -5339,7 +5339,7 @@ pub(crate) fn capabilities_answer(status: u16, body: &str) -> Result<serde_json:
     if !(200..300).contains(&status) {
         if status == 404 {
             return Err(
-                "Something answered at that address, but it is not a Jarvis server that \
+                "Something answered at that address, but it is not an Atlas server that \
                  reports what it supports."
                     .to_string(),
             );
@@ -5375,7 +5375,7 @@ pub(crate) fn capabilities_answer(status: u16, body: &str) -> Result<serde_json:
 /// PC's backend has no such thing (JARVIS-API.md section 18.1). The phone
 /// says the same (`TemporaryChat.UNAVAILABLE`).
 pub(crate) const TEMPORARY_UNAVAILABLE: &str = "Incognito isn't available on this PC's \
-     version of Jarvis, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
+     version of Atlas, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
 
 /// Whether `GET /api/version`'s answer says the running server has a
 /// temporary chat: `capabilities.temporary_chat` present, read the way the
@@ -5487,7 +5487,7 @@ pub async fn temporary_chat_available(app: AppHandle) -> Result<bool, String> {
 /// The mode's name in the bar is "Incognito" (owner, 2026-10-27); the
 /// command and the capability it checks are unchanged.
 pub(crate) const PRIVATE_UNAVAILABLE: &str = "Incognito isn't available on this PC's \
-     version of Jarvis, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
+     version of Atlas, so nothing was sent. Run apply-patches.ps1 on the PC to update it.";
 
 /// Whether `GET /api/version`'s answer says the running server has a private
 /// chat: `capabilities.private_chat` present, read the strict way the
@@ -5529,13 +5529,13 @@ pub async fn private_chat_available(app: AppHandle) -> Result<bool, String> {
     private_chat_supported(&app).await
 }
 
-/// What the Jarvis server says it supports: `GET /api/version`'s
+/// What the Atlas server says it supports: `GET /api/version`'s
 /// `capabilities`, as two lists of names - the list the phone shows under
 /// "This backend". Read only.
 ///
 /// Settings window only (permissions/surfaces.toml, `settings-surface`). The
 /// token goes out in `X-Jarvis-Token` through [`jarvis_headers`], with
-/// `X-Jarvis-Client: hud`, like every other call to Jarvis, and is never
+/// `X-Jarvis-Client: hud`, like every other call to Atlas, and is never
 /// logged or put in an error.
 #[tauri::command]
 pub async fn get_backend_capabilities(app: AppHandle) -> Result<serde_json::Value, String> {
@@ -5702,7 +5702,7 @@ mod capabilities_tests {
         assert_eq!(bare["off"], json!([]));
         assert!(capabilities_answer(200, "<html>").is_err());
         let gone = capabilities_answer(404, "").unwrap_err();
-        assert!(gone.contains("not a Jarvis server"), "{gone}");
+        assert!(gone.contains("not an Atlas server"), "{gone}");
         let refused = capabilities_answer(401, r#"{"error": "token required"}"#).unwrap_err();
         assert_eq!(refused, "Token required");
     }
@@ -5971,7 +5971,7 @@ pub async fn wiki_open_folder(app: AppHandle) -> Result<(), String> {
     require_base_allowed(&app)?;
     if !base_is_loopback(&jarvis_base(&app)) {
         return Err(
-            "the wiki folder is on the PC Jarvis runs on, not this one - open it there".to_string(),
+            "the wiki folder is on the PC Atlas runs on, not this one - open it there".to_string(),
         );
     }
     let (status, body) = wiki_get(&app, "/api/wiki").await?;
@@ -6028,14 +6028,14 @@ pub(crate) fn wiki_answer(
     }
     if status == 404 && path == "/api/wiki/ingest" && parsed.is_some() {
         return Err(
-            "Jarvis no longer knows this job - it may have restarted. Nothing \
+            "Atlas no longer knows this job - it may have restarted. Nothing \
                     is written without an approval card; look in the wiki folder to see."
                 .to_string(),
         );
     }
     if status == 404 {
         return Err(
-            "this PC's Jarvis has no wiki builder yet - copy the new backend \
+            "this PC's Atlas has no wiki builder yet - copy the new backend \
                     files in (run apply-patches.ps1)"
                 .to_string(),
         );
@@ -6071,7 +6071,7 @@ pub(crate) fn wiki_folder_to_open(
     Ok(dir)
 }
 
-/// Is the Jarvis address this PC (127.x, ::1 or localhost)?
+/// Is the Atlas address this PC (127.x, ::1 or localhost)?
 pub(crate) fn base_is_loopback(base: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(base) else {
         return false;
@@ -6190,7 +6190,7 @@ const NOTES_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// What a backend without the notes-editor routes is told to do about it.
 pub(crate) const NOTES_NOT_INSTALLED: &str =
-    "this PC's Jarvis has no notes editor yet - copy the new backend \
+    "this PC's Atlas has no notes editor yet - copy the new backend \
      files in (run apply-patches.ps1)";
 
 /// Every `.md` or `.txt` note in the Obsidian vault, newest first:
@@ -6628,7 +6628,7 @@ pub(crate) const BIG_MODEL_SWITCHES: [&str; 3] = ["master", "wiki", "deep_questi
 /// What a backend without `jarvis_big_model.py` (or without the patch at all)
 /// is told to do about it. The page shows this sentence; it never sees a
 /// status code or a body.
-pub(crate) const BIG_MODEL_UPDATE: &str = "This PC's Jarvis does not have the big model part yet. \
+pub(crate) const BIG_MODEL_UPDATE: &str = "This PC's Atlas does not have the big model part yet. \
      Update the backend by running apply-patches.ps1, then open this again.";
 
 /// [`get_big_model`]'s reading of the server's answer, on its own so it can
@@ -6781,7 +6781,7 @@ fn thousands(n: usize) -> String {
 /// answer names folders, drives, memory and disk; it never carries the key
 /// colibri is started with (only where it is kept) and never a token. The
 /// token goes out in `X-Jarvis-Token` through [`jarvis_headers`], with
-/// `X-Jarvis-Client: hud`, the same as every other call to Jarvis, and is
+/// `X-Jarvis-Client: hud`, the same as every other call to Atlas, and is
 /// never logged or put in an error.
 #[tauri::command]
 pub async fn get_big_model(app: AppHandle) -> Result<serde_json::Value, String> {
@@ -6817,7 +6817,7 @@ pub async fn set_big_model(
     let switch = big_model_switch(&switch)?;
     if enabled && app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be turned on until \
+            "The connection to Atlas is catching up, so nothing can be turned on until \
              it does. Turning things off still works."
                 .to_string(),
         );
@@ -6897,7 +6897,7 @@ pub(crate) fn redact_deep(mut answer: serde_json::Value) -> serde_json::Value {
 pub async fn ask_deep(app: AppHandle, question: String) -> Result<serde_json::Value, String> {
     if app.state::<crate::stream::StreamState>().link().stale {
         return Err(
-            "The connection to Jarvis is catching up, so nothing can be asked until it does."
+            "The connection to Atlas is catching up, so nothing can be asked until it does."
                 .to_string(),
         );
     }
@@ -7306,7 +7306,7 @@ pub fn write_clipboard(app: AppHandle, text: String) -> Result<(), String> {
 /// "Private copy" (feasibility I114): the same copy as [`write_clipboard`],
 /// except the clip is also marked out of Windows Clipboard History and
 /// Cloud Clipboard sync - see `clipboard_privacy.rs` for how and why. The
-/// Jarvis bar's Copy button calls this one, never `write_clipboard`, for an
+/// Atlas bar's Copy button calls this one, never `write_clipboard`, for an
 /// answer; `write_clipboard` stays as it was for anything that is not an
 /// answer (nothing else calls it today).
 #[tauri::command]
@@ -7415,7 +7415,7 @@ pub fn open_external_url(url: String) -> Result<(), String> {
 /// exactly why it is the right call here and `cmd /C start` is not.
 pub(crate) fn open_document(path: &str) -> Result<(), String> {
     if path.is_empty() || path.chars().any(|c| c.is_control() || c == '"') {
-        return Err("that is not a file path Jarvis will hand to Windows".to_string());
+        return Err("that is not a file path Atlas will hand to Windows".to_string());
     }
     if !std::path::Path::new(path).is_absolute() {
         return Err("a file to open needs its whole path".to_string());
@@ -7567,7 +7567,7 @@ pub fn open_log_folder() -> Result<(), String> {
         .map_err(|e| format!("could not open {}: {e}", dir.display()))
 }
 
-/// Does Jarvis start when Windows does?
+/// Does Atlas start when Windows does?
 ///
 /// Read from the registry every time rather than from the settings store. The
 /// store would record what we asked for; this reports what is actually there,
@@ -7579,7 +7579,7 @@ pub fn get_autostart() -> serde_json::Value {
         "enabled": crate::autostart::is_enabled(),
         "supported": cfg!(windows),
         "launchedAtLogin": crate::autostart::launched_at_login(),
-        "note": "Jarvis will be running after a restart. It does not promise to \
+        "note": "Atlas will be running after a restart. It does not promise to \
                  be first: the Alt+Space hotkey is still claimed on a \
                  first-come basis and other startup programs are racing for it.",
     })
@@ -7652,13 +7652,13 @@ mod health_tests {
     #[test]
     fn a_cloud_lane_that_is_not_set_up_is_not_an_outage() {
         let (online, total, summary) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(Some(true)),
             svc("cloud_lane", "Cloud model", false, true),
         ]);
         assert_eq!((online, total), (2, 2));
         assert!(
-            summary.starts_with("Jarvis is reachable and the model server is answering."),
+            summary.starts_with("Atlas is reachable and the model server is answering."),
             "{summary}"
         );
         assert!(!summary.contains("offline"), "{summary}");
@@ -7669,7 +7669,7 @@ mod health_tests {
     #[test]
     fn a_cloud_lane_that_answers_is_counted() {
         let (online, total, _) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(Some(true)),
             svc("cloud_lane", "Cloud model", true, true),
         ]);
@@ -7682,13 +7682,13 @@ mod health_tests {
     #[test]
     fn a_model_server_that_is_down_is_an_outage_in_plain_words() {
         let (online, total, summary) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(Some(false)),
             svc("cloud_lane", "Cloud model", false, true),
         ]);
         assert_eq!((online, total), (1, 2));
         assert!(
-            summary.contains("Jarvis is reachable, the model server is not answering."),
+            summary.contains("Atlas is reachable, the model server is not answering."),
             "{summary}"
         );
         assert!(!summary.contains("services online"), "{summary}");
@@ -7700,7 +7700,7 @@ mod health_tests {
     #[test]
     fn an_unreported_model_is_unknown_and_never_fine() {
         let (online, total, summary) = summarise_health(&[
-            svc("jarvis", "Jarvis Core", true, false),
+            svc("jarvis", "Atlas Core", true, false),
             model_row(None),
             svc("cloud_lane", "Cloud model", false, true),
         ]);
@@ -7718,7 +7718,7 @@ mod health_tests {
     fn no_summary_claims_all_services_online() {
         for state in [Some(true), Some(false), None] {
             let (_, _, summary) = summarise_health(&[
-                svc("jarvis", "Jarvis Core", true, false),
+                svc("jarvis", "Atlas Core", true, false),
                 model_row(state),
                 svc("cloud_lane", "Cloud model", false, true),
             ]);
@@ -8300,7 +8300,7 @@ mod turn_tests {
         }
     }
 
-    /// "open Notion", "open settings", "open Jarvis settings" (jarvis_open.py,
+    /// "open Notion", "open settings", "open Atlas settings" (jarvis_open.py,
     /// the owner's request of 2026-10-10): every field of that answer reaches
     /// the page, an EMPTY `open_place` reaches it too (it means the top of the
     /// Settings window, which is a real answer), and a value of the wrong type
@@ -8327,7 +8327,7 @@ mod turn_tests {
         assert_eq!(panel["open_app_built"], serde_json::json!(true));
         assert!(panel["open_app_note"].as_str().unwrap().contains("Windows"));
 
-        // The Jarvis kind: `open_place` is the section id, and "" means the
+        // The Atlas kind: `open_place` is the section id, and "" means the
         // top of the window - dropped here, the page would never open it.
         let jarvis = super::route_line_from_header(
             r#"{"lane":"x","quick":"open_app","open_app_kind":"jarvis","open_place":""}"#,
@@ -8961,7 +8961,7 @@ mod chat_attachment_tests {
             over.contains("Files up to 2.5 MB can be attached"),
             "{over}"
         );
-        assert!(over.contains("folder Jarvis may look in"), "{over}");
+        assert!(over.contains("folder Atlas may look in"), "{over}");
         // A zero-byte file, and bytes the page said it could not read.
         assert!(chat_attachment_problem(&file("empty.pdf", 0)).is_some());
         let mut blank = file("notes.txt", 10);
@@ -9069,7 +9069,7 @@ mod stop_everything_tests {
     #[test]
     fn an_older_backend_is_told_apart_from_a_dead_link() {
         let old = stop_everything_words(Err(
-            "this Jarvis backend has no `/api/stop_all` route - apply the backend patches \
+            "this Atlas backend has no `/api/stop_all` route - apply the backend patches \
              (task-control.patch) to turn it on"
                 .to_string(),
         ));
@@ -9084,9 +9084,9 @@ mod stop_everything_tests {
             )
         );
         assert!(!down.contains("127.0.0.1"), "{down}");
-        let refused = stop_everything_words(Err("jarvis's address is refused".to_string()));
+        let refused = stop_everything_words(Err("atlas's address is refused".to_string()));
         assert!(
-            refused.ends_with("Nothing else could be stopped. Jarvis's address is refused."),
+            refused.ends_with("Nothing else could be stopped. Atlas's address is refused."),
             "{refused}"
         );
     }
@@ -9217,7 +9217,7 @@ mod own_network_tests {
         let said = own_network_message("http://me:hunter2@evil.com:4719");
         assert!(!said.contains("hunter2"), "{said}");
         assert!(
-            said.starts_with("Jarvis's address is not on your own networks"),
+            said.starts_with("Atlas's address is not on your own networks"),
             "{said}"
         );
     }
@@ -9308,7 +9308,7 @@ mod card_open_tests {
     }
 
     /// THE CONTROL THAT MATTERS: the widget's redirect sends no target, so it
-    /// keeps the Jarvis bar - the surface that carries `heavy-approve.js`'s
+    /// keeps the Atlas bar - the surface that carries `heavy-approve.js`'s
     /// delay-and-scroll gate. Routing this to the HUD would remove that gate
     /// while looking like a simplification.
     #[test]
@@ -9355,7 +9355,7 @@ mod surface_header_tests {
     use super::*;
 
     /// The owner's requirement of 2026-10-31: the desktop program says so, so
-    /// Jarvis can tailor its answers. The header itself is what the backend
+    /// Atlas can tailor its answers. The header itself is what the backend
     /// reads; `X-Jarvis-Client` is unchanged beside it.
     #[test]
     fn the_desktop_sends_its_surface_header() {

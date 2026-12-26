@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /**
- * Jarvis's voice, from whichever end has one.
+ * Atlas's voice, from whichever end has one.
  *
  * `/api/voice/say` may answer **503**, and that is a legitimate answer rather
  * than a failure. But the sentence that used to sit here - "speaking text the
@@ -31,7 +31,7 @@ import kotlin.coroutines.resume
  *
  * Handing text to `TextToSpeech` with an empty params Bundle uses whatever
  * engine is default, and on a stock handset that is Google's, which may
- * synthesise **over the network**. The text being spoken is Jarvis's reply,
+ * synthesise **over the network**. The text being spoken is Atlas's reply,
  * composed from the owner's recalled facts. So the "local" fallback was
  * uploading exactly what rule 1 says never leaves the machine, on the normal
  * path, because the server's speech module is not installed and every voice
@@ -110,7 +110,7 @@ class Speaker(private val context: Context) {
     )
 
     /**
-     * Jarvis's voice at the moment being heard, for the face - called every
+     * Atlas's voice at the moment being heard, for the face - called every
      * frame, on the UI thread, so it only reads volatiles and the clock:
      * no lock, no allocation, no call into the audio system.
      *
@@ -199,7 +199,7 @@ class Speaker(private val context: Context) {
     @Volatile private var cancelled = false
 
     /**
-     * Paused while the PC checks whether the owner is talking over Jarvis
+     * Paused while the PC checks whether the owner is talking over Atlas
      * (interrupting by talking, voice/VoiceFlow.kt): [play] holds where it
      * is - the sound already queued in the track is paused too - until
      * [resume], or [stop] ends it. Only [play]'s path (the PC's voice) can
@@ -208,9 +208,9 @@ class Speaker(private val context: Context) {
     @Volatile private var paused = false
 
     /**
-     * Play as a voice call, so the phone's echo canceller can take Jarvis's
+     * Play as a voice call, so the phone's echo canceller can take Atlas's
      * voice back out of what the microphone hears (barge-in: "stop" or "hey
-     * Jarvis" while it talks). Set by the "hey Jarvis" listener only while
+     * Atlas" while it talks). Set by the "hey Atlas" listener only while
      * it listens through the echo canceller.
      *
      * Android's echo canceller works from what is being played on the
@@ -231,11 +231,11 @@ class Speaker(private val context: Context) {
      * phone volume". A voice call is set by the call volume, a second slider,
      * so every answer now plays on the media volume, the same slider as
      * music ([usage]). The cost, told to the owner and accepted: on the
-     * loudspeaker Android's echo canceller no longer has Jarvis's voice on
+     * loudspeaker Android's echo canceller no longer has Atlas's voice on
      * the call path, so "stop" or the owner's voice over a reply is heard
      * less reliably (headphones: no echo, no difference). Kept as a call so
      * the listeners stay unchanged; [voiceCall] stays false, so nothing
-     * takes Jarvis's own playback for a phone call. [enterCall] is kept for
+     * takes Atlas's own playback for a phone call. [enterCall] is kept for
      * if this is ever made a setting.
      */
     fun beginVoiceCall() = Unit
@@ -253,7 +253,7 @@ class Speaker(private val context: Context) {
      * loud every answer is (the owner's choice, 2026-12-15). It was
      * USAGE_ASSISTANT, which Android 17 gives a volume slider of its own,
      * and USAGE_VOICE_COMMUNICATION (the call volume) while the phone
-     * listened over a reply. Audio focus still dips music while Jarvis talks.
+     * listened over a reply. Audio focus still dips music while Atlas talks.
      */
     private fun usage(): Int =
         if (voiceCall) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
@@ -297,7 +297,7 @@ class Speaker(private val context: Context) {
      * the owner sliding to cancel during sentence one set the flag, and
      * sentence two - already past its `api.say` and entering [play] - wiped
      * it and spoke in full. `play`'s write loop has no suspension point, so
-     * cancelling the coroutine could not stop it either. Jarvis finished a
+     * cancelling the coroutine could not stop it either. Atlas finished a
      * sentence out loud after being told to stop.
      *
      * Arming here and nowhere else means the flag only ever clears when a
@@ -310,7 +310,7 @@ class Speaker(private val context: Context) {
     }
 
     /**
-     * Jarvis Live: another voice while Jarvis talks LOWERS it while the PC
+     * Atlas Live: another voice while Atlas talks LOWERS it while the PC
      * checks whose voice it was (voice.LiveRules.barge) - it stops only for
      * the owner. Cleared by [arm] and [duck] (false).
      */
@@ -432,7 +432,7 @@ class Speaker(private val context: Context) {
         }
         track = out
 
-        // Audio focus, asked for and given back. Without it Jarvis spoke over
+        // Audio focus, asked for and given back. Without it Atlas spoke over
         // music and phone calls and was neither ducked nor paused by them:
         // The usage describes the stream to the mixer, it does not ask
         // the other apps to make room. TRANSIENT_MAY_DUCK is the assistant
@@ -529,10 +529,10 @@ class Speaker(private val context: Context) {
     }
 
     /**
-     * Called when something else takes the audio focus while Jarvis is
-     * speaking (a call ringing or starting). Jarvis Live uses it to stop
+     * Called when something else takes the audio focus while Atlas is
+     * speaking (a call ringing or starting). Atlas Live uses it to stop
      * talking and pause for the call (JarvisRuntime.liveFocusLost - which
-     * checks the phone's call state itself, so a focus change of Jarvis's
+     * checks the phone's call state itself, so a focus change of Atlas's
      * own is never taken for a call).
      */
     @Volatile var onFocusLost: (() -> Unit)? = null
@@ -614,7 +614,7 @@ class Speaker(private val context: Context) {
 
     private suspend fun speakThrough(engine: TextToSpeech, text: String) {
         // Re-checked after init. `stop()` during the ~1s first-run engine setup
-        // set the flag, and nothing read it again before speaking — so Jarvis
+        // set the flag, and nothing read it again before speaking — so Atlas
         // could start talking after the owner had cancelled.
         if (cancelled) return
         // A fresh mouth for this sentence; the last one's must not carry over.
@@ -706,7 +706,7 @@ class Speaker(private val context: Context) {
             // every OEM engine - `onError` is documented for a FAILURE
             // during synthesis, not for `speak()` itself refusing to queue
             // one. Without this, that path left the listener registered and
-            // the continuation suspended forever: a Jarvis reply that failed
+            // the continuation suspended forever: an Atlas reply that failed
             // to queue never resumed the voice loop for any later turn.
             if (queued != TextToSpeech.SUCCESS) {
                 Log.w(TAG, "speak() refused the utterance (code $queued)")

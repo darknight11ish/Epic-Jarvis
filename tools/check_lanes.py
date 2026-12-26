@@ -82,7 +82,7 @@ LANES = (
          11435, "Jarvis Ollama - Coding model", 16384),
 )
 
-#: What the port that is NOT a Jarvis task is called, for `--port foo=1234`.
+#: What the port that is NOT an Atlas task is called, for `--port foo=1234`.
 UNKNOWN_TASK = "(no scheduled task matched)"
 
 Result = namedtuple("Result", "lane port state detail command")
@@ -201,7 +201,7 @@ def check_lane(lane: Lane, task: str, timeout: float) -> Result:
                       "up, no model loaded (it loads on the first question)", "")
     got = [m.get("context_length") for m in models]
     # context 0 means "no expectation was given for this port" - a port someone
-    # asked about with --port, which has no Jarvis task behind it. Judging it
+    # asked about with --port, which has no Atlas task behind it. Judging it
     # against an unset number would be inventing a verdict.
     wrong = [c for c in got if lane.context > 0 and c != lane.context]
     if wrong:
@@ -259,7 +259,7 @@ def main(argv=None) -> int:
         if key in known:
             continue
         # A brand new port someone asked about: check it, and say honestly that
-        # no Jarvis task is known for it instead of inventing a task name.
+        # no Atlas task is known for it instead of inventing a task name.
         lanes.append(Lane(key, key, changes.get("port", 0),
                           UNKNOWN_TASK, changes.get("context", 0)))
     lanes = [lane._replace(port=overrides.get(lane.key, {}).get("port", lane.port),
@@ -325,7 +325,7 @@ def main(argv=None) -> int:
 
     results = []
     for lane in lanes:
-        # A port with no Jarvis task behind it gets no task name, so the tool
+        # A port with no Atlas task behind it gets no task name, so the tool
         # cannot hand out a command naming a task that does not exist.
         task = "" if lane.task_prefix == UNKNOWN_TASK \
             else task_for(lane, tasks)

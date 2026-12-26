@@ -9,7 +9,7 @@
  * (src-tauri/src/brain/history.rs).
  *
  * - The list: title, when, which app, a "voice" mark if anything in it was
- *   said aloud, a "read outside text" mark once Jarvis read text that was
+ *   said aloud, a "read outside text" mark once Atlas read text that was
  *   not the owner's (a web page, a file, a tool's output). Newest first,
  *   with "Load older".
  * - One conversation, read-only. Where a turn's words came from is said
@@ -55,9 +55,9 @@ export const KIND_TAG = Object.freeze({
 });
 export const KIND_TITLE = Object.freeze({
   chat: "",
-  live: "A Jarvis Live session: its words and times, never the sound.",
-  support: "The record of a customer-support chat Jarvis had for you. Read-only.",
-  chatbot: "A conversation Jarvis had with another AI for you. Its replies are outside text: " +
+  live: "An Atlas Live session: its words and times, never the sound.",
+  support: "The record of a customer-support chat Atlas had for you. Read-only.",
+  chatbot: "A conversation Atlas had with another AI for you. Its replies are outside text: " +
     "never learned from, never read aloud. Read-only.",
   compare: "Several AIs asked the same question, and the summary. Their replies are outside " +
     "text: never learned from, never read aloud. Read-only.",
@@ -76,23 +76,23 @@ export const FILTER_NONE = "No conversations of that kind are kept.";
 
 /** Who wrote each line of a kept chatbot conversation or comparison. */
 export const CHATBOT_WHO = Object.freeze({
-  chatbot_jarvis: "Sent by Jarvis",
+  chatbot_jarvis: "Sent by Atlas",
   chatbot_reply: "The other AI (outside text)",
   chatbot_note: "Note",
   chatbot_summary: "Summary (outside text)",
 });
 
 export const CONTINUE = "Continue this chat";
-export const CONTINUE_TITLE = "Carry on this conversation in the Jarvis bar.";
+export const CONTINUE_TITLE = "Carry on this conversation in the Atlas bar.";
 /** Why a kind cannot be continued - jarvis_chat_log.CONTINUE_WHY. The PC
  *  sends its own sentence (`continue_why`); this is for an older PC. */
 export const CONTINUE_WHY = Object.freeze({
   support: "A customer-support record can't be continued: it is the company's words and what " +
     "was sent in your name, kept as your record.",
   chatbot: "A chat with another AI can't be continued here: its replies are outside text, not a " +
-    "conversation with Jarvis.",
+    "conversation with Atlas.",
   compare: "A comparison can't be continued here: its replies are outside text, not a " +
-    "conversation with Jarvis.",
+    "conversation with Atlas.",
 });
 /* "Fork from here" (JARVIS-API.md section 110; docs/CHAT-TAGS-DESIGN.md "Fork
  * contract"). The words are the phone's, word for word (history-cases.json
@@ -232,7 +232,7 @@ export const COPY = "Copy";
 export const COPY_TITLE = "Copy this answer.";
 export const COPIED = "Copied.";
 export const FORGET_RANGE_LINK = "Forget a time frame…";
-export const FORGET_RANGE_LINK_TITLE = "Forget what Jarvis learned, and delete chats, from some days.";
+export const FORGET_RANGE_LINK_TITLE = "Forget what Atlas learned, and delete chats, from some days.";
 export const DELETE_SUPPORT =
   "This is the record of a customer-support chat - what the company said and what was sent in " +
   "your name. Delete it anyway?";
@@ -245,10 +245,10 @@ export const NO_TITLE = "(no title)";
  *  audit, 2026-09-28: the ordinary note named "a web page, a file, an
  *  email" on a record that is none of those). */
 export const TAINT_SUPPORT =
-  "This record holds the company's words, which are outside text: Jarvis never learns from " +
+  "This record holds the company's words, which are outside text: Atlas never learns from " +
   "them or acts on them.";
 export const TAINT_CHATBOT =
-  "This record holds another AI's replies, which are outside text: Jarvis never learns from " +
+  "This record holds another AI's replies, which are outside text: Atlas never learns from " +
   "them or acts on them.";
 export const OPEN_IN_HISTORY = "Open in History";
 export const OPEN_IN_HISTORY_TITLE = "Read it, or delete it, in History.";
@@ -256,12 +256,12 @@ export const OPEN_IN_HISTORY_TITLE = "Read it, or delete it, in History.";
 /** What an opened chat says about the facts it taught (section 79), read
  *  only: the ticking and forgetting stay with Delete and the Brain's Memory. */
 export function chatFactsTaught(n) {
-  if (!n) return "Jarvis is not using any fact it learned from this chat.";
-  return n === 1 ? "Jarvis learned 1 fact from this chat, and still uses it:"
-    : `Jarvis learned ${n} facts from this chat, and still uses them:`;
+  if (!n) return "Atlas is not using any fact it learned from this chat.";
+  return n === 1 ? "Atlas learned 1 fact from this chat, and still uses it:"
+    : `Atlas learned ${n} facts from this chat, and still uses them:`;
 }
 export function chatFactsTaughtHidden(n) {
-  return `Jarvis learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
+  return `Atlas learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
     + "Your memory lists are hidden, so they are not shown here.";
 }
 
@@ -335,7 +335,7 @@ export const PAGE = 30;
 /** Which app a conversation was had in: the row's tag, and its longer
  *  title. The tags are the phone's too (one wording, 2026-09-24). */
 export const DEVICE_TAGS = Object.freeze({
-  desktop: { tag: "PC", words: "Had in the Jarvis bar on this PC." },
+  desktop: { tag: "PC", words: "Had in the Atlas bar on this PC." },
   hud: { tag: "HUD", words: "Had in the HUD window on this PC." },
   phone: { tag: "phone", words: "Had on your phone." },
 });
@@ -370,7 +370,7 @@ export const PROVENANCE_WORDS = Object.freeze({
  */
 export const SUPPORT_WHO = Object.freeze({
   support_company: "The company (outside text)",
-  support_jarvis: "Sent by Jarvis in your name",
+  support_jarvis: "Sent by Atlas in your name",
   support_owner: "You",
   support_note: "Note",
 });
@@ -378,7 +378,7 @@ export const SUPPORT_WHO = Object.freeze({
 /** The tainted line: under an opened conversation that read outside text,
  *  and the title of each "read outside text" mark. The phone's words too. */
 export const TAINT_TITLE =
-  "In this conversation Jarvis read text that did not come from you - a web " +
+  "In this conversation Atlas read text that did not come from you - a web " +
   "page, a file, an email or another tool's output - from the marked message on.";
 
 /** Under a question whose answer the PC did not keep (`answer_kept: false`):
@@ -409,12 +409,12 @@ export const NOT_KEPT_LINE =
 export function chatFactsIntro(n) {
   return n === 1
     ? "Atlas learned 1 fact from this chat. It is kept unless you tick it - a ticked fact is forgotten, like Forget in the Brain."
-    : `Jarvis learned ${n} facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.`;
+    : `Atlas learned ${n} facts from this chat. They are kept unless you tick them - each ticked fact is forgotten, like Forget in the Brain.`;
 }
 
 /** While the memory lists are hidden: the facts are not shown, and kept. */
 export function chatFactsHiddenLine(n) {
-  return `Jarvis learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
+  return `Atlas learned ${n} ${n === 1 ? "fact" : "facts"} from this chat. `
     + "Your memory lists are hidden, so they are kept. To forget any, show the memory lists first.";
 }
 
@@ -630,7 +630,7 @@ export function readConversation(answer) {
         || t.role === "chatbot"))
       .map((t) => ({
         role: t.role,
-        // Jarvis Live's side-talk marker, in a chat kept before side remarks
+        // Atlas Live's side-talk marker, in a chat kept before side remarks
         // stopped being kept at all (the owner's answer of 2026-09-28): shown
         // as "(not for Atlas)", never the raw marker (live-rules.js).
         text: t.role === "assistant" && isSideTalk(text(t.text)) ? SEEN.not_for_me : text(t.text),
@@ -1001,11 +1001,11 @@ function markedText(el, s, matches, current) {
 /**
  * Draws one conversation, read-only, into `box`. `helpers.el` is brain.js's
  * text-only element builder; `helpers.onCopy(text, button)`, when given,
- * puts a Copy on each of Jarvis's answers. `find`, when given, is
+ * puts a Copy on each of Atlas's answers. `find`, when given, is
  * `{matches, current}` from findMatches(): those places are marked, the
  * current one apart.
  *
- * Jarvis's answers (and a chatbot record's lines) are drawn from their
+ * Atlas's answers (and a chatbot record's lines) are drawn from their
  * markdown with the bar's own renderer (markdown.js: everything escaped
  * first, links made plain words - deep.js renderAnswer), so History shows
  * what the bar showed, not "**" and "#". While "Find in this chat" has
@@ -1105,7 +1105,7 @@ export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = nu
       if (typeof onReadMinePaint === "function") onReadMinePaint(say, key);
       head.append(say);
     }
-    // "Fork from here" on the owner's messages and on Jarvis's kept answers.
+    // "Fork from here" on the owner's messages and on Atlas's kept answers.
     if (fork && fork.forkable && (t.role === "user" || t.role === "assistant") && t.idx !== null
       && t.idx !== undefined) {
       const busyHere = fork.busy && fork.busy.idx === t.idx;

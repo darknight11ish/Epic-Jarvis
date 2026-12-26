@@ -7,7 +7,7 @@ import kotlinx.serialization.json.booleanOrNull
 
 /**
  * "Teaching" (backend/jarvis_tutor_prefs.py, GET/POST /api/tutor-settings; the
- * desktop's Settings -> How Jarvis talks -> Teaching, src/tutor-settings.js).
+ * desktop's Settings -> How Atlas talks -> Teaching, src/tutor-settings.js).
  *
  * Four choices for "teach me", quizzes and study notes: how big each piece is,
  * how many hints before the answer, how deep it goes, and (2026-12-11) how much
@@ -30,7 +30,7 @@ object TutorSettings {
     const val ASKING = "Saving…"
     const val DONE = "Saved. Your next lesson will use these."
     const val MISSING =
-        "This PC's Jarvis does not have the teaching choices yet. Update it from the desktop " +
+        "This PC's Atlas does not have the teaching choices yet. Update it from the desktop " +
             "app's Settings, then restart Atlas."
 
     /** The four keys, in the PC's order. Anything else is not drawn. */

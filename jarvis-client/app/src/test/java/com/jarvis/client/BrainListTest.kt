@@ -348,7 +348,7 @@ class BrainListTest {
                 )
                 assertFalse("$key is a heading of its own", key in headingKeys)
             }
-            // The attention budget, named: the one that was inside "What Jarvis
+            // The attention budget, named: the one that was inside "What Atlas
             // is doing" - one of the two headings that crashed - and so was both
             // missing from the shut screen and unreachable. Its key carries the
             // plates' namespace, like every line outside a heading since

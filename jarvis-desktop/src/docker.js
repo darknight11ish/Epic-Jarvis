@@ -1,5 +1,5 @@
 /**
- * Settings -> Docker: the containers Jarvis itself uses on this PC, start and
+ * Settings -> Docker: the containers Atlas itself uses on this PC, start and
  * stop, and "Start web search by itself" (backend/jarvis_docker.py;
  * src-tauri/src/docker.rs `docker_containers`; docs/DOCKER-INTEGRATION-DESIGN.md).
  *

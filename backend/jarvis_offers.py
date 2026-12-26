@@ -56,7 +56,7 @@ A phrase that fits is used at that pause or never. "No" keeps an idea quiet for
 1 day, then 7, then 30 (jarvis_backoff's own rule); using the tool, or saying
 yes once, ends it for good.
 
-WHAT IS KEPT: offers.json in the Jarvis settings folder (JARVIS_OFFERS_FILE
+WHAT IS KEPT: offers.json in the Atlas settings folder (JARVIS_OFFERS_FILE
 overrides it): feature ids with day dates, idea ids with times, three switches
 and the quiet-until time. Repeated reminders are counted by a hash. Never a
 word the owner said. What is waiting right now is in memory only. A damaged
