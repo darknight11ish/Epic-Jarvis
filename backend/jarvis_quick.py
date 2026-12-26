@@ -1454,8 +1454,31 @@ def _cal_new_start(ev: dict, said: str, now: float):
             f"{lt.tm_hour:02d}:{lt.tm_min:02d}", at)
 
 
-def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
+def _cal_moved_fields(ev: dict, date: str, clock_at: Optional[str]) -> dict:
+    """The fields that change when `ev` moves to `date` (and `clock_at`, when a
+    time was said): the event keeps its length, in days and in hours."""
     import datetime as _dt
+    old_day = _dt.date.fromisoformat(str(ev["date"]))
+    new_day = _dt.date.fromisoformat(date)
+    span = (_dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])) - old_day).days
+    out = {"date": date, "end_date": (new_day + _dt.timedelta(days=span)).isoformat()}
+    if clock_at is not None:
+        out["time"], out["all_day"] = clock_at, False
+        if ev.get("time") and ev.get("end_time"):
+            start = _dt.datetime.combine(old_day, _dt.time.fromisoformat(str(ev["time"])))
+            end = _dt.datetime.combine(
+                _dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])),
+                _dt.time.fromisoformat(str(ev["end_time"])))
+            new_start = _dt.datetime.combine(new_day, _dt.time.fromisoformat(clock_at))
+            new_end = new_start + (end - start)
+            out["end_date"] = new_end.date().isoformat()
+            out["end_time"] = new_end.strftime("%H:%M")
+        else:
+            out["end_time"] = None
+    return out
+
+
+def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     LC = _local_calendar_module()
     if LC is None:
@@ -1485,24 +1508,7 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
         import jarvis_schedule as S
         return Result(f"{S.when_words(at, now)} has already passed, so nothing was "
                       "changed. Say another time.", n)
-    body = {"id": ev["id"], "do": "update", "date": date}
-    old_day = _dt.date.fromisoformat(str(ev["date"]))
-    new_day = _dt.date.fromisoformat(date)
-    span = (_dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])) - old_day).days
-    body["end_date"] = (new_day + _dt.timedelta(days=span)).isoformat()
-    if clock_at is not None:
-        body["time"], body["all_day"] = clock_at, False
-        if ev.get("time") and ev.get("end_time"):
-            start = _dt.datetime.combine(old_day, _dt.time.fromisoformat(str(ev["time"])))
-            end = _dt.datetime.combine(
-                _dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])),
-                _dt.time.fromisoformat(str(ev["end_time"])))
-            new_start = _dt.datetime.combine(new_day, _dt.time.fromisoformat(clock_at))
-            new_end = new_start + (end - start)
-            body["end_date"] = new_end.date().isoformat()
-            body["end_time"] = new_end.strftime("%H:%M")
-        else:
-            body["end_time"] = None
+    body = dict({"id": ev["id"], "do": "update"}, **_cal_moved_fields(ev, date, clock_at))
     try:
         code, out = LC.handle_act(body)
     except Exception as exc:                                    # noqa: BLE001
@@ -1544,6 +1550,357 @@ def _run_calendar_cancel(intent: Intent, sched, now: float, conversation=None) -
     if str(ev.get("recurrence") or "none") != "none":
         words += " Every repeat of it is gone too."
     return Result(words, n)
+
+
+# --------------------------------------------------------------------------
+#   The `calendar_write` chat tool: one approval card per change (2026-12-26)
+# --------------------------------------------------------------------------
+# The sentences above are read by code and need no card (the owner's ruling).
+# Anything said another way reaches the model, which until now could only read
+# a calendar. `calendar_write` (jarvis_agent.py) lets it ask for ONE add,
+# change or removal on the Atlas calendar - never Google - and nothing is
+# written until the owner approves a card showing exactly what will be saved.
+# `calendar_write_plan` works it out and writes nothing; `calendar_write_run`
+# does it after the yes. Both use the same matching, moving and clash rules as
+# the sentences above, and the calendar's own field check.
+
+#: The words a model may use for `do`.
+_CW_DO = {"add": "add", "create": "add", "new": "add",
+          "change": "change", "update": "change", "edit": "change", "move": "change",
+          "reschedule": "change",
+          "remove": "remove", "delete": "remove", "cancel": "remove"}
+#: More notes than this would not fit on one card in full.
+CW_MAX_NOTES = 500
+#: The most events named back when several fit.
+CW_MOST_NAMED = 6
+
+
+def _cw_given(args: dict, key: str) -> str:
+    """One argument as text; "" for a missing one (a small model often sends
+    empty strings for what it did not mean to set)."""
+    value = args.get(key)
+    return "" if value is None else str(value).strip()
+
+
+def _cw_minutes(args: dict, key: str, what: str) -> Optional[int]:
+    text = _cw_given(args, key)
+    if not text:
+        return None
+    try:
+        return int(float(text))
+    except ValueError:
+        raise ValueError(f"{what} is a whole number of minutes.")
+
+
+def _cw_clock(text: str, after: Optional[int] = None) -> str:
+    """"15:00", "3pm" or "noon" as HH:MM. Digits alone are the 24-hour clock,
+    as the tool asks for them: "12:00" is noon, never midnight."""
+    exact = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", text.strip())
+    if exact:
+        return f"{int(exact.group(1)):02d}:{exact.group(2)}"
+    c = parse_clock(normalise(text))
+    minutes = _cal_clock_24(c, after=after) if c is not None else None
+    if minutes is None:
+        raise ValueError(f'"{text}" is not a time. Use HH:MM, for example 15:00.')
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _cw_day(text: str, now: float) -> str:
+    """"2026-12-31", "Friday" or "tomorrow" as YYYY-MM-DD."""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    words = re.sub(r"^(?:on|for)\s+", "", normalise(text))
+    words = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", words)
+    dp = _parse_day(words)
+    ymd = _ymd(dp[0], now) if dp is not None and dp[1] is None else None
+    if ymd is None:
+        raise ValueError(f'"{text}" is not a day I can read. Use YYYY-MM-DD.')
+    return f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
+
+
+def _cw_when_words(text: str, now: float, title: str) -> tuple:
+    """("YYYY-MM-DD", "HH:MM" or None) from words like "Friday at 3pm"."""
+    words = re.sub(r"^(?:on|for)\s+", "", normalise(text))
+    words = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", words)
+    w = parse_when(words, now, "reminder")
+    if w is None or w.at is None or w.rule is not None:
+        raise ValueError(f'"{text}" is not a time I can read. Send `date` as '
+                         "YYYY-MM-DD and `time` as HH:MM.")
+    _CAL_NOW[0] = now
+    w = _cal_daypart(w, title, words)
+    lt = time.localtime(float(w.at))
+    date = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    return date, None if w.default_time else f"{lt.tm_hour:02d}:{lt.tm_min:02d}"
+
+
+def _cw_passed(fields: dict, now: float) -> bool:
+    """True when a new or moved event would start in the past."""
+    if fields.get("recurrence") not in (None, "", "none"):
+        return False
+    if fields.get("all_day") or not fields.get("time"):
+        lt = time.localtime(now)
+        return str(fields.get("end_date") or fields["date"]) < \
+            f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    at = _cal_event_epoch(fields)
+    return at is not None and at <= now
+
+
+def _cw_lines(ev: dict) -> list:
+    """The card's lines for one event: every value that will be saved."""
+    import datetime as _dt
+    import jarvis_schedule as S
+
+    def named(day: str) -> str:
+        d = _dt.date.fromisoformat(day)
+        return f"{S.WEEKDAYS[d.weekday()]} {d.day} {S.MONTHS[d.month - 1]} {d.year}"
+
+    date = str(ev["date"])
+    last = str(ev.get("end_date") or date)
+    if ev.get("all_day") or not ev.get("time"):
+        when = f"{named(date)}, all day"
+        if last != date:
+            when += f", until {named(last)}"
+    else:
+        when = f"{named(date)}, {ev['time']}"
+        if ev.get("end_time"):
+            when += f" to {ev['end_time']}" if last == date \
+                else f" to {named(last)}, {ev['end_time']}"
+    lines = ["What:     " + str(ev.get("title") or ""), "When:     " + when]
+    if ev.get("place"):
+        lines.append("Where:    " + str(ev["place"]))
+    mode = str(ev.get("recurrence") or "none")
+    if mode != "none":
+        words = {"daily": "every day", "weekly": "every week",
+                 "monthly": "every month"}.get(mode, mode)
+        if ev.get("recur_count"):
+            words += f", {ev['recur_count']} times"
+        if ev.get("recur_until"):
+            words += f", until {named(str(ev['recur_until']))}"
+        lines.append("Repeats:  " + words)
+    if ev.get("remind_minutes") is not None:
+        lead = int(ev["remind_minutes"])
+        lines.append("Reminder: " + (f"{S.length_words(lead * 60)} before" if lead
+                                     else "when it starts"))
+    if ev.get("notes"):
+        lines.append("Notes:    " + str(ev["notes"]))
+    return lines
+
+
+def _cw_find(LC, args: dict, now: float) -> tuple:
+    """(the ONE stored event meant, None) or (None, a state saying why not)."""
+    what = normalise(_cw_given(args, "title"))
+    if not what:
+        return None, {"problem": "which event? Send words from its title as `title`."}
+    day = _cw_day(_cw_given(args, "on"), now) if _cw_given(args, "on") else None
+    hits = _cal_matches(LC, what, day, now)
+    if _cw_given(args, "at"):
+        clock_at = _cw_clock(_cw_given(args, "at"))
+        hits = [e for e in hits if str(e.get("time") or "") == clock_at]
+    if not hits:
+        return None, {"problem": f'no coming event on the Atlas calendar matches "{what}". '
+                                 "Events in Google Calendar or a calendar link cannot be "
+                                 "changed with this tool."}
+    if len(hits) > 1:
+        return None, {"problem": "several events fit. Ask the owner which one, then send "
+                                 "`on` (its day) and `at` (its start time).",
+                      "events": [_cal_said(e, now) for e in hits[:CW_MOST_NAMED]]}
+    return hits[0], None
+
+
+def _cw_new_fields(LC, args: dict, now: float) -> dict:
+    """The body for handle_add, from the tool's arguments."""
+    title = _cw_given(args, "title") or _cw_given(args, "new_title")
+    if not title:
+        raise ValueError("an event needs a title.")
+    date = _cw_day(_cw_given(args, "date"), now) if _cw_given(args, "date") else None
+    clock_at = _cw_clock(_cw_given(args, "time")) if _cw_given(args, "time") else None
+    when = _cw_given(args, "when")
+    if not date and not when and clock_at is not None:
+        when = clock_at
+    if when and (not date or clock_at is None):
+        said_date, said_time = _cw_when_words(when, now, title)
+        date, clock_at = date or said_date, clock_at or said_time
+    if not date:
+        raise ValueError("which day? Send `date` as YYYY-MM-DD, or `when` in words.")
+    if args.get("all_day") is True:
+        clock_at = None
+    body = {"title": title, "date": date, "time": clock_at, "all_day": clock_at is None,
+            "recurrence": _cw_given(args, "repeat") or "none"}
+    if _cw_given(args, "end_date"):
+        body["end_date"] = _cw_day(_cw_given(args, "end_date"), now)
+    length = _cw_minutes(args, "minutes", "a length")
+    if clock_at is not None:
+        start = int(clock_at[:2]) * 60 + int(clock_at[3:])
+        if _cw_given(args, "end_time"):
+            body["end_time"] = _cw_clock(_cw_given(args, "end_time"), after=start)
+        elif length:
+            if not 0 < length < 24 * 60 or start + length >= 24 * 60:
+                raise ValueError("send `end_date` and `end_time` for an event that "
+                                 "runs past midnight.")
+            body["end_time"] = f"{(start + length) // 60:02d}:{(start + length) % 60:02d}"
+    for key in ("place", "notes"):
+        if _cw_given(args, key):
+            body[key] = _cw_given(args, key)
+    remind = _cw_minutes(args, "remind_minutes", "a reminder")
+    if remind is not None:
+        body["remind_minutes"] = remind
+    return body
+
+
+def _cw_changes(LC, ev: dict, args: dict, now: float) -> dict:
+    """The fields to send handle_act for a change to `ev`."""
+    body = {}
+    if _cw_given(args, "new_title"):
+        body["title"] = _cw_given(args, "new_title")
+    for key in ("place", "notes"):
+        if _cw_given(args, key):
+            body[key] = _cw_given(args, key)
+    remind = _cw_minutes(args, "remind_minutes", "a reminder")
+    if remind is not None:
+        body["remind_minutes"] = remind
+    if _cw_given(args, "repeat"):
+        body["recurrence"] = _cw_given(args, "repeat")
+
+    date = _cw_day(_cw_given(args, "date"), now) if _cw_given(args, "date") else None
+    clock_at = _cw_clock(_cw_given(args, "time")) if _cw_given(args, "time") else None
+    said = re.sub(r"^(?:on|at)\s+", "", normalise(_cw_given(args, "when")))
+    said = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", said)
+    if said and not date and clock_at is None:
+        got = _cal_new_start(ev, said, now)
+        if got is None:
+            raise ValueError(f'"{_cw_given(args, "when")}" is not a time I can read. Send '
+                             "`date` as YYYY-MM-DD and `time` as HH:MM.")
+        date, clock_at = got[0], got[1]
+    if date or clock_at is not None:
+        date = date or str(ev["date"])
+        keep = clock_at or (str(ev["time"]) if ev.get("time") else None)
+        body.update(_cal_moved_fields(ev, date, keep))
+    if args.get("all_day") is True:
+        body.update({"all_day": True, "time": None, "end_time": None})
+    elif clock_at is None and ev.get("all_day"):
+        body.pop("time", None)
+
+    if _cw_given(args, "end_date"):
+        body["end_date"] = _cw_day(_cw_given(args, "end_date"), now)
+    start_text = body.get("time", ev.get("time"))
+    if start_text and body.get("all_day") is not True:
+        start = int(str(start_text)[:2]) * 60 + int(str(start_text)[3:5])
+        length = _cw_minutes(args, "minutes", "a length")
+        if _cw_given(args, "end_time"):
+            body["end_time"] = _cw_clock(_cw_given(args, "end_time"), after=start)
+        elif length:
+            if not 0 < length < 24 * 60 or start + length >= 24 * 60:
+                raise ValueError("send `end_date` and `end_time` for an event that "
+                                 "runs past midnight.")
+            body["end_date"] = body.get("date", ev["date"])
+            body["end_time"] = f"{(start + length) // 60:02d}:{(start + length) % 60:02d}"
+    return body
+
+
+def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
+    """(state, card) for one `calendar_write` call. Writes nothing.
+
+    A state with a "problem" means there is nothing to approve: no card is
+    raised and the model is told why. Otherwise the state holds exactly what
+    `calendar_write_run` will send, and the card shows it."""
+    now = time.time() if now is None else float(now)
+
+    def no(why: str) -> tuple:
+        return {"problem": why}, "Change the calendar"
+
+    args = args if isinstance(args, dict) else {}
+    LC = _local_calendar_module()
+    if LC is None:
+        return no("the Atlas calendar is not part of this PC's copy of Atlas yet.")
+    if not LC.is_on():
+        return no(CALENDAR_OFF_SAID)
+    do = _CW_DO.get(_cw_given(args, "do").lower())
+    if do is None:
+        return no('`do` is "add", "change" or "remove".')
+    try:
+        before = None
+        if do != "add":
+            before, why = _cw_find(LC, args, now)
+            if why is not None:
+                return why, "Change the calendar"
+        if do == "remove":
+            head = "Remove this event from your Atlas calendar?"
+            lines = [head, ""] + _cw_lines(before)
+            if str(before.get("recurrence") or "none") != "none":
+                lines += ["", "It repeats, and every repeat goes too."]
+            lines += ["", "This cannot be undone. Nothing changes unless you approve it."]
+            return ({"do": do, "id": before["id"], "updated": before.get("updated")},
+                    "\n".join(lines))
+        body = _cw_new_fields(LC, args, now) if do == "add" \
+            else _cw_changes(LC, before, args, now)
+        after = LC._fields(body, before)
+        if len(after.get("notes") or "") > CW_MAX_NOTES:
+            return no(f"the notes are too long to show on one card. Keep them under "
+                      f"{CW_MAX_NOTES} characters.")
+    except ValueError as exc:
+        return no(str(exc))
+
+    moved = before is None or any(after[k] != before.get(k)
+                                  for k in ("date", "time", "all_day", "recurrence"))
+    if before is not None and not any(after[k] != before.get(k) for k in LC.FIELDS
+                                      if k != "tz"):
+        return no("that would change nothing: the event already says that.")
+    if moved and _cw_passed(after, now):
+        return no("that time has already passed. Ask the owner for another one.")
+
+    found = LC.clashes(dict(after, id=before["id"] if before else "")) if moved else {}
+    clash = LC.clash_words(found) if found else ""
+    if before is None:
+        lines = ["Add this event to your Atlas calendar?", ""] + _cw_lines(after)
+    else:
+        lines = ["Change this event on your Atlas calendar?", "", "Now:"]
+        lines += _cw_lines(before) + ["", "After:"] + _cw_lines(after)
+        if str(before.get("recurrence") or "none") != "none":
+            lines += ["", "It repeats, and the whole series changes."]
+    if clash:
+        lines += ["", clash]
+    lines += ["", "This is the Atlas calendar on this PC, not Google. Nothing changes "
+                  "unless you approve it."]
+    state = {"do": do, "body": body}
+    if before is not None:
+        state.update({"id": before["id"], "updated": before.get("updated")})
+    return state, "\n".join(lines)
+
+
+def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
+    """Do what the approved card showed, and say what was done."""
+    now = time.time() if now is None else float(now)
+
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why}
+
+    if not isinstance(state, dict) or state.get("problem") or not state.get("do"):
+        return no(str((state or {}).get("problem") or "there was nothing to do."))
+    LC = _local_calendar_module()
+    if LC is None or not LC.is_on():
+        return no(CALENDAR_OFF_SAID)
+    do = state["do"]
+    before = None
+    if do != "add":
+        before = LC.get_one(state.get("id"))
+        if before is None or before.get("updated") != state.get("updated"):
+            return no("that event changed while the card was waiting, so nothing was "
+                      "done. Ask again.")
+    if do == "add":
+        code, out = LC.handle_add(dict(state["body"]))
+    elif do == "change":
+        code, out = LC.handle_act(dict(state["body"], id=state["id"], do="update"))
+    else:
+        code, out = LC.handle_act({"id": state["id"], "do": "delete"})
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
+        return no(f"{why}. Nothing was changed.")
+    ev = out.get("event") or before
+    verb = {"add": "Added to", "change": "Changed on", "remove": "Removed from"}[do]
+    said = f"{verb} your Atlas calendar: {_cal_said(ev, now)}."
+    if do != "remove":
+        said += _cal_clash_words(out, now)
+    return {"ok": True, "said": said}
 
 
 # --------------------------------------------------------------------------

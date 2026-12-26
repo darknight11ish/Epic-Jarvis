@@ -55,6 +55,7 @@ object StepPlain {
         "send_text_message" to listOf("Sent a text", "Sending a text", "send a text"),
         "send_message" to listOf("Sent a message", "Sending a message", "send a message"),
         "send_file_to_phone" to listOf("Sent a file to your phone", "Sending a file to your phone", "send a file to your phone"),
+        "calendar_write" to listOf("Changed your calendar", "Changing your calendar", "change your calendar"),
         "home_read" to listOf("Checked your home devices", "Checking your home devices", "check your home devices"),
         "home_control" to listOf("Changed a home device", "Changing a home device", "change a home device"),
         "change_setting" to listOf("Changed a setting", "Changing a setting", "change a setting"),

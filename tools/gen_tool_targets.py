@@ -123,6 +123,7 @@ EXTRA_NAMES = {
     "read_web_pages": ("web pages", "three web pages"),
     "web_archive": ("an old web page", "web archive"),
     "send_file_to_phone": ("file to phone",),
+    "calendar_write": ("calendar changing",),
     # "turn on the quiz tool" (2026-12-03, field test): the tool is quiz_me, but a person
     # says "the quiz tool", and that sentence went to the model, which guessed.
     "quiz_me": ("the quiz tool", "quiz tool"),

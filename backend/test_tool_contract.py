@@ -163,6 +163,7 @@ CATALOGUE = [
     "browser_control",
     "calculator",
     "calendar_read",
+    "calendar_write",
     "cancel_scheduled",
     "change_setting",
     "check_records",

@@ -173,8 +173,8 @@ class AsksFirstTest {
         // vault_read, vault_write, vault_delete) are the 85th to the 87th.
         // quiz_me (2026-12-02, "quiz me" in chat and Atlas Live) is the 91st; send_message (2026-12-10) is the 92nd.
         // The phone still shows them read-only.
-        // web_archive (2026-12-21) is the 93rd.
-        assertEquals("93 one-tool switches", 93, rawIds.size)
+        // web_archive (2026-12-21) is the 93rd; calendar_write (2026-12-26) the 94th.
+        assertEquals("94 one-tool switches", 94, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",

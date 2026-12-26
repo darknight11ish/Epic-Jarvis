@@ -295,6 +295,9 @@ READ_ONLY_TOOLS = frozenset({
 #: like any other action's when only the card was raised.
 ACTING_TOOLS = frozenset({
     "append_logseq_journal", "append_obsidian_daily", "browser_control",
+    # "calendar_write" (2026-12-26): adds, changes or removes a calendar event
+    # after its card, so a claimed "nothing was done" must not follow it.
+    "calendar_write",
     "change_setting", "connect_account", "control_computer", "control_phone",
     "create_joplin_note",
     # "github_mode" (2026-11-25): turning full GitHub mode on writes

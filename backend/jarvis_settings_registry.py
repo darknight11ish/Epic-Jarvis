@@ -2165,6 +2165,7 @@ _TOOL_TARGETS = {
     'protect_from_jarvis': ('the protect from jarvis tool', 'protect from jarvis tool', 'the protect from jarvis', 'protect from jarvis'),
     'github_search': ('the github search tool', 'github search tool', 'the github search', 'github search'),
     'send_file_to_phone': ('the send file to phone tool', 'send file to phone tool', 'the send file to phone', 'send file to phone', 'file to phone'),
+    'calendar_write': ('the calendar write tool', 'calendar write tool', 'the calendar write', 'calendar write', 'calendar changing'),
     'vault_read': ('the vault read tool', 'vault read tool', 'the vault read', 'vault read'),
     'vault_write': ('the vault write tool', 'vault write tool', 'the vault write', 'vault write'),
     'vault_delete': ('the vault delete tool', 'vault delete tool', 'the vault delete', 'vault delete'),

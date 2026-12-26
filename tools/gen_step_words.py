@@ -67,6 +67,7 @@ WORDS = {
     "send_text_message": ("Sent a text", "Sending a text", "send a text"),
     "send_message": ("Sent a message", "Sending a message", "send a message"),
     "send_file_to_phone": ("Sent a file to your phone", "Sending a file to your phone", "send a file to your phone"),
+    "calendar_write": ("Changed your calendar", "Changing your calendar", "change your calendar"),
     "home_read": ("Checked your home devices", "Checking your home devices", "check your home devices"),
     "home_control": ("Changed a home device", "Changing a home device", "change a home device"),
     "change_setting": ("Changed a setting", "Changing a setting", "change a setting"),
