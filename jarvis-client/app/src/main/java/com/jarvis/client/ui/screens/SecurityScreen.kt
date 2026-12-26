@@ -54,6 +54,8 @@ fun SecurityScreen(
     availability: CheckAvailability,
     onChange: (Security) -> Unit,
     onBack: () -> Unit,
+    /** Choose a new Atlas PIN or pattern. */
+    onChangeOwnLock: () -> Unit = {},
     /** True while a fingerprint or PIN check for a change is up. */
     busy: Boolean = false,
     notice: String? = null,
@@ -275,18 +277,36 @@ fun SecurityScreen(
             item(key = "method") {
                 Section("What counts as you") {
                     Plate {
-                        Choices(
-                            options = CheckMethod.entries,
-                            isSelected = { it == security.method },
-                            label = { it.label },
-                            enabled = !busy,
-                            onPick = { onChange(security.copy(method = it)) },
-                        )
-                        Gap(6)
+                        CheckMethod.entries.chunked(2).forEach { pair ->
+                            Choices(
+                                options = pair,
+                                isSelected = { it == security.method },
+                                label = { it.label },
+                                enabled = !busy,
+                                onPick = {
+                                    if (it != security.method) {
+                                        onChange(security.copy(method = it, atlasFingerprint = false))
+                                    }
+                                },
+                            )
+                            Gap(6)
+                        }
+                        val own = security.method.ownLock
+                        if (own != null) {
+                            SwitchRow(
+                                title = "Fingerprint also works",
+                                detail = "Your fingerprint opens Atlas as well as the ${own.word}. " +
+                                    "It stops by itself if a fingerprint is added or removed on this phone.",
+                                checked = security.atlasFingerprint,
+                                enabled = !busy,
+                                onChange = { onChange(security.copy(atlasFingerprint = it)) },
+                            )
+                            Gap(6)
+                            Quiet("Change Atlas ${own.word}", enabled = !busy, onClick = onChangeOwnLock)
+                            Gap(6)
+                        }
                         Text(
-                            "Fingerprint only leaves out the phone's PIN. Only a fingerprint or " +
-                                "face that Android rates as strong counts. Many phones' face " +
-                                "unlock does not, so on those use your fingerprint.",
+                            SecurityRules.METHOD_DETAIL,
                             style = MaterialTheme.typography.bodySmall,
                             color = chrome.textLo,
                         )
@@ -322,6 +342,8 @@ fun SecurityScreen(
  */
 @Composable
 fun LockedScreen(
+    /** What opens it ([SecurityRules.lockedDetail]). */
+    detail: String,
     /** Why the last try did not open it, or null. */
     message: String?,
     busy: Boolean,
@@ -342,7 +364,7 @@ fun LockedScreen(
         )
         Gap(8)
         Text(
-            "Use your fingerprint or phone PIN to open it.",
+            detail,
             style = MaterialTheme.typography.bodyMedium,
             color = chrome.textMid,
             textAlign = TextAlign.Center,

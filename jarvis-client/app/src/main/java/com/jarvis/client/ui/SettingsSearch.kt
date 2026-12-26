@@ -463,7 +463,8 @@ object SettingsSearch {
     ) + listOf(
         Row(
             key = "security", title = "Security",
-            label = "password; fingerprint; face unlock; PIN; privacy; screenshots; screen capture; swipe; " +
+            label = "password; fingerprint; face unlock; PIN; pattern; Atlas PIN; Atlas pattern; unlock; " +
+                "privacy; screenshots; screen capture; swipe; " +
                 "Lock and fingerprint settings; App lock; screen lock; approvals",
             // The names the Security screen prints, in the order it draws them
             // (SecurityScreen.kt: app-lock, live-end, approvals, private,
@@ -480,6 +481,7 @@ object SettingsSearch {
                 "Fingerprint for private lists",
                 "Hide memory lists and chat history",
                 "What counts as you",
+                "Fingerprint also works",
             ),
             quotes = listOf("Lock and fingerprint settings"),
             // The switches are DRAWN in SecurityScreen.kt, which is the file

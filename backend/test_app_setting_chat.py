@@ -48,6 +48,11 @@ for said, key, value in (
     ("switch to the light theme", "theme", "daylight"),
     ("turn on the progress box", "progress_box", True),
     ("turn off the app lock", "app_lock", False),
+    ("set the atlas lock to atlas pin", "unlock_method", "atlas_pin"),
+    ("set the atlas lock to same as this phone", "unlock_method", "phone"),
+    ("set the unlock method to fingerprint only", "unlock_method", "fingerprint"),
+    ("set what counts as me to an atlas pattern", "unlock_method", "atlas_pattern"),
+    ("set the atlas lock to an atlas pin", "unlock_method", "atlas_pin"),
     ("set picture in picture to the conversation", "pip", "thread"),
     # The small floating icon and its size, on both apps (2026-12-16).
     ("turn on the small floating icon", "floating_icon", True),

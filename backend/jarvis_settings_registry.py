@@ -5286,6 +5286,10 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     if setting.loosens is not None and value == setting.loosens:
         lead += (" That loosens security, so your phone asks for your fingerprint "
                  "or PIN first - nothing changes unless you confirm.")
+    if setting.key == "unlock_method":
+        lead += (" Your phone asks for your current lock first, and a new PIN or "
+                 "pattern is typed on the phone, never here - nothing changes unless "
+                 "you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
     if setting.key == "needs_you_card" and value:
@@ -10067,3 +10071,26 @@ def app_setting_tool_words(words: str) -> Optional[str]:
     return (f"\"{a.label}\" is kept by {where} itself, so this tool cannot change it "
             f"and nothing was changed. Tell the owner to say \"{say}\" - typed or in "
             "Live - and the app that keeps it changes it.")
+
+
+# The phone's lock for Atlas (2026-12-26, the owner: fingerprint, the phone's
+# own lock, or an Atlas PIN or pattern, changeable by asking where that is
+# safe). The PC changes nothing and never sees a PIN: the phone asks for its
+# CURRENT lock before any change, and a new PIN or pattern is typed there.
+_PHONE_LOCK_SETTINGS: tuple = (
+    AppSetting("unlock_method", "What counts as you", (APP_PHONE,),
+               ("what counts as me", "what counts as you", "the atlas lock",
+                "atlas lock", "the unlock method", "unlock method",
+                "how atlas checks it is me", "how atlas checks it's me"),
+               choices=(("same as this phone", "phone"), ("same as my phone", "phone"),
+                        ("the phone's lock", "phone"), ("fingerprint only", "fingerprint"),
+                        ("just my fingerprint", "fingerprint"),
+                        ("atlas pin", "atlas_pin"), ("its own pin", "atlas_pin"),
+                        ("atlas pattern", "atlas_pattern"),
+                        ("its own pattern", "atlas_pattern")),
+               noun="what counts as you"),
+)
+
+APP_SETTINGS = APP_SETTINGS + _PHONE_LOCK_SETTINGS
+_APP_BY_KEY = {a.key: a for a in APP_SETTINGS}
+_APP_BY_ROW = {a.pc_row: a for a in APP_SETTINGS if a.pc_row}
