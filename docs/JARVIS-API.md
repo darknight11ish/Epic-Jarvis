@@ -38608,7 +38608,7 @@ not overlap and the new module imports nothing from the old one.
   rather than being silently dropped;
 - `summary` - one plain-words line, and `wrote_anything: false`.
 
-The five categories, and what each does when cleared:
+The seven categories, and what each does when cleared:
 
 | Category | What it is | Action | Planned by default |
 |---|---|---|---|
@@ -38617,6 +38617,12 @@ The five categories, and what each does when cleared:
 | `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Jarvis's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
 | `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
+| `old_update_backups` | the `_jarvis-backup-<date>` folders `apply-patches.ps1` makes, except those of the newest 3 updates (2026-12-26; in chat: "clear old update backups") | **delete** | no; ask for it by name |
+| `duplicate_call_audio` | a call recording's `audio.pcm`, only when every byte of it is also in the `audio.wav` beside it (2026-12-26; in chat: "clear duplicate call recordings") | **delete** | no; ask for it by name |
+
+"Free up space" in chat asks for `pycache`, `temp_files` and the last two
+together. Every one of them goes through the same one card, so nothing is
+deleted until a person approves it.
 
 **The dry run names every path.** `GET /api/storage/cleanup/plan?categories=`
 builds the exact list of absolute paths, bytes and per-category totals, one

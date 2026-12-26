@@ -22,8 +22,8 @@
 //! target and this package has none, and the unqualified `rustc-link-arg` is
 //! linked into the app's bin twice and fails with "duplicate resource".)
 //!
-//!   cargo run --bin export_bindings              write the file
-//!   cargo run --bin export_bindings -- --check   fail if the committed file is stale
+//!   cargo run --features bindings-export --bin export_bindings              write the file
+//!   cargo run --features bindings-export --bin export_bindings -- --check   fail if the committed file is stale
 //!
 //! Nothing in the app calls this, so none of it is reachable from the shipped
 //! binary.
@@ -52,7 +52,7 @@ fn main() {
     }
     eprintln!(
         "{} is STALE: it does not match what the Rust command exports.\n\
-         Run `cargo run --bin export_bindings` from jarvis-desktop/src-tauri, then \n\
+         Run `cargo run --features bindings-export --bin export_bindings` from jarvis-desktop/src-tauri, then \n\
          re-run the bindings typecheck (npm run typecheck:bindings in jarvis-desktop).",
         out.display()
     );

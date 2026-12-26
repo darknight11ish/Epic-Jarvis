@@ -104,6 +104,8 @@ class LocalAiController(
     private val wallClockMillis: () -> Long = { System.currentTimeMillis() },
     /** The owner's chosen personality, as last heard from the PC; null for plain Atlas. */
     private val persona: () -> LocalPersona? = { null },
+    /** Told a model's file name once it is deleted, so its working files can go too. */
+    private val onModelDeleted: (String) -> Unit = {},
 ) {
 
     /** How the last successful load went, for the speed test to report. */
@@ -285,7 +287,9 @@ class LocalAiController(
         if (closed) return
         if (_state.value.busy || _state.value.generating) return
         if (_state.value.loadedModel == name) unload()
-        val deleted = withContext(dispatcher) { store.delete(name) }
+        val deleted = withContext(dispatcher) {
+            store.delete(name).also { gone -> if (gone) runCatching { onModelDeleted(name) } }
+        }
         refreshModels()
         _state.update {
             it.copy(

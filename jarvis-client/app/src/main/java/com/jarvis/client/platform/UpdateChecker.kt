@@ -386,7 +386,7 @@ class UpdateChecker(
             client = files,
             url = url,
             dir = dir,
-            name = "jarvis-client.apk",
+            name = APK_NAME,
             sha256 = sha256,
             expected = expected,
             max = UpdateCheck.MAX_APK_BYTES,
@@ -453,7 +453,25 @@ class UpdateChecker(
         }
     }
 
-    private companion object {
+    companion object {
+        private const val APK_NAME = "jarvis-client.apk"
+
+        /**
+         * Deletes the downloaded update once that version (or a newer one) is
+         * installed (2026-12-26: it used to stay in the cache until the next
+         * download). A newer download waiting to be installed is kept, and so
+         * is a half-fetched one, which Android cannot read as an app yet.
+         */
+        fun sweepInstalledDownload(context: Context) {
+            val apk = File(File(context.cacheDir, UPDATE_DIR), APK_NAME)
+            if (!apk.isFile) return
+            val packages = context.packageManager
+            val inside = packages.getPackageArchiveInfo(apk.absolutePath, 0) ?: return
+            if (inside.packageName != context.packageName) return
+            val installed = packages.getPackageInfo(context.packageName, 0)
+            if (inside.longVersionCode <= installed.longVersionCode) apk.delete()
+        }
+
         const val UPDATE_DIR = "updates"
         const val APK_MIME = "application/vnd.android.package-archive"
     }

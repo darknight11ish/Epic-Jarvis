@@ -2068,6 +2068,8 @@ object JarvisRuntime {
         // side effect of a live read succeeding, in refreshModels().
         _modelsCache.value = modelsStore.load(clientSettings.host.value)
         updates = UpdateChecker(clientSettings) { pcOfflineMode() }
+        // The update file of a version that is now installed is just 40 MB.
+        scope.launch(Dispatchers.IO) { runCatching { UpdateChecker.sweepInstalledDownload(app) } }
         chat = chatSession
         voice = voiceSession
         // Jarvis Live: a call ringing or starting while Jarvis talks takes
@@ -13105,6 +13107,7 @@ object JarvisRuntime {
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
                     ),
                     persona = { com.jarvis.client.localai.SharedPrefsLocalPersona(app).read() },
+                    onModelDeleted = { com.jarvis.client.localai.LiteRtEngine.clearCache(app.cacheDir.path, it) },
                 )
             },
             scope = scope,

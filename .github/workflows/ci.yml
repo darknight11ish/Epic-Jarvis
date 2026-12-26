@@ -238,7 +238,8 @@ jobs:
         with:
           workspaces: jarvis-desktop/src-tauri
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
+      # `bindings-export` so the exporter in `bindgen/` is still checked here.
+      - run: cargo clippy --all-targets --features bindings-export -- -D warnings
       - run: cargo test
 
   # Sharded 2026-10-23: the desktop suites are independent processes with

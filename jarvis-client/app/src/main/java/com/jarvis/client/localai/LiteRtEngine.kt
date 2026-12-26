@@ -9,6 +9,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -58,6 +59,9 @@ class LiteRtEngine(
     override fun load(modelPath: String, plan: LoadPlan): EngineResult {
         if (modelPath.isBlank()) return EngineResult.Failed(LiteRtWords.NO_FILE)
         unload()
+        // One folder per model, so deleting the model can delete what LiteRT
+        // wrote for it (2026-12-26: those files used to stay behind).
+        val modelCache = cacheDir?.let { base -> cacheFolder(base, modelPath).apply { mkdirs() }.path }
         var lastFailure: Throwable? = null
         for (backend in listOf<Backend>(Backend.GPU(), Backend.CPU(threadCount = plan.threads.coerceAtLeast(1)))) {
             val made = Engine(
@@ -65,7 +69,7 @@ class LiteRtEngine(
                     modelPath = modelPath,
                     backend = backend,
                     maxNumTokens = plan.contextTokens.coerceAtLeast(MIN_TOKENS),
-                    cacheDir = cacheDir,
+                    cacheDir = modelCache,
                 ),
             )
             try {
@@ -187,11 +191,21 @@ class LiteRtEngine(
         version = ""
     }
 
-    private companion object {
-        const val MIN_TOKENS = 1024
-        const val TOP_K = 40
-        const val TOP_P = 0.95
-        const val POLL_MILLIS = 100L
-        const val CANCEL_WAIT_MILLIS = 5_000L
+    companion object {
+        private const val MIN_TOKENS = 1024
+        private const val TOP_K = 40
+        private const val TOP_P = 0.95
+
+        /** Where LiteRT-LM keeps what it works out for one model file. */
+        fun cacheFolder(base: String, model: String): File = File(File(base, "litert"), File(model).name)
+
+        /** The model was deleted: delete its working files. Only ever its own folder. */
+        fun clearCache(base: String, model: String) {
+            val name = File(model).name
+            if (name.isBlank() || name == "." || name == "..") return
+            cacheFolder(base, name).deleteRecursively()
+        }
+        private const val POLL_MILLIS = 100L
+        private const val CANCEL_WAIT_MILLIS = 5_000L
     }
 }

@@ -3850,8 +3850,8 @@ function Finish-Run {
     if ($script:State.EndingsBackup -and (Test-Path -LiteralPath $script:State.EndingsBackup)) {
         Write-Host "Your files from before the line-endings change:  $($script:State.EndingsBackup)" -ForegroundColor Gray
     }
-    Write-Host "Nothing deletes old backups for you. After a good run you can delete the old" -ForegroundColor Gray
-    Write-Host "_jarvis-backup-* folders inside the backend folder; keep the newest one for now." -ForegroundColor Gray
+    Write-Host 'Nothing deletes old _jarvis-backup-* folders on its own. To clear old ones, tell Atlas' -ForegroundColor Gray
+    Write-Host '"clear old update backups": it lists them, keeps the newest 3 updates, and waits for your yes.' -ForegroundColor Gray
     # Say what was left out, in the same words the record now carries, whenever
     # the run ends and something was (2026-10-11). This is the screen the owner
     # actually reads at the end of an install.
