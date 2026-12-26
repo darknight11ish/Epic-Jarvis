@@ -3995,6 +3995,14 @@ def match(text, now: Optional[float] = None,
             # idle": a program's name never ends in a time, so this is a
             # setting the model can help with, not an app to launch.
             got = None
+    # "Run the welcome setup", "start the welcome setup again" (2026-12-26): the
+    # app launcher's "run/start <program>" shape takes these first, but Atlas's
+    # own welcome setup is no program on the PC, so its exact sentences come
+    # back out of it.
+    if got is not None and got.name == "open_app":
+        welcome = _welcome_intent(normalise(text))
+        if welcome is not None:
+            got = welcome
     # "Spin your ring", "turn the rings": a character's own move, not how a
     # reminder sounds (2026-12-24). That family takes any sentence with "ring" in
     # it, so only the exact words of a move come back out of it.
@@ -5962,6 +5970,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # sentences that turn the suggestions off and on. Just before the hardware
     # recommender, after every older door, so it only claims a sentence nothing
     # else owns. See `_preset_advice_door`.
+    # --- the welcome setup's chat door (2026-12-26, the owner's five picks) ----
+    # "scan my hardware", "run the welcome setup", "show my job presets" and the
+    # sentences that change its download, testing and lookup choices. Whole
+    # sentences only, after every older door, so it claims nothing they own.
+    got = _welcome_intent(s)
+    if got is not None:
+        return got
     got = _preset_advice_door(text)
     if got is not None:
         return got
@@ -6951,6 +6966,98 @@ def _run_preset_advice_answer(intent: Intent, now: float, conversation) -> Resul
     PA.not_now(conversation, target, reason, now)
     return Result("Okay, staying on this preset. Nothing was switched.",
                   "preset_advice_answer")
+
+
+# --------------------------------------------------------------------------
+#   The welcome setup in chat (2026-12-26, the owner's five picks)
+# --------------------------------------------------------------------------
+#
+# jarvis_welcome.py is the flow; these are its chat doors, so every choice can
+# be changed "through chat or Atlas Live", as the owner asked. "scan my
+# hardware" IS the owner's yes to the scan (it reads, sends nothing, changes
+# nothing). Downloads, tests and the web lookup stay on their own cards in the
+# welcome screen; nothing here downloads, tests or searches.
+
+_WELCOME_SHOW = re.compile(
+    r"(?:show|list|what are) (?:me )?(?:my |the )?(?:job presets|presets as jobs)"
+    r"|(?:how is|where is) (?:my |the )?welcome setup(?: going)?"
+    r"|what did (?:the )?welcome setup (?:pick|choose)")
+_WELCOME_START = re.compile(
+    r"(?:run|start|open|redo|do) (?:the |my )?welcome setup(?: again)?"
+    r"|set (?:atlas|me) up again")
+_WELCOME_SCAN = re.compile(
+    r"scan (?:my|this|the) (?:pc|hardware|computer|pc's hardware)(?: for atlas)?")
+_WELCOME_TESTING = re.compile(
+    r"set (?:the )?(?:setup|welcome) (?:testing|tests) to "
+    r"(quick|a quick check|everything|speed only|speed)")
+_WELCOME_DOWNLOAD = re.compile(
+    r"set (?:the )?(?:setup|welcome) downloads? to "
+    r"(?:(everyday only|the everyday model only|everyday model only)"
+    r"|(everything|everything i chose)"
+    r"|(?:a )?disk limit of (\d{1,5}) ?(?:gb|gigabytes)|(\d{1,5}) ?(?:gb|gigabytes))")
+_WELCOME_LOOKUP = re.compile(
+    r"(turn off|stop|turn on|start) looking up expected (?:results|speeds|numbers)")
+
+_WELCOME_LOADED = re.compile(
+    r"(keep|unload) (?:the |my )?(?:ai )?model (?:loaded|when idle|after a while"
+    r"|when it is not used|only for games|only when a game needs the card)")
+
+_WELCOME_INTENTS = ("welcome_show", "welcome_start", "welcome_scan", "welcome_settings")
+
+
+def _welcome_intent(s: str) -> Optional[Intent]:
+    """The welcome setup's chat door, or None. Whole sentences only."""
+    if _WELCOME_SHOW.fullmatch(s):
+        return Intent("welcome_show", {})
+    if _WELCOME_START.fullmatch(s):
+        return Intent("welcome_start", {})
+    if _WELCOME_SCAN.fullmatch(s):
+        return Intent("welcome_scan", {})
+    m = _WELCOME_TESTING.fullmatch(s)
+    if m:
+        word = m.group(1)
+        testing = ("quick" if word in ("quick", "a quick check") else
+                   "everything" if word == "everything" else "speed_only")
+        return Intent("welcome_settings", {"testing": testing})
+    m = _WELCOME_DOWNLOAD.fullmatch(s)
+    if m:
+        if m.group(1):
+            return Intent("welcome_settings", {"download": "everyday_only"})
+        if m.group(2):
+            return Intent("welcome_settings", {"download": "everything"})
+        gb = m.group(3) or m.group(4)
+        return Intent("welcome_settings", {"download": "disk_limit", "limit_gb": int(gb)})
+    m = _WELCOME_LOADED.fullmatch(s)
+    if m:
+        if m.group(1) == "keep":
+            return Intent("welcome_settings", {"keep_loaded": "keep"})
+        games = "game" in s
+        return Intent("welcome_settings",
+                      {"keep_loaded": "unload_for_games" if games else "unload_idle"})
+    m = _WELCOME_LOOKUP.fullmatch(s)
+    if m:
+        on = m.group(1) in ("turn on", "start")
+        return Intent("welcome_settings", {"lookup": "ask" if on else "never"})
+    return None
+
+
+def _run_welcome(n: str, f: dict) -> Result:
+    try:
+        import jarvis_welcome as W
+    except Exception:                         # noqa: BLE001 - older PC: no module
+        return Result("The welcome setup is not on this PC yet: run apply-patches.ps1 "
+                      "again.", n)
+    try:
+        if n == "welcome_show":
+            return Result(W.chat_words(), n)
+        if n == "welcome_start":
+            W.restart()
+            return Result(W.chat_words(), n)
+        if n == "welcome_scan":
+            return Result(W.chat_scan(), n)
+        return Result(W.chat_settings(**f), n)
+    except Exception as exc:                  # noqa: BLE001 - said, never raised
+        return Result(f"The welcome setup could not answer ({type(exc).__name__}).", n)
 
 
 def _model_recommender_question(raw: str) -> Optional[Intent]:
@@ -51045,6 +51152,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_wifi_reconnect_did()
     if n == "cloud_escalation_rule":
         return _run_cloud_escalation_rule()
+    if n in _WELCOME_INTENTS:
+        # The welcome setup (2026-12-26): a read, the owner's own scan, or a
+        # change of its own choices. Downloads, tests and lookups stay carded.
+        return _run_welcome(n, f)
     if n == "model_recommender":
         # Lane 3's hardware-aware recommender (2026-11-07): its own fixed words,
         # a read of this PC's hardware - no model, no card, no write.

@@ -47251,3 +47251,42 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. The welcome setup: scan, presets as jobs, downloads and each job's own tests (backend half, added 2026-12-26)
+
+The owner's five picks (2026-12-26): one welcome flow; presets as jobs saved in a
+settings file; every Windows graphics card (AMD and Intel marked untested); Atlas
+asks to scan, scans, then asks what to download (everyday model only, everything
+chosen, or a disk limit); how much testing is asked after the scan, and each job is
+tested with its own tests (Coding runs the real coding pack first). A big
+difference from what others measured offers ONE web lookup, which asks first and
+sends only the model's and the card's names; a diagnosis and a fix follow only on
+the owner's confirm. The owner also asked (20:13) that the default be to keep the
+model loaded, and that Atlas ask about it first: the `keep_loaded` question.
+
+`backend/jarvis_welcome.py`; routes ride on `jarvis_setup.install()` (no patch).
+Every route checks origin and token first.
+
+| Route | What it does | Card |
+|---|---|---|
+| `GET /api/welcome` | `step` (`offer`, `ask`, `review`, `download`), `offer` (true on a PC that never finished it), the next `questions` with every option's words, `scan`, `answers`, `plan`, `settings`, `jobs`, `downloads`, `tests`, `check` | none |
+| `POST /api/welcome/scan` `{"allow": true}` | reads the cards (every maker, `jarvis_hardware.detect`), memory, processor, free disk per drive; read-only. Without `allow: true` nothing is read | none |
+| `POST /api/welcome/answers` `{uses, priority, keep_loaded, download, limit_gb, testing}` | builds the plan: one preset per job with the model that fits, and the download list. Saves no preset | none |
+| `POST /api/welcome/accept` `{"confirm": true, "jobs"?}` | saves the jobs to `job-presets.json` | none (its own file) |
+| `POST /api/welcome/download` `{"confirm": true, "models"?}` | downloads one model after another through `jarvis_models.install` | `download_model`, one per model |
+| `POST /api/welcome/test` `{"confirm": true, "testing"?, "jobs"?}` | one test plan per model with only its jobs' tests (`jarvis_model_test`); on a PC with no NVIDIA card the tests run on the Ollama Atlas already uses | `model_test_run`, one per model |
+| `POST /api/welcome/check` | the measured speed, spill and job scores per preset, and the offer of a lookup with its exact words | none |
+| `POST /api/welcome/lookup` `{"confirm": true, "model"?}` | one web search per model, then measured vs expected (`big_low`, `big_high`, `close`, `unknown`) | `search_the_web`, showing the words |
+| `POST /api/welcome/diagnose` | what the numbers point to (spill, processor only, untested card, card health, driver) with fixes; reads only | none |
+| `POST /api/welcome/fix` `{"confirm": true, "job", "fix": "lower_window"\|"smaller_model"}` | changes one job preset | none (its own file) |
+| `POST /api/welcome/apply-job` `{"job"}` | the owner's own click: the same uncarded switch a preset click uses; a missing model answers `needs_download` | as a preset click |
+| `POST /api/welcome/settings` `{download?, limit_gb?, testing?, lookup: "ask"\|"never", keep_loaded?}` | changes the choices later | none |
+| `POST /api/welcome/restart`, `POST /api/welcome/dismiss` | start again (the saved jobs stay), or "not now" | none |
+
+Chat (`jarvis_quick`): "scan my hardware", "run the welcome setup", "show my job
+presets", "set setup testing to quick|everything|speed only", "set setup downloads
+to everyday only|everything|a disk limit of N GB", "turn off|on looking up expected
+results", "keep the model loaded", "unload the model when idle|only for games".
+
+**Not built yet:** the desktop and phone screens (the next commits of the same pull
+request). Memory figures marked estimated are estimates until the test runs here.

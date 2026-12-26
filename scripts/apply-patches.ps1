@@ -3088,6 +3088,9 @@ $SHIPPED = @(
 # Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
 # multi-step tasks. Reached through jarvis_agent and jarvis_quick; no patch.
 'jarvis_model_pick.py'
+# The welcome setup (2026-12-26): scan, presets as jobs, downloads and each job's
+# own tests. Its routes ride on jarvis_setup.install(), so no patch of its own.
+'jarvis_welcome.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and
