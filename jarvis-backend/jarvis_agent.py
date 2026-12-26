@@ -927,6 +927,18 @@ def _phone_progress(plan_obj, announce, review):
     return told, wrapped, done
 
 
+def _stay_signed_in(plan_obj):
+    """The "stay signed in" hook for a visible-browser plan, or None
+    (jarvis_web_tasks.py): only sites the owner switched it on for."""
+    if getattr(plan_obj, "engine", "visible") != "visible":
+        return None
+    try:
+        import jarvis_web_tasks as WT
+        return WT.stay_hook()
+    except Exception:                               # noqa: BLE001 - sign in fresh
+        return None
+
+
 def _site_login_hook(plan_obj, checker, watch, out):
     """(secrets hook or None, the list its plain reasons go into). None when the
     plan types no saved site login - the browser then gets no secrets, as before."""
@@ -1057,10 +1069,12 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
     # problem" - never a site, a step's words or anything typed.
     announce, review, phone_done = _phone_progress(plan_obj, announce, review)
     result = None
+    stay = _stay_signed_in(plan_obj)
     try:
         result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
                        approved=True, review=review, snapshot=snapshot,
-                       fingerprint=fingerprint, secrets=secrets_hook)
+                       fingerprint=fingerprint, secrets=secrets_hook,
+                       **({"stay": stay} if stay is not None else {}))
     finally:
         phone_done(result)
     if login_notes and isinstance(result, dict) and result.get("ok") is False:

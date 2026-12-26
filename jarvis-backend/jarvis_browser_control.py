@@ -1604,6 +1604,7 @@ def close(session: Optional[str] = None) -> None:
         _events.pop(name, None)
         _fences.pop(name, None)
         _guards.pop(name, None)
+        _SIGNED_IN.pop(name, None)
         if page is not None:
             try:
                 page.context.close()
@@ -2316,6 +2317,12 @@ def describe(p: Plan) -> str:
             lines += [f"Browser: {p.engine.upper()}.", ""]
     if any(s.action in ("type", "select") for s in p.steps):
         lines += [TYPING_CARD_LINE.format(hosts=", ".join(_plan_hosts(p)) or "unknown"), ""]
+    signed = sorted({site for st in p.steps
+                     for site in (_stay_site(st.value if st.action == "navigate" else st.url),)
+                     if site})
+    if signed:
+        lines += [f"Atlas stays signed in to {', '.join(signed)}, so these steps run "
+                  "inside your account there.", ""]
     lines.append(f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}")
     has_final = any(s.final for s in p.steps)
     if has_final:
@@ -2460,7 +2467,10 @@ def run(p: Plan, *, read: Optional[Callable[[str], dict]] = None,
         review: Optional[Callable[[dict], dict]] = None,
         snapshot: Optional[Callable[[str], Optional[dict]]] = None,
         fingerprint: Optional[Callable[[str], Optional[str]]] = None,
-        lease: Optional[Callable] = None) -> dict:
+        lease: Optional[Callable] = None,
+        stay: Optional[object] = None,
+        jar: Optional[tuple] = None,
+        expect_login: bool = False) -> dict:
     """Execute an approved plan, one step at a time.
 
     `approved` has no default of True, same reason as jarvis_ui_control.py: a
@@ -2583,7 +2593,9 @@ def run(p: Plan, *, read: Optional[Callable[[str], dict]] = None,
         hooks.set_fence(allowed)
     try:
         return _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
-                          review, snapshot, fingerprint, lease)
+                          review, snapshot, fingerprint, lease,
+                          stay=None if hooks is not None else stay, jar=jar,
+                          expect_login=expect_login)
     finally:
         if hooks is not None and hasattr(hooks, "set_fence"):
             hooks.set_fence(None)
@@ -2639,7 +2651,8 @@ _STEP_WORD = {"navigate": "opening a page", "read_page": "reading the page",
 
 
 def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
-               review=None, snapshot=None, fingerprint=None, lease=None) -> dict:
+               review=None, snapshot=None, fingerprint=None, lease=None, *,
+               stay=None, jar=None, expect_login=False) -> dict:
     tell = announce or (lambda _text: None)
     check = checkpoint or (lambda: None)
     used: dict = {}        # secret name -> value, for redaction only
@@ -2650,6 +2663,13 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
     typed_on: set = set()  # hosts a saved secret was typed on in this run
     password_typed = None  # (session, step) that typed a saved password
     password_page = ("", "")  # its host, and the address it was typed at
+    jar_get, jar_add = jar or (_jar_get, _jar_add)
+
+    def keep_sign_in(session: str, site: str) -> None:
+        try:
+            stay.keep(site, jar_get(session))
+        except Exception:
+            pass               # sign in again next time
 
     def stopped(reason: str, first_not_run: int, **extra) -> dict:
         out = {"ok": False, "reason": _redact(reason, used),
@@ -2900,10 +2920,24 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 real = real.replace(f"<secret>{secret_name}</secret>", str(secret_value))
             typed_on.add(host)
             if "site_password" in names:
+                if stay is not None and stay.site(host):
+                    _SIGNED_IN.setdefault(step.session, set()).add(stay.site(host))
                 password_typed = (step.session, i)
                 password_page = (host, str(current.get("url") or ""))
             to_act = replace(step, value=real)
 
+        # Staying signed in: put this site's cookies back before going there.
+        if stay is not None and step.action == "navigate":
+            target = urlparse(str(step.value or ""))
+            site = stay.site(target.hostname or "") if target.scheme == "https" else ""
+            if site:
+                try:
+                    cookies = stay.restore(site)
+                    if cookies:
+                        jar_add(step.session, cookies)
+                        _SIGNED_IN.setdefault(step.session, set()).add(site)
+                except Exception:
+                    pass           # not signed in; the page will say so
         try:
             read_back = actor(to_act)
         except Exception as exc:
@@ -2944,6 +2978,8 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 seen_now = {}
             if outcome:
                 report(host, outcome)
+            if outcome == "ok" and stay is not None and stay.site(host):
+                keep_sign_in(step.session, stay.site(host))
             if outcome == "failed":
                 _mark_waiting(step.session, "login", str(seen_now.get("url") or ""))
                 return stopped(f"after step {i} ({label}): the site did not accept the "
@@ -2967,6 +3003,12 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 p.steps, i, str(after.get("url") or ""), secrets, typed_on):
             _clear_waiting(step.session)
             challenge = ""
+        # The one-step sign-in (jarvis_web_tasks.sign_in_now) opens a sign-in
+        # page as its last step, and reads it itself. Only "login": a captcha
+        # or a second step still stops.
+        if challenge == "login" and expect_login and i == len(p.steps):
+            _clear_waiting(step.session)
+            challenge = ""
         if challenge:
             _mark_waiting(step.session, challenge, str(after.get("url") or ""))
             return stopped(f"after step {i} ({label}): the page is now waiting for you "
@@ -2982,6 +3024,11 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
     # SPENDS the signal (jarvis_task_control.checkpoint), which is what keeps
     # a stop that missed its run from stopping the next one instead.
     late = check()
+    if stay is not None:
+        # Keep the cookies fresh (also after a second step the owner passed).
+        for session in {s.session for s in p.steps}:
+            for site in list(_SIGNED_IN.get(session, ())):
+                keep_sign_in(session, site)
     out = {"ok": True, "done": [s.as_dict() for s in done], "not_run": []}
     if reviewed:
         out["form_review"] = {"shown": bool(reviewed.get("shown")),
@@ -3295,6 +3342,8 @@ def read_named_problem(p: "Plan", owner_words: str, *, shaped: str) -> str:
             return "a step has no address"
         if check_outright_refusal(addr) or _site_refusal([addr]) or _sensitive_category(addr):
             return "a sensitive site"
+        if _stay_site(addr):
+            return "a site Atlas stays signed in to"
         if not site_named(addr, owner_words):
             return "a site you did not name"
     return ""
@@ -3793,6 +3842,46 @@ def _signin_outcome(look: dict, before_url: str) -> str:
     if any(e.get("password") for e in (look.get("elements") or [])):
         return "failed" if signin or url == before_url else ""
     return "" if signin else "ok"
+
+
+#: task session -> the stay-signed-in sites whose cookies that tab holds.
+_SIGNED_IN: dict = {}
+
+
+@_browser_thread
+def _jar_get(session: str) -> list:
+    page = _sessions.get(session)
+    return list(page.context.cookies()) if page is not None else []
+
+
+@_browser_thread
+def _jar_add(session: str, cookies: list) -> None:
+    _page_for(session, create=True).context.add_cookies(cookies)
+
+
+def drop_sign_ins() -> None:
+    """Forget every cookie the open task tabs hold (a sign-in was withdrawn)."""
+    _SIGNED_IN.clear()
+    if _sessions:
+        _clear_all_cookies()
+
+
+@_browser_thread
+def _clear_all_cookies() -> None:
+    for page in list(_sessions.values()):
+        try:
+            page.context.clear_cookies()
+        except Exception:
+            pass
+
+
+def _stay_site(url: str) -> str:
+    """The stay-signed-in site this address is on, or ""."""
+    try:
+        import jarvis_web_tasks as WT
+        return WT.stay_site_for_host(urlparse(str(url or "")).hostname or "")
+    except Exception:
+        return ""
 
 
 def _challenge_words(code: str) -> str:

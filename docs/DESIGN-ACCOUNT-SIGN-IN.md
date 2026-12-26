@@ -6,7 +6,7 @@ that as best as it can" and "It would be on a account by account basis".
 
 **Status.** Most of the base already existed (`backend/jarvis_web_tasks.py`,
 "Logins for websites", 2026-12-20). This change adds the per-account off switch
-the warning switch and "one try, then stop". One choice below is still the owner's. Everything
+the warning switch, "one try, then stop" and staying signed in. Both of the owner's choices are answered below. Everything
 here is tested on made-up pages with a made-up password. It has not been tried
 on the owner's PC or on a real website.
 
@@ -35,15 +35,22 @@ first-use card carry the warning. "turn off the sign-in warning" asks one card;
 "turn on the sign-in warning" is at once. Atlas keeps no list of such sites, so
 the warning shows for every account.
 
-## One choice is still the owner's
+## Staying signed in: decided
 
-**Should Atlas stay signed in?** Today every job starts with an empty browser,
-so it signs in again each time.
+On 2026-12-26 the owner chose "Stay signed in": per account, off until he
+switches it on. Asked with that choice, he was told that other programs running
+under his Windows user could use the saved sign-in.
 
-1. Stay signed in, per account, off until switched on (recommended). Fewer
-   sign-ins means fewer codes, CAPTCHAs and lockouts. The saved sign-in sits on
-   the PC, and a program running as you could use it, as with a normal browser.
-2. Sign in fresh every time. Nothing is left behind, with more interruptions.
+| Question | Answer |
+|---|---|
+| Switching it on | "stay signed in to example.com". The first-use card asks again and says what it means. Nothing is kept before that yes and a sign-in that worked. |
+| What is kept | That site's cookies, and its subdomains'. No other site's. A site that remembers you some other way will ask you to sign in again. |
+| Where | `signed-in/<site>.bin` in Atlas's settings folder, scrambled with a key in Windows Credential Manager. Not in backups. The file tool never opens that folder. |
+| Seeing it | The plan card says the steps run inside your account. Reading that site needs a card even if you named it. |
+| Ending it | "sign out of example.com" (or "stop staying signed in to ..."), turning the account off, forgetting the login, a refused password, or 30 days unused. |
+
+Signing out here throws away Atlas's copy. It does not press the website's own
+"sign out", so the site may still count that sign-in as open until it expires.
 
 ## What the rules of real websites say (checked 2026-12-26)
 
@@ -67,15 +74,27 @@ so it signs in again each time.
 - Sign-in pages at `/auth/`, `/sso/`, or another company's service (Google,
   Microsoft, Okta) still stop and wait for you.
 
-## Still to build
+## The switches in Settings
 
-1. A "Sign-ins" list in Settings on the PC and the phone, with a switch per
-   account. Until then it is chat only.
-2. One "sign me in" step run by fixed code with one card, in place of the model
-   planning each click and raising several cards.
-3. A way to say where a site's sign-in page is, for sites that keep it on a
-   different address.
-4. Whatever the stay-signed-in choice picks.
+Both apps' Limits screens show two switches for each saved login: "Sign in to
+example.com" and "Stay signed in to example.com". The same things can be said
+in chat or to Atlas Live. Turning one on never skips the first-use card.
+
+## "Sign me in" (one step)
+
+Say "sign me in to example.com", typed or to Atlas Live. No model plans any of
+it. You get one card naming the page Atlas will open. After your yes it opens
+that page in its window on your PC, checks the address is that very site, types
+your login once, presses the sign-in button and tells you what happened.
+
+It stops, and leaves the window to you, at a captcha or a code, at a page on
+another site, and when it cannot tell for sure which boxes or button to use.
+Atlas tries `https://example.com/login`. If the sign-in page is somewhere else,
+say "the sign-in page for example.com is" and the address. It must be on that
+site.
+
+It needs "Logins for websites" and browser control switched on. It has been
+tested with made-up pages only, not on a real website or your PC.
 
 The subscription list being built separately can read `saved_sites()` in
 `jarvis_web_tasks.py`: `failed_at` is when a sign-in last did not work (0 when

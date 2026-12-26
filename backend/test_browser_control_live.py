@@ -464,6 +464,24 @@ def t_a_secret_with_no_store_types_nothing():
     check("nothing was typed", value == "", repr(value))
 
 
+def t_a_kept_sign_in_round_trips_through_a_real_browser():
+    """Staying signed in (jarvis_web_tasks): what is read from one tab, cut to
+    the keys that are kept, goes back into another; and dropping really drops."""
+    import jarvis_web_tasks as WT
+    fresh("keep")
+    B._jar_add("keep", [{"name": "sid", "value": "made-up", "domain": "localhost",
+                         "path": "/", "expires": -1, "httpOnly": True, "secure": False,
+                         "sameSite": "Lax"}])
+    kept = [{k: c[k] for k in WT._COOKIE_KEYS if k in c} for c in B._jar_get("keep")]
+    check("the cookie is read back", [c["value"] for c in kept] == ["made-up"], repr(kept))
+    B.drop_sign_ins()
+    check("dropping sign-ins empties the open tab", B._jar_get("keep") == [])
+    fresh("keep2")
+    B._jar_add("keep2", kept)
+    check("a kept cookie goes back into a new tab",
+          [c["value"] for c in B._jar_get("keep2")] == ["made-up"])
+
+
 TESTS = (t_the_reader_sees_what_a_person_sees, t_a_fixed_modal_hides_what_is_behind_it,
          t_ambiguity_is_reported_and_within_resolves_it, t_a_real_chat_round_trip,
          t_the_page_settles_before_the_next_step, t_read_page_is_clean_capped_and_continues,
@@ -475,7 +493,8 @@ TESTS = (t_the_reader_sees_what_a_person_sees, t_a_fixed_modal_hides_what_is_beh
          t_a_download_is_blocked_and_stops_the_run, t_a_popup_stops_the_run,
          t_a_popup_to_a_foreign_site_is_blocked_too, t_a_foreign_iframe_is_not_blocked,
          t_a_crash_stops_the_run, t_a_page_that_moved_on_its_own_stops_the_run,
-         t_a_secret_is_typed_but_never_returned, t_a_secret_with_no_store_types_nothing)
+         t_a_secret_is_typed_but_never_returned, t_a_secret_with_no_store_types_nothing,
+         t_a_kept_sign_in_round_trips_through_a_real_browser)
 
 
 if __name__ == "__main__":
