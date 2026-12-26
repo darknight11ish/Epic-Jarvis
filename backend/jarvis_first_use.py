@@ -158,6 +158,8 @@ TOOL_FIRST_USE: dict = {
     "github_pr_review": ("act", ""),
     "github_rerun_workflow": ("act", ""),
     "github_workflow": ("act", ""),
+    # One card every time it is used, so there is no first-use question.
+    "calendar_write": ("act", ""),
     "pack_install": ("act", ""),
     "pack_remove": ("act", ""),
     "phone_apps": ("act", ""),

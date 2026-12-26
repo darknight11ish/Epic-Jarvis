@@ -2134,6 +2134,15 @@ FILES_PARTS_REFUSED = ("refused: this answer has already read {n} parts of docum
 SEND_FILE_TOOL = "send_file_to_phone"
 SEND_FILE_ACTION = "send_file_to_phone"
 
+#: ONE add, change or removal on the Atlas calendar (2026-12-26; the owner
+#: approved creating and changing events by asking in chat, with a card). The
+#: work is jarvis_quick.calendar_write_plan / calendar_write_run: the card is
+#: that plan's own words, showing every value that will be saved, and nothing
+#: is written until a person says yes. The name is one of
+#: CALENDAR_WRITE_TOOLS, so the after-outside-text rule covers it too.
+CALENDAR_WRITE_TOOL = "calendar_write"
+CALENDAR_WRITE_ACTION = "calendar_write"
+
 #: "Text a contact for me" (2026-11-04, hands-free mode; jarvis_handsfree.py,
 #: docs/JARVIS-API.md section 191). ONE text, ONE card naming the contact and
 #: the EXACT message; the phone resolves the contact and sends it, so this PC
@@ -3312,6 +3321,29 @@ def _run_send_file(args: dict, state, **_) -> dict:
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
 
+
+
+def _prepare_calendar_write(args: dict):
+    """prepare() for `calendar_write`: (what to do, the card's words). Writes
+    nothing. A state with a "problem" raises no card (see _one_call)."""
+    try:
+        import jarvis_quick as QUICK
+        plan = QUICK.calendar_write_plan
+    except (Exception, AttributeError) as exc:              # noqa: BLE001
+        why = f"changing the calendar is not available here ({type(exc).__name__})."
+        return {"problem": why}, "Change the calendar"
+    return plan(args or {})
+
+
+def _run_calendar_write(args: dict, state, **_) -> dict:
+    """execute() for `calendar_write`: the card said yes, so do what it showed."""
+    try:
+        import jarvis_quick as QUICK
+        run = QUICK.calendar_write_run
+    except (Exception, AttributeError) as exc:              # noqa: BLE001
+        return {"ok": False, "error": "changing the calendar is not available here "
+                                      f"({type(exc).__name__})"}
+    return run(state)
 
 
 def _prepare_send_text(args: dict):
@@ -8632,6 +8664,37 @@ TOOLS: dict = {
         lambda args, state, **_: _run_calendar_read(args, state),
         gate_lookup_name=lambda args: "jarvis_calendar_read_run",
         instead={"email_check": "For messages, use email_check."}),
+    CALENDAR_WRITE_TOOL: Tool(
+        CALENDAR_WRITE_TOOL,
+        "Add, change or remove ONE event on the owner's Atlas calendar. The owner "
+        "approves it on a card first. Not Google Calendar.",
+        {"type": "object", "properties": {
+            "do": {"type": "string", "enum": ["add", "change", "remove"]},
+            "title": {"type": "string",
+                      "description": "add: the event's name. change/remove: words from "
+                                     "the name of the event meant"},
+            "date": {"type": "string", "description": "YYYY-MM-DD (the new day)"},
+            "time": {"type": "string", "description": "HH:MM, 24-hour (the new start); "
+                                                      "leave out for all day"},
+            "when": {"type": "string",
+                     "description": "instead of date and time: their words, e.g. "
+                                    "\"Friday at 3pm\""},
+            "end_time": {"type": "string", "description": "HH:MM"},
+            "minutes": {"type": "integer", "description": "length, instead of end_time"},
+            "end_date": {"type": "string", "description": "YYYY-MM-DD, several days"},
+            "all_day": {"type": "boolean"},
+            "new_title": {"type": "string", "description": "change: a new name"},
+            "place": {"type": "string"},
+            "notes": {"type": "string"},
+            "remind_minutes": {"type": "integer", "description": "remind this long before"},
+            "repeat": {"type": "string", "enum": ["none", "daily", "weekly", "monthly"]},
+            "on": {"type": "string", "description": "change/remove: the day the event is "
+                                                    "on now, when several share a name"},
+            "at": {"type": "string", "description": "change/remove: its start time now, "
+                                                    "HH:MM, likewise"}},
+         "required": ["do", "title"]},
+        _prepare_calendar_write, _run_calendar_write,
+        instead={"set_reminder": "For a reminder or alarm, use set_reminder."}),
     "email_check": Tool(
         "email_check",
         "Read recent inbox messages: sender, subject, date, preview. "
@@ -10971,6 +11034,10 @@ NEEDS_A_PERSON = {
     # phone's storage and the phone can keep a copy after it downloads it.
     SEND_FILE_TOOL: "makes one of the owner's own files fetchable by the phone, which "
                     "can keep a copy after it downloads it",
+    # The chat calendar tool: the apps' own calendar buttons need no card, but
+    # an event the MODEL words does - so a loosened tier line cannot write one.
+    CALENDAR_WRITE_TOOL: "adds, changes or removes an event on the owner's calendar "
+                         "in the model's words",
     # The Android app builder (DEF-068, 2026-11-14): "build" runs Gradle, which
     # runs other people's build code with the owner's own Windows permissions,
     # and "install" changes what is on the phone. Both already ship "ask" with
@@ -12659,6 +12726,7 @@ _NUDGE_TOOL_WORDS = {
     "append_obsidian_daily": ("obsidian", "daily note"),
     "create_joplin_note": ("joplin", "note"),
     "calendar_read": ("calendar", "appointment", "meeting", "schedule"),
+    "calendar_write": ("calendar", "appointment", "meeting", "event"),
     "email_check": ("email", "inbox", "messages", "mail"),
     "notes_search": ("notes", "search", "find", "jot"),
     "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides",
@@ -16509,7 +16577,10 @@ MORE_TOOLS = "more_tools"
 TOOL_GROUPS = (
     ("timers", "a timer, the to-do list, what is coming up",
      ("set_timer", "todo_add", "todo_done", "coming_up", "cancel_scheduled",
-      "snooze_scheduled", "edit_scheduled")),
+      "snooze_scheduled", "edit_scheduled",
+      # Changing the Atlas calendar (2026-12-26): it is "what is coming up",
+      # and a NEW group's name would cost tokens in more_tools on every turn.
+      CALENDAR_WRITE_TOOL)),
     # The owner's goals and their progress (2026-11-02). Its own group, not
     # the timers group: "what are my goals" must not also put the alarm tool
     # in front of the model, and the goal tools are offered only when the
@@ -17002,6 +17073,11 @@ TOOL_HINTS = {
     "calendar_read": (r"\bcalendar\b", r"\bschedule\b", r"\bmeetings?\b", r"\bappointments?\b",
                       r"\bfree\b", r"\bbusy\b", r"this week", r"\btomorrow\b",
                       r"\bfriday\b", r"\bevents?\b"),
+    # Changing it: the calendar words, or an event being moved or called off.
+    # The fixed sentences jarvis_quick reads never reach here.
+    "calendar_write": (r"\bcalendar\b", r"\bappointments?\b", r"\bmeetings?\b",
+                       r"\bevents?\b", r"\breschedul", r"\bblock\b.*\b(?:out|off)\b",
+                       r"\bpencil\b"),
     # 2026-12-13, the Live end-to-end run: "do I have any new emails?" - the
     # plural - matched no email word, so Live was shown no way to read mail.
     "email_check": (r"\bemails?\b", r"\bmails?\b", r"\binbox\b", r"\bunread\b", r"\bmessages?\b",
@@ -19841,7 +19917,8 @@ _READ_LABELS = {PICTURE_TEXT_TOOL: "the words in your picture", SCREEN_TOOL: "yo
                 # says "Proposed after Jarvis read: the file you attached".
                 "read_attached_file": "the file you attached",
                 # Looking closer at an attached picture (2026-12-15).
-                PICTURE_LOOK_TOOL: "the picture you attached"}
+                PICTURE_LOOK_TOOL: "the picture you attached",
+                CALENDAR_WRITE_TOOL: "your calendar"}
 
 
 def _screen_mark_of(message) -> str:
@@ -26867,7 +26944,8 @@ def _guide_claim_line(text: str, steps: list) -> str:
 
 
 def _calendar_claim_line(text: str, steps: list) -> str:
-    if _CALENDAR_CLAIM.search(text or "") and not _ran_any(steps, ("calendar_read",)):
+    if _CALENDAR_CLAIM.search(text or "") and not _ran_any(
+            steps, ("calendar_read", CALENDAR_WRITE_TOOL)):
         return CALENDAR_CLAIM_CORRECTION
     return ""
 
@@ -29129,6 +29207,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # action at "ask" with its outbound worst case, and the tier row in
         # both shipped settings copies says "ask" too.
         action_name = SEND_FILE_ACTION
+    if name == CALENDAR_WRITE_TOOL:
+        # Its OWN action name. The belt for a live install whose jarvis_gate.py
+        # predates the row (see tools/repair_live_backend_gaps.py).
+        action_name = CALENDAR_WRITE_ACTION
     if name == ANDROID_APP_TOOL:
         # Its OWN action name (the builder's BUILD_ACTION / INSTALL_ACTION),
         # chosen by the action argument. On a fresh install and in CI the base
@@ -29376,6 +29458,21 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "outcome": "no card needed" if ran else "refused"})
         return
 
+    if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) and state.get("problem"):
+        # NOTHING TO APPROVE, so no card: the calendar is off, the time could
+        # not be read or has passed, or no one event (or several) fits. Event
+        # titles named back are calendar reading, and are marked as that.
+        result = {"ok": False,
+                  "error": f"{state['problem']} Nothing was changed and nobody "
+                           "was asked."}
+        if state.get("events"):
+            result["events"] = state["events"]
+            result = watch.took_in("calendar_read", result)
+        say_step("tool_refused", name)
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content(result)})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        return
     if name == ANDROID_APP_TOOL and isinstance(state, (_AndroidAsked, _AndroidRefused)):
         # NOTHING TO APPROVE, so no card (DEF-068, 2026-11-14). One of two
         # things came back from _prepare_android_app instead of ONE plan: a
@@ -29851,7 +29948,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         Android builder's card does the same: prepare() returns the module's
         own `plan.says`, with the exact command, folder, SDK, JDK and the
         download disclosure - the one thing the owner is approving."""
-        words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
+        words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL,
+                                        CALENDAR_WRITE_TOOL)
                                or name in PROJECT_TOOLS or name == PLAN_TOOL)
                  else _gate_prompt(name, args))
         if cover.get("new"):

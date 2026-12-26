@@ -2963,7 +2963,49 @@ DOCKER_AUTOSTART_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+CALENDAR_WRITE_RISK = Repair(
+    name="calendar-write-risk",
+    filename="jarvis_gate.py",
+    probes=('"calendar_write": ("hard", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the chat calendar tool.\n"
+        "    \"calendar_write\": (\"hard\", \"local\", \"adds, changes or removes the one event named on the card, on the Atlas calendar on this PC; nothing is sent to Google or anywhere else, and a removed event cannot be brought back\"),\n"
+    ),
+    why="without this row the calendar card is classified as an unclassified action",
+)
+
+CALENDAR_WRITE_NO_RULE = Repair(
+    name="calendar-write-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"calendar_write",  # the chat calendar tool',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a denied calendar\n"
+        "    # change answers that one card, never a standing rule.\n"
+        '    "calendar_write",  # the chat calendar tool acts only on tier "ask": a denial answers that one card (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+CALENDAR_WRITE_TOOL_ACTION = Repair(
+    name="calendar-write-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"calendar_write": "calendar_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the chat calendar tool.\n"
+        '    "calendar_write": "calendar_write",\n'
+    ),
+    why="without this entry the gate calls the calendar tool unclassified",
+)
+
+
+REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
+                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

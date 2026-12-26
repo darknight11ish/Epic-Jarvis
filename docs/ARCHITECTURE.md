@@ -1287,8 +1287,10 @@ its own):
   it;
 - **`NOTE_WRITES`** - the note writers, plus the local calendar's writes and the
   Google Calendar write (`CALENDAR_WRITE_TOOLS`, added 2026-10-30 BEFORE a chat
-  tool for a calendar write exists). In a shaped turn they are asked under
-  `write_notes_after_outside_text`, with the card saying why;
+  tool for a calendar write existed). In a shaped turn their card says why. The
+  chat tool came on 2026-12-26 (`calendar_write`): the apps' own calendar
+  buttons and the fixed sentences stay cardless, but what the MODEL words is one
+  card per event, clean turn or not;
 - **`run_data_script`** - asks in a shaped turn whatever `sandbox_exec_enabled`
   says, under the sandbox's own `sandbox_file_run` action (2026-10-30). The
   sandbox is read-only and offline; the point is that a page cannot set a

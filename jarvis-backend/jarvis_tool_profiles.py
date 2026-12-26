@@ -1784,6 +1784,37 @@ PROFILES: dict = {
                     REBUILT_FRAMEWORK],
     },
 
+    "calendar_write": {
+        "id": "calendar_write",
+        "title": "Change your Atlas calendar",
+        "what": "Adds, changes or removes ONE event on the Atlas calendar when the "
+                "owner asks in their own way of putting it. An approval card shows "
+                "everything that will be saved, and nothing is written until the "
+                "owner says yes.",
+        "gives": [
+            "Put an appointment or a block of time on the calendar from a chat",
+            "Move an event, rename it, or change its place, notes, reminder or repeat",
+            "Remove one event, after a card that says it cannot be brought back",
+        ],
+        "touches": "this PC",
+        "limits": [
+            "The Atlas calendar only. It never writes to Google Calendar or a "
+            "calendar link",
+            "One event at a time: no bulk change and no delete-all",
+            "A repeating event changes or goes as a whole series",
+            "The short sentences Atlas already understands, like \"add dentist to "
+            "my calendar Friday at 3\", are handled without it and without a card",
+            "Not in the shipped `[tools].enabled` list",
+        ],
+        "combines": {
+            "calendar_read": "Read what is on, then add or move an event around it.",
+            "set_reminder": "Use a reminder for a nudge; use this for something with "
+                            "a day and a place on the calendar.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on calendar changing in Settings (it is an in-app switch).",
+        "sources": [AGENT, QUICK, ASKS_FIRST],
+    },
     "calendar_read": {
         "id": "calendar_read",
         "title": "Read your calendar",
