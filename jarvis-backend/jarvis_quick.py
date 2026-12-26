@@ -697,6 +697,13 @@ def _voice_speed(s: str) -> Optional[Intent]:
     return None
 
 
+def _one_subscription(text) -> bool:
+    """True when the whole message adds one subscription, so "..., renews on
+    the 5th and remind me 7 days before" is not split into two requests."""
+    got = _subscription_phrase(text)
+    return got is not None and str(got.f["op"].get("op", "")).startswith("add")
+
+
 def _subscription_phrase(text) -> Optional[Intent]:
     """The owner's subscription list (jarvis_subscriptions.py, 2026-12-26):
     "add a subscription: ...", "what subscriptions do I have", "when does
@@ -53746,7 +53753,7 @@ def answer(text, *, sched=None, now: Optional[float] = None,
         return None
     if quiz is not None:
         return quiz
-    if not private and _multi_clauses(text):
+    if not private and _multi_clauses(text) and not _one_subscription(text):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
                                   kw=dict(kw, now=t, conversation=conversation))

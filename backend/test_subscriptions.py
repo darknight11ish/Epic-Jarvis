@@ -223,6 +223,25 @@ def t_other_sentences_are_left_alone():
         check(f"left alone: {said}", name != "subscriptions", repr(name))
 
 
+def t_sentences_that_belong_elsewhere_and_long_ones():
+    w = World()
+    for said in ("add a subscription box to my shopping list",
+                 "add my gym subscription renewal to my calendar on Friday",
+                 "add a reminder about my subscription"):
+        name, _, _ = w.say(said)
+        check(f"not taken as adding one: {said}", name != "subscriptions", repr(name))
+    res = Q.answer("add a subscription: Netflix, £10.99 a month, renews on 5 January and "
+                   "remind me 7 days before", sched=w.sched, now=NOW)
+    check("one long sentence with 'and remind me' is not split in two",
+          res is not None and res.intent == "subscriptions" and B.find("netflix")["lead"] == 7,
+          repr(res and (res.intent, res.reply)))
+    w.say("add a subscription: Hosting £1,200 a year, renews 3 May")
+    check("a price with a thousands comma is read whole",
+          B.find("hosting")["cents"] == 120000, repr(B.find("hosting")))
+    w.say("add a subscription: Cloud 1,250.50 dollars a year")
+    check("...with pence too", B.find("cloud")["cents"] == 125050, repr(B.find("cloud")))
+
+
 def t_cancel_note():
     w = World()
     w.say("add a subscription: Netflix £10.99 a month")

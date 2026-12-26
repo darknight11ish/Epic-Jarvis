@@ -505,13 +505,14 @@ _PERIOD = re.compile(
     r"(?P<unit>week|month|year)s?\b|(?:a|per|every|each)\s+(?P<one>week|month|year)\b|"
     r"(?P<adv>weekly|fortnightly|monthly|quarterly|yearly|annually|annual)\b)"
     r"|/\s*(?P<slash>week|month|year|wk|mo|yr)\b)", re.I)
-_NUM = r"\d{1,6}(?:[.,]\d{1,2})?"
+#: "1,200" and "1,200.50" (thousands), else "1200", "9.99" or "9,99".
+_NUM = r"(?:\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)"
 _AMOUNT = re.compile(
     rf"(?:\b(?:at|for|costs?|costing|price(?:\s+is)?|is)\s+)?"
     rf"(?:(?P<sym>[£$€])\s?(?P<a>{_NUM})|"
     rf"(?P<b>{_NUM})\s?(?P<cur>pounds?|quid|dollars?|bucks?|euros?|gbp|usd|eur)\b|"
     rf"(?<=\bat\s)(?P<c>{_NUM})|(?<=\bfor\s)(?P<d>{_NUM})|(?<=\bcosts\s)(?P<e>{_NUM})|"
-    rf"(?P<f>\d{{1,6}}[.]\d{{2}}))(?![\w.,]\d)", re.I)
+    rf"(?P<f>\d{{1,6}}[.]\d{{2}}))(?!\d|[.,]\d)", re.I)
 _CANCEL = re.compile(r"[,;.]?\s*\b(?:and\s+)?(?:to\s+cancel(?:\s+it)?|cancell?ation|how\s+to\s+cancel)"
                      r"\s*[:,-]\s*(?P<how>.+)$", re.I)
 _WEBSITE = re.compile(r"\b(?:web\s?site|site)\s*(?:is\s+|:\s*)?(?P<site>(?:https?://)?"
@@ -612,6 +613,7 @@ def read_details(text: str, today: _dt.date) -> dict:
     m = _AMOUNT.search(rest)
     if m:
         num = next(m.group(g) for g in ("a", "b", "c", "d", "e", "f") if m.group(g))
+        num = re.sub(r",(?=\d{3}(?!\d))", "", num)      # thousands
         whole, _, part = num.replace(",", ".").partition(".")
         out["cents"] = int(whole) * 100 + int(part.ljust(2, "0") or 0)
         word = (m.group("sym") or m.group("cur") or "").lower()
@@ -707,6 +709,12 @@ def parse(text) -> Optional[dict]:
     return None
 
 
+#: "add my gym subscription renewal to my calendar" is the calendar's, and "add
+#: a subscription box to my shopping list" the list's: never taken as adding one.
+_ELSEWHERE = re.compile(r"\b(?:calendar|reminders?|shopping|to.?do|timers?|alarms?|list|event|"
+                        r"notes?)\b", re.I)
+
+
 def claims(op: Optional[dict]) -> bool:
     """True when this list should answer it. Everything about one entry is
     claimed only when that entry exists, and "what subscriptions do I have"
@@ -716,7 +724,8 @@ def claims(op: Optional[dict]) -> bool:
         return False
     kind = op["op"]
     if kind in ("add", "add_named"):
-        return True
+        said = " ".join(op.get(k, "") for k in ("name", "rest", "more"))
+        return not _ELSEWHERE.search(_CANCEL.sub("", said))
     if kind == "list":
         return bool(list_all(cancelled=True))
     sub = find(op.get("name", ""), cancelled=True)
