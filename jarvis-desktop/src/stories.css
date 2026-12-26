@@ -277,6 +277,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 17
 .st-by, .st-tag { border-radius: var(--radius-chip); border: 1px solid var(--border-strong); padding: 0 8px; }
 .st-by.them { border-color: var(--ok); color: var(--ok); }
 .st-card-tools { gap: 4px; font-size: var(--text-sm); }
+.st-arrows { display: inline-flex; gap: 4px; }
 .st-arrow { width: 30px; height: 30px; flex: none; }
 
 /* ---- finish ---- */

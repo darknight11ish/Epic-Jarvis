@@ -708,7 +708,7 @@ function renderListenSide() {
     renderListenSide();
   }, L.listening ? "st-btn sw-toggle on" : "st-btn sw-toggle", { "aria-pressed": String(L.listening),
     disabled: !L.data });
-  const box = make("input", { type: "text", placeholder: "Ask about this recording", "aria-label": "Ask Atlas" });
+  const box = make("input", { type: "text", placeholder: "Ask about this", "aria-label": "Ask Atlas" });
   const ask = () => {
     const question = box.value.trim();
     if (!question) return;

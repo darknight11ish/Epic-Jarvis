@@ -268,7 +268,7 @@ function header(p) {
           : null)),
     p.tree ? el("figure", { class: "st-grow" }, treeFor(`hero-${p.id}`, p.tree, false),
       el("figcaption", {}, el("strong", {}, p.tree.name), el("span", {}, p.tree.say),
-        p.tree.next ? el("span", { class: "st-quiet-text" }, `Next: ${p.tree.next}`) : null)) : null);
+        p.tree.next ? el("span", { class: "st-quiet-text" }, `The tree grows when: ${p.tree.next}`) : null)) : null);
 }
 
 function editForm(p) {
@@ -509,10 +509,10 @@ function boardCard(c, cards) {
       el("span", { class: "st-tag" }, (named(d.tags, c.tag) || {}).name)),
     el("div", { class: "st-row st-card-tools" }, el("label", { class: "st-check" }, select, el("span", {}, "Choose")),
       spacer(),
-      arrow(c.id, "Move left", "←", () => move(c, columns[at - 1].id), at <= 0),
+      el("span", { class: "st-arrows" }, arrow(c.id, "Move left", "←", () => move(c, columns[at - 1].id), at <= 0),
       arrow(c.id, "Move right", "→", () => move(c, columns[at + 1].id), at >= columns.length - 1),
       arrow(c.id, "Move up", "↑", () => move(c, c.col, same[pos - 1].id), pos <= 0),
-      arrow(c.id, "Move down", "↓", () => move(c, c.col, same[pos + 2] && same[pos + 2].id), pos >= same.length - 1)),
+      arrow(c.id, "Move down", "↓", () => move(c, c.col, same[pos + 2] && same[pos + 2].id), pos >= same.length - 1))),
     details(`card-${c.id}`, "Change", cardEditor(c)));
   li.addEventListener("dragstart", (e) => {
     e.dataTransfer.setData("text/st-card", c.id);
