@@ -4627,6 +4627,28 @@ object JarvisRuntime {
         }
     }
 
+    // ---------------------------------------- reading new things ----
+    // 2026-12-26, backend jarvis_reading_log.py: what Atlas reads in the
+    // background. The read is never held; a change is held on a stale link like
+    // every change (rule 4), and raises no card.
+
+    /** `GET /api/reading`. A read: never held. */
+    suspend fun reading(): ApiResult<JsonObject> = api.reading()
+
+    /** ONE change (a body from [com.jarvis.client.net.ReadingNew]). @return the sentence to show. */
+    suspend fun changeReading(body: String): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.changeReading(body) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.ReadingNew.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.ReadingNew.missing(r.error)) {
+                    com.jarvis.client.net.ReadingNew.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
     // ---------------------------------------- routines you say once ----
     // 2026-12-13, backend jarvis_routines.py: the routines the owner saved by
     // chat or Atlas Live and the "Run routines by name" switch. The read is

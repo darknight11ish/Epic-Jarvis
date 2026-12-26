@@ -19,12 +19,15 @@ WHAT HAPPENS, IN PLAIN WORDS
        painted black, and a picture that cannot be checked is skipped). Only the
        cleaned picture is shown to the Pictures lane, the picture model on this
        PC's own graphics card, which writes a description of at most 60 words.
-    3. The descriptions are kept in ONE file on this PC (photo-search-index.json in
-       Atlas's settings folder): the photo's place in the folder, its date and the
-       description. The photos themselves are never copied, moved or changed.
+    3. The descriptions are kept, sealed, in the shared reading log on this PC
+       (jarvis_reading_log, 2026-12-26): the photo's place in the folder, its date
+       and the description. A renamed photo is recognised and not described again,
+       and a deleted one is forgotten. The photos themselves are never copied,
+       moved or changed. It also looks on its own, as the owner's reading settings
+       say (nightly by default).
     4. "Find photos of the dog at the lake" scores every description against the
        owner's words and lists the best matches with their file names and dates.
-    5. "Forget the photo index" deletes that one file.
+    5. "Forget the photo index" deletes those descriptions.
 
 WHAT IT NEVER DOES
     * Never sends a photo, a description or a search anywhere: the picture model
@@ -54,6 +57,8 @@ import threading
 import time
 from pathlib import Path
 from typing import Callable, Optional
+
+import jarvis_reading_log as RL
 
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_PHOTOS = 20_000
@@ -143,39 +148,84 @@ def index_path() -> Path:
 
 
 # --------------------------------------------------------------------------
-#   1. The index file
+#   1. What was read - the shared reading log (jarvis_reading_log, 2026-12-26)
 # --------------------------------------------------------------------------
+# The descriptions live in the reading log, sealed, one row per photo. The old
+# photo-search-index.json (plain text) is brought across once and deleted.
 
-def load_index(path: Optional[Path] = None) -> dict:
+SOURCE = "photos"
+
+
+def _log(log=None):
+    return log or RL.get_log()
+
+
+def reader_now() -> str:
+    """Which model would describe a photo now ("" when none is running)."""
+    try:
+        import jarvis_screen_picture as SP
+        lane = SP.pictures_lane()
+        return str(lane.model) if lane is not None else ""
+    except Exception:                                         # noqa: BLE001
+        return ""
+
+
+def load_index(log=None, settings: Optional[Path] = None) -> dict:
+    """{"folder", "photos": {rel: {caption, taken}}} for searching, without the
+    folders the owner left out."""
+    doc = {"folder": "", "photos": {}}
+    skip = RL.load(settings)
+    for e in _log(log).entries(SOURCE):
+        doc["folder"] = e.extra.get("folder") or doc["folder"]
+        if e.text and not RL.left_out(SOURCE, e.item, doc=skip):
+            doc["photos"][e.item] = {"caption": e.text, "taken": e.extra.get("taken") or 0}
+    return doc
+
+
+def bring_old_index(root: Path, log=None, path: Optional[Path] = None) -> int:
+    """The pre-2026-12-26 index, carried into the log once, then deleted."""
     p = path or index_path()
     try:
-        doc = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(doc, dict) and isinstance(doc.get("photos"), dict):
-            return doc
-    except (OSError, ValueError):
+        old = json.loads(p.read_text(encoding="utf-8"))
+        photos = old["photos"] if old.get("folder") == str(root) else {}
+    except FileNotFoundError:
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        photos = {}
+    lg, moved = _log(log), 0
+    for rel, rec in photos.items():
+        try:
+            f = root / rel
+            st = f.stat()
+            if st.st_size != rec.get("size") or abs(float(rec.get("mtime") or 0) - st.st_mtime) >= 1:
+                continue
+            lg.note_read(SOURCE, rel, fp=lg.content_print(f.read_bytes()), size=st.st_size,
+                         mtime_ns=st.st_mtime_ns, made=rec.get("caption", ""),
+                         extra={"taken": rec.get("taken") or 0, "folder": str(root)}, at=1.0)
+            moved += 1
+        except (OSError, AttributeError):
+            continue
+    try:
+        p.unlink()
+    except OSError:
         pass
-    return {"version": 1, "folder": "", "photos": {}}
+    return moved
 
 
-def save_index(doc: dict, path: Optional[Path] = None) -> None:
-    p = path or index_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=0), encoding="utf-8")
-    os.replace(tmp, p)
-
-
-def forget_index(path: Optional[Path] = None) -> str:
+def forget_index(log=None, path: Optional[Path] = None) -> str:
     with _LOCK:
         if _STATE["state"] == "indexing":
             return "The photo index is being built. Say \"stop indexing my photos\" first."
-    p = path or index_path()
+    old = path or index_path()
+    had_old = old.is_file()
     try:
-        p.unlink()
-    except FileNotFoundError:
-        return "There is no photo index to forget."
-    except OSError as exc:
+        if had_old:
+            old.unlink()
+        n = _log(log).forget(SOURCE)
+    except (OSError, RL.LogError) as exc:
         return f"The photo index could not be deleted ({type(exc).__name__})."
+    if not n and not had_old:
+        return "There is no photo index to forget."
     return "Done: the photo index is deleted. Your photos themselves were not touched."
 
 
@@ -183,11 +233,12 @@ def forget_index(path: Optional[Path] = None) -> str:
 #   2. Walking the folder
 # --------------------------------------------------------------------------
 
-def list_photos(root: Path, limit: int = MAX_PHOTOS) -> list:
+def list_photos(root: Path, limit: int = MAX_PHOTOS, errors: Optional[list] = None) -> list:
     """Photo files under `root`, as paths relative to it, never following a link out of it."""
     out = []
     root = Path(root).resolve()
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    on_error = errors.append if errors is not None else None
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=on_error):
         dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
         for name in sorted(filenames):
             if not name.lower().endswith(EXTENSIONS) or name.startswith("."):
@@ -277,71 +328,86 @@ def describe_one(data: bytes, clean: Optional[Callable] = None, describe: Option
 
 
 # --------------------------------------------------------------------------
-#   4. Building the index (one background pass)
+#   4. Reading what is new or changed (one background pass)
 # --------------------------------------------------------------------------
 
-def build_index(root: Path, *, clean=None, describe=None, path: Optional[Path] = None,
-                limit: int = MAX_PHOTOS) -> dict:
-    """Describe every photo not already described (or changed since). Resumable. Returns counts."""
-    doc = load_index(path)
-    if doc.get("folder") != str(root):
-        doc = {"version": 1, "folder": str(root), "photos": {}}
-    photos = doc["photos"]
-    names = list_photos(root, limit)
-    keep = set(names)
-    for gone in [k for k in photos if k not in keep]:
-        photos.pop(gone, None)
-    todo = []
+def _present(root: Path, limit: int, skip: dict) -> tuple:
+    """({rel: (size, mtime_ns)}, complete). Not complete (a folder could not be
+    opened, or the cap was reached) means nothing may be treated as deleted."""
+    errors: list = []
+    names = list_photos(root, limit, errors)
+    complete = not errors and len(names) < limit
+    present = {}
     for rel in names:
+        if RL.left_out(SOURCE, rel, doc=skip):
+            continue
         try:
             st = (root / rel).stat()
         except OSError:
+            complete = False
             continue
-        old = photos.get(rel)
-        if old and old.get("size") == st.st_size and abs(float(old.get("mtime") or 0) - st.st_mtime) < 1:
-            continue
-        todo.append((rel, st))
+        if st.st_size <= MAX_FILE_BYTES:
+            present[rel] = (st.st_size, st.st_mtime_ns)
+    return present, complete
+
+
+def build_index(root: Path, *, clean=None, describe=None, log=None, limit: int = MAX_PHOTOS,
+                reader: Optional[str] = None, redo: bool = False, redo_limit: int = 0,
+                stop: Optional[Callable] = None, settings: Optional[Path] = None) -> dict:
+    """Describe every photo that is new or changed (and, with `redo`, those an
+    older model described). Resumable. Returns counts."""
+    try:
+        lg = _log(log)
+        bring_old_index(root, lg)
+        if any(e.extra.get("folder") not in (None, str(root)) for e in lg.entries(SOURCE)):
+            lg.forget(SOURCE)                     # a different folder: its own photos only
+        skip = RL.load(settings)
+        present, complete = _present(root, limit, skip)
+        reader = reader_now() if reader is None else reader
+        found = lg.plan(SOURCE, present, fingerprint=lambda rel: lg.content_print((root / rel).read_bytes()),
+                        reader=reader, redo=redo, complete=complete)
+    except (RL.LogError, OSError) as exc:
+        note = str(exc) if isinstance(exc, RL.LogError) else "The photos could not be looked at."
+        with _LOCK:
+            _STATE.update(state="stopped", note=note)
+        return {"described": 0, "skipped": 0, "removed": 0, "total": 0, "note": note}
+    todo = found.todo
+    if redo_limit:
+        older = [t for t in todo if t[1] == "older"][:redo_limit]
+        todo = [t for t in todo if t[1] != "older"] + older
     with _LOCK:
         _STATE.update(state="indexing", done=0, skipped=0, total=len(todo), note="")
-    since = 0
-    for rel, st in todo:
+    for rel, _why, fp in todo:
         with _LOCK:
             if _STATE["stop"]:
                 break
-        if st.st_size > MAX_FILE_BYTES:
-            with _LOCK:
-                _STATE["skipped"] += 1
-            continue
+        if stop is not None and stop():
+            break
+        size, mtime_ns = present[rel]
         try:
             data = (root / rel).read_bytes()
         except OSError:
-            with _LOCK:
-                _STATE["skipped"] += 1
-            continue
-        got = describe_one(data, clean, describe)
+            data = None
+        got = describe_one(data, clean, describe) if data is not None else {"ok": False, "why": "unreadable"}
         if not got["ok"]:
             if got["why"] == "no_lane":
                 with _LOCK:
                     _STATE.update(note="The Pictures graphics-card lane is not running, so no photo could be "
                                        "described. Turn it on, then say \"index my photos\" again.")
                 break
+            lg.note_failed(SOURCE, rel, fp=fp, size=size, mtime_ns=mtime_ns, why=got["why"])
             with _LOCK:
                 _STATE["skipped"] += 1
             continue
-        photos[rel] = {"size": st.st_size, "mtime": st.st_mtime, "taken": _taken(root / rel, data),
-                       "caption": got["caption"]}
-        since += 1
+        lg.note_read(SOURCE, rel, fp=fp, size=size, mtime_ns=mtime_ns, made=got["caption"], reader=reader,
+                     extra={"taken": _taken(root / rel, data), "folder": str(root)})
         with _LOCK:
             _STATE["done"] += 1
-        if since >= SAVE_EVERY:
-            save_index(doc, path)
-            since = 0
-    save_index(doc, path)
     with _LOCK:
         stopped = _STATE["stop"]
         _STATE.update(state="stopped" if stopped else "done", stop=False)
-        return {"described": _STATE["done"], "skipped": _STATE["skipped"], "total": len(photos),
-                "note": _STATE["note"]}
+        return {"described": _STATE["done"], "skipped": _STATE["skipped"], "removed": len(found.gone),
+                "total": lg.count(SOURCE), "note": _STATE["note"]}
 
 
 # --------------------------------------------------------------------------
@@ -399,46 +465,80 @@ def format_hits(query: str, hits: list, total: int) -> str:
 # --------------------------------------------------------------------------
 
 def chat(do: str, query: str = "", *, framework: Optional[dict] = None, spawn: bool = True, **deps) -> str:
-    """What to say for: index, stop, status, find, forget."""
+    """What to say for: index, stop, status, find, forget, redo, correct."""
+    log = deps.get("log")
     if do == "forget":
-        return forget_index(deps.get("path"))
+        return forget_index(log, deps.get("path"))
     if not enabled(framework):
         return OFF_MESSAGE
     root = folder(framework)
     if root is None:
         return f"Photo search is on, but {folder_problem(_section(framework).get('folder'))}."
     if do == "find":
-        doc = load_index(deps.get("path"))
+        try:
+            bring_old_index(root, log, deps.get("path"))
+            doc = load_index(log)
+        except RL.LogError as exc:
+            return str(exc)
         if doc.get("folder") and doc.get("folder") != str(root):
             return "The photo index is for a different folder. Say \"index my photos\" to build it again."
         return format_hits(query, search(query, doc), len(doc.get("photos") or {}))
+    if do == "correct":
+        return correct(query, deps.get("text", ""), log=log)
     if do == "stop":
         with _LOCK:
             if _STATE["state"] != "indexing":
                 return "No photo indexing is running."
             _STATE["stop"] = True
         return "Stopping after the photo it is on. What is done so far is kept."
-    if do == "index":
+    if do in ("index", "redo"):
         with _LOCK:
             if _STATE["state"] == "indexing":
-                return status()
+                return status(log)
             _STATE.update(state="indexing", stop=False, done=0, skipped=0, total=0, note="")
         args = (root,)
-        kw = {"clean": deps.get("clean"), "describe": deps.get("describe"), "path": deps.get("path")}
+        kw = {"clean": deps.get("clean"), "describe": deps.get("describe"), "log": log,
+              "redo": do == "redo"}
         if spawn:
             threading.Thread(target=build_index, args=args, kwargs=kw, daemon=True).start()
         else:
             build_index(*args, **kw)
-        return (f"I am describing the photos in {root}, one at a time, on this PC's graphics card. It is slow, "
-                "and nothing leaves the PC. Your photos are not moved or changed. Ask \"how is the photo "
-                "index going?\" at any time.")
-    return status(deps.get("path"))
+        if do == "redo":
+            return ("I am describing again the photos an older model described. Corrections you made are "
+                    "kept.")
+        return (f"I am describing the new and changed photos in {root}, one at a time, on this PC's graphics "
+                "card. It is slow, and nothing leaves the PC. Your photos are not moved or changed. Ask "
+                "\"how is the photo index going?\" at any time.")
+    return status(log)
 
 
-def status(path: Optional[Path] = None) -> str:
+def correct(which: str, text: str, *, log=None) -> str:
+    """The owner's own description of one photo. No later look writes over it."""
+    text = " ".join(str(text or "").split())[:MAX_CAPTION]
+    want = str(which or "").strip().strip("\"'").lower().replace("\\", "/")
+    if not want or not text:
+        return "Say the photo's file name and what it shows."
+    try:
+        lg = _log(log)
+        names = [e.item for e in lg.entries(SOURCE)]
+        hits = [n for n in names if n.lower() == want] or [
+            n for n in names if want in (n.lower().rsplit("/", 1)[-1], n.lower().rsplit("/", 1)[-1].rsplit(".", 1)[0])]
+        if len(hits) != 1:
+            return (f"I have {len(hits)} photos called {which}. Say it with its folder." if hits else
+                    f"I have no description of a photo called {which}.")
+        lg.correct(SOURCE, hits[0], text)
+    except RL.LogError as exc:
+        return str(exc)
+    return f"Done: {hits[0]} is now described as \"{text}\". I will not write over that."
+
+
+def status(log=None) -> str:
     with _LOCK:
         st, done, skipped, total, note = (_STATE[k] for k in ("state", "done", "skipped", "total", "note"))
-    have = len(load_index(path).get("photos") or {})
+    try:
+        have = _log(log).count(SOURCE)
+    except RL.LogError as exc:
+        return str(exc)
     if st == "indexing":
         return f"Indexing your photos: {done} of {total} new photos described so far ({skipped} skipped)."
     if note:
@@ -449,6 +549,37 @@ def status(path: Optional[Path] = None) -> str:
                 "so they were left out).")
     return (f"{have} photos can be searched." if have else
             "Your photos are not indexed yet. Say \"index my photos\" to start.")
+
+
+# --------------------------------------------------------------------------
+#   7. A source for the reading log (nightly, or soon after something arrives)
+# --------------------------------------------------------------------------
+
+def _run_for_log(redo: bool, stop: Callable, redo_limit: int = 0) -> dict:
+    root = folder()
+    if root is None:
+        return {"read": 0}
+    with _LOCK:
+        if _STATE["state"] == "indexing":
+            return {"read": 0, "note": "already reading"}
+        _STATE.update(state="indexing", stop=False, done=0, skipped=0, total=0, note="")
+    got = build_index(root, redo=redo, redo_limit=redo_limit, stop=stop)
+    return {"read": got["described"], "removed": got.get("removed", 0), "failed": got["skipped"],
+            "note": got["note"]}
+
+
+def _older() -> int:
+    now = reader_now()
+    if not now:
+        return 0
+    try:
+        return sum(1 for e in _log().entries(SOURCE) if e.reader and e.reader != now and e.yours is None)
+    except RL.LogError:
+        return 0
+
+
+RL.register_source(SOURCE, "Photos", "photos", _run_for_log,
+                   lambda: enabled() and folder() is not None, _older)
 
 
 def _forget_for_tests() -> None:

@@ -47251,3 +47251,31 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. Reading new things (added 2026-12-26)
+
+`backend/jarvis_reading_log.py`; the route is installed by `jarvis_brain_reads` (no patch). Design:
+`docs/READING-ONLY-NEW-DESIGN.md`. **Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
+Same token and origin checks as every route. No approval card: nothing here lets Atlas read more than each source's
+own switch already allows. Today the one source is photo search.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/reading` | - | `{"ok", "settings": [{"key","label","value","choices": [{"id","label","help"}]}], "sources": [{"id","label","things","on","paused","read","could_not_read","older","last_read","leave_out": []}]}`. A reading log that cannot be opened answers `{"ok": false, "error"}` |
+| `POST /api/reading` | ONE change (below) | `{"ok": true, "words", "message"}` (the same sentence), or 400 `{"ok": false, "error"}` |
+
+**One change:** `{"setting": "how_often" | "on_find" | "redo", "value": <choice id>}`, or
+`{"source": id, "paused": bool}`, `{"source": id, "leave_out": "folder/inside", "add": bool}`,
+`{"source": id, "action": "read" | "redo" | "forget"}`. `read` and `redo` start in the background. `forget` drops
+everything remembered and made from that source, the owner's corrections too; both apps ask for a second tap.
+
+**Values:** `how_often` `nightly` (default: once in the quiet hours while the PC is idle, and when asked), `arrival`
+(about hourly), `ask`; `on_find` `briefing` (default: one line in the morning briefing), `quiet`, `notify`; `redo`
+`ask` (default: old items are read with a newer reader only when asked), `nightly`, `never`.
+
+**Stored:** `reading-log.db` in the settings folder, each item's name, what was made from it and any correction sealed
+with AES-GCM under its own key in Windows Credential Manager; items and fingerprints are keyed hashes.
+`reading-log.json` holds the three settings, paused sources and left-out folders.
+
+**In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
+"set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
