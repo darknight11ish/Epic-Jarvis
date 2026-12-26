@@ -75,6 +75,7 @@ object AppSettingRoute {
         // (2026-12-20, the settings review; the owner's "7b").
         "interrupt" to listOf("voice", "tap", "off"),
         "live_talk_over" to listOf("pause", "lower"),
+        "idle_ping" to listOf("off", "45s", "60s", "2m"),
         "haptics" to listOf("off", "light", "normal", "strong"),
         "activity_panel" to listOf("off", "devices", "always"),
         "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
@@ -159,7 +160,8 @@ object AppSettingRoute {
             else -> "The small floating icon is already that size."
         }
         "quick_tile_1", "quick_tile_2", "quick_tile_3" -> "That tile already does that. Nothing changed."
-        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look" ->
+        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look",
+        "idle_ping" ->
             "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }

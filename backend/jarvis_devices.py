@@ -3922,6 +3922,70 @@ def web_logout(*, secure: bool = False) -> tuple:
         ("Set-Cookie", session_cookie("", max_age=0, secure=secure))]
 
 
+# --------------------------------------------------------------------------
+#   A slower keepalive for an idle phone (the owner's ask, 2026-12-26)
+# --------------------------------------------------------------------------
+# The event stream writes `: keepalive` about every 20 seconds. A phone that is
+# idle and on battery may ask for fewer, with the header below, so its radio
+# wakes less. Events still go out at once; only the empty keepalive lines are
+# held back. The answer carries the same header, so a phone knows this PC
+# listened before it waits any longer for a line.
+
+PACE_HEADER = "X-Jarvis-Keepalive"
+PACE_MIN, PACE_MAX = 20, 120
+_KEEPALIVE_LINE = b": keepalive\n\n"
+
+
+def keepalive_pace(value) -> int:
+    """The seconds asked for, held to 20-120. 20 (the usual) when unsure."""
+    try:
+        return min(max(int(str(value).strip()), PACE_MIN), PACE_MAX)
+    except (TypeError, ValueError):
+        return PACE_MIN
+
+
+class _PacedStream:
+    """Round `wfile` for one event stream: drops a keepalive line until
+    `pace` seconds have passed since anything was last written."""
+
+    __slots__ = ("_raw", "_pace", "_clock", "_last")
+
+    def __init__(self, raw, pace: int, clock=time.monotonic):
+        self._raw, self._pace, self._clock = raw, pace, clock
+        self._last = clock()
+
+    def write(self, data):
+        now = self._clock()
+        # The server offers a line every 20 s; `- 1` keeps 60 from becoming 80.
+        if data == _KEEPALIVE_LINE and now - self._last < self._pace - 1:
+            # A removed device must still be cut off at the usual beat.
+            check = getattr(self._raw, "_check", None)
+            if check is not None:
+                check()
+            return len(data)
+        self._last = now
+        return self._raw.write(data)
+
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
+
+def _paced(handler, pace: int, serve):
+    """Run `serve(handler)` with its stream paced, then put things back."""
+    raw, end = handler.wfile, handler.end_headers
+
+    def end_headers():
+        handler.send_header(PACE_HEADER, str(pace))
+        handler.end_headers = end
+        end()
+
+    handler.wfile, handler.end_headers = _PacedStream(raw, pace), end_headers
+    try:
+        return serve(handler)
+    finally:
+        handler.wfile, handler.end_headers = raw, end
+
+
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """Wrap `handler_cls.do_GET` and `do_POST` for the pairing and device
     routes. Every other request goes straight to the original. `token_ok`
@@ -3957,6 +4021,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_GET(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in GET_ROUTES:
+            if route == "/api/events":
+                headers = getattr(self, "headers", None)
+                pace = keepalive_pace(headers.get(PACE_HEADER) if headers else None)
+                if pace > PACE_MIN:
+                    return _paced(self, pace, get0)
             return get0(self)
         if not _allowed(self, keyless=False):
             return None
