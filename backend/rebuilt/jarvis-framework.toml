@@ -2573,6 +2573,13 @@ enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calcu
 # "turn on the full tool list" in chat or Atlas Live (2026-12-13).
 full_list_fallback = false
 
+# A file sent from your phone that loses its connection carries on where it
+# stopped, instead of starting again. The PC keeps the part it already has
+# for 30 minutes. Off (false) by default. Settings, Limits, or say
+# "turn on resume uploads" in chat or Atlas Live (2026-12-26).
+[upload]
+resume = false
+
 # ------------------------------------------------------------------------
 # YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)
 # ------------------------------------------------------------------------

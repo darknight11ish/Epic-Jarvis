@@ -5265,6 +5265,8 @@ object JarvisRuntime {
         val index: Int = 0,
         /** How many files the owner picked at once, or 0 for a single file. */
         val count: Int = 0,
+        /** True while a dropped send waits to carry on. */
+        val reconnecting: Boolean = false,
     )
 
     private val _uploadNow = MutableStateFlow<UploadNow?>(null)
@@ -5335,6 +5337,10 @@ object JarvisRuntime {
                 if (result.error == ApiError.NotFound) {
                     // The same honest state a `probe` gives: this PC has no route.
                     Upload.Reply(404, null)
+                } else if (result.error is ApiError.Unreachable) {
+                    // The PC could not be reached: the one failure a send may
+                    // carry on from ([Upload.send]).
+                    throw Upload.Dropped(noticeFor(result.error))
                 } else {
                     throw UploadStopped(noticeFor(result.error))
                 }
@@ -5496,9 +5502,15 @@ object JarvisRuntime {
                     )
                 },
                 pause = uploadPause(),
+                onDropped = {
+                    _uploadNow.value = _uploadNow.value?.copy(reconnecting = true)
+                },
+                retryPause = { attempt -> delay(Upload.dropPauseMs(attempt)) },
             )
         } catch (e: UploadStopped) {
             Upload.Outcome.Refused(e.why)
+        } catch (e: Upload.Dropped) {
+            Upload.Outcome.Refused(e.said)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -5596,6 +5608,8 @@ object JarvisRuntime {
                 }
             } catch (e: UploadStopped) {
                 _notionNow.value = NotionNow.Said(e.why)
+            } catch (e: Upload.Dropped) {
+                _notionNow.value = NotionNow.Said(e.said)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

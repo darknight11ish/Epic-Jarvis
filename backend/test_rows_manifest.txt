@@ -75,6 +75,7 @@ bool timeline_chats
 bool timeline_habits
 bool timeline_mood
 bool tool_ideas
+bool upload_resume
 bool vault_organizer
 bool voice_check_locked
 bool voice_follows_face
@@ -136,6 +137,7 @@ bool-no-toggle timeline_chats
 bool-no-toggle timeline_habits
 bool-no-toggle timeline_mood
 bool-no-toggle tool_ideas
+bool-no-toggle upload_resume
 bool-no-toggle vault_organizer
 bool-no-toggle voice_check_locked
 bool-no-toggle website_logins

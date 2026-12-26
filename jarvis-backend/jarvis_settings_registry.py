@@ -1407,6 +1407,23 @@ def set_live_wake_alone_starts(on: bool, *, peer=None, local=None) -> Outcome:
         "\"Hey Atlas, let's talk\" still starts Live."))
 
 
+def set_upload_resume(on: bool, *, peer=None, local=None) -> Outcome:
+    """Whether a dropped file send from the phone carries on (2026-12-26):
+    `jarvis_limits.change`, the same function both apps' Limits rows POST to.
+    No card either way (the row's own comment says why)."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the dropped-send switch")
+    code, out = JL.change({"key": "upload_resume", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - a file send from your phone that loses its connection now carries "
+        "on where it stopped." if on else
+        "Done - a dropped file send from your phone now starts again from the "
+        "beginning."))
+
+
 #: The Limits row that holds the owner's own words that start Atlas Live.
 LIVE_START_WORDS_LIMIT_KEY = "live_start_words"
 
@@ -4079,6 +4096,13 @@ BOOL_SETTINGS: tuple = (
                 "a plain hey atlas starts live",
                 "a plain hey atlas opens live"),
                None, set_live_wake_alone_starts),
+    # A dropped file send from the phone carries on (2026-12-26). Its control
+    # is a row in the Limits card on both apps, so section None.
+    BoolSetting("upload_resume",
+               ("resuming uploads", "resume uploads", "upload resume",
+                "resuming dropped uploads", "resuming dropped file sends",
+                "carrying on dropped file sends", "carry on dropped sends"),
+               None, set_upload_resume),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
     # both apps. ON asks one card (a loosening), OFF is at once.
     BoolSetting("forms_after_search",
@@ -9634,7 +9658,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people
+    memory_people upload_resume
 """.split())
 
 

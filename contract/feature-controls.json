@@ -12063,6 +12063,26 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "upload_resume",
+      "names": [
+        "resuming uploads",
+        "resume uploads",
+        "upload resume",
+        "resuming dropped uploads",
+        "resuming dropped file sends",
+        "carrying on dropped file sends",
+        "carry on dropped sends"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on resuming uploads",
+      "turn_off": "turn off resuming uploads",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "forms_after_search",
       "names": [
         "forms after a web search",

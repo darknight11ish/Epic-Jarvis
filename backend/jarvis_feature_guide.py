@@ -937,6 +937,8 @@ STATE_READERS = {
     # path itself uses, so the answer is the value Atlas acts on.
     "live_wake_alone_starts": _read_live_wake_alone,
     # "Search, then book" (2026-12-20), read through its limits row.
+    # A dropped file send carries on (2026-12-26), read through its limits row.
+    "upload_resume": lambda: _read_notify("upload_resume"),
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
