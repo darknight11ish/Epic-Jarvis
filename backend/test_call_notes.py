@@ -427,6 +427,34 @@ READ_ONE = {"ok": True, "seconds": 30.0, "english_only": True,
                          {"start": 20.0, "end": 30.0, "text": "good, let us start"}]}
 
 
+def t_only_one_copy_of_the_sound_is_kept():
+    reset_root()
+    session = make_session()
+    sound = pcm(0.5, seed=7)
+    C.chunk({"session": session, "seq": 1,
+             "data_b64": base64.b64encode(sound).decode("ascii")})
+    folder = C.session_dir(session)
+    check("a recording still arriving is not touched",
+          C.drop_duplicate_pcm(session) is False and (folder / "audio.pcm").is_file())
+    code, out = C.finish({"session": session, "duration_sec": 0.5, "consent_notice": "on"},
+                         reader=fake_reader(READ_ONE), embedder=None, profile=None,
+                         create=fake_create(), wait_s=5.0)
+    check("finish is 200", code == 200, out)
+    check("the raw copy is gone", not (folder / "audio.pcm").exists())
+    with wave.open(str(folder / "audio.wav"), "rb") as wav:
+        check("the WAV holds every byte", wav.readframes(wav.getnframes()) == sound)
+    # An older recording with both files, and one whose copies differ.
+    (folder / "audio.pcm").write_bytes(sound + b"\x01")
+    check("an older second copy is tidied", C.tidy_duplicate_audio() == 1
+          and not (folder / "audio.pcm").exists())
+    (folder / "audio.pcm").write_bytes(sound + pcm(0.01))
+    check("a .pcm holding more than the WAV is kept",
+          C.tidy_duplicate_audio() == 0 and (folder / "audio.pcm").is_file())
+    (folder / "audio.pcm").write_bytes(pcm(0.5, seed=9))
+    check("a .pcm that differs is kept",
+          C.tidy_duplicate_audio() == 0 and (folder / "audio.pcm").is_file())
+
+
 def t_fake_segments_become_timestamped_note_lines():
     reset_root()
     session = make_session()
@@ -1102,7 +1130,7 @@ def t_deleting_one_recording_removes_its_files_and_its_row():
     check("... the whole folder is gone, audio and transcript and receipt",
           folder is not None and not folder.exists(), folder)
     check("... and every file it held is named in the answer",
-          "audio.pcm" in str(out.get("removed")) and "receipt.json" in str(out.get("removed")),
+          "audio.wav" in str(out.get("removed")) and "receipt.json" in str(out.get("removed")),
           out)
     code, listed = C.handle_get("")
     check("... so its row is gone from the list too",

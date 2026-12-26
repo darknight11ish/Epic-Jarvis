@@ -1,0 +1,1 @@
+- **2026-12-26 — Storage space fixes:** the owner chose "All of the above" for the storage and speed fixes, which includes keeping one copy of a call recording, keeping only the backups of the newest 3 update runs, and clearing leftover files. This replaces the update script's "nothing deletes old backups for you". Trimming local models was not part of the choice. Rules: none.

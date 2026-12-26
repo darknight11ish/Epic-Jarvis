@@ -114,6 +114,7 @@ fun LocalAiScreen(
             history = BenchmarkAndroid.history(context),
             memory = BenchmarkAndroid.memory(),
             persona = { SharedPrefsLocalPersona(context).read() },
+            onModelDeleted = { LiteRtEngine.clearCache(context.cacheDir.path, it) },
         )
     }
     val state by controller.state.collectAsState()
