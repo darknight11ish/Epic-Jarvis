@@ -2643,6 +2643,8 @@ $SHIPPED = @(
     'jarvis_money_parse.py'      # money, dates and bank-file headers read exactly (Decimal, whole cents); shared by jarvis_spending.py and the retirement what-if to come
     # --- "Subscription list" (2026-12-26) ---
     'jarvis_subscriptions.py'    # the owner's own list of subscriptions, said in chat: price, renewal date, how to cancel, whether signing in worked; renewal reminders are ordinary repeating reminders. No patch, no route, no network
+    # --- "Facebook draft and reminder" (2026-12-26) ---
+    'jarvis_post_drafts.py'      # a Facebook post kept ready and an ordinary reminder to make it; Atlas posts nothing. No patch, no route, no network
     # --- "Retirement what-if" (2026-09-30, retirement.patch) ---
     'jarvis_retirement.py'       # retirement.patch: a simplified what-if from numbers the owner typed - 10,000 made-up futures with a fixed seed, answered only as ranges, the disclaimer added by code; plain Python, no numpy; screen-only money
     # --- "Activity heatmap and balance chart" (2026-09-30, progress.patch) ---

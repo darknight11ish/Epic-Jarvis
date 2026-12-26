@@ -47275,3 +47275,21 @@ files its result through `record_signin(name_or_site, ok, reason)`.
 
 **Kept** in `subscriptions.db` in the settings folder, part of the encrypted backup. Not encrypted on disk beyond that,
 like the habit and goal files. Never learned as memory, never sent anywhere.
+
+## 270. Facebook posts kept ready (added 2026-12-26)
+
+`backend/jarvis_post_drafts.py`. **No route, no patch, no screen, and Atlas posts nothing.** Chat only, both apps, read
+and answered by code (`jarvis_quick`, intent `post_drafts`, `gate: "private"`). Long, many-lined messages are read too.
+
+| Said | What happens |
+|---|---|
+| "draft a facebook post for Garden Club on Saturday at 10: words" | keeps the words, sets one `reminder` job (no card) |
+| "save that as a facebook post for Garden Club tomorrow at 9" | keeps the newest answer, without its preamble and closing offer |
+| "with picture x.jpg", "https://www.facebook.com/groups/..." | the picture's name; the group page becomes the reminder's Open button (else the picture, when it is in a listed folder) |
+| "show my Garden Club post" | answers with the post alone, so Copy takes exactly it |
+| "what facebook posts do I have", "change the ... post to: ...", "move the ... post to ...", "I posted the ... post", "delete the ... post" | the obvious |
+
+Why it stops at a reminder: Meta removed the Groups API (the official way for an app to post into a group) on
+22 April 2024, and its terms forbid automated access without permission. The picture is attached by the owner.
+
+**Kept** in `post-drafts.db`, part of the encrypted backup.

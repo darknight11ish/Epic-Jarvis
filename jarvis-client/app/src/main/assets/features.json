@@ -1810,6 +1810,21 @@
     ]
   },
   {
+    "id": "facebook-drafts",
+    "group": "Notes and files",
+    "title": "Facebook posts kept ready",
+    "what": "Keep a Facebook post ready and be reminded to make it. When the time comes, ask for it, copy it and paste it into Facebook. Atlas never posts anything itself.",
+    "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up.",
+    "asks": "No card: it keeps your own words and sets an ordinary reminder.",
+    "limit": "You do the posting and attach any picture yourself: Facebook gives apps no way to post into a group, and clicking through it for you is against its rules. Not yet tried on your PC.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "facebook draft and reminder",
+      "facebook group post reminder"
+    ]
+  },
+  {
     "id": "spending",
     "group": "Money and health",
     "title": "Spending summaries",

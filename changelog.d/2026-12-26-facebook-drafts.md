@@ -1,0 +1,1 @@
+- **Facebook posts kept ready (2026-12-26).** Say "draft a facebook post for Garden Club on Saturday at 10: your words", or have Atlas write one and say "save that as a facebook post". It reminds you at the time, hands the words back on their own so Copy takes exactly the post, and never posts anything itself. You attach any picture. Not yet tried on your PC or phone.
