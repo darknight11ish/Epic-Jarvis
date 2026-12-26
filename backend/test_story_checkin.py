@@ -189,10 +189,14 @@ import jarvis_story_people as _SP  # noqa: E402
 for q in ("Can you help me write my family stories?", "I want to record Nana's life story",
           "Help me put together the memories of my grandparents", "how can i write a memoir"):
     got = _SP.hear(q)
-    check(f"points to the desk: {q}", got == {"about": True} and "Story desk" in _SP.answer(got), got)
+    check(f"points to the desk: {q}", got == {"desk_help": True} and "Story desk" in _SP.answer(got), got)
+# Through the whole chat path too: hear() alone missed a crash there (2026-12-26).
+res = Q.answer("help me write my family stories")
+check("...and the chat itself answers it", res is not None and res.reply == SP.ABOUT_DESK,
+      None if res is None else res.reply)
 for q in ("tell me a story", "help me write an email to my mum", "write my family a note about the story",
           "can you help me write a short story about a dragon"):
-    check(f"left to the model: {q}", _SP.hear(q) != {"about": True})
+    check(f"left to the model: {q}", _SP.hear(q) != {"desk_help": True})
 
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

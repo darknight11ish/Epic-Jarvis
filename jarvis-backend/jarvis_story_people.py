@@ -697,7 +697,7 @@ def hear(text) -> "dict | None":
     said = re.sub(r"^(?:(?:hey|ok|okay) )?atlas[, ]+", "", said, flags=re.I)
     said = re.sub(r"[, ]+(?:please|thanks|thank you|atlas)$", "", said, flags=re.I)
     if _HELP.fullmatch(said):
-        return {"about": True}
+        return {"desk_help": True}
     if "stor" not in said.lower():
         return None
     for what, rx in _SAID:
@@ -726,7 +726,7 @@ def hear(text) -> "dict | None":
 
 def answer(heard: dict) -> str:
     """The words to say, all of them written by code: no recording, quote, care note or page text."""
-    if heard.get("about"):
+    if heard.get("desk_help"):
         return ABOUT_DESK
     found = heard.get("found") or []
     if not found:
