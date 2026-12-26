@@ -723,6 +723,8 @@ data class HomeState(
      * [com.jarvis.client.net.ScreenLook].
      */
     val lookLine: String? = null,
+    /** The held look sorted ([com.jarvis.client.net.ScreenText.Outline]), or null. */
+    val lookSeen: com.jarvis.client.net.ScreenText.Outline? = null,
     /**
      * The sign for "Watch with me" on the PC ("Jarvis is watching", paused, or
      * how long is left), or null while it is off. Words only - never anything
@@ -6396,6 +6398,7 @@ private fun Composer(
     // outside text on the PC. Dismiss forgets it.
     if (state.lookLine != null) {
         VoiceStrip(state.lookLine, tone = chrome.textMid, onDismiss = actions.onForgetLook)
+        state.lookSeen?.let { com.jarvis.client.ui.parts.ScreenOutlineCard(it) }
     }
     // A `#log` / `#obs` / `#joplin` line is filed, not asked - said while it
     // is typed, as the desktop's chip beside its prompt does.

@@ -1,0 +1,1 @@
+- **Phone: any screen made clear (2026-12-26).** "Look at this" now sorts the screen into what can be pressed, switches, boxes to type in and the words, so the model reads it better, and "Show what Atlas sees" under the "Looked at" chip shows you the same list. It only shows: nothing is pressed. Password and card boxes are still left out. Not tried on a real phone.

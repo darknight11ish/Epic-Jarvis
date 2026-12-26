@@ -2432,6 +2432,8 @@ class MainActivity : FragmentActivity() {
         // question ("Looked at: Chrome screen · words only"), or null. Only
         // the app's name and how it was read - never the words themselves.
         val lookLine by com.jarvis.client.net.ScreenLook.line.collectAsState()
+        // The same look sorted, for "Show what Atlas sees" under that chip.
+        val lookSeen by com.jarvis.client.net.ScreenLook.seen.collectAsState()
         // The PC's "Watch with me", said on this phone too. "Watching ended"
         // is not shown here (endedAgo is past its display time): it is a
         // notice for the screen being watched, and the sign just goes away.
@@ -5289,6 +5291,7 @@ class MainActivity : FragmentActivity() {
                             attachBusy = attachBusy.value,
                             sharedLine = sharedHeld?.let { Provenance.sharedLine(it) },
                             lookLine = lookLine,
+                            lookSeen = lookSeen,
                             watchSign = watchSign,
                             watchAlong = watchAlong?.takeIf { it.busy },
                             phoneWatchOffered = security.screenRead,

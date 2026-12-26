@@ -154,6 +154,13 @@ saved as a fact, sent to the internet, or treated as an instruction.
 - **Setting:** "Let the assistant gesture read the screen", **off by
   default**; turning it on asks for the fingerprint or PIN (like other
   loosenings on Security); off is immediate.
+- **Sorted, and shown when asked (2026-12-26):** the words are sent as a
+  numbered outline - things to press, switches, boxes to type in, then the
+  words - built on the phone (`net/ScreenText.kt`); a screen with nothing
+  to use is the plain lines, as before. "Show what Atlas sees" under the
+  "Looked at" chip lists the same on Home. It shows only; pressing stays
+  with App control. This reads the spoken names of icon buttons and the
+  hints of boxes as well as the visible words. The PC's look is unchanged.
 
 ## 4. Phone: "Watch with me"
 
