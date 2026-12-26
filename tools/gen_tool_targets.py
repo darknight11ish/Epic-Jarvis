@@ -123,6 +123,10 @@ EXTRA_NAMES = {
     "read_web_pages": ("web pages", "three web pages"),
     "web_archive": ("an old web page", "web archive"),
     "send_file_to_phone": ("file to phone",),
+    # "turn on the android builder" (2026-12-26): what the tool is called in the
+    # feature list. It was answered "no switch needed" though the tool is off.
+    "android_app": ("the android builder", "android builder", "android app builder",
+                    "android app building"),
     # "turn on the quiz tool" (2026-12-03, field test): the tool is quiz_me, but a person
     # says "the quiz tool", and that sentence went to the model, which guessed.
     "quiz_me": ("the quiz tool", "quiz tool"),

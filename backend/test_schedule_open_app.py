@@ -86,6 +86,75 @@ def t_an_offer_nobody_takes_is_said():
     check("an opening the window never took is told to the owner", said != [], w.events)
 
 
+def _say(w, text, conv="c"):
+    m = Q.match(text, w.clock.t)
+    return None if m is None else Q.run(m, w.s, w.clock.t, conversation=conv)
+
+
+def t_more_ways_to_say_it():
+    for phrase, app in (("schedule spotify to open at 5pm", "spotify"),
+                        ("have spotify open every day at 9am", "spotify"),
+                        ("open spotify at 5pm on weekdays", "spotify"),
+                        ("start spotify every monday at 8am", "spotify")):
+        m = Q.match(phrase, NOW)
+        check(f"{phrase!r} sets an opening",
+              m is not None and m.name == "reminder_set" and m.f.get("open_app") == app, m)
+    for phrase in ("have the shop open at 9", "have doors open at 7pm",
+                   "schedule the store to open at 5pm", "start the car at 8am",
+                   "move the gallery opening to 6pm", "cancel the grand opening",
+                   "pause spotify", "stop the music"):
+        m = Q.match(phrase, NOW)
+        check(f"{phrase!r} is left alone",
+              m is None or not (m.name.startswith("opening_") or m.f.get("open_app")), m)
+
+
+def t_changed_by_chat_and_voice():
+    w = T.World(NOW, name="open-change")
+    _say(w, "every day at 9am open spotify")
+    _say(w, "at 5pm open steam")
+    r = _say(w, "what programs are set to open")
+    check("the list names both, with their times",
+          "spotify" in r.reply and "steam" in r.reply and "every day" in r.reply, r.reply)
+    _say(w, "pause opening spotify")
+    states = {j["action"]["app"]: j["state"] for j in w.s.listed()}
+    check("one is paused, the other is not", states == {"spotify": "paused", "steam": "active"},
+          states)
+    _say(w, "resume the spotify opening")
+    check("and resumed", all(j["state"] == "active" for j in w.s.listed()), w.s.listed())
+    r = _say(w, "change the steam opening to notepad")
+    apps = sorted(j["action"]["app"] for j in w.s.listed())
+    check("the program is swapped, words and all",
+          apps == ["notepad", "spotify"]
+          and sorted(j["text"] for j in w.s.listed()) == ["open notepad", "open spotify"],
+          w.s.listed())
+    check("none of that raised a card", w.cards == [], w.cards)
+    r = _say(w, "move the spotify opening to 10am")
+    spotify = [j for j in w.s.listed() if j["action"]["app"] == "spotify"][0]
+    check("moving a repeating one asks a card and keeps its days",
+          len(w.cards) == 1 and "card" in r.reply and spotify["rule"]["every"] == "day"
+          and spotify["rule"]["at"] == "10:00", (r.reply, spotify["rule"]))
+    r = _say(w, "change the notepad opening to powershell")
+    check("a shell is refused here too",
+          r.reply.startswith(S.APP_NO_SHELL) and len(w.s.listed()) == 2, r.reply)
+    _say(w, "stop opening spotify")
+    _say(w, "cancel the scheduled opening")
+    check("both are cancelled, one at a time", w.s.listed() == [], w.s.listed())
+    r = _say(w, "pause opening spotify")
+    check("nothing to change is said", "nothing was changed" in r.reply, r.reply)
+
+
+def t_two_that_fit_are_asked_about():
+    w = T.World(NOW, name="open-two")
+    _say(w, "every day at 9am open spotify")
+    _say(w, "at 5pm open spotify")
+    r = _say(w, "stop opening spotify")
+    check("it asks which, and cancels neither",
+          "Which one?" in r.reply and len(w.s.listed()) == 2, r.reply)
+    m = Q._take_choice("c", "1", w.clock.t)
+    Q.run(m, w.s, w.clock.t, conversation="c")
+    check("the pick cancels just that one", len(w.s.listed()) == 1, w.s.listed())
+
+
 def t_shells_scripts_and_paths_are_refused():
     w = T.World(NOW, name="open-refused")
     for bad in ("cmd", "powershell", "terminal", "command prompt", "registry editor",

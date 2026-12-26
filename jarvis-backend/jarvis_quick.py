@@ -4231,6 +4231,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _scheduled_mode_phrase(s, now)
     if got is not None:
         return got
+    # "stop opening Spotify", "move the Spotify opening to 6pm" (2026-12-26).
+    got = _opening_phrase(s, now)
+    if got is not None:
+        return got
     # "open Spotify at 5pm": before the app opener, which would open it now.
     got = _open_later(s, now)
     if got is not None:
@@ -8246,11 +8250,27 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
 _LATER_WHEN = r"(?P<when>(?:every|each|at|in|on|tomorrow|tonight|today|next)\b.+?)"
 _LATER_PC = r"(?:\s+(?:on|for)\s+(?:my\s+|this\s+|the\s+)?(?:pc|computer))?"
 _OPEN_LATER = (
-    re.compile(r"(?:please\s+)?" + _LATER_WHEN + r"\s+(?:open|launch)\s+(?P<app>.+?)"
+    re.compile(r"(?:please\s+)?" + _LATER_WHEN + r"\s+(?P<verb>open|launch|start)\s+(?P<app>.+?)"
                + _LATER_PC),
-    re.compile(r"(?:please\s+)?(?:open|launch)\s+(?P<app>.+?)" + _LATER_PC + r"\s+"
+    re.compile(r"(?:please\s+)?(?P<verb>open|launch|start)\s+(?P<app>.+?)" + _LATER_PC + r"\s+"
                + _LATER_WHEN),
+    # "schedule Spotify to open at 5pm", "have Spotify open every day at 9am"
+    re.compile(r"(?:please\s+)?(?P<how>schedule|set|have)\s+(?P<app>.+?)\s+(?:to\s+)?"
+               r"(?P<verb>open|launch|start)" + _LATER_PC + r"\s+" + _LATER_WHEN),
 )
+#: Programs people name by one word. Where a sentence could mean something else
+#: ("the gallery opening", "have the shop open at 9"), only these, or a program
+#: Atlas's opener already knows, count.
+_KNOWN_PROGRAMS = frozenset({"spotify", "steam", "discord", "chrome", "firefox", "edge", "word",
+                             "excel", "powerpoint", "outlook", "teams", "zoom", "slack", "obs",
+                             "vlc", "notepad", "calculator", "paint"})
+
+
+def _known_program(app: str) -> bool:
+    import jarvis_open as OPEN
+    return app.lower() in _KNOWN_PROGRAMS or bool(getattr(OPEN.resolve(app, False), "built", False))
+
+
 #: Words that mean something in the house, or nothing on a PC.
 _NOT_A_PROGRAM = frozenset({"door", "garage", "gate", "window", "windows", "blind", "blinds",
                             "curtain", "curtains", "shade", "shades", "shutters", "valve",
@@ -8274,15 +8294,204 @@ def _open_later(s: str, now: float) -> Optional[Intent]:
         words = app.lower().split()
         if not words or len(words) > 4 or _NOT_A_PROGRAM.intersection(words):
             continue
-        timed = _reminder(f"remind me to open {app} {m.group('when')}", now)
+        # "at 5pm on weekdays" is "every weekday at 5pm".
+        when = m.group("when")
+        on = re.fullmatch(r"(.+?)\s+on\s+weekdays", when)
+        if on:
+            when = f"every weekday {on.group(1)}"
+        timed = _reminder(f"remind me to open {app} {when}", now)
         if timed is None or timed.f.get("text") != f"open {app}" or "when" not in timed.f:
             continue
-        opened = OPEN.resolve(app, False)
-        if words[0] in ("the", "a", "an", "my") and not getattr(opened, "built", False):
+        # "start" is a word for many things (a timer, a mode), and so is "have
+        # ... open": only a known program counts for those.
+        loose = m.group("verb") == "start" or "how" in m.groupdict()
+        article = m.group("app").lower().split()[0] in ("the", "a", "an", "my")
+        if loose and (article or not _known_program(app)):
+            continue
+        if words[0] in ("the", "a", "an", "my") and not getattr(
+                OPEN.resolve(app, False), "built", False):
             continue
         return Intent("reminder_set", {"text": f"open {app}", "when": timed.f["when"],
                                        "open_app": app})
     return None
+
+
+# --- changing a set opening by chat or voice (2026-12-26) ------------------
+# The owner asked for every new feature to be easy to change by chat and by
+# Atlas Live. Both reach these sentences. Each names the opening ("opening
+# Spotify", "the Spotify opening"), so media words ("pause Spotify") and the
+# app opener ("open Steam") keep their meaning.
+_OPENING_LEAD = r"(?:(?:can you|could you|would you|please)\s+)*"
+_OPENING_WHICH = (r"(?:(?:the\s+|my\s+)?(?:scheduled|set)\s+opening(?:\s+(?:of|for)\s+(?P<c>.+?))?"
+                  r"|opening\s+(?P<a>.+?)"
+                  r"|(?:the\s+|my\s+)?(?P<b>[a-z0-9' .+-]{1,40}?)\s+opening)")
+_OPENING_LIST = re.compile(
+    _OPENING_LEAD + r"(?:what(?:'s|\s+is|\s+are)?\s+(?:programs?\s+|apps?\s+)?(?:(?:is|are)\s+)?"
+    r"(?:set|scheduled)\s+to\s+open(?:\s+(?:and\s+when|later|on\s+(?:my|this|the)\s+(?:pc|computer)))?"
+    r"|(?:what|which)\s+(?:programs?|apps?)\s+(?:will|are\s+going\s+to)\s+open(?:\s+later)?"
+    r"|(?:list|show)(?:\s+me)?\s+(?:my\s+|the\s+|all\s+(?:my\s+)?)?(?:scheduled|set)\s+"
+    r"(?:openings|programs|apps))")
+_OPENING_DO = (
+    ("opening_cancel", re.compile(
+        _OPENING_LEAD + r"(?:stop|cancel|delete|remove|get\s+rid\s+of)\s+" + _OPENING_WHICH
+        + r"(?:\s+(?:anymore|any\s+more))?")),
+    ("opening_pause", re.compile(_OPENING_LEAD + r"(?:pause|hold)\s+" + _OPENING_WHICH)),
+    ("opening_resume", re.compile(
+        _OPENING_LEAD + r"(?:resume|unpause|restart)\s+" + _OPENING_WHICH)),
+    ("opening_change", re.compile(
+        _OPENING_LEAD + r"(?:move|change|switch|push|reschedule)\s+(?:the\s+time\s+(?:of|for)\s+)?"
+        + _OPENING_WHICH + r"\s+to\s+(?P<to>.+)")),
+)
+
+
+def _opening_name(raw: str) -> Optional[str]:
+    """The program a sentence named, or None for words that are not one."""
+    words = str(raw or "").strip(" .").split()
+    while words and words[0] in ("the", "my"):
+        words = words[1:]
+    if not words or len(words) > 3 or _NOT_A_PROGRAM.intersection(words):
+        return None
+    if words[0] in ("a", "an", "new", "all", "every", "each"):
+        return None
+    return " ".join(words)
+
+
+def _opening_phrase(s: str, now: float) -> Optional[Intent]:
+    text = s.strip(" .!?")
+    if _OPENING_LIST.fullmatch(text):
+        return Intent("opening_list", {})
+    for name, pattern in _OPENING_DO:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        raw = next((m.group(g) for g in ("c", "a", "b") if m.group(g)), "")
+        app = _opening_name(raw) if raw else ""
+        if app is None or (m.group("b") and not _known_program(app)):
+            return None         # "move the gallery opening" is a calendar event
+        f = {"app": app}
+        if name == "opening_change":
+            to = m.group("to").strip()
+            said = normalise(to)
+            if parse_when(said, now, "reminder") is not None:
+                f["said"] = said
+            else:
+                other = _opening_name(to)
+                if other is None:
+                    return None
+                f["to_app"] = other
+        return Intent(name, f)
+    return None
+
+
+def _opening_jobs(sched) -> list:
+    return [j for j in sched.listed()
+            if (j.get("action") or {}).get("kind") == "open-app"
+            and j.get("state") in ("active", "paused")]
+
+
+def _opening_words(j: dict) -> str:
+    app = str((j.get("action") or {}).get("app") or "a program")
+    when = j.get("repeat") or j.get("when") or ""
+    paused = ", paused" if j.get("state") == "paused" else ""
+    return f"{app} ({when}{paused})" if when else f"{app}{paused}"
+
+
+def _run_opening(intent: Intent, sched, now: float, conversation=None) -> Result:
+    """List, cancel, pause, resume or change a set opening. Nothing here opens
+    anything: every opening still asks on its own card when it comes up."""
+    import jarvis_schedule as S
+    n = intent.name
+    jobs = _opening_jobs(sched)
+    if n == "opening_list":
+        if not jobs:
+            return Result("No program is set to open.", n)
+        head = "Set to open, each after your yes: "
+        return Result(head + _join(_opening_words(j) for j in jobs[:8]) + ".", n,
+                      [j["id"] for j in jobs[:8]], private=True)
+    app = str(intent.f.get("app") or "")
+    pick = str(intent.f.get("id") or "")
+    if pick:
+        hits = [j for j in jobs if str(j.get("id")) == pick]
+    elif app:
+        hits = [j for j in jobs
+                if app in str((j.get("action") or {}).get("app") or "").lower()]
+    else:
+        hits = jobs
+    if n == "opening_pause" and not pick:
+        hits = [j for j in hits if j.get("state") == "active"] or hits
+    if n == "opening_resume" and not pick:
+        hits = [j for j in hits if j.get("state") == "paused"] or hits
+    if not hits:
+        what = f"\u201c{app}\u201d" if app else "any program"
+        return Result(f"Atlas has no set time to open {what}, so nothing was changed.", n)
+    if len(hits) > 1:
+        if conversation and len(hits) <= CHOICE_MOST + 2:
+            options = [(_opening_words(j), "This one",
+                        Intent(n, dict(intent.f, id=str(j.get("id")))))
+                       for j in hits[:CHOICE_MOST + 2]]
+            return _ask_choice(conversation, f"{len(hits)} set openings fit. Which one?",
+                               options, now, intent=n)
+        return Result("More than one fits (" + "; ".join(_opening_words(j) for j in hits[:5])
+                      + "). Say which one, and nothing was changed.", n, private=True)
+    job = hits[0]
+    name = str((job.get("action") or {}).get("app") or "a program")
+    done = ""
+    fields: dict = {}
+    do = {"opening_cancel": "delete", "opening_pause": "pause",
+          "opening_resume": "resume", "opening_change": "edit"}[n]
+    if n == "opening_cancel":
+        done = f"Cancelled. \u201c{name}\u201d will not open at that time now."
+    elif n == "opening_pause":
+        done = f"Paused. \u201c{name}\u201d will not open until you resume it."
+    elif n == "opening_resume":
+        done = f"Resumed. A card will ask before \u201c{name}\u201d opens."
+    elif intent.f.get("to_app"):
+        new = str(intent.f["to_app"])
+        fields = {"action": {"kind": "open-app", "app": new}, "text": f"open {new}"}
+        done = (f"Changed. It now opens \u201c{new}\u201d instead of \u201c{name}\u201d, "
+                "still only after your yes.")
+    else:
+        said = str(intent.f.get("said") or "")
+        w = parse_when(said, now, "reminder")
+        if w is None:
+            return Result("Say the new time, like \u201cat 6pm\u201d. Nothing was changed.", n)
+        rule = job.get("rule")
+        clock = parse_clock(said)
+        if w.rule is None and rule and clock is not None:
+            # A repeating one keeps its days and takes the new time.
+            if str(rule.get("every")) == "hours":
+                return Result("That one repeats by hours, so it has no time of day. Say "
+                              "the new repeat, like \u201cevery day at 6pm\u201d. Nothing was "
+                              "changed.", n)
+            lt = time.localtime(w.at)
+            new_rule = dict(rule, at=f"{lt.tm_hour:02d}:{lt.tm_min:02d}")
+            new_rule.pop("times", None)
+        elif w.rule is None and rule:
+            return Result("That one repeats. Say the new repeat, like \u201cevery day at "
+                          "6pm\u201d. Nothing was changed.", n)
+        else:
+            new_rule = w.rule
+        if new_rule is not None:
+            fields = {"repeat": new_rule}
+            done = (f"A card will ask before \u201c{name}\u201d moves to "
+                    f"{S.rule_words(new_rule)}. Until you say yes, the old time stays.")
+        else:
+            at, passed = w.at, bool(w.passed)
+            kept = _move_keeping_rest(said, job, now)
+            if kept is not None:
+                at, passed = kept
+            if passed:
+                return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
+            fields = {"when": float(at)}
+            done = f"Moved. \u201c{name}\u201d is now set for {S.when_words(at, now)}."
+    try:
+        code, out = sched.act(job["id"], do, fields=fields or None)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That did not work ({type(exc).__name__}). Nothing was changed.", n)
+    if code not in (200, 202) or not isinstance(out, dict) or out.get("ok") is False:
+        why = str((out or {}).get("error") or "That did not work.")
+        return Result(f"{why} Nothing was changed.", n)
+    return Result(done, n, [job["id"]], private=True)
 
 
 def _reminder(s: str, now: float) -> Optional[Intent]:
@@ -50648,6 +50857,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_list(sched, now)
     if n == "reminder_cancel":
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
+    if n.startswith("opening_"):
+        return _run_opening(intent, sched, now, conversation=conversation)
     if n in ("mode_list", "mode_set", "mode_act"):
         return _run_mode(intent, sched, now, temporary)
     if n.startswith("ai_job_"):
@@ -52411,7 +52622,7 @@ READ_ONLY_INTENTS = frozenset({
     "pr_worker_status",
 
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
-    "reminder_list",
+    "reminder_list", "opening_list",
     # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
     "ai_job_list", "ai_job_last", "mode_list",
     # Routines (2026-12-13): the list and one routine's steps are reads.

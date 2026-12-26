@@ -8027,6 +8027,21 @@ file paths, settings pages and folders. Chat sets it up with "open Spotify at
 (an open request, or something switched off) is now refused when saved: it used
 to be reported as run with nothing done.
 
+**Changing a set opening by chat and voice (2026-12-26).** Read by
+`jarvis_quick`, so typed chat on both apps and Atlas Live share them. Each
+names the opening, so "pause Spotify" stays a media command and "open Steam"
+still opens Steam now. "What programs are set to open?" lists them; "stop
+opening Spotify" or "cancel the Spotify opening" deletes one; "pause opening
+Spotify" and "resume the Spotify opening" do those; "move the Spotify opening
+to 6pm" (or "to every day at 10am") changes the time; "change the Spotify
+opening to Notepad" changes the program. A new time for a repeating one raises
+the same one card as any repeat change, and the old time stays until the yes.
+Two that fit are asked about with numbered choices; nothing is changed in bulk.
+"The X opening" counts only for a program Atlas knows, so "move the gallery
+opening to 6pm" is still a calendar event. More ways to set one: "schedule
+Spotify to open at 5pm", "have Spotify open every day at 9am", "open Spotify at
+5pm on weekdays", "start Spotify every Monday at 8am".
+
 ### 21.12 "Can you process all of my Notion notes into Obsidian?" (added 2026-10-28)
 
 The owner asked exactly that on 2026-10-27 at 20:57:32 and Jarvis answered
