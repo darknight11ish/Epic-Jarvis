@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-view-copy-get"
+description = "Enables the view_copy_get command without any pre-configured scope."
+commands.allow = ["view_copy_get"]
+
+[[permission]]
+identifier = "deny-view-copy-get"
+description = "Denies the view_copy_get command without any pre-configured scope."
+commands.deny = ["view_copy_get"]

@@ -392,9 +392,12 @@ LESSON_EXEMPT = {
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.
     "story-desk": "the desk's own screen says what to do at each step; no lesson yet",
+    "view-copy": "the card on History says what to do at each step; no lesson yet",
     # Watching a video together (2026-12-23): its block and its one card say what to do.
     "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
+    "subscription-list": "said in one chat sentence, and each answer says what to say next; no lesson yet",
+    "facebook-drafts": "said in one chat sentence, and each answer says what to say next; no lesson yet",
     # Smart memory (2026-12-13): five Settings switches, each with its own
     # detail line, and the tidy questions explain themselves when they appear;
     # there is no multi-step flow to teach.

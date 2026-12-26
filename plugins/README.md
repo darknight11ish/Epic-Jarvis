@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **80 drop-in modules**, in [`ready/`](ready/) -
+- **81 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **51** replace no patch: they were born as folders, and
+  - **52** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **151 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 51 were never patches. There is nothing in the core
+These 52 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -117,6 +117,7 @@ it is one `apply-patches.ps1` copies in.
 | 206 | `offers` | When Atlas speaks up by itself: GET/POST /api/offers. At a pause after an answer an app asks once, and gets one offer or nothing: a short question about a feature the owner has been using, or a tool that fits what they just said. One a day for everything together, quiet at the wrong moments. A button only types words into the chat for the owner; nothing is changed here. |
 | 207 | `loose-ends` | one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything. |
 | 208 | `story-desk` | the Story desk: your family's recordings, transcripts, profiles and pages, kept on this PC: GET/POST /api/stories. Atlas asks questions and points things out, and never writes the story. |
+| 209 | `view-copy` | locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing. |
 
 ## What stays in the core
 

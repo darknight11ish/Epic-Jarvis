@@ -392,7 +392,7 @@ SUBSYSTEMS = (
                    "in from the phone, sending one out, and keeping a backup of what "
                    "Jarvis changes.",
         "modules": (
-            "jarvis_documents", "jarvis_project_read", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_send_file", "jarvis_upload",
+            "jarvis_documents", "jarvis_project_read", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_view_copy", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
             "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",
@@ -403,7 +403,7 @@ SUBSYSTEMS = (
         "tests": ("backend/test_documents.py", "backend/test_upload.py",
                   "backend/test_file_guardian.py", "backend/test_backup.py",
                   "backend/test_documents_honesty.py", "backend/test_project_read.py",
-                  "backend/test_story_desk.py", "backend/test_story_people.py",
+                  "backend/test_story_desk.py", "backend/test_view_copy.py", "backend/test_story_people.py",
                   "backend/test_story_cover.py",
                   "backend/test_story_checkin.py",
                   "backend/test_story_publish.py"),
@@ -729,6 +729,7 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_wellbeing", "jarvis_mood", "jarvis_medical_advocate",
             "jarvis_timeline", "jarvis_spending", "jarvis_money_parse", "jarvis_retirement",
+            "jarvis_subscriptions", "jarvis_post_drafts",
             "jarvis_progress", "jarvis_quiz", "jarvis_quiz_cloud",
             "jarvis_study_notes", "jarvis_quiz_tool", "jarvis_workout",
         ),
@@ -739,7 +740,8 @@ SUBSYSTEMS = (
                   "backend/test_mood.py",
                   "backend/test_spending.py", "backend/test_quiz.py",
                   "backend/test_study_notes.py", "backend/test_quiz_tool.py",
-                  "backend/test_study_notes_flow.py", "backend/test_workout.py"),
+                  "backend/test_study_notes_flow.py", "backend/test_workout.py",
+                  "backend/test_subscriptions.py", "backend/test_post_drafts.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/JARVIS-API.md",
                  "docs/JARVIS-API.md"),
     },

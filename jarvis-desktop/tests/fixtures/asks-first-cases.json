@@ -1324,6 +1324,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -6441,6 +6459,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -11551,6 +11587,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
        "windows_hello": false
       },
       {
@@ -16675,6 +16729,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
        "windows_hello": false
       },
       {
@@ -21804,6 +21876,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -26924,6 +27014,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
        "windows_hello": false
       },
       {
@@ -32050,6 +32158,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -37168,6 +37294,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
        "windows_hello": false
       },
       {
@@ -42303,6 +42447,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -47429,6 +47591,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
        "windows_hello": false
       },
       {
@@ -52560,6 +52740,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -57680,6 +57878,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
        "windows_hello": false
       },
       {

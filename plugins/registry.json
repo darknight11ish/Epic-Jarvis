@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 51,
-  "ready_count": 80,
+  "folder_count": 52,
+  "ready_count": 81,
   "folders": [
     {
       "name": "skill-hub",
@@ -416,6 +416,14 @@
       "install": "handler",
       "stack_order": 208,
       "summary": "the Story desk: your family's recordings, transcripts, profiles and pages, kept on this PC: GET/POST /api/stories. Atlas asks questions and points things out, and never writes the story.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "view-copy",
+      "module": "jarvis_view_copy",
+      "install": "handler",
+      "stack_order": 209,
+      "summary": "locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

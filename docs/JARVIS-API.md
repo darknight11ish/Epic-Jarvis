@@ -47251,3 +47251,73 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. The subscription list (added 2026-12-26)
+
+`backend/jarvis_subscriptions.py`. **No route, no patch, no screen:** the owner works it in chat, typed or spoken, so
+both apps have it. Read and answered by code on the fast path (`jarvis_quick`, intent `subscriptions`, `gate:
+"private"`); no model is asked.
+
+| Said | What happens |
+|---|---|
+| "add a subscription: Netflix, £10.99 a month, renews on the 5th" | adds it (also "add my Gym subscription, ..."); may carry "website x.com", "ends 3 February", "remind me 7 days before", "to cancel: ..." |
+| "what subscriptions do I have", "what do my subscriptions cost" | the list, any failed sign-ins, and totals a month and a year per currency. With an empty list the sentence goes on to the bank-file finder (section 100.3) |
+| "when does Netflix renew", "show my Netflix subscription", "how do I cancel Netflix" (only when a note was saved) | reads one |
+| "Netflix is now £12.99", "my Netflix subscription renews on 3 February", "remind me 7 days before Netflix renews", "note on my Netflix subscription: ..." | changes one |
+| "I cancelled Netflix", "remove the Netflix subscription" | updates the list and stops the reminder. **Nothing is sent to the company** |
+| "I couldn't sign in to Netflix because ...", "I signed in to Netflix", "did the Netflix sign-in work" | the last sign-in |
+
+**Reminders** are ordinary repeating `reminder` jobs (no card), 3 days before by default, listed under Coming up. A plan
+with an end date gets one one-off reminder. Their words name the subscription and the day, never the price.
+
+**Sign-in notes** hold one of a fixed set of reasons (`REASONS`), never free words. Any other part of Atlas that signs in
+files its result through `record_signin(name_or_site, ok, reason)`.
+
+**Kept** in `subscriptions.db` in the settings folder, part of the encrypted backup. Not encrypted on disk beyond that,
+like the habit and goal files. Never learned as memory, never sent anywhere.
+
+## 270. Facebook posts kept ready (added 2026-12-26)
+
+`backend/jarvis_post_drafts.py`. **No route, no patch, no screen, and Atlas posts nothing.** Chat only, both apps, read
+and answered by code (`jarvis_quick`, intent `post_drafts`, `gate: "private"`). Long, many-lined messages are read too.
+
+| Said | What happens |
+|---|---|
+| "draft a facebook post for Garden Club on Saturday at 10: words" | keeps the words, sets one `reminder` job (no card) |
+| "save that as a facebook post for Garden Club tomorrow at 9" | keeps the newest answer, without its preamble and closing offer |
+| "with picture x.jpg", "https://www.facebook.com/groups/..." | the picture's name; the group page becomes the reminder's Open button (else the picture, when it is in a listed folder) |
+| "show my Garden Club post" | answers with the post alone, so Copy takes exactly it |
+| "what facebook posts do I have", "change the ... post to: ...", "move the ... post to ...", "I posted the ... post", "delete the ... post" | the obvious |
+
+Why it stops at a reminder: Meta removed the Groups API (the official way for an app to post into a group) on
+22 April 2024, and its terms forbid automated access without permission. The picture is attached by the owner.
+
+**Kept** in `post-drafts.db`, part of the encrypted backup.
+
+## 271. View copy (added 2026-12-26)
+
+`jarvis_view_copy.py`, design `SHARING-VIEW-ONLY-DESIGN.md` option A. PC only. One locked HTML
+file of what the person ticked, sent by them; Atlas sends nothing and no model tool or chat phrase
+makes one.
+
+- `GET /api/view_copy?what=home` - `{chats, people, copies, busy, for_max, opening, notes}`.
+- `?what=chat&id=` - every message as `{n, who, at, text, locked, warnings}`. Locked (never in a
+  copy): answers from a turn that ran any tool, passwords/keys/codes, file paths, private
+  addresses, the PC's name. Chats titled "A difficult moment", support and chatbot records are not
+  listed or opened.
+- `?what=person&id=` - Story pages as `{id, title, state, state_name, rough, text, locked, warnings}`.
+  Locked: words from a "Keep out" moment, a "Hear it, don't write it" note, passwords, paths.
+- `?what=result` - `{busy, said, file, passphrase, folder}`. The passphrase is returned ONCE.
+- `POST {"do":"preview"|"make", "for", "kind":"chat"|"person", "id", "picks", "agreed", "to_them"}`.
+  `make` raises ONE `make_view_copy` card (tier ask only) listing every item. "Just the two of us"
+  allows a copy only with `to_them`; otherwise `agreed` must be true.
+- 423 while App lock hides the private lists.
+
+The file: AES-256-GCM, PBKDF2-SHA256 600,000 rounds, new salt each time, six words from a
+1,980-word list, shown once and stored nowhere. Its content-security policy allows only its own
+script and style and loads nothing. Saved as `view-copy-<date>-<random>.html` in
+`Documents/Atlas view copies` (`JARVIS_VIEW_COPY_DIR`). `view-copies.json` in the config folder
+records when, for whom, how many items and the file name, never titles or words from a chat.
+
+Not yet: projects, recordings, transcripts, photos, notes, facts and board cards; a phone screen.
+

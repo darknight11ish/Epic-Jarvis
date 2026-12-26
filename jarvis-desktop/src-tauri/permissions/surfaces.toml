@@ -2508,6 +2508,12 @@ identifier = "faces-open"
 description = "Open the Faces window."
 permissions = ["allow-open-faces"]
 
+# View copy (view_copy.rs): the Brain's "Make a view copy" card. `make` raises the PC's card.
+[[set]]
+identifier = "view-copy"
+description = "List chats and Story desk pages, preview a view copy, and ask the PC to make one (its own approval card). It answers no approval."
+permissions = ["allow-view-copy-get", "allow-view-copy-do"]
+
 # The Story desk window (stories.rs). Only that window holds this set.
 [[set]]
 identifier = "stories-desk"

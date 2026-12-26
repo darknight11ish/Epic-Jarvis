@@ -610,6 +610,10 @@ SHIPPED = (
     # jarvis_story_people.py is its other half (profiles and help with asking), and
     # jarvis_story_cover.py builds a book cover prompt the person copies; it sends nothing.
     # jarvis_story_publish.py is help getting family copies printed; it orders nothing.
+    # View copy (2026-12-26): one locked file of what was ticked, behind one card.
+    # GET/POST /api/view_copy come from its own install(), called by
+    # plugins/ready/view-copy - no patch of its own.
+    "jarvis_view_copy.py",
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",
@@ -1040,6 +1044,12 @@ SHIPPED = (
     # export, and the money/date reader it and the retirement what-if share.
     "jarvis_spending.py",
     "jarvis_money_parse.py",
+    # "Subscription list" (2026-12-26): the owner's own subscriptions, their
+    # renewal reminders and whether signing in worked. No patch, no route.
+    "jarvis_subscriptions.py",
+    # "Facebook draft and reminder" (2026-12-26): a post kept ready and an
+    # ordinary reminder to make it. Atlas posts nothing. No patch, no route.
+    "jarvis_post_drafts.py",
     # "Retirement what-if" (2026-09-30; retirement.patch): a simplified
     # what-if from numbers the owner typed, answered only as ranges.
     "jarvis_retirement.py",

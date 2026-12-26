@@ -2436,6 +2436,7 @@ $SHIPPED = @(
     'jarvis_answer_style.py'     # how a TYPED answer is laid out (2026-11-25, the owner's "if atlas has a long response can it be put with bullet points"): auto / bullets / prose, one file beside manner.json, changed from Settings or through chat, and a note jarvis_agent.py puts just before the newest question - never on a spoken turn. GET/POST /api/answer-style come from its own install(), called by plugins/ready/answer-style, so it needs no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_answer_style.py was not copied in' without this line
     'jarvis_coaching.py'         # the coaching dial and pause (2026-12-12, the owner's self-improvement pick): off / gentle / firm, and a pause for a few days or until resumed, for habit and goal nudges only. GET/POST /api/coaching come from its own install(), called by plugins/ready/coaching, so it needs no patch. jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless either way
     'jarvis_watch_along.py'      # watch a YouTube video together (2026-12-23): follows the captions in step with the video after jarvis_youtube.py's ONE card per link, in memory only. GET/POST /api/watch-along come from its own install(), called by plugins/ready/watch-along - no patch
+    'jarvis_view_copy.py'       # view copy (2026-12-26): one locked file of what was ticked, behind one card. GET/POST /api/view_copy come from its own install(), called by plugins/ready/view-copy - no patch
     'jarvis_story_desk.py'       # the Story desk (2026-12-25): family recordings, transcripts, pages, on this PC only. GET/POST /api/stories come from its own install(), called by plugins/ready/story-desk - no patch
     'jarvis_story_people.py'     # the Story desk's other half: profiles, board, go gently notes, help with asking, the last check
     'jarvis_story_cover.py'      # the Story desk's book cover help: a prompt built from the teller's answers, which the person copies; sends nothing
@@ -2641,6 +2642,10 @@ $SHIPPED = @(
     # --- "Spending summaries" (2026-09-30, spending.patch) ---
     'jarvis_spending.py'         # spending.patch: totals from a bank CSV/Excel export the owner dropped in a listed folder (the my_spending tool), a table shown on screen only, the layout box (PC only) and the categories; every number from code, the model's one sentence checked against the table
     'jarvis_money_parse.py'      # money, dates and bank-file headers read exactly (Decimal, whole cents); shared by jarvis_spending.py and the retirement what-if to come
+    # --- "Subscription list" (2026-12-26) ---
+    'jarvis_subscriptions.py'    # the owner's own list of subscriptions, said in chat: price, renewal date, how to cancel, whether signing in worked; renewal reminders are ordinary repeating reminders. No patch, no route, no network
+    # --- "Facebook draft and reminder" (2026-12-26) ---
+    'jarvis_post_drafts.py'      # a Facebook post kept ready and an ordinary reminder to make it; Atlas posts nothing. No patch, no route, no network
     # --- "Retirement what-if" (2026-09-30, retirement.patch) ---
     'jarvis_retirement.py'       # retirement.patch: a simplified what-if from numbers the owner typed - 10,000 made-up futures with a fixed seed, answered only as ranges, the disclaimer added by code; plain Python, no numpy; screen-only money
     # --- "Activity heatmap and balance chart" (2026-09-30, progress.patch) ---

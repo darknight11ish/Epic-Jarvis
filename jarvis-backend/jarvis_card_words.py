@@ -496,6 +496,8 @@ TITLES = {
     "transcript_clean_write": "make a clean copy of a transcript",
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
     "family_book_write": "make a Word draft of a book from transcripts",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
+    "make_view_copy": "make a locked view copy for someone",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -814,6 +816,8 @@ SUMMARY = {
     "transcript_clean_write": "make a clean copy of a transcript",
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
     "family_book_write": "make a Word draft of a book from transcripts",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
+    "make_view_copy": "make a locked view copy for someone",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
