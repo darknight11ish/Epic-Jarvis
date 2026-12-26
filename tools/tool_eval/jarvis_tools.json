@@ -1351,6 +1351,96 @@
  {
   "type": "function",
   "function": {
+   "name": "calendar_write",
+   "description": "Add, change or remove ONE event on the owner's Atlas calendar. The owner approves it on a card first. Not Google Calendar. For a reminder or alarm, use set_reminder.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "do": {
+      "type": "string",
+      "enum": [
+       "add",
+       "change",
+       "remove"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "description": "add: the name. Else words from the event's name"
+     },
+     "date": {
+      "type": "string",
+      "description": "YYYY-MM-DD (the new day)"
+     },
+     "time": {
+      "type": "string",
+      "description": "HH:MM, 24-hour (the new start); leave out for all day"
+     },
+     "when": {
+      "type": "string",
+      "description": "their words instead of date/time: \"Friday 3pm\""
+     },
+     "end_time": {
+      "type": "string",
+      "description": "HH:MM"
+     },
+     "minutes": {
+      "type": "integer",
+      "description": "length, instead of end_time"
+     },
+     "end_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, several days"
+     },
+     "all_day": {
+      "type": "boolean"
+     },
+     "new_title": {
+      "type": "string",
+      "description": "change: a new name"
+     },
+     "place": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "remind_minutes": {
+      "type": "integer",
+      "description": "remind this long before"
+     },
+     "repeat": {
+      "type": "string",
+      "enum": [
+       "none",
+       "daily",
+       "weekly",
+       "monthly"
+      ]
+     },
+     "on": {
+      "type": "string",
+      "description": "day it is on now, if names clash"
+     },
+     "at": {
+      "type": "string",
+      "description": "its start now, HH:MM, likewise"
+     },
+     "just_date": {
+      "type": "string",
+      "description": "one date of a repeat, YYYY-MM-DD"
+     }
+    },
+    "required": [
+     "do",
+     "title"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "email_check",
    "description": "Read recent inbox messages: sender, subject, date, preview. Read-only. For appointments and events, use calendar_read. To send, use send_email.",
    "parameters": {
