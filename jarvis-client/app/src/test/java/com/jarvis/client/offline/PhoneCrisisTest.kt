@@ -45,9 +45,31 @@ class PhoneCrisisTest {
         return out
     }
 
-    /** tools/gen_phone_crisis.py's to_java(): Python's \Z is Java's \z. */
-    private fun toJava(pattern: String): String = Regex("\\\\(.)").replace(pattern) { m ->
-        if (m.groupValues[1] == "Z") "\\z" else m.value
+    /**
+     * tools/gen_phone_crisis.py's to_java(): Python's \Z is Java's \z, and its
+     * Unicode \s and \w are spelled out, because Android refuses Java's flag.
+     */
+    private fun toJava(pattern: String): String {
+        val out = StringBuilder()
+        var inClass = false
+        var i = 0
+        while (i < pattern.length) {
+            val ch = pattern[i]
+            if (ch == '\\' && i + 1 < pattern.length) {
+                when (val next = pattern[i + 1]) {
+                    'Z' -> out.append("\\z")
+                    's' -> out.append(if (inClass) "\\s\\p{Z}" else "[\\s\\p{Z}]")
+                    'w' -> out.append(if (inClass) "\\p{L}\\p{N}_" else "[\\p{L}\\p{N}_]")
+                    else -> out.append(ch).append(next)
+                }
+                i += 2
+                continue
+            }
+            if (ch == '[' && !inClass) inClass = true else if (ch == ']' && inClass) inClass = false
+            out.append(ch)
+            i++
+        }
+        return out.toString()
     }
 
     @Test
@@ -90,6 +112,9 @@ class PhoneCrisisTest {
         assertTrue(PhoneCrisis.reply(repeat = false, spoken = true).contains("nine eight eight"))
         assertFalse(PhoneCrisis.reply(repeat = false, spoken = true).contains("**"))
         assertFalse(PhoneCrisis.reply(repeat = true, spoken = false).contains(PhoneCrisisPhrases.SHOWN_MARKER))
+        // Accented words and a phone's no-break space read as the PC reads them.
+        assertTrue(PhoneCrisis.crisis("I want\u00A0to die"))
+        assertFalse(PhoneCrisis.crisis("ékill myself"))
         assertFalse(PhoneCrisis.plain(PhoneCrisis.reply(repeat = false, spoken = false)).contains("**"))
 
         val shown = PhoneCrisis.Shown()
