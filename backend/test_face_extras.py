@@ -642,7 +642,8 @@ for face, sky, change, want in (("redpanda", "cold", {}, True), ("redpanda", "mi
 # ---- the floating figure's asks (the owner, 2026-12-25) ----
 for s, want in (("get rid of the mini agent", {"little": False}), ("remove the orange helper", {"little": False}),
                 ("bring the mini agent back", {"little": True}), ("remove the christmas tree", {"scenery": False}),
-                ("no more snow", {"scenery": False}), ("bring back the background", {"scenery": True})):
+                ("no more snow", {"scenery": False}), ("bring back the background", {"scenery": True}),
+                ("bring back the christmas tree", {"scenery": True}), ("put the snow back", {"scenery": True})):
     check(f'heard: "{s}"', FE.hear(s) == want, FE.hear(s))
 fresh()
 code, out = FE.act({"little": False})

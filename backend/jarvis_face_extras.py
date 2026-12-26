@@ -1262,7 +1262,9 @@ _SCENERY_OFF = re.compile(r"(?:remove|get\s+rid\s+of|take\s+(?:away|down)|turn\s
 _SCENERY_ON = re.compile(r"(?:bring\s+back\s+(?:the\s+|my\s+|your\s+)?(?:background|backdrop|scenery)"
                          r"|(?:bring|put)\s+(?:the\s+|my\s+|your\s+)?(?:background|backdrop|scenery)\s+back"
                          r"|turn\s+(?:the\s+|my\s+|your\s+)?(?:background|scenery)\s+(?:back\s+on|on\s+again)"
-                         r"|turn\s+(?:back\s+)?on\s+(?:the\s+)?scenery)")
+                         r"|turn\s+(?:back\s+)?on\s+(?:the\s+)?scenery"
+                         r"|(?:bring|put)\s+back\s+(?:(?:my|your)\s+)?" + _SCENERY_THINGS +
+                         r"|(?:bring|put)\s+(?:(?:my|your)\s+)?" + _SCENERY_THINGS + r"\s+back)")
 _BDAY = re.compile(r"(?:celebrate|remember\s+to\s+celebrate)\s+my\s+birthday\s+on\s+(?:the\s+)?(?:(?P<d1>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<m1>[a-z]+)"
                    r"|(?P<m2>[a-z]+)\s+(?:the\s+)?(?P<d2>\d{1,2})(?:st|nd|rd|th)?)")
 _TRICK = re.compile(r"(?:do|show\s+me|perform)\s+(?:a|another|your|one\s+of\s+your)\s+tricks?")
