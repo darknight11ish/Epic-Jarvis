@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { readReading, sourceLine, MISSING } from "../src/reading-new-settings.js";
+import { readReading, readNotes, sourceLine, MISSING } from "../src/reading-new-settings.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(HERE, "..", p), "utf8");
@@ -78,9 +78,18 @@ check("a source's line says what was read", () => {
   assert.equal(sourceLine({ ...src, on: false }), "Photos is off, so Atlas reads nothing from it.");
 });
 
+check("topic notes are read, and half a line is dropped", () => {
+  const v = readNotes({ topics: [{ topic: "Garden", lines: [{ id: "a1", text: "Beds.", held: true }, { id: "" }] },
+    { topic: "Empty", lines: [] }] });
+  assert.equal(v.topics.length, 1);
+  assert.equal(v.topics[0].lines.length, 1);
+  assert.equal(v.topics[0].lines[0].held, true);
+});
+
 check("one write call, one nested change, and forgetting takes two presses", () => {
   const js = read("src/reading-new-settings.js");
   assert.ok(js.includes('invoke("set_reading", { change: one })'));
+  assert.ok(js.includes('invoke("change_chat_note", { change: one })'));
   assert.equal(js.split('"set_reading"').length - 1, 1, "exactly one write call site");
   assert.ok(js.includes("Press again to forget"));
   assert.equal(js.split('action: "forget"').length - 1, 1, "forget is sent from one place only");
@@ -90,7 +99,7 @@ check("both commands are granted to the Settings window, in build.rs and lib.rs"
   const surfaces = read("src-tauri/permissions/surfaces.toml");
   const lib = read("src-tauri/src/lib.rs");
   const build = read("src-tauri/build.rs");
-  for (const c of ["get_reading", "set_reading"]) {
+  for (const c of ["get_reading", "set_reading", "get_chat_notes", "change_chat_note"]) {
     assert.ok(surfaces.includes(`"allow-${c.replace(/_/g, "-")}"`), c);
     assert.ok(lib.includes(`reading_new::${c},`), c);
     assert.ok(build.includes(`"${c}",`), c);

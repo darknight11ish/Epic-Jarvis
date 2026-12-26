@@ -4548,6 +4548,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _photo_search_phrase(text)
     if got is not None:
         return got
+    # Chat topic notes (2026-12-26): show or forget them; on and off are the
+    # "chat topic notes" switch.
+    got = _chat_notes_phrase(text)
+    if got is not None:
+        return got
     # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
     got = _deep_research_phrase(text)
     if got is not None:
@@ -50966,6 +50971,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_helpers(intent.f)
     if n == "photo_search":
         return _run_photo_search(intent.f)
+    if n == "chat_notes":
+        return _run_chat_notes(intent.f)
     if n == "audio_episode":
         return _run_audio_episode(intent.f)
     if n == "place_reminder":
@@ -52713,6 +52720,9 @@ READ_ONLY_INTENTS = frozenset({
     # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
     # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
     "photo_search",
+    # Chat topic notes by chat (2026-12-26): reads the notes aloud-safe on this
+    # PC, or deletes the notes (never a chat); nothing leaves the PC.
+    "chat_notes",
     # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
     # file that is never overwritten; nothing leaves the PC.
     "audio_episode",
@@ -58333,6 +58343,38 @@ def _photo_search_phrase(text) -> Optional[Intent]:
     except Exception:                                        # noqa: BLE001
         return None
     return None
+
+
+_CN_LIST = re.compile(r"^\W*(?:what\s+are|show(?:\s+me)?|read(?:\s+me)?|list)\s+(?:my\s+|the\s+)?"
+                      r"(?:chat|topic)\s+(?:topic\s+)?notes\s*[?.!]*$"
+                      r"|^\W*what\s+have\s+(?:we|i)\s+been\s+(?:talking|chatting)\s+about"
+                      r"(?:\s+(?:lately|recently))?\s*[?.!]*$", re.I)
+_CN_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|erase|clear|remove)\s+(?:all\s+)?(?:my\s+|the\s+)?"
+                        r"(?:chat|topic)\s+(?:topic\s+)?notes\s*[.!]*$", re.I)
+
+
+def _chat_notes_phrase(text) -> Optional[Intent]:
+    head = str(text or "").strip()
+    if len(head) > 120:
+        return None
+    if _CN_LIST.match(head):
+        return Intent("chat_notes", {"do": "list"})
+    if _CN_FORGET.match(head):
+        return Intent("chat_notes", {"do": "forget"})
+    return None
+
+
+def _run_chat_notes(f: dict) -> Result:
+    """Show or forget the topic notes. All on this PC."""
+    try:
+        import jarvis_chat_notes as CN
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Chat topic notes are not on this backend yet.", "chat_notes", private=True)
+    try:
+        said = CN.forget() if (f or {}).get("do") == "forget" else CN.spoken_list()
+    except Exception as exc:                                 # noqa: BLE001
+        said = f"The chat notes could not be read ({type(exc).__name__})."
+    return Result(said, "chat_notes", private=True)
 
 
 def _run_photo_search(f: dict) -> Result:

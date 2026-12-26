@@ -1,12 +1,16 @@
 //! Settings -> "Reading new things" (2026-12-26; backend
 //! jarvis_reading_log.py; JARVIS-API.md "Reading new things").
 //!
-//! Two commands, Settings window only (permissions/surfaces.toml):
+//! Four commands, Settings window only (permissions/surfaces.toml):
 //!
 //! * [`get_reading`] - `GET /api/reading`: the three settings and one row per
 //!   thing Atlas reads in the background. A read.
 //! * [`set_reading`] - `POST /api/reading`: ONE change (a setting, or for one
-//!   source: pause, leave a folder out, look now, read older again, forget).
+//!   source: switch on or off, pause, leave a folder out, look now, read older
+//!   again, forget). Switching chat topic notes ON raises its card on the PC.
+//! * [`get_chat_notes`] - `GET /api/chat-notes`: the topic notes. A read.
+//! * [`change_chat_note`] - `POST /api/chat-notes`: ONE change to one note
+//!   (edit, remove, keep, use the newer one).
 //!
 //! NEITHER IS HELD ON A STALE LINK and neither raises a card: none of these
 //! lets Atlas read anything it may not already read - a source's own switch
@@ -21,6 +25,9 @@ use crate::commands::{
 };
 
 pub(crate) const READING_PATH: &str = "/api/reading";
+pub(crate) const NOTES_PATH: &str = "/api/chat-notes";
+const NOTE_ACTIONS: [&str; 4] = ["edit", "remove", "keep", "use_newer"];
+const MAX_NOTE_CHARS: usize = 400;
 
 /// What a backend without `jarvis_reading_log.py` is told. The page holds the
 /// same words (`reading-new-settings.js`, `MISSING`).
@@ -85,6 +92,7 @@ pub struct ReadingChange {
     pub setting: Option<String>,
     pub value: Option<String>,
     pub source: Option<String>,
+    pub on: Option<bool>,
     pub paused: Option<bool>,
     pub leave_out: Option<String>,
     pub add: Option<bool>,
@@ -109,6 +117,17 @@ pub(crate) fn change_body(change: &ReadingChange) -> Result<serde_json::Value, S
     let source = change.source.as_deref().unwrap_or("");
     if !plain_id(source) {
         return Err("Atlas does not read that.".to_string());
+    }
+    if let Some(on) = change.on {
+        let alone = change.paused.is_none()
+            && change.leave_out.is_none()
+            && change.add.is_none()
+            && change.action.is_none();
+        return if alone {
+            Ok(serde_json::json!({ "source": source, "on": on }))
+        } else {
+            Err(NOT_ONE.to_string())
+        };
     }
     match (
         change.paused,
@@ -168,11 +187,117 @@ pub async fn set_reading(
     change_answer(status, &body)
 }
 
+/// The topic notes' answer: the PC's body once it carries a `topics` list, or
+/// its own sentence.
+pub(crate) fn notes_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| {
+                v.get("ok") == Some(&serde_json::Value::Bool(false))
+                    || v.get("topics").is_some_and(|t| t.is_array())
+            })
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if status == 404 {
+        return Ok(serde_json::json!({ "available": false, "why": READING_MISSING }));
+    }
+    Err(backend_refusal(status, body))
+}
+
+/// One change to one note from the page.
+#[derive(serde::Deserialize, Default, Debug)]
+#[serde(default)]
+pub struct NoteChange {
+    pub line: Option<String>,
+    #[serde(rename = "do")]
+    pub action: Option<String>,
+    pub text: Option<String>,
+}
+
+/// The body of ONE note change, or why it is not sent.
+pub(crate) fn note_body(change: &NoteChange) -> Result<serde_json::Value, String> {
+    const NOT_ONE: &str = "That cannot be done to this note.";
+    let line = change.line.as_deref().unwrap_or("");
+    let action = change.action.as_deref().unwrap_or("");
+    let plain = !line.is_empty() && line.len() <= 32 && line.chars().all(|c| c.is_ascii_hexdigit());
+    if !plain || !NOTE_ACTIONS.contains(&action) {
+        return Err(NOT_ONE.to_string());
+    }
+    if action != "edit" {
+        return Ok(serde_json::json!({ "line": line, "do": action }));
+    }
+    let text = change.text.as_deref().unwrap_or("").trim();
+    if text.is_empty() || text.chars().count() > MAX_NOTE_CHARS {
+        return Err("Write what the note should say.".to_string());
+    }
+    Ok(serde_json::json!({ "line": line, "do": action, "text": text }))
+}
+
+/// The topic notes: `GET /api/chat-notes`.
+#[tauri::command]
+pub async fn get_chat_notes(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{NOTES_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    notes_answer(status, &body)
+}
+
+/// ONE note changed: `POST /api/chat-notes`, sent as `{change: {...}}`.
+#[tauri::command]
+pub async fn change_chat_note(
+    app: AppHandle,
+    change: NoteChange,
+) -> Result<serde_json::Value, String> {
+    let body = note_body(&change)?;
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(WRITE_TIMEOUT))?
+        .post(format!("{base}{NOTES_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    change_answer(status, &body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        change_answer, change_body, view_answer, ReadingChange, READING_MISSING, READING_PATH,
+        change_answer, change_body, note_body, notes_answer, view_answer, NoteChange,
+        ReadingChange, NOTES_PATH, READING_MISSING, READING_PATH,
     };
+
+    #[test]
+    fn a_note_change_is_one_line() {
+        assert_eq!(NOTES_PATH, "/api/chat-notes");
+        let keep = NoteChange {
+            line: Some("ab12".into()),
+            action: Some("keep".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            note_body(&keep).unwrap(),
+            serde_json::json!({"line": "ab12", "do": "keep"})
+        );
+        let empty = NoteChange {
+            line: Some("ab12".into()),
+            action: Some("edit".into()),
+            text: Some("  ".into()),
+        };
+        assert!(note_body(&empty).is_err());
+        assert!(note_body(&NoteChange::default()).is_err());
+        assert!(notes_answer(200, r#"{"ok": true, "topics": []}"#).is_ok());
+        assert!(notes_answer(200, r#"{"ok": true}"#).is_err());
+    }
 
     #[test]
     fn the_view_is_passed_on_unchanged() {

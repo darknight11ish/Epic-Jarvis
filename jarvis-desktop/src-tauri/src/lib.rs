@@ -1819,6 +1819,8 @@ pub fn run() {
             // Settings window only.
             reading_new::get_reading,
             reading_new::set_reading,
+            reading_new::get_chat_notes,
+            reading_new::change_chat_note,
             setting_preview::preview_setting,
             setting_preview::apply_setting,
             // Settings' "Hands off, you take over" (2026-12-19; backend

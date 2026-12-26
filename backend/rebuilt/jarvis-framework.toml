@@ -816,6 +816,9 @@ referee_tick = "ask"
 # is filed only when a person taps Approve. Nothing leaves this PC. Both must stay
 # "ask": jarvis_tag_suggest.py files nothing and switches nothing on at any other tier.
 chat_tags_suggest_on = "ask"
+# Topic notes from saved chats (jarvis_chat_notes.py): turning them on lets
+# the local model read what you wrote. Always a card.
+chat_notes_on = "ask"
 chat_tag_suggest = "ask"
 
 # --- Picture mode for "Look at this" and "Watch with me" (2026-09-29) -----

@@ -4635,10 +4635,20 @@ object JarvisRuntime {
     /** `GET /api/reading`. A read: never held. */
     suspend fun reading(): ApiResult<JsonObject> = api.reading()
 
+    /** `GET /api/chat-notes`. A read: never held. */
+    suspend fun chatNotes(): ApiResult<JsonObject> = api.chatNotes()
+
+    /** ONE note changed. @return the sentence to show. */
+    suspend fun changeChatNote(body: String): String = readingWrite { api.changeChatNote(body) }
+
     /** ONE change (a body from [com.jarvis.client.net.ReadingNew]). @return the sentence to show. */
-    suspend fun changeReading(body: String): String {
+    suspend fun changeReading(body: String): String = readingWrite { api.changeReading(body) }
+
+    private suspend fun readingWrite(
+        call: suspend () -> ApiResult<com.jarvis.client.net.DesktopWrite.Outcome>,
+    ): String {
         actionBlocker()?.let { return it }
-        return when (val r = writeNoticingCards { api.changeReading(body) }) {
+        return when (val r = writeNoticingCards { call() }) {
             is ApiResult.Ok -> com.jarvis.client.net.ReadingNew.said(r.value)
             is ApiResult.Failed ->
                 if (com.jarvis.client.net.ReadingNew.missing(r.error)) {

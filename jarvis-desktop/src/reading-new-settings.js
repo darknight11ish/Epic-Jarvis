@@ -2,13 +2,15 @@
  * Settings -> Reading new things (2026-12-26; backend jarvis_reading_log.py;
  * src-tauri/src/reading_new.rs; docs/READING-ONLY-NEW-DESIGN.md).
  *
- * Two Rust commands, Settings only:
+ * Four Rust commands, Settings only:
  *  - get_reading: the three settings with their choices, and one row per thing
  *    Atlas reads in the background - a read;
- *  - set_reading {change}: ONE change. A setting, or for one source: pause,
- *    leave a folder out, look now, read older ones again, or forget what was
- *    made. No card and never held on a stale link: none of these lets Atlas
- *    read anything it may not already read.
+ *  - set_reading {change}: ONE change. A setting, or for one source: switch
+ *    it on or off (chat topic notes: ON raises a card on the PC), pause, leave
+ *    a folder out, look now, read older ones again, or forget what was made.
+ *  - get_chat_notes: the topic notes made from saved chats - a read;
+ *  - change_chat_note {change: {line, do, text}}: edit, remove or keep ONE
+ *    note, or take the newer wording.
  *
  * The settings, their choices and the sources are drawn from the PC's own
  * lists, so a source the PC adds later appears without a change here. A PC
@@ -77,6 +79,7 @@ export function readReading(answer) {
       things: words(r.things).trim() || "items",
       on: r.on,
       paused: r.paused === true,
+      switchable: r.switch === true,
       read: count(r.read),
       couldNotRead: count(r.could_not_read),
       older: count(r.older),
@@ -85,6 +88,25 @@ export function readReading(answer) {
     });
   }
   return { available: true, settings, sources };
+}
+
+/**
+ * The topic notes, read. A line needs an id and words; an empty topic is left
+ * out. `hidden` means memory lists are hidden just now.
+ */
+export function readNotes(answer) {
+  const a = answer && typeof answer === "object" ? answer : {};
+  const topics = [];
+  for (const g of Array.isArray(a.topics) ? a.topics : []) {
+    const lines = (Array.isArray(g && g.lines) ? g.lines : [])
+      .map((l) => ({
+        id: words(l && l.id), text: words(l && l.text), newer: words(l && l.newer),
+        held: l && l.held === true, yours: l && l.yours === true,
+      }))
+      .filter((l) => l.id && l.text);
+    if (lines.length) topics.push({ topic: words(g.topic) || "Other", lines });
+  }
+  return { hidden: a.hidden === true, waiting: a.waiting === true, topics };
 }
 
 /** The line under a source: what has been read, in plain words. */
@@ -106,6 +128,9 @@ function problemWords(error) {
 }
 
 let view = null;
+let notes = { hidden: false, waiting: false, topics: [] };
+/** The note being edited, and its half-typed words. */
+let editing = { id: "", text: "" };
 let busy = false;
 let armed = "";
 let armTimer = 0;
@@ -169,6 +194,8 @@ function paintSource(src) {
   const box = el("div", "", "rn-source");
   box.append(el("h3", src.label), el("p", sourceLine(src), "note"));
 
+  if (src.switchable) box.append(paintSwitch(src));
+
   const toggle = el("label", "", "toggle");
   const check = document.createElement("input");
   check.type = "checkbox";
@@ -210,7 +237,70 @@ function paintSource(src) {
   });
   add.append(input, button("Leave out", leave));
   box.append(add);
+  if (src.id === "chats") box.append(paintNotes());
   return box;
+}
+
+/** A source switched here: chat topic notes. ON raises a card on the PC. */
+function paintSwitch(src) {
+  const toggle = el("label", "", "toggle");
+  const check = document.createElement("input");
+  check.type = "checkbox";
+  check.checked = src.on;
+  check.disabled = busy;
+  check.addEventListener("change", () => change({ source: src.id, on: check.checked }));
+  toggle.append(check, el("span", `${src.label} on`));
+  return toggle;
+}
+
+function paintNotes() {
+  const box = el("div", "", "rn-notes");
+  if (notes.waiting) box.append(el("p", "Waiting for your yes on the approval card.", "note"));
+  if (notes.hidden) {
+    box.append(el("p", "The notes are hidden while your memory lists are hidden.", "note"));
+    return box;
+  }
+  for (const group of notes.topics) {
+    box.append(el("h4", group.topic));
+    for (const line of group.lines) box.append(paintLine(line));
+  }
+  return box;
+}
+
+function paintLine(line) {
+  const row = el("div", "", "row");
+  if (editing.id === line.id) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.setAttribute("aria-label", "What this note should say");
+    input.value = editing.text;
+    input.addEventListener("input", () => { editing.text = input.value; });
+    const save = () => {
+      const text = input.value.trim();
+      if (text) note({ line: line.id, do: "edit", text }, () => { editing = { id: "", text: "" }; });
+    };
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+    row.append(input, button("Save", save), button("Cancel", () => {
+      editing = { id: "", text: "" };
+      paint();
+    }));
+    return row;
+  }
+  row.append(el("span", line.held ? `${line.text} (sensitive: waiting for your yes)` : line.text));
+  if (line.held) row.append(button("Keep", () => note({ line: line.id, do: "keep" })));
+  if (line.newer) {
+    row.append(el("span", `Newer: ${line.newer}`, "note"),
+      button("Use the newer one", () => note({ line: line.id, do: "use_newer" })),
+      button("Keep mine", () => note({ line: line.id, do: "keep" })));
+  }
+  row.append(
+    button("Edit", () => {
+      editing = { id: line.id, text: line.text };
+      paint();
+    }),
+    button("Remove", () => note({ line: line.id, do: "remove" })),
+  );
+  return row;
 }
 
 function paint() {
@@ -236,7 +326,19 @@ async function load() {
     say(pc.state, `Could not read it: ${problemWords(error)}`, "bad");
     return;
   }
+  if (view.sources.some((s) => s.id === "chats")) {
+    try {
+      notes = readNotes(await TAURI.core.invoke("get_chat_notes"));
+    } catch {
+      notes = readNotes(null);
+    }
+  }
   paint();
+}
+
+/** ONE change to one note, then read again. */
+async function note(one, done) {
+  await send(() => TAURI.core.invoke("change_chat_note", { change: one }), done);
 }
 
 /** "Forget" takes two presses: it also drops any correction the owner made. */
@@ -257,13 +359,17 @@ function forget(source) {
 }
 
 async function change(one, done) {
+  await send(() => TAURI.core.invoke("set_reading", { change: one }), done);
+}
+
+async function send(call, done) {
   const pc = els();
   if (busy || !pc.section) return;
   busy = true;
   paint();
   say(pc.status, "Sending…");
   try {
-    const out = await TAURI.core.invoke("set_reading", { change: one });
+    const out = await call();
     const said = words(out && out.words) || "Saved.";
     say(pc.status, said, "ok");
     announce(said);

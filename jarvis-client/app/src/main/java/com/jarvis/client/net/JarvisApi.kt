@@ -3067,6 +3067,13 @@ class JarvisApi(
     suspend fun changeReading(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(ReadingNew.PATH, body)
 
+    /** `GET /api/chat-notes` - topic notes from saved chats ([ReadingNew.parseNotes]). A read. */
+    suspend fun chatNotes(): ApiResult<JsonObject> = probe(ReadingNew.NOTES_PATH)
+
+    /** `POST /api/chat-notes` - ONE change to one note. Held on a stale link by the runtime. */
+    suspend fun changeChatNote(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ReadingNew.NOTES_PATH, body)
+
     /**
      * `GET /api/routines` - the saved routines and the "Run routines by name"
      * switch ([Routines.parse]). A read. A 404 is an older backend

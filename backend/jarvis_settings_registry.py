@@ -3840,6 +3840,19 @@ def _set_background(key: str, value: str) -> Outcome:
     return _say(200, {"ok": True, "message": words})
 
 
+def set_chat_topic_notes(on: bool, *, peer=None, local=None) -> Outcome:
+    """Topic notes from saved chats: ON is ONE card, OFF is at once."""
+    try:
+        import jarvis_chat_notes as CN
+    except Exception:
+        return _missing("chat topic notes")
+    try:
+        got = CN.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, f"Chat topic notes could not be changed ({type(exc).__name__}).")
+    return Outcome(bool(got.get("ok")), str(got.get("words") or ""), waiting=bool(got.get("waiting")))
+
+
 def set_background_how_often(value: str, *, peer=None, local=None) -> Outcome:
     return _set_background("how_often", value)
 
@@ -4261,6 +4274,12 @@ BOOL_SETTINGS: tuple = (
     # check_feature_controls.py` caught exactly that when this row first
     # carried "voice". The row link (`SETTINGS_ROWS`) is what "where is this
     # row" reads; `section` is not a place.
+    # Topic notes from saved chats (2026-12-26, jarvis_chat_notes.py). Section
+    # None, like talk-to-type, so the reading row's own words keep pointing at
+    # its three choices; the switch is drawn on the Reading new things card.
+    BoolSetting("chat_topic_notes",
+               ("chat topic notes", "topic notes", "chat notes", "notes from my chats"),
+               None, set_chat_topic_notes),
     BoolSetting("talk_to_type",
                ("talk to type", "talk-to-type", "talk to type on this pc",
                 "dictation", "typing by voice", "typing what i say"),
@@ -9682,7 +9701,7 @@ def explain_setting_words(found: dict) -> str:
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
-    "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
+    "better_voice", "talk_to_type", "voice_check_locked", "chat_history", "chat_topic_notes",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })
 
@@ -9693,6 +9712,7 @@ _CARDS_ITSELF_ON = frozenset({
 _OFF_AT_ONCE = frozenset("""
     background_learning learn_sensitive_topics learn_paraphrase lights_without_card prompt_coach
     handsfree worth_cards fade_unused merge_repeats jarvis_calendar web_search web_archive
+    chat_topic_notes
     smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
     media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
     pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list
