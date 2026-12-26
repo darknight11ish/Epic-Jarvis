@@ -157,6 +157,7 @@ choice checkin_every
 choice coaching_push
 choice face
 choice focus_preset
+choice github_explain
 choice handoff_front
 choice handoff_mode
 choice hands_free_live_start
