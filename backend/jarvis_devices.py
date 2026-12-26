@@ -4064,6 +4064,19 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
     _ARMED = True
+    # A browser with no app (an iPad): the sign-in page, mesh names and the
+    # optional https port (jarvis_browser.py). Without it, everything here
+    # works as before.
+    try:
+        import jarvis_browser
+        line = jarvis_browser.install(handler_cls, devices=sys.modules[__name__],
+                                      token_ok=token_ok)
+        if line:
+            print(line)
+    except ImportError:
+        pass
+    except Exception as exc:
+        print(f"  browser    NOT ON ({type(exc).__name__})")
     doc, why = load()
     if why:
         return "  devices    the device list cannot be read - only this PC can reach Jarvis"

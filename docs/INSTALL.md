@@ -1329,6 +1329,43 @@ The full evaluation, and what is expected but not yet proven on a real
 GrapheneOS phone, is in
 [`GRAPHENEOS-PIXEL9-EVAL-2026-10-12.md`](GRAPHENEOS-PIXEL9-EVAL-2026-10-12.md).
 
+### 3.5 An iPad, or any computer without the app
+
+The browser shows Atlas's main screen, served by your PC. NordVPN Meshnet (or
+Tailscale) has to be on at both ends.
+
+1. **On the PC**, Settings, Devices, **Make a key**, choose **tablet**. The key
+   is shown once.
+2. **On the iPad**, open `http://<your PC's name>.nord:4719/` (or its
+   `100.x.y.z` address) in Safari. To have it as an icon: Share, **Add to Home
+   Screen**, then open that icon and sign in there.
+3. Paste the key and press **Sign in**. Get it across without putting it in a
+   chat, a note or an email.
+
+**To talk to it**, the browser needs the https address:
+
+1. On the PC, in the backend folder, one line:
+   `py -3 jarvis_browser.py --make-certificate yourpc.nord 100.x.y.z`
+   (your own PC's mesh name and address, both shown in the NordVPN app).
+2. Restart Atlas. If Windows asks about port 4720, allow it on private networks.
+3. On the iPad, open `http://yourpc.nord:4719/atlas-certificate.crt` and allow
+   the download. Then Settings, General, **VPN & Device Management**, install
+   the profile. Then Settings, General, About, **Certificate Trust Settings**,
+   turn it on.
+4. Open `https://yourpc.nord:4720/`, sign in, tap the microphone, talk, tap it
+   again. Your PC writes the words into the box; check them and press send.
+
+Your voice is checked against the voice print you saved for the PC, so train
+that first. An iPad's microphone has not been tried against it.
+
+The certificate lasts 800 days and can only vouch for the names and addresses
+you typed; the key that signs certificates is thrown away as soon as it is
+made. `py -3 jarvis_browser.py --remove-certificate` turns https off.
+
+**What a browser cannot do:** approve a risky action (use the phone or the PC),
+open the desktop's Settings, or hear "Hey Atlas". None of this has been tried
+on a real iPad yet.
+
 ### 3.4 When it fails
 
 The phone says one of these (the desktop app uses the same words):

@@ -20,8 +20,9 @@
  *   6. per-device layout: saved in this browser's localStorage through the
  *      real normalizer, restored on reload, and never written by the desktop;
  *   7. the one launcher focuses the page's own chat box in a browser;
- *   8. no client-side speech recogniser exists in any of the three twins, and
- *      the web mic says web voice is not here yet instead of listening;
+ *   8. no client-side speech recogniser exists in any of the three twins; over
+ *      plain http the mic says it needs https and records nothing; and the
+ *      page's first EventSource is the bridge's, not the browser's own;
  *   8b. the pairing sheet names the real terminal step (no invented button);
  *   9. the host-change guard refuses to send the remembered key elsewhere.
  *
@@ -219,6 +220,11 @@ async function openWeb(server, options = {}) {
   const browser = await K.launch();
   const page = await browser.newPage({ viewport: options.viewport || { width: 1280, height: 820 } });
   const log = watch(page, { errors: [], console: [] });
+  if (options.insecure) {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "isSecureContext", { get: () => false });
+    });
+  }
   await page.addInitScript(() => {
     window.__linkHistory = [];
     window.addEventListener("jarvis-link-status", (event) => {
@@ -595,35 +601,47 @@ await check("browser: the one launcher focuses the chat box (and the dock duplic
   assert.equal(focused, "input", "clicking the launcher did not focus the page's chat box");
 });
 
-/* ── 8. Client-side speech-to-text is gone; the web mic says so ─────── */
-await check("all three twins: no client-side speech recogniser, and the web mic says web voice is not here yet", async () => {
+/* ── 8. No speech-to-text in the client; the mic records for the PC ──── */
+await check("all three twins: no client-side speech recogniser, and the page never opens the mic itself", async () => {
   for (const file of TWINS) {
     const html = fs.readFileSync(file, "utf8");
     assert.ok(!/webkitSpeechRecognition/i.test(html), `${path.basename(path.dirname(file))}/jarvis_hud.html still names webkitSpeechRecognition`);
     assert.ok(!/window\.SpeechRecognition|new\s+SR\s*\(/.test(html), `${file} still creates a browser speech recogniser`);
     assert.ok(!/getUserMedia\s*\(/.test(html), `${file} still opens the microphone itself`);
   }
-  const app = await openWeb(server);
-  const facts = await app.page.evaluate(() => ({
-    stt: (document.getElementById("r-stt") || {}).textContent,
-    micTitle: (document.getElementById("mic") || {}).title,
-    speechRecognition: typeof window.SpeechRecognition + "/" + typeof window.webkitSpeechRecognition,
-  }));
+  const bridge = fs.readFileSync(path.join(SRC, "hud-web-bridge.js"), "utf8");
+  assert.ok(!/new\s+(webkit)?SpeechRecognition/.test(bridge), "the bridge creates a speech recogniser");
+});
+
+await check("browser over plain http: the mic says it needs the https address and records nothing", async () => {
+  server.config.statusMode = "ok";
+  const app = await openWeb(server, { insecure: true });
   await app.page.evaluate(() => document.getElementById("mic").click());
   await app.page.waitForTimeout(200);
-  const afterClick = await app.page.evaluate(() => ({
-    mediaCalls: window.__mediaCalls,
+  const facts = await app.page.evaluate(() => ({
+    title: document.getElementById("mic").title,
     note: (document.getElementById("hud-web-status") || {}).textContent || "",
-    stt: (document.getElementById("r-stt") || {}).textContent,
+    mediaCalls: window.__mediaCalls,
   }));
   await closeApp(app);
-  assert.equal(facts.stt, "not yet", "the web voice readout does not say web voice is not here yet");
-  assert.match(String(facts.micTitle), /HTTPS/, "the web mic's tooltip does not say what web voice still needs");
-  assert.match(String(facts.micTitle), /web-voice/, "the web mic's tooltip does not name the web-voice update (HTTPS alone is not enough)");
-  assert.equal(afterClick.mediaCalls, 0, "the mic opened the microphone in a browser (client STT/mic is forbidden here)");
-  const spoken = afterClick.note + " " + afterClick.stt + " " + String(facts.micTitle);
-  assert.ok(/HTTPS/.test(spoken) && /web-voice/.test(spoken),
-    "clicking the web mic did not say it needs both HTTPS and the web-voice update: " + spoken);
+  assert.match(facts.title, /https/);
+  assert.match(facts.note, /make-certificate/);
+  assert.equal(facts.mediaCalls, 0, "the microphone was asked for on an insecure page");
+});
+
+await check("browser: the page's own EventSource is the bridge's from the first line, not the native one", async () => {
+  server.config.statusMode = "ok";
+  server.config.sse = "idle";
+  const before = server.config.requests.length;
+  const app = await openWeb(server);
+  await app.page.waitForTimeout(600);
+  await closeApp(app);
+  const events = server.config.requests.slice(before).filter((r) => r.path === "/api/events");
+  assert.ok(events.length > 0, "no event stream was opened");
+  for (const request of events) {
+    assert.equal(request.headers["x-jarvis-client"], "hud",
+      "the browser's own EventSource reached the PC, which refuses it (403)");
+  }
 });
 
 /* ── 8b. The pairing sheet sends the owner somewhere real (2026-12-12) ── */
