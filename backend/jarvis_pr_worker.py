@@ -3354,8 +3354,9 @@ def auto_merge_repos() -> tuple:
 
 def _everything_passed(repo: str, sha: str, fetch: Callable,
                        token: str) -> bool:
-    """Every check run and every status on this commit finished and passed,
-    and there is at least one. Stricter than the branch's required checks."""
+    """Every check run, status and workflow run on this commit finished and
+    passed, and at least one really passed (not only skipped). Stricter than
+    the branch's required checks. Cannot tell: False."""
     GH = _gh()
     headers = GH._headers(token)
     runs, err = GH._check_runs(fetch, headers, token, repo, sha)
@@ -3364,13 +3365,23 @@ def _everything_passed(repo: str, sha: str, fetch: Callable,
     statuses, err = GH._commit_statuses(fetch, headers, token, repo, sha)
     if err:
         return False
-    if not runs and not statuses:
+    # A job that waits for another is not a check run yet, so the whole
+    # workflow run must be over too.
+    flows, _status, err = GH._workflow_runs_for_sha(fetch, headers, token,
+                                                    repo, sha)
+    if err:
         return False
-    return (all(str(r.get("status") or "") == "completed"
-                and str(r.get("conclusion") or "").lower() in PASSED
-                for r in runs or ())
-            and all(str(st.get("state") or "").lower() == "success"
-                    for st in statuses or ()))
+    if len(runs or ()) >= PER_PAGE:
+        return False                              # there may be more, unread
+    done = all(str(r.get("status") or "") == "completed"
+               and str(r.get("conclusion") or "").lower() in PASSED
+               for r in list(runs or ()) + list(flows or ()))
+    good = all(str(st.get("state") or "").lower() == "success"
+               for st in statuses or ())
+    passed = (any(str(r.get("conclusion") or "").lower() == "success"
+                  for r in runs or ())
+              or bool(statuses))
+    return done and good and passed
 
 
 def auto_merge_look(repo: str, *, fetch: Callable, token: str,

@@ -700,7 +700,8 @@ def job_lines(name: str, request: Any) -> str:
                 " and open the pull request as a draft") )
     return ("ONE CARD FOR THE WHOLE JOB (your setting): a yes also lets Atlas "
             f"{steps}, for {where} only, without more cards, for up to 60 "
-            "minutes. It never merges. Changing an existing test asks again, and "
+            "minutes. It never merges. Changing an existing test or the files that set "
+            "up GitHub's own runs asks again, and "
             "so does anything else. Say 'stop the GitHub job' to end it early.")
 
 
@@ -718,6 +719,13 @@ def open_job(job: str, name: str, args: dict, request: Any) -> bool:
                       "until": _now() + timedelta(seconds=JOB_SECONDS),
                       "done": []}
     return True
+
+
+def _is_ci_setup(path) -> bool:
+    """The files that say what GitHub runs for a project (.github/). Changing
+    one can reach the project's secrets, so it always asks."""
+    parts = str(path or "").replace("\\", "/").casefold().split("/")
+    return ".github" in parts
 
 
 def _job_cover(name: str, args: dict, request: Any, tier: str, job: str,
@@ -751,7 +759,9 @@ def _job_cover(name: str, args: dict, request: Any, tier: str, job: str,
         return {"run": True, "grant_id": "job-card", "kind": "check",
                 "line": f"Ran the checks on {where} in {repo}{JOB_MARK}"}
     kind = write["kind"]
-    if kind == "edit_file" and getattr(request, "test_change", False):
+    if kind == "edit_file" and (getattr(request, "test_change", False)
+                                or _is_ci_setup(getattr(request, "file_path", "")
+                                                or (args or {}).get("path"))):
         return None
     if kind in ("push_fix", "open_pr") and private:
         return None
@@ -805,8 +815,9 @@ MERGE_CARD = (
     "an open pull request with no card when ALL of these are true: you opened "
     "it, its branch is in {repo} itself (never a copy from someone else), it is "
     "not a draft or on hold, it merges into the main branch, every check on it "
-    "has finished and passed (there must be at least one), and GitHub says it "
-    "can merge. It works while no app is open, and each merge is listed in your "
+    "has finished and passed (at least one must have passed, not only been "
+    "skipped), and GitHub says it can merge. That includes changes Atlas "
+    "pushed to your pull requests. It works while no app is open, and each merge is listed in your "
     "news. A project with weak tests can merge a broken change.\n\n"
     "You can turn it off at any time, and it stops at once.\n\n"
     "Repository: {repo}")

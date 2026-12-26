@@ -189,6 +189,9 @@ def t_job_card():
     check("a file change runs", got["run"] and "approved" in got["line"], str(got))
     check("changing an existing test asks",
           not look(*fix("write", file_path="t.py", test_change=True))["run"])
+    check("changing GitHub's own run setup asks",
+          not look(*fix("write", file_path=".github/workflows/ci.yml"))["run"]
+          and not look(*fix("write", file_path="x/.GitHub\\a.yml"))["run"])
     check("checks run when the locked box runs them",
           look(*fix("check", check_boxed=True))["run"])
     check("checks outside it ask", not look(*fix("check"))["run"])
@@ -315,8 +318,9 @@ def pr(number, **kw):
 
 
 class Hub:
-    def __init__(self, prs, runs, statuses=None):
+    def __init__(self, prs, runs, statuses=None, flows=None):
         self.prs, self.runs, self.statuses = prs, runs, statuses or {}
+        self.flows = flows or {}
         self.calls = []
 
     def __call__(self, method, url, *, headers=None, body=None, timeout=None):
@@ -328,6 +332,9 @@ class Hub:
             return 200, json.dumps({"default_branch": "main"})
         if path == f"/repos/{REPO}/pulls":
             return 200, json.dumps(self.prs)
+        if path.endswith("/actions/runs"):
+            sha = url.split("head_sha=")[1].split("&")[0]
+            return 200, json.dumps({"workflow_runs": self.flows.get(sha[0], [])})
         sha = path.split("/commits/")[1].split("/")[0]
         if path.endswith("/check-runs"):
             return 200, json.dumps({"check_runs": self.runs.get(sha[0], [])})
@@ -369,6 +376,15 @@ def t_merging_by_itself():
         fetch=Hub([pr(1)], {"1": OK}, {"1": [{"state": "failure"}]}),
         token="ghp_testtoken_0001", merger=merger)
     check("a failed status blocks it", not merged)
+    merged.clear()
+    skipped = [{"name": "docs", "status": "completed", "conclusion": "skipped"}]
+    PW.auto_merge_sweep(fetch=Hub([pr(1)], {"1": skipped}), token="ghp_testtoken_0001",
+                        merger=merger)
+    check("only skipped tests: nothing merges", not merged)
+    PW.auto_merge_sweep(
+        fetch=Hub([pr(1)], {"1": OK}, flows={"1": [{"status": "queued"}]}),
+        token="ghp_testtoken_0001", merger=merger)
+    check("a run still going blocks it", not merged)
     STATE["lockdown"] = False
     real = PW._auto_merge_blocked
     PW._auto_merge_blocked = lambda repo: True
