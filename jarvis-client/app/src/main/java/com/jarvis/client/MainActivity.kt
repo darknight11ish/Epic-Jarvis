@@ -2331,6 +2331,8 @@ class MainActivity : FragmentActivity() {
         // The spending table's id under that answer (an id only; the table is
         // fetched and held in memory by the screen that draws it).
         val answerTableId by chat.tableId.collectAsState()
+        // The picture card's id under that answer (an id only).
+        val answerVisualId by chat.visualId.collectAsState()
         // The changes that answer made, for its Undo button (receipt ids only;
         // whether each can still be undone is read by the screen).
         val answerUndoIds by chat.undoIds.collectAsState()
@@ -5326,6 +5328,7 @@ class MainActivity : FragmentActivity() {
                             // own line in the same place).
                             answerAtMs = answerAt,
                             answerTableId = answerTableId,
+                            answerVisualId = answerVisualId,
                             answerUndoIds = answerUndoIds,
                             crisisAnswer = crisisAnswer,
                             cloudOffer = cloudOffer,
@@ -5691,6 +5694,9 @@ class MainActivity : FragmentActivity() {
                                 // PC's handshake says it has the count-only read.
                                 onLoadRetrieveCount = { q -> JarvisRuntime.retrieveCount(q) },
                                 onLoadSpendingTable = { tid -> JarvisRuntime.spendingTable(tid) },
+                                // The picture card under an answer, and saving it.
+                                onLoadVisual = { vid -> JarvisRuntime.visualCard(vid) },
+                                onExportVisual = { card, format -> JarvisRuntime.exportVisual(card, format) },
                                 // Undo under the answer: a read, then a request
                                 // for the PC's own approval card - never its answer.
                                 onReadUndo = { ids -> JarvisRuntime.undoChangeRead(ids) },

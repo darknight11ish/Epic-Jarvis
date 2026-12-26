@@ -59,8 +59,8 @@ import kotlin.math.min
  * is true only when the numbers came from the owner's own data; otherwise the chart says the
  * numbers came from the model's answer.
  *
- * NOT CONNECTED YET: no screen calls this until the PC has a route that sends a card. The desktop
- * draws the same cards in jarvis-desktop/src/visual-card.js.
+ * Drawn under a chat answer by ui/screens/VisualPlate.kt (docs/JARVIS-API.md section 269). The
+ * desktop draws the same cards in jarvis-desktop/src/visual-card.js.
  */
 @Composable
 fun VisualCard(raw: JsonElement?, modifier: Modifier = Modifier, fromData: Boolean = false) {
