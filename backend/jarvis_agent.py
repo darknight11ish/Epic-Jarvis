@@ -12726,7 +12726,6 @@ _NUDGE_TOOL_WORDS = {
     "append_obsidian_daily": ("obsidian", "daily note"),
     "create_joplin_note": ("joplin", "note"),
     "calendar_read": ("calendar", "appointment", "meeting", "schedule"),
-    "calendar_write": ("calendar", "appointment", "meeting", "event"),
     "email_check": ("email", "inbox", "messages", "mail"),
     "notes_search": ("notes", "search", "find", "jot"),
     "my_files": ("files", "document", "folder", "find", "spreadsheet", "slides",
@@ -17073,11 +17072,13 @@ TOOL_HINTS = {
     "calendar_read": (r"\bcalendar\b", r"\bschedule\b", r"\bmeetings?\b", r"\bappointments?\b",
                       r"\bfree\b", r"\bbusy\b", r"this week", r"\btomorrow\b",
                       r"\bfriday\b", r"\bevents?\b"),
-    # Changing it: the calendar words, or an event being moved or called off.
-    # The fixed sentences jarvis_quick reads never reach here.
-    "calendar_write": (r"\bcalendar\b", r"\bappointments?\b", r"\bmeetings?\b",
-                       r"\bevents?\b", r"\breschedul", r"\bblock\b.*\b(?:out|off)\b",
-                       r"\bpencil\b"),
+    # Changing it: a CHANGE verb beside a calendar word, never the word alone -
+    # "what's on my calendar" must not also carry the write tool. The fixed
+    # sentences jarvis_quick reads never reach here.
+    "calendar_write": (r"\b(?:add|put|create|schedule|book|move|change|cancel|delete|remove|"
+                       r"push|shift|bump)\b.*\b(?:calendar|appointments?|meetings?|events?)\b",
+                       r"\breschedul", r"\bpencil\b", r"\bblock\b.*\b(?:out|off)\b",
+                       r"\b(?:on|to|in|into) (?:my|the) calendar\b.*\b(?:at|for|from)\b"),
     # 2026-12-13, the Live end-to-end run: "do I have any new emails?" - the
     # plural - matched no email word, so Live was shown no way to read mail.
     "email_check": (r"\bemails?\b", r"\bmails?\b", r"\binbox\b", r"\bunread\b", r"\bmessages?\b",
