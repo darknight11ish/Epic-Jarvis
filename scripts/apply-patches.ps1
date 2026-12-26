@@ -4005,6 +4005,10 @@ if ($StateJson) {
 $ManifestPath = Join-Path $BackendPath '_jarvis-state.json'
 if ($Manifest -eq 'none') { $ManifestPath = '' }
 elseif ($Manifest) { $ManifestPath = $Manifest }
+# No record of an earlier run beside this backend: this is the first run on it,
+# as on a new PC. Looked at HERE, before anything writes one. Step "new PC" near
+# the end uses it.
+$FirstRunHere = -not ($ManifestPath -and (Test-Path -LiteralPath $ManifestPath))
 # The record this run reads at the start, once it is known to be usable, and the
 # files whose hashes this run could NOT tie to a patch verdict.
 $script:ManifestCurrent = $null
@@ -6639,6 +6643,34 @@ if ($py -and (Test-Path -LiteralPath $repairTool -PathType Leaf)) {
     if ($repairCode -ne 0) {
         Warn "some repairs could not be made; those files were left as they were."
         Add-Note "Some repairs (tools\repair_live_backend_gaps.py) could not be made. The lines starting REFUSED above say which; those files were not changed."
+    }
+}
+
+# --- new PC: every drop-in feature added, switched off (2026-12-26) -------------
+#
+# Step 3 copied the modules in, but a drop-in feature also needs its folder in
+# jarvis_plugins\, and nothing here made one. The owner's choice: add them all,
+# switched off. The tool does nothing on a PC that is already in use (see its
+# own notes for the test), so this is safe on every run.
+$addOnTool = Join-Path (Join-Path $RepoRoot 'tools') 'add_new_pc_plugins.py'
+if ($py -and (Test-Path -LiteralPath $addOnTool -PathType Leaf)) {
+    $addArgs = @($addOnTool, '--backend-path', $BackendPath)
+    if ($FirstRunHere) { $addArgs += '--first-run' }
+    $eapWas = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $addOut = @(& $py.Exe @addArgs 2>&1)
+        $addCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $eapWas
+    }
+    if ($addOut.Count -gt 0) {
+        Say ""
+        foreach ($line in $addOut) { Say "$line" }
+    }
+    if ($addCode -ne 0) {
+        Warn "some drop-in features could not be added."
+        Add-Note "Some drop-in features (tools\add_new_pc_plugins.py) could not be added. The lines starting 'Add-ons : NOT added' above say which and why."
     }
 }
 
