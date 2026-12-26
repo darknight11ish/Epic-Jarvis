@@ -1,1 +1,0 @@
-- **Phone: nothing sits over an approval card (2026-12-24).** While a card is on screen, Atlas asks Android to hide other apps' floating windows and its own floating icon or face, and ignores a tap that arrives through a window on top. They come back when the card leaves the screen. Not tried on a phone yet. Android's chat bubble and system windows are not covered.

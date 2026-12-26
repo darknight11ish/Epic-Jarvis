@@ -1,1 +1,0 @@
-- **2026-12-24 — Multiple choice the owner can click:** the owner asked for decisions as clickable choices ("Give me multiple choice that I can click on and add this to project memory"), so sessions use the question tool with buttons rather than a numbered list in the reply. CLAUDE.md says so. Rules: none.

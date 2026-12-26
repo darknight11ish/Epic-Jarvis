@@ -1,1 +1,0 @@
-- **Tutorials: pick up where your other device left off.** Start a tutorial on the PC or the phone and the other one now lists it under "Pick up where you left off", at the same step. A tutorial written for the other device says it can only be followed in words here; the buttons it names are on that device. Showing the other device's real buttons is not built yet.

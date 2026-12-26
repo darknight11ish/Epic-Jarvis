@@ -1,1 +1,0 @@
-- **The desktop shows it heard "Hey Atlas" while you are still talking:** when you pause after the phrase, the mic button lights up for a moment, the same moment the phone buzzes, instead of only reacting after your whole sentence. It is a light, not a sound, so nothing plays into what you are saying, and Atlas still checks the full sentence before answering.

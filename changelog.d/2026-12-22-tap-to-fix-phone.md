@@ -1,1 +1,0 @@
-- **Fix a wrong word after Dictate on the phone.** The words Atlas heard appear under the box, for chat and notes, and after a voice draft: tap one to pick or type the right word. The Voices screen has **My words**, the same list the desktop shows.

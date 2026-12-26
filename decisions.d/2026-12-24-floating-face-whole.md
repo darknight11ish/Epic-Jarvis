@@ -1,1 +1,0 @@
-- **2026-12-24 — The floating face is the whole figure at every size:** the owner: "increasing or decreasing the size of this particular face model cuts off the legs. It's supposed to scale it down not cut off its appearance." The close-up for small pictures (the fifteen characters) no longer applies to the floating face; framed pictures inside the apps keep it. Rules: none.

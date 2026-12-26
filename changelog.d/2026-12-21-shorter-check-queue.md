@@ -1,1 +1,0 @@
-- **The checks take less of the queue:** draft pull requests no longer run the long test groups, and the checks that block nothing now run only after a merge.

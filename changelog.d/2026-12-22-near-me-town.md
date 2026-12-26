@@ -1,1 +1,0 @@
-- **Atlas knows where "near me" is, once you tell it your town.** Type it in Settings, Web search (desktop or phone), or say "set my town to ...". It is added only to searches where you ask for something nearby, never in a temporary chat, and "forget my town" removes it. The search service sees the town in those searches.

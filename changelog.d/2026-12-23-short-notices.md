@@ -1,1 +1,0 @@
-- **Notices are short now.** Each one is a single headline (for example "Pull requests: 1 conflict, 12 running"), with the rest behind **Details** as a list that scrolls. Repeated updates replace the old notice, and the stack can no longer push the chat box off the screen, on the desktop or the phone.

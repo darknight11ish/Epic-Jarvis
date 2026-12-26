@@ -1,1 +1,0 @@
-- **2026-12-22 — The model-switch card names the new model:** the owner picked "Name it" (put to them as: you can decide at a glance, the name also shows on the lock screen, and the PC needs a small repair step). The card's title and short line carry the new model's name; only a plain model name is ever shown, and every other card still says nothing from its contents.

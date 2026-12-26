@@ -1,1 +1,0 @@
-- **"Test a feature with me"** - say it to Atlas and it walks you through one new feature at a time: where to find it, what to try, what to expect. You answer "it works", "it doesn't work" or "it is confusing", and add "I want it to ..." for a change. Atlas only writes it down on your PC; it changes nothing.

@@ -292,7 +292,7 @@ import { mountSpendingTable, tableIdFromBody, tableIdFromLine } from "./spending
 import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
-import { stepText } from "./step-words.js";
+import { stepText, headline } from "./step-words.js";
 import { createStepRun, paintTaskSteps } from "./task-steps.js";
 import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
@@ -4275,6 +4275,15 @@ function showWaitStatus(word) {
   if (word === "loading") announce(STATUSES.loading);
 }
 
+/** The step's line beside the dots. It never covers "Waiting for your
+ *  approval…", and only a named tool covers "Waking up the model". */
+function showHeadline(data) {
+  const now = dom.cardStatusText.textContent;
+  if (now === STATUSES.approval) return;
+  if (now === STATUSES.loading && data.phase !== "tool_started") return;
+  dom.cardStatusText.textContent = headline(data);
+}
+
 /** Appends text to the buffer and schedules a repaint. */
 function appendDelta(text) {
   if (!text) return;
@@ -7930,11 +7939,10 @@ onEvent((frame) => {
     paintStepView();
     // Item 10 (UI-AUDIT-2026-09-26.md): the card used to feed a step only to
     // speech (above) and never to the screen, so it said "Working…" through
-    // the whole of a tool call. Brain's Live tab already turns the same
-    // event into words with `stepText` (now shared, step-words.js) - the bar
-    // shows the same words here, not a word of its own.
+    // the whole of a tool call. It says it in everyday words (`headline`);
+    // Brain's Live tab keeps the tool names (`stepText`).
     if (state.phase === "streaming" && !dom.card.hidden) {
-      dom.cardStatusText.textContent = stepText(frame.data);
+      showHeadline(frame.data);
       // Steps under answers (answer-steps.js): kept only while this bar's
       // own answer streams, since a step carries no turn id.
       state.answerSteps = addStep(state.answerSteps, frame.data);

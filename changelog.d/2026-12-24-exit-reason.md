@@ -1,1 +1,0 @@
-- **An unexpected exit now leaves a reason.** The desktop app records how the backend ended (its exit code, in words), and says when Windows has no crash record for its own last exit.

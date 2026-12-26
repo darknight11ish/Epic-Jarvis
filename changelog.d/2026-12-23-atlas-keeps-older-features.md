@@ -1,1 +1,0 @@
-- **Atlas keeps knowing about older features.** It no longer stops knowing about things like pinning a message, merging chats or overnight research once newer changes push their notes out: 39 such features are now on a permanent list it reads when you ask about itself.

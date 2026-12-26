@@ -1,1 +1,0 @@
-- **A headset press can open Atlas:** earbuds or a headset that send the phone's "voice command" signal now open Atlas on the Live screen; you tap Start to talk.
