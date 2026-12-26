@@ -1,0 +1,1 @@
+- **Plain answers for beginner questions.** "What is an approval card", "what is a model", "what is a preset", "I'm new, where do I start" and similar now get a few plain sentences straight away, and "switch to One box" changes the layout.
