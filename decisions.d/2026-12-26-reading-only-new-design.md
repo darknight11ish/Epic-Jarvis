@@ -11,4 +11,6 @@
   from saved chats, off until the owner switches it on (the owner: "Yes, off
   until I enable"). This goes further than the 2026-12-22 choice to let the AI on
   this PC read old chats only for a question about the past, because the notes
-  are made and used without such a question; neither is built. Rules: old_chats.
+  are made and used without such a question; neither is built. Every setting of this design must be easy to change by
+  chat, in Atlas Live and in Settings (the owner: "I want a lot of flexibility
+  with all these features ... Conveniently is very important"). Rules: old_chats.

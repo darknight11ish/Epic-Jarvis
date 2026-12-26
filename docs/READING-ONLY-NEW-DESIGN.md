@@ -60,7 +60,7 @@ You decided this on 26 December: all three are choices in a setting, and the fir
 | **Soon after arrival** | Also looks as things come in | Your graphics cards work during the day |
 | **Only when you ask** | Nothing happens by itself | Atlas knows nothing new until you ask |
 
-Asking works with all three. Reading waits while Atlas Live is on. You change the setting in Settings on either app, or by asking in chat. I assumed one setting for every source, not one per source.
+Asking works with all three. Reading waits while Atlas Live is on. How to change it is under “Easy to change” below. I assumed one setting for every source, not one per source.
 
 ### When it finds something
 
@@ -85,6 +85,12 @@ You also decided this on 26 December: all three are choices in a setting, and re
 | **Never redo** | They stay as they are |
 
 A redo never writes over anything you corrected.
+
+### Easy to change
+
+On 26 December you said: “I want a lot of flexibility with all these features and being able to change it through chat or [Atlas] live or other methods. Conveniently is very important.”
+
+So every setting here can be changed by asking in chat, by asking in Atlas Live, or in Settings on either app. A change that lets Atlas read more still follows the usual approval rules.
 
 ### When something goes wrong
 
