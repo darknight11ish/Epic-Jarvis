@@ -192,6 +192,11 @@ pub mod satellite;
 pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
+// The welcome setup (welcome_setup.rs; 2026-12-26, the owner's five picks;
+// JARVIS-API section 269): scan, presets as jobs, downloads, each job's own
+// tests and the check. Settings only; every download, test and lookup is the
+// PC's own existing card.
+pub mod welcome_setup;
 // Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
 pub mod setup_offer;
@@ -2168,6 +2173,9 @@ pub fn run() {
             // confirmed answers through the existing setters, one change at a
             // time. Settings only; nothing here approves a card.
             setup_questionnaire::setup_questionnaire,
+            // The welcome setup (welcome_setup.rs; 2026-12-26; JARVIS-API section
+            // 269). Settings only; nothing here approves a card.
+            welcome_setup::welcome_setup,
             // Wave B (2026-11-03): the HUD banner's "Not now". The HUD holds no
             // token and its POSTs are refused, so this one command is how a
             // window without a token records a dismissal - it writes ONE

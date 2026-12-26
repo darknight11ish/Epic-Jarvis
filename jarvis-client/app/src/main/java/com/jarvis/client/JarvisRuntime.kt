@@ -4708,6 +4708,23 @@ object JarvisRuntime {
      */
     suspend fun setupPlan(body: String): ApiResult<JsonObject> = api.setupPlan(body)
 
+    /** `GET /api/welcome` - the welcome setup (JARVIS-API section 269). A read. */
+    suspend fun welcome(): ApiResult<JsonObject> = api.welcome()
+
+    /**
+     * One welcome-setup step. Held on a stale link like every change sent to
+     * the PC ([actionBlocker], rule 4); the reads (check, diagnose) are not.
+     * Every download, test and lookup asks on the PC's own approval card.
+     */
+    suspend fun welcomeStep(path: String, body: String): ApiResult<JsonObject> {
+        val reads = setOf(com.jarvis.client.net.WelcomeSetup.CHECK_PATH,
+            com.jarvis.client.net.WelcomeSetup.DIAGNOSE_PATH)
+        if (path !in reads) {
+            actionBlocker()?.let { return ApiResult.Failed(ApiError.Unreachable(it)) }
+        }
+        return api.welcomePost(path, body)
+    }
+
     /**
      * The prompt coach switch. Held on a stale link like every change sent to
      * the PC ([actionBlocker], rule 4): "at once" means no approval card, not

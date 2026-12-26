@@ -4835,6 +4835,17 @@ class JarvisApi(
     suspend fun setupPlan(json: String): ApiResult<JsonObject> =
         postObject(SetupQuestionnaire.PLAN_PATH, json)
 
+    /** `GET /api/welcome` - the welcome setup's reading (JARVIS-API section 269). */
+    suspend fun welcome(): ApiResult<JsonObject> = probe(WelcomeSetup.PATH)
+
+    /**
+     * One welcome-setup POST. [path] is one of [WelcomeSetup]'s own route
+     * constants and [json] one of its bodies; a confirm is only in a body
+     * `WelcomeSetup.confirmedBody` built.
+     */
+    suspend fun welcomePost(path: String, json: String): ApiResult<JsonObject> =
+        postObject(path, json)
+
     /**
      * One POST whose answer is a JSON object, passed on as it is.
      *

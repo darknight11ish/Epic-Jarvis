@@ -47288,5 +47288,9 @@ presets", "set setup testing to quick|everything|speed only", "set setup downloa
 to everyday only|everything|a disk limit of N GB", "turn off|on looking up expected
 results", "keep the model loaded", "unload the model when idle|only for games".
 
-**Not built yet:** the desktop and phone screens (the next commits of the same pull
-request). Memory figures marked estimated are estimates until the test runs here.
+**Both apps:** the desktop's Settings card "Welcome setup" (`welcome_setup.rs`, one
+command with a fixed verb list; `welcome-bridge.js`, `welcome-settings.js`) and the
+phone's card under Personalize Atlas (`net/WelcomeSetup.kt`, `WelcomeSetupPlate.kt`).
+Every change is held on a stale link; only a button the owner pressed sends
+`confirm: true`. Memory figures marked estimated are estimates until the test runs
+on the PC. Never run on a real AMD or Intel card yet.
