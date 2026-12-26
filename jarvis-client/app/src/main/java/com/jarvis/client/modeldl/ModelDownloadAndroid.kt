@@ -95,6 +95,8 @@ object ModelDownloadAndroid {
             .dns(publicDns)
             .addNetworkInterceptor(publicOnly)
             // The Offline switch (offline/PhoneOffline.kt): every hop, redirects included.
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.MODEL_DOWNLOAD))
             .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.MODEL_DOWNLOAD))
             .build()
     }

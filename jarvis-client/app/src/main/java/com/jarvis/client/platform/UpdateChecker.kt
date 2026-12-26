@@ -115,6 +115,8 @@ class UpdateChecker(
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)
             // The phone's Offline switch (offline/PhoneOffline.kt).
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
             .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
             .build()
     }
@@ -135,6 +137,8 @@ class UpdateChecker(
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
             // The phone's Offline switch: every hop, GitHub's redirect included.
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
             .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.UPDATE))
             .build()
     }

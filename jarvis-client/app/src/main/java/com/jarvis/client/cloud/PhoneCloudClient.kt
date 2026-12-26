@@ -40,6 +40,8 @@ class PhoneCloudClient(private val keys: CloudKeyStore) {
             .cache(null)
             .addNetworkInterceptor(ownHostOnly)
             // The phone's Offline switch (offline/PhoneOffline.kt): no "allow once" for the cloud.
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.CLOUD))
             .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.CLOUD))
             .build()
     }
