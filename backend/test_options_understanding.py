@@ -365,7 +365,28 @@ B2_CASES = (
 B2_NOT_OURS = (
     ("how do i add a reminder", "reminder_howto"),
     ("how do i add milk to my shopping list", "reminder_howto"),
+    ("how do i set a timer", "reminder_howto"),
+    ("how do i set one up", "reminder_howto"),
 )
+
+#: The ease-of-use audit of 2026-12-26: "how do I ..." about anything else was
+#: answered with how to set a timer. None of these may reach that answer.
+NOT_A_REMINDER_QUESTION = (
+    "how do I set up Atlas",
+    "how do I set the voice",
+    "how do I create a preset",
+    "how do I make Atlas talk slower",
+    "how do I add a face",
+    "how do I make the screen simpler",
+)
+
+
+def t_a_how_do_i_question_about_something_else_is_not_about_timers():
+    for phrase in NOT_A_REMINDER_QUESTION:
+        got = Q.match(phrase, now=0)
+        check(f"{phrase!r} is not the reminder how-to",
+              got is None or got.name != "reminder_howto",
+              got.name if got else "the model")
 
 
 def t_the_add_howto_questions_answer_the_real_route():
