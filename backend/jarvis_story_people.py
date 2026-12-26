@@ -615,6 +615,38 @@ def checkin(body: dict) -> dict:
             "step": D._next_step(folder.name, notes, rows, files), "tree": got, "checkin": checkin_row(folder, notes)}
 
 
+def missing(folder: Path, notes: dict) -> list:
+    """What this person's story still does not say, one fixed question each, most
+    pressing first. Code only: nothing is guessed and nothing is filled in."""
+    profile = notes["profile"]
+    who = profile.get("called") or folder.name
+    out = []
+    if notes["consent"] == "unasked":
+        out.append(("consent", f"Is {who} happy to be recorded?", ("Yes", "No", "Not asked yet")))
+    if not profile.get("relation"):
+        out.append(("relation", f"Who is {who} to you?", ()))
+    if (profile.get("goal") or "unsure") == "unsure":
+        names = tuple(v[0] for k, v in GOALS.items() if k != "unsure")
+        out.append(("goal", f"What would you like to have at the end of {who}'s story?", names))
+    if not profile.get("born"):
+        out.append(("born", f"Do you know roughly when {who} was born?", ()))
+    return [{"id": k, "question": q, "choices": list(c)} for k, q, c in out]
+
+
+def missing_words(folder: Path, notes: dict) -> str:
+    """The first thing still missing, asked in words. One question at a time."""
+    who = notes["profile"].get("called") or folder.name
+    left = missing(folder, notes)
+    if not left:
+        return f"I have the basics for {who}'s story. Nothing is waiting for an answer."
+    first = left[0]
+    choices = f" ({', '.join(first['choices'])})" if first["choices"] else ""
+    more = len(left) - 1
+    after = f" {more} more question{'' if more == 1 else 's'} after that." if more else ""
+    return (f"{first['question']}{choices} I won't guess: fill it in on {who}'s page on the "
+            f"Story desk.{after}")
+
+
 def due() -> list:
     """People whose check-in is due, for the one place that decides when Atlas speaks up."""
     if not D.root(must=False):
@@ -650,6 +682,8 @@ _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
              r"(?:do|give me) a check[- ]?in (?:on|about)) " + _STORY + r"(?: progress)?"),
     ("every", r"check ?in (?:on|about) " + _STORY + " " + _OFTEN),
     ("off", r"stop (?:nagging|reminding|bugging)(?: me)? (?:about|on) " + _STORY + r"(?: anymore| any more)?"),
+    ("missing", r"what(?:'?s| is) (?:still )?missing (?:from|in|for|on) " + _STORY),
+    ("missing", r"what (?:else )?do you (?:still )?need(?: to know)? (?:about|for) " + _STORY),
     ("every", _ASKS + " " + _OFTEN + r" (?:about|on) " + _STORY),
     ("every", _ASKS + r" (?:about|on) " + _STORY + " " + _OFTEN),
     ("off", r"(?:stop (?:checking ?in(?: with me)?|asking(?: me)?)|(?:don'?t|do not) " + _ASKS + r") (?:about|on) "
@@ -738,12 +772,15 @@ def hear(text) -> "dict | None":
             return None
         # "How is Harry Potter's story going" is for the model. A request to set or
         # stop a check-in is clearly about the desk, so a miss is said.
-        if not found and (what == "look" or m.group("mine")):
+        if not found and (what in ("look", "missing") or m.group("mine")):
             return None
         often = str(m.groupdict().get("often") or "").lower()
         every = "off" if what == "off" else "month" if "month" in often else \
             "two" if re.search(r"two|2|other|fortnight", often) else "week" if often else ""
-        return {"who": who, "found": found, "every": every}
+        got = {"who": who, "found": found, "every": every}
+        if what == "missing":
+            got["missing"] = True
+        return got
     return None
 
 
@@ -759,6 +796,8 @@ def answer(heard: dict) -> str:
         return f"That could be {', '.join(names[:-1])} or {names[-1]}. Say it again with their full name."
     pid, name, _rel = found[0]
     try:
+        if heard.get("missing"):
+            return missing_words(*_open({"person": pid}))
         every = heard.get("every")
         got = checkin({"person": pid, "every": every} if every else {"person": pid, "done": True})
     except (D.Refused, OSError) as exc:

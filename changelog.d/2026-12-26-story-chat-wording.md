@@ -1,1 +1,1 @@
-- **Atlas no longer tries to open a program when you say "start a story about my dad".** It now answers about stories, and it understands more ways of asking about a family story, such as leaving out the apostrophe or "stop nagging me about Nana's story".
+- **Ask what a family story still needs, and fewer chat slip-ups.** "What's missing from Nana's story?" now gets one fixed question at a time (Atlas never fills the answer in). "Start a story about my dad" no longer tries to open a program, and more everyday wordings about a story are understood.
