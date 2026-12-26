@@ -904,6 +904,7 @@ fn main() {
             "pair_cancel",
             "devices_list",
             "devices_remove",
+            "devices_cut_off",
             "devices_label",
             "devices_mint",
             "devices_mint_methods",

@@ -31,6 +31,8 @@
 //! * [`devices_remove`] - `POST /api/devices/remove {"id"}`: ONE device,
 //!   immediate, no card (it only takes access away, like Forget). Never held
 //!   on a stale link (design 12, rule 4: only a loosening waits).
+//! * [`devices_cut_off`] - `POST /api/devices/cut-off {}`: a lost phone -
+//!   every phone removed and the old shared key retired. Immediate.
 //! * [`devices_shared`] - `POST /api/devices/shared {"retired"}`: Retire is
 //!   stricter, immediate and never held; Bring it back is looser - one card
 //!   with Windows Hello on the PC - and held on a stale link.
@@ -57,6 +59,7 @@ use crate::commands::{
 pub(crate) const LIST_PATH: &str = "/api/devices";
 const VERSION_PATH: &str = "/api/version";
 const REMOVE_PATH: &str = "/api/devices/remove";
+const CUT_OFF_PATH: &str = "/api/devices/cut-off";
 const LABEL_PATH: &str = "/api/devices/label";
 const ABILITIES_PATH: &str = "/api/devices/abilities";
 const CLIP_SEND_PATH: &str = "/api/clip/send";
@@ -1101,6 +1104,16 @@ pub async fn devices_remove(app: AppHandle, id: String) -> Result<serde_json::Va
         return Err("That is not a device this app can remove.".to_string());
     }
     let (status, text) = post_raw(&app, REMOVE_PATH, serde_json::json!({ "id": id })).await?;
+    change_answer(status, &text)
+}
+
+/// A lost or stolen phone: removes every paired phone and retires the old
+/// shared key, in one step on the PC (`jarvis_devices.cut_off`). Immediate,
+/// no card and not held on a stale link, like Remove: it only takes access
+/// away. The PC refuses it from any other computer.
+#[tauri::command]
+pub async fn devices_cut_off(app: AppHandle) -> Result<serde_json::Value, String> {
+    let (status, text) = post_raw(&app, CUT_OFF_PATH, serde_json::json!({})).await?;
     change_answer(status, &text)
 }
 

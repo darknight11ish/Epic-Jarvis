@@ -567,6 +567,12 @@ all"); `"pc"` cannot be removed (`400 {"reason": "not_removable"}`). Audit
 line `devices.removed` with the id only. Sends a `devices` event (`{}` -
 nothing else) so the other app re-reads the list.
 
+**`POST /api/devices/cut-off`** - `{}` (2026-12-26, the owner: "let you cut
+the phone off from the PC"). PC only, immediate, no card. Removes every
+paired phone and retires the shared key in one write: removing alone would
+reopen the shared key's first-pairing window. Pairing again is the QR code.
+It erases nothing on the phone.
+
 **`POST /api/devices/shared`** - `{"retired": true}` or `{"retired": false}`.
 - `true` (stricter): **immediate**, no card. **Refused (409, reason
   `uses_it_yourself`) when the request itself used the shared key from

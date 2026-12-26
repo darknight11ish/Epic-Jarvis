@@ -107,6 +107,22 @@ export function removeQuestion(name) {
     "again with the QR code.";
 }
 
+/** The question before a lost phone is cut off: the PC's own sentence
+ * (`DEVICES_WORDS["cut_off_question"]` in backend/jarvis_devices.py). */
+export function cutOffQuestion(names) {
+  const list = Array.isArray(names) ? names.filter(Boolean) : [];
+  const said = [...new Set(list)].map((name) => {
+    const count = list.filter((other) => other === name).length;
+    return count > 1 ? `${name} (${count} pairings)` : name;
+  });
+  const who = said.length === 0 ? "your phone"
+    : said.length === 1 ? said[0]
+      : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}`;
+  return `Cut off ${who}? It stops reaching Atlas at once, and the old shared ` +
+    "key stops working on every device but this PC. To use a phone again, " +
+    "pair it again with the QR code. Nothing on the phone is erased.";
+}
+
 /* ── Naming a device (docs/MULTI-DEVICE-DESIGN.md, the first slice) ────────
  *
  * The owner's own name for a device he already paired, kept beside its key on
