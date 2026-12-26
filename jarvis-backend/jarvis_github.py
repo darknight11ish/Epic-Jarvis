@@ -7491,7 +7491,11 @@ def _run_batch(r: Request, fetch: Callable, token: str, headers: dict,
             return no(f"Pull request #{number} changed since the card was shown, "
                       "so it is not the version you approved. Ask again.")
     if not os.path.lexists(r.worktree):
-        bad = _batch_new_copy(r, git, token)
+        try:
+            bad = _batch_new_copy(r, git, token)
+        except OSError as exc:
+            bad = (f"Atlas could not make its folder for this batch "
+                   f"({type(exc).__name__}).")
         if bad:
             _clear_scratch_tree(r.worktree)
             return no(bad)
