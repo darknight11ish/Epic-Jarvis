@@ -18325,8 +18325,9 @@ def _plugin_installed_sentence(name: str, installed) -> str:
 _PLUGIN_SPOKEN_NAME = r"(?P<name>[a-z0-9][a-z0-9 _-]{0,63}?)"
 
 #: The word for one of these folders, spelled the way the owner may type or say
-#: it: "plugin" and "plug-in" are the same thing here.
-_PLUGIN_WORD = r"plug-?in"
+#: it: "plugin" and "plug-in" are the same thing here, and so is "add-on",
+#: which is what the app and the chat replies call them.
+_PLUGIN_WORD = r"(?:plug-?in|add[- ]?on)"
 
 #: ON, in the owner's own five shapes.
 _PLUGIN_ON_PATTERNS = (
@@ -18354,7 +18355,7 @@ _PLUGIN_OFF_PATTERNS = (
 #: read BEFORE `_plugins_question`, whose generic "what/which plug-ins" shape
 #: used to answer it with the whole list (measured before this change).
 _PLUGIN_OFF_LIST = re.compile(
-    r"(?:which|what)\s+plug-?ins?\s+(?:are|is|were|have\s+been)\s+"
+    r"(?:which|what)\s+(?:plug-?in|add[- ]?on)s?\s+(?:are|is|were|have\s+been)\s+"
     r"(?:currently\s+|now\s+)?(?:"
     r"(?:switched|turned)\s+off"
     r"|disabled"
