@@ -906,6 +906,88 @@ def t_the_template_write_is_the_only_write_a_second_build_does_not_do():
     A._reset_for_tests()
 
 
+def t_a_change_is_built_not_dropped():
+    """2026-12-26: a second build in the same task used to ignore the new page
+    and build the old one, without a word."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    assets = tdir / "app/src/main/assets"
+    apk = tdir / A.APK_REL
+    with FakeToolchain(_TMP / "tc-change"), NoProcess():
+        tool.prepare(dict(base, index_html="<h1>one</h1>"))
+        css = (assets / "app.css").read_text(encoding="utf-8")
+        apk.parent.mkdir(parents=True, exist_ok=True)
+        apk.write_bytes(b"old")
+        state, text = tool.prepare(dict(base, index_html="<h1>two</h1>"))
+        check("the second request's page is the one that will be built",
+              (assets / "index.html").read_text(encoding="utf-8") == "<h1>two</h1>", state)
+        check("the file not sent is left as it was",
+              (assets / "app.css").read_text(encoding="utf-8") == css)
+        check("the card says which file changed", "(index.html)" in text, text[:200])
+        check("the APK from before the change is gone, so install cannot send it",
+              not apk.exists())
+        apk.write_bytes(b"same")
+        state, text = tool.prepare(dict(base))
+        check("asking again with nothing new changes nothing",
+              apk.exists() and "put your changes" not in text, text[:200])
+        state, text = tool.prepare(dict(base, title="New Name", background="#000000"))
+        strings = (tdir / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+        colours = (tdir / "app/src/main/res/values/colors.xml").read_text(encoding="utf-8")
+        check("a new name and colour reach the project",
+              "New Name" in strings and "#000000" in colours, (strings, colours))
+        check("a page of the owner's own is not replaced by a starter",
+              (assets / "index.html").read_text(encoding="utf-8") == "<h1>two</h1>")
+        check("a starter stylesheet follows the new colour",
+              "#000000" in (assets / "app.css").read_text(encoding="utf-8"))
+        state, _ = tool.prepare(dict(base, title='Bad "name"'))
+        check("a name Android cannot take is refused, not ignored",
+              isinstance(state, AG._AndroidRefused), state)
+
+
+def t_a_change_to_a_saved_task_is_saved_too():
+    """Files already in the task's git history (a paste saves them) are saved
+    again, so the merge card shows the version that is built."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    rel = "app/src/main/assets/index.html"
+    W.apply_change(app["app"], app["tasks"][0], [("write", rel, "<h1>saved</h1>")], "paste")
+    with FakeToolchain(_TMP / "tc-saved"), NoProcess():
+        tool.prepare(dict(base))
+        tool.prepare(dict(base, index_html="<h1>newer</h1>"))
+    saved = W._git(["show", "HEAD:" + rel], tdir).stdout
+    check("the change is in the task's history", saved == "<h1>newer</h1>", saved)
+
+
+def t_a_changed_app_json_reaches_the_built_copy():
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    spec = {"name": "Notes", "package_tail": "notes", "start": "a",
+            "bg": "#101828", "accent": "#7cc4ff",
+            "screens": [{"id": "a", "kind": "text", "title": "A", "body": ["first"]}]}
+    (tdir / "app.json").write_text(json.dumps(spec), encoding="utf-8")
+    shipped = tdir / "app/src/main/assets/app.json"
+    with FakeToolchain(_TMP / "tc-spec"), NoProcess():
+        tool.prepare(dict(base))
+        spec["screens"][0]["body"] = ["second"]
+        spec["package_tail"] = "notes_two"
+        (tdir / "app.json").write_text(json.dumps(spec), encoding="utf-8")
+        state, text = tool.prepare(dict(base))
+        check("the copy the app reads has the new words",
+              "second" in shipped.read_text(encoding="utf-8"), state)
+        java = sorted(p.parent.name for p in (tdir / "app/src/main/java").rglob("MainActivity.kt"))
+        check("a new package id leaves one activity, not two", java == ["notes_two"], java)
+        state, _ = tool.prepare(dict(base, index_html="<h1>x</h1>"))
+        check("a web page for a native-screens app is refused, not dropped",
+              isinstance(state, AG._AndroidRefused) and "native-screens" in state.problem,
+              state)
+
+
 def main():
     try:
         for name, fn in list(globals().items()):
