@@ -101,7 +101,22 @@ def _title(row: dict, source: str) -> str:
         title = re.split(r"\s+[|\u2013-]\s+F-Droid", title)[0]
     if source == "GitHub":
         title = re.sub(r"(?i)^github - ", "", title).split(":")[0]
-    return (title or str(row.get("url") or ""))[:90]
+    return _plain(title or str(row.get("url") or ""))[:90]
+
+
+def _plain(title: str) -> str:
+    """A web page's title as plain words. It is written by that page, and it
+    goes inside a markdown link: a title holding "](https://elsewhere)" would
+    show a trusted-looking link that opens somewhere else."""
+    title = re.sub(r"(?i)\b(?:https?://|www\.)\S*", "", title)
+    title = re.sub(r"[\[\]()<>`*]", "", title)
+    return " ".join(title.split()) or "(no name)"
+
+
+def _link(url: str) -> str:
+    """The address with the characters that would end a markdown link early
+    written as %xx, so the link opens exactly this address."""
+    return "".join(f"%{ord(c):02X}" if c in "()[]<>`\"" or c.isspace() else c for c in url)
 
 
 def _fits(row: dict, source: str) -> bool:
@@ -161,7 +176,7 @@ def report(what: str, found: list) -> str:
         miss = lacks(row, words)
         note = (f" Its description doesn't mention: {', '.join(miss)}." if miss
                 else " Its description mentions what you asked for.") if words else ""
-        lines.append(f"- [{_title(row, source)}]({row['url']}).{note}")
+        lines.append(f"- [{_title(row, source)}]({_link(str(row['url']))}).{note}")
     head = (f"Apps for \"{what}\":" if found else NOTHING_SAID)
     play = PLAY + urllib.parse.quote(what)
     tail = (f"\n\nGoogle Play: [search it]({play}), or say \"search the play store for "

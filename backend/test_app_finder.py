@@ -103,6 +103,14 @@ r = Q.answer_turn({"messages": [{"role": "user", "content": "find me an app that
                                  "provenance": "shared"}]})
 check("shared words search nothing", r is None or r.intent != "app_finder", r)
 
+# A page's title cannot smuggle in its own link (security audit, 2026-12-26).
+evil = [("Web", {"title": "Great app](https://evil.example/x) [y https://evil.example `z`",
+                 "url": "https://example.org/a_(b) [c]", "snippet": ""})]
+said = F.report("bird song", evil)
+line = next(l for l in said.splitlines() if l.startswith("- ["))
+check("a title cannot add a link", "evil.example" not in line and line.count("](") == 1, line)
+check("the address opens whole", "](https://example.org/a_%28b%29%20%5Bc%5D)." in line, line)
+
 print()
 print("FAILED:" if FAILED else "all passed", FAILED if FAILED else "")
 sys.exit(1 if FAILED else 0)
