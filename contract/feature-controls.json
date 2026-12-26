@@ -15229,6 +15229,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and chat paths save through jarvis_update.change_setting (2026-12-24); both apps draw it on their update screen"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "github_explain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and chat paths save through jarvis_github.set_explain_level (2026-12-26); neither app's settings screen draws it yet"
     }
   ],
   "settings_only": [
@@ -17575,6 +17582,18 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and chat paths save through jarvis_update.change_setting (2026-12-24); both apps draw it on their update screen"
+    },
+    {
+      "key": "github_explain",
+      "names": ["github explanations", "the github explanations", "how github is explained", "github help level", "the github help level"],
+      "section": null,
+      "options": {"beginner": "beginner", "simple": "beginner", "full": "beginner", "on": "beginner", "experienced": "experienced", "expert": "experienced", "short": "experienced", "off": "experienced"},
+      "desktop_found": false,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_github_explain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and chat paths save through jarvis_github.set_explain_level (2026-12-26); neither app's settings screen draws it yet"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
