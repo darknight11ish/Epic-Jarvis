@@ -2753,6 +2753,59 @@ class ChatLog:
                                  "text": text})
         return out
 
+    def recent_own_words(self, limit=60, days=90) -> dict:
+        """For Loose ends (jarvis_loose_ends): the newest chats that can be
+        continued, with the lines the owner typed or spoke themself - never
+        pasted, shared or suggested words - and, for the chat's last message
+        when it is the owner's, whether an answer was kept and which model was
+        asked."""
+        self._housekeeping()
+        out = {"chats": [], "why": "", "hidden": False}
+        if _private_view()["locked"]:
+            out.update(hidden=True, why="Your private lists are hidden. Press Show first.")
+            return out
+        if not self.db_path.exists():
+            return out
+        try:
+            aead = self._cipher()
+        except KeyUnavailable as exc:
+            out["why"] = str(exc)
+            return out
+        since = self._clock() - max(1, int(days)) * 86400
+        kinds = sorted(CONTINUABLE)
+        with self._lock, closing(self._connect()) as c:
+            convs = c.execute(
+                "SELECT id, title, updated FROM conversations"
+                " WHERE archived_at IS NULL AND updated >= ?"
+                f"   AND COALESCE(kind, 'chat') IN ({','.join('?' * len(kinds))})"
+                " ORDER BY updated DESC LIMIT ?",
+                [since, *kinds, max(1, int(limit))]).fetchall()
+            found = []
+            for cid, title_blob, updated in convs:
+                rows = c.execute(
+                    "SELECT idx, at, role, provenance, lane, answer_kept, text FROM turns"
+                    " WHERE conversation_id=? ORDER BY idx", (cid,)).fetchall()
+                found.append((cid, title_blob, updated, rows))
+        for cid, title_blob, updated, rows in found:
+            title = self._title(aead, cid, title_blob)
+            if title == CRISIS_TITLE or not rows:
+                continue
+            last_idx = rows[-1][0]
+            lines = []
+            for idx, at, role, prov, lane, kept, blob in rows:
+                if role != "user" or prov not in ("typed", "voice"):
+                    continue
+                try:
+                    text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+                except Exception:
+                    continue
+                lines.append({"idx": int(idx), "text": text, "at": int(at or 0),
+                              "last": idx == last_idx, "answer_kept": bool(kept),
+                              "lane": str(lane or "")})
+            out["chats"].append({"id": cid, "title": title, "at": int(updated or 0),
+                                 "lines": lines})
+        return out
+
     def _title(self, aead, cid, blob) -> str:
         try:
             return self._open(aead, blob, self._aad(cid, "title")).decode("utf-8")
@@ -5053,6 +5106,10 @@ def record_turn(body, *, lane: str = "", turn: Optional[dict] = None,
 
 def last_answers(limit=20, days=14) -> dict:
     return _log().last_answers(limit=limit, days=days)
+
+
+def recent_own_words(limit=60, days=90) -> dict:
+    return _log().recent_own_words(limit=limit, days=days)
 
 
 def note_transcript(text: str, *, strictness, model, mode, source: str = "") -> None:

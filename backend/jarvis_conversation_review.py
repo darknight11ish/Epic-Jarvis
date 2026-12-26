@@ -110,7 +110,7 @@ def find(selector: dict, current_id: str, now: Optional[float] = None) -> str:
             raise ReviewError("I could not read that date. Try \"review yesterday's chat\" "
                               "or a date like 2026-12-21.")
     if about:
-        found = log.search(about).get("results") or []
+        found = log.search(about).get("conversations") or []
         ids = [r.get("id") for r in found]
         rows = [r for r in (log.list(limit=200).get("conversations") or []) if r.get("id") in ids]
     else:

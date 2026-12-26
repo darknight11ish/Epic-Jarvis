@@ -5573,7 +5573,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
-    got = _missed(s) or _snooze(s) or _conv_review(s, conversation) or _undo(s)
+    got = _missed(s) or _snooze(s) or _catch_up(s, conversation) or _conv_review(s, conversation) or _undo(s)
     if got is not None:
         return got
 
@@ -7746,6 +7746,43 @@ _REVIEW_DROP = re.compile(r"(?:cancel|drop|stop|forget)\s+the\s+review")
 _REVIEW_CORRECT = re.compile(r"(?:correction\b\s*[:,-]?|actually\b,?|that'?s\s+(?:wrong|not\s+it)\b,?|"
                              r"no,|it\s+should\s+have\b)\s*(?P<words>.+)")
 _REVIEW_STATUS = re.compile(r"what\s+happened\s+(?:with|to)\s+the\s+review\??")
+
+
+_CATCH_VERB = r"(?:catch me up|sum up|summari[sz]e|recap)(?: me)?(?: on)?"
+_CATCH_THIS = re.compile(
+    rf"(?:{_CATCH_VERB} (?:this|our) (?:chat|conversation)|catch me up here"
+    r"|where were we(?: (?:in|on) this (?:chat|conversation))?)(?: for me)?")
+_CATCH_DAY = re.compile(rf"{_CATCH_VERB} (today|yesterday)(?:'?s)? (?:chat|conversation)")
+_CATCH_ABOUT = re.compile(rf"{_CATCH_VERB} (?:the|our|my) (?:chat|conversation) (?:about|on) (.+)")
+
+
+def _catch_up(s: str, conversation) -> Optional[Intent]:
+    """"Catch me up on this chat" (jarvis_catch_up.py). Plain "catch me up"
+    stays "what did I miss?" (_missed, above)."""
+    if _CATCH_THIS.fullmatch(s):
+        try:
+            import jarvis_catch_up as CU
+            saved = CU.reads_this_chat(conversation or "")
+        except Exception:                                    # noqa: BLE001 - older PC
+            saved = False
+        return Intent("chat_catch_up", {"this": True}) if saved else None
+    m = _CATCH_DAY.fullmatch(s)
+    if m:
+        return Intent("chat_catch_up", {"day": m.group(1)})
+    m = _CATCH_ABOUT.fullmatch(s)
+    if m:
+        return Intent("chat_catch_up", {"about": m.group(1)})
+    return None
+
+
+def _run_catch_up(f: dict, conversation, temporary: bool) -> Result:
+    n = "chat_catch_up"
+    try:
+        import jarvis_catch_up as CU
+        said, outside = CU.run(f or {}, conversation or "", temporary=temporary)
+    except Exception:                                        # noqa: BLE001 - older PC
+        said, outside = "I could not catch you up just now.", False
+    return Result(said, n, private=True, read=["chat_history"] if outside else [])
 
 
 def _conv_review(s: str, conversation) -> Optional[Intent]:
@@ -18150,7 +18187,7 @@ PLUGIN_CATALOGUE = (
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
     ('checkin-list', 'check-ins you write yourself: GET/POST /api/checkin-list, so both apps can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). Off by default.'),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
-    ('loose-ends', 'one quiet list of things that stopped half way: timed-out approval cards, failed jobs, unfinished setup questions and stalled goals. Nothing on it runs or approves anything.'),
+    ('loose-ends', 'one quiet list of things that stopped half way: timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, things from your chats). Nothing on it runs or approves anything.'),
     ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
@@ -51861,6 +51898,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pr_fix()
     if n == "conv_review":
         return _run_conv_review(f, conversation, temporary)
+    if n == "chat_catch_up":
+        return _run_catch_up(f, conversation, temporary)
     # The turn after a connect-card save (2026-11-08, the owner's GitHub-token
     # honesty report): answered ONLY from the host's recorded test receipt and
     # the feature guide's own capability words - no model, no network, no card.
@@ -53241,6 +53280,9 @@ READ_ONLY_INTENTS = frozenset({
     "overnight_read",
     # Loose ends by chat (2026-12-24): reading the list only; changing its settings is "loose_ends".
     "loose_ends_read",
+    # "Catch me up on this chat" (2026-12-26): reads one saved chat for the model on this PC;
+    # nothing to take back.
+    "chat_catch_up",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -58952,7 +58994,7 @@ def _loose_ends_phrase(text) -> Optional[Intent]:
         return None
     if not act:
         return None
-    return Intent("loose_ends_read" if act.get("do") == "list" else "loose_ends", {"act": act})
+    return Intent("loose_ends_read" if act.get("do") in ("list", "pick") else "loose_ends", {"act": act})
 
 
 def _run_loose_ends(name: str, f: dict) -> Result:
