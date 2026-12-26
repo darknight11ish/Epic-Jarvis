@@ -20873,7 +20873,7 @@ _SCREEN_LOOK = re.compile(
     r"look\s+at\s+(?:my|the)\s+(?:screen|window|desktop)\b.*")
 _PICTURES = re.compile(
     r"(?:make|draw|create|generate|paint)\s+(?:me\s+)?(?:a\s+|an\s+)?"
-    r"(?:picture|image|drawing)\b.*")
+    r"(?:picture|image|drawing)\b(?!\s+cards?\b).*")
 _NOTE_NAMES = "notes, the Notes plate, or Obsidian itself"
 
 #: The cloud/API honesty questions (2026-10-31, owner-reported). The local
@@ -24659,6 +24659,10 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
         row = _feature_lookup_exact(clean) or _feature_lookup(clean)
     if row is None:
         return None
+    # Picture cards are an AI tool with its own switch (2026-12-26): "turn on
+    # picture cards" raises that switch's card, not the Command-Only words.
+    if str(row.get("id") or "") == "picture-cards":
+        return Intent("tool_switch_offer", {"tool": "show_visual", "on": bool(on)})
     try:
         import jarvis_feature_guide as FG
         setting, why = FG.switch_target(clean)
@@ -53704,6 +53708,15 @@ _MULTI_ASKS = re.compile(r"(?:please\s+)?(?:tell|what|what's|whats|show|explain|
 _MULTI_TO_MODEL = object()
 
 
+def _changes_a_card(text, conversation) -> bool:
+    try:
+        import jarvis_visuals
+        return (jarvis_visuals.names_card(text)
+                and jarvis_visuals.last(conversation) is not None)
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def answer(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
@@ -53723,6 +53736,10 @@ def answer(text, *, sched=None, now: Optional[float] = None,
         return None
     if quiz is not None:
         return quiz
+    # A change that names the picture card on screen ("make the quiz shorter")
+    # goes to the model, which can redraw it (2026-12-26).
+    if not private and not temporary and _changes_a_card(text, conversation):
+        return None
     if not private and _multi_clauses(text):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,

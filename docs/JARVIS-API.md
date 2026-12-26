@@ -47287,3 +47287,11 @@ Nothing is written on the PC.
 SVG, `table` is CSV (flashcards have no header row, so card apps import them
 as they are; a cell that could start a formula gets a leading apostrophe),
 `text` is plain text.
+
+**Changing a card by asking.** The PC remembers each chat's newest card for an
+hour (memory only; none for a private or temporary chat). When the owner's own
+typed or said words ask for a change ("make it a line chart"), the card's JSON
+goes before the question and the model calls `show_visual` again with the whole
+changed card, which arrives as a new `: jarvis-visual <id>`. Nothing new for an
+app to do. "Turn on picture cards" and "turn off picture cards" are the tool's
+own switch (the same card as under What asks first).

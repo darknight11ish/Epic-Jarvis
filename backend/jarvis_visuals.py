@@ -94,6 +94,7 @@ import math
 import re
 import secrets
 import threading
+import time
 import unicodedata
 from collections import OrderedDict
 from typing import Optional
@@ -456,6 +457,69 @@ def fetch(vid) -> Optional[dict]:
 def forget() -> None:
     with _LOCK:
         _KEPT.clear()
+        _BY_CHAT.clear()
+
+
+# --------------------------------------------------------------------------
+#   "Make it a line chart": changing the card this chat just showed
+# --------------------------------------------------------------------------
+#: How long a chat's last card can be changed by asking, and how many chats
+#: are remembered. In memory only, like the cards.
+CHANGE_SECONDS = 3600
+MAX_CHATS = 50
+_BY_CHAT: "OrderedDict[str, tuple]" = OrderedDict()
+
+#: The words that name a card on their own. "card" and "step" are NOT here:
+#: they also name the phone's Home cards and other things.
+_CARD_NOUN = (r"\b(?:flash ?cards?|charts?|graphs?|flow ?charts?|diagrams?|"
+              r"quiz(?:zes)?|step[- ]by[- ]step|guide)\b")
+_POINTS_BACK = (r"\b(?:it|that|this|them|those|these|cards?|steps?|questions?|"
+                r"bars?|points?|box(?:es)?|arrows?|ones?|more|instead)\b")
+_CHANGE_VERB = (r"\b(?:make|change|turn|add|remove|delete|drop|rename|retitle|sort|"
+                r"reorder|swap|fix|redo|update|shorten|simplify|expand|replace|put|use)\b")
+#: "Turn off ..." is a switch, never a change to a picture.
+_SWITCH_WORDS = r"\b(?:turn|switch) (?:on|off)\b"
+
+
+def wants_change(words) -> bool:
+    """Do these words ask to change something that was just shown? Loose on
+    purpose: it only decides whether the model is told what the card says."""
+    s = " ".join(str(words or "").lower().split())
+    if not s or len(s) > 300 or re.search(_SWITCH_WORDS, s):
+        return False
+    if not re.search(_CHANGE_VERB, s):
+        return False
+    return bool(re.search(_CARD_NOUN, s) or re.search(_POINTS_BACK, s))
+
+
+def names_card(words) -> bool:
+    """A change that names the picture itself ("make the quiz shorter"), so no
+    other sentence handled in code should take it."""
+    return wants_change(words) and bool(re.search(_CARD_NOUN, str(words).lower()))
+
+
+def remember(conversation_id, vid, outside=False, now=None) -> None:
+    """This chat's newest card. `outside`: the turn that made it had read
+    something from outside, so its words stay outside text."""
+    if not isinstance(conversation_id, str) or not conversation_id or fetch(vid) is None:
+        return
+    with _LOCK:
+        _BY_CHAT.pop(conversation_id, None)
+        _BY_CHAT[conversation_id] = (vid, bool(outside), time.time() if now is None else now)
+        while len(_BY_CHAT) > MAX_CHATS:
+            _BY_CHAT.popitem(last=False)
+
+
+def last(conversation_id, now=None) -> Optional[tuple]:
+    """(card, outside) for this chat's newest card, or None."""
+    if not isinstance(conversation_id, str) or not conversation_id:
+        return None
+    with _LOCK:
+        row = _BY_CHAT.get(conversation_id)
+    if row is None or (time.time() if now is None else now) - row[2] > CHANGE_SECONDS:
+        return None
+    card = fetch(row[0])
+    return None if card is None else (card, row[1])
 
 
 # --------------------------------------------------------------------------
