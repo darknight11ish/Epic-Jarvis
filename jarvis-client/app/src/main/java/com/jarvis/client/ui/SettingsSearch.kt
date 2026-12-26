@@ -736,7 +736,8 @@ object SettingsSearch {
                 "How much Atlas does at once; how long you can undo; " +
                 "how long it waits before it reads something of yours; " +
                 "changing something here may take effect at once or ask you on the PC first; " +
-                "warn me that some sites forbid automated sign-in",
+                "warn me that some sites forbid automated sign-in; " +
+                "carry on a dropped file send from your phone",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.
