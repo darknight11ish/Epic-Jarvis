@@ -396,6 +396,8 @@ LESSON_EXEMPT = {
     "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
     # The file cleaner (2026-12-26): its list and its one card say each step.
     "file-cleaner": "you ask in chat, its numbered list and one card say each step; no lesson yet",
+    # Screenshot search (2026-12-26): two sentences in chat; the switch explains itself.
+    "screenshot-search": "you ask in chat and get a list; its switch line says what it does; no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
     # Smart memory (2026-12-13): five Settings switches, each with its own
     # detail line, and the tidy questions explain themselves when they appear;

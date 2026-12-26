@@ -61,6 +61,7 @@ bool read_moment
 bool routines_enabled
 bool sandbox_exec
 bool screen_picture
+bool screenshot_search
 bool search_everywhere_chats
 bool search_everywhere_facts
 bool search_everywhere_files
@@ -124,6 +125,7 @@ bool-no-toggle price_radar
 bool-no-toggle product_check
 bool-no-toggle quiet_recall
 bool-no-toggle routines_enabled
+bool-no-toggle screenshot_search
 bool-no-toggle search_everywhere_chats
 bool-no-toggle search_everywhere_facts
 bool-no-toggle search_everywhere_files
@@ -185,6 +187,9 @@ choice model_pick_move_up
 choice model_pick_pin
 choice nudges_per_day
 choice personality
+choice reading_how_often
+choice reading_on_find
+choice reading_redo
 choice small_approvals
 choice todo_carryover
 choice update_check_failure

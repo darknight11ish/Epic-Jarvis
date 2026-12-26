@@ -940,6 +940,7 @@ STATE_READERS = {
     # A dropped file send carries on (2026-12-26), read through its limits row.
     "upload_resume": lambda: _read_notify("upload_resume"),
     "file_cleaner": lambda: _read_notify("file_cleaner"),
+    "screenshot_search": lambda: _read_notify("screenshot_search"),
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
@@ -3201,6 +3202,11 @@ ADJUST_SECTIONS = {
     # really writes `[voicestudio] enabled`. It is a plain on/off, so the kind
     # is "switch".
     "voicestudio": (("turn on voicestudio", "switch"),),
+    # "Reading new things" (2026-12-26, jarvis_reading_log.py): its three
+    # named choices, each changed by saying it.
+    "reading-new": (("set reading new things to only when i ask", "choice"),
+                    ("change new finds to notify me", "choice"),
+                    ("set re-reading old things to never", "choice")),
 }
 
 #: Stable reason codes for a feature that cannot be changed by typing.
@@ -3464,6 +3470,7 @@ EXTRA_CONTROLS = {
     "speaks-up": ("feature_questions", "tool_ideas"),
     # The file cleaner's switch is a Limits row, not a Settings section.
     "file-cleaner": ("file_cleaner",),
+    "screenshot-search": ("screenshot_search",),
     # "Write like me" is enabled by its own voices control (POST
     # /api/voiceprint/enabled), not by a Settings toggle row.
     "write-like-me": ("write_like_me",),
@@ -3673,6 +3680,7 @@ OWN_CONTROLS = {
     "speaks-up": (("feature_questions", "tool_ideas"), ("settings_bool",), {}),
     "face-studio": ((), ("face_extra", "face_color"), {}),
     "file-cleaner": (("file_cleaner",), ("settings_bool",), {}),
+    "screenshot-search": (("screenshot_search",), ("settings_bool",), {}),
     "faces": (("face",), ("control_set", "settings_choice"), {}),
     "focus-presets": (("focus_preset",), ("control_set",), {}),
     "home-status": ((), ("settings_asks_first",), {"settings_asks_first": {"home_read"}}),
@@ -3702,6 +3710,8 @@ OWN_CONTROLS = {
     # this row's control.
     "voicestudio": (("voicestudio.enabled",),
                     ("voicestudio_set", "voicestudio_state"), {}),
+    "reading-new": (("reading_how_often", "reading_on_find", "reading_redo"),
+                    ("settings_choice",), {}),
 }
 OWN_ACTIONS = {
     "email-read": {"settings_asks_first": {"email_read"}},
@@ -4210,6 +4220,8 @@ BOTH_PHONE_WRITES = {
 #: silently inherit the promise. Each entry quotes the switch's own rule and the
 #: line it was read from.
 CARD_ON_LOOSENING = frozenset({
+    # Screenshot word search (2026-12-26): ON is one `raise_a_limit` card.
+    "screenshot_search",
     # The file cleaner (2026-12-26): ON is one `raise_a_limit` card.
     "file_cleaner",
     # "either setting on raises an approval card; turning it off is immediate"

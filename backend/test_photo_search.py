@@ -30,7 +30,8 @@ photos = tmp / "Photos"
 for rel, data in (("Summer 2024/lake.jpg", b"LAKE"), ("Summer 2024/kitchen.png", b"KITCHEN"),
                   ("screenshot.png", b"SECRET"), ("notes.txt", b"x"), (".hidden/x.jpg", b"LAKE")):
     (photos / rel).write_bytes(data)
-INDEX = tmp / "index.json"
+import jarvis_reading_log as RL  # noqa: E402
+LOG = RL.Log(tmp / "reading-log.db", key_provider=lambda: b"k" * 32)
 FW = {"photo_search": {"enabled": "on", "folder": str(photos)}}
 
 CAPTIONS = {b"LAKE": "This photo shows a brown dog swimming in a lake on a sunny afternoon",
@@ -62,17 +63,17 @@ check("only photo files, no hidden folders, relative paths",
 
 # ---- indexing -----------------------------------------------------------------------
 P._forget_for_tests()
-said = P.chat("index", framework=FW, spawn=False, clean=clean, describe=describe, path=INDEX)
+said = P.chat("index", framework=FW, spawn=False, clean=clean, describe=describe, log=LOG)
 check("indexing says nothing leaves the PC", "nothing leaves the PC" in said, said)
-doc = P.load_index(INDEX)
+doc = P.load_index(LOG)
 check("two photos described, the unchecked one left out",
       sorted(doc["photos"]) == ["Summer 2024/kitchen.png", "Summer 2024/lake.jpg"], doc["photos"].keys())
 check("the model only ever saw cleaned pictures", all(p.startswith(b"PNG:") for p in seen))
 check("the caption is tidied", doc["photos"]["Summer 2024/lake.jpg"]["caption"].startswith("a brown dog"))
-check("the status counts the skipped photo", "1 could not be checked" in P.status(INDEX), P.status(INDEX))
+check("the status counts the skipped photo", "1 could not be checked" in P.status(LOG), P.status(LOG))
 
 seen.clear()
-P.chat("index", framework=FW, spawn=False, clean=clean, describe=describe, path=INDEX)
+P.chat("index", framework=FW, spawn=False, clean=clean, describe=describe, log=LOG)
 check("a second pass describes nothing that did not change", not seen)
 
 
@@ -80,24 +81,25 @@ def no_lane(png):
     raise RuntimeError("no_lane")
 
 
-os.utime(photos / "Summer 2024/lake.jpg", (1, 1))
+(photos / "Summer 2024/lake.jpg").write_bytes(b"LAKE2")
+CAPTIONS[b"LAKE2"] = CAPTIONS[b"LAKE"]
 P._forget_for_tests()
-P.chat("index", framework=FW, spawn=False, clean=clean, describe=no_lane, path=INDEX)
-check("no Pictures lane: said plainly", "Pictures graphics-card lane is not running" in P.status(INDEX))
+P.chat("index", framework=FW, spawn=False, clean=clean, describe=no_lane, log=LOG)
+check("no Pictures lane: said plainly", "Pictures graphics-card lane is not running" in P.status(LOG))
 
 # ---- searching ------------------------------------------------------------------------
-said = P.chat("find", "the dog at the lake", framework=FW, path=INDEX)
+said = P.chat("find", "the dog at the lake", framework=FW, log=LOG)
 check("finds the lake photo, with its name and a caution", "lake.jpg" in said and "can miss" in said
       and "kitchen" not in said, said)
-check("finds by the folder's name too", "lake.jpg" in P.chat("find", "summer dog", framework=FW, path=INDEX))
-said = P.chat("find", "snow mountains", framework=FW, path=INDEX)
+check("finds by the folder's name too", "lake.jpg" in P.chat("find", "summer dog", framework=FW, log=LOG))
+said = P.chat("find", "snow mountains", framework=FW, log=LOG)
 check("no match is said plainly", "found none" in said, said)
-check("plural and singular match", P.search("birthday cakes", P.load_index(INDEX))[0]["rel"] == "Summer 2024/kitchen.png")
+check("plural and singular match", P.search("birthday cakes", P.load_index(LOG))[0]["rel"] == "Summer 2024/kitchen.png")
 
 # ---- forgetting ---------------------------------------------------------------------------
-check("forget deletes the index file only", "deleted" in P.chat("forget", path=INDEX) and not INDEX.exists()
+check("forget deletes the descriptions only", "deleted" in P.chat("forget", log=LOG) and LOG.count("photos") == 0
       and (photos / "Summer 2024/lake.jpg").exists())
-check("forgetting twice says so", "no photo index" in P.chat("forget", path=INDEX))
+check("forgetting twice says so", "no photo index" in P.chat("forget", log=LOG))
 
 # ---- the door, through the real matcher ------------------------------------------------------
 def route(t):

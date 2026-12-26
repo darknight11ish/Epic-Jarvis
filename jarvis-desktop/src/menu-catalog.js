@@ -618,6 +618,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.reading-new",
+    "title": "Reading new things",
+    "about": "When Atlas reads new or changed things, and what happens then.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "reading new things menu",
+      "show reading new things"
+    ]
+  },
+  {
     "id": "settings.wifi-reconnect",
     "title": "Wi-Fi reconnect",
     "about": "Reconnect to a saved Wi-Fi network while this PC has no internet.",
@@ -3494,6 +3515,7 @@ export const ALIASES = {
   "quiz youtube link": "brain.work.quiz.youtube",
   "quizzes": "brain.work.quiz",
   "reach": "settings.reach",
+  "reading new things": "settings.reading-new",
   "recording index": "settings.media-index",
   "referee": "settings.second-card.referee",
   "referee suggestions": "settings.second-card.referee",
@@ -3532,6 +3554,7 @@ export const ALIASES = {
   "shortcuts": "settings.shortcuts",
   "show me where to click": "settings.show-where",
   "show or hide": "settings.menu-visibility",
+  "show reading new things": "settings.reading-new",
   "show routines settings": "settings.routines",
   "show search everywhere": "settings.search-everywhere",
   "show the hands off settings": "settings.hands-off",

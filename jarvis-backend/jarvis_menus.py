@@ -324,6 +324,11 @@ MENUS: tuple = (
     _m("settings.search-everywhere", "Search everywhere",
        "Which places one search looks in: old chats, facts, files, notes.",
        names=("search everywhere menu", "show search everywhere")),
+    # "Reading new things" (2026-12-26, jarvis_reading_log.py): when Atlas
+    # reads in the background and what happens then. An ordinary card.
+    _m("settings.reading-new", "Reading new things",
+       "When Atlas reads new or changed things, and what happens then.",
+       names=("reading new things menu", "show reading new things")),
     # "Jarvis's voice" (the parity audit of 2026-10-10). ONE id for ONE
     # feature: it was `(DESKTOP,)` here while the phone had the SAME feature
     # under a second id, `entry.voices` ("Jarvis's voice row", further down),

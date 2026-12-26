@@ -420,6 +420,7 @@ SHIPPED = (
     # Photo search (2026-12-12): descriptions of the owner's own photos folder, written by the Pictures
     # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
     "jarvis_photo_search.py",
+    "jarvis_reading_log.py",
     # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
     # voice, saved as a new .wav and .txt on this PC; chat door - no patch
     "jarvis_audio_episode.py",
@@ -447,6 +448,7 @@ SHIPPED = (
     # file beside it, after one card; reached through my_files' `transcribe` - no patch
     "jarvis_transcripts.py",
     "jarvis_file_cleaner.py",
+    "jarvis_screenshot_words.py",
     # Atlas's trash bin (2026-12-13): anything Atlas deletes waits there for the owner's keep time
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule

@@ -2590,6 +2590,14 @@ resume = false
 enabled = false
 older_than_days = 30
 
+# Searching the words in your screenshots (jarvis_screenshot_words). Off (false)
+# by default. It reads the pictures in a folder called folder_name that is on
+# Folders Jarvis may look in, and keeps the words on this PC, sealed. Settings,
+# Limits, or say "turn on screenshot search" (2026-12-26).
+[screenshot_search]
+enabled = false
+folder_name = "screenshots"
+
 # ------------------------------------------------------------------------
 # YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)
 # ------------------------------------------------------------------------

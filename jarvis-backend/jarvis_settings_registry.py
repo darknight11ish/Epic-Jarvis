@@ -437,6 +437,10 @@ SECTIONS: tuple = (
             app="desktop"),
     # Search everywhere (2026-12-13, jarvis_search_everywhere.py): its four
     # switches, one card on each app.
+    # Reading new things (2026-12-26, jarvis_reading_log.py): when Atlas looks,
+    # what it does with what it finds, and re-reading with a better model.
+    Section("reading-new", ("reading new things", "reading new things settings",
+                            "what atlas reads")),
     Section("search-everywhere", ("search everywhere", "search everywhere settings",
                                   "the search everywhere page")),
 
@@ -1422,6 +1426,21 @@ def set_upload_resume(on: bool, *, peer=None, local=None) -> Outcome:
         "on where it stopped." if on else
         "Done - a dropped file send from your phone now starts again from the "
         "beginning."))
+
+
+def set_screenshot_search(on: bool, *, peer=None, local=None) -> Outcome:
+    """Screenshot word search (2026-12-26): `jarvis_limits.change`, the same
+    function both apps' Limits rows POST to. ON raises that row's one card,
+    OFF is at once."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the screenshot search switch")
+    code, out = JL.change({"key": "screenshot_search", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - screenshot search is on. Say \"read my screenshots\"." if on else
+        "Done - screenshot search is off."))
 
 
 def set_file_cleaner(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3850,6 +3869,36 @@ def set_chat_fullness_line(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(200, out)
 
 
+# --- reading new things (jarvis_reading_log.py, 2026-12-26) -------------------
+
+def _set_background(key: str, value: str) -> Outcome:
+    """One of the three reading settings. At once, no card: it changes when and
+    how the owner hears about things Atlas may already read, never what."""
+    try:
+        import jarvis_reading_log as RL
+    except Exception:
+        return _missing("reading new things")
+    try:
+        words = RL.set_setting(key, value)
+    except RL.LogError as exc:
+        return Outcome(False, str(exc))
+    except Exception as exc:
+        return Outcome(False, f"That reading setting could not be saved ({type(exc).__name__}).")
+    return _say(200, {"ok": True, "message": words})
+
+
+def set_background_how_often(value: str, *, peer=None, local=None) -> Outcome:
+    return _set_background("how_often", value)
+
+
+def set_background_on_find(value: str, *, peer=None, local=None) -> Outcome:
+    return _set_background("on_find", value)
+
+
+def set_background_redo(value: str, *, peer=None, local=None) -> Outcome:
+    return _set_background("redo", value)
+
+
 def set_search_everywhere_chats(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_search_everywhere("chats", on)
 
@@ -4118,6 +4167,11 @@ BOOL_SETTINGS: tuple = (
                 "resuming dropped uploads", "resuming dropped file sends",
                 "carrying on dropped file sends", "carry on dropped sends"),
                None, set_upload_resume),
+    # Screenshot word search (2026-12-26), a Limits row on both apps.
+    BoolSetting("screenshot_search",
+               ("screenshot search", "screenshot word search", "searching my screenshots",
+                "reading my screenshots"),
+               None, set_screenshot_search),
     # The file cleaner (2026-12-26). Its controls are rows in the Limits card
     # on both apps, so section None.
     BoolSetting("file_cleaner",
@@ -6736,6 +6790,42 @@ def set_update_check_failure(value: str, *, peer=None, local=None) -> Outcome:
 
 
 CHOICE_SETTINGS: tuple = (
+    # Reading new things (2026-12-26): the owner asked that all of it be easy to
+    # change by chat and Atlas Live.
+    ChoiceSetting(
+        "reading_how_often",
+        ("reading new things", "how often you read new things", "how often you look for new things",
+         "looking for new things", "the reading schedule"),
+        "reading-new",
+        {"nightly": "nightly", "every night": "nightly", "once a night": "nightly",
+         "soon after arrival": "arrival", "soon after things arrive": "arrival", "arrival": "arrival",
+         "every hour": "arrival", "hourly": "arrival",
+         "only when i ask": "ask", "when i ask": "ask", "only when asked": "ask", "manual": "ask"},
+        set_background_how_often,
+        "when Atlas looks for new or changed things: nightly (and when you ask), soon after they "
+        "arrive, or only when you ask"),
+    ChoiceSetting(
+        "reading_on_find",
+        ("new finds", "what you do with new finds", "when you find something new",
+         "new reading results"),
+        "reading-new",
+        {"morning briefing": "briefing", "the morning briefing": "briefing", "briefing": "briefing",
+         "quiet": "quiet", "quiet notes": "quiet", "just keep notes": "quiet",
+         "notification": "notify", "notify me": "notify", "send a notification": "notify"},
+        set_background_on_find,
+        "what happens when Atlas reads something new: the morning briefing, quiet notes, or a "
+        "notification"),
+    ChoiceSetting(
+        "reading_redo",
+        ("re-reading old things", "rereading old things", "reading old things again",
+         "redoing old things"),
+        "reading-new",
+        {"only when i ask": "ask", "when i ask": "ask", "ask": "ask",
+         "at night": "nightly", "nightly": "nightly", "slowly at night": "nightly",
+         "never": "never", "off": "never"},
+        set_background_redo,
+        "what happens to old items when a better model can read them: only when you ask, at night, "
+        "or never"),
     # Model auto-pick's override and its return time (2026-12-13). The values
     # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
     # The ONE model-pick setting (the owner's pick, 2026-12-19).
@@ -7890,6 +7980,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # sentence: the word he hears is the word he may say back, and
             # "undo" resolves it through `choice_from_words`.
             return None if row is None else _option_words(setting, LIM.value_of(row))
+        if key.startswith("reading_"):
+            import jarvis_reading_log as RL
+            return _option_words(setting, RL.load()[key[len("reading_"):]])
         if key == "mic_press":
             import jarvis_mic_press as MP
             return _option_words(setting, MP.mode())
@@ -9653,6 +9746,7 @@ def explain_setting_words(found: dict) -> str:
 #: On/off rows whose own setter raises an approval card on the way ON (each
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
+    "screenshot_search",
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
@@ -9680,7 +9774,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people upload_resume file_cleaner
+    memory_people upload_resume file_cleaner screenshot_search
 """.split())
 
 
