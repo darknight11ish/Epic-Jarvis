@@ -1916,8 +1916,7 @@ def _cw_find(LC, args: dict, now: float) -> tuple:
         hits = [e for e in hits if str(e.get("time") or "") == clock_at]
     if not hits:
         return None, {"problem": f'no coming event on the Atlas calendar matches "{what}". '
-                                 "Events in Google Calendar or a calendar link cannot be "
-                                 "changed with this tool."}
+                                 "Events in a calendar link cannot be changed."}
     if len(hits) > 1:
         return None, {"problem": "several events fit. Ask the owner which one, then send "
                                  "`on` (its day) and `at` (its start time).",
@@ -2015,6 +2014,211 @@ def _cw_changes(LC, ev: dict, args: dict, now: float) -> dict:
     return body
 
 
+# ---- the same tool on Google Calendar (2026-12-26) --------------------------
+#
+# ONE card, asked under Google's own action name (google_calendar_write), and
+# the write itself still goes through jarvis_google_calendar's own create /
+# update / delete, which refuse anything but a person's yes.
+
+#: How far ahead a Google event can be found to change or remove.
+CW_GOOGLE_DAYS = 60
+
+_CW_NOT_GOOGLE = ("Google Calendar can only be changed with the Google sign-in way, "
+                  "which is not set up on this PC.")
+
+
+def _cw_calendar(args: dict) -> str:
+    """"google", "atlas", or "" when the call does not say."""
+    said = _cw_given(args, "calendar").lower()
+    if not said:
+        return ""
+    return "google" if said in ("google", "gmail") else "atlas"
+
+
+def _cw_google_rows(now: float) -> tuple:
+    """(events in the Atlas calendar's shape, None) or (None, why not)."""
+    try:
+        import jarvis_google_calendar as G
+        got = G.list_events(CW_GOOGLE_DAYS, now=datetime.datetime.fromtimestamp(
+            now, datetime.timezone.utc))
+    except Exception:
+        got = {}
+    if not got.get("ok"):
+        return None, "Google Calendar could not be read just now."
+    out = []
+    for row in got.get("events") or []:
+        start, end = _free_stamp(row.get("start")), _free_stamp(row.get("end"))
+        if start is None or not row.get("id"):
+            continue
+        ev = {"id": str(row["id"]), "title": str(row.get("summary") or "(no title)"),
+              "place": str(row.get("where") or ""), "recurrence": "none",
+              "raw": {k: str(row.get(k) or "") for k in ("summary", "start", "end", "where")}}
+        if isinstance(start, datetime.datetime):
+            end = end if isinstance(end, datetime.datetime) and end > start \
+                else start + datetime.timedelta(minutes=60)
+            ev.update(date=start.date().isoformat(), time=f"{start:%H:%M}", all_day=False,
+                      end_date=end.date().isoformat(), end_time=f"{end:%H:%M}")
+        else:
+            # Google's all-day end is the day AFTER the last one.
+            last = end - datetime.timedelta(days=1) if end and end > start else start
+            ev.update(date=start.isoformat(), time=None, all_day=True,
+                      end_date=last.isoformat(), end_time=None)
+        out.append(ev)
+    return out, None
+
+
+def _cw_google_find(rows: list, args: dict, now: float) -> tuple:
+    """(the ONE event meant, None) or (None, a state saying why not)."""
+    what = normalise(_cw_given(args, "title"))
+    if not what:
+        return None, {"problem": "which event? Send words from its title as `title`."}
+    keys = [w for w in what.split() if w not in _CAL_FILLER] or what.split()
+    on = _cw_given(args, "on") or _cw_given(args, "just_date")
+    day = _cw_day(on, now) if on else None
+    hits = [e for e in rows if all(k in normalise(e["title"]).split() for k in keys)
+            and (day is None or e["date"] == day)]
+    if _cw_given(args, "at"):
+        clock_at = _cw_clock(_cw_given(args, "at"))
+        hits = [e for e in hits if str(e.get("time") or "") == clock_at]
+    # A repeating event comes back once per date: the soonest is the one meant
+    # unless the call named a day.
+    if day is None and len({(e["title"], e.get("time")) for e in hits}) == 1:
+        hits = hits[:1]
+    if not hits:
+        return None, {"problem": f'no event in Google Calendar in the next {CW_GOOGLE_DAYS} '
+                                 f'days matches "{what}".', "missing": True}
+    if len(hits) > 1:
+        return None, {"problem": "several events fit. Ask the owner which one, then send "
+                                 "`on` (its day) and `at` (its start time).",
+                      "events": [_cal_said(e, now) for e in hits[:CW_MOST_NAMED]]}
+    return hits[0], None
+
+
+def _cw_google_fields(ev: dict) -> dict:
+    """The five values Google is sent, times with that day's own UTC offset."""
+    def stamp(day: str, clock_at: str) -> str:
+        return datetime.datetime.combine(
+            datetime.date.fromisoformat(day),
+            datetime.time.fromisoformat(clock_at)).astimezone().isoformat()
+
+    last = str(ev.get("end_date") or ev["date"])
+    if ev.get("all_day") or not ev.get("time"):
+        start = str(ev["date"])
+        end = (datetime.date.fromisoformat(last) + datetime.timedelta(days=1)).isoformat()
+    else:
+        start = stamp(ev["date"], ev["time"])
+        if ev.get("end_time"):
+            end = stamp(last, ev["end_time"])
+        else:
+            end = (datetime.datetime.fromisoformat(start)
+                   + datetime.timedelta(minutes=60)).isoformat()
+    return {"summary": str(ev.get("title") or "")[:300], "start": start, "end": end,
+            "where": str(ev.get("place") or "")[:300],
+            "description": str(ev.get("notes") or "")[:2000]}
+
+
+def _cw_google_plan(LC, do: str, args: dict, now: float) -> tuple:
+    """`calendar_write_plan` for Google Calendar. Writes nothing."""
+    def no(why: str) -> tuple:
+        return {"problem": why}, "Change the calendar"
+
+    if not _google_calendar_writable():
+        return no(_CW_NOT_GOOGLE)
+    if _cw_given(args, "repeat") not in ("", "none") or _cw_given(args, "remind_minutes"):
+        return no("a repeat or a reminder cannot be set on a Google event from here. "
+                  "Use the Atlas calendar for that, or set it in Google Calendar.")
+    rows, why_not = _cw_google_rows(now)
+    if rows is None:
+        return no(why_not)
+    try:
+        before = None
+        if do != "add":
+            before, why = _cw_google_find(rows, args, now)
+            if why is not None:
+                return why, "Change the calendar"
+        if do == "remove":
+            lines = ["Remove this event from your Google Calendar?", ""] + _cw_lines(before)
+            lines += ["", "If it repeats, only this one date goes. Atlas cannot bring it "
+                          "back. Nothing changes unless you approve it."]
+            return ({"do": do, "calendar": "google", "id": before["id"],
+                     "before": before["raw"]}, "\n".join(lines))
+        if do == "add":
+            after = LC._fields(_cw_new_fields(LC, args, now), None)
+        else:
+            merged = dict(before, **_cw_changes(LC, before, args, now))
+            after = LC._fields({k: merged[k] for k in
+                                ("title", "date", "time", "all_day", "end_date",
+                                 "end_time", "place") if k in merged}, None)
+            if _cw_given(args, "notes"):
+                after["notes"] = _cw_given(args, "notes")
+    except ValueError as exc:
+        return no(str(exc))
+    if len(after.get("notes") or "") > CW_MAX_NOTES:
+        return no(f"the notes are too long to show on one card. Keep them under "
+                  f"{CW_MAX_NOTES} characters.")
+    shown = dict(after, recurrence="none", remind_minutes=None)
+    if shown.get("time") and not shown.get("all_day") and not shown.get("end_time"):
+        # Google needs an end, so the card shows the hour it will be given.
+        ends = datetime.datetime.combine(
+            datetime.date.fromisoformat(shown["date"]),
+            datetime.time.fromisoformat(shown["time"])) + datetime.timedelta(minutes=60)
+        shown.update(end_date=ends.date().isoformat(), end_time=f"{ends:%H:%M}")
+    same = ("title", "date", "time", "all_day", "end_date", "end_time", "place")
+    if before is not None and not shown.get("notes") \
+            and all((shown.get(k) or "") == (before.get(k) or "") for k in same):
+        return no("that would change nothing: the event already says that.")
+    moved = before is None or any(shown.get(k) != before.get(k)
+                                  for k in ("date", "time", "all_day"))
+    if moved and _cw_passed(shown, now):
+        return no("that time has already passed. Ask the owner for another one.")
+    if before is None:
+        lines = ["Add this event to your Google Calendar?", ""] + _cw_lines(shown)
+    else:
+        lines = ["Change this event in your Google Calendar?", "", "Now:"]
+        lines += _cw_lines(before) + ["", "After:"] + _cw_lines(shown)
+        lines += ["", "If it repeats, only this one date changes."]
+    lines += ["", "This is your Google Calendar, so it is sent to Google. Nothing changes "
+                  "unless you approve it."]
+    state = {"do": do, "calendar": "google", "fields": _cw_google_fields(shown)}
+    if before is not None:
+        state.update(id=before["id"], before=before["raw"])
+    return state, "\n".join(lines)
+
+
+def _cw_google_run(state: dict, now: float, verdict) -> dict:
+    """Send what the approved Google card showed."""
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why}
+
+    try:
+        import jarvis_google_calendar as G
+    except Exception:
+        return no("Google Calendar is not available here. Nothing was changed.")
+    # The card above IS Google's card: its verdict is handed to the module,
+    # which checks it is a person's yes. Without one it asks for itself.
+    gate = (lambda *_a, **_k: verdict) if verdict is not None else None
+    do = state["do"]
+    if do != "add":
+        rows, _why = _cw_google_rows(now)
+        row = next((e for e in rows or [] if e["id"] == state.get("id")), None)
+        if row is None or row["raw"] != state.get("before"):
+            return no("that event changed while the card was waiting, or could not be "
+                      "read, so nothing was done. Ask again.")
+    if do == "add":
+        code, out = G.create_event(dict(state["fields"]), gate=gate)
+    elif do == "change":
+        code, out = G.update_event(dict(state["fields"], event_id=state["id"]), gate=gate)
+    else:
+        code, out = G.delete_event({"event_id": state["id"]}, gate=gate)
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        why = str((out or {}).get("error") or "Google did not take it").rstrip(".")
+        return no(f"{why}. Nothing was changed.")
+    title = (state.get("fields") or {}).get("summary") \
+        or (state.get("before") or {}).get("summary") or "the event"
+    verb = {"add": "Added to", "change": "Changed on", "remove": "Removed from"}[do]
+    return {"ok": True, "said": f"{verb} your Google Calendar: {title}."}
+
+
 def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     """(state, card) for one `calendar_write` call. Writes nothing.
 
@@ -2030,17 +2234,31 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     LC = _local_calendar_module()
     if LC is None:
         return no("the Atlas calendar is not part of this PC's copy of Atlas yet.")
-    if not LC.is_on():
-        return no(CALENDAR_OFF_SAID)
     do = _CW_DO.get(_cw_given(args, "do").lower())
     if do is None:
         return no('`do` is "add", "change" or "remove".')
+    # Which calendar: the one the call names, else the one the owner prefers.
+    named = _cw_calendar(args)
+    preferred_google = _calendar_preferred(LC) == "google" and _google_calendar_writable()
+    if named == "google" or (not named and preferred_google):
+        state, card = _cw_google_plan(LC, do, args, now)
+        # Not named and not in Google: it may be one of the Atlas ones.
+        if named or not state.get("missing") or not LC.is_on():
+            return state, card
+    if not LC.is_on():
+        return no(CALENDAR_OFF_SAID)
     try:
         before = None
         only = None
         if do != "add":
             before, why = _cw_find(LC, args, now)
             if why is not None:
+                # Not on the Atlas calendar and none named: look in Google.
+                if not named and not preferred_google and not why.get("events") \
+                        and _cw_given(args, "title") and _google_calendar_writable():
+                    state, card = _cw_google_plan(LC, do, args, now)
+                    if not state.get("missing"):
+                        return state, card
                 return why, "Change the calendar"
             if _cw_given(args, "just_date"):
                 if str(before.get("recurrence") or "none") == "none":
@@ -2108,7 +2326,8 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     return state, "\n".join(lines)
 
 
-def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
+def calendar_write_run(state: dict, now: Optional[float] = None,
+                       verdict=None) -> dict:
     """Do what the approved card showed, and say what was done."""
     now = time.time() if now is None else float(now)
 
@@ -2117,6 +2336,8 @@ def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
 
     if not isinstance(state, dict) or state.get("problem") or not state.get("do"):
         return no(str((state or {}).get("problem") or "there was nothing to do."))
+    if state.get("calendar") == "google":
+        return _cw_google_run(state, now, verdict)
     LC = _local_calendar_module()
     if LC is None or not LC.is_on():
         return no(CALENDAR_OFF_SAID)

@@ -2142,6 +2142,8 @@ SEND_FILE_ACTION = "send_file_to_phone"
 #: CALENDAR_WRITE_TOOLS, so the after-outside-text rule covers it too.
 CALENDAR_WRITE_TOOL = "calendar_write"
 CALENDAR_WRITE_ACTION = "calendar_write"
+#: ... and for an event in Google Calendar (jarvis_google_calendar.ACTION_WRITE).
+GOOGLE_CALENDAR_WRITE_ACTION = "google_calendar_write"
 
 #: "Text a contact for me" (2026-11-04, hands-free mode; jarvis_handsfree.py,
 #: docs/JARVIS-API.md section 191). ONE text, ONE card naming the contact and
@@ -3335,7 +3337,7 @@ def _prepare_calendar_write(args: dict):
     return plan(args or {})
 
 
-def _run_calendar_write(args: dict, state, **_) -> dict:
+def _run_calendar_write(args: dict, state, verdict=None, **_) -> dict:
     """execute() for `calendar_write`: the card said yes, so do what it showed."""
     try:
         import jarvis_quick as QUICK
@@ -3343,6 +3345,8 @@ def _run_calendar_write(args: dict, state, **_) -> dict:
     except (Exception, AttributeError) as exc:              # noqa: BLE001
         return {"ok": False, "error": "changing the calendar is not available here "
                                       f"({type(exc).__name__})"}
+    if isinstance(state, dict) and state.get("calendar") == "google":
+        return run(state, verdict=verdict)
     return run(state)
 
 
@@ -8666,10 +8670,12 @@ TOOLS: dict = {
         instead={"email_check": "For messages, use email_check."}),
     CALENDAR_WRITE_TOOL: Tool(
         CALENDAR_WRITE_TOOL,
-        "Add, change or remove ONE event on the owner's Atlas calendar. The owner "
-        "approves it on a card first. Not Google Calendar.",
+        "Add, change or remove ONE event on the owner's Atlas or Google calendar. "
+        "The owner approves it on a card first.",
         {"type": "object", "properties": {
             "do": {"type": "string", "enum": ["add", "change", "remove"]},
+            "calendar": {"type": "string", "enum": ["atlas", "google"],
+                         "description": "only if they say which"},
             "title": {"type": "string",
                       "description": "add: the event's name. change/remove: words from "
                                      "the name of the event meant"},
@@ -29496,6 +29502,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "outcome": "no card needed" if ran else "refused"})
         return
 
+    if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) \
+            and state.get("calendar") == "google":
+        # A Google event is asked under Google's own action name, so its own
+        # setting ("never" included) is the one that counts.
+        action_name = GOOGLE_CALENDAR_WRITE_ACTION
     if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) and state.get("problem"):
         # NOTHING TO APPROVE, so no card: the calendar is off, the time could
         # not be read or has passed, or no one event (or several) fits. Event
@@ -29903,6 +29914,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # length check below, so a card is never cut short by it.
     shaped = watch.shaped_by(args)
     if note_why:
+        if name == CALENDAR_WRITE_TOOL:
+            # The rule is the notes' rule, but this card changes a calendar.
+            note_why = note_why.replace("writing to your notes", "changing your calendar")
         plan_text = f"{plan_text}\n\n{note_why}"
     if project_ask_why:
         plan_text = f"{plan_text}\n\n{project_ask_why}"
@@ -30276,6 +30290,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # running tasks - this answer's own mark, read at every step.
             kwargs["checkpoint"] = (lambda tid=task_id, w=watch:
                                     "stop" if w.stopped() else tc.checkpoint(tid))
+        if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) \
+                and state.get("calendar") == "google":
+            kwargs["verdict"] = verdict     # the yes this card just got
         step["ran"] = True
         if phone_ok:
             # The audit line for a phone plan run without a card, written only

@@ -47264,8 +47264,8 @@ The `calendar_write` chat tool (`jarvis_agent.py`; the work is `jarvis_quick.cal
 `calendar_write_run`). **No route and no app screen:** it raises an ordinary approval card, so both apps
 already show it. **Built and tested on the development machine only: not yet tried on the owner's PC.**
 
-- **One event per card**: add, change or remove, on the Atlas calendar only. Never Google Calendar or a
-  calendar link. No bulk form. A repeating event changes or goes as a whole series, or just one date
+- **One event per card**: add, change or remove, on the Atlas calendar or Google Calendar (below).
+  Never a calendar link. No bulk form. A repeating event changes or goes as a whole series, or just one date
   of it (`just_date`; §164.3).
 - **The card** is written by code and shows every value that will be saved (before and after for a
   change), a clash warning, and that a removal cannot be undone. An event that changed while the card
@@ -47277,4 +47277,12 @@ already show it. **Built and tested on the development machine only: not yet tri
 - **Off until switched on** (Settings, what the AI may use, "Timers, lists and plans").
 - The fixed sentences of section 21 (`jarvis_quick`, "add dentist to my calendar Friday at 3") are
   unchanged: no model and no card.
+- **Google Calendar (2026-12-26).** `calendar: "google"`, or unsaid when the owner prefers Google and
+  the sign-in way is connected. With no preference, an event that only Google has is found there when
+  the Atlas calendar has no match. **One card**, asked under Google's own action
+  `google_calendar_write` (so its setting counts), and the write still goes through
+  `jarvis_google_calendar.create_event` / `update_event` / `delete_event` with that verdict. Events up
+  to 60 days ahead can be found; one that changed while the card waited is left alone. No repeats or
+  reminders on Google, and only the one date of a repeating Google event changes. **Tests:**
+  `backend/test_calendar_write_google.py` (Google is a stand-in; never tried against real Google).
 
