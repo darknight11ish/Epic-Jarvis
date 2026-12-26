@@ -526,6 +526,9 @@ TIER_A = (
     "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
     "protect_from_jarvis", "github_search",
     "send_file_to_phone",
+    # Changing the Atlas calendar from chat (2026-12-26): its own switch, and
+    # every change still raises its ONE card.
+    "calendar_write",
     # The vault tools (2026-11-30, PR-N1): reading the owner's own Obsidian
     # vault, changing one note, and moving notes out of it. Each has its own
     # Tools-page switch here; the two changing ones still raise their ONE card.
@@ -737,7 +740,7 @@ TOOL_GROUPS = (
       "vault_read", "vault_write", "vault_delete", "quiz_me")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
-      "cancel_scheduled", "snooze_scheduled", "edit_scheduled")),
+      "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "calendar_write")),
     ("Connected accounts & home", TIER_B),
     ("Safety and sharing",
      ("protect_from_jarvis", "github_search", "send_file_to_phone")),
@@ -1611,6 +1614,7 @@ GROUPS = (
                             # module does not refuse a looser tier itself.
                             "import_notion_export", "organize_obsidian_vault",
                             "send_file_to_phone",
+                            "calendar_write",
                             "protect_item", "unprotect_item",
                             "edit_vault_note",
                             # Deleting notes (jarvis_notes_edit.py, 2026-11-23;

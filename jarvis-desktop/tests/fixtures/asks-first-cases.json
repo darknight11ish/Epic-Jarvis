@@ -489,6 +489,24 @@
        "windows_hello": false
       },
       {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
        "action": "protect_item",
        "confirmations": 1,
        "fixed": false,
@@ -4069,7 +4087,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -4310,6 +4329,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -5603,6 +5630,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -9186,7 +9231,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -9427,6 +9473,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -10716,6 +10770,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -14299,7 +14371,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -14540,6 +14613,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -15840,6 +15921,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -19425,7 +19524,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -19666,6 +19766,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -20966,6 +21074,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -24551,7 +24677,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -24792,6 +24919,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -26089,6 +26224,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -29672,7 +29825,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -29913,6 +30067,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -31212,6 +31374,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -34795,7 +34975,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -35036,6 +35217,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -36333,6 +36522,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -39931,7 +40138,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -40172,6 +40380,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -41465,6 +41681,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -45058,7 +45292,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -45299,6 +45534,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -46594,6 +46837,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -50177,7 +50438,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -50418,6 +50680,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -51722,6 +51992,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -55307,7 +55595,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -55548,6 +55837,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -56845,6 +57142,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -60428,7 +60743,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -60669,6 +60985,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -61534,6 +61858,7 @@
   "protect_from_jarvis",
   "github_search",
   "send_file_to_phone",
+  "calendar_write",
   "vault_read",
   "vault_write",
   "vault_delete",

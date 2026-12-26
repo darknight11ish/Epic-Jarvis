@@ -1540,6 +1540,10 @@
      "name": "Reading your calendar"
     },
     {
+     "id": "calendar_write",
+     "name": "Adding, changing and removing Atlas calendar events (one card each)"
+    },
+    {
      "id": "email_check",
      "name": "Reading your email"
     },

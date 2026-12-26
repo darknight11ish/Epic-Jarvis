@@ -603,6 +603,10 @@ write_notes_after_outside_text = "ask"
 # FORCED to "ask", with its own outbound worst-case line (never looser). A
 # follow-up patch can classify it; keep this line at "ask".
 send_file_to_phone       = "ask"
+# One event added, changed or removed on the Atlas calendar by the chat tool
+# (2026-12-26, jarvis_quick.calendar_write_plan). ONE card per event, showing
+# everything that will be saved. Keep this at "ask".
+calendar_write           = "ask"
 # "Text a contact for me" (2026-11-04, hands-free mode; jarvis_handsfree.py,
 # backend/handsfree.patch). ONE card per text, naming the contact and the EXACT
 # message word for word; nothing is sent until that card is answered. The phone

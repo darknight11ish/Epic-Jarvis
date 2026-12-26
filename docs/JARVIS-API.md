@@ -47251,3 +47251,23 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. Changing the calendar in your own words (added 2026-12-26)
+
+The `calendar_write` chat tool (`jarvis_agent.py`; the work is `jarvis_quick.calendar_write_plan` /
+`calendar_write_run`). **No route and no app screen:** it raises an ordinary approval card, so both apps
+already show it. **Built and tested on the development machine only: not yet tried on the owner's PC.**
+
+- **One event per card**: add, change or remove, on the Atlas calendar only. Never Google Calendar or a
+  calendar link. No bulk form. A repeating event changes or goes as a whole series.
+- **The card** is written by code and shows every value that will be saved (before and after for a
+  change), a clash warning, and that a removal cannot be undone. An event that changed while the card
+  waited is left alone.
+- **No card at all** when there is nothing to approve: the calendar is off, the time has passed or
+  cannot be read, or no event (or more than one) fits.
+- **Gate**: action `calendar_write`, tier `ask`, also in `NEEDS_A_PERSON`; `local`, reversible `hard`,
+  so it needs no Windows Hello or fingerprint. The after-outside-text rule covers it.
+- **Off until switched on** (Settings, what the AI may use, "Timers, lists and plans").
+- The fixed sentences of section 21 (`jarvis_quick`, "add dentist to my calendar Friday at 3") are
+  unchanged: no model and no card.
+
