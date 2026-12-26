@@ -9,6 +9,7 @@ with a "401" text page. This starts the real `jarvis_hud.py` and talks to it.
 from __future__ import annotations
 
 import http.client
+import json
 import os
 import re
 import shutil
@@ -19,6 +20,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -204,8 +206,32 @@ found = re.search(r"jdk1\.[A-Za-z0-9_.-]+", added.stdout)
 check("a browser's key can be made on the PC", bool(found), added.stdout + added.stderr)
 KEY = found.group(0) if found else ""
 
+# The server is started through a small launcher that stands in for two things
+# this machine cannot do, both only for the "Sign in a browser" checks below: a
+# request carrying X-Test-Mesh counts as coming from another device on the mesh,
+# and the pair_device card is answered "yes" after a moment (a real PC asks the
+# owner with Windows Hello; test_devices.py drives the gate's own rules).
+(tmp / "launch.py").write_text("""
+import json, runpy, sys, time, types
+sys.path.insert(0, ".")
+import jarvis_devices as D
+real = D._peer_local
+CARD = sys.argv[1]
+D._peer_local = lambda h: (("100.64.0.9", "100.64.0.5")
+                           if h.headers.get("X-Test-Mesh") else real(h))
+def card(action, detail, prompt):
+    open(CARD, "w", encoding="utf-8").write(json.dumps([action, detail, prompt]))
+    time.sleep(3)
+    return types.SimpleNamespace(tier="ask", allowed=True, outcome="approved",
+                                 request_id=None, reason="")
+D._gate = card
+sys.argv = ["jarvis_hud.py"]
+runpy.run_path("jarvis_hud.py", run_name="__main__")
+""", encoding="utf-8")
+
 log = open(tmp / "server.log", "w", encoding="utf-8")
-server = subprocess.Popen([sys.executable, "-B", "jarvis_hud.py"], cwd=app, env=env,
+server = subprocess.Popen([sys.executable, "-B", str(tmp / "launch.py"),
+                           str(tmp / "card.json")], cwd=app, env=env,
                           stdout=log, stderr=subprocess.STDOUT)
 
 
@@ -215,6 +241,109 @@ class ByName(http.client.HTTPSConnection):
     def connect(self):
         sock = socket.create_connection(("127.0.0.1", self.port), timeout=self.timeout)
         self.sock = self._context.wrap_socket(sock, server_hostname="mypc.nord")
+
+
+#: Runs the sign-in page's OWN script in Node, as an iPad's Safari would:
+#: stand-ins for the handful of page things it touches, and a fetch that sends
+#: what Safari would (Host, Origin) to the real server, from the mesh.
+PAGE_DRIVER = r"""
+const fs = require("fs"), http = require("http");
+const [page, port, hash, typed] = [process.argv[2], +process.argv[3], process.argv[4], process.argv[5]];
+const script = /<script[^>]*>([\s\S]*)<\/script>/.exec(fs.readFileSync(page, "utf8"))[1];
+const host = "mypc.nord:" + port, out = { cookie: "", words: "", errors: [] };
+const els = {};
+function el(id) {
+  if (!els[id]) els[id] = { id, value: "", hidden: true, disabled: false, listeners: {},
+    set textContent(v) { this.text = v; if (id === "w" && v) out.words = v;
+      if (id === "e" && v) { out.errors.push(v); done(); } },
+    get textContent() { return this.text || ""; },
+    addEventListener(k, f) { this.listeners[k] = f; }, click() { this.listeners.click(); } };
+  return els[id];
+}
+function done() { out.hash = location.hash; console.log(JSON.stringify(out)); process.exit(0); }
+const location = { hash: hash, pathname: "/sign-in", replace: () => done() };
+const history = { replaceState: () => { location.hash = ""; } };
+const navigator = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari", maxTouchPoints: 5 };
+function fetch(path, opts) {
+  return new Promise((resolve, reject) => {
+    const headers = Object.assign({ Host: host, Origin: "http://" + host, "X-Test-Mesh": "1",
+      "Content-Length": Buffer.byteLength(opts.body) }, opts.headers);
+    const req = http.request({ host: "127.0.0.1", port, path, method: opts.method, headers }, (res) => {
+      let body = "";
+      res.on("data", (d) => { body += d; });
+      res.on("end", () => {
+        if (res.headers["set-cookie"]) out.cookie = res.headers["set-cookie"][0];
+        if (path === "/api/pair/collect" && res.statusCode === 200) out.collected = body;
+        resolve({ status: res.statusCode, ok: res.statusCode < 300,
+                  json: () => Promise.resolve(JSON.parse(body)) });
+      });
+    });
+    req.on("error", reject);
+    req.end(opts.body);
+  });
+}
+setTimeout(() => { out.errors.push("timed out"); done(); }, 40000);
+new Function("document", "location", "history", "navigator", "fetch", script)(
+  { getElementById: el }, location, history, navigator, fetch);
+if (typed) { el("c").value = typed; el("go").click(); }
+"""
+
+
+def browser_sign_in_checks():
+    """"Sign in a browser", end to end against the real server: the PC starts
+    it, the page's own script claims, the card is answered, the cookie works."""
+    node = shutil.which("node")
+    status, _, body = ask("/sign-in", headers={"X-Test-Mesh": "1"})
+    check("the QR code's page is served to a device on the mesh, with no key",
+          status == 200 and "Sign in a browser" in body and SHARED not in body, f"{status}")
+    check("...and only runs its own script",
+          "default-src 'none'" in ask("/sign-in")[1].get("Content-Security-Policy", ""))
+    if not node:
+        print("Not run: node is not installed, so the page's script was not driven")
+        return
+    (tmp / "page.html").write_text(body, encoding="utf-8")
+    (tmp / "driver.js").write_text(PAGE_DRIVER, encoding="utf-8")
+
+    def start():
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+        conn.request("POST", "/api/pair/start",
+                     body=json.dumps({"address": "mypc.nord", "for": "browser"}),
+                     headers={"X-Jarvis-Token": SHARED, "X-Jarvis-Client": "hud",
+                              "Content-Type": "application/json"})
+        r = conn.getresponse()
+        got = json.loads(r.read())
+        conn.close()
+        return r.status, got
+
+    for way in ("scanned link", "typed code"):
+        status, started = start()
+        check(f"{way}: the PC starts a browser sign-in", status == 200 and "qr" in started,
+              f"{status} {started}")
+        if status != 200:
+            return
+        link = urlsplit(started["qr"])
+        args = [node, str(tmp / "driver.js"), str(tmp / "page.html"), str(port)]
+        args += ["#" + link.fragment] if way == "scanned link" else ["", started["code"]]
+        ran = subprocess.run(args, capture_output=True, text=True, timeout=120)
+        try:
+            seen = json.loads(ran.stdout.strip().splitlines()[-1])
+        except Exception:
+            check(f"{way}: the page's script runs", False, ran.stdout + ran.stderr)
+            return
+        card_file = tmp / "card.json"
+        card = json.loads(card_file.read_text(encoding="utf-8")) if card_file.is_file() else ["", "", ""]
+        words = seen["words"].split(" \u00b7 ")
+        check(f"{way}: the page shows the same four words as the card",
+              len(words) == 4 and card[0] == "pair_device" and " \u00b7 ".join(words) in card[2],
+              f"{seen} {card}")
+        key = seen["cookie"].split(";")[0].partition("=")[2]
+        check(f"{way}: approved, the PC sets the cookie and the page never gets the key",
+              key.startswith("jdk1.") and "HttpOnly" in seen["cookie"]
+              and "jdk1." not in seen.get("collected", "jdk1."), str(seen))
+        check(f"{way}: the secret left the address bar", seen.get("hash") == "", str(seen))
+        status, _, page = ask("/", headers={"Cookie": f"jarvis_token={key}"})
+        check(f"{way}: and that browser is signed in", status == 200
+              and "hud-web-bridge.js" in page, str(status))
 
 
 def ask(path, *, method="GET", headers=None, host=None, tls=None):
@@ -291,6 +420,8 @@ try:
                           headers={"Origin": "http://evil.example", "X-Jarvis-Token": KEY,
                                    "Content-Length": "0"})
     check("another site's Origin is still refused", status == 403, f"{status} {body}")
+
+    browser_sign_in_checks()
 
     if HAVE_CRYPTO:
         status, headers, body = ask("/atlas-certificate.crt")

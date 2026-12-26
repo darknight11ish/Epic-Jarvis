@@ -678,7 +678,9 @@
           Each phone gets its own key, and you can remove any one of them
           without touching the others. To add a phone, press
           <strong>Pair a phone</strong> and scan the code with the Atlas app
-          on that phone - over Tailscale or NordVPN Meshnet only.
+          on that phone - over Tailscale or NordVPN Meshnet only. For an iPad
+          or another web browser, press <strong>Sign in a browser</strong> and
+          point its camera at the code.
         </p>
         <p class="state" id="dv-state" role="status">Asking Atlas…</p>
         <div id="dv-body" hidden>
@@ -702,6 +704,7 @@
           <p class="note" id="dv-address-problem" role="status" hidden></p>
           <div class="row">
             <button class="btn" id="dv-pair" type="button">Pair a phone</button>
+            <button class="btn ghost" id="dv-browser" type="button">Sign in a browser</button>
             <span class="status" id="dv-pair-status" role="status"></span>
           </div>
           <p class="note" id="dv-pair-why" hidden></p>
@@ -710,7 +713,7 @@
             <div id="dv-code-box" hidden>
               <img class="dv-qr" id="dv-qr" alt="The pairing code. Scan it with the Atlas app on your phone." />
               <p class="note">
-                Can't scan? Type this code on the phone:
+                <span id="dv-code-say">Can't scan? Type this code on the phone:</span>
                 <strong class="dv-code" id="dv-code"></strong>
               </p>
               <p class="note" id="dv-countdown"></p>
@@ -768,8 +771,12 @@
               <input id="dv-mint-terminal" class="tick" type="checkbox" />
               <span>PowerShell on this PC (jarvis_devices.py --add-device)</span>
             </label>
+            <label class="satellite-switch" id="dv-mint-scan-row" hidden>
+              <input id="dv-mint-scan" class="tick" type="checkbox" />
+              <span>Sign in a browser (scanning a code, then a card on this PC)</span>
+            </label>
             <p class="note">
-              Changing these asks Windows Hello. At least one stays on. Turning
+              Changing these asks Windows Hello. The button or PowerShell stays on. Turning
               PowerShell off is a preference, not a lock: anyone at this PC's
               PowerShell can already change Atlas's files.
             </p>

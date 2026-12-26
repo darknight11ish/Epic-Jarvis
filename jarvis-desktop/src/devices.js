@@ -7,7 +7,8 @@
  *    this PC's Tailscale name, else the name this PC's own mesh address
  *    proves by a local lookup (which is how a PC on NordVPN Meshnet fills it
  *    in by itself), else typed once here.
- *  - pair_start({address}): the QR code as a PICTURE (drawn in Rust - this
+ *  - pair_start({address, browser}): `browser` is "Sign in a browser", whose
+ *    code is this PC's web address. The QR code as a PICTURE (drawn in Rust - this
  *    page never holds the text inside it), the typed backup code, the
  *    countdown. Rust hides this window from screen capture before it
  *    answers. Held on a stale link (it ends in an approval card).
@@ -39,7 +40,9 @@ import { onLink, onEvent, currentLink, linkWords } from "./jarvis-link.js";
 import { pairWaitMs } from "./devices-pair-poll.js";
 import { call } from "./invoke-budget.js";
 import {
+  BROWSER_CODE_GONE,
   CODE_GONE,
+  codeSay,
   LABEL_BUTTON,
   LABEL_PROMPT,
   NEEDS_ADDRESS,
@@ -80,6 +83,8 @@ const el = {
   addressProblem: $("dv-address-problem"),
   addressChange: $("dv-address-change"),
   pair: $("dv-pair"),
+  browser: $("dv-browser"),
+  codeSay: $("dv-code-say"),
   pairStatus: $("dv-pair-status"),
   pairWhy: $("dv-pair-why"),
   panel: $("dv-panel"),
@@ -300,6 +305,13 @@ function paint() {
     ? (pairing.why_not || "Pairing is not possible on this PC right now.")
     : "";
   el.pair.disabled = busy || Boolean(why) || !live() || showingCode;
+  // "Sign in a browser" shows only when the PC knows it, and can be switched
+  // off there ("Ways a new key may be made").
+  const scan = view.mint ? view.mint.scan : undefined;
+  el.browser.hidden = typeof scan !== "boolean";
+  el.browser.disabled = el.pair.disabled || scan !== true;
+  el.browser.title = scan === false
+    ? "Switched off under Ways a new key may be made, below." : "";
   el.pairWhy.textContent = why || (!live() ? STALE : "");
   el.pairWhy.hidden = !el.pairWhy.textContent;
 
@@ -720,7 +732,8 @@ function paintSession(s) {
   el.words.textContent = words;
   el.words.hidden = !words || !isActive(state);
   const line = sessionLine(s);
-  say(el.session, !showingCode && state === "waiting_for_phone" ? CODE_GONE : line,
+  const gone = s.browser ? BROWSER_CODE_GONE : CODE_GONE;
+  say(el.session, !showingCode && state === "waiting_for_phone" ? gone : line,
     state === "done" ? "ok" : (isActive(state) ? "" : (state === "none" ? "" : "bad")));
   const wrong = Array.isArray(s.wrong_tries_from) ? s.wrong_tries_from : [];
   el.wrongTries.textContent = wrong.length
@@ -787,7 +800,7 @@ function runPoll() {
   poll().finally(armPoll);
 }
 
-async function pairPhone() {
+async function pairPhone(browser) {
   const typed = address.editing ? el.address.value.trim() : address.value;
   if (!typed) {
     say(el.pairStatus, NEEDS_ADDRESS, "bad");
@@ -802,17 +815,22 @@ async function pairPhone() {
   say(el.pairStatus, "Asking your PC for a code…");
   paint();
   try {
-    const out = await call("pair_start", { address: typed }, "action");
+    const out = await call("pair_start",
+      browser ? { address: typed, browser: true } : { address: typed }, "action");
     address = { value: typed, editing: false };
     say(el.pairStatus, "");
     el.qr.src = out.qr_svg;
+    el.qr.alt = browser
+      ? "The sign-in code. Scan it with the camera of the iPad or other device."
+      : "The pairing code. Scan it with the Atlas app on your phone.";
+    el.codeSay.textContent = codeSay(browser, out.page);
     el.code.textContent = out.code;
     secondsLeft = out.expires_in;
     showingCode = true;
     el.codeBox.hidden = false;
     el.countdown.textContent = countdown(secondsLeft);
     el.panel.hidden = false;
-    paintSession({ state: "waiting_for_phone", expires_in: out.expires_in,
+    paintSession({ state: "waiting_for_phone", browser, expires_in: out.expires_in,
                    tries_left: out.tries_left });
     startTimers();
   } catch (error) {
@@ -831,7 +849,7 @@ async function cancelPairing() {
   say(el.session, "");
   try {
     await call("pair_cancel", {}, "action");
-    say(el.pairStatus, "Pairing was cancelled.");
+    say(el.pairStatus, "Cancelled.");
   } catch (error) {
     say(el.pairStatus, problemWords(error), "bad");
   }
@@ -851,7 +869,8 @@ if (el.section) {
   if (!IS_TAURI) {
     say(el.state, "Open this in Atlas Desktop to pair a phone.");
   } else {
-    el.pair.addEventListener("click", pairPhone);
+    el.pair.addEventListener("click", () => pairPhone(false));
+    el.browser.addEventListener("click", () => pairPhone(true));
     el.cancel.addEventListener("click", cancelPairing);
     el.close.addEventListener("click", closePanel);
     el.retire.addEventListener("click", retire);

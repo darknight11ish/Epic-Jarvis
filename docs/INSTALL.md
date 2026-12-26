@@ -1334,6 +1334,15 @@ GrapheneOS phone, is in
 The browser shows Atlas's main screen, served by your PC. NordVPN Meshnet (or
 Tailscale) has to be on at both ends.
 
+**The easy way: scan.** On the PC, Settings, Devices, **Sign in a browser**.
+Point the iPad's camera at the code and tap the link, check both screens show
+the same four words, and approve the card on the PC
+(`DESIGN-BROWSER-SIGN-IN.md`). For a Home Screen icon: open
+`http://<your PC's name>.nord:4719/sign-in` in Safari, Share, **Add to Home
+Screen**, open the icon and type the code shown under the QR code.
+
+**Or with a key:**
+
 1. **On the PC**, Settings, Devices, **Make a key**, choose **tablet**. The key
    is shown once.
 2. **On the iPad**, open `http://<your PC's name>.nord:4719/` (or its

@@ -1,0 +1,1 @@
+- **Sign a browser in by scanning.** On the PC, Settings, Devices, "Sign in a browser": point the iPad's camera at the code, check both screens show the same four words, and approve the card with Windows Hello. No key to type. It can be switched off beside the other ways of making a key.
