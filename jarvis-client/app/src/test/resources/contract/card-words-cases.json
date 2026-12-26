@@ -463,6 +463,10 @@
       "title": "Atlas wants to change its own code"
     },
     {
+      "action": "move_model",
+      "title": "Atlas wants to move a model to another drive"
+    },
+    {
       "action": "news_read",
       "title": "Atlas wants to read a news feed you added"
     },
@@ -2161,6 +2165,18 @@
       "notice": {
         "title": "Atlas wants to change its own code",
         "summary": "Atlas wants to change its own code.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "move_model",
+      "notice": {
+        "title": "Atlas wants to move a model to another drive",
+        "summary": "Atlas wants to move a model.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

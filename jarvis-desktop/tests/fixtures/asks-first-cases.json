@@ -2669,6 +2669,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -7786,6 +7804,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -12896,6 +12932,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
        "windows_hello": false
       },
       {
@@ -18021,6 +18075,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
        "windows_hello": false
       },
       {
@@ -23150,6 +23222,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -28269,6 +28359,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
        "windows_hello": false
       },
       {
@@ -33395,6 +33503,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -38513,6 +38639,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
        "windows_hello": false
       },
       {
@@ -43648,6 +43792,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -48774,6 +48936,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
        "windows_hello": false
       },
       {
@@ -53906,6 +54086,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -59025,6 +59223,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
        "windows_hello": false
       },
       {

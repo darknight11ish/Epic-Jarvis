@@ -158,6 +158,7 @@ TITLES = {
     "skill_market_fetch": "download one skill from an outside market to check it",
     # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
     "remove_model": "remove a model from this PC",
+    "move_model": "move a model to another drive",
     # jarvis_ollama_update.py (2026-12-21): ONE card per update.
     "update_ollama": "update Ollama, the program that runs your local models",
     # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
@@ -574,6 +575,7 @@ SUMMARY = {
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",
+    "move_model": "move a model",
     "update_ollama": "update the Ollama program",
     "live_cloud_voice": "use Gemini's voice for this Live session",
     "live_cloud_tool_result": "send a tool's result to the cloud",

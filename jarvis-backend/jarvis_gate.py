@@ -4908,3 +4908,13 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
 })
+
+# --------------------------------------------------------------------------
+#   Moving a model to a faster drive (jarvis_model_disk.py, 2026-12-26)
+# --------------------------------------------------------------------------
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "move_model",  # jarvis_model_disk.py acts only on tier "ask": a "no" answers that one move (2026-12-26)
+}
+_RISK.update({
+    "move_model": ("yes", "local", "moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it, and saying \"move it back\" undoes it"),
+})

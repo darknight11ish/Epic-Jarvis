@@ -38676,9 +38676,41 @@ def _model_remove_names(text: str) -> list:
     return names
 
 
+#: WHERE MODELS BELONG, AND KEEPING ONE LOADED (jarvis_model_disk.py,
+#: 2026-12-26). "Move X ..." is only ever a move when X is an installed model,
+#: so "move the meeting back" is left alone. "Keep the model loaded" and
+#: "unload the model when idle" are the welcome setup's own words.
+_K_MODEL_PLACE = re.compile(
+    r"where\s+should\s+(?:my\s+|the\s+|atlas(?:'s)?\s+)?(?:" + _MODEL_WORD + r"|atlas)\s+"
+    r"(?:go|be|be\s+stored|be\s+kept|live)(?:\s+on\s+(?:this|my)\s+(?:pc|computer))?"
+    r"|(?:check|look\s+at)\s+(?:my\s+)?drives(?:\s+for\s+(?:my\s+)?models)?"
+    r"|which\s+drive\s+should\s+(?:my\s+|the\s+)?" + _MODEL_WORD + r"\s+(?:go|be)\s+on")
+_K_MODEL_MOVE = re.compile(
+    r"move\s+(?:the\s+)?(?:model\s+)?(?P<name>\S+)\s+"
+    r"(?:(?P<back>back)|to\s+the\s+(?:fast|faster)\s+drive)")
+_K_MODEL_LOADING = re.compile(
+    r"(?:how|when)\s+(?:does|do)\s+(?:atlas|you)\s+(?:load|unload)\s+(?:and\s+unload\s+)?"
+    r"(?:the\s+|your\s+)?" + _MODEL_WORD +
+    r"|(?:show\s+(?:me\s+)?)?(?:the\s+|my\s+)?model\s+loading\s+(?:settings?|choices?)")
+_K_MODEL_IDLE = re.compile(
+    r"unload\s+(?:the\s+)?models?\s+after\s+(?P<n>\d{1,4})\s+minutes?(?:\s+(?:idle|of\s+nothing))?")
+
+
 def _model_disk_intent(s: str) -> Optional[Intent]:
     if _K_MODEL_DISK.fullmatch(s):
         return Intent("model_disk")
+    if _K_MODEL_PLACE.fullmatch(s):
+        return Intent("model_place")
+    if _K_MODEL_LOADING.fullmatch(s):
+        return Intent("model_loading")
+    m = _K_MODEL_IDLE.fullmatch(s)
+    if m:
+        return Intent("model_idle_minutes", {"minutes": int(m.group("n"))})
+    m = _K_MODEL_MOVE.fullmatch(s)
+    if m:
+        names = _model_remove_names(m.group("name"))
+        if names:
+            return Intent("model_move", {"name": names[0], "back": bool(m.group("back"))})
     if _K_MODEL_REMOVE_ALL.fullmatch(s):
         return Intent("model_remove", {"all": True})
     m = _K_MODEL_REMOVE.fullmatch(s)
@@ -38726,6 +38758,28 @@ def _run_model_remove(f: dict) -> Result:
         return Result(str(body.get("error") or "Nothing was removed."), "model_remove")
     return Result("An approval card is up. Nothing is removed until you approve it.\n"
                   + str(body.get("preview") or ""), "model_remove")
+
+
+def _run_model_place(intent_name: str, f: dict) -> Result:
+    try:
+        import jarvis_model_disk as D
+        if intent_name == "model_place":
+            return Result(D.placement_words(), intent_name)
+        if intent_name == "model_loading":
+            return Result(D.loading_words(), intent_name)
+        if intent_name == "model_idle_minutes":
+            minutes = D.set_idle_minutes(f.get("minutes") or D.IDLE_MINUTES_DEFAULT)
+            said = f"Set: {minutes} minutes."
+            if D._choice()[0] != "unload_idle":
+                said += " It counts once you say \"unload the model when idle\"."
+            return Result(said, intent_name)
+        code, body = D.move(f.get("name"), back=bool(f.get("back")))
+    except Exception:
+        return Result("I could not do that on this PC, so nothing was changed.", intent_name)
+    if code != 202:
+        return Result(str(body.get("error") or "Nothing was moved."), intent_name)
+    return Result("An approval card is up. Nothing is moved until you approve it.\n"
+                  + str(body.get("preview") or ""), intent_name)
 
 
 def _model_chat(s: str) -> Optional[Intent]:
@@ -51555,6 +51609,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_model_switch(intent.f.get("model") or "")
     if n == "model_disk":
         return _run_model_disk()
+    if n in ("model_place", "model_loading", "model_idle_minutes", "model_move"):
+        return _run_model_place(n, intent.f)
     if n == "model_remove":
         # Deliberately NOT in READ_ONLY_INTENTS: it raises one `remove_model` card.
         return _run_model_remove(intent.f or {})
@@ -52450,6 +52506,7 @@ READ_ONLY_INTENTS = frozenset({
     # The model sizes list reads Ollama and the model store; "model_remove"
     # raises a card, so it is absent on purpose.
     "model_disk",
+    "model_place", "model_loading",
     "incognito_how",
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.

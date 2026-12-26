@@ -1456,6 +1456,8 @@ HARD_LIMITS = frozenset({
     # Removing a model (jarvis_model_disk.py, 2026-12-21): it cannot be undone
     # except by downloading again, and the module refuses any tier but "ask".
     "remove_model",
+    # Moving a model between drives (2026-12-26): asks every time.
+    "move_model",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
     "read_web_page", "read_web_pages", "web_archive",
@@ -1842,7 +1844,7 @@ GROUPS = (
                                 # 5.6, 2026-11-21): the owner starts it with
                                 # the button in Settings, Devices; it always
                                 # asks, and the card lists the rows that go.
-                                "devices_cleanup", "remove_model",
+                                "devices_cleanup", "remove_model", "move_model",
                                 # The app builder's last two steps (2026-10-30):
                                 # ONE card each, on this PC only, and the card
                                 # carries the exact command it will run.

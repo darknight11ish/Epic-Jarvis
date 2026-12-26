@@ -46587,6 +46587,16 @@ Chat: "what models take the most space" and "remove the model qwen3:8b".
 
 No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
 
+### Where models belong, and keeping one loaded (2026-12-26)
+
+No new route: both apps ask in chat, and the card is the usual one.
+"Where should my models go" reads the drives and suggests; "move <model> to
+the fast drive" / "move <model> back" raise ONE `move_model` card (tier
+"ask"), check free space, copy and check each file by its SHA-256, and leave
+a link where the original was. Atlas keeps its model loaded by default;
+`unload_idle` / `unload_for_games` come from the welcome setup, and "unload
+the model after N minutes" sets the wait.
+
 ## 256. Question cards and Needs input (2026-12-21)
 
 The `: jarvis-buttons {json}` line (and `jarvis_buttons` on a `stream: false` body) now also carries what a **question card** needs. Old apps ignore the new fields; new apps read an old PC's line unchanged.
