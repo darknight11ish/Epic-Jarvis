@@ -20873,7 +20873,7 @@ _SCREEN_LOOK = re.compile(
     r"look\s+at\s+(?:my|the)\s+(?:screen|window|desktop)\b.*")
 _PICTURES = re.compile(
     r"(?:make|draw|create|generate|paint)\s+(?:me\s+)?(?:a\s+|an\s+)?"
-    r"(?:picture|image|drawing)\b.*")
+    r"(?:picture|image|drawing)\b(?!\s+cards?\b).*")
 _NOTE_NAMES = "notes, the Notes plate, or Obsidian itself"
 
 #: The cloud/API honesty questions (2026-10-31, owner-reported). The local

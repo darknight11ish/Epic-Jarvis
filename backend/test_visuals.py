@@ -386,11 +386,17 @@ try:
           _quick("make the quiz shorter") == "model", _quick("make the quiz shorter"))
     check("... and stays with the phone's layout words without one",
           _quick("make the quiz shorter", "chat-none") != "model")
+    check("asking for picture cards is not asking for a picture to be made",
+          Q._PICTURES.fullmatch("make me picture cards about space") is None
+          and Q._PICTURES.fullmatch("make me a picture of a cat") is not None)
     for words in ("turn on picture cards", "turn off picture cards"):
         got = Q.match(words)
         check(f"{words!r} is the tool's own switch",
               got is not None and got.name == "tool_switch_offer"
               and got.f.get("tool") == "show_visual", repr(got))
+    got = Q.match("what does the picture cards tool do?")
+    check("asking about the tool answers from its own description",
+          got is not None and got.name == "tool_profile", repr(got))
 except Exception as exc:  # noqa: BLE001
     import traceback
     traceback.print_exc()

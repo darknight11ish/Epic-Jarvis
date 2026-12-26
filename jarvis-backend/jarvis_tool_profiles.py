@@ -4042,6 +4042,7 @@ _TIER_SENTENCE = {
 _ALIASES = (
     ("send_file_to_phone", ("file sending", "file sender", "send a file to my phone")),
     ("calculator", ("calculator", "arithmetic", "maths", "math", "sum")),
+    ("show_visual", ("picture cards", "picture card")),
     ("memory_search", ("what do you know about me", "what you know about me",
                        "what do you remember", "do you remember", "memory",
                        "memories", "remember")),
