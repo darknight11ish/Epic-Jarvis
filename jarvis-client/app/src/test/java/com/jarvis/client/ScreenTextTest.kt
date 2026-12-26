@@ -140,6 +140,118 @@ class ScreenTextTest {
         assertFalse(ScreenText.flatten(deep).text.contains("bottom"))
     }
 
+    // ------------------------------------------------------- the tidy outline
+
+    private fun button(name: String) = Node(text = name, cls = "android.widget.Button", clickable = true)
+
+    @Test
+    fun `things that can be used are listed by number, apart from the words`() {
+        val screen = Node(
+            children = listOf(
+                text("Network settings"),
+                Node(cls = "android.widget.Switch", desc = "Wi-Fi", checkable = true, checked = true),
+                Node(cls = "android.widget.EditText", hint = "Search", clickable = true),
+                button("Save"),
+                Node(cls = "android.widget.ImageButton", desc = "Back", clickable = true),
+                Node(cls = "android.widget.ImageButton", clickable = true),
+                Node(cls = "android.widget.Button", text = "Delete", clickable = true, enabled = false),
+            ),
+        )
+        val got = ScreenText.flatten(screen)
+        assertEquals(
+            "Things you can press:\n[1] Save\n[2] Back\n[3] Delete (greyed out)\n" +
+                "Switches:\n[4] Wi-Fi: on\nBoxes you can type in:\n[5] Search: empty\n" +
+                "(1 more thing is not listed here.)\nWords on the screen:\nNetwork settings",
+            got.text,
+        )
+        assertEquals(1, got.outline!!.unnamed)
+    }
+
+    @Test
+    fun `a row of words is one button, and a row with its own switch keeps them apart`() {
+        val plain = Node(clickable = true, children = listOf(text("Battery"), text("80 percent")))
+        val got = ScreenText.outline(listOf(plain))
+        assertEquals(listOf("Battery, 80 percent"), got.items.map { it.label })
+        assertTrue("its words are its name, not said twice", got.lines.isEmpty())
+
+        val row = Node(
+            clickable = true,
+            children = listOf(text("Bluetooth"), Node(cls = "android.widget.Switch", checkable = true, desc = "Bluetooth")),
+        )
+        val kept = ScreenText.outline(listOf(row))
+        assertEquals(listOf(ScreenText.Kind.SWITCH), kept.items.map { it.kind })
+        assertEquals("off", kept.items.single().state)
+        assertEquals(listOf("Bluetooth"), kept.lines)
+    }
+
+    @Test
+    fun `a long card gets a short name and keeps its words`() {
+        val words = "A long story about Zqxwarblefonk ".repeat(6).trim()
+        val card = Node(clickable = true, children = listOf(text(words)))
+        val got = ScreenText.outline(listOf(card))
+        assertEquals("Long item", got.items.single().label)
+        assertEquals(listOf(words), got.lines)
+    }
+
+    @Test
+    fun `a password box is left out of the list too, wherever it sits`() {
+        val screen = Node(
+            children = listOf(
+                Node(cls = "android.widget.EditText", hint = "User name", text = "alice-plimberton"),
+                Node(
+                    cls = "android.widget.EditText", hint = "Password", text = secretWords,
+                    inputType = ScreenText.TYPE_CLASS_TEXT or ScreenText.TEXT_VARIATION_PASSWORD,
+                ),
+                Node(clickable = true, children = listOf(text("Sign in"), Node(htmlTag = "input", htmlType = "password", text = secretWords))),
+                Node(htmlTag = "input", htmlType = "text", autofillHints = listOf("cc-number"), text = "4111"),
+            ),
+        )
+        val got = ScreenText.flatten(screen)
+        assertFalse(got.text.contains(secretWords))
+        assertFalse(got.text.contains("4111"))
+        assertFalse(got.outline.toString().contains(secretWords))
+        assertEquals(3, got.skippedPasswordBoxes)
+        assertTrue(got.text.contains("[1] Sign in"))
+        assertTrue(got.text.contains("User name: alice-plimberton"))
+    }
+
+    @Test
+    fun `web links, buttons and boxes are told apart`() {
+        assertEquals(ScreenText.Kind.PRESS, ScreenText.kindOf(Node(htmlTag = "a")))
+        assertEquals(ScreenText.Kind.PRESS, ScreenText.kindOf(Node(htmlTag = "input", htmlType = "submit")))
+        assertEquals(ScreenText.Kind.SWITCH, ScreenText.kindOf(Node(htmlTag = "input", htmlType = "checkbox")))
+        assertEquals(ScreenText.Kind.BOX, ScreenText.kindOf(Node(htmlTag = "input")))
+        assertEquals(ScreenText.Kind.BOX, ScreenText.kindOf(Node(htmlTag = "textarea")))
+        assertNull(ScreenText.kindOf(Node(htmlTag = "input", htmlType = "hidden")))
+        assertNull(ScreenText.kindOf(text("just words")))
+    }
+
+    @Test
+    fun `a crowded screen stays inside the limit and says what it left out`() {
+        val screen = Node(
+            children = (1..200).map { button("Button number $it with a fairly long name to fill the list") } +
+                (1..200).map { text("line of words $it") },
+        )
+        val got = ScreenText.flatten(screen)
+        assertTrue(got.text.length <= ScreenText.MAX_CHARS)
+        assertTrue(got.text.contains("more things are not listed here"))
+        assertTrue(got.text.endsWith(ScreenText.MORE_TEXT))
+        assertTrue(got.leftOut > 0)
+        assertEquals(ScreenText.MAX_ITEMS, got.outline!!.items.size)
+    }
+
+    @Test
+    fun `the sorted look is held and forgotten with the words`() {
+        clockAt(6_000_000L)
+        val got = ScreenText.flatten(button("Send"))
+        ScreenLook.hold("Chrome", got.text, outline = got.outline)
+        assertEquals(got.outline, ScreenLook.seen.value)
+        ScreenLook.drop()
+        assertNull(ScreenLook.seen.value)
+        ScreenLook.hold("Chrome", "", outline = ScreenText.flatten(Node()).outline)
+        assertNull("nothing read: no card", ScreenLook.seen.value)
+    }
+
     // ------------------------------------------------------------ holding it
 
     private var now = 1_000_000L

@@ -3,7 +3,7 @@
 The owner's feature list, as data: 196 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 7bcd1b44f88903ab551ca502e2eb4eff6290d17883f7b05590af9f5c54ef1b3d); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "7bcd1b44f88903ab551ca502e2eb4eff6290d17883f7b05590af9f5c54ef1b3d"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -667,7 +667,7 @@ FEATURES = (
         "group": "Screen and pictures",
         "title": "Look at this",
         "what": "Jarvis looks at the window in front of you, once, and answers about it - and hands you the cleaned picture of that look, so you can ask about a chart or an error message.",
-        "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture. The picture waits in the question box.",
+        "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture; \"Show what Atlas sees\" then lists the buttons, switches, boxes and words. The picture waits in the question box.",
         "asks": "No card. The picture is never saved; the question and the answer are kept like any other chat.",
         "limit": "Passwords, keys and card numbers are painted solid black first, and if Jarvis's own window is in front - or the cleaner cannot check the picture - none is attached and Jarvis says why. With one graphics card it reads the screen's words; picture mode can read the picture too, slowly, and is off by default.",
         "surface": "both",
