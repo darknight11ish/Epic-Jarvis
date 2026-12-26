@@ -21,6 +21,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import kotlin.concurrent.thread
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -44,6 +45,9 @@ class StoryShotTest {
 
     @Test
     fun photographTheStoryDesk() {
+        // Only when the job asks for this class by name. The smoke job runs everything else,
+        // and its notClass list did not keep this out; pictures must never gate the APK.
+        assumeTrue(InstrumentationRegistry.getArguments().getString("class").orEmpty().contains("StoryShotTest"))
         shell("mkdir -p $SHOT_DIR")
         val replies = listOf("desk", "person", "recording", "page").associateWith { name ->
             instrumentation.context.assets.open("story/$name.json").use { it.readBytes() }
@@ -142,8 +146,21 @@ class StoryShotTest {
             if (find(words).isNotEmpty()) return true
             Thread.sleep(500)
         }
-        manifest.append("never appeared: $words\n")
+        manifest.append("never appeared: $words. On screen: ${onScreen()}\n")
         return false
+    }
+
+    /** The words on screen, to say why something was not there. */
+    private fun onScreen(): String {
+        val words = mutableListOf<String>()
+        fun walk(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            (node.text ?: node.contentDescription)?.let { words += it.toString() }
+            for (i in 0 until node.childCount) walk(node.getChild(i))
+        }
+        val root = instrumentation.uiAutomation.rootInActiveWindow
+        walk(root)
+        return "${root?.packageName}: ${words.take(25).joinToString(" | ")}"
     }
 
     /** Presses the LAST match, so the bar at the bottom wins over a heading with the same word. */
