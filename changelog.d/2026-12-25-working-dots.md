@@ -1,0 +1,1 @@
+- **Atlas shows what it is doing.** While an answer is on its way, three turning dots sit beside a plain line such as "Searching the web" or "Checking your calendar", in the PC bar and in the phone's chat. The line comes from the name of the tool in use, so it costs no extra model work and never shows what a tool read. The dots hold still when Motion is Still.

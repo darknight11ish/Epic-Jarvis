@@ -26,6 +26,15 @@ class LocalAiOfferTest {
     }
 
     @Test
+    fun `with Local AI off an unreachable PC offers to set it up`() {
+        assertTrue(LocalAiOffer.showsSetup("pc_unreachable", localAiOn = false))
+        assertFalse(LocalAiOffer.showsSetup("pc_unreachable", localAiOn = true))
+        assertFalse(LocalAiOffer.showsSetup("token_wrong", localAiOn = false))
+        assertFalse(LocalAiOffer.showsSetup(null, localAiOn = false))
+        assertTrue(LocalAiOffer.SETUP_LINE.contains("nothing turns on or downloads"))
+    }
+
+    @Test
     fun `every kind it names is a real failure kind`() {
         for (kind in listOf("pc_unreachable", "jarvis_not_running", "name_not_found", "device_offline", "connection_dropped")) {
             assertTrue(kind, PlainErrors.KINDS.containsKey(kind))

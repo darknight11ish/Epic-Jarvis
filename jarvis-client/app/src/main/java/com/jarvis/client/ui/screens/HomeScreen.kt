@@ -20,6 +20,7 @@ import com.jarvis.client.net.MarkReceipt
 import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WrongFeedback
 import com.jarvis.client.ui.parts.liveStatus
+import com.jarvis.client.ui.parts.WorkingDots
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -958,22 +959,25 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
     )
-    // An offer, never a substitution: only when the PC cannot be reached and
-    // Local AI is already switched on (localai/LocalAiOffer.kt).
+    // An offer, never a substitution: only when the PC cannot be reached. With
+    // Local AI off it offers to set it up instead (localai/LocalAiOffer.kt).
     val context = LocalContext.current
     val localAiWrites by com.jarvis.client.localai.LocalAiSettings.changes.collectAsState()
-    val offerLocalAi = remember(problem?.kind, localAiWrites) {
-        com.jarvis.client.localai.LocalAiOffer.shows(
-            problem?.kind,
-            com.jarvis.client.localai.LocalAiSettings(
-                com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
-            ).enabled,
-        )
+    val localAiOn = remember(problem?.kind, localAiWrites) {
+        com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
+        ).enabled
     }
-    if (offerLocalAi) {
-        Quiet(com.jarvis.client.localai.LocalAiOffer.BUTTON, onClick = actions.onOpenLocalAi)
+    val offer = com.jarvis.client.localai.LocalAiOffer
+    val words = when {
+        offer.shows(problem?.kind, localAiOn) -> offer.BUTTON to offer.LINE
+        offer.showsSetup(problem?.kind, localAiOn) -> offer.SETUP_BUTTON to offer.SETUP_LINE
+        else -> null
+    }
+    if (words != null) {
+        Quiet(words.first, onClick = actions.onOpenLocalAi)
         Text(
-            com.jarvis.client.localai.LocalAiOffer.LINE,
+            words.second,
             style = MaterialTheme.typography.labelSmall,
             color = LocalChrome.current.textLo,
         )
@@ -4711,14 +4715,20 @@ private fun Reply(
                 // way; a turn that ended with no text shows the question
                 // alone rather than a placeholder that implies more is coming.
                 if (streaming) {
-                    Text(
-                        // What it is waiting on, when the desktop says -
-                        // "Waiting for your approval…" - so a turn held by
-                        // an approval card does not look stuck.
-                        waiting ?: "…",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (waiting != null) chrome.textMid else chrome.textHi,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        WorkingDots(chrome.textMid)
+                        Text(
+                            // What it is doing or waiting on, when the desktop
+                            // says - "Searching the web", "Waiting for your
+                            // approval…" - so a long turn does not look stuck.
+                            waiting ?: com.jarvis.client.net.Steps.HEADLINE_THINKING,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = chrome.textMid,
+                        )
+                    }
                 }
             } else if (crisis && !streaming) {
                 // The crisis help line (jarvis_wellbeing.py, 2026-09-27): a
