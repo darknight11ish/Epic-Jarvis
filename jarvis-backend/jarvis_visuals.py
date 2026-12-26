@@ -289,7 +289,7 @@ def _flowchart(obj) -> dict:
     for i, e in enumerate(_list(obj, "edges", 0, MAX_EDGES, "edges")):
         _only_keys(e, ("from", "to", "label"), ("from", "to"), f"edge {i + 1}")
         a, b = e["from"], e["to"]
-        if a not in ids or b not in ids:
+        if not isinstance(a, str) or not isinstance(b, str) or a not in ids or b not in ids:
             raise Refused(f"edge {i + 1} points at a node that is not there")
         if a == b:
             raise Refused(f"edge {i + 1} points at its own node")

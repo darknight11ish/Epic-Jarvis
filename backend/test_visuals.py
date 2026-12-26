@@ -167,6 +167,9 @@ for case in cases["accepted"]:
         if fmt == "page":
             assert "<script" not in out["text"] and "default-src 'none'" in out["text"]
 check("every accepted card exports in every format it offers", made >= 30, str(made))
+check("an arrow that is not a node's name is a plain refusal, not a crash",
+      V.handle_post({"visual": {**FL, "edges": [{"from": ["n1"], "to": "n2"}]},
+                     "format": "page"})[0] == 400)
 check("a format the type does not offer is refused",
       all(V.handle_post({"visual": FC, "format": f})[0] == 400 for f in ("picture", "pdf", None, 3)))
 bad = {**FC, "cards": [{"front": "<script>", "back": "x", "extra": 1}]}

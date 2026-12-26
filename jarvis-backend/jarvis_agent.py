@@ -16635,7 +16635,7 @@ TOOL_GROUPS = (
       "vault_read", "vault_write", "vault_delete", "notes_app_add")),
     # Its own group, so a note request is never crowded by it (2026-12-02): a
     # quiz is studying, not editing notes.
-    ("quiz", "quiz me, or draw cards and charts", ("quiz_me", SHOW_VISUAL_TOOL)),
+    ("quiz", "quizzes, cards, charts", ("quiz_me", SHOW_VISUAL_TOOL)),
     ("home_control", "switch a light or device", ("home_control",)),
     # Its own group, not "files": asking about the owner's documents must not
     # also put the command tool in front of the model. Offered only while a

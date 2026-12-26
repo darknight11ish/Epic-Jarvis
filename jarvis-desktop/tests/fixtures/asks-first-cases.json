@@ -4120,6 +4120,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -4550,6 +4551,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -5071,6 +5080,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -9237,6 +9250,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -9667,6 +9681,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -10184,6 +10206,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -14350,6 +14376,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -14780,6 +14807,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -15305,6 +15340,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -19476,6 +19515,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -19906,6 +19946,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -20431,6 +20479,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -24602,6 +24654,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -25032,6 +25085,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -25557,6 +25618,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -29723,6 +29788,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -30153,6 +30219,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -30678,6 +30752,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -34846,6 +34924,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -35276,6 +35355,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -35801,6 +35888,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -39982,6 +40073,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -40412,6 +40504,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -40933,6 +41033,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -45109,6 +45213,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -45539,6 +45644,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -46060,6 +46173,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -50228,6 +50345,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -50658,6 +50776,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -51183,6 +51309,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -55358,6 +55488,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -55788,6 +55919,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -56313,6 +56452,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -60479,6 +60622,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -60909,6 +61053,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -61434,6 +61586,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -61565,6 +61721,7 @@
   "propose_plan",
   "change_setting",
   "feature_guide",
+  "show_visual",
   "project_read",
   "review_changes",
   "check_records",

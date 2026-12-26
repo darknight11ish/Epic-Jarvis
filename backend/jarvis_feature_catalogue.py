@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 197 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 d457dbb0e9916b70ae1c5a89980db40fadeacbe2683cd044de982b9c1da4b606); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "d457dbb0e9916b70ae1c5a89980db40fadeacbe2683cd044de982b9c1da4b606"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -408,6 +408,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["music", "pause the music", "what's playing"],
         "covers": ["media-transport"],
+    },
+    {
+        "id": "picture-cards",
+        "group": "Talking",
+        "title": "Charts, flashcards and guides in chat",
+        "what": "Ask for flashcards, a bar or line chart, a flowchart, a quiz or a step-by-step guide and Atlas draws it under its answer. You can save or share it as a web page, a picture, a spreadsheet or plain text.",
+        "where": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+        "asks": "Nothing to approve: it only draws. Saving or sharing is your own tap.",
+        "limit": "One picture per answer, text only. A chart's numbers come from the model's answer, so check them. Cards are not kept after a PC restart.",
+        "surface": "both",
+        "aliases": ["picture cards", "flowcharts", "charts in chat"],
+        "covers": [],
     },
     {
         "id": "memory-tab",
