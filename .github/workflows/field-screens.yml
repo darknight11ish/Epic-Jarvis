@@ -37,7 +37,7 @@ jobs:
           open(p, "w").write(s[:j] + "".join(ind + l + "\n" for l in hook) + s[j:])
           PY
           python -B tools/field_screens/stub_ollama.py "$RUNNER_TEMP/stub.log" &
-          (cd "$be" && HOME="$RUNNER_TEMP/home" JARVIS_EXTRACT=0 python -B jarvis_hud.py > "$RUNNER_TEMP/hud.log" 2>&1 &)
+          (cd "$be" && HOME="$RUNNER_TEMP/home" HUD_TOKEN=test-token JARVIS_EXTRACT=0 python -B jarvis_hud.py > "$RUNNER_TEMP/hud.log" 2>&1 &)
           sleep 15
           python -B tools/field_screens/drive.py shots
           grep -iE 'traceback|error' "$RUNNER_TEMP/hud.log" | head -20 || true

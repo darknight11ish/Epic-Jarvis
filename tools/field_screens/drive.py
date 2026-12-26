@@ -6,7 +6,7 @@ import re
 import sys
 from playwright.sync_api import sync_playwright
 
-URL = "http://127.0.0.1:4719/"
+URL = "http://127.0.0.1:4719/?token=test-token"
 OUT = sys.argv[1]
 errors, bad = [], []
 
