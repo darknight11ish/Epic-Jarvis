@@ -673,7 +673,7 @@ def t_the_action_is_desktop_update_at_tier_ask():
 
 EXPECTED_CARD = """Update Jarvis on the PC from 0.2.456 to 0.2.460?
 
-If you say yes: Jarvis on the PC closes while the update is applied - a few minutes, because every change is tried on a throwaway copy first and the tests run - and then starts again on the new version. This phone's link drops while that happens and comes back by itself; you do not need to pair again.
+If you say yes: Jarvis on the PC closes while the update is applied - it can take half an hour, because every change is tried on a throwaway copy first and the tests run - and then starts again on the new version. This phone's link drops while that happens and comes back by itself; you do not need to pair again.
 
 The desktop app's installer is checked against Jarvis's own signing key before it is run, and the backend folder is changed only by this repository's own update script, which keeps a backup and refuses to leave it half done.
 
@@ -1386,6 +1386,63 @@ def _fresh_stamps():
         pass
 
 
+def t_a_kept_update_with_a_failed_check_never_reads_as_all_clear():
+    out = ("x\nDONE - kept, but NOT fully proven: these extra checks failed: schedule\n"
+           "ALL DONE - the backend is patched and the desktop app is up to date")
+    phase, reason = U.outcome_from(0, out)
+    check("the update counts as finished", phase == U.DONE, phase)
+    check("... and names the check that failed", "failed: schedule" in reason, reason)
+
+
+def t_an_early_unproven_line_survives_the_rest_of_the_run():
+    """The real run of 2026-12-25 printed it some sixty lines before the end."""
+    clean_files()
+    reset_module()
+    bar = "=" * 68
+    lines = ["DONE - kept, but NOT fully proven: these extra checks failed: schedule",
+             "", "ROUTE: this install is deploy-managed", "",
+             "RESTART  checking whether the running backend must be restarted",
+             "RESTART  the backend restarted cleanly after 45.0 s",
+             "  7 pass, 1 fail, 1 warn (1 skipped)",
+             "  ok    the backend was updated by tools\\update_backend.py", "",
+             "[5/6] Updating the desktop app", "  ok    closed the desktop app",
+             "  note  downloading jarvis-desktop_0.2.1044_x64-setup.exe",
+             "  ok    downloaded 6.8 MB",
+             "  ok    the download's signature is verified",
+             "  note  installing it now - no clicks, usually under a minute",
+             "  ok    the desktop app was replaced with version 0.2.1044",
+             "  ok    started the desktop app", "  ok    both halves are on 0.2.1044",
+             "", bar, " ALL DONE - the backend is patched and the desktop app is up to date",
+             bar, "", "Next time, this one line does the whole update:",
+             "    powershell -ExecutionPolicy Bypass -File update-jarvis.ps1", "",
+             "Log of this run (this script's own output):", "    update-jarvis.txt",
+             "What the programs it ran printed (npm, cargo, git):", "    children.txt"]
+    real = (U._updater_argv, U.bring_folder_to_release, U.half_done_words)
+    U._updater_argv = lambda script, backend: [
+        sys.executable, "-c", "print(%r)" % "\n".join(lines)]
+    U.bring_folder_to_release = lambda repo: ""
+    U.half_done_words = lambda backend: ""
+    try:
+        U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
+                       "--backend", str(_TMP), "--from", "1", "--to", "2"])
+    finally:
+        U._updater_argv, U.bring_folder_to_release, U.half_done_words = real
+    state = U.read_state()
+    check("the finished state names the check, though the line left the tail",
+          state.get("phase") == U.DONE and "failed: schedule" in state.get("reason", "")
+          and "NOT fully proven: these" not in state.get("tail", ""),
+          (state.get("phase"), state.get("reason")))
+
+
+def t_running_words_say_how_long_and_the_second_pass():
+    words = U.running_words({"phase": "patching", "started_at": 1000.0}, now=1000.0 + 720)
+    check("a long update says how long it has been", words.endswith("Started 12 minutes ago."), words)
+    said = U.progress_for_line(U._EVENT_PREFIX + '{"phase": "testing", "done": 0, '
+                               '"total": 1, "passLabel": "second pass (safe mode)"}')
+    check("... and the second pass says it is only the failed checks",
+          said == "Running the failed checks again: 0 of 1 done.", said)
+
+
 if __name__ == "__main__":
     for fn in (
             t_the_request_raises_one_card_under_the_action_that_exists,
@@ -1421,6 +1478,9 @@ if __name__ == "__main__":
             t_a_second_ask_while_running_says_how_far,
             t_an_update_started_at_the_pc_shows_as_running,
             t_a_half_update_with_nothing_newer_can_still_be_finished,
+            t_a_kept_update_with_a_failed_check_never_reads_as_all_clear,
+            t_running_words_say_how_long_and_the_second_pass,
+            t_an_early_unproven_line_survives_the_rest_of_the_run,
             t_every_phase_the_helper_can_report_has_words,
             t_the_step_markers_are_the_scripts_own_titles,
             t_a_failure_is_never_reported_as_done,

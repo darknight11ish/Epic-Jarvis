@@ -755,9 +755,9 @@ def describe(installed_version: str, target_version: str) -> str:
            else f"Update Jarvis on the PC {move}?")
     return (
         f"{ask}\n\n"
-        "If you say yes: Jarvis on the PC closes while the update is applied - a "
-        "few minutes, because every change is tried on a throwaway copy first "
-        "and the tests run - and then starts again on the new version. This "
+        "If you say yes: Jarvis on the PC closes while the update is applied - it "
+        "can take half an hour, because every change is tried on a throwaway copy "
+        "first and the tests run - and then starts again on the new version. This "
         "phone's link drops while that happens and comes back by itself; you do "
         "not need to pair again.\n\n"
         "The desktop app's installer is checked against Jarvis's own signing key "
@@ -1517,6 +1517,9 @@ def progress_for_line(line: str) -> str:
     if step == "verifying":
         return "Checking the backend's new files."
     if step == "testing":
+        if event.get("passLabel"):
+            return (f"Running the failed checks again: {done} of {total} done."
+                    if counted else "Running the failed checks again.")
         return (f"Testing the new backend: {done} of {total} checks done."
                 if counted else "Testing the new backend.")
     if step == "fallback":
@@ -1527,11 +1530,20 @@ def progress_for_line(line: str) -> str:
     return ""
 
 
-def running_words(state: dict) -> str:
+def running_words(state: dict, now: Optional[float] = None) -> str:
     """What the PC is doing now: the step's sentence, then how far it is."""
     words = PHASE_WORDS.get(str(state.get("phase") or ""), "")
     progress = str(state.get("progress") or "").strip()
-    return f"{words} {progress}".strip() if progress else words
+    out = f"{words} {progress}".strip() if progress else words
+    started = _number(state.get("started_at"))
+    minutes = int(((time.time() if now is None else now) - started) // 60) if started else 0
+    if 1 <= minutes < 24 * 60:
+        out += f" Started {minutes} minute{'' if minutes == 1 else 's'} ago."
+    return out.strip()
+
+
+#: update_backend.py's own ending when it kept an update one extra check failed.
+_UNPROVEN = "DONE - kept, but NOT fully proven: these extra checks failed: "
 
 
 def _last_line(output: str) -> str:
@@ -1540,6 +1552,12 @@ def _last_line(output: str) -> str:
         if line.strip():
             return line.strip()[:200]
     return ""
+
+
+#: Lines that say how it really ended but are printed long before the last
+#: TAIL_LINES (the unproven one is followed by the whole desktop half).
+_OUTCOME_MARKS = ("UNDO: Update undone", "UNDO: UNDO DID NOT FINISH",
+                  "HALF DONE: ", _UNPROVEN)
 
 
 def outcome_from(exit_code: int, output: str) -> tuple:
@@ -1577,6 +1595,13 @@ def outcome_from(exit_code: int, output: str) -> tuple:
     if code != 0:
         return FAILED, (f"the update script stopped with exit code {code} - its "
                         "own log says why")
+    # Kept, but a check failed: finished, and never said to be all clear.
+    for line in reversed(tail.splitlines()):
+        at = line.find(_UNPROVEN)
+        if at >= 0:
+            names = line[at + len(_UNPROVEN):].strip()[:120]
+            return DONE, (f"It was kept, but not fully proven: these checks failed: "
+                          f"{names}. The log on the PC has the detail.")
     return DONE, ""
 
 
@@ -1722,6 +1747,7 @@ def helper_main(argv=None) -> int:
     reason = ""
     ending = ""
     tail = collections.deque(maxlen=TAIL_LINES)
+    said_how = collections.deque(maxlen=8)   # `_OUTCOME_MARKS` lines, kept
 
     # THE PC'S OWN LOCK IS TAKEN BEFORE THE TRY, so a refusal here is a FULL
     # refusal: it writes the failure and returns without reaching the block
@@ -1782,6 +1808,8 @@ def helper_main(argv=None) -> int:
                              else None)
                 else:
                     tail.append(str(line).rstrip())
+                    if any(mark in line for mark in _OUTCOME_MARKS):
+                        said_how.append(str(line).rstrip())
                     found = phase_for_line(line)
                 changed = bool(said) and said != progress
                 if found and found != phase:
@@ -1803,7 +1831,8 @@ def helper_main(argv=None) -> int:
         output = "\n".join(tail)
         ending = _last_line(output)
         phase, reason = outcome_from(
-            int(exit_code if exit_code is not None else 1), output)
+            int(exit_code if exit_code is not None else 1),
+            "\n".join([*said_how, output]))
         half = half_done_words(args.backend) if phase == DONE else ""
         if half:
             phase, reason = FAILED, half
@@ -1893,7 +1922,7 @@ def status(*, state: Optional[dict] = None,
     live = running(st)
     dead = stale(st)
     shown = FAILED if dead else phase
-    what = running_words(st) if live else PHASE_WORDS.get(shown, PHASE_WORDS[IDLE])
+    what = running_words(st, now) if live else PHASE_WORDS.get(shown, PHASE_WORDS[IDLE])
     # An update started at the PC writes no progress file, only the shared lock.
     # Without this the phone reads "a newer version is available" all through it.
     if not live and held_lock(now) is not None:
@@ -1902,6 +1931,8 @@ def status(*, state: Optional[dict] = None,
                 + desktop_lock_words(now)[:1].upper()
                 + desktop_lock_words(now)[1:] + ".")
     reason = str(st.get("reason") or "")
+    if shown == DONE and reason and not live:
+        what = f"{what} {reason}"       # the phone shows `what` when it is done
     if dead and not reason:
         # The helper writes a reason on every ending it reaches; a dead one
         # reached none. Say where it stopped instead of an empty "below".
