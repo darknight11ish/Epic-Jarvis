@@ -1,1 +1,0 @@
-- **A design for simpler cloud settings is ready and approved.** `docs/CLOUD-SETTINGS-DESIGN.md` proposes one main choice, the same on the PC, the phone and in chat. Nothing is built or changed yet.

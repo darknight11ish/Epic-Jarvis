@@ -1,1 +1,0 @@
-- **Atlas Live carries on the chat you are in (2026-12-25).** Starting Live in the middle of a chat keeps that chat, on the PC and the phone, with "Start new instead" beside the line that says so. A temporary chat is not carried over, and you are told. Not tried on a real device yet.

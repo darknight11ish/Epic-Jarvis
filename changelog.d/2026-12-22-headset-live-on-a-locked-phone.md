@@ -1,1 +1,0 @@
-- **Your headphone button can now start Atlas Live on a locked phone** (the same switch as before, still off by default). Atlas answers nothing until it recognises your voice, approval cards still need you to unlock, and it does not start with App lock on.

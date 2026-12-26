@@ -1,1 +1,0 @@
-- **Atlas introduces itself as Atlas.** The rules the assistant reads said "You are Atlas" and then "Who you are: Jarvis" a few lines later, so "which model are you" could still answer "Jarvis". The second line now says Atlas too.

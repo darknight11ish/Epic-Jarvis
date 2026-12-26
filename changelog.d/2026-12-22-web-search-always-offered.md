@@ -1,1 +1,0 @@
-- **Atlas always has its everyday tools, so it searches the web without being asked to.** Web search, reminders, timers, the to-do list, your calendar, the calculator and memory are handed to Atlas on every question (only the ones you have switched on). Questions about hours, prices, deals, news, scores, releases and weather tell it to search instead of guessing.

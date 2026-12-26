@@ -1,1 +1,0 @@
-- **A long coding request is answered again.** Some requests to write code made the PC spend more than a minute reading feature settings first, so the phone gave up.

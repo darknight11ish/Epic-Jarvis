@@ -1,1 +1,0 @@
-- **Describing a widget is honest now:** asking for something a widget cannot do is said plainly, instead of leaving an empty box or putting a "Stop everything" button there, and a slow AI model gets longer before it is given up on.

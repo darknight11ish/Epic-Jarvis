@@ -1,1 +1,0 @@
-- **A background job's finish notice goes to the app you asked from:** a job started from the phone tells you on the phone when it ends, and one started on the PC tells you on the PC, instead of both popping up. The job lists in both apps still show every job, and jobs from before this change are still announced on both.

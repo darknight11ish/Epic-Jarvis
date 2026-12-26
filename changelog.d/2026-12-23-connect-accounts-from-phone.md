@@ -1,1 +1,0 @@
-- **Connect an account from your phone:** say "connect my Gmail" (or your calendar, GitHub or Slack) on the phone and a card opens where you type the password. It needs your fingerprint or PIN, goes to your PC over your private connection, and is kept only in Windows Credential Manager. Removing an account works the same way.

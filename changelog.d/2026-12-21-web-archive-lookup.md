@@ -1,1 +1,0 @@
-- **Old and deleted web pages from the web archive (2026-12-21).** Say "show the old version of <address>" (with a date if you like); when a page is gone, Atlas offers it. Each lookup asks first, because it tells archive.org the address, and private or token-carrying addresses are never sent. Switch in Settings, Web search, in both apps. Not yet tried against the real archive.

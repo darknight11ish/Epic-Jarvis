@@ -1,1 +1,0 @@
-- **2026-12-24 — Deleting a goal by chat stops tracking it:** Built by Claude while fixing the phone field test, not asked of the owner: "delete the ... goal" in chat stops tracking it and says nothing was deleted, because the earlier rule keeps deleting a goal for the owner's own tap on the Goals screen. Rules: none.

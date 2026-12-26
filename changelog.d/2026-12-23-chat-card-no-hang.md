@@ -1,1 +1,0 @@
-- **Saying no to a settings card from chat no longer ends in "took too long to answer".** Chat now answers within a minute, saying the card is still waiting; the setting changes only if you approve it.

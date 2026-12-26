@@ -1,1 +1,0 @@
-- **The update card's safety rating now reaches this PC.** On an install that updates by deploying files, the rating for "update Atlas" was never added, so the card read "Unclassified action" and Windows Hello was asked although the card alone was meant to be enough. The next update adds that one rating; no other rating or setting changes.

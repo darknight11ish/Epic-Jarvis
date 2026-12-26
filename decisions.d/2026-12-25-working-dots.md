@@ -1,0 +1,1 @@
+- **2026-12-25 — Moving dots and a status line while Atlas works:** The owner asked for Gemini-style dots and a rough idea of what Atlas is doing, in both apps, and chose lines made from what Atlas is doing over a headline written by the model. This brings a moving mark back to the bar's status dot, which the 2026-09-26 UI audit had stilled. Rules: none.

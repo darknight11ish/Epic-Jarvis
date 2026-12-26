@@ -1,1 +1,0 @@
-- **A Font setting, in both apps.** Pick "Easy to read" (Atkinson Hyperlegible, a font made to keep similar letters apart) in Settings, or say "use the easy to read font". The PC also offers your computer's plain font. Text size works as before.

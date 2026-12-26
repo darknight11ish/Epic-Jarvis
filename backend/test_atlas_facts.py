@@ -62,7 +62,7 @@ QUESTIONS = (
     ("what has changed in the last few days", r"meeting|live|review|preset|correct"),
     ("any new features lately", r"meeting|live|review|preset|correct|data"),
     ("what did you learn to do recently", r"meeting|live|review|preset|correct|data"),
-    ("what was added yesterday", r"correct|broker|rules|beta|note|headset|identity|everyday|went wrong"),
+    ("what was added yesterday", r"correct|broker|rules|alpha|beta|note|headset|identity|everyday|went wrong"),
     ("what's new on the phone", r"phone|headset|watch"),
     # --- presets and models ----------------------------------------------
     ("how much does my model take on disk", r"disk"),
@@ -128,7 +128,8 @@ QUESTIONS = (
     ("why do corrections need my yes", r"correct|rule"),
     ("if i say i moved house do you update it without asking", r"correct|updated|without a card|undo"),
     ("how do you say when you are not sure", r"sure|shaky"),
-    ("is atlas finished or still a beta", r"beta"),
+    ("is atlas finished or still a beta", r"alpha"),
+    ("is atlas finished or still an alpha", r"alpha"),
     ("can i set one screen for what you may do without asking", r"allow, ask or block|ask or block"),
     ("can i make the look glassy", r"glass"),
     ("how do i change the animations", r"motion"),
