@@ -1,6 +1,6 @@
 # Atlas: reading only what is new or changed
 
-Status: **design only, nothing is built** (2026-12-26). Written for the owner to check, from the code on `main` at `18dc560`. The code was read, not run. Choices 1 and 2 at the end are decided; 3 and 4 are still open.
+Status: **design only, nothing is built** (2026-12-26). Written for the owner to check, from the code on `main` at `18dc560`. The code was read, not run. Choices 1 to 3 at the end are decided; 4 is still open.
 
 ## The short version
 
@@ -73,6 +73,18 @@ You also decided this on 26 December: all three are choices in a setting, and th
 | **Notification** | You are told when it is found |
 
 In all three the notes are kept up to date. Notifications follow your existing notification and privacy settings. I assumed that if your morning briefing is off, Atlas only keeps the notes.
+
+### When Atlas gets a better reader
+
+You also decided this on 26 December: all three are choices in a setting, and redoing old items only when you ask is the default. New items use the new model in all three.
+
+| Setting | What happens to old items |
+| --- | --- |
+| **Redo when you ask** (default) | They change only when you ask |
+| **Redo slowly at night** | Atlas works through them by itself over many nights |
+| **Never redo** | They stay as they are |
+
+A redo never writes over anything you corrected.
 
 ### When something goes wrong
 
@@ -168,9 +180,7 @@ The first option in each is my suggestion.
 
 ### 3. When Atlas gets a better reader (a new model), what about old items?
 
-- **Use it for new items; redo old ones when you ask.** No surprise work.
-- **Redo old ones slowly at night by itself.** Everything improves, over many nights.
-- **Never redo old ones.** Simplest.
+**Decided (26 December):** all three are choices in a setting, and **redo when you ask** is the default. See “When Atlas gets a better reader” above.
 
 ### 4. May topic notes be made from your saved chats? (needed before step 2)
 
