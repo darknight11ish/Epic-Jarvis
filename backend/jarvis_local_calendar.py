@@ -240,7 +240,7 @@ _TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 #: ignored: a typo must not read back as "your event was saved".
 FIELDS = ("title", "date", "time", "end_date", "end_time", "all_day", "place",
           "notes", "remind_minutes", "recurrence", "recur_count", "recur_until",
-          "tz")
+          "tz", "skip_dates")
 
 _LOCK = threading.RLock()
 
@@ -403,7 +403,13 @@ CREATE TABLE IF NOT EXISTS reminder_jobs (
 #: shipped store needs no second migration yet). The tuple is kept so v2's
 #: column costs three lines and no migration script, exactly as the design
 #: says.
-_ADDED_COLUMNS: tuple = ()
+_ADDED_COLUMNS: tuple = (
+    # The dates a repeating event does NOT happen on (2026-12-26): one date
+    # skipped, or moved away into an event of its own. A JSON list, or "".
+    ("skip_dates", "TEXT NOT NULL DEFAULT ''"),
+)
+#: The most dates one series can have skipped or moved.
+MAX_SKIPS = 500
 
 
 def _init_schema(conn) -> None:
@@ -446,7 +452,7 @@ def _stored_count() -> int:
 def _view(row) -> dict:
     """One stored row as the contract's event object (source: "local")."""
     remind = row["remind_minutes"]
-    return {
+    out = {
         "id": str(row["id"]),
         "title": str(row["title"]),
         "date": str(row["date"]),
@@ -465,6 +471,13 @@ def _view(row) -> dict:
         "updated": float(row["updated"]),
         "source": SOURCE,
     }
+    try:
+        skips = json.loads(row["skip_dates"] or "[]")
+    except (ValueError, IndexError, KeyError):
+        skips = []
+    if isinstance(skips, list) and skips:
+        out["skip_dates"] = [str(d) for d in skips]
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -640,8 +653,9 @@ def _series_dates(ev: dict, from_day: datetime.date,
         n = max(0, (from_day - base).days // step)
     else:
         n = max(0, (from_day.year - base.year) * 12 + from_day.month - base.month - 1)
+    skips = set(ev.get("skip_dates") or ())
     out = []
-    for _ in range(MAX_PER_EVENT + 1):
+    for _ in range(MAX_PER_EVENT + 1 + len(skips)):
         if count is not None and n >= count:
             break
         day = _nth(base, mode, n)
@@ -649,7 +663,7 @@ def _series_dates(ev: dict, from_day: datetime.date,
             break
         if day >= to_day:
             break
-        if day >= from_day:
+        if day >= from_day and day.isoformat() not in skips:
             out.append(day)
             if len(out) >= MAX_PER_EVENT:
                 break
@@ -773,15 +787,28 @@ def _fields(body: dict, existing: Optional[dict]) -> dict:
         body.get("recur_until", old.get("recur_until")),
     )
     tz = _clean(body.get("tz", old.get("tz")) or _local_tz(), MAX_TZ, multiline=False)
+    skips = body.get("skip_dates")
+    if skips is None:
+        skips = old.get("skip_dates") or []
+    if not isinstance(skips, list) or len(skips) > MAX_SKIPS:
+        raise ValueError(f"skip_dates is a list of at most {MAX_SKIPS} dates.")
+    # A single event has no dates to skip.
+    skips = sorted({_iso_date(d).isoformat() for d in skips}) if mode != "none" else []
     return {"title": title, "date": date.isoformat(), "time": time_text,
             "end_date": end_date.isoformat(), "end_time": end_time,
             "all_day": all_day, "place": place, "notes": notes,
             "remind_minutes": remind, "recurrence": mode,
-            "recur_count": count, "recur_until": until, "tz": tz}
+            "recur_count": count, "recur_until": until, "tz": tz,
+            "skip_dates": skips}
 
 
 def _new_id() -> str:
     return "c" + secrets.token_hex(5)
+
+
+def _skips_text(fields: dict) -> str:
+    skips = fields.get("skip_dates")
+    return json.dumps(skips) if skips else ""
 
 
 def _insert(fields: dict) -> dict:
@@ -796,12 +823,12 @@ def _insert(fields: dict) -> dict:
         c.execute(
             "INSERT INTO events (id, title, date, time, end_date, end_time, all_day,"
             " place, notes, remind_minutes, recurrence, recur_count, recur_until,"
-            " tz, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " tz, created, updated, skip_dates) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (eid, fields["title"], fields["date"], fields["time"],
              fields["end_date"], fields["end_time"], 1 if fields["all_day"] else 0,
              fields["place"], fields["notes"], fields["remind_minutes"],
              fields["recurrence"], fields["recur_count"], fields["recur_until"],
-             fields["tz"], now, now))
+             fields["tz"], now, now, _skips_text(fields)))
     row = _row(eid)
     _audit("calendar.add", {"id": eid, "repeats": fields["recurrence"] != "none"})
     _resync()
@@ -814,12 +841,12 @@ def _save(eid: str, fields: dict) -> dict:
         c.execute(
             "UPDATE events SET title=?, date=?, time=?, end_date=?, end_time=?,"
             " all_day=?, place=?, notes=?, remind_minutes=?, recurrence=?,"
-            " recur_count=?, recur_until=?, tz=?, updated=? WHERE id=?",
+            " recur_count=?, recur_until=?, tz=?, updated=?, skip_dates=? WHERE id=?",
             (fields["title"], fields["date"], fields["time"], fields["end_date"],
              fields["end_time"], 1 if fields["all_day"] else 0, fields["place"],
              fields["notes"], fields["remind_minutes"], fields["recurrence"],
              fields["recur_count"], fields["recur_until"], fields["tz"],
-             time.time(), eid))
+             time.time(), _skips_text(fields), eid))
     row = _row(eid)
     _audit("calendar.change", {"id": eid})
     _resync()
@@ -997,6 +1024,76 @@ def _occurrences(ev: dict, start: datetime.date, end: datetime.date) -> list:
         item["recurring"] = ev["recurrence"] != "none"
         rows.append(item)
     return rows
+
+
+# --------------------------------------------------------------------------
+#   One date of a repeating event (2026-12-26)
+# --------------------------------------------------------------------------
+
+def dates_between(ev: dict, first: datetime.date, after: datetime.date) -> list:
+    """The days `ev` happens on in [first, after), skipped ones left out."""
+    return _series_dates(ev, first, after)
+
+
+def occurrence(ev: dict, day: str) -> dict:
+    """The one date `day` of a repeating event, as a single event: the same
+    title, time, length, place, notes and reminder, repeating nothing."""
+    start = _iso_date(day)
+    span = (datetime.date.fromisoformat(ev["end_date"])
+            - datetime.date.fromisoformat(ev["date"])).days
+    one = dict(ev)
+    one.update({"date": start.isoformat(),
+                "end_date": (start + datetime.timedelta(days=span)).isoformat(),
+                "recurrence": "none", "recur_count": None, "recur_until": None})
+    one.pop("skip_dates", None)
+    return one
+
+
+def _one_date(row, body: dict, do: str) -> tuple:
+    """Skip one date of a series, or (do="update") move or change just that
+    date: it leaves the series and becomes an event of its own, in one write."""
+    series = _view(row)
+    day = str(body.pop("only_date" if do == "update" else "date", "") or "")
+    if series["recurrence"] == "none":
+        return 400, {"ok": False, "error": "That event does not repeat."}
+    try:
+        start = _iso_date(day)
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    if not _series_dates(series, start, start + datetime.timedelta(days=1)):
+        return 404, {"ok": False, "reason": "no_such_date",
+                     "error": "That event does not happen on that date."}
+    skips = list(series.get("skip_dates") or []) + [start.isoformat()]
+    try:
+        kept = _fields({"skip_dates": skips}, series)
+        single = None
+        if do == "update":
+            if body.get("recurrence", "none") != "none" or "skip_dates" in body:
+                raise ValueError("One date on its own cannot repeat.")
+            single = _fields(body, occurrence(series, day))
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    with _LOCK:
+        try:
+            if single is not None and _stored_count() >= MAX_STORED:
+                return 409, {"ok": False, "reason": "full",
+                             "error": "The Atlas calendar is full. Delete an event first - "
+                                      "nothing was changed."}
+            # The series gives up the date first: if adding the new event then
+            # fails, the date is put back, so nothing is lost or doubled.
+            _save(series["id"], kept)
+            if single is None:
+                return 200, {"ok": True, "id": series["id"], "date": day,
+                             "said": "Skipped that date."}
+            try:
+                ev = _insert(single)
+            except (sqlite3.Error, OSError):
+                _save(series["id"], _fields({}, series))
+                raise
+        except (sqlite3.Error, OSError) as exc:
+            return 503, {"ok": False, "error": type(exc).__name__,
+                         "message": "the change could not be saved"}
+    return 200, _with_clashes({"ok": True, "event": ev, "said": _said(ev)})
 
 
 # --------------------------------------------------------------------------
@@ -1295,7 +1392,9 @@ def _with_clashes(answer: dict) -> dict:
 
 
 def handle_act(body) -> tuple:
-    """POST /api/calendar/act - ONE event: {"id", "do": "delete" | "update"}.
+    """POST /api/calendar/act - ONE event: {"id", "do": "delete" | "update"},
+    and for one date of a repeating event {"id", "do": "skip", "date"} or
+    {"id", "do": "update", "only_date", ...}.
 
     There is deliberately no "delete all", no clear-range and no bulk form:
     the same rule `/api/schedule/act` keeps. A body that asks for one gets the
@@ -1311,8 +1410,8 @@ def handle_act(body) -> tuple:
         return 400, {"ok": False, "reason": "no_bulk",
                      "error": ("One event at a time: the Atlas calendar has no "
                                "delete-all and no bulk change.")}
-    if do not in ("delete", "update"):
-        return 400, {"ok": False, "error": 'do is "delete" or "update"'}
+    if do not in ("delete", "update", "skip"):
+        return 400, {"ok": False, "error": 'do is "delete", "update" or "skip"'}
     row = _row(event_id)
     if row is None:
         return 404, {"ok": False, "reason": "no_such_event",
@@ -1329,6 +1428,8 @@ def handle_act(body) -> tuple:
         return 200, {"ok": True, "id": event_id, "said": "Deleted."}
     existing = _view(row)
     body = {k: v for k, v in body.items() if k not in ("id", "do")}
+    if do == "skip" or body.get("only_date"):
+        return _one_date(row, body, do)
     try:
         fields = _fields(body, existing)
     except ValueError as exc:
@@ -1540,6 +1641,11 @@ def export_ics() -> dict:
             elif ev.get("recur_until"):
                 rule += f";UNTIL={_ics_stamp_day(ev['recur_until'])}"
             lines.append(rule)
+            for day in ev.get("skip_dates") or ():
+                if ev.get("all_day") or not ev.get("time"):
+                    lines.append(f"EXDATE;VALUE=DATE:{_ics_stamp_day(day)}")
+                else:
+                    lines.append(f"EXDATE:{_ics_stamp_time(day, ev['time'])}")
         if ev.get("remind_minutes") is not None:
             lines += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reminder",
                       f"TRIGGER:-PT{int(ev['remind_minutes'])}M", "END:VALARM"]
@@ -1622,6 +1728,7 @@ def _ics_event(block: list) -> tuple:
     """(fields dict, [notes]) from one VEVENT's lines, or raises ValueError."""
     notes: list = []
     props: dict = {}
+    skipped: list = []
     remind = None
     depth = 0
     for line in block:
@@ -1639,6 +1746,8 @@ def _ics_event(block: list) -> tuple:
             if name == "TRIGGER" and remind is None:
                 remind = _ics_trigger_minutes(value)
             continue
+        if name == "EXDATE":
+            skipped += [(params, one) for one in value.split(",") if one.strip()]
         props.setdefault(name, (params, value))
     if "DTSTART" not in props:
         raise ValueError("it has no start date")
@@ -1681,6 +1790,14 @@ def _ics_event(block: list) -> tuple:
                   and not any(k in rule for k in ("BYDAY", "BYMONTHDAY", "BYSETPOS", "BYMONTH")))
         if simple:
             fields["recurrence"] = mode
+            days = []
+            for params, one in skipped[:MAX_SKIPS]:
+                try:
+                    days.append(_ics_when(params, one)[0])
+                except (ValueError, IndexError):
+                    notes.append("one skipped date could not be read")
+            if days:
+                fields["skip_dates"] = days
             try:
                 if "COUNT" in rule:
                     fields["recur_count"] = int(rule["COUNT"])

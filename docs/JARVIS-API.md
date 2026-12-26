@@ -33606,8 +33606,12 @@ expanded **inside the read window only**, capped at 400 per event and 200 in the
 answer (`"truncated": true` when the cap was hit). A monthly event on the 31st
 is **clamped to the month's last day** - 31 January, 28 February in a common
 year (29 in a leap year), 31 March - so a short month does not make the series
-disappear. There is no `series_id` and no exception date: editing or deleting a
-repeating event changes or removes the **whole series**, and the object form
+disappear. There is no `series_id`: editing or deleting a repeating event changes or
+removes the **whole series**, unless one date is named (2026-12-26). One
+date can be left out of a series (`skip_dates`, a list of `YYYY-MM-DD`; the
+export writes them as `EXDATE` and an import keeps them), and moving or
+changing one date leaves it out and saves that date as an event of its own.
+The object form
 `{"mode": "weekly", "count": 5, "until": "2026-12-31"}` is accepted as well as
 the plain string.
 
@@ -33637,7 +33641,7 @@ POST /api/calendar/settings
 | `GET /api/calendar` | `?days=7` (1-90, default 7) | 200 `{available, on, days, window:{start,end}, events:[event...], sources:{local:{state,count}, google:{state:"not_on_a_screen"}, ical:{state:"not_on_a_screen"}}}`; `truncated` when the 200 cap was hit; `why` when the switch's file is damaged | no |
 | `GET /api/calendar?id=` | the event's id | 200 `{available, on, event, source}` - the **stored series**, not one occurrence; 404 `{ok:false, reason:"no_such_event"}` | no |
 | `POST /api/calendar/add` | `{title (required), date?, time?, end_date?, end_time?, all_day?, place?, notes?, remind_minutes?, recurrence?, recur_count?, recur_until?, tz?}` | 200 `{ok:true, event, said}`; 400 in words for a bad or unknown field; 409 `reason:"full"` or `reason:"off"` | **none** - the 2026-10-29 cardless ruling |
-| `POST /api/calendar/act` | `{id, do:"delete"}` or `{id, do:"update", ...same fields...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"`; 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
+| `POST /api/calendar/act` | `{id, do:"delete"}`, `{id, do:"update", ...same fields...}`, or for one date of a repeating event `{id, do:"skip", date}` / `{id, do:"update", only_date, ...}` | 200 `{ok:true, id}` or `{ok:true, event, said}`; 404 `reason:"no_such_event"` (also a date the series is not on); 400 `reason:"no_bulk"` for any bulk verb; 409 `reason:"off"` | **none** - see below |
 | `POST /api/calendar/settings` | `{on: true \| false}` and/or `{preferred: "google" \| "local" \| "ask"}` | 200 `{ok:true, on, preferred, said}`; 400 when `on` is not a boolean, `preferred` is not one of the three, or the body has neither | **none** - a preference you can change back in one press. `preferred` (2026-12-12) says which calendar a chat "add it to my calendar" aims at; it is also returned by `GET /api/calendar` as `preferred` (default `"ask"`). It changes no event and grants nothing: Google writes still need their one card. |
 
 **`.ics` files (2026-12-12).** `GET /api/calendar/export` answers `{ok, filename, ics, count}`:
@@ -46181,7 +46185,7 @@ No new route and no new field. Chat and Live voice now write the Atlas calendar 
 - **Add:** "add dentist to my calendar Friday at 3", "put lunch with Mom on my calendar Saturday at noon", "schedule a meeting with Sam tomorrow at 2pm", "add a dentist appointment next Wednesday at 10am". Reads a length ("for an hour", "from 2 to 3pm"), a day with no time as all day, "every Monday"/"daily"/"weekly"/"monthly", a place after "at", and "remind me 15 minutes before" (`remind_minutes`). "Dinner at 7" is the evening, "breakfast at 8" the morning. A sentence with no time gets one question back; a time already gone today and an unsupported repeat add nothing.
 - **Move:** "move my dentist to 4pm" keeps the event's day; "move dentist to Thursday" keeps its time; both may be said. The event keeps its length. A name that only a reminder has moves that reminder.
 - **Cancel:** "cancel my dentist appointment", "delete lunch with Mom from my calendar". Never "all"/"every".
-- **One at a time:** several matches in a chat get numbered choices; outside a chat, nothing changes and the answer says so. A repeating event moves or is deleted as a whole series, and the answer says that too.
+- **One at a time:** several matches in a chat get numbered choices; outside a chat, nothing changes and the answer says so. A repeating event moves or is deleted as a whole series, and the answer says that too. Since 2026-12-26 one date can be named: "skip gym on Friday", "skip the next standup", "cancel this week's gym", "move gym on Monday to 6pm". With no date said, a chat is asked once, "just that date" or "every week"; outside a chat the whole series is meant, as before.
 - **Which calendar:** Google only when it can be written (the sign-in way, signed in) and `preferred` in `calendar-settings.json` is `google`; with no preference and Google writable, Atlas asks once. Otherwise the Atlas calendar, named in every answer. The calendar switched off: nothing changes and the answer says how to turn it on.
 - **No card**, the calendar's existing ruling. Not in a private chat. **Tests:** `backend/test_calendar_chat.py`. Not field-tested on a real PC or phone.
 
@@ -47259,7 +47263,8 @@ The `calendar_write` chat tool (`jarvis_agent.py`; the work is `jarvis_quick.cal
 already show it. **Built and tested on the development machine only: not yet tried on the owner's PC.**
 
 - **One event per card**: add, change or remove, on the Atlas calendar only. Never Google Calendar or a
-  calendar link. No bulk form. A repeating event changes or goes as a whole series.
+  calendar link. No bulk form. A repeating event changes or goes as a whole series, or just one date
+  of it (`just_date`; §164.3).
 - **The card** is written by code and shows every value that will be saved (before and after for a
   change), a clash warning, and that a removal cannot be undone. An event that changed while the card
   waited is left alone.

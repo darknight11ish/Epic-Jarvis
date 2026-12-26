@@ -8691,7 +8691,10 @@ TOOLS: dict = {
             "on": {"type": "string", "description": "change/remove: the day the event is "
                                                     "on now, when several share a name"},
             "at": {"type": "string", "description": "change/remove: its start time now, "
-                                                    "HH:MM, likewise"}},
+                                                    "HH:MM, likewise"},
+            "just_date": {"type": "string",
+                          "description": "change/remove ONE date of a repeating event "
+                                         "(YYYY-MM-DD); leave out for the whole series"}},
          "required": ["do", "title"]},
         _prepare_calendar_write, _run_calendar_write,
         instead={"set_reminder": "For a reminder or alarm, use set_reminder."}),

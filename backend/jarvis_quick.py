@@ -336,6 +336,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import functools
 import itertools
 import re
 import sys
@@ -1160,12 +1161,57 @@ def _cal_no_time(body: str) -> bool:
 _CAL_NOW = [0.0]
 
 
+#: Which ONE date of a repeating event a sentence means (2026-12-26): a day
+#: ("on Friday", "tomorrow's", "next Monday"), a week ("this week's") or just
+#: "the next one". Compiled on first use: the weekday words (_WD) are defined
+#: further down this file.
+@functools.lru_cache(maxsize=1)
+def _cal_one_res() -> tuple:
+    """(the ways to name the date, "skip ...", "cancel tomorrow's ...")."""
+    one_day = r"(?:today|tonight|tomorrow|(?:(?:this|next)\s+)?(?:" + _WD + r"))"
+    ways = (
+        re.compile(r"(?P<what>.+?)\s+(?:on|for)\s+(?P<day>.+)"),
+        re.compile(r"(?P<day>" + one_day + r")'s\s+(?P<what>.+)"),
+        re.compile(r"(?P<week>this|next)\s+week's\s+(?P<what>.+)"),
+        re.compile(r"(?P<what>.+?)\s+(?P<week>this|next)\s+week"),
+        re.compile(r"(?P<what>.+?)\s+(?P<day>today|tonight|tomorrow|(?:this|next)\s+(?:"
+                   + _WD + r"))"),
+        re.compile(r"(?:the\s+|my\s+|our\s+)?(?P<next>next)\s+(?P<what>.+)"),
+    )
+    skip = re.compile(_CAL_LEAD + r"skip\s+(?:the\s+|my\s+|our\s+)?(?P<what>[a-z0-9' ]{1,80}?)"
+                      r"(?:\s+(?:on|in|from)\s+(?:my|the)\s+calendar)?")
+    cancel = re.compile(_CAL_LEAD + r"(?:cancel|delete|remove)\s+(?P<what>(?:" + one_day
+                        + r"|(?:this|next)\s+week)'s\s+[a-z0-9' ]{1,60}?)")
+    return ways, skip, cancel
+
+
+def _cal_split_one(what: str, now: float) -> tuple:
+    """(what, which) where `which` is None, "next", "this_week", "next_week"
+    or a day "YYYY-MM-DD" - the one date the words name."""
+    for rx in _cal_one_res()[0]:
+        m = rx.fullmatch(what)
+        if not m:
+            continue
+        got = m.groupdict()
+        rest = " ".join(got["what"].split())
+        if got.get("next"):
+            return rest, "next"
+        if got.get("week"):
+            return rest, got["week"] + "_week"
+        words = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", got["day"].strip())
+        dp = _parse_day(words)
+        ymd = _ymd(dp[0], now) if dp is not None and dp[1] in (None, "tonight") else None
+        if ymd is not None:
+            return rest, f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
+    return what, None
+
+
 def _calendar_move_phrase(s: str, now: float) -> Optional[Intent]:
     """"move my dentist to Friday", "reschedule lunch with Mom to 1pm"."""
     m = _CAL_MOVE_RE.fullmatch(s)
     if not m:
         return None
-    what = " ".join(m.group("what").split())
+    what, which = _cal_split_one(" ".join(m.group("what").split()), now)
     if what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what):
         return None
     said = re.sub(r"^(?:on|at)\s+", "", normalise(m.group("when")))
@@ -1175,16 +1221,35 @@ def _calendar_move_phrase(s: str, now: float) -> Optional[Intent]:
     w = parse_when(said, now, "reminder")
     if w is None or w.at is None or w.rule is not None:
         return None
-    return Intent("calendar_move", {"what": what, "said": said})
+    return Intent("calendar_move", {"what": what, "said": said, "which": which})
+
+
+def _calendar_one_date_phrase(s: str, now: float) -> Optional[Intent]:
+    """"skip gym on Friday", "skip the next standup", "cancel this week's gym":
+    one date of a repeating event. `soft`: when no event fits, these are not
+    calendar sentences at all, and the model gets them."""
+    _ways, skip, cancel = _cal_one_res()
+    m = cancel.fullmatch(s) or skip.fullmatch(s)
+    if not m:
+        return None
+    what, which = _cal_split_one(" ".join(m.group("what").split()), now)
+    keys = [x for x in what.split() if x not in _CAL_FILLER]
+    if which is None or what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what) or not keys \
+            or any(x in ("all", "every", "everything") for x in what.split()):
+        return None
+    return Intent("calendar_cancel", {"what": what, "which": which, "soft": True})
 
 
 def _calendar_cancel_phrase(s: str, now: float) -> Optional[Intent]:
     """"cancel my dentist appointment", "delete lunch with Mom from my calendar"."""
+    one = _calendar_one_date_phrase(s, now)
+    if one is not None:
+        return one
     for rx in _CAL_CANCEL_RE:
         m = rx.fullmatch(s)
         if not m:
             continue
-        what = " ".join(m.group("what").split())
+        what, which = _cal_split_one(" ".join(m.group("what").split()), now)
         keys = [x for x in what.split() if x not in _CAL_FILLER]
         if what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what) or not keys \
                 or any(x in ("all", "every", "everything") for x in what.split()):
@@ -1197,7 +1262,7 @@ def _calendar_cancel_phrase(s: str, now: float) -> Optional[Intent]:
             if ymd is None:
                 return None
             day = f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
-        return Intent("calendar_cancel", {"what": what, "day": day})
+        return Intent("calendar_cancel", {"what": what, "which": day or which})
     return None
 
 
@@ -1391,12 +1456,82 @@ def _cal_pick(LC, intent: Intent, hits: list, now: float, conversation, verb: st
                   "changed. Say which one more exactly.", intent.name)
 
 
+def _cal_dates(LC, ev: dict, which: str, now: float) -> list:
+    """The dates of the repeating event `ev` that `which` names: "next",
+    "this_week", "next_week" or "YYYY-MM-DD". Today counts only while its start
+    time is still ahead, except when that day was named."""
+    import datetime as _dt
+    lt = time.localtime(now)
+    today = _dt.date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", which):
+        day = _dt.date.fromisoformat(which)
+        return LC.dates_between(ev, day, day + _dt.timedelta(days=1)) if day >= today else []
+    monday = today - _dt.timedelta(days=today.weekday())
+    first, after = {"this_week": (today, monday + _dt.timedelta(days=7)),
+                    "next_week": (monday + _dt.timedelta(days=7),
+                                  monday + _dt.timedelta(days=14))}.get(
+        which, (today, today + _dt.timedelta(days=400)))
+    found = LC.dates_between(ev, first, after)
+    if found and found[0] == today and ev.get("time") and not ev.get("all_day"):
+        at = _cal_event_epoch(dict(ev, date=today.isoformat()))
+        if at is not None and at <= now:
+            found = found[1:]
+    return found[:1] if which == "next" else found
+
+
+def _cal_day_words(day: str) -> str:
+    import jarvis_schedule as S
+    import datetime as _dt
+    d = _dt.date.fromisoformat(day)
+    return f"{S.WEEKDAYS[d.weekday()]} {d.day} {S.MONTHS[d.month - 1]}"
+
+
+def _cal_one_date(LC, ev: dict, which: str, now: float) -> tuple:
+    """(the date meant, "") or (None, a sentence saying why there is not one)."""
+    dates = _cal_dates(LC, ev, which, now)
+    if len(dates) == 1:
+        return dates[0].isoformat(), ""
+    title = str(ev.get("title") or "That event")
+    if dates:
+        named = ", ".join(_cal_day_words(d.isoformat()) for d in dates[:CW_MOST_NAMED])
+        return None, f"{title} is on more than one day then ({named}). Say which day."
+    coming = _cal_dates(LC, ev, "next", now)
+    words = f"{title} is not on the calendar then."
+    if coming:
+        words += f" Its next date is {_cal_day_words(coming[0].isoformat())}."
+    return None, words
+
+
 def _cal_find(LC, intent: Intent, now: float):
     pick = str(intent.f.get("id") or "")
     if pick:
         ev = LC.get_one(pick)
         return [ev] if ev else []
-    return _cal_matches(LC, str(intent.f.get("what") or ""), intent.f.get("day"), now)
+    which = str(intent.f.get("which") or "")
+    day = which if re.fullmatch(r"\d{4}-\d{2}-\d{2}", which) else None
+    hits = _cal_matches(LC, str(intent.f.get("what") or ""), day, now)
+    if which and len(hits) > 0:
+        # A repeating event is listed for any day by _cal_matches: keep the
+        # ones that really happen then, when any does. A single event named
+        # by a week must be in that week.
+        fit = [e for e in hits
+               if (str(e.get("recurrence") or "none") != "none" and _cal_dates(LC, e, which, now))
+               or (str(e.get("recurrence") or "none") == "none"
+                   and (day or which == "next" or _cal_in_week(e, which, now)))]
+        if fit:
+            hits = fit[:1] if which == "next" and all(
+                str(e.get("recurrence") or "none") == "none" for e in fit) else fit
+    return hits
+
+
+def _cal_in_week(ev: dict, which: str, now: float) -> bool:
+    import datetime as _dt
+    lt = time.localtime(now)
+    today = _dt.date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+    monday = today - _dt.timedelta(days=today.weekday())
+    if which == "next_week":
+        monday += _dt.timedelta(days=7)
+    return monday <= _dt.date.fromisoformat(str(ev["date"])) < monday + _dt.timedelta(days=7)
 
 
 def _cal_reminder_fits(sched, what: str) -> bool:
@@ -1478,6 +1613,25 @@ def _cal_moved_fields(ev: dict, date: str, clock_at: Optional[str]) -> dict:
     return out
 
 
+def _cal_ask_one(LC, intent: Intent, ev: dict, now: float, conversation, verb: str):
+    """"Just Monday 4 January, or every week?" for a repeating event when no
+    date was said. None where nobody can be asked (or titles are hidden): the
+    whole series is meant, as before."""
+    hidden, _w = _calendar_hidden()
+    coming = _cal_dates(LC, ev, "next", now)
+    if not conversation or hidden or not coming:
+        return None
+    day = coming[0].isoformat()
+    again = {"daily": "Every day", "weekly": "Every week",
+             "monthly": "Every month"}.get(str(ev.get("recurrence")), "Every repeat")
+    base = dict(intent.f, id=str(ev["id"]))
+    return _ask_choice(conversation, f"{ev['title']} repeats. {verb} which?", [
+        (f"Just {_cal_day_words(day)}", "Only that date",
+         Intent(intent.name, dict(base, which=day))),
+        (again, "The whole series", Intent(intent.name, dict(base, whole=True))),
+    ], now, intent=intent.name)
+
+
 def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     LC = _local_calendar_module()
@@ -1500,6 +1654,19 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
     ev = _cal_pick(LC, intent, hits, now, conversation, "Move")
     if isinstance(ev, Result):
         return ev
+    only = None
+    series = str(ev.get("recurrence") or "none") != "none"
+    if series and not intent.f.get("whole"):
+        which = str(intent.f.get("which") or "")
+        if which:
+            only, why = _cal_one_date(LC, ev, which, now)
+            if only is None:
+                return Result(f"{why} Nothing was changed.", n)
+            ev = LC.occurrence(ev, only)
+        else:
+            asked = _cal_ask_one(LC, intent, ev, now, conversation, "Move")
+            if asked is not None:
+                return asked
     got = _cal_new_start(ev, str(intent.f.get("said") or ""), now)
     if got is None:
         return Result("I could not read that time, so nothing was changed.", n)
@@ -1509,6 +1676,8 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
         return Result(f"{S.when_words(at, now)} has already passed, so nothing was "
                       "changed. Say another time.", n)
     body = dict({"id": ev["id"], "do": "update"}, **_cal_moved_fields(ev, date, clock_at))
+    if only:
+        body["only_date"] = only
     try:
         code, out = LC.handle_act(body)
     except Exception as exc:                                    # noqa: BLE001
@@ -1518,7 +1687,9 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
         why = str((out or {}).get("error") or "it could not be changed").rstrip(".")
         return Result(f"That was not moved: {why}. Nothing was changed.", n)
     words = f"Moved on your Atlas calendar: {_cal_said(out.get('event') or ev, now)}."
-    if str(ev.get("recurrence") or "none") != "none":
+    if only:
+        words += f" Only {_cal_day_words(only)} moved; the other dates stay."
+    elif str(ev.get("recurrence") or "none") != "none":
         words += " The whole series moved with it."
     words += _cal_clash_words(out, now)
     return Result(words, n)
@@ -1534,10 +1705,30 @@ def _run_calendar_cancel(intent: Intent, sched, now: float, conversation=None) -
         return Result(CALENDAR_OFF_SAID, n)
     hits = _cal_find(LC, intent, now)
     if not hits:
-        return _cal_not_found(what)
+        return None if intent.f.get("soft") else _cal_not_found(what)
+    if intent.f.get("soft") and not intent.f.get("id"):
+        repeating = [e for e in hits if str(e.get("recurrence") or "none") != "none"]
+        hits = repeating or hits
     ev = _cal_pick(LC, intent, hits, now, conversation, "Cancel")
     if isinstance(ev, Result):
         return ev
+    series = str(ev.get("recurrence") or "none") != "none"
+    if series and not intent.f.get("whole"):
+        which = str(intent.f.get("which") or "")
+        if not which:
+            asked = _cal_ask_one(LC, intent, ev, now, conversation, "Cancel")
+            if asked is not None:
+                return asked
+        else:
+            only, why = _cal_one_date(LC, ev, which, now)
+            if only is None:
+                return Result(f"{why} Nothing was changed.", n)
+            code, out = LC.handle_act({"id": ev["id"], "do": "skip", "date": only})
+            if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+                why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
+                return Result(f"That was not cancelled: {why}. Nothing was changed.", n)
+            return Result(f"Skipped {ev['title']} on {_cal_day_words(only)}. The other "
+                          "dates stay on your Atlas calendar.", n)
     try:
         code, out = LC.handle_act({"id": ev["id"], "do": "delete"})
     except Exception as exc:                                    # noqa: BLE001
@@ -1691,7 +1882,8 @@ def _cw_find(LC, args: dict, now: float) -> tuple:
     what = normalise(_cw_given(args, "title"))
     if not what:
         return None, {"problem": "which event? Send words from its title as `title`."}
-    day = _cw_day(_cw_given(args, "on"), now) if _cw_given(args, "on") else None
+    on = _cw_given(args, "on") or _cw_given(args, "just_date")
+    day = _cw_day(on, now) if on else None
     hits = _cal_matches(LC, what, day, now)
     if _cw_given(args, "at"):
         clock_at = _cw_clock(_cw_given(args, "at"))
@@ -1819,10 +2011,27 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
         return no('`do` is "add", "change" or "remove".')
     try:
         before = None
+        only = None
         if do != "add":
             before, why = _cw_find(LC, args, now)
             if why is not None:
                 return why, "Change the calendar"
+            if _cw_given(args, "just_date"):
+                if str(before.get("recurrence") or "none") == "none":
+                    return no("that event does not repeat, so leave `just_date` out.")
+                only, why_not = _cal_one_date(
+                    LC, before, _cw_day(_cw_given(args, "just_date"), now), now)
+                if only is None:
+                    return no(why_not)
+        series = before
+        if only:
+            before = LC.occurrence(series, only)
+        if do == "remove" and only:
+            lines = ["Skip this one date on your Atlas calendar?", ""] + _cw_lines(before)
+            lines += ["", "Only this date goes. The other dates stay. Nothing changes "
+                          "unless you approve it."]
+            return ({"do": "skip", "id": series["id"], "updated": series.get("updated"),
+                     "only_date": only}, "\n".join(lines))
         if do == "remove":
             head = "Remove this event from your Atlas calendar?"
             lines = [head, ""] + _cw_lines(before)
@@ -1833,6 +2042,8 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
                     "\n".join(lines))
         body = _cw_new_fields(LC, args, now) if do == "add" \
             else _cw_changes(LC, before, args, now)
+        if only and body.get("recurrence", "none") != "none":
+            return no("one date on its own cannot repeat: leave `repeat` out.")
         after = LC._fields(body, before)
         if len(after.get("notes") or "") > CW_MAX_NOTES:
             return no(f"the notes are too long to show on one card. Keep them under "
@@ -1843,7 +2054,7 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     moved = before is None or any(after[k] != before.get(k)
                                   for k in ("date", "time", "all_day", "recurrence"))
     if before is not None and not any(after[k] != before.get(k) for k in LC.FIELDS
-                                      if k != "tz"):
+                                      if k not in ("tz", "skip_dates")):
         return no("that would change nothing: the event already says that.")
     if moved and _cw_passed(after, now):
         return no("that time has already passed. Ask the owner for another one.")
@@ -1855,7 +2066,9 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     else:
         lines = ["Change this event on your Atlas calendar?", "", "Now:"]
         lines += _cw_lines(before) + ["", "After:"] + _cw_lines(after)
-        if str(before.get("recurrence") or "none") != "none":
+        if only:
+            lines += ["", "Only this date changes. The other dates stay."]
+        elif str(before.get("recurrence") or "none") != "none":
             lines += ["", "It repeats, and the whole series changes."]
     if clash:
         lines += ["", clash]
@@ -1864,6 +2077,8 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     state = {"do": do, "body": body}
     if before is not None:
         state.update({"id": before["id"], "updated": before.get("updated")})
+    if only:
+        state["only_date"] = only
     return state, "\n".join(lines)
 
 
@@ -1889,17 +2104,28 @@ def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
     if do == "add":
         code, out = LC.handle_add(dict(state["body"]))
     elif do == "change":
-        code, out = LC.handle_act(dict(state["body"], id=state["id"], do="update"))
+        body = dict(state["body"], id=state["id"], do="update")
+        if state.get("only_date"):
+            body["only_date"] = state["only_date"]
+        code, out = LC.handle_act(body)
+    elif do == "skip":
+        code, out = LC.handle_act({"id": state["id"], "do": "skip",
+                                   "date": state["only_date"]})
     else:
         code, out = LC.handle_act({"id": state["id"], "do": "delete"})
     if code != 200 or not isinstance(out, dict) or not out.get("ok"):
         why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
         return no(f"{why}. Nothing was changed.")
+    if do == "skip":
+        return {"ok": True, "said": f"Skipped {before['title']} on "
+                f"{_cal_day_words(state['only_date'])}. The other dates stay."}
     ev = out.get("event") or before
     verb = {"add": "Added to", "change": "Changed on", "remove": "Removed from"}[do]
     said = f"{verb} your Atlas calendar: {_cal_said(ev, now)}."
     if do != "remove":
         said += _cal_clash_words(out, now)
+    if state.get("only_date"):
+        said += " Only that date changed; the other dates stay."
     return {"ok": True, "said": said}
 
 

@@ -1800,8 +1800,8 @@ PROFILES: dict = {
         "limits": [
             "The Atlas calendar on this PC only. It never writes to Google Calendar "
             "or a calendar link",
-            "One event at a time: no bulk change and no delete-all, and a repeating "
-            "event changes or goes as a whole series",
+            "One event at a time: no bulk change and no delete-all. A repeating "
+            "event changes or goes as a whole series, or just one date of it",
             "The short sentences Atlas already understands, like \"add dentist to "
             "my calendar Friday at 3\", are handled without it and without a card",
             "Not in the shipped `[tools].enabled` list",
