@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow, WindowEvent};
 
 use crate::{events, HUD_LABEL, QUICKBAR_LABEL};
+use std::time::Instant;
 
 /// Label of the always-on-desktop widget.
 pub const WIDGET_LABEL: &str = "widget";
@@ -24,6 +25,19 @@ pub const WIDGET_LABEL: &str = "widget";
 /// When set, losing focus does not dismiss the quickbar. The frontend raises it
 /// while an answer is streaming or while the user is interacting with the card.
 static QUICKBAR_PINNED: AtomicBool = AtomicBool::new(false);
+/// Whether this app asked for the bar to be on screen (the empty white bar
+/// after a restart, 2026-12-25).
+static QUICKBAR_ASKED: AtomicBool = AtomicBool::new(false);
+/// Whether the bar has had the keyboard since it was last shown.
+static QUICKBAR_HAD_FOCUS: AtomicBool = AtomicBool::new(false);
+/// When the bar was last shown.
+static QUICKBAR_SHOWN_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// How long an empty bar that never got the keyboard may stay.
+const UNTOUCHED_BAR_LIMIT: Duration = Duration::from_secs(30);
+/// Logical height up to which the bar holds only its input row: no answer and
+/// no card. The page asks for 107 when idle.
+const EMPTY_BAR_HEIGHT: f64 = 120.0;
 
 /// Collapsed height of the quickbar — just the input row.
 const QUICKBAR_BASE_HEIGHT: f64 = 80.0;
@@ -282,6 +296,14 @@ fn reveal_quickbar(window: &WebviewWindow) -> Result<(), String> {
     // the rule `setup_windows` states for itself. `show` is the part that can
     // fail meaningfully.
     let _ = apply_quickbar_effects(window);
+    QUICKBAR_ASKED.store(true, Ordering::Relaxed);
+    if !window.is_visible().unwrap_or(false) {
+        QUICKBAR_HAD_FOCUS.store(false, Ordering::Relaxed);
+        if let Ok(mut at) = QUICKBAR_SHOWN_AT.lock() {
+            *at = Some(Instant::now());
+        }
+        crate::logfile::log("[jarvis] the Atlas bar was put on screen");
+    }
     window
         .show()
         .map_err(|e| format!("unable to show the quickbar: {e}"))
@@ -294,6 +316,7 @@ fn reveal_quickbar(window: &WebviewWindow) -> Result<(), String> {
 /// this pair - see [`reveal_quickbar`].
 fn conceal_quickbar(window: &WebviewWindow) -> Result<(), String> {
     let _ = clear_quickbar_effects(window);
+    QUICKBAR_ASKED.store(false, Ordering::Relaxed);
     window
         .hide()
         .map_err(|e| format!("unable to hide the quickbar: {e}"))
@@ -330,6 +353,7 @@ fn attach_quickbar_listeners(app: &AppHandle, window: &WebviewWindow) {
     let handle = app.clone();
 
     window.on_window_event(move |event| match event {
+        WindowEvent::Focused(true) => QUICKBAR_HAD_FOCUS.store(true, Ordering::Relaxed),
         WindowEvent::Focused(false) => {
             if QUICKBAR_PINNED.load(Ordering::Relaxed) {
                 return;
@@ -349,6 +373,62 @@ fn attach_quickbar_listeners(app: &AppHandle, window: &WebviewWindow) {
         }
         _ => {}
     });
+}
+
+// ---------------------------------------------------------------------------
+// The stray bar
+// ---------------------------------------------------------------------------
+
+/// Why a bar on screen should be taken off it, or `None` to leave it. Pure.
+///
+/// The bar normally leaves when it loses the keyboard. One that never had it -
+/// Windows refuses focus to a program in the background, as at sign-in - gets
+/// no such moment and would stay until the app is quit.
+fn stray_bar(
+    asked: bool,
+    pinned: bool,
+    had_focus: bool,
+    height: f64,
+    age: Duration,
+) -> Option<&'static str> {
+    if !asked {
+        return Some("it was on screen without the app asking for it");
+    }
+    if !pinned && !had_focus && height <= EMPTY_BAR_HEIGHT && age >= UNTOUCHED_BAR_LIMIT {
+        return Some("it was empty and never got the keyboard");
+    }
+    None
+}
+
+/// Takes a stray bar off the screen. Called by draw_sleep.rs's window watch.
+pub(crate) fn tidy_quickbar(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(QUICKBAR_LABEL) else {
+        return;
+    };
+    if !window.is_visible().unwrap_or(false) {
+        return;
+    }
+    let height = match (window.inner_size(), window.scale_factor()) {
+        (Ok(size), Ok(scale)) => f64::from(size.height) / scale,
+        _ => return,
+    };
+    let age = QUICKBAR_SHOWN_AT
+        .lock()
+        .ok()
+        .and_then(|at| at.map(|at| at.elapsed()))
+        .unwrap_or_default();
+    let had_focus =
+        QUICKBAR_HAD_FOCUS.load(Ordering::Relaxed) || window.is_focused().unwrap_or(false);
+    if let Some(why) = stray_bar(
+        QUICKBAR_ASKED.load(Ordering::Relaxed),
+        QUICKBAR_PINNED.load(Ordering::Relaxed),
+        had_focus,
+        height,
+        age,
+    ) {
+        crate::logfile::log(&format!("[jarvis] the Atlas bar was hidden: {why}"));
+        let _ = hide_quickbar(app);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2344,6 +2424,26 @@ fn parse_hit_mask(grid: &str) -> Option<Vec<bool>> {
 // multiple times`, and that broke every test target on 2026-10-10 twice in one
 // afternoon: first when two changes each added a module, then again when the two
 // separate fixes for it were merged and kept both copies of these four tests.
+#[cfg(test)]
+mod stray_bar_tests {
+    use super::*;
+
+    #[test]
+    fn a_bar_nobody_asked_for_or_could_dismiss_is_hidden() {
+        let old = UNTOUCHED_BAR_LIMIT;
+        let new = Duration::from_secs(1);
+        // Not asked for: at once, whatever else is true.
+        assert!(stray_bar(false, true, true, 500.0, new).is_some());
+        // Asked for, but Windows never gave it the keyboard.
+        assert!(stray_bar(true, false, false, 107.0, old).is_some());
+        assert!(stray_bar(true, false, false, 107.0, new).is_none());
+        // In use, pinned, or holding an answer or a card: left alone.
+        assert!(stray_bar(true, false, true, 107.0, old).is_none());
+        assert!(stray_bar(true, true, false, 107.0, old).is_none());
+        assert!(stray_bar(true, false, false, 300.0, old).is_none());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

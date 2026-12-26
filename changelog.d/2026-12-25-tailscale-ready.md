@@ -1,0 +1,1 @@
+- **Tailscale: Atlas no longer fails to start when the phone's address is missing.** If Tailscale (or Meshnet) is off or logged out, Atlas now works on the PC and picks the phone up when the network is back. You can ask "is Tailscale on?" or "what is my PC's Tailscale address?", and the Pair a phone page says when Tailscale is logged out.

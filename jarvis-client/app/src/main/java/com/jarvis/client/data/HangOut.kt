@@ -34,6 +34,14 @@ object HangOut {
     fun wanted(x: FaceExtras?, closedHere: Boolean, nowMs: Long): Boolean =
         x?.on("hang") == true && !closedHere && x.awayUntil * 1000 <= nowMs
 
+    /**
+     * Whether the figure is what should show when Atlas goes to the background,
+     * so Android's small picture-in-picture window must not open by itself and
+     * cover for it (the owner, 2026-12-25).
+     */
+    fun replacesSmallWindow(wanted: Boolean, mayDrawOverApps: Boolean, hasFace: Boolean): Boolean =
+        wanted && mayDrawOverApps && hasFace
+
     /** A whole animal needs more room than an icon's round picture. */
     fun faceDp(size: FloatingIconSize): Int = size.dp * 2
 

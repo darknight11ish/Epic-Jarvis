@@ -101,6 +101,7 @@ ADDED = [
 
 def build(lines):
     """(patch bytes, header) for `lines`, or (None, sentence saying why not)."""
+    lines = at_its_turn("\n".join(lines)).split("\n")
     if ANCHOR not in lines:
         return None, ("the anchor line is not in jarvis_hud.py any more, so this script will "
                       "not guess where the block goes:\n    " + ANCHOR)
@@ -120,6 +121,17 @@ def build(lines):
     # LF, not CRLF: this repository is LF everywhere (.gitattributes says so), and
     # a CRLF patch does not apply against LF files.
     return ("\n".join(body) + "\n").encode("utf-8"), header
+
+
+def at_its_turn(text):
+    """The HUD as picture-card.patch meets it. The base also carries the two
+    phone-wait deltas (helpers, and a start line that rewrites the ANCHOR),
+    which are put on a backend AFTER the patches, so both are taken back off."""
+    helpers, new, old = (
+        (HERE / "tools" / "hud-deltas" / f"phone-wait-{name}.txt").read_text(encoding="utf-8")
+        .replace("_HudServer", "ThreadingHTTPServer").replace("RequestHandler", "Handler")
+        for name in ("helpers", "start-new", "start-old"))
+    return text.replace(helpers, "").replace(new, old)
 
 
 def first_difference(have, want):

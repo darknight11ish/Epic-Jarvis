@@ -1511,6 +1511,75 @@ def _phone_listener_degraded(status: dict) -> list:
     return []
 
 
+# The phone's address is not always there when Atlas starts: the private
+# network (Tailscale or NordVPN Meshnet) can be off, logged out, or not up yet
+# after a reboot. Binding it then fails, and that failure used to stop the whole
+# program - so this PC's own apps lost Atlas too (2026-12-25).
+_PHONE_RETRY_SECONDS = 15.0
+
+
+def _address_not_here(exc: OSError) -> bool:
+    """True only when a bind failed because this PC does not hold that address
+    right now (Windows 10049, elsewhere EADDRNOTAVAIL). Anything else, such as
+    a port already taken, is still a real failure."""
+    import errno
+    return getattr(exc, "winerror", None) == 10049 or exc.errno == errno.EADDRNOTAVAIL
+
+
+class _PhoneListenerLater:
+    """Stands where the main server stands while the phone's address is missing.
+
+    This PC is already served by the loopback companion. This only waits, then
+    builds the SAME server on the SAME address and port and serves it. It never
+    picks another address."""
+
+    def __init__(self, build, every=None):
+        import threading
+        self._build = build
+        self._every = _PHONE_RETRY_SECONDS if every is None else every
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._server = None
+
+    def serve_forever(self):
+        while not self._stop.wait(self._every):
+            try:
+                server = self._build()
+            except OSError:
+                continue
+            with self._lock:
+                if self._stop.is_set():
+                    server.server_close()
+                    return
+                self._server = server
+            print("  phone      the address is here now - the phone can reach Atlas again")
+            server.serve_forever()
+            return
+
+    def shutdown(self):
+        with self._lock:
+            self._stop.set()
+            server = self._server
+        if server is not None:
+            server.shutdown()
+
+
+def _serve_or_wait_for_phone(build, bind):
+    """The main server - or, when the phone's address is not on this PC yet and
+    this PC is already served on 127.0.0.1, something that waits for it."""
+    import threading
+    try:
+        return build()
+    except OSError as exc:
+        if (not _address_not_here(exc)
+                or not any(t.name == "hud-loopback" for t in threading.enumerate())):
+            raise
+    print(f"  phone      {bind} is not on this PC right now. Is Tailscale or NordVPN")
+    print("             Meshnet switched off or logged out? Atlas works on this PC")
+    print("             and keeps trying the phone's address.")
+    return _PhoneListenerLater(build)
+
+
 def _token_ok(handler) -> bool:
     """A shared secret on the way IN, not just on the way out.
 
@@ -7504,7 +7573,8 @@ def main() -> None:
     # Before the main socket, so the banner lists every address together.
     _loopback_companion(bind, HUD_PORT, Handler)
     print(f"\n  open  ->   http://localhost:{HUD_PORT}\n")
-    httpd = ThreadingHTTPServer((bind, HUD_PORT), Handler)
+    httpd = _serve_or_wait_for_phone(
+        lambda: ThreadingHTTPServer((bind, HUD_PORT), Handler), bind)
     # Ruling 5.1: only now is the socket really bound. A loopback bind records
     # nothing; a non-loopback one is what /api/status will report and probe.
     _phone_listener_write(bind)

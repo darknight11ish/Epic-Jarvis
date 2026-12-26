@@ -36,7 +36,9 @@ import jarvis_quick as Q  # noqa: E402
 Q._awareness_note = lambda *a, **k: ""
 PASSED, FAILED = [], []
 DAY = 86400
-T0 = time.time() - 20 * DAY
+# Noon, not "now": asks a minute apart must land on one date even when the
+# suite runs just before midnight (it failed in CI at 23:59).
+T0 = time.mktime(time.localtime(time.time() - 20 * DAY)[:3] + (12, 0, 0, 0, 0, -1))
 
 
 def check(name, cond, detail=""):

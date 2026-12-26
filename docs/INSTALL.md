@@ -1051,6 +1051,18 @@ section 2, "Which addresses the phone can use", has the reasons.)
 Both devices must be signed in and switched on in Tailscale whenever the
 phone talks to Jarvis - at home too.
 
+**If Tailscale is off or logged out on the PC**, Atlas still starts and works
+on the PC itself. It keeps trying the phone's address and starts answering the
+phone once Tailscale is back, with no restart. To see where things stand, ask
+Atlas *"is Tailscale on?"* or *"what is my PC's Tailscale address?"*. The
+**Pair a phone** page also says so when Tailscale is logged out or off.
+
+**Switching from NordVPN Meshnet to Tailscale**: the PC listens for the phone on
+one address only, so put the PC's Tailscale `100.` address in **Let my phone
+reach this** (in place of the Meshnet one), restart Atlas, and pair the phone
+again with the `.ts.net` name. An Android phone runs one VPN at a time, so
+switch NordVPN off on the phone while it uses Tailscale.
+
 ### 3.2 Reaching a supervised backend from the phone
 
 **Fixed 2026-09-16.** The desktop app used to never tell a backend it started

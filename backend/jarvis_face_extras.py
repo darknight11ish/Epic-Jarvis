@@ -1053,6 +1053,7 @@ def set_option(key, value) -> tuple:
     try:
         # Only what differs from the default is kept, so a better default later still reaches it.
         _write(values={k: x for k, x in v.items() if x != DEFAULTS[k]})
+        _forget_hidden(key, *also)             # a newer choice beats what was put away
     except Exception as exc:
         return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     if key in ("place", "item", "by_weather", "by_hour") or key.startswith("follow"):
@@ -1248,6 +1249,20 @@ _AGENTS = re.compile(
     r"|(?P<calm>calm(?:\s+down)?\s+" + _MINI + _MINI_PIC + r"(?:\s+down)?|(?:make|keep)\s+" + _MINI + _MINI_PIC + r"\s+(?:calm(?:er)?|gentler?|still|quieter?|less\s+(?:busy|lively|distracting)|move\s+less))"
     r"|(?P<on>(?:show(?:\s+me)?|bring\s+back|unhide)\s+" + _MINI + _MINI_PIC + r"|(?:turn|switch)\s+(?:(?:back\s+)?on\s+" + _MINI + _MINI_PIC +
     r"|" + _MINI + _MINI_PIC + r"\s+(?:back\s+)?on)|(?:make|let)\s+" + _MINI + _MINI_PIC + r"\s+(?:livel(?:y|ier)|move(?:\s+(?:more|again))?))")
+# The floating figure's asks (the owner, 2026-12-25). "The mini agent" he sees
+# is the little orange company: its picture only, never the work.
+_ONE_MINI = r"(?:(?:the|my|your|that|this)\s+)?mini[\s-]*agent"
+_ORANGE = r"(?:(?:the|my|your|that|this)\s+)?(?:(?:little\s+)?orange\s+(?:little\s+)?(?:helper|guy|one|thing)|little\s+helper)"
+_LITTLE_OFF = re.compile(r"(?:(?:get\s+rid\s+of|remove)\s+(?:" + _ONE_MINI + r"|" + _ORANGE + r")"
+                         r"|(?:hide|no(?:\s+more)?)\s+(?:" + _ORANGE + r"))")
+_LITTLE_ON = re.compile(r"(?:(?:bring\s+back|show(?:\s+me)?)\s+(?:" + _ONE_MINI + r"|" + _ORANGE + r")"
+                        r"|bring\s+(?:" + _ONE_MINI + r"|" + _ORANGE + r")\s+back)")
+_SCENERY_THINGS = r"(?:(?:christmas|holiday|the)\s+)*(?:christmas\s+tree|holiday\s+tree|christmas\s+lights|holiday\s+lights|presents|snow)"
+_SCENERY_OFF = re.compile(r"(?:remove|get\s+rid\s+of|take\s+(?:away|down)|turn\s+off|hide|no(?:\s+more)?)\s+" + _SCENERY_THINGS)
+_SCENERY_ON = re.compile(r"(?:bring\s+back\s+(?:the\s+|my\s+|your\s+)?(?:background|backdrop|scenery)"
+                         r"|(?:bring|put)\s+(?:the\s+|my\s+|your\s+)?(?:background|backdrop|scenery)\s+back"
+                         r"|turn\s+(?:the\s+|my\s+|your\s+)?(?:background|scenery)\s+(?:back\s+on|on\s+again)"
+                         r"|turn\s+(?:back\s+)?on\s+(?:the\s+)?scenery)")
 _BDAY = re.compile(r"(?:celebrate|remember\s+to\s+celebrate)\s+my\s+birthday\s+on\s+(?:the\s+)?(?:(?P<d1>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<m1>[a-z]+)"
                    r"|(?P<m2>[a-z]+)\s+(?:the\s+)?(?P<d2>\d{1,2})(?:st|nd|rd|th)?)")
 _TRICK = re.compile(r"(?:do|show\s+me|perform)\s+(?:a|another|your|one\s+of\s+your)\s+tricks?")
@@ -1629,6 +1644,14 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     m = _MOVE.fullmatch(s)
     if m:
         return {"movement": "gentle" if m["less"] or m["not"] else "full"}
+    if _LITTLE_OFF.fullmatch(s):
+        return {"little": False}
+    if _LITTLE_ON.fullmatch(s):
+        return {"little": True}
+    if _SCENERY_OFF.fullmatch(s):
+        return {"scenery": False}
+    if _SCENERY_ON.fullmatch(s):
+        return {"scenery": True}
     m = _AGENTS.fullmatch(s)
     if m:
         return {"agents": "off" if m["off"] else "gentle" if m["calm"] else "full"}
@@ -1996,7 +2019,94 @@ def _hears_phone() -> bool:
         return True
 
 
+# What "no background" and "get rid of the mini agent" put away, so "bring ...
+# back" restores exactly that and not the defaults.
+_HIDDEN = {"scenery": {"place": "none", "holidays": False, "follow_place": "no"},
+           "little": {"agents": "off", "helpers": "0"}}
+_SHOWN = {"scenery": {"place": "home", "holidays": True},          # nothing saved
+          "little": {"agents": "full", "helpers": "1"}}
+
+
+def _hidden() -> dict:
+    got = _doc().get("hidden")
+    got = got if isinstance(got, dict) else {}
+    return {g: {k: x for k, x in got[g].items() if k in _HIDDEN[g] and valid(_BY_ID[k], x)}
+            for g in _HIDDEN if isinstance(got.get(g), dict)}
+
+
+def _forget_hidden(*keys) -> None:
+    old = _hidden()
+    new = {g: {k: x for k, x in kept.items() if k not in keys} for g, kept in old.items()}
+    if new != old:
+        _write(hidden=new)
+
+
+def _remember(group: str, before: dict, saved: dict, keys) -> None:
+    """Keep what was there before a hide. `saved` is the record from before it:
+    said twice, the second one must not save the hidden state over the first."""
+    after = options()
+    if all(after[k] == before[k] for k in keys):
+        return
+    kept = dict(saved.get(group, {}))
+    for k in keys:
+        if not (before[k] == _HIDDEN[group][k] and k in kept):
+            kept[k] = before[k]
+    _write(hidden={**_hidden(), group: kept})
+
+
+def _restore(group: str, said: str) -> tuple:
+    kept = _hidden().get(group, {})
+    if not kept:
+        v = options()
+        kept = {k: x for k, x in _SHOWN[group].items() if v[k] == _HIDDEN[group][k]}
+    # follow_place last: picking a place can change it.
+    code, out = _set_all({k: kept[k] for k in _HIDDEN[group] if k in kept}, said)
+    if out.get("ok"):
+        _write(hidden={g: x for g, x in _hidden().items() if g != group})
+    return code, out
+
+
+def _set_all(changes: dict, said: str) -> tuple:
+    """Several options for one sentence, then one short line about it."""
+    before = options()
+    for key, value in changes.items():
+        code, out = set_option(key, value)
+        if not out.get("ok"):
+            return code, out
+    return 200, {"ok": True, "said": said, "changed": options() != before, "view": view()}
+
+
+def _scenery(on: bool) -> tuple:
+    """"No background" and back: the place behind the face and the holiday
+    decorations together, the same two settings as Face studio's."""
+    if on:
+        return _restore("scenery", "Your background and holiday decorations are as they were. "
+                                   "Say \"no background\" to remove them.")
+    before, saved = options(), _hidden()
+    code, out = _set_all({"place": "none", "holidays": False},
+                         "No background or holiday decorations now. Say \"bring back the background\" to undo.")
+    if out.get("ok") and follows(options(), "place"):
+        set_option("follow_place", "no")       # or the weather would put one back
+    if out.get("ok"):
+        _remember("scenery", before, saved, ("place", "holidays", "follow_place"))
+    return code, out
+
+
 def _act(body: dict) -> tuple:
+    if "scenery" in body:
+        return _scenery(bool(body["scenery"]))
+    if "little" in body:
+        if body["little"]:
+            return _restore("little", "The mini agent is back. Say \"get rid of the mini agent\" to hide it.")
+        before, saved = options(), _hidden()
+        code, out = _set_all({"agents": "off", "helpers": "0"},
+                             "The mini agent is hidden; only its picture, not any work. Say \"bring back the mini agent\" to undo.")
+        if out.get("ok"):
+            _remember("little", before, saved, ("agents", "helpers"))
+        return code, out
+    # "No background" on a holiday means its decorations too.
+    if body == {"place": "none"} and now()["holiday"]:
+        return _scenery(False)
     if "music" in body:
         return _music(*body["music"])
     if "no_skin" in body:
@@ -2021,6 +2131,7 @@ def _act(body: dict) -> tuple:
                 set_option(p, "unless")
         code, out = set_option("follow", True)
         return code, {**out, "said": follow_said(options())} if out.get("ok") else out
+    put_away = (options(), _hidden()) if body == {"place": "none"} else None
     if body in ({"item": "none"}, {"place": "none"}):
         # Said, not pressed: "take it off" means off, not something else on.
         part = next(iter(body))
@@ -2041,7 +2152,10 @@ def _act(body: dict) -> tuple:
         name = HOLIDAYS[day][0]
         return code, {**out, "said": f"Took it off. The {name} look is off now; say \"turn on the {name} look\" "
                                      "to have it back."} if out.get("ok") else out
-    return handle_post(body)
+    code, out = handle_post(body)
+    if put_away and out.get("ok"):
+        _remember("scenery", *put_away, ("place", "follow_place"))
+    return code, out
 
 
 def _checkin_in_use() -> bool:

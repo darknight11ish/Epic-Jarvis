@@ -46258,6 +46258,15 @@ No new route, and no new field in any answer. Two halves:
 - **The phone's half:** Brain, PC help, **Wake my PC** (`WakePc.kt`, `WakePcPrefs`). The owner types the address once; it is kept on the phone only. The button sends the standard 102-byte wake-up signal (six `0xFF` bytes, then the address sixteen times) to `255.255.255.255` on ports 9 and 7, which reaches only the phone's current Wi-Fi network. The words after a send never claim the PC woke.
 - **Tests:** `backend/test_wake_pc.py`, `jarvis-client/.../WakePcTest.kt`. **Not field-tested on a real PC or phone.**
 
+## Tailscale: chat, pairing page and start-up (added 2026-12-25)
+
+No new route, and no new field in any HTTP answer.
+
+- **By chat:** `jarvis_private_link.py`, reached by `jarvis_quick.py` (`quick: "private_link"`). "Is Tailscale on?" and "What is my PC's Tailscale address?" run `tailscale status --json --peers=false` (read-only), and say the state, this PC's name and address, and whether Atlas is listening on the address the phone is told to use. It never signs in, switches anything, or changes a setting. No approval card.
+- **Pairing page (desktop):** when Tailscale is logged out, switched off or waiting for approval, and the phone address is not a Meshnet one, the page says which and what to press.
+- **Start-up:** when the phone's address is not on the PC (Windows error 10049), the backend keeps serving `127.0.0.1`, tries the same address every 15 seconds, and serves it once it is there. It used to stop altogether. `/api/status` shows `phone_listener_down` meanwhile. Any other bind error still stops it.
+- **Tests:** `backend/test_private_link.py`, `devices.rs`. **Not field-tested with a signed-in Tailscale.**
+
 ## Booking and buying by chat (added 2026-12-12)
 
 No new route, and no new field in any answer. `jarvis_payments.py`, reached by the chat door in `jarvis_quick.py` (`quick: "payments"`). Settings live in `payments.json` in the config folder; the saved card and the card service key live in Windows Credential Manager only.

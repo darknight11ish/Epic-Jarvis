@@ -34,6 +34,7 @@ pub fn start(app: AppHandle) {
         let mut was: HashMap<String, bool> = HashMap::new();
         loop {
             tokio::time::sleep(EVERY).await;
+            crate::windows::tidy_quickbar(&app);
             for (label, window) in app.webview_windows() {
                 let now = asleep(
                     window.is_visible().unwrap_or(true),

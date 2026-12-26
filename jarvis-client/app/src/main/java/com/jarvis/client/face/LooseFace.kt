@@ -32,7 +32,11 @@ internal class LooseFace(hangs: Boolean) {
     var fps = FaceEase.FLOATING_REST_FPS
         private set
 
+    /** Set only by the floating figure while Atlas Live runs. */
+    var forced: com.jarvis.client.FaceState? = null
+
     /** One step of [dt] seconds. True when there is something new to draw. */
+
     fun step(dt: Float): Boolean {
         val face = now() ?: return false
         val look = JarvisRuntime.appearance
@@ -41,8 +45,12 @@ internal class LooseFace(hangs: Boolean) {
         val said = speaker.mouthNow(mouth)
         // Battery saver's calm and the owner's "All speeds", as Home has them.
         val b = FaceQuality.current
+        // Atlas Live behind the floating figure says what it is doing itself; a
+        // card or an error still wins.
+        val real = JarvisRuntime.face.value
+        val state = forced?.takeIf { real != com.jarvis.client.FaceState.APPROVAL && real != com.jarvis.client.FaceState.ERROR }
+            ?: real
         // Left alone, on a low battery or a warm phone it eases off (FaceEase).
-        val state = JarvisRuntime.face.value
         val ease = FaceQuality.easeNow(SystemClock.uptimeMillis(), state, talks = said)
         fps = FaceEase.floatingFps(ease, said || FaceEase.talking(state) || host.playing(), b.saver)
         return host.advance(

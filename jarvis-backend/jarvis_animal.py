@@ -133,8 +133,8 @@ SWITCHES: tuple = (
         False, True,
         ("keep the animal still", "keeping the animal still", "the animal still", "still mode",
          "the still option", "still"),
-        "the animal keeps still now, on your PC and phone",
-        "the animal moves as usual again, on your PC and phone"),
+        "the animal keeps still now, on your PC and phone; say \"start moving\" to undo",
+        "the animal moves as usual again, on your PC and phone; say \"stop moving\" to undo"),
     Switch(
         "nods", "Listening nods",
         "Small nods in your pauses while you talk, and gestures that land at the ends of "

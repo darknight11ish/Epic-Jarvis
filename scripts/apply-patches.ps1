@@ -2352,6 +2352,7 @@ $SHIPPED = @(
     'jarvis_photo_search.py'     # photo search (2026-12-12): descriptions of one owner-named photos folder, written on this PC; off unless [photo_search] enabled is on
     'jarvis_audio_episode.py'    # audio episodes (2026-12-12): a script and a spoken .wav made on this PC; nothing leaves it
     'jarvis_wake_pc.py'          # wake my PC (2026-12-12): says this PC's network card address for the phone; changes nothing
+    'jarvis_private_link.py'     # Tailscale by chat (2026-12-25): says whether it is on and this PC's name; changes nothing
     'jarvis_payments.py'         # booking and buying (2026-12-12): payment switches, the cap, one card per purchase
     'jarvis_prep_facts.py'       # the right fact at the right moment (2026-12-12): saved facts on the 2-minute prep cards
     'jarvis_screen_history.py'   # screen history (2026-12-12): off by default, words only, encrypted, pause and delete

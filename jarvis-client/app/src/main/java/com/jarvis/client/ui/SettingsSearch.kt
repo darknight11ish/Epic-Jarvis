@@ -119,6 +119,12 @@ object SettingsSearch {
         val titles: List<String> = emptyList(),
         val quotes: List<String>,
         val source: List<String>,
+        /**
+         * Words the PC prints in this section at run time (a row title from its
+         * own table). Searched like [quotes], so they never crowd out a section
+         * that names the word, but not held to [source]: the app has no copy.
+         */
+        val more: String = "",
     )
 
     /** Where a title is checked, relative to `jarvis-client/.../com/jarvis/client/`. */
@@ -156,7 +162,8 @@ object SettingsSearch {
             // of 2026-11-13, on by default. Its exact printed words are here so
             // typing them finds Voice - the 2026-10-13 rule that a switch is
             // findable by the words on it.
-            label = "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
+            label = "hey Atlas; wake word; wake phrase; always listening; listen while my PC is off; microphone; mic; voice print; speaker recognition; read aloud; speak answers out loud; mute; speaking speed; change voice; male female voice; custom voices; accent; text to speech; TTS; strictness; locked phone; " +
+                "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
                 "Mic button while Atlas is busy; queue my message; stop speaking; interrupt Atlas; barge in; " +
                 "When you talk over Atlas in Live; Pause at once; Lower its voice first",
             quotes = listOf(
@@ -172,7 +179,8 @@ object SettingsSearch {
             // third row matching it would make the owner's own heading the
             // third answer to a word he did not type about hands-free. "spoken"
             // and "confirm" say the same thing to a reader.
-            label = "Hands-free; hands free mode; read approval cards out loud; " +
+            label = "hands free; " +
+                "Hands-free; hands free mode; read approval cards out loud; " +
                 "listening for confirm or deny; say confirm or deny; answer a card " +
                 "without touching it; spoken confirm; spoken deny; text message " +
                 "without typing; send a text; write a text message to a contact; " +
@@ -195,17 +203,20 @@ object SettingsSearch {
             // word "voice" is deliberately absent, for the same reason as
             // Hands-free: typing "voice" must still answer Voice first.
             key = "live", title = "Atlas Live",
-            label = "Atlas Live; Live; live conversation; how long Live listens; quiet timer; " +
-                "hold on; give me a minute; keep Live open while thinking; finish talking; " +
+            label = "live speed; ChatGPT; cloud AI; Gemini; Claude; Atlas Live; Live; " +
+                "live conversation; how long Live listens; quiet timer; hold on; " +
+                "give me a minute; keep Live open while thinking; finish talking; " +
                 "pause before answering; say it when Live cannot answer; " +
                 "how Live looks; full screen Live; classic layout",
             // The plate's own first line, from `ui/screens/LimitsPlate.kt`.
             quotes = listOf("How long Atlas Live listens, waits and holds while you talk."),
+            more = SettingsSearchMore.LIVE_TITLES,
             source = JUMP + listOf("ui/screens/LimitsPlate.kt"),
         ),
         Row(
             key = "manner", title = "How Jarvis talks",
-            label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
+            label = "bold; bullets; markdown; headings; lists; formatting; answer layout; short answers; long answers; length; personality; tone; humour; humor; jokes; style; wording; teaching; answer buttons; how sure Atlas is; confidence; push; " +
+                "Manner; plain answers; humour; thinking levels; deep thinking; " +
                 "anti-slop filter; em-dashes; gentle tips; tips; hints; when Atlas speaks up; suggestions; questions about new features; " +
                 "coaching; push dial; pause coaching; nudges",
             // Every quote must be the app's own words in a file the row names
@@ -225,7 +236,8 @@ object SettingsSearch {
         ),
         Row(
             key = "prompt-coach", title = "Prompt coach",
-            label = "Coach this; rewrite a question; score a prompt",
+            label = "better prompt; " +
+                "Coach this; rewrite a question; score a prompt",
             quotes = listOf("Prompt coach"),
             source = JUMP + listOf(PLATES + "PromptCoachPlate.kt"),
         ),
@@ -236,7 +248,8 @@ object SettingsSearch {
             key = "idle-new", title = "A new conversation starts after",
             // "Show how full the chat is" (2026-12-13) is drawn in the same
             // item, so its switch is found here too (ChatFullness.SWITCH).
-            label = "How long a chat can sit idle before the next message starts a new one; how full is this chat",
+            label = "new chat; new conversation; context window; chat full; timeout; " +
+                "How long a chat can sit idle before the next message starts a new one; how full is this chat",
             quotes = listOf("A new conversation starts after", "Show how full the chat is"),
             source = JUMP + listOf("net/ChatHistory.kt", "net/ChatFullness.kt"),
         ),
@@ -248,7 +261,8 @@ object SettingsSearch {
             // switches under it reuse AutoLearn's rows, whose names are in the
             // label below.
             key = "learning", title = "Learning",
-            label = "Learning; background learning; learn automatically; learn by itself; " +
+            label = "memory; forget; " +
+                "Learning; background learning; learn automatically; learn by itself; " +
                 "remember; saved facts; sensitive topics; automatic learning; smart memory; " +
                 "skip passing questions; quieter recall; old trivia; facts said twice; " +
                 "self-review; review itself; suggestions",
@@ -280,7 +294,8 @@ object SettingsSearch {
             // Atlas Live and the "Run routines by name" switch. The note is
             // quoted from Routines' own constant.
             key = "routines", title = "Routines",
-            label = "Routines; routines settings; routines you say once; run routines by name; my routines; " +
+            label = "macros; " +
+                "Routines; routines settings; routines you say once; run routines by name; my routines; " +
                 "delete a routine",
             quotes = listOf("later does each step in order, as if you typed it, and a step that "),
             source = JUMP + listOf("net/Routines.kt", PLATES + "RoutinesPlate.kt"),
@@ -294,7 +309,8 @@ object SettingsSearch {
             // there. Neither the kicker nor the number of questions is typed
             // here: the count is the PC's (`view.questions.size`).
             key = "setup-questionnaire", title = "Personalize Jarvis",
-            label = "Personalize Atlas; customization quiz; setup quiz; " +
+            label = "tutorial; onboarding; quiz; " +
+                "Personalize Atlas; customization quiz; setup quiz; " +
                 "setup questionnaire; first-time setup; how Atlas behaves; " +
                 "starting out; recommended setup; what would change",
             quotes = listOf(
@@ -305,14 +321,16 @@ object SettingsSearch {
         ),
         Row(
             key = "asks-first", title = "What asks first",
-            label = "Approval cards; ask me first; what needs your OK; lights without a card; " +
+            label = "permissions; approve automatically; confirmations; lockdown; rules; " +
+                "Approval cards; ask me first; what needs your OK; lights without a card; " +
                 "allow, ask or block; run freely; never; block an action",
             quotes = listOf("What asks first"),
             source = JUMP + listOf(PLATES + "AsksFirstPlate.kt", PLATES + "ActionRulesPlate.kt"),
         ),
         Row(
             key = "reach", title = "What Jarvis can reach",
-            label = "Home Assistant; calendar; email; notes; tools; what Atlas may read",
+            label = "smart home; lights; " +
+                "Home Assistant; calendar; email; notes; tools; what Atlas may read",
             quotes = listOf("What Jarvis can reach"),
             source = listOf(PLATES + "ReachPlate.kt"),
         ),
@@ -323,7 +341,8 @@ object SettingsSearch {
         // and the switch-name walk only covers the two rows it lists.
         Row(
             key = "app-control", title = "App control",
-            label = "Accessibility service; let Atlas control this phone; " +
+            label = "control my phone; " +
+                "Accessibility service; let Atlas control this phone; " +
                 "apps Atlas may act in; allow-list; one approval card per step",
             quotes = listOf(
                 "Off by default. Atlas can only act while this is on, only in the apps " +
@@ -334,7 +353,8 @@ object SettingsSearch {
         ),
         Row(
             key = "web-search", title = "Web search",
-            label = "Search providers; SearXNG; DuckDuckGo; Exa; Tavily; Brave; DeepSeek; API keys",
+            label = "internet search; google; online; API key; " +
+                "Search providers; SearXNG; DuckDuckGo; Exa; Tavily; Brave; DeepSeek; API keys",
             quotes = listOf("Web search"),
             source = JUMP + listOf(PLATES + "WebSearchPlate.kt"),
         ),
@@ -376,7 +396,8 @@ object SettingsSearch {
         ),
         Row(
             key = "email-sending", title = "Sending email",
-            label = "Send email; drafts; recipients; reply",
+            label = "email; gmail; mail; " +
+                "Send email; drafts; recipients; reply",
             quotes = listOf("Sending email"),
             source = JUMP + listOf(PLATES + "EmailSendingPlate.kt"),
         ),
@@ -389,7 +410,8 @@ object SettingsSearch {
             // `net/NotionImport.kt` print them, so the index quotes the app's
             // own words rather than inventing a second copy.
             key = "folders", title = "Folders Jarvis may look in",
-            label = "Which folders Atlas may read; Obsidian; Logseq; Joplin; Notion; " +
+            label = "vault; documents; trash; " +
+                "Which folders Atlas may read; Obsidian; Logseq; Joplin; Notion; " +
                 "send a document from your phone; send a photo from your phone; a photo as " +
                 "a file; phone uploads; upload a file; " +
                 "bring in a Notion export; the .zip Notion made; From my phone",
@@ -407,21 +429,24 @@ object SettingsSearch {
         ),
         Row(
             key = "files", title = "File from your PC",
-            label = "A file Atlas sent to this phone; view it; save it to Downloads; " +
+            label = "downloads; " +
+                "A file Atlas sent to this phone; view it; save it to Downloads; " +
                 "ten minutes; one download",
             quotes = listOf("File from your PC"),
             source = JUMP + listOf(PLATES + "SendFilePlate.kt"),
         ),
         Row(
             key = "protection", title = "Protected from Jarvis",
-            label = "What Atlas may not touch; blocked; read-only; protected folders, files " +
+            label = "block folder; " +
+                "What Atlas may not touch; blocked; read-only; protected folders, files " +
                 "and programs; remove protection",
             quotes = listOf("Protected from Jarvis"),
             source = JUMP + listOf(PLATES + "ProtectedPlate.kt"),
         ),
         Row(
             key = "screen-look", title = "Look at this and Watch with me",
-            label = "Screen; camera; picture mode; look at my screen",
+            label = "screenshot; watch with me; " +
+                "Screen; camera; picture mode; look at my screen",
             quotes = listOf("Look at this and Watch with me"),
             source = JUMP + listOf(PLATES + "LookPlate.kt"),
         ),
@@ -438,7 +463,8 @@ object SettingsSearch {
     ) + listOf(
         Row(
             key = "security", title = "Security",
-            label = "Lock and fingerprint settings; App lock; screen lock; approvals",
+            label = "password; fingerprint; face unlock; PIN; privacy; screenshots; screen capture; swipe; " +
+                "Lock and fingerprint settings; App lock; screen lock; approvals",
             // The names the Security screen prints, in the order it draws them
             // (SecurityScreen.kt: app-lock, live-end, approvals, private,
             // method). "Hide memory lists and chat history" is the switch the
@@ -468,7 +494,8 @@ object SettingsSearch {
             // other sections). It is the Devices card's own heading, so the words
             // for it and for its one button live here, with the plain names a
             // person would type for it ("approval key").
-            label = "Paired devices; each device's own key; pair a phone; remove a device; " +
+            label = "QR code; server address; token; Tailscale; Meshnet; NordVPN; connection; key; " +
+                "Paired devices; each device's own key; pair a phone; remove a device; " +
                 "signed approvals; approval key; turn on signed approvals; " +
                 "approve risky cards from this phone; " +
                 "Apple Watch; iPhone health readings", // APPLE-WATCH-BRIDGE
@@ -495,14 +522,16 @@ object SettingsSearch {
         ),
         Row(
             key = "phone-backup", title = "Phone settings backup",
-            label = "Back up this phone; save settings to a file; restore settings; password; " +
+            label = "export settings; import settings; " +
+                "Back up this phone; save settings to a file; restore settings; password; " +
                 "pairing token not included",
             quotes = listOf("Phone settings backup"),
             source = JUMP + listOf(PLATES + "PhoneBackupPlate.kt"),
         ),
         Row(
             key = "watch-notify", title = "Smartwatch notifications",
-            label = "Smartwatch; watch; notifications on a watch",
+            label = "wear; smartwatch; " +
+                "Smartwatch; watch; notifications on a watch",
             quotes = listOf("Smartwatch notifications"),
             source = JUMP + listOf(PLATES + "WatchNotifyPlate.kt"),
         ),
@@ -518,18 +547,22 @@ object SettingsSearch {
             // one line and one button into Android's own per-app notification
             // screen, which is where this phone's per-kind switches really are.
             key = "jarvis-notify", title = "Notifications from Jarvis",
-            label = "Android's own notification switches; alarms; reminders; approvals; " +
-                "which kinds this phone shows; quotes from your own list and how often",
+            label = "do not disturb; quiet hours; sounds; alarm; reminders; alerts; " +
+                "test notification; Android's own notification switches; alarms; " +
+                "reminders; approvals; which kinds this phone shows; " +
+                "quotes from your own list and how often",
             quotes = listOf(
                 "Android decides whether this phone shows what Atlas sends from your ",
                 "Change how often",
                 "Clear my list",
             ),
+            more = SettingsSearchMore.NOTIFY_TITLES,
             source = JUMP + listOf(PLATES + "JarvisNotifyPlate.kt", PLATES + "QuotesPlate.kt"),
         ),
         Row(
             key = "appearance", title = "Appearance",
-            label = "Theme; colours; face; face studio; animal options; sharpness; frame rate",
+            label = "dark mode; light mode; font; text size; colors; background; glow; corners; spacing; thumbs under answers; tabs row; face colours; face editor; animations; frame rate; battery; sharpness; pet; screen transitions; needs you card; " +
+                "Theme; colours; face; face studio; animal options; sharpness; frame rate",
             // The screen's own "More options" fold (AppearanceScreen.kt) plus
             // the face editor it draws (FaceEditor.kt). The device cards these
             // switches belong to are what makes "Follow the system" and
@@ -600,7 +633,8 @@ object SettingsSearch {
             key = "floating-avatar", title = "Floating Jarvis",
             // The live activity panel's settings live in this row too
             // (ActivityPanelPlate.kt), so its names find this row.
-            label = "Floating face; bubble mode; draw over other apps; overlay; " +
+            label = "avatar; bubble; chat head; " +
+                "Floating face; bubble mode; draw over other apps; overlay; " +
                 "small floating icon; icon size; animated icon; " +
                 "live activity panel; what Atlas is doing; progress panel; task preview",
             quotes = listOf("Floating Jarvis", "Live activity panel", "Icon size", "Animated icon"),
@@ -613,14 +647,16 @@ object SettingsSearch {
         // might type for it, and the quote is the plate's own heading.
         Row(
             key = "pip-mode", title = "Picture-in-picture",
-            label = "Picture in picture; PIP; the small window; the little window over other apps; " +
+            label = "picture in picture; " +
+                "Picture in picture; PIP; the small window; the little window over other apps; " +
                 "the face and the answer; the conversation; Live mode",
             quotes = listOf("Picture-in-picture"),
             source = JUMP + listOf(PLATES + "PipPlate.kt"),
         ),
         Row(
             key = "quick-tiles", title = "Quick Settings tiles",
-            label = "Android Quick Settings; tile; pull down the shade",
+            label = "widget; shortcut tile; " +
+                "Android Quick Settings; tile; pull down the shade",
             quotes = listOf("Quick Settings tiles"),
             source = JUMP + listOf(PLATES + "QuickTilesPlate.kt"),
         ),
@@ -633,7 +669,8 @@ object SettingsSearch {
             // animal is DRAWN; ScreenRate.kt's own doc says why the two must
             // never be merged.
             key = "screen-rate", title = "Screen refresh rate",
-            label = "The panel's refresh rate while Atlas is on screen; follow the phone; " +
+            label = "refresh rate; hz; smooth; " +
+                "The panel's refresh rate while Atlas is on screen; follow the phone; " +
                 "60, 90 or 120; asks the screen, never changes your phone's own display setting, " +
                 "and says when the rate did not take effect",
             quotes = listOf(
@@ -657,7 +694,8 @@ object SettingsSearch {
         // switch print. Its title and quote are net/ModelLane.kt's own words.
         Row(
             key = "model-lane", title = "The local model",
-            label = "Local model; model lane; Ollama; automatic restart; restart it automatically; " +
+            label = "model; AI brain; " +
+                "Local model; model lane; Ollama; automatic restart; restart it automatically; " +
                 "start the model again; model not running; the model on your PC",
             titles = listOf("Don't restart it for me", "Restart it automatically again"),
             quotes = listOf(ModelLane.SECTION_ABOUT),
@@ -678,9 +716,10 @@ object SettingsSearch {
             // The PC's own limit table, on the phone (LimitsPlate.kt; the
             // owner's decision of 2026-10-08).
             key = "limits", title = "Limits and how often Jarvis does things",
-            label = "How much Atlas does at once; how long you can undo; how long it waits " +
-                "before it reads something of yours; changing something here may take " +
-                "effect at once or ask you on the PC first",
+            label = "how often; to do list; carry over; rollover; maximum; quotas; " +
+                "How much Atlas does at once; how long you can undo; " +
+                "how long it waits before it reads something of yours; " +
+                "changing something here may take effect at once or ask you on the PC first",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.
@@ -708,6 +747,7 @@ object SettingsSearch {
                 "Changing something here may take effect at once or ask you on the PC first, and " +
                     "nothing changes until you answer there.",
             ),
+            more = SettingsSearchMore.LIMIT_TITLES,
             source = JUMP + listOf("net/Limits.kt"),
         ),
         Row(
@@ -783,7 +823,7 @@ object SettingsSearch {
     /** What one section is searched by: its heading, its own words, and the words it prints. */
     fun wordsFor(key: String): String {
         val r = row(key) ?: return ""
-        return listOf(r.title, r.label).plus(r.titles).plus(r.quotes).joinToString(" ")
+        return listOf(r.title, r.label, r.more).plus(r.titles).plus(r.quotes).joinToString(" ")
     }
 
     // ---- the features that are not in Settings at all (2026-11-02) --------
@@ -817,11 +857,13 @@ object SettingsSearch {
      *   names Jarvis already answers to by voice and the desktop's palette
      *   matches ("presets", "the preset selector"), generated from
      *   `backend/jarvis_menus.py` into this app's catalogue.
+     * @param words what a person would type that the catalogue's title and
+     *   names do not carry ("gpu", "past chats"). Added 2026-12-25.
      * @param place where it really is, in the app's own words: the Brain's
      *   "Hardware" heading (`HardwarePlate.kt`), on the screen the nav calls
      *   Brain. [SettingsScreen] prints this sentence as it stands.
      */
-    data class Elsewhere(val menuId: String, val place: String)
+    data class Elsewhere(val menuId: String, val place: String, val words: String = "")
 
     /**
      * The features a Settings search may say "not here" about, in the order
@@ -838,7 +880,7 @@ object SettingsSearch {
     val ELSEWHERE: List<Elsewhere> = listOf(
         Elsewhere(menuId = "settings.focus-presets", place = "Brain, under Hardware"),
         Elsewhere(menuId = "settings.updates", place = "Platform checks, under This app"),
-    )
+    ) + SettingsSearchMore.ELSEWHERE
 
     /** The first line of a "not in Settings" row: "Not in Settings: Focus presets". */
     fun elsewhereLine(e: Elsewhere): String = "Not in Settings: " + elsewhereTitle(e)
@@ -871,7 +913,7 @@ object SettingsSearch {
     fun elsewhereWords(e: Elsewhere): String {
         val menu = menuOf(e) ?: return ""
         val place = elsewhereTarget(e)?.second ?: ""
-        return (listOf(menu.title) + menu.names + listOf(place)).joinToString(" ")
+        return (listOf(menu.title) + menu.names + listOf(place, e.words)).joinToString(" ")
     }
 
     /**
@@ -980,7 +1022,7 @@ object SettingsSearch {
         val r = row(key) ?: return 0
         return rankPart(
             r.title,
-            r.label + " " + r.titles.joinToString(" ") + " " + r.quotes.joinToString(" "),
+            r.label + " " + r.more + " " + r.titles.joinToString(" ") + " " + r.quotes.joinToString(" "),
             query,
         )
     }

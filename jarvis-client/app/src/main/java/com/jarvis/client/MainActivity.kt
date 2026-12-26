@@ -2001,6 +2001,8 @@ class MainActivity : FragmentActivity() {
             com.jarvis.client.face.FaceExtras.of(animalShared?.extras)?.on("hang") == true
         }
         LaunchedEffect(floatingAvatar, hanging, hangClosed, tick) {
+            // The figure or the small window on the way out, never both.
+            applyPipParams(pipLayoutNow())
             if ((floatingAvatar == FloatingAvatarMode.OVERLAY || (hanging && !hangClosed)) &&
                 Settings.canDrawOverlays(this@MainActivity)
             ) {
@@ -6780,7 +6782,8 @@ class MainActivity : FragmentActivity() {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !pipNow.value &&
             JarvisRuntime.isInitialized &&
-            JarvisRuntime.settings.pipMode.value != PipMode.OFF
+            JarvisRuntime.settings.pipMode.value != PipMode.OFF &&
+            !figureTakesOver()
         ) {
             runCatching {
                 enterPictureInPictureMode(buildPipParams(pipLayoutNow()))
@@ -6841,12 +6844,26 @@ class MainActivity : FragmentActivity() {
         // the moment the parameters are built. Never a layout, and never a
         // default (F-13: a default is how an Off mode armed itself).
         val enterable = JarvisRuntime.isInitialized &&
-            JarvisRuntime.settings.pipMode.value != PipMode.OFF
+            JarvisRuntime.settings.pipMode.value != PipMode.OFF && !figureTakesOver()
         return PictureInPictureParams.Builder()
             .setAspectRatio(Rational(layout.aspectW, layout.aspectH))
             .setActions(listOf(expand))
             .setAutoEnterEnabled(enterable)
             .build()
+    }
+
+    /** "Hang out on my screen" shows the figure instead of the small window ([HangOut]). */
+    private fun figureTakesOver(): Boolean {
+        if (!JarvisRuntime.isInitialized) return false
+        val extras = com.jarvis.client.face.FaceExtras.of(JarvisRuntime.appearance.animal.value?.extras)
+            ?: com.jarvis.client.face.ExtrasNow.doc
+        return com.jarvis.client.data.HangOut.replacesSmallWindow(
+            wanted = com.jarvis.client.data.HangOut.wanted(
+                extras, JarvisRuntime.settings.hangClosed.value, System.currentTimeMillis(),
+            ),
+            mayDrawOverApps = Settings.canDrawOverlays(this),
+            hasFace = com.jarvis.client.face.LooseFace.now() != null,
+        )
     }
 
     /** Applies [buildPipParams] for [layout] and never lets a stale window throw. */

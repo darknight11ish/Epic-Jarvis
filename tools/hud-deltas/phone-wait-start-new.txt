@@ -1,0 +1,2 @@
+    httpd = _serve_or_wait_for_phone(
+        lambda: _HudServer((bind, HUD_PORT), RequestHandler), bind)

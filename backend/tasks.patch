@@ -1,6 +1,6 @@
 --- a/jarvis_hud.py
 +++ b/jarvis_hud.py
-@@ -2950,7 +2950,26 @@
+@@ -3019,7 +3019,26 @@
              except Exception as exc:
                  return self._send(503, {"available": False,
                                          "error": f"{type(exc).__name__}: {exc}"})
@@ -27,7 +27,7 @@
          if path == "/api/notes/capture":
              # note-capture.patch - how a note the owner filed ended (waiting,
              # filed, not filed and why, failed), never its text; with no id,
-@@ -4044,7 +4044,46 @@
+@@ -4113,7 +4113,46 @@
                  except Exception:
                      pass
              return self._send(code, out)

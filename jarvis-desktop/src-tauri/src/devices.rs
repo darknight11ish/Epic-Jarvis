@@ -344,12 +344,36 @@ pub(crate) fn tailscale_name(json: &str) -> Option<String> {
     (name.ends_with(".ts.net") && phone_host_ok(&name)).then_some(name)
 }
 
+/// What to tell the owner when Tailscale is on this PC but cannot carry the
+/// phone right now - `BackendState` from the same `status --json` answer. `None`
+/// when it is running, still starting, or the answer says nothing.
+pub(crate) fn tailscale_note(json: &str) -> Option<&'static str> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    match v.get("BackendState")?.as_str()? {
+        "NeedsLogin" => Some(
+            "Tailscale on this PC is logged out, so a phone cannot reach it that way. \
+             Click the Tailscale icon by the clock and choose Log in, then open this \
+             page again.",
+        ),
+        "Stopped" => Some(
+            "Tailscale on this PC is switched off. Click the Tailscale icon by the \
+             clock and choose Connect, then open this page again.",
+        ),
+        "NeedsMachineAuth" => Some(
+            "Tailscale is waiting for this PC to be approved. Approve it on \
+             Tailscale's admin page, then open this page again.",
+        ),
+        _ => None,
+    }
+}
+
 /// Runs `tailscale status --json --peers=false` with a 2-second limit.
 /// `--peers=false` keeps the answer small (only this PC); the output is
 /// read on its own thread while the command runs, so a long answer can
 /// never fill the pipe and stall it. **Unverified on Windows** (design 10,
 /// the half-hour test): if the command is missing or answers differently,
-/// this gives `None` and the owner types the name once.
+/// this gives `None` and the owner types the name once. The answer is the raw
+/// JSON, read by [`tailscale_name`] and [`tailscale_note`].
 fn ask_tailscale() -> Option<String> {
     let mut candidates = vec![std::path::PathBuf::from("tailscale")];
     if let Some(pf) = std::env::var_os("ProgramFiles") {
@@ -369,7 +393,7 @@ fn ask_tailscale() -> Option<String> {
             command.creation_flags(CREATE_NO_WINDOW);
         }
         if let Some(out) = run_briefly(command, TAILSCALE_LIMIT) {
-            return tailscale_name(&out);
+            return Some(out);
         }
     }
     None
@@ -890,15 +914,24 @@ async fn post_raw(
 /// once).
 #[tauri::command]
 pub async fn pair_phone_address(app: AppHandle) -> serde_json::Value {
-    if let Some(address) = remembered_address(&app) {
-        return serde_json::json!({ "address": address, "source": "remembered" });
+    let remembered = remembered_address(&app);
+    // A remembered Meshnet (or other) name has nothing to do with Tailscale;
+    // a remembered Tailscale name does, so its state is still worth a look.
+    if let Some(address) = &remembered {
+        if !address.contains(".ts.net") {
+            return serde_json::json!({ "address": address, "source": "remembered" });
+        }
     }
-    let found = tauri::async_runtime::spawn_blocking(ask_tailscale)
+    let answer = tauri::async_runtime::spawn_blocking(ask_tailscale)
         .await
         .ok()
         .flatten();
-    if let Some(name) = found {
-        return serde_json::json!({ "address": name, "source": "tailscale" });
+    let note = answer.as_deref().and_then(tailscale_note);
+    if let Some(address) = remembered {
+        return serde_json::json!({ "address": address, "source": "remembered", "note": note });
+    }
+    if let Some(name) = answer.as_deref().and_then(tailscale_name) {
+        return serde_json::json!({ "address": name, "source": "tailscale", "note": note });
     }
     // No Tailscale command answered, so ask this PC's own resolver instead -
     // which also covers NordVPN Meshnet, whose Windows app has no command to
@@ -920,7 +953,7 @@ pub async fn pair_phone_address(app: AppHandle) -> serde_json::Value {
     .flatten();
     match mesh {
         Some(name) => serde_json::json!({ "address": name, "source": "mesh" }),
-        None => serde_json::json!({ "address": null, "source": null }),
+        None => serde_json::json!({ "address": null, "source": null, "note": note }),
     }
 }
 
@@ -1568,6 +1601,18 @@ mod tests {
             assert!(split_address(bad).is_err(), "{bad:?}");
         }
         assert_eq!(address_text("pc.ts.net", Some(80)), "pc.ts.net:80");
+    }
+
+    #[test]
+    fn a_tailscale_that_cannot_carry_the_phone_says_so() {
+        let out = |state: &str| tailscale_note(&format!(r#"{{"BackendState":"{state}"}}"#));
+        assert!(out("NeedsLogin").unwrap().contains("logged out"));
+        assert!(out("Stopped").unwrap().contains("switched off"));
+        assert!(out("NeedsMachineAuth").unwrap().contains("approved"));
+        assert_eq!(out("Running"), None);
+        assert_eq!(out("Starting"), None);
+        assert_eq!(tailscale_note("not json"), None);
+        assert_eq!(tailscale_note("{}"), None);
     }
 
     #[test]
