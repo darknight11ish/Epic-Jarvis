@@ -1,1 +1,0 @@
-- **"What's new" on the phone covers everything since your version:** it lists every change you don't have yet, however many updates you skipped, in one short line each, and "Show more" gives the full note for each. It starts working from the update after this one.

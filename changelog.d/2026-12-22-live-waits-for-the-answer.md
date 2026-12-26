@@ -1,1 +1,0 @@
-- **Atlas Live no longer ends "because it was quiet" while it is still answering you.** The quiet clock now waits while an answer is being made (at most 5 minutes) and starts again when it is done.

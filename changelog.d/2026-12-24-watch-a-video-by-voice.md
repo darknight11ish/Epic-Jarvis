@@ -1,1 +1,0 @@
-- **Run a video by voice.** In chat or in Atlas Live, share a YouTube video to Atlas and say "watch this with me". It still asks before each video. "Quiz me", "give me notes on this", "I'm at three twenty" and "stop watching, please" now work as you'd say them. "Make study cards from this video" quizzes you, then you say which questions to keep.

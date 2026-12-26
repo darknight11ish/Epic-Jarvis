@@ -1,1 +1,0 @@
-- **A "took too long to answer" message no longer tells you to restart Ollama.** It now says to check for a waiting approval card or give the model time to load, and only then to restart Atlas on the PC.

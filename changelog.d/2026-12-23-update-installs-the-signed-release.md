@@ -1,1 +1,0 @@
-- **Updating no longer gets stuck building the desktop app.** When the program folder was newer than the last published release only because of merged changes, the updater built the app itself and the app was left on the old version. It now installs the published, signed release, and gives up with a message if an installer never finishes.

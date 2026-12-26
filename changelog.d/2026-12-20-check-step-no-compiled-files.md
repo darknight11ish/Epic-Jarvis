@@ -1,1 +1,0 @@
-- **Atlas's GitHub check step no longer fails itself on Python changes (2026-12-20).** Its "do the changed files compile" check left compiled files in the working copy, which a later check in the same run rejected, so a backend Python change could not be pushed. It now compiles in memory. The installed copy on the PC needs the update before Atlas benefits.

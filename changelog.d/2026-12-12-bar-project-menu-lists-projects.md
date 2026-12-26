@@ -1,1 +1,0 @@
-- **The bar's "Chat about this project" menu now lists your projects:** the desktop bar was not allowed to read the project list, so the menu and the "talk about this project?" offer quietly found nothing. The bar may now read the list (it still cannot change a project).

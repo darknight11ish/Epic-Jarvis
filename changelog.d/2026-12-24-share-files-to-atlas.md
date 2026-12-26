@@ -1,1 +1,0 @@
-- **Share a document or a recording to Atlas from another app, on your phone.** Tap Share on a PDF, a Word, Excel or PowerPoint file, a text, Markdown or CSV file, or a voice recording, and pick Atlas. It waits under the chat box; type your question and tap Send. Nothing leaves your phone before that. One file at a time, up to 2.5 MB.

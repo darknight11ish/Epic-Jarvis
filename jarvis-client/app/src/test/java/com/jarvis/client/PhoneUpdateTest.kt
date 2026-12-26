@@ -108,6 +108,26 @@ class PhoneUpdateTest {
     }
 
     @Test
+    fun `a running update says how far, and the restart gap is not an error`() {
+        val refused = PhoneUpdate.describe(
+            json("""{"ok":false,"error":"an update is already running on the PC","what":"Testing: 5 of 9."}"""),
+        )
+        assertEquals("An update is already running on the PC. Testing: 5 of 9.", refused.text)
+        val busy = PhoneUpdate.view(json("""{"ok":true,"phase":"patching","running":true}"""))
+        assertEquals(PhoneUpdate.GAP, PhoneUpdate.readFailed(busy, "timed out"))
+        assertEquals("Couldn't read the update state: timed out", PhoneUpdate.readFailed(null, "timed out"))
+    }
+
+    @Test
+    fun `a finished update that could not prove a check still says so`() {
+        val done = PhoneUpdate.view(json("""{"ok":true,"phase":"done","reason":"Checks failed: schedule."}"""))
+        assertEquals("Checks failed: schedule.", PhoneUpdate.endingWords(done))
+        assertNull(PhoneUpdate.endingWords(PhoneUpdate.view(json("""{"ok":true,"phase":"done","ending":"ALL DONE"}"""))))
+        val failed = PhoneUpdate.view(json("""{"ok":true,"phase":"failed","ending":"NOT DONE"}"""))
+        assertEquals("NOT DONE", PhoneUpdate.endingWords(failed))
+    }
+
+    @Test
     fun `the screen always says it updates the PC and not the phone`() {
         assertTrue(PhoneUpdate.SCOPE.contains("does not update this phone's app"))
         assertNotNull(PhoneUpdate.failure(ApiError.NotFound))

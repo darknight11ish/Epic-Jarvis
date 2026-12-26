@@ -1,1 +1,0 @@
-- **Ask Atlas on selected text:** select words in another app on the phone and pick "Ask Atlas". The words wait in the message box as shared text, and nothing is sent until you tap Send.

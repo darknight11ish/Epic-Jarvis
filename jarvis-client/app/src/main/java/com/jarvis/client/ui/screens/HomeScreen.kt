@@ -20,6 +20,7 @@ import com.jarvis.client.net.MarkReceipt
 import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WrongFeedback
 import com.jarvis.client.ui.parts.liveStatus
+import com.jarvis.client.ui.parts.WorkingDots
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -4711,14 +4712,20 @@ private fun Reply(
                 // way; a turn that ended with no text shows the question
                 // alone rather than a placeholder that implies more is coming.
                 if (streaming) {
-                    Text(
-                        // What it is waiting on, when the desktop says -
-                        // "Waiting for your approval…" - so a turn held by
-                        // an approval card does not look stuck.
-                        waiting ?: "…",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (waiting != null) chrome.textMid else chrome.textHi,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        WorkingDots(chrome.textMid)
+                        Text(
+                            // What it is doing or waiting on, when the desktop
+                            // says - "Searching the web", "Waiting for your
+                            // approval…" - so a long turn does not look stuck.
+                            waiting ?: com.jarvis.client.net.Steps.HEADLINE_THINKING,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = chrome.textMid,
+                        )
+                    }
                 }
             } else if (crisis && !streaming) {
                 // The crisis help line (jarvis_wellbeing.py, 2026-09-27): a

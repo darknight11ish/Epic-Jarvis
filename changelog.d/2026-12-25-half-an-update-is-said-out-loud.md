@@ -1,1 +1,0 @@
-- **A half-done update now says so, on the PC and the phone.** If the PC's backend and desktop app are on different versions, the desktop shows it on the main screen and at the top of Settings (checked every few minutes, not only at start-up), and the phone says it when it connects and on its Update screen, with what finishes it.

@@ -1,1 +1,0 @@
-- **The phone shows Searchable recordings and videos:** inside the Folders row in Settings, the phone now shows whether the recording index is on, how many recordings and stored lines it keeps, and the PC's own promise about what it keeps. It is read-only: turning it on or off is said in chat, and deleting the stored words is still done on the PC.

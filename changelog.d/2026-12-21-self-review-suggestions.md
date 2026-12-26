@@ -1,1 +1,0 @@
-- **Atlas can review itself and suggest improvements.** Say "run a self-review", then "what did the self-review find". It compares Atlas's tools and features with what chat understands, on this PC, with no model, and lists suggestions you can mark "I want suggestion 2" or "dismiss suggestion 2". It never changes anything itself.

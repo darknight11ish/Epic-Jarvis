@@ -1,1 +1,0 @@
-- **The phone's own chat now fits long conversations in whole messages and says when it left something out.** Before asking the phone's model, Atlas leaves out the oldest whole messages (never half of one) and, only if your new message alone is too long, uses the start of it. A short note under the reply says what was left out.

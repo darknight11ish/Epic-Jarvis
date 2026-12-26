@@ -29389,9 +29389,8 @@ def _card_is_pending() -> bool:
 #
 # STARTING IT IS ONE CARD AND NOTHING ELSE. "Update Jarvis" raises ONE
 # approval card (`desktop_update`) through `jarvis_gate.check` - the same gate
-# every other change uses - and the card is in
-# `jarvis_owner_check.PC_ONLY_ACTIONS`, so only this PC can approve it and
-# Windows Hello comes first. NOTHING is downloaded before the yes: this module
+# every other change uses - answered on this PC, or on the phone with its own
+# signed approval. NOTHING is downloaded before the yes: this module
 # never fetches an installer and never runs one. The card's approval is what
 # makes the DESKTOP shell run its own `update.rs` path (`commands.rs`
 # `answer_approval` sees the approved card's action), so there is ONE installer
@@ -29895,7 +29894,7 @@ def _run_update(intent: Intent, desktop) -> Result:
 # shell runs its updater on the yes). Without them - the phone, Atlas Live - this
 # calls `jarvis_update.request`, the SAME door `POST /api/update/request` uses:
 # one card through `jarvis_gate.check` at tier "ask", the card answered on the PC
-# with Windows Hello or on the phone with its own signed approval, and a helper
+# or on the phone with its own signed approval, and a helper
 # that starts ONLY on that yes. The sentence that triggers it is the owner's own
 # message matched against a fixed grammar; text a tool or a web page returned is
 # never matched here, and the request has no field that could change what runs.
@@ -30098,7 +30097,7 @@ def _run_update_start_any(desktop, *, request=None) -> Result:
         return Result(
             f"One card is waiting for your yes. Approving it updates this PC "
             f"({was} to {to}): the backend first, then the app, then Atlas "
-            f"restarts. Approve it on the PC with Windows Hello, or on your phone "
+            f"restarts. Approve it on the PC, or on your phone "
             f"with its fingerprint or PIN. Nothing has been downloaded or changed "
             f"yet, and nothing will be unless you approve.", kind)
     error = str(payload.get("error") or "the update could not be started")
@@ -30522,7 +30521,7 @@ def _run_update_start(desktop, *, fetch=None, tier_of=None, spawn=None) -> Resul
         f"installed or changed before you approve this card. If a newer release is "
         f"published before you approve, it installs that newest one instead. If the "
         f"backend folder cannot be found, nothing is changed and neither half runs. "
-        f"Approve it on this PC with Windows Hello, or on your phone with its fingerprint or PIN.")
+        f"Approve it on this PC, or on your phone with its fingerprint or PIN.")
     try:
         (spawn or _update_spawn)(lambda: _update_card_thread(detail, prompt))
     except Exception:
