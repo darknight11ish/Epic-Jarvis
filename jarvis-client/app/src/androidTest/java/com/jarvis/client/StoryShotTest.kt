@@ -124,6 +124,56 @@ class StoryShotTest {
         assertTrue("the desk never showed the made-up family:\n$manifest", sawFamily)
     }
 
+    /**
+     * The other screens that changed lately: Settings and its search, and the home screen's
+     * notice when the PC cannot be reached. Same job, same rule: pictures, never a gate.
+     */
+    @Test
+    fun photographOtherScreens() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("class").orEmpty().contains("StoryShotTest"))
+        shell("mkdir -p $SHOT_DIR")
+        // Nothing listens here once it is closed: a PC that cannot be reached.
+        val dead = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).let { s -> s.localPort.also { s.close() } }
+        try {
+            JarvisRuntime.initialize(context)
+            JarvisRuntime.settings.setHost("127.0.0.1:$dead")
+            JarvisRuntime.tokens.setToken("instrumentation-test-token")
+            ActivityScenario.launch(MainActivity::class.java).use {
+                Thread.sleep(6_000)
+                shot("20-home-pc-off")
+                type("Hello")
+                press("Send")
+                Thread.sleep(8_000)
+                shot("21-home-pc-off-sent")
+                press("Settings")
+                shot("22-settings")
+                for ((i, words) in listOf("voice", "hey Atlas", "dark mode").withIndex()) {
+                    type(words)
+                    shot("${23 + i}-search-${words.lowercase().replace(' ', '-')}")
+                }
+            }
+        } finally {
+            writeViaShell("manifest-screens.txt", manifest.toString().toByteArray())
+        }
+    }
+
+    /** Puts [words] into the first box on screen that takes typing. */
+    private fun type(words: String) {
+        fun box(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (node == null) return null
+            node.refresh()
+            if (node.isEditable) return node
+            for (i in 0 until node.childCount) box(node.getChild(i))?.let { return it }
+            return null
+        }
+        val args = android.os.Bundle()
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words)
+        if (box(instrumentation.uiAutomation.rootInActiveWindow)?.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args) != true) {
+            manifest.append("could not type: $words. On screen: ${onScreen()}\n")
+        }
+        Thread.sleep(2_000)
+    }
+
     private fun answer(socket: Socket, replies: Map<String, ByteArray>) = socket.use { s ->
         val input = s.getInputStream()
         val head = StringBuilder()

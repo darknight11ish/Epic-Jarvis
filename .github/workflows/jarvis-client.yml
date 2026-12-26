@@ -1529,6 +1529,7 @@ jobs:
             cp -r "$RUNNER_TEMP/jarvis-story-shots" "$RUNNER_TEMP/jarvis-face-shots/" 2>/dev/null || true
             echo "::group::Story desk pictures"
             cat "$RUNNER_TEMP/jarvis-story-shots/manifest.txt" 2>/dev/null || echo "(no story manifest)"
+            cat "$RUNNER_TEMP/jarvis-story-shots/manifest-screens.txt" 2>/dev/null || true
             for f in "$RUNNER_TEMP"/jarvis-story-shots/*.jpg; do
               [ -e "$f" ] || continue
               echo "STORYSHOT $(basename "$f") $(base64 -w0 "$f")"
