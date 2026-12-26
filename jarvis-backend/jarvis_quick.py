@@ -54568,7 +54568,10 @@ def _keep_in_history(body: dict, res, now: Optional[float], private: Optional[bo
             body = dict(body, temporary=True)
         CL.record_turn(body, lane=LANE, at=now, turn={
             "answer": res.reply, "finish_reason": "stop", "client_gone": False,
-            "rounds": 0, "tools_ran": list(getattr(res, "read", None) or [])})
+            "rounds": 0, "tools_ran": list(getattr(res, "read", None) or []),
+            # An answer that quotes the owner's saved lists or facts: a view
+            # copy locks it.
+            "used_saved": bool(getattr(res, "private", False))})
     except Exception:                       # noqa: BLE001 - never breaks a turn
         pass
 

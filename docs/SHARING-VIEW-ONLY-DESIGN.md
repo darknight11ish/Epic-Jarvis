@@ -134,11 +134,16 @@ files go to a web search or chatbot), so this feature should be called
 - Each chat message
 - Project instructions, pinned notes, work list, each benchmark
 
-**The chat problem.** History keeps only a rough "read outside text" mark. It cannot say
-whether an answer used email, a file, memory or a web page. So, for now, **every answer
-from a turn that ran any tool is locked out**, and after such a turn later answers are
-marked "may repeat private things" because a conversation carries on what it read. Even
-ordinary answers can repeat memory, so read each one before you tick it.
+**The chat problem.** History cannot say which words of an answer came from where. So
+**an answer is locked out** when its turn ran any tool, or when it was written with
+something Atlas has saved about you (recalled facts, the about-you card, project notes, an
+answer that quotes a saved list). Chats from before this was noted have no record, so all
+of Atlas's answers in them are locked too; your own messages can still be ticked. After a
+locked turn later answers are marked "may repeat private things", because a conversation
+carries on what it read. Read each one before you tick it.
+
+**Only on the PC.** The list, the preview, the card and the passphrase answer this PC
+only, so a paired phone cannot collect them.
 
 ## 5. How it fits the approval model
 

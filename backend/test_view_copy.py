@@ -78,10 +78,14 @@ CID = "c-" + "a" * 20
 said: list = []
 
 
-def say(text, answer, *, tools=False, cid=CID):
+def say(text, answer, *, tools=False, cid=CID, saved=False):
     said.extend([{"role": "user", "content": text, "provenance": "typed"}])
+    turn = {"answer": answer, "finish_reason": "stop", "tools_read": tools,
+            "tools_ran": ["x"] if tools else []}
+    if saved is not None:
+        turn["used_saved"] = saved
     got = log.record_turn({"conversation_id": cid, "device": "desktop", "messages": list(said)},
-                          turn={"answer": answer, "finish_reason": "stop", "tools_read": tools})
+                          turn=turn)
     said.append({"role": "assistant", "content": answer})
     return got
 
@@ -107,6 +111,55 @@ check("a password line is locked", "password" in secret["locked"], secret)
 check("a file path line is locked", "file location" in next(l for l in lines if "Users" in l["text"])["locked"])
 check("a health line is warned, not locked", not by["My blood pressure wa"]["locked"]
       and "mentions health" in by["My blood pressure wa"]["warnings"], by["My blood pressure wa"])
+
+# --- what Atlas has saved about the owner --------------------------------------------
+say("What should I cook?", "Something without meat, since you are SAVEDFACTWORDS.", saved=True)
+say("Old question", "OLDWORDS answer.", saved=None)
+_c, again = get(what="chat", id=CID)
+saved_answer = next(l for l in again["lines"] if "SAVEDFACTWORDS" in l["text"])
+old_answer = next(l for l in again["lines"] if "OLDWORDS" in l["text"])
+check("an answer written with saved facts is locked",
+      "saved about you" in saved_answer["locked"], saved_answer)
+check("an answer with no note of what went into it is locked",
+      "no note" in old_answer["locked"], old_answer)
+check("the owner's own words from that turn can still be ticked",
+      not next(l for l in again["lines"] if l["text"] == "Old question")["locked"])
+
+# The agent's side: a system message the app did not send counts as saved facts.
+import jarvis_agent as A                                       # noqa: E402
+ask = {"role": "user", "content": "hi"}
+app_system = {"role": "system", "content": "the app's own"}
+check("recalled facts count as saved",
+      A._given_saved_things([{"role": "system", "content": "facts"}, ask], {"messages": [ask]}))
+check("the app's own system message does not",
+      not A._given_saved_things([app_system, ask], {"messages": [app_system, ask]}))
+
+
+# --- only this PC ----------------------------------------------------------------------
+class Route:
+    def __init__(self, peer, method="GET"):
+        self.client_address, self.path, self.sent = (peer, 5000), "/api/view_copy?what=home", None
+
+    def do_GET(self):
+        return None
+
+    def do_POST(self):
+        return None
+
+    def _send(self, code, out):
+        self.sent = (code, out)
+
+
+V.install(Route, origin_ok=lambda h: True, token_ok=lambda h: True,
+          read_body=lambda h: b'{"do": "preview"}')
+for method in ("do_GET", "do_POST"):
+    phone = Route("100.64.0.9")
+    getattr(phone, method)()
+    check(f"another device is refused ({method})",
+          phone.sent[0] == 403 and phone.sent[1].get("pc_only") is True, phone.sent)
+here = Route("127.0.0.1")
+here.do_GET()
+check("this PC is answered", here.sent[0] == 200, here.sent)
 
 first = lines[0]["n"]
 pots = by["Put them by the sout"]["n"]
