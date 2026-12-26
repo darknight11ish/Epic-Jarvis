@@ -441,6 +441,13 @@ class LocalAiController(
     suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM) {
         val prompt = text.trim()
         if (closed || prompt.isEmpty()) return
+        // The crisis check (offline/PhoneCrisis.kt): the PC's fixed words, and
+        // the model does not run. Not added to the chat, so it is never sent
+        // to the model as an earlier turn either.
+        if (com.jarvis.client.offline.PhoneCrisis.crisis(prompt)) {
+            notice(com.jarvis.client.offline.PhoneCrisis.plain(com.jarvis.client.offline.PhoneCrisis.reply(repeat = false, spoken = false)), problem = false)
+            return
+        }
         val current = _state.value
         if (!current.switchOn) {
             notice(LocalAiWords.TURN_ON_FIRST, problem = true)

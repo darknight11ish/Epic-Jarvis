@@ -1068,6 +1068,8 @@ object JarvisRuntime {
         override suspend fun answer(text: String): String? {
             val app = appContext ?: return null
             _phoneOffer.value = null
+            // The crisis check comes before anything else the phone does.
+            phoneCrisisAnswer(text, spoken = true)?.let { return it }
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             val line = phoneLocalCommand(text)
@@ -1095,6 +1097,21 @@ object JarvisRuntime {
      * ([com.jarvis.client.offline.PhoneTools]), or null when [text] asks for
      * none of these. Callers decide that the PC cannot be reached first.
      */
+    private val crisisShown = com.jarvis.client.offline.PhoneCrisis.Shown()
+
+    /**
+     * The crisis check on the phone (offline/PhoneCrisis.kt, 2026-12-26), run
+     * FIRST wherever the phone answers by itself. On a match the PC's own words
+     * are shown as its calm panel, and the words to say (or show) come back;
+     * nothing is kept, offered to the cloud, logged or counted. Null otherwise.
+     */
+    private fun phoneCrisisAnswer(text: String?, spoken: Boolean): String? {
+        if (!com.jarvis.client.offline.PhoneCrisis.crisis(text)) return null
+        val repeat = crisisShown.seenBefore(chat.conversationIdNow())
+        chat.showPhoneCrisis(com.jarvis.client.offline.PhoneCrisis.reply(repeat, spoken = false))
+        return com.jarvis.client.offline.PhoneCrisis.reply(repeat, spoken)
+    }
+
     private fun phoneToolAnswer(text: String?): String? {
         val app = appContext ?: return null
         val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text)
@@ -13590,7 +13607,8 @@ object JarvisRuntime {
                 hasPicture = picture != null,
                 hasFile = attachment != null,
             )
-            watchForQuickAnswer(message, quick)
+            // No quick answer to a crisis message: the PC gives its own words.
+            watchForQuickAnswer(message, quick && !com.jarvis.client.offline.PhoneCrisis.crisis(message))
         } else {
             null
         }
@@ -13624,6 +13642,9 @@ object JarvisRuntime {
         // with the phone's own small model, labelled as such. Never kept in
         // the conversation sent to the PC, never read aloud through the PC.
         if (answer.isNullOrBlank() && !fromPcWait) {
+            // The crisis check (offline/PhoneCrisis.kt) before anything else:
+            // the PC's own words, never kept for the PC, never the cloud.
+            phoneCrisisAnswer(message, spoken = false)?.let { return it }
             // A timer, alarm, reminder or note the PC could not take: done on
             // the phone itself, by fixed rules and with no model (2026-12-14).
             if (picture == null && attachment == null &&

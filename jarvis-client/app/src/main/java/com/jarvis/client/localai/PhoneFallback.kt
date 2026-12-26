@@ -131,7 +131,11 @@ class PhoneFallback(
      * answer. [answer] labels them for the PC-unreachable case; a quick answer
      * while the PC is slow labels them its own way ([ConnectedHelpWords.quickLabel]).
      */
-    suspend fun answerPlain(question: String, system: String): String? = lock.withLock {
+    suspend fun answerPlain(question: String, system: String): String? = if (
+        // The crisis check (offline/PhoneCrisis.kt): the model never runs for
+        // such a message. Callers show the PC's fixed words before reaching here.
+        com.jarvis.client.offline.PhoneCrisis.crisis(question)
+    ) null else lock.withLock {
         val c = controller ?: newController().also { controller = it }
         val ready = c.state.value
         if (!ready.switchOn) {
