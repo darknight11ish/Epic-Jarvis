@@ -1,7 +1,9 @@
-# Showing someone your work, view only (a design: NOTHING IS BUILT)
+# Showing someone your work, view only (a design: the first slice of option A is built)
 
 **The owner chose (2026-12-25): the sealed copy first, and chats may be included by ticking messages one by one**
-(answers that used email or files stay locked out). Nothing is built yet; it goes in a later pull request.
+(answers that used email or files stay locked out). Built 2026-12-26 (JARVIS-API section 271): option A for chat
+messages and Story desk pages, on the PC. Not built: projects, recordings, photos and the other items below, a phone
+screen, options B and C. **Not tried on real devices** (test 8 is NOT-TESTABLE here).
 
 Written 2026-12-25. The owner asked: "look at how I can enable conversation or
 project sharing. Not necessarily for active editing by someone else but active

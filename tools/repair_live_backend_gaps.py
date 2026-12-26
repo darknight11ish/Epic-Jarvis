@@ -2963,7 +2963,36 @@ DOCKER_AUTOSTART_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: A locked view copy (jarvis_view_copy.py, 2026-12-26): the card's two rows,
+#: copied from the published base's end-of-file block.
+VIEW_COPY_RISK = Repair(
+    name="view-copy-risk",
+    filename="jarvis_gate.py",
+    probes=('"make_view_copy": ("no", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): a locked view copy.\n"
+        '    "make_view_copy": ("no", "local", "writes one locked file of the chat messages or story pages listed on the card to a folder on this PC, for you to send yourself; Atlas sends nothing, but once you have sent it, it cannot be taken back"),\n'
+    ),
+    why="without this row the card that makes a view copy is unclassified",
+)
+
+VIEW_COPY_NO_RULE = Repair(
+    name="view-copy-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"make_view_copy",  # jarvis_view_copy.py',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26)\n"
+        '    "make_view_copy",  # jarvis_view_copy.py acts only on tier "ask": ONE card per copy; a "no" answers that one copy (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+REPAIRS = {r.name: r for r in (VIEW_COPY_RISK, VIEW_COPY_NO_RULE, DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

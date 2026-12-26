@@ -4437,3 +4437,11 @@ mark.find-current {
 .loose-end-title { margin: 0; }
 .loose-end-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .loose-end-settings, .loose-end-group { margin-top: 0.6rem; }
+
+/* "Make a view copy" (view-copy.js). */
+.view-copy-line { margin: 0.5rem 0; }
+.view-copy-tick { display: flex; gap: 0.5rem; align-items: center; margin: 0.35rem 0; }
+.view-copy-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9rem; overflow: auto; }
+.view-copy-warn { font-weight: 600; }
+.view-copy-preview { margin-top: 0.75rem; }
+.view-copy-words { font-size: 1.25rem; font-weight: 700; user-select: all; }

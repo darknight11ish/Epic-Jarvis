@@ -1169,6 +1169,10 @@ transcript_clean_write = "ask"
 # (jarvis_transcripts.py step 5, 2026-12-12): one card per book.
 family_book_write = "ask"
 
+# A locked view copy (jarvis_view_copy.py, 2026-12-26): one card per copy, listing
+# every message or page in it. The module refuses any tier but "ask".
+make_view_copy = "ask"
+
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"

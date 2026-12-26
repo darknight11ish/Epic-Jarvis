@@ -831,9 +831,10 @@ def main(argv=None):
     # 2026-12-25: the Story desk joined as Command-Only, 105 -> 106.
     # 2026-12-26: the subscription list joined as Command-Only, 106 -> 107.
     # 2026-12-26: Facebook drafts joined as Command-Only, 107 -> 108.
+    # 2026-12-26: view copy joined as Command-Only, 108 -> 109.
     expected_label_counts = {
         LAB_SWITCH: 61, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 108, LAB_ALWAYS: 12,
+        LAB_COMMAND: 109, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

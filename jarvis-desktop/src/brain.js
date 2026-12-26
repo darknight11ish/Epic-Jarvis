@@ -49,6 +49,7 @@ import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
 import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
+import { mountViewCopy } from "./view-copy.js";
 import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
@@ -18625,6 +18626,12 @@ mountCardLink(document.getElementById("card-link"));
 // "Needs input" (needs-input.js): chats Atlas is waiting on, on History.
 { const n = document.getElementById("needs-input-note"); if (n) n.textContent = NEEDS_INPUT.note; }
 mountNeedsInput(document.getElementById("needs-input"), {
+  invoke,
+  toast,
+  showing: () => state.view === "history" && !document.hidden,
+});
+// "Make a view copy" (view-copy.js), on History.
+mountViewCopy(document.getElementById("view-copy"), {
   invoke,
   toast,
   showing: () => state.view === "history" && !document.hidden,

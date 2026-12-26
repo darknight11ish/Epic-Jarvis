@@ -439,6 +439,10 @@
       "title": "Atlas wants to lower the bar for your voice check"
     },
     {
+      "action": "make_view_copy",
+      "title": "Atlas wants to make a locked view copy for someone"
+    },
+    {
       "action": "memory_forget_range",
       "title": "Atlas wants to forget what it learned and delete chats from the days you chose"
     },
@@ -2089,6 +2093,18 @@
       "notice": {
         "title": "Atlas wants to lower the bar for your voice check",
         "summary": "Atlas wants to lower the bar for your voice check.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "make_view_copy",
+      "notice": {
+        "title": "Atlas wants to make a locked view copy for someone",
+        "summary": "Atlas wants to make a locked view copy for someone.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

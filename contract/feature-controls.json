@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 198,
+  "feature_count": 199,
   "features": [
     {
       "id": "typing",
@@ -4787,6 +4787,57 @@
         "reason_code": "not-a-setting",
         "owner": "none-needed",
         "reason": "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "view-copy",
+      "name": "View copy",
+      "group": "Notes and files",
+      "surface": "desktop",
+      "where": "PC: Brain, History, \"Make a view copy\".",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on View copy",
+        "turn_off": "turn off View copy",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "PC: Brain, History, \"Make a view copy\".",
+        "search": [
+          "View copy"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "PC: Brain, History, \"Make a view copy\".",
+        "search": [
+          "view copy"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on View copy",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -17718,7 +17769,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 108,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 109,
     "Switchable / Adjustable (Typed & Settings)": 61,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

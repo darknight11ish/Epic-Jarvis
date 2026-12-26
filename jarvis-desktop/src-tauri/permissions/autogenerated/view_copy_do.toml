@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-view-copy-do"
+description = "Enables the view_copy_do command without any pre-configured scope."
+commands.allow = ["view_copy_do"]
+
+[[permission]]
+identifier = "deny-view-copy-do"
+description = "Denies the view_copy_do command without any pre-configured scope."
+commands.deny = ["view_copy_do"]

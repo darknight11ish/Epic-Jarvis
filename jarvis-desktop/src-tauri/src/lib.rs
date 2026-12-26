@@ -209,6 +209,7 @@ pub mod system_theme;
 pub mod talk_type;
 pub mod token_store;
 pub mod tool_updates;
+pub mod view_copy;
 // The to-do list's day carry-over, for Settings (todo_carryover.rs;
 // 2026-11-02; JARVIS-API section 179). Two shapes of ONE command: the read
 // (GET /api/schedule's todo_mode + todo_modes) and the one change
@@ -1689,6 +1690,9 @@ pub fn run() {
             stories::stories_do,
             stories::stories_family,
             stories::open_stories,
+            // View copy (view_copy.rs): the Brain's own card.
+            view_copy::view_copy_get,
+            view_copy::view_copy_do,
             // Spelling and grammar on the Story desk, checked inside this app.
             story_grammar::story_grammar,
             commands::mark_answer,

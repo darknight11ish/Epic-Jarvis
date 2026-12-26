@@ -220,6 +220,9 @@ NO_PATCH = {
     # The Story desk (2026-12-25, jarvis_story_desk.py): GET/POST /api/stories from
     # its own install(), no patch, the same shape.
     "story-desk",
+    # View copy (2026-12-26, jarvis_view_copy.py): GET/POST /api/view_copy from its
+    # own install(), no patch, the same shape.
+    "view-copy",
 }
 
 
