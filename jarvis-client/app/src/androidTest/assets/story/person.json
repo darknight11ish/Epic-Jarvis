@@ -1,0 +1,281 @@
+{
+ "ok": true,
+ "id": "p_a6f0682c09acb909",
+ "name": "Rosa Alvarez",
+ "form": "long",
+ "share": "family",
+ "consent": "yes",
+ "consent_on": "2026-12-26",
+ "recordings": [
+  {
+   "id": "r_6cd406e19c8c6231",
+   "title": "Talk",
+   "about": "",
+   "added": "2026-12-26",
+   "seconds": 40.0,
+   "transcript": "ready",
+   "transcript_said": "",
+   "marks": 0
+  }
+ ],
+ "pages": [
+  {
+   "id": "g_86f7a4226f2c3a51",
+   "title": "The bakery mornings",
+   "words": 20,
+   "state": "agreed",
+   "since": "2026-12-26",
+   "changed_since": false,
+   "changed": "2026-12-26"
+  },
+  {
+   "id": "g_933ef548d634fa41",
+   "title": "The blue bicycle",
+   "words": 0,
+   "state": "rough",
+   "since": "",
+   "changed_since": false,
+   "changed": "2026-12-26"
+  }
+ ],
+ "facts": [],
+ "asked": [],
+ "marks": [],
+ "aside": [],
+ "next": "Listen back for ten minutes, and mark one moment that stays with you.",
+ "years": {
+  "years": [
+   1952,
+   1958
+  ],
+  "gaps": []
+ },
+ "profile": {
+  "called": "Nana",
+  "relation": "Grandmother",
+  "born": "1941",
+  "place": "Puebla, Mexico",
+  "about": "Loves the radio, strong coffee and arguing about how to make bread. Came north in 1964 with one suitcase.",
+  "photo": "x_c3ec85022ee625a9"
+ },
+ "goal": "booklet",
+ "notice": true,
+ "noticed": [
+  {
+   "id": "o_c2d17c11f45a",
+   "kind": "place",
+   "quote": "the bakery wall",
+   "rec": "r_6cd406e19c8c6231",
+   "at": 1,
+   "who": "Rosa",
+   "on": "2026-12-26",
+   "wait": false
+  },
+  {
+   "id": "o_d58d1e5a97ea",
+   "kind": "love",
+   "quote": "The blue bicycle",
+   "rec": "r_6cd406e19c8c6231",
+   "at": 1,
+   "who": "Rosa",
+   "on": "2026-12-26",
+   "wait": false
+  },
+  {
+   "id": "o_624af8e21998",
+   "kind": "person",
+   "quote": "My father cried that night",
+   "rec": "r_6cd406e19c8c6231",
+   "at": 9,
+   "who": "Rosa",
+   "on": "2026-12-26",
+   "wait": false
+  },
+  {
+   "id": "o_1491615d83e8",
+   "kind": "saying",
+   "quote": "bread as if nothing had happened",
+   "rec": "r_6cd406e19c8c6231",
+   "at": 20,
+   "who": "Rosa",
+   "on": "2026-12-26",
+   "wait": false
+  }
+ ],
+ "board": [
+  {
+   "id": "c_ad2abc46fea0",
+   "text": "The bakery on Mill Street",
+   "col": "idea",
+   "tag": "place",
+   "by": "them",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "c_b1bd8461e70c",
+   "text": "How she met Grandpa",
+   "col": "ask",
+   "tag": "moment",
+   "by": "me",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "c_336ab0d255c7",
+   "text": "The blue bicycle",
+   "col": "idea",
+   "tag": "thing",
+   "by": "them",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "c_cb3b1baf2230",
+   "text": "The night the river rose",
+   "col": "write",
+   "tag": "moment",
+   "by": "them",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "c_cfab2901a1b7",
+   "text": "Her mother's recipe tin",
+   "col": "told",
+   "tag": "thing",
+   "by": "them",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "c_ad09812bac80",
+   "text": "What the radio was playing",
+   "col": "ask",
+   "tag": "question",
+   "by": "me",
+   "on": "2026-12-26"
+  }
+ ],
+ "care": [
+  {
+   "id": "k_4af3f32a703d",
+   "kind": "gently",
+   "words": "Her brother Tomas",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "k_b2d6fe5dad32",
+   "kind": "helps",
+   "words": "Tea first, mornings only",
+   "on": "2026-12-26"
+  },
+  {
+   "id": "k_2dddaefe5062",
+   "kind": "avoid",
+   "words": "The divorce",
+   "on": "2026-12-26"
+  }
+ ],
+ "notes": [
+  {
+   "id": "n_2430638c1ec0",
+   "on": "2026-12-26",
+   "mine": true,
+   "words": "She gets tired after about half an hour."
+  },
+  {
+   "id": "n_09c521e6e470",
+   "on": "2026-12-26",
+   "mine": false,
+   "words": "Bring the blue photo album next time."
+  }
+ ],
+ "sittings": [
+  {
+   "id": "s_71c631eb69eb",
+   "on": "2026-12-26",
+   "went": "well",
+   "words": "Laughed about the bread."
+  }
+ ],
+ "files": [
+  {
+   "id": "x_cf7b64b865cfd889",
+   "name": "Letter from 1961.pdf",
+   "picture": false,
+   "bytes": 8,
+   "about": ""
+  },
+  {
+   "id": "x_e490076e104e68cc",
+   "name": "Old kitchen.png",
+   "picture": true,
+   "bytes": 1227,
+   "about": ""
+  },
+  {
+   "id": "x_c3ec85022ee625a9",
+   "name": "Wedding day.png",
+   "picture": true,
+   "bytes": 1814,
+   "about": ""
+  }
+ ],
+ "cover": {},
+ "pictures": [
+  {
+   "words": "The bakery on Mill Street",
+   "from": "Your board"
+  },
+  {
+   "words": "The blue bicycle",
+   "from": "Your board"
+  },
+  {
+   "words": "Her mother's recipe tin",
+   "from": "Your board"
+  },
+  {
+   "words": "the bakery wall",
+   "from": "Their own words"
+  },
+  {
+   "words": "recipe",
+   "from": "2 times in your pages"
+  }
+ ],
+ "progress": {
+  "recorded_minutes": 1,
+  "recordings": 1,
+  "transcripts": 1,
+  "words": 20,
+  "pages": 2,
+  "agreed": 1,
+  "sittings": 1,
+  "board": {
+   "idea": 2,
+   "ask": 2,
+   "write": 1,
+   "told": 1
+  }
+ },
+ "tree": {
+  "stage": 5,
+  "stages": 8,
+  "name": "In leaf",
+  "say": "They have heard a page of it.",
+  "next": "Every page is agreed.",
+  "roots": 4,
+  "branches": 1,
+  "leaves": 0,
+  "blossoms": 1,
+  "fruit": 1,
+  "seed": 2800773164
+ },
+ "checkin": {
+  "every": "off",
+  "last": "",
+  "days": null,
+  "due": false
+ },
+ "card": {
+  "waiting": false,
+  "said": ""
+ }
+}

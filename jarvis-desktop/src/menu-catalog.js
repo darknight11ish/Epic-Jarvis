@@ -2774,6 +2774,29 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.work.stories",
+    "title": "Story desk",
+    "about": "Record your family's stories and write them in your own words.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "brain",
+    "view": "work",
+    "kind": "card",
+    "group": null,
+    "parent": "brain.tab.work",
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "story desk",
+      "the story desk",
+      "stories",
+      "family stories"
+    ]
+  },
+  {
     "id": "brain.work.activity",
     "title": "Activity",
     "about": "What Jarvis did lately.",
@@ -3332,6 +3355,7 @@ export const ALIASES = {
   "explain more": "settings.approval-cards",
   "explain more button": "settings.approval-cards",
   "faces": "settings.appearance-card",
+  "family stories": "brain.work.stories",
   "faq": "brain.tab.tutorials",
   "feature directory": "settings.all-features",
   "file from your pc": "settings.files",
@@ -3524,6 +3548,8 @@ export const ALIASES = {
   "starting jarvis for you": "settings.start-jarvis",
   "stop button in jarvis live": "safety.live-stop",
   "stop everything": "safety.stop-everything",
+  "stories": "brain.work.stories",
+  "story desk": "brain.work.stories",
   "study": "group.study",
   "study decks": "brain.work.decks",
   "study helper": "settings.second-card.study-helper",

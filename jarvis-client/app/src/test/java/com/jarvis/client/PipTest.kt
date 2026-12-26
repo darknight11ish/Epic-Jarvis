@@ -473,8 +473,12 @@ class PipTest {
         // ("specialUse") holds the receiver's port open while its own switch,
         // off by default, is on. Not this feature either; back to eight if the
         // bridge is removed (docs/APPLE-WATCH-BRIDGE.md).
+        //
+        // TEN since 2026-12-25: the Story desk's `StoryRecordService` ("microphone")
+        // keeps a family story recording going with the screen off. Started only
+        // by the owner's Record button; its notification has Stop.
         assertEquals("a service gained or lost a foregroundServiceType",
-            9, Regex("foregroundServiceType=").findAll(manifest).count())
+            10, Regex("foregroundServiceType=").findAll(manifest).count())
         // And the sixth really is the recorder, not a second microphone for
         // the window: it is declared with the microphone type and the window
         // is not mentioned beside it.

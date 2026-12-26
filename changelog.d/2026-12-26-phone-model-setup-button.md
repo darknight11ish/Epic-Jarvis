@@ -1,0 +1,1 @@
+- **Phone: a way to set up the on-phone model when the PC isn't answering.** If Local AI is still off, the warning now offers "Set up the model on this phone". It only opens the Local AI screen; nothing turns on or downloads by itself.

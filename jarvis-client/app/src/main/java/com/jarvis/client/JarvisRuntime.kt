@@ -7575,6 +7575,22 @@ object JarvisRuntime {
         else -> null
     }
 
+    // ----------------------------------------------------------- Story desk ----
+    // See story/StoryController.kt. Built on first use, after initialize().
+
+    val story: com.jarvis.client.story.StoryController by lazy {
+        com.jarvis.client.story.StoryController(
+            context = checkNotNull(appContext),
+            wire = object : com.jarvis.client.story.StoryWire {
+                override suspend fun call(path: String, body: String?) = api.quizCall(path, body)
+                override fun blocked(): String? = actionBlocker()
+                override fun describe(error: ApiError): String = this@JarvisRuntime.describe(error)
+            },
+            scope = scope,
+            hidden = { appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) },
+        )
+    }
+
     // -------------------------------------------------------- decisions ----
 
     /**

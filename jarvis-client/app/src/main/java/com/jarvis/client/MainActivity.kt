@@ -4398,6 +4398,7 @@ class MainActivity : FragmentActivity() {
                             // its own read-only screen, opened from the row
                             // beside Tutorials.
                             onOpenFeatures = { nav.go(Screen.FEATURES) },
+                            onOpenStories = { nav.go(Screen.STORY) },
                             // "Open the morning briefing", "hardware", ... by
                             // voice or chat (OpenPlace).
                             initialSection = sectionFor(Screen.BRAIN),
@@ -4683,6 +4684,15 @@ class MainActivity : FragmentActivity() {
                             liveMicPermission.launch(Manifest.permission.RECORD_AUDIO)
                         },
                         onOpenAppPermissionSettings = { openAppPermissionSettings() },
+                        modifier = root,
+                    )
+
+                    Screen.STORY -> com.jarvis.client.ui.screens.StoryScreen(
+                        canAct = link == LinkState.CONNECTED && !stale,
+                        privateHidden = privateHidden,
+                        showPrivateBusy = ownerCheckBusy.value,
+                        onShowPrivate = ::showPrivateLists,
+                        onBack = { nav.back() },
                         modifier = root,
                     )
 

@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 195 rows from features/features.json.
+The owner's feature list, as data: 196 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 5ce7c5c8ed50775670353c603501c2b542e577e152786a31f2f487346b97d82f); the apps' Features pages read their own
+`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "5ce7c5c8ed50775670353c603501c2b542e577e152786a31f2f487346b97d82f"
+SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -828,6 +828,17 @@ FEATURES = (
         "surface": "both",
         "aliases": ["choose which folders on my pc you may look in"],
         "covers": ["settings.folders", "documents-and-search"],
+    },
+    {
+        "id": "story-desk",
+        "group": "Notes and files",
+        "title": "Story desk",
+        "what": "Record your family's stories, listen back with Atlas beside you, and write them in your own words. Each person has a page with a board of ideas, what to go gently with, notes, files and recordings. Atlas asks questions and points things out. It never writes the story. It can also help you describe a book cover, as words you copy into a picture tool.",
+        "where": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+        "asks": "One approval card for each transcript, clean copy, speaker names or draft book. Ask the person before recording them; the desk will not record until you say they said yes.",
+        "limit": "Everything stays on this PC, in a folder you listed. Anyone who can open that folder can read it. \"Family is here\" is a tidy view, not a lock. No family voice is ever copied. It has not been tried on your PC or phone yet.",
+        "surface": "both",
+        "covers": ["brain.work.stories"],
     },
     {
         "id": "documents",

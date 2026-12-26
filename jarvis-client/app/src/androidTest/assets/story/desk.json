@@ -1,0 +1,880 @@
+{
+ "ok": true,
+ "available": true,
+ "title": "Story desk",
+ "intro": "Record your family's stories, listen back with Atlas beside you, and write them in your own words. Atlas points things out and asks questions. It never writes the story.",
+ "people": [
+  {
+   "id": "p_a6f0682c09acb909",
+   "name": "Rosa Alvarez",
+   "form": "long",
+   "share": "family",
+   "called": "Nana",
+   "relation": "Grandmother",
+   "photo": "x_c3ec85022ee625a9",
+   "cards": 6,
+   "tree": {
+    "stage": 5,
+    "stages": 8,
+    "name": "In leaf",
+    "say": "They have heard a page of it.",
+    "next": "Every page is agreed.",
+    "roots": 4,
+    "branches": 1,
+    "leaves": 0,
+    "blossoms": 1,
+    "fruit": 1,
+    "seed": 2800773164
+   },
+   "checkin": {
+    "every": "off",
+    "last": "",
+    "days": null,
+    "due": false
+   },
+   "consent": "yes",
+   "recordings": 1,
+   "pages": 2,
+   "next": "Listen back for ten minutes, and mark one moment that stays with you."
+  },
+  {
+   "id": "p_4ecde249d747d51d",
+   "name": "Sam",
+   "form": "other",
+   "share": "us",
+   "called": "",
+   "relation": "",
+   "photo": "",
+   "cards": 0,
+   "tree": {
+    "stage": 0,
+    "stages": 8,
+    "name": "A seed",
+    "say": "Everything starts here.",
+    "next": "The first idea is on the board.",
+    "roots": 0,
+    "branches": 0,
+    "leaves": 0,
+    "blossoms": 0,
+    "fruit": 0,
+    "seed": 1322115657
+   },
+   "checkin": {
+    "every": "off",
+    "last": "",
+    "days": null,
+    "due": false
+   },
+   "consent": "unasked",
+   "recordings": 0,
+   "pages": 0,
+   "next": "Ask Sam if they are happy to be recorded."
+  }
+ ],
+ "folder": "C:/Users/you/Documents/Family stories",
+ "forms": [
+  {
+   "id": "short",
+   "name": "Short story",
+   "tip": "One moment, start to finish. Begin as close to the moment as you can."
+  },
+  {
+   "id": "long",
+   "name": "Long story",
+   "tip": "Many moments that lead somewhere. List the scenes first, then write one at a time, in any order."
+  },
+  {
+   "id": "biography",
+   "name": "Biography",
+   "tip": "A whole life. Pick the turning points; a life told year by year reads like a list."
+  },
+  {
+   "id": "letters",
+   "name": "Letters",
+   "tip": "Write to one real person. What would they need explained, and what would they already know?"
+  },
+  {
+   "id": "qa",
+   "name": "Questions and answers",
+   "tip": "Keep their own words. Cut your questions down to one line each."
+  },
+  {
+   "id": "poem",
+   "name": "Poem",
+   "tip": "Start from one thing you can see, hear or smell."
+  },
+  {
+   "id": "other",
+   "name": "Something else",
+   "tip": "Any shape is fine. Say who is telling it, and stay with that."
+  }
+ ],
+ "shares": [
+  {
+   "id": "us",
+   "name": "Just the two of us"
+  },
+  {
+   "id": "family",
+   "name": "Family only"
+  },
+  {
+   "id": "anyone",
+   "name": "Anyone"
+  }
+ ],
+ "consents": [
+  {
+   "id": "unasked",
+   "name": "Not asked yet"
+  },
+  {
+   "id": "yes",
+   "name": "Said yes to being recorded"
+  },
+  {
+   "id": "no",
+   "name": "Said no"
+  }
+ ],
+ "fact_kinds": [
+  {
+   "id": "recording",
+   "name": "Said in a recording"
+  },
+  {
+   "id": "document",
+   "name": "Seen in a document or photo"
+  },
+  {
+   "id": "memory",
+   "name": "One person's memory"
+  },
+  {
+   "id": "differ",
+   "name": "People remember it differently"
+  }
+ ],
+ "prompts": [
+  {
+   "title": "Starting easy",
+   "questions": [
+    "Tell me about the place where you grew up.",
+    "Who was in the house when you were small?",
+    "What did an ordinary day look like back then?",
+    "What do you remember about the kitchen?"
+   ]
+  },
+  {
+   "title": "A life in chapters",
+   "questions": [
+    "If your life were a book, what would the chapters be called?",
+    "Tell me about how one of those chapters ended.",
+    "What work did you do, and what was the first day like?",
+    "Tell me about someone who changed the way you think."
+   ]
+  },
+  {
+   "title": "Big moments",
+   "questions": [
+    "Tell me about one of the best days you remember.",
+    "Tell me about a hard time, as much as you want to share.",
+    "What moment changed the direction of your life?",
+    "What is a decision you still think about?"
+   ]
+  },
+  {
+   "title": "Digging deeper",
+   "questions": [
+    "What happened next?",
+    "What could you see and hear from where you were standing?",
+    "What were you thinking right then?",
+    "How would someone else in the family tell that story?"
+   ]
+  },
+  {
+   "title": "Looking back",
+   "questions": [
+    "What do you want people to know about that time?",
+    "What did you learn that took a long time to learn?",
+    "What stories did your own parents tell you?",
+    "What have I not asked you about?"
+   ]
+  }
+ ],
+ "manners": [
+  {
+   "id": "story",
+   "name": "Like a story",
+   "about": "Unhurried, with room between paragraphs. For hearing how it flows."
+  },
+  {
+   "id": "proof",
+   "name": "To catch mistakes",
+   "about": "One sentence at a time, with a stop after each."
+  },
+  {
+   "id": "plain",
+   "name": "Straight through",
+   "about": "At your usual speed."
+  }
+ ],
+ "voices": [
+  {
+   "id": "same",
+   "name": "Same as Atlas"
+  },
+  {
+   "id": "af",
+   "name": "American (female) - Default"
+  },
+  {
+   "id": "af_bella",
+   "name": "American (female) - Bella"
+  },
+  {
+   "id": "af_nicole",
+   "name": "American (female) - Nicole"
+  },
+  {
+   "id": "af_sarah",
+   "name": "American (female) - Sarah"
+  },
+  {
+   "id": "am_michael",
+   "name": "American (male) - Michael"
+  },
+  {
+   "id": "bf_emma",
+   "name": "British (female) - Emma"
+  },
+  {
+   "id": "bf_isabella",
+   "name": "British (female) - Isabella"
+  },
+  {
+   "id": "bm_george",
+   "name": "British (male) - George"
+  },
+  {
+   "id": "bm_lewis",
+   "name": "British (male) - Lewis"
+  }
+ ],
+ "eyes": [
+  {
+   "id": "grandchild",
+   "name": "A grandchild, years from now"
+  },
+  {
+   "id": "named",
+   "name": "Someone named in it"
+  },
+  {
+   "id": "there",
+   "name": "Someone else who was there"
+  },
+  {
+   "id": "stranger",
+   "name": "A stranger"
+  }
+ ],
+ "columns": [
+  {
+   "id": "idea",
+   "name": "Ideas"
+  },
+  {
+   "id": "ask",
+   "name": "To ask"
+  },
+  {
+   "id": "write",
+   "name": "To write"
+  },
+  {
+   "id": "told",
+   "name": "Told"
+  }
+ ],
+ "tags": [
+  {
+   "id": "moment",
+   "name": "A moment"
+  },
+  {
+   "id": "person",
+   "name": "Someone"
+  },
+  {
+   "id": "place",
+   "name": "A place"
+  },
+  {
+   "id": "thing",
+   "name": "An object or photo"
+  },
+  {
+   "id": "feeling",
+   "name": "A feeling"
+  },
+  {
+   "id": "question",
+   "name": "A question"
+  },
+  {
+   "id": "other",
+   "name": "Something else"
+  }
+ ],
+ "care_kinds": [
+  {
+   "id": "avoid",
+   "name": "Don't bring it up",
+   "about": "Atlas will not suggest questions about these."
+  },
+  {
+   "id": "gently",
+   "name": "Ask first, gently",
+   "about": "Ask if now is a good time. Let them say no."
+  },
+  {
+   "id": "unwritten",
+   "name": "Hear it, don't write it",
+   "about": "Atlas points it out if it turns up on a page."
+  },
+  {
+   "id": "helps",
+   "name": "What helps them",
+   "about": "A time of day, a chair by the window, tea, a photo to hold."
+  }
+ ],
+ "goals": [
+  {
+   "id": "unsure",
+   "name": "Not sure yet",
+   "about": "That is fine. Start with one page and see."
+  },
+  {
+   "id": "keep",
+   "name": "Kept safe for the family",
+   "about": "A clean copy in this person's folder."
+  },
+  {
+   "id": "aloud",
+   "name": "Read out loud at a gathering",
+   "about": "Big type and room to breathe on the page."
+  },
+  {
+   "id": "booklet",
+   "name": "A printed family booklet",
+   "about": "Easy reading type, ready for a printer or a copy shop."
+  },
+  {
+   "id": "editor",
+   "name": "Sent to an editor or a magazine",
+   "about": "Standard manuscript pages: 12 point, double spaced."
+  }
+ ],
+ "noticed_kinds": [
+  {
+   "id": "person",
+   "name": "People they talk about"
+  },
+  {
+   "id": "place",
+   "name": "Places"
+  },
+  {
+   "id": "love",
+   "name": "Things they love"
+  },
+  {
+   "id": "saying",
+   "name": "Their own sayings"
+  },
+  {
+   "id": "did",
+   "name": "Things they did"
+  },
+  {
+   "id": "belief",
+   "name": "What matters to them"
+  }
+ ],
+ "every": [
+  {
+   "id": "off",
+   "name": "Only when I ask"
+  },
+  {
+   "id": "week",
+   "name": "Every week"
+  },
+  {
+   "id": "two",
+   "name": "Every two weeks"
+  },
+  {
+   "id": "month",
+   "name": "Every month"
+  }
+ ],
+ "tree_stages": [
+  {
+   "name": "A seed",
+   "say": "Everything starts here."
+  },
+  {
+   "name": "A seedling",
+   "say": "The first idea is on the board."
+  },
+  {
+   "name": "Taking root",
+   "say": "The first recording is saved."
+  },
+  {
+   "name": "A sapling",
+   "say": "The first page is begun."
+  },
+  {
+   "name": "Branching out",
+   "say": "More than one page, or a thousand words."
+  },
+  {
+   "name": "In leaf",
+   "say": "They have heard a page of it."
+  },
+  {
+   "name": "In blossom",
+   "say": "Every page is agreed."
+  },
+  {
+   "name": "A grown tree",
+   "say": "The finished copy is made. This one is theirs."
+  }
+ ],
+ "went": [
+  {
+   "id": "well",
+   "name": "It went well"
+  },
+  {
+   "id": "mixed",
+   "name": "Some of it was hard"
+  },
+  {
+   "id": "hard",
+   "name": "It was a hard one"
+  },
+  {
+   "id": "tired",
+   "name": "They were tired"
+  }
+ ],
+ "page_states": [
+  {
+   "id": "rough",
+   "name": "Rough"
+  },
+  {
+   "id": "working",
+   "name": "Working on it"
+  },
+  {
+   "id": "read",
+   "name": "Read to them"
+  },
+  {
+   "id": "agreed",
+   "name": "They are happy with it"
+  }
+ ],
+ "angles": [
+  {
+   "id": "one_day",
+   "name": "One day",
+   "about": "Stay inside a single day and let the rest show through it."
+  },
+  {
+   "id": "object",
+   "name": "One object",
+   "about": "Follow a thing they kept: who held it, where it went."
+  },
+  {
+   "id": "place",
+   "name": "One place",
+   "about": "A kitchen, a street, a shop: who came through it over the years."
+  },
+  {
+   "id": "turning",
+   "name": "Before and after",
+   "about": "The last ordinary moment, then the first one that was different."
+  },
+  {
+   "id": "two_sides",
+   "name": "Two people, two memories",
+   "about": "Tell it both ways. Don't pick a winner."
+  },
+  {
+   "id": "letter",
+   "name": "A letter",
+   "about": "Write it to someone who was there, or someone who missed it."
+  },
+  {
+   "id": "saying",
+   "name": "Something they always said",
+   "about": "Start from the words, then where they came from."
+  }
+ ],
+ "guide": [
+  {
+   "title": "Before you ask",
+   "lines": [
+    "Ask what THEY would like to talk about, before you say what you hope to hear.",
+    "Say why you are doing it, who will see it, and that they can change their mind later.",
+    "Agree on what is off limits. \"Is there anything you'd rather I didn't ask about?\" is a kind question.",
+    "Tell them plainly: they can skip a question, stop, or ask you to turn the recording off.",
+    "Bring a photo or an old object. It is easier to talk about a thing than about yourself."
+   ]
+  },
+  {
+   "title": "While they talk",
+   "lines": [
+    "One question at a time. Short ones. Then wait.",
+    "Let silence be. Count to ten in your head; the best part often comes after it.",
+    "Follow what they lean into, not your list.",
+    "Say back what you heard, in their words. Don't correct a date in the middle of a story.",
+    "Don't offer the answer inside the question. A suggested detail can turn into a memory."
+   ]
+  },
+  {
+   "title": "If it gets tender",
+   "lines": [
+    "Slow down. \"We can stay here, move on, or stop. What would you like?\"",
+    "Don't ask for more detail than they offer.",
+    "Tears are not a mistake, and you don't have to fix them. Offer a break and some water.",
+    "Ask whether that part should be kept, or left out. \"Keep out\" marks it for you.",
+    "If it is more than the two of you can hold, stop for the day. A doctor or a counsellor can help in ways a story can't."
+   ]
+  },
+  {
+   "title": "Ending well",
+   "lines": [
+    "Don't stop on the hardest part. Finish with something easy or good.",
+    "Ask: \"What have I not asked you about?\"",
+    "Thank them for something particular that they said.",
+    "Check on them the next day. Ask how they are, not how the story is."
+   ]
+  },
+  {
+   "title": "Keeping their trust",
+   "lines": [
+    "Read the page to them before anyone else sees it.",
+    "If they want something out, take it out. You don't need a reason.",
+    "Other people in the story have feelings too. Ask yourself who might be hurt by it.",
+    "Two people can remember one day differently. Keep both."
+   ]
+  }
+ ],
+ "care_said": "Atlas matches words, so it can miss a subject said another way. These notes are plain files on this PC.",
+ "cover_choices": {
+  "feeling": [
+   {
+    "id": "warm",
+    "name": "Warm and safe",
+    "about": "warm, tender and safe"
+   },
+   {
+    "id": "wistful",
+    "name": "Missing something",
+    "about": "wistful, quiet longing"
+   },
+   {
+    "id": "brave",
+    "name": "Brave",
+    "about": "quiet courage and resolve"
+   },
+   {
+    "id": "funny",
+    "name": "Playful",
+    "about": "playful, with a wink"
+   },
+   {
+    "id": "grand",
+    "name": "Big and sweeping",
+    "about": "wide, epic and full of distance"
+   },
+   {
+    "id": "calm",
+    "name": "Calm",
+    "about": "still and peaceful"
+   },
+   {
+    "id": "mystery",
+    "name": "Something hidden",
+    "about": "a secret just out of sight"
+   }
+  ],
+  "look": [
+   {
+    "id": "photo",
+    "name": "An old photograph",
+    "about": "a softly faded vintage photograph with fine grain"
+   },
+   {
+    "id": "water",
+    "name": "Watercolour",
+    "about": "a loose hand-painted watercolour on textured paper, edges left unfinished"
+   },
+   {
+    "id": "oil",
+    "name": "Oil painting",
+    "about": "a rich oil painting with visible brush strokes"
+   },
+   {
+    "id": "cut",
+    "name": "Paper cut-outs",
+    "about": "layered cut-paper collage with small soft shadows"
+   },
+   {
+    "id": "shapes",
+    "name": "Simple shapes",
+    "about": "a bold minimalist illustration of a few flat simple shapes"
+   },
+   {
+    "id": "stitch",
+    "name": "Embroidery",
+    "about": "hand embroidery on linen, threads clearly visible"
+   },
+   {
+    "id": "print",
+    "name": "Old block print",
+    "about": "a two or three colour woodblock print with slightly uneven ink"
+   },
+   {
+    "id": "pencil",
+    "name": "Pencil drawing",
+    "about": "a delicate pencil drawing with a light wash of colour"
+   }
+  ],
+  "colours": [
+   {
+    "id": "earth",
+    "name": "Earth",
+    "about": "ochre, clay red, olive and cream"
+   },
+   {
+    "id": "sea",
+    "name": "Sea",
+    "about": "deep teal, slate blue, foam white and a little sand"
+   },
+   {
+    "id": "sun",
+    "name": "Late sun",
+    "about": "honey gold, faded coral and warm brown"
+   },
+   {
+    "id": "night",
+    "name": "Night",
+    "about": "ink blue, charcoal and one small warm glow"
+   },
+   {
+    "id": "garden",
+    "name": "Garden",
+    "about": "leaf green, rose and butter yellow"
+   },
+   {
+    "id": "faded",
+    "name": "Faded letter",
+    "about": "sepia, parchment and washed-out blue"
+   },
+   {
+    "id": "bold",
+    "name": "Bold",
+    "about": "two strong contrasting colours on a plain background"
+   }
+  ],
+  "letters": [
+   {
+    "id": "classic",
+    "name": "Like an old book",
+    "about": "an elegant classic serif typeface"
+   },
+   {
+    "id": "hand",
+    "name": "Handwritten",
+    "about": "natural, easily readable handwriting"
+   },
+   {
+    "id": "clean",
+    "name": "Clean and modern",
+    "about": "a clean, generously spaced sans-serif typeface"
+   },
+   {
+    "id": "sign",
+    "name": "An old shop sign",
+    "about": "hand-painted vintage sign lettering"
+   },
+   {
+    "id": "type",
+    "name": "Typewriter",
+    "about": "a worn typewriter typeface"
+   }
+  ],
+  "shape": [
+   {
+    "id": "book",
+    "name": "A book cover",
+    "about": "portrait, 2:3"
+   },
+   {
+    "id": "square",
+    "name": "Square",
+    "about": "square, 1:1"
+   },
+   {
+    "id": "tall",
+    "name": "A phone screen",
+    "about": "tall portrait, 9:16"
+   }
+  ],
+  "place": [
+   {
+    "id": "centre",
+    "name": "In the middle",
+    "about": "centred, with calm empty space above for the title"
+   },
+   {
+    "id": "small",
+    "name": "Small, with lots of space",
+    "about": "small in the lower third, surrounded by open empty space"
+   },
+   {
+    "id": "close",
+    "name": "Very close up",
+    "about": "a close-up that fills the lower two thirds, quieter at the top"
+   },
+   {
+    "id": "far",
+    "name": "Seen from far away",
+    "about": "seen from a distance in a wide setting, with open sky for the title"
+   }
+  ]
+ },
+ "cover_questions": [
+  {
+   "id": "picture",
+   "ask": "If someone remembered only one thing from your story, what thing would it be?",
+   "why": "One clear thing reads better than five small ones, above all on a small screen."
+  },
+  {
+   "id": "feeling",
+   "ask": "What should a person feel before they open it?",
+   "why": "The light and the colours carry this."
+  },
+  {
+   "id": "detail",
+   "ask": "What tiny detail would only your family notice?",
+   "why": "A small private detail is what makes a cover yours: a chipped cup, a certain curtain."
+  },
+  {
+   "id": "era",
+   "ask": "When and where does it happen?",
+   "why": "So the clothes, houses and light are right."
+  },
+  {
+   "id": "look",
+   "ask": "Which of these would you hang on your wall?",
+   "why": "This decides how it is \"made\"."
+  },
+  {
+   "id": "colours",
+   "ask": "Which colours feel like home in this story?",
+   "why": "Three or four colours are plenty."
+  },
+  {
+   "id": "letters",
+   "ask": "How should the title look?",
+   "why": "It has to be easy to read when it is tiny."
+  },
+  {
+   "id": "never",
+   "ask": "What should it never look like, or never show?",
+   "why": "As useful as saying what you want."
+  }
+ ],
+ "print_sizes": [
+  {
+   "id": "digest",
+   "name": "5.5 x 8.5 inches",
+   "about": "Like a paperback novel."
+  },
+  {
+   "id": "trade",
+   "name": "6 x 9 inches",
+   "about": "A common book size."
+  },
+  {
+   "id": "letter",
+   "name": "8.5 x 11 inches",
+   "about": "Big pages, room for photos and large type."
+  }
+ ],
+ "bindings": [
+  {
+   "id": "staple",
+   "name": "Stapled booklet",
+   "about": "Cheapest. Best under about 40 pages."
+  },
+  {
+   "id": "paperback",
+   "name": "Paperback",
+   "about": "Glued spine. Usually needs about 24 pages or more."
+  },
+  {
+   "id": "hardback",
+   "name": "Hardback",
+   "about": "Lasts longest. Costs more."
+  },
+  {
+   "id": "spiral",
+   "name": "Spiral bound",
+   "about": "Lies flat, good for reading aloud."
+  }
+ ],
+ "cover_art_from": [
+  {
+   "id": "own",
+   "name": "Drawn or painted by someone"
+  },
+  {
+   "id": "photo",
+   "name": "A family photo"
+  },
+  {
+   "id": "ai",
+   "name": "Made by an AI picture tool"
+  },
+  {
+   "id": "none",
+   "name": "No picture"
+  }
+ ],
+ "people_answers": [
+  {
+   "id": "yes",
+   "name": "They agreed"
+  },
+  {
+   "id": "gone",
+   "name": "No one to ask"
+  },
+  {
+   "id": "change",
+   "name": "Take them out or change the name"
+  }
+ ],
+ "state": "ready",
+ "said": ""
+}

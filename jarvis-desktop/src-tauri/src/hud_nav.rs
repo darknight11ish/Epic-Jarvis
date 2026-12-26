@@ -59,6 +59,8 @@ pub enum Target {
     },
     Faces,
     Features,
+    /// The Story desk window.
+    Stories,
     /// A new chat window.
     NewChatWindow,
     /// Nothing this desktop can open.
@@ -71,7 +73,7 @@ pub enum Target {
 /// use. They are matched case-insensitively after trimming. Keeping this table
 /// here, and only here, is what makes "the desktop knows every area it can
 /// open" testable without a window ([`classify`]'s tests).
-pub const AREA_ALIASES: [(&str, &str); 22] = [
+pub const AREA_ALIASES: [(&str, &str); 24] = [
     ("talk", "view:talk"),
     ("chat", "view:talk"),
     ("conversation", "view:talk"),
@@ -94,12 +96,16 @@ pub const AREA_ALIASES: [(&str, &str); 22] = [
     ("second-brain", "window:brain"),
     ("faces", "window:faces"),
     ("features", "window:features"),
+    ("stories", "window:stories"),
+    ("story-desk", "window:stories"),
 ];
 
 /// The area ids that open the desktop's own windows rather than a HUD panel -
 /// kept as one list so the injected page chrome can be held to the same words
 /// by `tests/hud-nav.mjs`.
-pub const WINDOW_AREAS: [&str; 5] = ["settings", "brain", "faces", "features", "updates"];
+pub const WINDOW_AREAS: [&str; 6] = [
+    "settings", "brain", "faces", "features", "stories", "updates",
+];
 
 /// What `open_jarvis_area` and a `ui.navigate` event do: the same table, the
 /// same destinations.
@@ -125,6 +131,7 @@ pub fn classify(area: &str, anchor: Option<&str>) -> Target {
                 },
                 "faces" => Target::Faces,
                 "features" => Target::Features,
+                "stories" => Target::Stories,
                 _ => Target::Unknown,
             },
             _ => Target::Unknown,
@@ -194,7 +201,7 @@ pub struct NavOutcome {
     /// The area as the caller spelled it, trimmed.
     pub area: String,
     /// `hud-view`, `hud-tab`, `hud-panel`, `settings`, `brain`, `faces`,
-    /// `features`, `new-chat-window` or `unknown`.
+    /// `features`, `stories`, `new-chat-window` or `unknown`.
     pub target: String,
 }
 
@@ -208,6 +215,7 @@ impl NavOutcome {
             Target::Brain { .. } => "brain",
             Target::Faces => "faces",
             Target::Features => "features",
+            Target::Stories => "stories",
             Target::NewChatWindow => "new-chat-window",
             Target::Unknown => "unknown",
         };
@@ -243,6 +251,13 @@ pub fn dispatch(app: &AppHandle, area: &str, anchor: Option<&str>) -> NavOutcome
             if let Err(err) = windows::show_features(app) {
                 crate::logfile::log(&format!(
                     "[jarvis] navigate: the feature list would not open: {err}"
+                ));
+            }
+        }
+        Target::Stories => {
+            if let Err(err) = windows::show_stories(app) {
+                crate::logfile::log(&format!(
+                    "[jarvis] navigate: the Story desk would not open: {err}"
                 ));
             }
         }
@@ -333,9 +348,11 @@ fn area_payload(target: &Target) -> (&'static str, Option<String>) {
         Target::HudPanel(panel) => (panel, None),
         Target::Settings { anchor } => ("settings", anchor.clone()),
         Target::Brain { place } => ("brain-window", Some((*place).to_string())),
-        Target::Faces | Target::Features | Target::NewChatWindow | Target::Unknown => {
-            ("unknown", None)
-        }
+        Target::Faces
+        | Target::Features
+        | Target::Stories
+        | Target::NewChatWindow
+        | Target::Unknown => ("unknown", None),
     }
 }
 
@@ -378,6 +395,7 @@ mod tests {
             ("presets", Target::HudPanel("presets")),
             ("faces", Target::Faces),
             ("features", Target::Features),
+            ("story-desk", Target::Stories),
             ("new-chat", Target::NewChatWindow),
         ];
         for (area, want) in cases {

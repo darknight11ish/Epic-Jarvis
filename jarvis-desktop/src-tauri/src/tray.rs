@@ -174,6 +174,7 @@ const ID_SHOW_FACES: &str = "show-faces";
 /// "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, 2026-10-08): the
 /// whole feature set, in plain words, read-only.
 const ID_SHOW_FEATURES: &str = "show-features";
+const ID_SHOW_STORIES: &str = "show-stories";
 const ID_TOGGLE_SPOTLIGHT: &str = "toggle-spotlight";
 const ID_TOGGLE_WIDGET: &str = "toggle-widget";
 const ID_TOGGLE_FLOATING: &str = "toggle-floating";
@@ -516,6 +517,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let show_faces = MenuItem::with_id(app, ID_SHOW_FACES, "Faces…", true, None::<&str>)?;
+    let show_stories = MenuItem::with_id(app, ID_SHOW_STORIES, "Story desk", true, None::<&str>)?;
     // The whole feature set in one window (2026-10-08). It used to sit in the
     // windows group beside Faces, needing no separator of its own; the tray
     // trim moved it into the "More…" submenu, which is why `ia.mjs` now counts
@@ -671,6 +673,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         &new_chat_window,
         &chat_history,
         &show_faces,
+        &show_stories,
         &show_features,
         &backend,
         &reconnect,
@@ -1896,6 +1899,19 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
                     app,
                     "Atlas",
                     "The faces window could not open.",
+                    &err.to_string(),
+                    commands::Details::Log,
+                );
+            }
+        }
+
+        ID_SHOW_STORIES => {
+            if let Err(err) = windows::show_stories(app) {
+                eprintln!("[jarvis] Story desk unavailable: {err}");
+                commands::notify_failed(
+                    app,
+                    "Atlas",
+                    "The Story desk could not open.",
                     &err.to_string(),
                     commands::Details::Log,
                 );

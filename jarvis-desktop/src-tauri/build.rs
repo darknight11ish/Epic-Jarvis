@@ -432,6 +432,14 @@ fn main() {
             // the tray menu (2026-10-08, docs/FEATURES-LIST-DESIGN.md). The page
             // this opens holds no command of its own.
             "open_features",
+            // The Story desk (stories.rs): a read, one allow-listed verb, and
+            // "Family is here" for its own window; open_stories opens it.
+            "stories_get",
+            "stories_do",
+            "stories_family",
+            "open_stories",
+            // Spelling and grammar, checked inside this app (story_grammar.rs).
+            "story_grammar",
             // Taking the owner where Jarvis said it would, and more than one
             // conversation window at once (2026-11-03, the owner's ask). ONE
             // navigation command through ONE area table (hud_nav.rs) - the

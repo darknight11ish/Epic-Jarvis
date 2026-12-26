@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 50,
-  "ready_count": 79,
+  "folder_count": 51,
+  "ready_count": 80,
   "folders": [
     {
       "name": "skill-hub",
@@ -408,6 +408,14 @@
       "install": "handler",
       "stack_order": 207,
       "summary": "one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "story-desk",
+      "module": "jarvis_story_desk",
+      "install": "handler",
+      "stack_order": 208,
+      "summary": "the Story desk: your family's recordings, transcripts, profiles and pages, kept on this PC: GET/POST /api/stories. Atlas asks questions and points things out, and never writes the story.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

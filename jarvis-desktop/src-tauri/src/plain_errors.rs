@@ -699,6 +699,8 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // "Open my projects" said in chat (2026-12-11): the Brain, on its
         // Projects tab. Navigation only.
         "projects" => crate::windows::show_brain_at(&app, "projects"),
+        // "Open the story desk" said in chat (2026-12-25). Navigation only.
+        "stories" => crate::windows::show_stories(&app),
         // "What's new in Jarvis" (Task-50, Wave 12): Settings, at the Updates
         // card. The same destination and the same App lock as the tray's own
         // door; nothing is checked, installed or changed by opening it.

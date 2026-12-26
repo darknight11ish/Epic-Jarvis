@@ -397,6 +397,8 @@ object OpenPlace {
         "inbox" to Where.Go(Screen.INBOX, null),
         "settings" to Where.Go(Screen.SETTINGS, null),
         "reminders" to Where.Go(Screen.REMINDERS, null),
+        "stories" to Where.Go(Screen.STORY, null),
+        "story-desk" to Where.Go(Screen.STORY, null),
         "approvals" to Where.Go(Screen.APPROVALS, null),
         "past-approvals" to Where.Go(Screen.APPROVALS, null),
         "history" to Where.Go(Screen.HISTORY, null),

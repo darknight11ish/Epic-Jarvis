@@ -959,22 +959,25 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
     )
-    // An offer, never a substitution: only when the PC cannot be reached and
-    // Local AI is already switched on (localai/LocalAiOffer.kt).
+    // An offer, never a substitution: only when the PC cannot be reached. With
+    // Local AI off it offers to set it up instead (localai/LocalAiOffer.kt).
     val context = LocalContext.current
     val localAiWrites by com.jarvis.client.localai.LocalAiSettings.changes.collectAsState()
-    val offerLocalAi = remember(problem?.kind, localAiWrites) {
-        com.jarvis.client.localai.LocalAiOffer.shows(
-            problem?.kind,
-            com.jarvis.client.localai.LocalAiSettings(
-                com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
-            ).enabled,
-        )
+    val localAiOn = remember(problem?.kind, localAiWrites) {
+        com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(context),
+        ).enabled
     }
-    if (offerLocalAi) {
-        Quiet(com.jarvis.client.localai.LocalAiOffer.BUTTON, onClick = actions.onOpenLocalAi)
+    val offer = com.jarvis.client.localai.LocalAiOffer
+    val words = when {
+        offer.shows(problem?.kind, localAiOn) -> offer.BUTTON to offer.LINE
+        offer.showsSetup(problem?.kind, localAiOn) -> offer.SETUP_BUTTON to offer.SETUP_LINE
+        else -> null
+    }
+    if (words != null) {
+        Quiet(words.first, onClick = actions.onOpenLocalAi)
         Text(
-            com.jarvis.client.localai.LocalAiOffer.LINE,
+            words.second,
             style = MaterialTheme.typography.labelSmall,
             color = LocalChrome.current.textLo,
         )

@@ -176,13 +176,14 @@ await check("every window labelled is one this app really builds", async () => {
   assert.ok(declared.size > 0, "no windows in tauri.conf.json");
   // ...and the ones it builds on demand, by the constants named in the list.
   const built = new Set(["quickbar", "widget", "hud", "brain", "settings", "faces",
-    "features", "onboarding", "floating"]);
+    "features", "onboarding", "floating", "stories"]);
   const labels = snapshotLabels();
-  assert.equal(labels.length, 9, `expected nine windows, found ${labels.length}: ${labels}`);
+  assert.equal(labels.length, 10, `expected ten windows, found ${labels.length}: ${labels}`);
   for (const name of labels) {
     const label = { QUICKBAR_LABEL: "quickbar", HUD_LABEL: "hud", WIDGET_LABEL: "widget",
       FLOATING_LABEL: "floating", BRAIN_LABEL: "brain", SETTINGS_LABEL: "settings",
-      FACES_LABEL: "faces", FEATURES_LABEL: "features", ONBOARDING_LABEL: "onboarding" }[name];
+      FACES_LABEL: "faces", FEATURES_LABEL: "features", ONBOARDING_LABEL: "onboarding",
+      STORIES_LABEL: "stories" }[name];
     assert.ok(label, `${name} is not a Jarvis window constant`);
     assert.ok(built.has(label), `${label} is not a window this app builds`);
     assert.ok(

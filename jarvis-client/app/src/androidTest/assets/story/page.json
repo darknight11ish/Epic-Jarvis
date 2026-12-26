@@ -1,0 +1,24 @@
+{
+ "ok": true,
+ "id": "g_86f7a4226f2c3a51",
+ "title": "The bakery mornings",
+ "text": "# The blue bicycle\n\nThe bicycle stood by the bakery wall every morning. The recipe tin sat by the window with the recipe tin.\n",
+ "sha": "f90a27ea1c99933c3638e9f91ea622ce1db90ae00d8f4416e6d73038bb70e2a7",
+ "state": "agreed",
+ "since": "2026-12-26",
+ "changed_since": false,
+ "editor": {
+  "stage": "Done",
+  "say": "They are happy with it. Leave it be, or read it out loud once more.",
+  "try": [
+   "check"
+  ]
+ },
+ "sizes": {
+  "words": 20,
+  "minutes": 1,
+  "paragraphs": 1,
+  "sentences": 2,
+  "average": 10
+ }
+}

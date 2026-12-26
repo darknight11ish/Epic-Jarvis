@@ -877,6 +877,11 @@ MENUS: tuple = (
        area="brain", view="work", names=("morning briefing", "briefing")),
     _m("brain.work.jobs", "Background jobs", "Long jobs Jarvis is running.",
        area="brain", view="work", names=("background jobs", "background work")),
+    # The Story desk (2026-12-25, jarvis_story_desk.py): a row that opens the desk -
+    # its own window on the PC, its own screen on the phone.
+    _m("brain.work.stories", "Story desk",
+       "Record your family's stories and write them in your own words.",
+       area="brain", view="work", names=("story desk", "the story desk", "stories", "family stories")),
     # "Undo shelf" (`brain.work.undo`) was retired on 2026-12-13: nothing ever
     # put an entry on it (jarvis_undo.py's record() has no caller), so both
     # apps drew an empty shelf. A change is now undone from under the answer

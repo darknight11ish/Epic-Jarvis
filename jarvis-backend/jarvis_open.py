@@ -537,6 +537,12 @@ _BRAIN_PLACES = {
     "project board": "projects",
     "projects board": "projects",
     "my projects": "projects",
+    # The Story desk (2026-12-25): its own window on the PC.
+    "story desk": "stories",
+    "my story desk": "stories",
+    "stories": "stories",
+    "family stories": "stories",
+    "my family stories": "stories",
 }
 
 #: The words for the notes the Brain shows. There is no separate "notes"
@@ -803,7 +809,8 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
         what = {"brain": "the Brain",
                 "history": "your earlier chats",
                 "tutorials": "the tutorials and the FAQ",
-                "projects": "your projects"}.get(opened.target,
+                "projects": "your projects",
+                "stories": "the Story desk"}.get(opened.target,
                                                                "the Brain")
         line = f"Opening {what} on this PC."
         return f"{line} {opened.note}" if opened.note else line

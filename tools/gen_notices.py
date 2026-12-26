@@ -62,7 +62,8 @@ TARGET = "x86_64-pc-windows-msvc"
 #: For a choice of licences, the one Jarvis follows: the first of these the
 #: library offers.
 PREFER = ["MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause", "ISC", "Zlib", "0BSD",
-          "MIT-0", "Unlicense", "CC0-1.0", "BSL-1.0", "Unicode-3.0", "MPL-2.0"]
+          "MIT-0", "Unlicense", "CC0-1.0", "BSL-1.0", "Unicode-3.0", "MPL-2.0",
+          "CDLA-Permissive-2.0"]
 
 #: Licences whose text asks for the holder's copyright line with every copy.
 NEEDS_COPYRIGHT = {"MIT", "BSD-3-Clause", "BSD-2-Clause", "ISC", "Zlib", "BSL-1.0"}
@@ -74,6 +75,7 @@ TEXT_FROM = {
     "Apache-2.0": [("tauri", "LICENSE_APACHE-2.0"), ("serde", "LICENSE-APACHE"),
                    ("anyhow", "LICENSE-APACHE")],
     "BSL-1.0": [("clipboard-win", "LICENSE"), ("ryu", "LICENSE-BOOST")],
+    "CDLA-Permissive-2.0": [("webpki-roots", "LICENSE")],
     "Unicode-3.0": [("icu_collections", "LICENSE"), ("zerovec", "LICENSE")],
     "MPL-2.0": [("option-ext", "LICENSE.txt"), ("option-ext", "LICENSE"),
                 ("cssparser", "LICENSE")],
@@ -392,6 +394,7 @@ PY_NAMES = {
     "unlicense": "Unlicense",
     "the unlicense (unlicense)": "Unlicense",
     "cc0-1.0": "CC0-1.0",
+    "cdla-permissive-2.0": "CDLA-Permissive-2.0",
 }
 
 #: Declarations pip-licenses prints for a package whose own metadata is

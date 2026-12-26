@@ -1408,6 +1408,25 @@
     ]
   },
   {
+    "id": "story-desk",
+    "group": "Notes and files",
+    "title": "Story desk",
+    "what": "Record your family's stories, listen back with Atlas beside you, and write them in your own words. Each person has a page with a board of ideas, what to go gently with, notes, files and recordings. Atlas asks questions and points things out. It never writes the story. It can also help you describe a book cover, as words you copy into a picture tool.",
+    "where": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+    "asks": "One approval card for each transcript, clean copy, speaker names or draft book. Ask the person before recording them; the desk will not record until you say they said yes.",
+    "limit": "Everything stays on this PC, in a folder you listed. Anyone who can open that folder can read it. \"Family is here\" is a tidy view, not a lock. No family voice is ever copied. It has not been tried on your PC or phone yet.",
+    "surface": "both",
+    "covers": [
+      "brain.work.stories"
+    ],
+    "gate": [
+      "recording_transcript_write",
+      "transcript_clean_write",
+      "transcript_speaker_names",
+      "family_book_write"
+    ]
+  },
+  {
     "id": "documents",
     "group": "Notes and files",
     "title": "Ask about a PDF, a Word file or a Notion page",

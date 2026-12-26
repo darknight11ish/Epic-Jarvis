@@ -3117,6 +3117,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**The Story desk (2026-12-25, JARVIS-API §268), on both sides**, with these differences: "Family is here" also goes full screen and hides Atlas's other windows on the PC only (a phone shows one screen at a time); the optional local grammar checker is the PC's only. Both hide the same private things, and on both it is a tidy view, not a lock. The desk sends nothing out: only the PC's own model is asked, and the book cover prompt is copied by a person.
+
 **Watching a video together (2026-12-23, JARVIS-API §265), on both sides**, with these differences: the timed looks at the screen are for a video that plays on the PC (the phone can switch them, and its own screen is never read by a timer); the phone reads the time of a video from Android's media controls and sends it (`clock`), while the PC reads Windows' own; and the PC says it is watching on the bar, the phone on Home and in its ongoing notification.
 
 **Offline mode (2026-12-22, JARVIS-API §262): both apps switch it; two parts are the PC's.** The optional firewall script is Windows-only. The guard covers the PC's backend; the phone only holds its own update check while the PC's offline mode is on (as last heard). The phone's own on-phone model download, which you start by hand, is not held.

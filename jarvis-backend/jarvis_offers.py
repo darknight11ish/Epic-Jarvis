@@ -32,6 +32,11 @@ HOW IT WORKS NOW
     through jarvis_quick and that setting's own rules; this module changes no
     setting itself and calls no gate.
 
+STORY CHECK-INS (2026-12-25). Only for people jarvis_story_people.due() gives
+back: the owner chose how often. Asked once in each period; "not now" notes it
+as looked at, so it waits a whole period. Same daily number, same quiet rules.
+What is spoken names nobody.
+
 WHEN IT STAYS QUIET, EVEN WITH SOMETHING TO SAY
   private or temporary chats; for a day after a crisis turn; after words about
   a loss, an illness or money trouble; when the answer itself ended on a
@@ -684,6 +689,41 @@ def _idea(st: dict, t: dict, now: float) -> Optional[dict]:
                    "I suggested it because you've done the same thing on three different days."}
 
 
+_SINCE = ((60, "a while"), (28, "a month"), (14, "two weeks"), (0, "a week"))
+
+
+def _story(st: dict, now: float) -> Optional[dict]:
+    """A check-in on a person's story, only when the owner chose how often and it
+    is time. Asked once in each period, whatever comes back. The spoken words carry
+    no name, so people nearby learn nothing."""
+    try:
+        import jarvis_story_desk as SD
+        import jarvis_story_people as SP
+        best = None
+        for row in SP.due():
+            folder = SD._person(row["id"])
+            kept = SP.checkin_row(folder, SD._notes(folder))
+            asked = st["idea"].get("story:" + row["id"], [0, 0.0])
+            if asked[0] and now - asked[1] < SP.EVERY[kept["every"]][1] * DAY:
+                continue
+            if best is None or (kept["days"] or 0) > best[0]:
+                best = (kept["days"] or 0, row)
+    except Exception:  # noqa: BLE001 - no Story desk, or it cannot be read: say nothing
+        return None
+    if best is None:
+        return None
+    days, row = best
+    since = next(words for least, words in _SINCE if days >= least)
+    name = row["name"]
+    return {"kind": "story_checkin", "score": 40, "id": "story:" + row["id"], "person": row["id"],
+            "text": f"It's been {since} since we checked on {name}'s story. Want to look at it together?",
+            "say": "One of your family stories is due a check-in. Want to look at it? Say yes or not now.",
+            "run": f"check in on {name}'s story",
+            "buttons": [{"label": "Yes, let's look", "send": "Yes, let's look"},
+                        {"label": "Not now", "send": "Not now"}],
+            "why": "I asked because you told me how often to check in about that story."}
+
+
 def pause(body: dict, now: Optional[float] = None) -> dict:
     """{"ok": true, "offer": {...} or null, "why"}: the answer to an app that
     says the owner has paused. At most one offer, and it is counted here."""
@@ -717,7 +757,7 @@ def pause(body: dict, now: Optional[float] = None) -> dict:
         device_on = [x for x in body.get("on") or () if isinstance(x, str)][:20]
         cands = list(t["held"])
         off = [x for x in body.get("off") or () if isinstance(x, str)][:20]
-        for got in (_idea(st, t, now), _feature(st, now, device_on), _extras(st, off, now)):
+        for got in (_idea(st, t, now), _feature(st, now, device_on), _extras(st, off, now), _story(st, now)):
             if got:
                 cands.append(got)
         if live:
@@ -758,7 +798,7 @@ def pause(body: dict, now: Optional[float] = None) -> dict:
                 n = st["asked"].get(c["id"], [0, 0.0])[0]
                 st["asked"][c["id"]] = [n + 1, now]
                 st["family"][c["row"]["family"]] = now
-            elif c["kind"] == "tool_idea":
+            elif c["kind"] in ("tool_idea", "story_checkin"):
                 st["idea"][c["id"]] = [st["idea"].get(c["id"], [0, 0.0])[0] + 1, now]
             _write(st)
             return {"ok": True, "why": "", "offer": {"id": c["id"], "kind": c["kind"], "text": c["text"],
@@ -909,6 +949,8 @@ def answer(words, conversation, now: Optional[float] = None) -> Optional[dict]:
                 return _answer_feature(o, said, conv, now)
             if o["kind"] == "tool_idea":
                 return _answer_idea(o, said, now)
+            if o["kind"] == "story_checkin":
+                return _answer_story(o, said, now)
             # Another module's offer: its own words are answered where they
             # always were. Here it only counts as ignored or not.
             if any(said.lower() == str(b["send"]).lower() for b in o["buttons"]) and not (
@@ -978,6 +1020,19 @@ def _answer_idea(o: dict, said: str, now: float) -> Optional[dict]:
         except Exception:  # noqa: BLE001
             pass
         return {"say": SAID["no_idea"]}
+    return None
+
+
+def _answer_story(o: dict, said: str, now: float) -> Optional[dict]:
+    if said.lower() == _norm(o["buttons"][0]["send"]).lower() or _YES.fullmatch(said):
+        return {"run": o["run"], "ok": lambda: _engaged(now)}
+    if _LATER.fullmatch(said) or _NO.fullmatch(said):
+        try:                                    # settled for this period
+            import jarvis_story_people as SP
+            SP.checkin({"person": o["person"], "done": True})
+        except Exception:  # noqa: BLE001
+            pass
+        return {"say": SAID["later"]}
     return None
 
 

@@ -202,6 +202,8 @@ pub mod spec;
 pub mod spec_drift;
 pub mod spending;
 pub mod sse;
+pub mod stories;
+pub mod story_grammar;
 pub mod stream;
 pub mod system_theme;
 pub mod talk_type;
@@ -1681,6 +1683,14 @@ pub fn run() {
             // "Everything Atlas can do" (2026-10-08): the whole feature set,
             // read-only, opened from Settings and the tray.
             commands::open_features,
+            // The Story desk (stories.rs): one window for a family's recordings
+            // and pages. Only that window holds the first three.
+            stories::stories_get,
+            stories::stories_do,
+            stories::stories_family,
+            stories::open_stories,
+            // Spelling and grammar on the Story desk, checked inside this app.
+            story_grammar::story_grammar,
             commands::mark_answer,
             // Wave 10 (Q2.1): the saved why and correction on one answer, read
             // back through the same shell family as the mark itself, so the

@@ -1550,6 +1550,9 @@ JARVIS_WINDOWS = (
     "Atlas \u2014 Brain", "Atlas \u2014 Faces", "Atlas \u2014 Welcome",
     "Atlas HUD", "Atlas Widget", "Atlas Faces", "Atlas Live",
     "Atlas Desktop \u2014 Everything Atlas can do", "Atlas \u2014 Everything Atlas can do",
+    # The Story desk (2026-12-25): family recordings and notes. Its title does
+    # not start with "Atlas", so only this list keeps Jarvis out of it.
+    "Story desk",
 )
 
 

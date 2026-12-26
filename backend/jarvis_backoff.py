@@ -297,6 +297,9 @@ OFFERS = {
     # been using, and a tool that fits what they are doing.
     "feature_question": ("keep_change_or_stop",),
     "tool_idea": ("use_a_tool_you_have",),
+    # jarvis_offers.py: "want to look at Nana's story together?", only for a
+    # person the owner asked to be checked in on.
+    "story_checkin": ("use_a_tool_you_have",),
     # jarvis_first_use.py, jarvis_habit_offers.py, jarvis_preset_advisor.py and
     # jarvis_agent's Coding-preset line, jarvis_chat_tidy.py.
     "first_use_question": ("how_you_want_it",),

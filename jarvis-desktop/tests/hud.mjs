@@ -3508,7 +3508,10 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // menu's per-kind list reads and sets each kind's level. A looser level
       // raises the PC's own card; a tighter one is instant. It sends nothing
       // to any cloud. Appended at the end, where the capability file gained it.
-      "hud-cloud-kinds"]);
+      "hud-cloud-kinds",
+      // The Story desk (2026-12-25): ONE command that only opens its window,
+      // behind the app lock. It reads nothing and changes nothing.
+      "stories-open"]);
   assert.equal(cap.permissions.includes("hud-layout-write"), true,
     "the HUD page's own Edit mode cannot save without the layout write grant");
   assert.equal(cap.permissions.includes("hud-layout-read"), true,

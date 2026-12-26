@@ -272,6 +272,7 @@ internal object BrainSections {
                 Plate("support", guard = "brain.work.support"),
                 Plate("task-progress", guard = "brain.work.jobs", note = "left out while the PC lists nothing now and nothing recent"),
                 Plate("jobs", guard = "brain.work.jobs", note = "always drawn; the plate draws its own start form and empty line"),
+                Plate("stories", guard = "brain.work.stories", note = "drawn only when Brain has a way in"),
                 Plate("tasks", guard = "brain.work.jobs"),
                 Plate("watch", note = "always drawn; the watch list draws its own empty line"),
                 Plate("initiative", guard = "brain.now.findings"),

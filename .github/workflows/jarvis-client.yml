@@ -1523,6 +1523,17 @@ jobs:
             if [ "${shots:-0}" -eq 0 ]; then
               echo "::error::No face photographs were produced: ${RUNNER_TEMP}/jarvis-face-shots holds no .png files, so there is nothing to upload. Either the emulator could not be installed or started (see the 'Install the system image and the emulator' step and the emulator log above), or FaceShotTest failed on the device. This run rendered nothing."
             fi
+            # The Story desk pictures (StoryShotTest), printed as text so they can be
+            # read from the log where the artifact's file host is out of reach.
+            timeout 120 adb pull /data/local/tmp/jarvis-story-shots "$RUNNER_TEMP" >/dev/null 2>&1 || true
+            cp -r "$RUNNER_TEMP/jarvis-story-shots" "$RUNNER_TEMP/jarvis-face-shots/" 2>/dev/null || true
+            echo "::group::Story desk pictures"
+            cat "$RUNNER_TEMP/jarvis-story-shots/manifest.txt" 2>/dev/null || echo "(no story manifest)"
+            for f in "$RUNNER_TEMP"/jarvis-story-shots/*.jpg; do
+              [ -e "$f" ] || continue
+              echo "STORYSHOT $(basename "$f") $(base64 -w0 "$f")"
+            done
+            echo "::endgroup::"
             # What the test itself wrote down, face by face. FaceShotTest
             # saves it after every face, so a run that stalls still says
             # which face and which step it was on.
@@ -1555,8 +1566,14 @@ jobs:
 
           # Bounded: at this size the eab1b9c run's emulator went "offline"
           # and Gradle waited on it until the job limit cancelled everything.
+          # Two runs, not one with both names: a comma list here was seen to
+          # honour only the first name. A failure in either still fails the job.
+          rc=0
           timeout 900 ./gradlew connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.FaceShotTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.FaceShotTest || rc=$?
+          timeout 600 ./gradlew connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.StoryShotTest || rc=$?
+          exit "$rc"
 
       - name: Upload the face photographs
         if: success() || failure()

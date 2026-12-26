@@ -268,6 +268,7 @@ GITHUB_TOOLS_NOTE = ("No hand-installed tool pinned to one fixed GitHub release 
 #: Credited in THIRD-PARTY-NOTICES.txt: code, models, fonts, or a borrowed idea.
 GITHUB_PROJECTS: tuple = (
     "AWeirdDev/flights",
+    "Automattic/harper",
     "browser-use/browser-use",
     "cadsondemak/Chakra-Petch",
     "cjpais/Handy",

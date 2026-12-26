@@ -36,6 +36,9 @@ object NotificationIds {
     // recorded - armed, then recording with the clock, then Stop.
     const val CALL_RECORD = 0x4A5A
 
+    // The Story desk is recording (story/StoryRecorder.kt): one ongoing line with Stop.
+    const val STORY_RECORD = 0x4A61
+
     // APPLE-WATCH-BRIDGE: the receiver's foreground-service notice.
     const val APPLE_WATCH = 0x4A5B
 
@@ -115,6 +118,7 @@ object NotificationIds {
         "PHONE_UPDATE" to PHONE_UPDATE,
         "READ_ALOUD" to READ_ALOUD,
         "CALL_RECORD" to CALL_RECORD,
+        "STORY_RECORD" to STORY_RECORD,
         "HANDSFREE" to HANDSFREE,
         "HANDSFREE_CARD" to HANDSFREE_CARD,
         "HANDSFREE_SMS" to HANDSFREE_SMS,

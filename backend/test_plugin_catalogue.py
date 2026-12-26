@@ -217,6 +217,9 @@ NO_PATCH = {
     # Loose ends (2026-12-24, jarvis_loose_ends.py): GET/POST /api/loose-ends from its
     # own install(), no patch, the same shape.
     "loose-ends",
+    # The Story desk (2026-12-25, jarvis_story_desk.py): GET/POST /api/stories from
+    # its own install(), no patch, the same shape.
+    "story-desk",
 }
 
 

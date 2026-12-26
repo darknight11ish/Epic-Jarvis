@@ -114,7 +114,8 @@ def t_no_current_offer_breaks_the_rule():
     check("every line Atlas may say by itself is declared here too (2026-12-24)",
           set(BO.OFFERS) - set(BO.CARD_KINDS) == {
               "feature_question", "tool_idea", "first_use_question", "habit_offer", "preset_offer",
-              "coding_preset_hint", "old_chat", "chat_tidy", "project_offer", "promise_offer", "follow_up"},
+              "coding_preset_hint", "old_chat", "chat_tidy", "project_offer", "promise_offer", "follow_up",
+              "story_checkin"},
           sorted(BO.OFFERS))
     src = "".join((HERE / f).read_text(encoding="utf-8")
                   for f in ("jarvis_offers.py", "jarvis_quick.py", "jarvis_agent.py", "jarvis_promise.py"))

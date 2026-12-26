@@ -138,6 +138,14 @@ qrcodegen = "=1.8.0"
 # that is a Job Object; on Unix a process group. Both are a handful of calls,
 # and both versions below are already in this crate's dependency graph via
 # Tauri, so neither adds a new package to the build.
+
+# Spelling and grammar on the Story desk (story_grammar.rs), all inside the app:
+# no network. Held at an exact version because the checker's rules change
+# between releases (story_grammar.rs switches two off by name). From 0.55 on it
+# brings a machine-learning library (`burn`); the owner chose the better
+# checker over the smaller download (2026-12-25).
+harper-core = { version = "=3.2.0", features = ["concurrent"] }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",

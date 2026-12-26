@@ -1,0 +1,1 @@
+- **2026-12-26 — Phone model set-up button:** the owner chose "Add a setup button" so that when the PC cannot be reached and Local AI is off, the warning offers to open the Local AI screen. This replaces the "only when Local AI is already on" part of the 2026-12-08 offer button; the button still never turns the switch on or downloads anything. Rules: none.

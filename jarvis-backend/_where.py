@@ -604,6 +604,16 @@ SHIPPED = (
     # install(), called by plugins/ready/watch-along - no patch of its own.
     # jarvis_agent.py and jarvis_quick.py read it lazily.
     "jarvis_watch_along.py",
+    # The Story desk (2026-12-25): a family's recordings, transcripts, profiles and
+    # pages, on this PC only. GET/POST /api/stories come from jarvis_story_desk's own
+    # install(), called by plugins/ready/story-desk - no patch of its own.
+    # jarvis_story_people.py is its other half (profiles and help with asking), and
+    # jarvis_story_cover.py builds a book cover prompt the person copies; it sends nothing.
+    # jarvis_story_publish.py is help getting family copies printed; it orders nothing.
+    "jarvis_story_desk.py",
+    "jarvis_story_people.py",
+    "jarvis_story_cover.py",
+    "jarvis_story_publish.py",
     # The face reacting to what you talk about (2026-12-24): reads Atlas's own
     # finished answer by fixed rules and sends one word, "laugh", "cheer" or
     # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and

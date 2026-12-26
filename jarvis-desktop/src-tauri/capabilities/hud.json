@@ -34,6 +34,7 @@
     "hud-faces",
     "hud-lane",
     "hud-nav",
-    "hud-cloud-kinds"
+    "hud-cloud-kinds",
+    "stories-open"
   ]
 }
