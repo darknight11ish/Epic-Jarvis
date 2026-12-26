@@ -2782,6 +2782,27 @@ class MainActivity : FragmentActivity() {
                 "idle_ping" ->
                     if (settings.idlePing.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setIdlePing(change.value)
+                "battery_mode" ->
+                    if (settings.batteryMode.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryMode(change.value)
+                "offline_retry" ->
+                    if (settings.offlineRetry.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setOfflineRetry(change.value)
+                "battery_notice" ->
+                    if (settings.batteryNotice.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryNotice(on)
+                "battery_update_check" ->
+                    if (settings.batteryUpdateCheck.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryUpdateCheck(on)
+                "battery_pause_wake" ->
+                    if (settings.batteryPauseWake.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setBatteryPauseWake(on)
+                "free_ai_memory" ->
+                    if (settings.freeAiMemory.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setFreeAiMemory(on)
+                "download_resume" ->
+                    if (settings.downloadResume.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setDownloadResume(on)
                 "live_talk_over" ->
                     if (settings.liveBargeStyle.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setLiveBargeStyle(change.value)

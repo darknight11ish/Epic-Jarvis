@@ -22,7 +22,9 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import com.jarvis.client.JarvisRuntime
 import java.io.IOException
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
@@ -182,7 +184,10 @@ object ModelDownloadAndroid {
             val cap = ModelDownloadRules.byteCap(checked.bytes, tier.maxModelBytes)
             var stream: CheckedStream? = null
             _state.value = try {
-                val request = Request.Builder().url(checked.link).get().header("User-Agent", AGENT).build()
+                val request = Request.Builder().url(checked.link).get().header("User-Agent", AGENT)
+                    // The bytes as they are, so "the rest from byte N" means the same N.
+                    .header("Accept-Encoding", "identity")
+                    .build()
                 val running = client.newCall(request)
                 call = running
                 running.execute().use { response ->
@@ -194,7 +199,8 @@ object ModelDownloadAndroid {
                         if (total != null && total > tier.maxModelBytes) {
                             State.Failed(ModelDownloadWords.tooBig(total, tier.maxModelBytes))
                         } else {
-                            val checkedStream = CheckedStream(body.byteStream(), cap, checked.fingerprint)
+                            val bytes = resuming(request, response.header("ETag"), body.byteStream(), total)
+                            val checkedStream = CheckedStream(bytes, cap, checked.fingerprint)
                             stream = checkedStream
                             val result = ModelStoreAndroid.forApp(app).import(checked.name, total, checkedStream) { copied, all ->
                                 _state.value = State.Downloading(checked.name, copied, all)
@@ -219,6 +225,44 @@ object ModelDownloadAndroid {
     internal sealed interface Pinned {
         data object Ok : Pinned
         data class Refused(val words: String, val mismatch: Boolean = false) : Pinned
+    }
+
+    /**
+     * [first] as it is, or, when the owner leaves "resume downloads" on, a
+     * stream that asks the site for the rest after a dropped connection.
+     */
+    private fun resuming(request: Request, tag: String?, first: InputStream, total: Long?): InputStream {
+        val wanted = runCatching { JarvisRuntime.settings.downloadResume.value }.getOrDefault(true)
+        if (!wanted) return first
+        val strongTag = tag?.takeUnless { it.startsWith("W/") }
+        return ResumingStream(
+            first = first,
+            total = total,
+            reopen = { from ->
+                val again = request.newBuilder().header("Range", "bytes=$from-")
+                // The site sends the whole file instead if it has changed.
+                strongTag?.let { again.header("If-Range", it) }
+                val next = client.newCall(again.build())
+                call = next
+                if (cancelled) next.cancel()
+                val response = next.execute()
+                when {
+                    response.code == 206 &&
+                        ResumingStream.startsAt(response.header("Content-Range"), from) ->
+                        response.body?.byteStream() ?: run { response.close(); null }
+                    response.code >= 500 || response.code == 429 -> {
+                        response.close()
+                        throw IOException("the site is busy")
+                    }
+                    else -> {
+                        response.close()
+                        null
+                    }
+                }
+            },
+            mayRetry = { !cancelled },
+            pause = { tries -> Thread.sleep(ResumingStream.waitMs(tries)) },
+        )
     }
 
     /**

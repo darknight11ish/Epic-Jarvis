@@ -114,6 +114,10 @@ fun LocalAiScreen(
             history = BenchmarkAndroid.history(context),
             memory = BenchmarkAndroid.memory(),
             persona = { SharedPrefsLocalPersona(context).read() },
+            lowMemory = {
+                com.jarvis.client.JarvisRuntime.settings.freeAiMemory.value &&
+                    DeviceTiersAndroid.lowOnMemory(context)
+            },
         )
     }
     val state by controller.state.collectAsState()

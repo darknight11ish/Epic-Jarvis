@@ -22,10 +22,14 @@ object LinkPace {
 
     fun choice(saved: String?): String = saved?.takeIf { it in CHOICES } ?: "off"
 
-    /** The seconds to ask for right now. */
-    fun wanted(setting: String, inSight: Boolean, charging: Boolean, live: Boolean): Int {
+    /**
+     * The seconds to ask for right now. While battery saving is in force
+     * ([BatteryRules]) an idle phone asks for 60 seconds even with the setting
+     * off; the owner's own choice of beat still wins.
+     */
+    fun wanted(setting: String, inSight: Boolean, charging: Boolean, live: Boolean, saving: Boolean = false): Int {
         if (inSight || charging || live) return USUAL
-        return when (setting) {
+        return when (if (saving && setting == "off") "60s" else setting) {
             "45s" -> 45
             "60s" -> 60
             "2m" -> 120

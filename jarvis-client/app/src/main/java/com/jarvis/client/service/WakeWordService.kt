@@ -279,6 +279,7 @@ class WakeWordService : Service() {
             // from the first moment, so nothing is sent until it answers.
             var threshold = if (answeredAtStart) WakeRules.threshold(voice.status.value) else st.wakeLastThreshold
             var outage = !answeredAtStart
+            var saidResting = false
             while (running) {
                 // The talk button owns the microphone while it records,
                 // Jarvis Live while it is on on this phone (LiveService), call
@@ -288,7 +289,17 @@ class WakeWordService : Service() {
                 // microphone did not have to be remembered in a fifth place.
                 // Paused, not stopped: the service keeps its notification and
                 // starts listening again the moment the microphone is free.
-                if (voice.phase.value == VoiceSession.Phase.CAPTURING ||
+                // Resting to save battery (the owner's own choice; off by
+                // default). Paused like the rest, so no tap is needed after.
+                val resting = BatteryWatch.listeningShouldRest()
+                if (resting && !saidResting) {
+                    goForeground("\"Hey Atlas\" is paused to save battery")
+                    // A session with a rest in it would read as using less
+                    // battery than listening does, so it is left out of that sum.
+                    sessionCharged = true
+                }
+                saidResting = resting
+                if (resting || voice.phase.value == VoiceSession.Phase.CAPTURING ||
                     JarvisRuntime.liveOnHere() ||
                     MicNow.callRecordingHolds() ||
                     // A queued message is being recorded beside a running turn.
@@ -296,7 +307,7 @@ class WakeWordService : Service() {
                     !MicNow.mayOpen(MicOwner.Use.WAKE).allowed
                 ) {
                     _state.value = WakeListen.Paused
-                    delay(200)
+                    delay(if (resting) 2_000 else 200)
                     continue
                 }
                 val rec = openRecorder() ?: return fail("No microphone available right now.")
@@ -313,6 +324,7 @@ class WakeWordService : Service() {
                     while (running && voice.phase.value == VoiceSession.Phase.OFF &&
                         !voice.queueRecording.value &&
                         !JarvisRuntime.liveOnHere() &&
+                        !BatteryWatch.listeningShouldRest() &&
                         // Call recording, the talk button or the hands-free
                         // answer window: the recorder is dropped for them on the
                         // next step rather than read through them.

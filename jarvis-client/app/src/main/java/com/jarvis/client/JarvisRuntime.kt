@@ -1416,7 +1416,23 @@ object JarvisRuntime {
 
     private fun wantedPace(): Int = com.jarvis.client.net.LinkPace.wanted(
         settings.idlePing.value, _inSight.value, _charging.value, liveOnHere(),
+        com.jarvis.client.service.BatteryWatch.saving.value,
     )
+
+    /**
+     * The wait before the next try at reaching the PC. A long one (the owner's
+     * choice) ends at once when Atlas is opened or the phone is plugged in.
+     */
+    private suspend fun waitToReconnect(ms: Long) {
+        if (ms <= 30_000L) {
+            delay(ms)
+            return
+        }
+        kotlinx.coroutines.withTimeoutOrNull(ms) {
+            kotlinx.coroutines.flow.combine(_inSight, _charging) { seen, plugged -> seen || plugged }
+                .first { it }
+        }
+    }
 
     /**
      * Reconnects when the beat this phone wants is no longer the one the
@@ -1443,7 +1459,8 @@ object JarvisRuntime {
         scope.launch {
             kotlinx.coroutines.flow.combine(
                 settings.idlePing, _inSight, _charging, _liveStatus,
-            ) { _, _, _, _ -> wantedPace() }.collectLatest { wanted ->
+                com.jarvis.client.service.BatteryWatch.saving,
+            ) { _, _, _, _, _ -> wantedPace() }.collectLatest { wanted ->
                 if (streamJob?.isActive != true || wanted == stream.askedPace) return@collectLatest
                 if (wanted > stream.askedPace) delay(PACE_SLOW_AFTER_MS)
                 startStream(force = true)
@@ -2042,7 +2059,18 @@ object JarvisRuntime {
         // `Speaker.stop()` stops WHICHEVER path is playing - this must never
         // cut the voice path's own speech.
         voiceSession.onQuestionStarting = { if (readingAloud.value) stopReadingAloud() }
-        stream = EventStream(jarvisApi) { wantedPace() }
+        stream = EventStream(
+            jarvisApi,
+            pace = { wantedPace() },
+            retryCap = {
+                com.jarvis.client.net.BatteryRules.retryCapMs(
+                    settings.offlineRetry.value, _inSight.value, _charging.value,
+                )
+            },
+            waitFor = { waitToReconnect(it) },
+        )
+        com.jarvis.client.service.BatteryWatch.start(app, scope)
+        com.jarvis.client.service.BatteryWatch.checkSetup(app)
         watchPace(app)
         started = true
 
@@ -13027,6 +13055,10 @@ object JarvisRuntime {
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
                     ),
                     persona = { com.jarvis.client.localai.SharedPrefsLocalPersona(app).read() },
+                    lowMemory = {
+                        settings.freeAiMemory.value &&
+                            com.jarvis.client.localai.DeviceTiersAndroid.lowOnMemory(app)
+                    },
                 )
             },
             scope = scope,

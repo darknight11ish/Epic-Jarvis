@@ -16,6 +16,13 @@ import android.content.Context
  */
 object DeviceTiersAndroid {
 
+    /** Android's own word that memory is running out and it is about to close apps. */
+    fun lowOnMemory(context: Context): Boolean = runCatching {
+        val info = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(info)
+        info.lowMemory
+    }.getOrDefault(false)
+
     /**
      * This phone's recommendation. A phone that cannot answer (a null
      * `ActivityManager`, which no real phone has) is treated as having an

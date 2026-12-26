@@ -74,6 +74,14 @@ object AppSettingRoute {
         "interrupt" to listOf("voice", "tap", "off"),
         "live_talk_over" to listOf("pause", "lower"),
         "idle_ping" to listOf("off", "45s", "60s", "2m"),
+        // Battery saving (2026-12-26): none of these touches security.
+        "battery_notice" to ON_OFF,
+        "battery_update_check" to ON_OFF,
+        "battery_mode" to listOf("off", "saver", "low"),
+        "battery_pause_wake" to ON_OFF,
+        "offline_retry" to listOf("30s", "2m", "5m"),
+        "free_ai_memory" to ON_OFF,
+        "download_resume" to ON_OFF,
         "haptics" to listOf("off", "light", "normal", "strong"),
         "activity_panel" to listOf("off", "devices", "always"),
         "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
@@ -159,7 +167,7 @@ object AppSettingRoute {
         }
         "quick_tile_1", "quick_tile_2", "quick_tile_3" -> "That tile already does that. Nothing changed."
         "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look",
-        "idle_ping" ->
+        "idle_ping", "battery_mode", "offline_retry" ->
             "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }
