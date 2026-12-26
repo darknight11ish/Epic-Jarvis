@@ -731,7 +731,8 @@ object SettingsSearch {
                 "how long it waits before it reads something of yours; " +
                 "changing something here may take effect at once or ask you on the PC first; " +
                 "carry on a dropped file send from your phone; " +
-                "clear old screenshots, keeping the details; only clear pictures older than",
+                "clear old screenshots, keeping the details; only clear pictures older than; " +
+                "search the words in my screenshots",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.
