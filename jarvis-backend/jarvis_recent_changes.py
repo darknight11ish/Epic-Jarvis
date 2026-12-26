@@ -19,17 +19,27 @@ from pathlib import Path
 #: The newest user-visible changes on record, newest first. Each is the
 #: record's own bold title, with its trailing date removed.
 BULLETS = (
-    'Watch a video together from one sentence',
-    "The update card's safety rating now reaches this PC",
-    'A "took too long to answer" message no longer tells you to restart Ollama',
-    'A second "thought" line under an answer is hidden',
-    'Both apps catch up after a disconnect',
+    '"Bring back the christmas tree" works',
+    'Atlas shows what it is doing',
+    'Updates from the phone now show how far they are, and a half-finished update can be finished',
+    "Tailscale: Atlas no longer fails to start when the phone's address is missing",
+    'Settings search finds things by the words you would type',
 )
 
 #: (date, title, detail) for the newest changes, newest first: "what is
 #: new since last week", and the facts jarvis_atlas_facts.py hands
 #: the model.
 ENTRIES = (
+    ('', '"Bring back the christmas tree" works', 'taking the holiday decorations away by name was understood, but asking for them back by name was not'),
+    ('', 'Atlas shows what it is doing', 'While an answer is on its way, three turning dots sit beside a plain line such as "Searching the web" or "Checking your calendar", in the PC bar and in the phone\'s chat. The line comes from the name of the tool in use, so it costs no extra model work and never shows what a tool read. The dots hold still when Motion is Still'),
+    ('', 'Updates from the phone now show how far they are, and a half-finished update can be finished', 'The phone used to say "getting the update ready" for the whole backend half; it now shows the step and the number of checks done, says when the link is about to drop while the backend restarts, and shows an update started on the PC as running. Asking again while one runs says how far it is. If only the desktop app updated, the phone can now ask to finish it.'),
+    ('', "Tailscale: Atlas no longer fails to start when the phone's address is missing", 'If Tailscale (or Meshnet) is off or logged out, Atlas now works on the PC and picks the phone up when the network is back. You can ask "is Tailscale on?" or "what is my PC\'s Tailscale address?", and the Pair a phone page says when Tailscale is logged out'),
+    ('', 'Settings search finds things by the words you would type', '"hey Atlas", "wake word", "bold", "dark mode", "autostart" and about a hundred more now find their setting, on the PC and the phone. On the phone, search also says where to go for things kept outside Settings (graphics cards, models, the morning briefing, spending, saved facts, chat history), and finds the PC\'s limits by their own names'),
+    ('', 'The phone tells the truth about a long update', 'While the PC updates, the phone now says how many minutes it has been and when only the failed checks are being tried again. An update that was kept with a failed check now says which one under "just updated", instead of reading as all clear (the phone part needs the new phone app)'),
+    ('2026-12-25', 'Phone: talk to the floating figure', 'Hold it, speak, let go to send; double-tap for its menu, with Atlas Live on top and just Smaller and Bigger. Atlas Live from that menu runs behind the figure without opening Atlas, with a mic-on line and End Live beside it. With "Hang out on my screen" on, leaving Atlas shows the figure instead of the small picture-in-picture window.'),
+    ('2026-12-25', 'Updates on the PC finish sooner', 'The checks after an update now run a few at a time instead of one after another, and if one fails only that one is tried again (on 2026-12-25 all of them ran twice and the update took 33 minutes). The check that failed on your PC was a real slip: every quick answer asked the graphics card for something it did not need, and no longer does'),
+    ('', 'The empty Atlas bar no longer stays on screen', 'A bar nobody asked for is hidden at once, and an empty one that never got the keyboard is hidden after 30 seconds; the log now says each time the bar is shown or hidden this way'),
+    ('2026-12-25', 'Atlas now says it is an alpha, not a beta', 'The note at the top of the README, the About and update screens on both the PC program and the phone app, and Atlas\'s own answer about whether it is finished all say "alpha". The note about memory being wiped now says "when it leaves alpha"'),
     ('', 'Watch a video together from one sentence', '"turn on the floating icon, open this video on my phone, watch it with me and quiz me when it ends" now works, typed or spoken, on the phone or the PC, with one approval card that lists every step. Atlas says which steps worked and which did not; the phone still needs you to allow "draw over other apps" for the icon. Built and tested with stand-ins, not yet tried on a real phone'),
     ('', "The update card's safety rating now reaches this PC", 'On an install that updates by deploying files, the rating for "update Atlas" was never added, so the card read "Unclassified action" and Windows Hello was asked although the card alone was meant to be enough. The next update adds that one rating; no other rating or setting changes'),
     ('', 'A "took too long to answer" message no longer tells you to restart Ollama', 'It now says to check for a waiting approval card or give the model time to load, and only then to restart Atlas on the PC'),
@@ -180,16 +190,6 @@ ENTRIES = (
     ('', 'A Font setting, in both apps', 'Pick "Easy to read" (Atkinson Hyperlegible, a font made to keep similar letters apart) in Settings, or say "use the easy to read font". The PC also offers your computer\'s plain font. Text size works as before'),
     ('', 'The first "turn on ..." after Atlas starts holds everything up for less time', 'Asking to switch an ability on or off for the first time after a start made Atlas do the same preparation work over and over, and every other chat waited for it. It now keeps that work instead of repeating it. It is shorter, not gone: there is still a pause of several seconds the first time'),
     ('', 'Text size and font', '"it\'s too small for me" makes the text bigger, asking for a different font now says neither app has one, and the phone\'s bottom button labels are no longer cut short with big text'),
-    ('', 'Fixes from field testing', 'asking to make everything a colour now says which themes there are and where the face colours are; "the text is too small for me" makes it bigger; a switched-off tool points to Settings, What asks first; each phone switch under Devices is on its own line; Backups no longer says no backup was made above a list of backups'),
-    ('', 'Atlas understands more everyday requests', '"Make the text bigger" and "turn the volume down" now work on whichever device you ask from. "Be quiet for an hour" or "do not disturb until 3 PM" holds everyday alerts and ends by itself, while alarms and approval cards still come through. "Back up now" opens Backups, and "when was my last backup" is answered. "I can\'t go on with this spreadsheet" no longer brings up the crisis message.'),
-    ('2026-12-22', "The data-broker registry's copyright line is in the notices", "THIRD-PARTY-NOTICES.txt now carries the copyright line from that project's MIT licence, which the earlier copy did not include"),
-    ('', 'Corrections in ordinary chat no longer wait', 'say "I live in Leeds now" and Atlas updates it right after it answers, instead of after 45 quiet seconds or more. This is for one short, plain correction; longer messages are still learned in the background. Also fixed: "my car is broken now" could replace "my car is a Fiesta"; it now asks first. Not field-tested on a real PC or phone'),
-    ('', 'Atlas corrects everyday facts at once, and shows you', 'say "I live in Leeds now" and Atlas updates it without a card, keeps the old fact as history, and shows "Updated. Was: ..." with an Undo button in both apps. Doubtful corrections, health, money, private details and pinned facts still ask first. You can also ask "what do you know about me?", "undo that correction", "delete that memory", "turn off learning" or "don\'t bring up my ex".'),
-    ('', 'Two colour fixes', "With the glass look on, a see-through desktop widget stays see-through. The phone's floating panel and status dot now use your theme's colours, including Daylight and High Contrast"),
-    ('', 'The cloud switches now say what they really do', 'They let Atlas offer the cloud; you still see the exact words and tap before anything goes. The hidden show_words_first config line that could turn this off is gone'),
-    ('', 'A design for simpler cloud settings is ready and approved', 'docs/CLOUD-SETTINGS-DESIGN.md proposes one main choice, the same on the PC, the phone and in chat. Nothing is built or changed yet'),
-    ('', 'More private things stay on your PC, and asking for the cloud no longer claims it was sent', 'Sentences about money, low mood, door codes, phone numbers, legal trouble, sexuality, faith, politics, work secrets and an empty house are now kept local (a word list can never be complete, so you still see the exact words before anything is sent). "Send this to the cloud: ..." and "ask DeepSeek to ..." now say plainly that nothing has been sent and to tap "Try the cloud model", and that tap now really sends'),
-    ('', 'Calmer colours', 'Chat tags are greyer, and the colours you can give a widget are muted (especially amber, so a widget no longer looks like it wants a yes). Cyan, warnings and state colours are unchanged'),
 )
 
 
