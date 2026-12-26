@@ -1,1 +1,0 @@
-- **Updates on the PC finish sooner:** The checks after an update now run a few at a time instead of one after another, and if one fails only that one is tried again (on 2026-12-25 all of them ran twice and the update took 33 minutes). The check that failed on your PC was a real slip: every quick answer asked the graphics card for something it did not need, and no longer does.

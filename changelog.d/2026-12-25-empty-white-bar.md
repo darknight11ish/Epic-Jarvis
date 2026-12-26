@@ -1,1 +1,0 @@
-- **The empty Atlas bar no longer stays on screen.** A bar nobody asked for is hidden at once, and an empty one that never got the keyboard is hidden after 30 seconds; the log now says each time the bar is shown or hidden this way.
