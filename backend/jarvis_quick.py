@@ -4529,6 +4529,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _wake_pc_phrase(text)
     if got is not None:
         return got
+    # Tailscale (2026-12-25): its state on this PC, read only.
+    got = _private_link_phrase(text)
+    if got is not None:
+        return got
     # Audio episodes (2026-12-12): strict phrases; written and spoken on this PC.
     got = _audio_episode_phrase(text)
     if got is not None:
@@ -50934,6 +50938,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_place_reminder(intent.f)
     if n == "wake_pc":
         return _run_wake_pc(intent.f)
+    if n == "private_link":
+        return _run_private_link(intent.f)
     if n == "house_speaker":
         return Result(HOUSE_SPEAKER_WORDS, "house_speaker")
     if n == "payments":
@@ -52675,6 +52681,8 @@ READ_ONLY_INTENTS = frozenset({
     # Wake my PC (2026-12-12): reads this PC's network card address and says the setup steps;
     # changes no setting and sends nothing.
     "wake_pc",
+    # Tailscale by chat (2026-12-25): reads Tailscale's state and the phone address; changes nothing.
+    "private_link",
     "place_reminder",
     # House speakers (2026-12-12): fixed steps; nothing is changed or sent.
     "house_speaker",
@@ -58151,6 +58159,42 @@ def _run_wake_pc(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Waking this PC from the phone is not on this backend yet.", "wake_pc", private=True)
     return Result(WK.chat((f or {}).get("do") or "address"), "wake_pc", private=True)
+
+
+# Tailscale (2026-12-25): "is Tailscale on?", "what is my PC's Tailscale address?". Whole sentences
+# that name Tailscale only, so "open Tailscale" and "turn on Tailscale" keep their old paths.
+_TS = r"tail\s?scale"
+_TS_STATUS = re.compile(
+    r"^\W*(?:(?:is|check\s+(?:if|whether|that))\s+" + _TS + r"(?:\s+is)?\s+"
+    r"(?:on|connected|working|running|set\s+up|ready|up|logged\s+(?:in|out)|signed\s+(?:in|out))"
+    r"(?:\s+on\s+(?:my|this)\s+(?:pc|computer))?"
+    r"|am\s+i\s+(?:logged|signed)\s+(?:in\s*to|into|in)\s+" + _TS +
+    r"|(?:what(?:'s|\s+is)\s+(?:the\s+|my\s+)?|check\s+|show\s+(?:me\s+)?(?:the\s+|my\s+)?)?"
+    + _TS + r"\s+(?:status|state))\s*[.!?]*$", re.I)
+_TS_ADDRESS = re.compile(
+    r"^\W*(?:what(?:'s|\s+is)|tell\s+me|show\s+me|give\s+me)\s+(?:my|this|the)\s+"
+    r"(?:(?:pc|computer|desktop)(?:'s)?\s+)?" + _TS +
+    r"\s+(?:ip\s+address|address|ip|name)\s*[.!?]*$", re.I)
+
+
+def _private_link_phrase(text) -> Optional[Intent]:
+    head = str(text or "").strip()
+    if not head or len(head) > 120:
+        return None
+    if _TS_ADDRESS.match(head):
+        return Intent("private_link", {"do": "address"})
+    if _TS_STATUS.match(head):
+        return Intent("private_link", {"do": "status"})
+    return None
+
+
+def _run_private_link(f: dict) -> Result:
+    """Tailscale's state on this PC. Read-only: no card, no write, no model."""
+    try:
+        import jarvis_private_link as PL
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Checking Tailscale is not on this backend yet.", "private_link", private=True)
+    return Result(PL.chat((f or {}).get("do") or "status"), "private_link", private=True)
 
 
 # Audio episodes (2026-12-12): "make an audio episode about how bees make honey". Strict phrases.

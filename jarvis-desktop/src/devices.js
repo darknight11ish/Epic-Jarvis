@@ -77,6 +77,7 @@ const el = {
   address: $("dv-address"),
   addressKnown: $("dv-address-known"),
   addressShown: $("dv-address-shown"),
+  addressProblem: $("dv-address-problem"),
   addressChange: $("dv-address-change"),
   pair: $("dv-pair"),
   pairStatus: $("dv-pair-status"),
@@ -305,6 +306,8 @@ function paint() {
   el.addressRow.hidden = !address.editing;
   el.addressKnown.hidden = address.editing;
   el.addressShown.textContent = address.value;
+  el.addressProblem.textContent = addressProblem;
+  el.addressProblem.hidden = !addressProblem;
 
   const devices = Array.isArray(view.devices) ? view.devices : [];
   el.list.replaceChildren(...devices.map(deviceRow));
@@ -408,10 +411,14 @@ if (el.clipSend) {
   });
 }
 
+// Why Tailscale cannot carry the phone right now, in Rust's own sentence.
+let addressProblem = "";
+
 async function loadAddress() {
   if (!IS_TAURI) return;
   try {
     const out = await call("pair_phone_address");
+    addressProblem = out && typeof out.note === "string" ? out.note : "";
     if (out && typeof out.address === "string" && out.address) {
       address = { value: out.address, editing: out.source !== "remembered" };
       el.address.value = out.address;

@@ -612,6 +612,17 @@ PHONE_LISTENER_KEYS_PROBES = ('"phone_listener": phone_listener,',
 PHONE_LISTENER_START_PROBES = ("    _phone_listener_write(bind)",)
 PHONE_LISTENER_ATEXIT_PROBES = ("atexit.register(_phone_listener_clear)",)
 
+#: 2026-12-25 (Tailscale): a phone address that is not on this PC yet (the
+#: private network off, logged out, or still starting) no longer stops the whole
+#: program. In the published base and in NO `.patch`, so two literal deltas: the
+#: helper block, and the main socket's one line.
+PHONE_WAIT_HELPERS_FILE = "phone-wait-helpers.txt"
+PHONE_WAIT_START_OLD_FILE = "phone-wait-start-old.txt"
+PHONE_WAIT_START_NEW_FILE = "phone-wait-start-new.txt"
+PHONE_WAIT_PROBES = ("class _PhoneListenerLater:",
+                     "def _serve_or_wait_for_phone(build, bind):")
+PHONE_WAIT_START_PROBES = ("    httpd = _serve_or_wait_for_phone(",)
+
 #: cloud-turn-identity (2026-11-22, external review ruling 5.3): every request to
 #: a lane that is not the local model carries ONE fixed sentence saying what that
 #: lane is, because it has no identity, no tools and no private files. Measured on
@@ -2308,6 +2319,20 @@ DELTA_TABLE = {
             "probes": PHONE_LISTENER_ATEXIT_PROBES,
             "file": PHONE_LISTENER_ATEXIT_NEW_FILE,
             "replace_file": PHONE_LISTENER_ATEXIT_OLD_FILE,
+        },
+    },
+    "hud-phone-wait.patch": {
+        "jarvis_hud.py": {
+            "probes": PHONE_WAIT_PROBES,
+            "anchor": PHONE_LISTENER_HELPERS_ANCHOR,
+            "file": PHONE_WAIT_HELPERS_FILE,
+        },
+    },
+    "hud-phone-wait-start.patch": {
+        "jarvis_hud.py": {
+            "probes": PHONE_WAIT_START_PROBES,
+            "file": PHONE_WAIT_START_NEW_FILE,
+            "replace_file": PHONE_WAIT_START_OLD_FILE,
         },
     },
     # attached-file.patch (2026-11-19, #1410): MEASURED FALSE PRESENT, 2026-11-20.
