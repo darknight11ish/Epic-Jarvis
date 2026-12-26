@@ -86,7 +86,7 @@ internal fun UpdateSection(canAct: Boolean) {
 
             error?.let {
                 Text(
-                    "Couldn't read the update state: $it",
+                    PhoneUpdate.readFailed(view, it),
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.warnInk,
                 )
@@ -125,13 +125,9 @@ internal fun UpdateSection(canAct: Boolean) {
                             color = chrome.textLo,
                         )
                     }
-                    if (v.failed && (v.reason.isNotEmpty() || v.ending.isNotEmpty())) {
+                    PhoneUpdate.endingWords(v)?.let {
                         Gap(2)
-                        Text(
-                            v.reason.ifEmpty { v.ending },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                     }
                     PhoneUpdate.lastOutcomeWords(v)?.let {
                         Gap(2)

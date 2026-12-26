@@ -338,64 +338,60 @@ trap {
 # error that hides the real message (the trap CLAUDE.md records). So the
 # preference is loosened around the call and put back afterwards.
 #
-# THE CHILD'S OUTPUT IS CAPTURED HERE AND PRINTED BY Write-NativeOutput. This
-# used to be `& $Exe @Arguments; return $LASTEXITCODE`, which hands the caller
-# the child's output AND the exit code as one array - and `$code -ne 0` on an
-# array is TRUE whenever the array holds anything, so a child that PRINTED
-# something was always read as a failure. A real first install found it: npm ci
-# finished with "exit 0" in npm's own log and this script reported "npm ci
-# failed", then skipped the build. Anything that prints while succeeding - npm,
-# cargo, git - hit the same trap.
+# THE CHILD'S OUTPUT IS KEPT OUT OF THE RETURN VALUE. This used to be
+# `& $Exe @Arguments; return $LASTEXITCODE`, which hands the caller the child's
+# output AND the exit code as one array - and `$code -ne 0` on an array is TRUE
+# whenever the array holds anything, so a child that PRINTED something was always
+# read as a failure. A real first install found it: npm ci finished with "exit 0"
+# in npm's own log and this script reported "npm ci failed", then skipped the
+# build. Anything that prints while succeeding - npm, cargo, git - hit the same
+# trap.
+#
+# -OnLine is called with each line AS IT ARRIVES. Keeping them all until the
+# program ended left the phone on "getting the update ready" for the whole of a
+# nine-minute backend half (measured 2026-12-25): its progress is read from them.
 #
 # KEEP THIS FUNCTION SELF-CONTAINED. The CI powershell-5 job lifts
 # `function Invoke-Native \{.*?\n\}` out of this file with a regex and runs it
 # standalone against `cmd` (R4, PR #713: a call to Scrub-LogLine here made that
 # harness throw "not recognized"). It may use built-ins only, never another
 # function in this script. Output handling - including the R4 scrub at the
-# screen/log write points - lives in Write-NativeOutput below, and production
-# callers use Invoke-NativeLogged so nothing is printed unscrubbed.
+# screen/log write points - lives in Invoke-NativeLogged below, and production
+# callers use it so nothing is printed unscrubbed.
 function Invoke-Native {
-    param([string] $Exe, [string[]] $Arguments)
+    param([string] $Exe, [string[]] $Arguments, [scriptblock] $OnLine)
+    $seen = New-Object System.Collections.ArrayList
     $prev = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        $out = @(& $Exe @Arguments 2>&1)
+        # A line that came in on stderr is an ErrorRecord, and "$errorRecord"
+        # gives back its TYPE NAME - so npm's and cargo's messages were written
+        # into the log as "System.Management.Automation.RemoteException". A real
+        # run showed it. Its message is what is wanted.
+        & $Exe @Arguments 2>&1 | ForEach-Object {
+            if ($_ -is [System.Management.Automation.ErrorRecord]) { $line = "$($_.Exception.Message)" }
+            else { $line = "$_" }
+            [void]$seen.Add($line)
+            if ($OnLine) { $null = & $OnLine $line }
+        }
         $code = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prev
     }
-    # A line that came in on stderr is an ErrorRecord, and "$errorRecord" gives
-    # back its TYPE NAME - so npm's and cargo's messages were written into the
-    # log as "System.Management.Automation.RemoteException" followed by a
-    # PowerShell error block. A real run showed it. Its message is what is
-    # wanted, and that is what both the screen and the log get.
-    $script:NativeOutput = @(foreach ($line in $out) {
-        if ($line -is [System.Management.Automation.ErrorRecord]) { "$($line.Exception.Message)" }
-        else { "$line" }
-    })
+    $script:NativeOutput = @($seen)
     return $code
-}
-
-# Print and log the lines the last Invoke-Native captured, with R4's scrub at
-# the write points. Scrubbing here (not inside Invoke-Native) is what keeps the
-# exit-code helper above runnable in the CI harness on its own.
-function Write-NativeOutput {
-    param([string] $LogTo = '')
-    $lines = @(foreach ($line in @($script:NativeOutput)) { Scrub-LogLine ([string]$line) })
-    if ($LogTo) {
-        try { $lines | Out-File -LiteralPath $LogTo -Append -Encoding utf8 } catch { }
-    }
-    foreach ($line in $lines) { Write-Host $line }
 }
 
 # Run a program the way every production step does: exit code returned to the
-# caller, its output printed and logged through the scrubber. The harness-tested
-# Invoke-Native stays pure; this is the wrapper the script actually uses.
+# caller, its output printed and logged through the scrubber as it arrives.
 function Invoke-NativeLogged {
     param([string] $Exe, [string[]] $Arguments, [string] $LogTo = '')
-    $code = Invoke-Native -Exe $Exe -Arguments $Arguments
-    Write-NativeOutput -LogTo $LogTo
-    return $code
+    return Invoke-Native -Exe $Exe -Arguments $Arguments -OnLine {
+        param($raw)
+        $clean = Scrub-LogLine ([string]$raw)
+        if ($LogTo) { try { $clean | Out-File -LiteralPath $LogTo -Append -Encoding utf8 } catch { } }
+        Write-Host $clean
+    }
 }
 
 # One value out of the registry, read fresh rather than from this process.
@@ -1176,7 +1172,7 @@ if (-not $SkipPatches) {
         }
         Info "python: $($py.Exe) (found via $($py.Via))"
         Say ""
-        $code = Invoke-NativeLogged $py.Exe @('-B', $deployTool, '--repo', $RepoRoot, '--backend', $BackendPath, '--mode', 'responsive') -LogTo $script:ChildLog
+        $code = Invoke-NativeLogged $py.Exe @('-u', '-B', $deployTool, '--repo', $RepoRoot, '--backend', $BackendPath, '--mode', 'responsive') -LogTo $script:ChildLog
         Say ""
         if ($code -ne 0) {
             Bad "tools\update_backend.py exited $code - read its own screen above"
@@ -1212,7 +1208,18 @@ if (-not $SkipPatches) {
             Finish-Run 'done'
         }
         Step 5 $Total 'Updating the desktop app'
-        $app = Get-DesktopApp
+        # Only the published installer: this folder may be older than the
+        # release the backend just came from, so building here could go back.
+        # It is looked for BEFORE the app is closed, so a PC that lost its
+        # connection keeps its app open instead of closing it for nothing.
+        $release = $null
+        if (-not $FromSource) {
+            $release = Get-DesktopRelease (Get-UpdateEndpoint $RepoRoot)
+            if (-not $release) { Bad "no published desktop installer was found (or GitHub was not reachable), so the app was left as it is" }
+        }
+        $canInstall = [bool]($FromSource -or $release)
+        $app = $null
+        if ($canInstall) { $app = Get-DesktopApp }
         $wasRunning = [bool]$app
         if ($app -and $Force) {
             try { Stop-Process -Id $app.Id -Force -ErrorAction Stop; Ok "closed the desktop app" }
@@ -1225,16 +1232,14 @@ if (-not $SkipPatches) {
             while ((Get-DesktopApp) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
         }
         $desktopDone = $false
-        if (Get-DesktopApp) {
+        if (-not $canInstall) {
+            # Said above.
+        } elseif (Get-DesktopApp) {
             Bad "the desktop app is still running, so it was not updated"
         } elseif ($FromSource) {
             $desktopDone = Build-AndInstallDesktop $RepoRoot
         } else {
-            # Only the published installer: this folder may be older than the
-            # release the backend just came from, so building here could go back.
-            $release = Get-DesktopRelease (Get-UpdateEndpoint $RepoRoot)
-            if ($release) { $desktopDone = Install-DesktopFromRelease $release $RepoRoot }
-            else { Bad "no published desktop installer was found (or GitHub was not reachable)" }
+            $desktopDone = Install-DesktopFromRelease $release $RepoRoot
         }
         $now = Get-InstalledDesktop
         if ($now -and $now.Exe -and ($wasRunning -or $desktopDone)) {
@@ -1245,6 +1250,10 @@ if (-not $SkipPatches) {
         if ($desktopDone -and $nowVersion -eq $want) {
             Ok "both halves are on $want"
             $script:DesktopState = 'done'
+        } elseif ($desktopDone -and $release -and $nowVersion -eq "$($release.Version)") {
+            # A newer release was published between the two halves.
+            $script:DesktopState = 'failed'
+            Add-Problem "HALF DONE: the desktop app is on the newer $nowVersion and the backend is on $want. Restart Jarvis and it finishes the backend."
         } else {
             $script:DesktopState = 'failed'
             Add-Problem "HALF DONE: the backend is on $want, but the desktop app was not updated (it is $nowVersion). Press Update on the PC, or run this again."
