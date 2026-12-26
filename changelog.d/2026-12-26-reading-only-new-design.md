@@ -1,0 +1,1 @@
+- **Atlas's rule about old chats mentions a new choice (2026-12-26).** Asked about the rule, Atlas now says you allowed topic notes made from saved chats, off until you switch them on. Nothing is built yet, so Atlas still gives the AI no old chats.

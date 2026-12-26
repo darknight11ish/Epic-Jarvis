@@ -208,11 +208,11 @@ RULES = (
        "go through.",
        "picked", "You picked it on 27 September 2026 from a list of options. On 22 "
        "December 2026 you chose to change it: the AI on your PC may read old chats when "
-       "you ask about the past. That is planned but not built yet.", _CODE,
+       "you ask about the past. That is planned but not built yet. On 26 December 2026 you also allowed topic notes made from saved chats, off until you switch them on. That is not built either.", _CODE,
        ("docs/DECISIONS.md", "(shown on screen only; nothing saved, nothing handed to the AI)"),
        r"(?:my |the )?(?:old|past|previous|earlier) (?:chats?|conversations?)|chat search",
        why_asks=r"(?:read|see|use|look (?:at|through))\b.{0,14}\b(?:old|past|previous|earlier) (?:chats?|conversations?)",
-       changed=(("2026-12-22", "You chose to let the AI on your PC read old chats when you ask about the past. Planned, not built yet."),)),
+       changed=(("2026-12-22", "You chose to let the AI on your PC read old chats when you ask about the past. Planned, not built yet."), ("2026-12-26", "You allowed topic notes made from saved chats, off until you switch them on. Planned, not built yet."))),
     _r("chat_history", "memory", "Your chats are kept on your PC, locked",
        "Chats and what you say by voice are saved on your PC, encrypted, which means "
        "scrambled so other programs cannot read them.",
