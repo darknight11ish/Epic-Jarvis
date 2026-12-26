@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 198 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 e5ab74cd2bbb78d151e7323eaeef53f2db835a9f83bc1f9d2afec7b6babb94be); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "e5ab74cd2bbb78d151e7323eaeef53f2db835a9f83bc1f9d2afec7b6babb94be"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1039,6 +1039,18 @@ FEATURES = (
         "covers": [],
     },
     {
+        "id": "facebook-drafts",
+        "group": "Notes and files",
+        "title": "Facebook posts kept ready",
+        "what": "Keep a Facebook post ready and be reminded to make it. When the time comes, ask for it, copy it and paste it into Facebook. Atlas never posts anything itself.",
+        "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up.",
+        "asks": "No card: it keeps your own words and sets an ordinary reminder.",
+        "limit": "You do the posting and attach any picture yourself: Facebook gives apps no way to post into a group, and clicking through it for you is against its rules. Not yet tried on your PC.",
+        "surface": "both",
+        "aliases": ["facebook draft and reminder", "facebook group post reminder"],
+        "covers": [],
+    },
+    {
         "id": "spending",
         "group": "Money and health",
         "title": "Spending summaries",
@@ -1049,6 +1061,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["adds up a bank export into a small spending table"],
         "covers": ["settings.spending", "money-and-health"],
+    },
+    {
+        "id": "subscription-list",
+        "group": "Money and health",
+        "title": "Your subscription list",
+        "what": "Tell Atlas what you subscribe to: the price, when it renews and how to cancel it. It adds up what you pay, reminds you a few days before each renewal, and remembers if signing in to one did not work.",
+        "where": "Chat, in either app: \"add a subscription: Netflix, \u00a310.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up.",
+        "asks": "No card: it only changes your own list and sets ordinary reminders.",
+        "limit": "It is the list you type, not a look at your accounts, and Atlas cannot cancel anything at the company. A failed sign-in is kept as a fixed reason, never a password. Not yet tried on your PC.",
+        "surface": "both",
+        "aliases": ["keep track of subscriptions", "subscription renewal reminders"],
+        "covers": [],
     },
     {
         "id": "retirement",

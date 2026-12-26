@@ -1414,6 +1414,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "facebook-drafts",
+      "title": "Facebook posts kept ready",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Facebook posts kept ready",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "spending",
       "title": "Spending summaries",
       "group": "Money and health",
@@ -1427,6 +1443,22 @@ export const FEATURE_DIRECTORY = {
       "where_desktop": "spending",
       "where_phone": "All features and abilities",
       "note": "Real switch/choice; multi-field typed path is planned and its setter proof is pending",
+      "not_a_control": true
+    },
+    {
+      "id": "subscription-list",
+      "title": "Your subscription list",
+      "group": "Money and health",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Your subscription list",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
       "not_a_control": true
     },
     {

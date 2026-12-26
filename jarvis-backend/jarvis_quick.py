@@ -697,6 +697,71 @@ def _voice_speed(s: str) -> Optional[Intent]:
     return None
 
 
+def _one_subscription(text) -> bool:
+    """True when the whole message adds one subscription or one Facebook
+    draft, so "..., renews on the 5th and remind me 7 days before" (or a post
+    whose words hold "and") is not split into two requests."""
+    got = _subscription_phrase(text)
+    if got is not None and str(got.f["op"].get("op", "")).startswith("add"):
+        return True
+    got = _post_phrase(text)
+    return got is not None and got.f["op"].get("op") in ("new", "edit")
+
+
+def _post_phrase(text) -> Optional[Intent]:
+    """A Facebook post kept ready (jarvis_post_drafts.py, 2026-12-26): "draft a
+    facebook post for Garden Club on Saturday at 10: ...", "show my Garden Club
+    post". Read from the message as typed, long and many-lined ones too. A
+    sentence about one draft is taken only when that draft is here."""
+    try:
+        import jarvis_post_drafts as PD
+        op = PD.parse(text)
+        if op is None or not PD.claims(op):
+            return None
+    except Exception:                                           # noqa: BLE001
+        return None
+    return Intent("post_drafts", {"op": op})
+
+
+def _run_post_drafts(intent: Intent, sched, now: float, messages=None) -> Result:
+    """Answered by code. Atlas posts nothing: it keeps the words and reminds."""
+    try:
+        import jarvis_post_drafts as PD
+        return Result(PD.run(intent.f["op"], sched=sched, now=now, messages=messages),
+                      intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"I could not use your post drafts ({type(exc).__name__}).",
+                      intent.name)
+
+
+def _subscription_phrase(text) -> Optional[Intent]:
+    """The owner's subscription list (jarvis_subscriptions.py, 2026-12-26):
+    "add a subscription: ...", "what subscriptions do I have", "when does
+    Netflix renew". Read from the owner's own words as typed, so a name keeps
+    its capitals. A sentence about one entry is taken only when that entry is
+    on the list, so "I cancelled the dentist" goes on as before."""
+    try:
+        import jarvis_subscriptions as SUB
+        op = SUB.parse(text)
+        if op is None or not SUB.claims(op):
+            return None
+    except Exception:                                           # noqa: BLE001
+        return None
+    return Intent("subscriptions", {"op": op})
+
+
+def _run_subscriptions(intent: Intent, sched, now: float) -> Result:
+    """Answered by code from the list; marked private, so it is not read aloud
+    to the room and its words are not treated as anything to learn."""
+    try:
+        import jarvis_subscriptions as SUB
+        return Result(SUB.run(intent.f["op"], sched=sched, now=now), intent.name,
+                      private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"I could not use your subscription list ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _habit_phrase(s: str) -> Optional[Intent]:
     # Reached through the scheduler, never by name: this module can learn
     # facts, and a habit's words and ticks must never be reachable from it
@@ -4168,6 +4233,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # (2026-12-10): the job helper's two long phrases are read here, on the RAW
         # text, and only by their fixed opening words.
         if text and (len(str(text)) > 400 or "\n" in str(text)):
+            got = _post_phrase(text)                 # a post to keep ready
+            if got is not None:
+                return got
             got = _job_hunt_phrase(text)
             if got is not None:
                 return got
@@ -4186,6 +4254,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # grammar below may claim it.
     if github_comment_ask(text):
         return None
+
+    # The subscription list (2026-12-26): early, because a cancel note such as
+    # "ring the front desk" reads as a reminder sound further down. A sentence
+    # about one entry is taken only when that entry is on the list.
+    got = _subscription_phrase(text)
+    if got is not None:
+        return got
+    got = _post_phrase(text)
+    if got is not None:
+        return got
 
     # The owner's wake word and sub-agent sentences (2026-12-24): early, so no
     # routine, app or feature reader takes "if I say hey atlas ...".
@@ -50595,6 +50673,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "subscriptions":
+        return _run_subscriptions(intent, sched, now)
+    if n == "post_drafts":
+        return _run_post_drafts(intent, sched, now, messages=messages)
     if n == "reminder_move":
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "reminder_list":
@@ -53709,7 +53791,7 @@ def answer(text, *, sched=None, now: Optional[float] = None,
         return None
     if quiz is not None:
         return quiz
-    if not private and _multi_clauses(text):
+    if not private and _multi_clauses(text) and not _one_subscription(text):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
                                   kw=dict(kw, now=t, conversation=conversation))

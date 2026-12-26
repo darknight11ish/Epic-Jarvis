@@ -1810,6 +1810,21 @@
     ]
   },
   {
+    "id": "facebook-drafts",
+    "group": "Notes and files",
+    "title": "Facebook posts kept ready",
+    "what": "Keep a Facebook post ready and be reminded to make it. When the time comes, ask for it, copy it and paste it into Facebook. Atlas never posts anything itself.",
+    "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up.",
+    "asks": "No card: it keeps your own words and sets an ordinary reminder.",
+    "limit": "You do the posting and attach any picture yourself: Facebook gives apps no way to post into a group, and clicking through it for you is against its rules. Not yet tried on your PC.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "facebook draft and reminder",
+      "facebook group post reminder"
+    ]
+  },
+  {
     "id": "spending",
     "group": "Money and health",
     "title": "Spending summaries",
@@ -1829,6 +1844,21 @@
     "lesson_id": "money-and-health",
     "aliases": [
       "adds up a bank export into a small spending table"
+    ]
+  },
+  {
+    "id": "subscription-list",
+    "group": "Money and health",
+    "title": "Your subscription list",
+    "what": "Tell Atlas what you subscribe to: the price, when it renews and how to cancel it. It adds up what you pay, reminds you a few days before each renewal, and remembers if signing in to one did not work.",
+    "where": "Chat, in either app: \"add a subscription: Netflix, £10.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up.",
+    "asks": "No card: it only changes your own list and sets ordinary reminders.",
+    "limit": "It is the list you type, not a look at your accounts, and Atlas cannot cancel anything at the company. A failed sign-in is kept as a fixed reason, never a password. Not yet tried on your PC.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "keep track of subscriptions",
+      "subscription renewal reminders"
     ]
   },
   {

@@ -96,7 +96,10 @@ real file, made by jarvis_chat_log.py, is "chat-history.db")
     log (jarvis_habits.py, jarvis_mood.py) - the record of what he did and how
     the day felt, which he cannot retype and which nothing else copies; and
     (2026-12-12) workout.db, the owner's own training style and workout log
-    (jarvis_workout.py), for the same reason. A receipt holds the owner's own words - what changed,
+    (jarvis_workout.py), for the same reason; and (2026-12-26) subscriptions.db,
+    the owner's own subscription list (jarvis_subscriptions.py) and
+    post-drafts.db, the Facebook posts he is keeping ready
+    (jarvis_post_drafts.py). A receipt holds the owner's own words - what changed,
     and what the thing looked like before - and a restore that put goals.db or
     projects.db back while dropping the receipts for those rows would leave
     Undo pointing at changes the archive had already replaced. The whole
@@ -662,6 +665,11 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # owner's own training style and every set he logged. Like the
               # habit ticks, a log he cannot retype.
               "workout.db",
+              # The owner's subscription list (2026-12-26): prices, renewal
+              # dates and cancel notes he typed in himself, nowhere else.
+              "subscriptions.db",
+              # Facebook posts he asked Atlas to keep ready (2026-12-26).
+              "post-drafts.db",
               # The entities and links behind the brain map (2026-12-12). No
               # module in this repository writes it - jarvis_hud.py only reads
               # it for /api/graph - so it was missed by the check that every

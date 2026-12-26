@@ -395,6 +395,8 @@ LESSON_EXEMPT = {
     # Watching a video together (2026-12-23): its block and its one card say what to do.
     "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
+    "subscription-list": "said in one chat sentence, and each answer says what to say next; no lesson yet",
+    "facebook-drafts": "said in one chat sentence, and each answer says what to say next; no lesson yet",
     # Smart memory (2026-12-13): five Settings switches, each with its own
     # detail line, and the tidy questions explain themselves when they appear;
     # there is no multi-step flow to teach.
