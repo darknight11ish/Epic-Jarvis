@@ -1,6 +1,6 @@
 # Atlas: reading only what is new or changed
 
-Status: **design only, nothing is built** (2026-12-26). Written for the owner to check, from the code on `main` at `18dc560`. The code was read, not run. Choices 1 to 3 at the end are decided; 4 is still open.
+Status: **design only, nothing is built** (2026-12-26). Written for the owner to check, from the code on `main` at `18dc560`. The code was read, not run. All four choices are decided; building is not approved yet.
 
 ## The short version
 
@@ -103,11 +103,11 @@ A redo never writes over anything you corrected.
 - It never gets new access. It reads only what you already let Atlas read.
 - It works in both apps.
 
-## One rule that would have to change
+## Using saved chats
 
-Today Atlas’s design says saved chat history is **never** brought back into a new chat, and the learner does not read it on its own (`docs/ARCHITECTURE.md`, section 5). Saved facts carry across chats; chat words do not.
+Today the AI is not given your saved chats. On 22 December you chose to let it read old chats when you ask about the past; that is planned and not built (`docs/MEMORY-FOCUS-PLAN.md`). The first version of this page missed that choice.
 
-Topic notes made from chats would change that rule. It needs a clear yes from you before the chat part is built.
+Topic notes go a step further, because they are made and used without you asking about the past. You said **yes** to this on 26 December, **off until you switch it on**.
 
 Screen history has a similar rule (no model reads it). So “screenshots” here means **screenshot picture files in a folder you name on the PC**, not screen history.
 
@@ -144,7 +144,7 @@ These are ideas to borrow. The design does not need any new library.
 | --- | --- | --- |
 | Photos and screenshots | Fingerprint | Descriptions that stay current |
 | Email | The mail number | A short note per message; what someone asked of you |
-| Chats | Message number | Topic notes that carry on between chats (needs the rule change) |
+| Chats | Message number | Topic notes that carry on between chats (off until you switch it on) |
 | Folders and Obsidian notes | Size, time, fingerprint | Faster search; a “what changed” summary |
 | Recordings and videos | Size, time, fingerprint | No second transcription of a renamed file |
 | Calendar | Changes since last time | “What moved since yesterday” |
@@ -160,7 +160,7 @@ Not included: the story work (another session owns it), and reading phone text m
 One pull request (one batch of code changes) each, in this order:
 
 1. **The reading log, with photo search moved onto it.** A renamed photo is not described again. The “how often” setting comes with this step.
-2. **Chat topic notes**, only after you say yes to the rule change.
+2. **Chat topic notes**, approved on 26 December and off until you switch it on.
 3. **Screenshots.**
 4. **Email.**
 
@@ -168,7 +168,7 @@ Each step counts as done when: running it twice reads nothing the second time; c
 
 ## Your choices
 
-The first option in each is my suggestion.
+All four are decided. Nothing is approved for building yet.
 
 ### 1. How often should Atlas look for new things?
 
@@ -184,5 +184,4 @@ The first option in each is my suggestion.
 
 ### 4. May topic notes be made from your saved chats? (needed before step 2)
 
-- **Yes, off until you switch it on.** Atlas can carry a topic across chats.
-- **No.** Chats stay separate, as they are now. Steps 1, 3 and 4 still work.
+**Decided (26 December):** yes, and **off until you switch it on**. See “Using saved chats” above.
