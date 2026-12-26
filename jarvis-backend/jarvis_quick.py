@@ -1132,14 +1132,16 @@ def _calendar_add_phrase(s: str, raw) -> Optional[Intent]:
     if "google calendar" in s or re.search(r"\b(?:remind|reminder|alarm|timer|todo|to-do"
                                            r"|task)\b", head):
         return None
-    if _CAL_POINTS_BACK.fullmatch(s):
-        if "calendar_write" in _enabled_tools_turn():
-            return None          # the model knows what "it" was, and a card asks
-        return Intent("calendar_add", {"need_title": True, "raw": str(raw or "")})
+    points_back = _CAL_POINTS_BACK.fullmatch(s) is not None
+    if points_back and "calendar_write" in _enabled_tools_turn():
+        return None              # the model knows what "it" was, and a card asks
     m = _CAL_ON_RE.fullmatch(s)
     if m:
         body = (m.group("a") + " " + (m.group("b") or "")).strip()
         ev = _cal_event_from(body, raw, now=_CAL_NOW[0])
+        if points_back and (ev is not None or _cal_no_time(body)):
+            # It would have saved something called "It": ask for the name.
+            return Intent("calendar_add", {"need_title": True, "raw": str(raw or "")})
         if ev is not None:
             return Intent("calendar_add", dict(ev, raw=str(raw or "")))
         if _cal_no_time(body):
