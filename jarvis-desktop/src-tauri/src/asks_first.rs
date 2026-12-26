@@ -128,7 +128,8 @@ pub(crate) const GITHUB_MODE: &str = "github_mode";
 const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 
 /// The tools that may be OFFERED to the AI model at all from
-/// this app - `jarvis_asks_first.TOOLS_SWITCHABLE`, word for word. 84 at
+/// this app - `jarvis_asks_first.TOOLS_SWITCHABLE`, word for word. 94 with
+/// `calendar_write` (2026-12-26); 84 at
 /// 2026-11-24 (`cancel_scheduled` is the 84th; 83 at
 /// 2026-11-20 (75 at 2026-11-14 - the plan store's eight typed tools are the
 /// 76th to the 83rd; 74 at 2026-11-11, 67 at 2026-11-10: 62 at 2026-11-09;
@@ -145,7 +146,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 94] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -164,6 +165,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "protect_from_jarvis",
     "github_search",
     "send_file_to_phone",
+    // One calendar event added, changed or removed, one card (2026-12-26)
+    "calendar_write",
     // The Obsidian vault's three composites (2026-11-30, PR-N1)
     "vault_read",
     "vault_write",
