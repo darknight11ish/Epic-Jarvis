@@ -485,7 +485,11 @@ await check("App lock covers the HUD on every way it is shown (apps security aud
   assert.match(lock, /crate::HUD_LABEL => Some\(Self::Hud\)/, "the lock does not know the HUD");
   assert.match(lock, /Covered::Hud => crate::windows::show_hud_unlocked\(app\)/);
   // The away-watch and the focus check reach every covered window.
-  assert.match(lock, /const ALL: \[Covered; 4\]/);
+  assert.match(lock, /const ALL: \[Covered; 5\]/);
+  // The Story desk (family recordings and notes) is the fifth covered window.
+  assert.match(lock, /crate::windows::STORIES_LABEL => Some\(Self::Stories\)/, "the lock does not know the Story desk");
+  assert.match(fnBody(read("src-tauri/src/windows.rs"), "pub fn show_stories("),
+    /may_open\(app, crate::lock::Covered::Stories\)/, "the Story desk opens past the lock");
   assert.match(fnBody(lock, "pub fn spawn_watch("), /for which in Covered::ALL/);
   assert.match(fnBody(lock, "fn covered_focused("), /Covered::ALL/);
   const win = read("src-tauri/src/windows.rs");
