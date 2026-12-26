@@ -1730,6 +1730,27 @@
     ]
   },
   {
+    "id": "file-cleaner",
+    "group": "Notes and files",
+    "title": "File cleaner",
+    "what": "Atlas reads the words in old pictures in a folder you name, shows the dates, amounts and order numbers it found, saves the words to a note, and moves the pictures you pick to the Recycle Bin.",
+    "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"clean up my Screenshots folder\", and \"clean up all of them\" or \"clean up 1 and 3\". The folder must be on the Folders list on the PC, or directly inside one that is.",
+    "asks": "One card naming every file before anything moves. Turning the cleaner on also asks once.",
+    "limit": "Off until you turn it on. Pictures only, 20 at a time, older than 30 days (you can change that). A picture it cannot read, or with no words, is left alone. It only uses the Recycle Bin and refuses where there is none. Windows only.",
+    "surface": "both",
+    "aliases": [
+      "clean up my screenshots folder",
+      "file cleaner",
+      "screenshot cleaner",
+      "clean up old screenshots",
+      "delete old screenshots and keep the details"
+    ],
+    "covers": [],
+    "gate": [
+      "file_cleanup_recycle"
+    ]
+  },
+  {
     "id": "notion-import",
     "group": "Notes and files",
     "title": "Import a Notion export into an Obsidian vault",

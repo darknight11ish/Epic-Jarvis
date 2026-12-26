@@ -2963,7 +2963,36 @@ DOCKER_AUTOSTART_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: The file cleaner (jarvis_file_cleaner.py, 2026-12-26): the card's two rows,
+#: copied from the published base's end-of-file block.
+FILE_CLEANUP_RISK = Repair(
+    name="file-cleanup-risk",
+    filename="jarvis_gate.py",
+    probes=('"file_cleanup_recycle": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the file cleaner.\n"
+        '    "file_cleanup_recycle": ("yes", "local", "moves the old pictures named on the card into the Windows Recycle Bin, after first writing the words read from each into a new note in the same folder; nothing is deleted for good, nothing is sent anywhere, and each picture can be put back from the Recycle Bin"),\n'
+    ),
+    why="without this row the clean-up card is classified as an unclassified action",
+)
+
+FILE_CLEANUP_NO_RULE = Repair(
+    name="file-cleanup-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"file_cleanup_recycle",  # jarvis_file_cleaner.py',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26)\n"
+        '    "file_cleanup_recycle",  # jarvis_file_cleaner.py acts only on tier "ask": ONE card per lot of pictures; a denial answers that lot, never a standing rule (2026-12-26)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
+REPAIRS = {r.name: r for r in (FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

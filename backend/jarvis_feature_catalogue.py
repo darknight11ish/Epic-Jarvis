@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 197 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 555dd83e45d5acfcb14236b8c289477ff661da3f15fa5680f1af554ce7720e51); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "555dd83e45d5acfcb14236b8c289477ff661da3f15fa5680f1af554ce7720e51"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -999,6 +999,18 @@ FEATURES = (
         "limit": "One file at a time, of any type, up to 2 GB. A known document is found by name and read when you ask, exactly as a desktop file; a photo or an unfamiliar type is stored only - it is never opened, run, converted, indexed or shown to a model on this path. It never adds a folder grant - it only uses a folder you already gave. The phone keeps no copy, nothing is run or opened, and both phone buttons are held while the link is catching up.",
         "surface": "both",
         "aliases": ["send a document from my phone", "upload a file from my phone", "send a file from my phone", "document from phone", "upload a document from my phone", "upload documents from my phone through the app and have you process them", "send a file from my phone to my pc", "send a photo from my phone to my pc", "send a file for me to my pc"],
+        "covers": [],
+    },
+    {
+        "id": "file-cleaner",
+        "group": "Notes and files",
+        "title": "File cleaner",
+        "what": "Atlas reads the words in old pictures in a folder you name, shows the dates, amounts and order numbers it found, saves the words to a note, and moves the pictures you pick to the Recycle Bin.",
+        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"clean up my Screenshots folder\", and \"clean up all of them\" or \"clean up 1 and 3\". The folder must be on the Folders list on the PC, or directly inside one that is.",
+        "asks": "One card naming every file before anything moves. Turning the cleaner on also asks once.",
+        "limit": "Off until you turn it on. Pictures only, 20 at a time, older than 30 days (you can change that). A picture it cannot read, or with no words, is left alone. It only uses the Recycle Bin and refuses where there is none. Windows only.",
+        "surface": "both",
+        "aliases": ["clean up my screenshots folder", "file cleaner", "screenshot cleaner", "clean up old screenshots", "delete old screenshots and keep the details"],
         "covers": [],
     },
     {

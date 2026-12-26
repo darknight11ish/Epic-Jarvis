@@ -4544,6 +4544,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _audio_episode_phrase(text)
     if got is not None:
         return got
+    # File cleaner (2026-12-26): strict phrases; ONE card inside jarvis_file_cleaner.
+    got = _file_cleaner_phrase(text)
+    if got is not None:
+        return got
     # Photo search (2026-12-12): strict phrases; everything stays on this PC.
     got = _photo_search_phrase(text)
     if got is not None:
@@ -24885,6 +24889,8 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-26: a dropped file send carries on. A limits row with loosening
     # "none": instant both ways, and its reader reads the same line back.
     "upload_resume",
+    # 2026-12-26: the file cleaner's switch: ON asks its one card, OFF is at once.
+    "file_cleaner",
     # 2026-12-20: "search, then book" ([web_tasks] book_after_search). A limits
     # row with loosening "up": ON asks its one card, OFF is at once; its reader
     # reads the same line back.
@@ -50967,6 +50973,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_deep_research(intent.f)
     if n == "helpers":
         return _run_helpers(intent.f)
+    if n == "file_cleaner":
+        return _run_file_cleaner(intent.f)
     if n == "photo_search":
         return _run_photo_search(intent.f)
     if n == "audio_episode":
@@ -52716,6 +52724,9 @@ READ_ONLY_INTENTS = frozenset({
     # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
     # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
     "photo_search",
+    # The file cleaner by chat (2026-12-26): a list, or ONE card inside jarvis_file_cleaner;
+    # what an approved card moves is put back from the Recycle Bin, not by "cancel that".
+    "file_cleaner",
     # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
     # file that is never overwritten; nothing leaves the PC.
     "audio_episode",
@@ -58304,6 +58315,54 @@ _PS_STOP = re.compile(r"^\W*(?:stop|pause)\s+(?:indexing|scanning|describing)\s+
 _PS_STATUS = re.compile(r"^\W*(?:how(?:'s|\s+is)\s+(?:the\s+|my\s+)?photo\s+index(?:ing)?\s+(?:going|doing|coming\s+along)"
                         r"|(?:the\s+)?photo\s+(?:index|search)\s+status|is\s+(?:the\s+|my\s+)?photo\s+index\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
 _PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?photo\s+(?:index|search\s+index|descriptions)\s*[.!]*$", re.I)
+
+
+# The file cleaner (2026-12-26): "clean up my Screenshots folder", then "clean up 1 and 3".
+# Whole sentences only; "clean up my temp files" stays the storage clean-up's.
+_FC_SCAN = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+)?(?:clean(?:\s+(?:up|out))?|clear(?:\s+(?:up|out))?|tidy(?:\s+up)?)\s+"
+    r"(?:(?:my|the)\s+)?(?:old\s+)?(?:"
+    r"screenshots?(?:\s+folder)?"
+    r"|(?:screenshots|pictures)\s+(?:in|from)\s+(?:(?:my|the)\s+)?(?P<where>.{1,80}?)(?:\s+folder)?"
+    r")\s*[?.!]*$", re.I)
+_FC_PICK = re.compile(
+    r"^\W*(?:please\s+)?(?:(?:clean\s+up|recycle)\s+)(?P<which>all(?:\s+of\s+them)?|them\s+all|everything"
+    r"|(?:(?:numbers?|#)\s*)?\d+(?:\s*(?:,|and|&|,\s*and)\s*\d+)*)\s*[.!]*$", re.I)
+_FC_STATUS = re.compile(r"^\W*(?:how\s+did|how's|how\s+is)\s+(?:the\s+|my\s+)?(?:file\s+|screenshot\s+)?"
+                        r"clean[\s-]?up\s+(?:go|going)\s*[?.!]*$", re.I)
+
+
+def _file_cleaner_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 200:
+            return None
+        m = _FC_SCAN.match(head)
+        if m:
+            return Intent("file_cleaner", {"do": "scan", "words": m.group("where") or ""})
+        m = _FC_PICK.match(head)
+        if m:
+            import jarvis_file_cleaner as FC
+            if FC.has_list():                  # otherwise the words are not ours
+                return Intent("file_cleaner", {"do": "pick", "words": m.group("which")})
+            return None
+        if _FC_STATUS.match(head):
+            return Intent("file_cleaner", {"do": "status"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_file_cleaner(f: dict) -> Result:
+    """List, ask (one card) or report. All on this PC."""
+    try:
+        import jarvis_file_cleaner as FC
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("The file cleaner is not on this backend yet.", "file_cleaner",
+                      private=True)
+    f = f or {}
+    return Result(FC.chat(f.get("do") or "status", f.get("words") or ""), "file_cleaner",
+                  private=True)
 
 
 def _photo_search_phrase(text) -> Optional[Intent]:

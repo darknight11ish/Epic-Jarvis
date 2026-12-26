@@ -937,6 +937,8 @@ conversation_clear        = "ask"
 # tier rather than let this line become the yes. A file without this line asks
 # too (unknown_action_tier).
 storage_cleanup           = "ask"
+# The file cleaner (2026-12-26): old pictures to the Recycle Bin, asks every time.
+file_cleanup_recycle      = "ask"
 
 # "Clear old chats by date" (2026-11-04, the owner's own request: "how long does
 # it take for you to clear old chats if i batched a lot of them together?",
@@ -2579,6 +2581,14 @@ full_list_fallback = false
 # "turn on resume uploads" in chat or Atlas Live (2026-12-26).
 [upload]
 resume = false
+
+# Clearing old screenshots (jarvis_file_cleaner). Off (false) by default.
+# It reads the words in pictures older than older_than_days in a folder you
+# name, and only after a card moves them to the Recycle Bin. Settings,
+# Limits, or say "turn on the file cleaner" (2026-12-26).
+[file_cleaner]
+enabled = false
+older_than_days = 30
 
 # ------------------------------------------------------------------------
 # YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)

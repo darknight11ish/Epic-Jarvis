@@ -3409,6 +3409,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -8526,6 +8544,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -13636,6 +13672,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -18765,6 +18819,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -23891,6 +23963,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -29009,6 +29099,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -34135,6 +34243,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -39253,6 +39379,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -44388,6 +44532,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -49514,6 +49676,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -54647,6 +54827,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -59765,6 +59963,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {

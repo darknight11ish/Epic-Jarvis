@@ -394,6 +394,8 @@ LESSON_EXEMPT = {
     "story-desk": "the desk's own screen says what to do at each step; no lesson yet",
     # Watching a video together (2026-12-23): its block and its one card say what to do.
     "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
+    # The file cleaner (2026-12-26): its list and its one card say each step.
+    "file-cleaner": "you ask in chat, its numbered list and one card say each step; no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
     # Smart memory (2026-12-13): five Settings switches, each with its own
     # detail line, and the tidy questions explain themselves when they appear;

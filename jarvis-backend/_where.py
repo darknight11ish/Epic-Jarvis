@@ -446,6 +446,7 @@ SHIPPED = (
     # Recording transcripts (2026-12-12): one recording in a listed folder into ONE new transcript
     # file beside it, after one card; reached through my_files' `transcribe` - no patch
     "jarvis_transcripts.py",
+    "jarvis_file_cleaner.py",
     # Atlas's trash bin (2026-12-13): anything Atlas deletes waits there for the owner's keep time
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule

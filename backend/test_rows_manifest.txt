@@ -20,6 +20,7 @@ bool checkin_list
 bool coaching_paused
 bool fade_unused
 bool feature_questions
+bool file_cleaner
 bool follow_through
 bool forms_after_search
 bool full_tool_list
@@ -103,6 +104,7 @@ bool-no-toggle checkin_list
 bool-no-toggle coaching_paused
 bool-no-toggle fade_unused
 bool-no-toggle feature_questions
+bool-no-toggle file_cleaner
 bool-no-toggle forms_after_search
 bool-no-toggle full_tool_list
 bool-no-toggle gap_watch

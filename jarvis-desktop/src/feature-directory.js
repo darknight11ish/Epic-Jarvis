@@ -1382,6 +1382,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "file-cleaner",
+      "title": "File cleaner",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the file cleaner",
+      "example_ok": true,
+      "where": "desktop Settings: limits; phone: limits",
+      "where_desktop": "limits",
+      "where_phone": "limits",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "notion-import",
       "title": "Import a Notion export into an Obsidian vault",
       "group": "Notes and files",
