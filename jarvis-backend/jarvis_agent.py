@@ -8670,8 +8670,8 @@ TOOLS: dict = {
         instead={"email_check": "For messages, use email_check."}),
     CALENDAR_WRITE_TOOL: Tool(
         CALENDAR_WRITE_TOOL,
-        "Add, change or remove ONE event on the owner's Atlas or Google calendar. "
-        "The owner approves it on a card first.",
+        "Add, change or remove ONE event (Atlas or Google calendar). The owner "
+        "approves a card first.",
         {"type": "object", "properties": {
             "do": {"type": "string", "enum": ["add", "change", "remove"]},
             "calendar": {"type": "string", "enum": ["atlas", "google"],
@@ -8679,8 +8679,7 @@ TOOLS: dict = {
             "title": {"type": "string",
                       "description": "add: the name. Else words from the event's name"},
             "date": {"type": "string", "description": "YYYY-MM-DD (the new day)"},
-            "time": {"type": "string", "description": "HH:MM, 24-hour (the new start); "
-                                                      "leave out for all day"},
+            "time": {"type": "string", "description": "new start, HH:MM; none = all day"},
             "when": {"type": "string",
                      "description": "their words instead of date/time: \"Friday 3pm\""},
             "end_time": {"type": "string", "description": "HH:MM"},
@@ -29909,10 +29908,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # length check below, so a card is never cut short by it.
     shaped = watch.shaped_by(args)
     if note_why:
+        plan_text = f"{plan_text}\n\n{note_why}"
         if name == CALENDAR_WRITE_TOOL:
             # The rule is the notes' rule, but this card changes a calendar.
-            note_why = note_why.replace("writing to your notes", "changing your calendar")
-        plan_text = f"{plan_text}\n\n{note_why}"
+            plan_text += " This card changes your calendar, not your notes."
     if project_ask_why:
         plan_text = f"{plan_text}\n\n{project_ask_why}"
     if sandbox_why:

@@ -1352,7 +1352,7 @@
   "type": "function",
   "function": {
    "name": "calendar_write",
-   "description": "Add, change or remove ONE event on the owner's Atlas calendar. The owner approves it on a card first. Not Google Calendar. For a reminder or alarm, use set_reminder.",
+   "description": "Add, change or remove ONE event (Atlas or Google calendar). The owner approves a card first. For a reminder or alarm, use set_reminder.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1364,6 +1364,14 @@
        "remove"
       ]
      },
+     "calendar": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "google"
+      ],
+      "description": "only if they say which"
+     },
      "title": {
       "type": "string",
       "description": "add: the name. Else words from the event's name"
@@ -1374,7 +1382,7 @@
      },
      "time": {
       "type": "string",
-      "description": "HH:MM, 24-hour (the new start); leave out for all day"
+      "description": "new start, HH:MM; none = all day"
      },
      "when": {
       "type": "string",

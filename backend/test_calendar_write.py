@@ -250,10 +250,9 @@ def t_through_the_agent_a_card_every_time():
     wipe()
     watch = AG._TurnWatch(tainted=True)
     gate, sent, _w = drive(args, watch=watch)
-    check("after outside text the card says so, about the calendar and not notes",
-          gate.calls and "read outside text" in gate.calls[0]["text"]
-          and "changing your calendar" in gate.calls[0]["text"]
-          and "notes" not in gate.calls[0]["text"].split("read outside text")[1], gate.calls)
+    check("after outside text the card says so, and that it is the calendar",
+          gate.calls and AG.NOTE_AFTER_READING in gate.calls[0]["text"]
+          and "changes your calendar, not your notes" in gate.calls[0]["text"], gate.calls)
 
 
 def t_no_card_when_there_is_nothing_to_approve():
