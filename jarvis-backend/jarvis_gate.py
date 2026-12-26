@@ -4922,6 +4922,9 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 }
 _RISK.update({
     "calendar_write": ("hard", "local", "adds, changes or removes the one event named on the card, on the Atlas calendar on this PC; nothing is sent to Google or anywhere else, and a removed event cannot be brought back"),
+})
+
+# --------------------------------------------------------------------------
 #   A locked view copy (jarvis_view_copy.py, 2026-12-26)
 # --------------------------------------------------------------------------
 # AT THE END OF THE FILE for the same reason as the blocks above; a live
