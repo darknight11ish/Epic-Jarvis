@@ -175,6 +175,20 @@ def t_backed_up():
     check("drafts are in the encrypted backup", "post-drafts.db" in jarvis_backup.SOURCE_DBS)
 
 
+def t_said_without_punctuation():
+    w = World()
+    w.say("draft a facebook post for Garden Club on Saturday at 10 saying bring snacks")
+    post = PD.find("Garden Club")
+    check("a post said in one breath is kept", post and post["body"] == "bring snacks" and post["due"], post)
+    w.say("change the Garden Club post to say see you at noon")
+    check("its words change by saying", PD.find("Garden Club")["body"] == "see you at noon", PD.list_all())
+    w.say("make the Garden Club post say bring a chair")
+    check("in either wording", PD.find("Garden Club")["body"] == "bring a chair", PD.list_all())
+    w.say("rename the Garden Club post to Garden Society")
+    check("a draft can be moved to another group",
+          PD.find("Garden Society") is not None and PD.find("Garden Club") is None, PD.list_all())
+
+
 def main() -> int:
     for name, fn in sorted(globals().items()):
         if name.startswith("t_") and callable(fn):

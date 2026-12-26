@@ -17,7 +17,8 @@ WHAT THE OWNER CAN SAY
     ... with picture plants.jpg / with picture "C:\\Users\\me\\Pictures\\a b.jpg"
     ... https://www.facebook.com/groups/... (the reminder's Open button on the PC)
     show my Garden Club post / what facebook posts do I have
-    change the Garden Club post to: ...
+    change the Garden Club post to: ...   (or "... to say ...", as Atlas Live hears it)
+    rename the Garden Club post to Garden Society
     move the Garden Club post to Sunday at 9
     I posted the Garden Club post / delete the Garden Club post
 
@@ -273,10 +274,18 @@ def _rx(pattern: str):
 _PHRASES = (
     ("new", _rx(rf"(?:draft|schedule|set\s+up|save|prepare|keep)\s+(?:a\s+|my\s+|this\s+|the\s+)?"
                 rf"{_FB}\s+(?:group\s+)?{_POST}\s+(?:for|to|in)\s+{_HEAD}{_COLON}(?P<body>.+)")),
+    ("new", _rx(rf"(?:draft|schedule|set\s+up|save|prepare|keep)\s+(?:a\s+|my\s+|this\s+|the\s+)?"
+                rf"{_FB}\s+(?:group\s+)?{_POST}\s+(?:for|to|in)\s+(?P<head>[^:\n]+?),?\s+"
+                rf"(?:saying|that\s+says|which\s+says)\s+(?P<body>.+)")),
     ("keep", _rx(rf"(?:save|schedule|keep)\s+(?:that|this|it)\s+as\s+(?:a\s+|my\s+|the\s+)?"
                  rf"{_FB}\s+(?:group\s+)?{_POST}\s+(?:for|to|in)\s+(?P<head>.+)")),
     ("list", _rx(rf"(?:what\s+{_FB}\s+{_POST}s\s+(?:do\s+i\s+have|are\s+waiting)|"
                  rf"(?:show|list)(?:\s+me)?\s+(?:all\s+)?my\s+{_FB}\s+{_POST}s)")),
+    ("rename", _rx(rf"rename\s+(?:the\s+|my\s+)?(?P<group>[^:\n]{{1,60}}?)\s+{_POST}\s+(?:to|as)\s+"
+                   rf"(?P<new>[^:\n]{{1,60}})")),
+    ("edit", _rx(rf"(?:change|replace|edit|rewrite|update)\s+(?:the\s+|my\s+)?(?P<group>[^:\n]{{1,60}}?)\s+"
+                 rf"{_POST}\s+(?:to\s+say|so\s+(?:that\s+)?it\s+says|to\s+read|to\s+now\s+say)\s+(?P<body>.+)")),
+    ("edit", _rx(rf"make\s+(?:the\s+|my\s+)?(?P<group>[^:\n]{{1,60}}?)\s+{_POST}\s+say\s+(?P<body>.+)")),
     ("move", _rx(rf"(?:move|reschedule|change)\s+(?:the\s+|my\s+)?(?P<group>[^:\n]{{1,60}}?)\s+"
                  rf"{_POST}\s+to\s+(?P<when>(?!.*:(?!\d))[^\n]{{1,60}})")),
     ("edit", _rx(rf"(?:change|replace|edit|rewrite)\s+(?:the\s+|my\s+)?(?P<group>[^:\n]{{1,60}}?)\s+"
@@ -535,6 +544,13 @@ def run(op: dict, *, sched=None, now: Optional[float] = None, messages=None) -> 
                     "it like \"Saturday at 10\".")
         new = update(post, timing, sched=sched, now=now)
         return f"Moved the {group} post. {_remind_words(new, now)}"
+    if kind == "rename":
+        new_name = read_head(op["new"], now)["group"] or " ".join(op["new"].split())[:MAX_GROUP]
+        other = find(new_name)
+        if other is not None and other["id"] != post["id"] and _plain(other["grp"]) == _plain(new_name):
+            return f"You already have a draft for {other['grp']}, so I changed nothing."
+        update(post, {"grp": new_name}, sched=sched, now=now)
+        return f"That draft is for {new_name} now."
     if kind == "picture":
         picture = op["picture"].strip("\"' ")
         update(post, {"picture": picture[:260]}, sched=sched, now=now)
