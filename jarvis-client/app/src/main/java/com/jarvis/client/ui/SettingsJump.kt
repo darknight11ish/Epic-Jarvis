@@ -90,9 +90,9 @@ object SettingsJump {
     )
     val LOOKS = Group(
         "looks", "How it looks",
-        "Theme, Home screen, menus, the floating face, tiles.",
+        "Theme, Home screen, menus, ways to reach Atlas, tiles.",
         listOf(
-            "appearance", "approval-cards", "edit-hud", "menu-visibility", "floating-avatar",
+            "appearance", "approval-cards", "edit-hud", "menu-visibility", "reach-atlas", "floating-avatar",
             "pip-mode", "quick-tiles", "screen-rate",
         ),
     )
@@ -189,6 +189,8 @@ object SettingsJump {
         // The phone's own Edit HUD. Phone-only, so the label is its own title.
         Entry("Home screen", "edit-hud"),
         Entry("Show or hide menus", "menu-visibility"),
+        // Phone-only: every way into Atlas from outside the app.
+        Entry("Reach Atlas from anywhere", "reach-atlas"),
         Entry("Floating Jarvis", "floating-avatar"),
         // Its own row: it and Floating Jarvis may both be on (PIP-DESIGN §2.2).
         Entry("Picture-in-picture", "pip-mode"),

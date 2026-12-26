@@ -164,16 +164,17 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "approval-cards" to 34,
     "edit-hud" to 35,
     "menu-visibility" to 36,
-    "floating-avatar" to 37,
-    "pip-mode" to 38,
-    "quick-tiles" to 39,
-    "screen-rate" to 40,
+    "reach-atlas" to 37,
+    "floating-avatar" to 38,
+    "pip-mode" to 39,
+    "quick-tiles" to 40,
+    "screen-rate" to 41,
     // ── AI model, limits and the rest ──
-    "model-lane" to 41,
-    "on-device-model" to 42,
-    "limits" to 43,
-    "calendar" to 44,
-    "all-features" to 45,
+    "model-lane" to 42,
+    "on-device-model" to 43,
+    "limits" to 44,
+    "calendar" to 45,
+    "all-features" to 46,
 )
 
 /**
@@ -315,6 +316,10 @@ fun SettingsScreen(
     /** "Quick Settings tiles" - saved on this phone only, like Floating Jarvis. */
     quickTiles: List<TileAction?> = List(QuickTiles.SLOTS) { null },
     onQuickTileChange: (slot: Int, action: TileAction?) -> Unit = { _, _ -> },
+    /** "Reach Atlas from anywhere": Android's assistant question and screen, and what the last try said. */
+    onRequestAssistantRole: () -> Unit = {},
+    onOpenAssistantSettings: () -> Unit = {},
+    assistantRoleNote: String? = null,
     /**
      * "A new conversation starts after ..." (the audit of 2026-10-08): how long
      * a conversation can sit idle before the next question starts a new one -
@@ -1132,6 +1137,19 @@ fun SettingsScreen(
 
 // "Show or hide menus" (docs/JARVIS-API.md section 109): never hideable itself.
             if (drawn("menu-visibility")) item(key = "menu-visibility") { MenuVisibilitySection() }
+
+            // "Reach Atlas from anywhere" (2026-12-26): every way in from outside
+            // the app, above the floating face because it points to it.
+            if (drawn("reach-atlas")) item(key = "reach-atlas") {
+                ReachAtlasSection(
+                    onRequestAssistantRole = onRequestAssistantRole,
+                    onOpenAssistantSettings = onOpenAssistantSettings,
+                    assistantRoleNote = assistantRoleNote,
+                    onOpenSecurity = onOpenSecurity,
+                    // A search would hide the row jumped to, so it is cleared first.
+                    onOpenRow = { key -> query = ""; jumpTo = key; jumpTick += 1 },
+                )
+            }
 
             if (menus.shows("settings.floating-avatar")) if (drawn("floating-avatar")) if (menus.shows("settings.floating-avatar")) item(key = "floating-avatar") {
                 MenuFrame(menus, "settings.floating-avatar") {
