@@ -286,6 +286,7 @@ pace). It runs nothing.
 from __future__ import annotations
 
 import ast
+import concurrent.futures
 import hashlib
 import json
 import math
@@ -3125,6 +3126,7 @@ def bounded_proof_plan(repo, backend, chosen=None) -> list:
     for suite, on_fail, why in picked:
         checks.append(
             {"id": suite[len("test_"):-len(".py")], "phase": 2, "on_fail": on_fail,
+             "suite": True,      # a process of its own: may run beside others
              "what": f"the {suite} checks ({why}), staged from this update's own copy",
              "command": suites + [suite]})
     checks.extend([
@@ -3364,6 +3366,62 @@ def live_config_reads(backend) -> dict:
     return {"ok": True, "why": "", "tools": len(names)}
 
 
+#: The most suite checks run beside each other. Each stages its own copy of the
+#: backend, so more would fight over the disk for little gain.
+PROOF_PARALLEL_SUITES = 4
+
+
+def _checks_as_they_finish(checks, repo, backend, *, run, say, workers, quiet):
+    """(check, ok, detail) for every check, yielded as each one finishes.
+
+    Suite checks are separate processes with their own temporary folders, so up
+    to `PROOF_PARALLEL_SUITES` of them run at once (measured 2026-12-25: 23 run
+    one after another took over ten minutes). One worker - the safe second
+    pass - runs everything one at a time, in order. A check that only failed
+    because it ran beside others is what that pass is for.
+    """
+    together = max(1, min(int(workers or 1), PROOF_PARALLEL_SUITES))
+    alone = [c for c in checks if together == 1 or not c.get("suite")]
+    for check in alone:
+        ok, detail = _bounded_check_output(check, repo, backend, run=run, say=say)
+        yield check, ok, detail
+    rest = [c for c in checks if c not in alone]
+    if not rest:
+        return
+    lock = threading.Lock()
+
+    def say_one(line):
+        with lock:
+            say(line)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=together) as pool:
+        pending = {pool.submit(_bounded_check_output, c, repo, backend,
+                               run=run, say=say_one): c for c in rest}
+        while pending:
+            finished, _ = concurrent.futures.wait(
+                pending, timeout=30,
+                return_when=concurrent.futures.FIRST_COMPLETED)
+            if not finished:
+                with lock:
+                    quiet()
+                continue
+            for future in finished:
+                check = pending.pop(future)
+                ok, detail = future.result()
+                yield check, ok, detail
+
+
+def _merge_proof(first: dict, again: dict) -> dict:
+    """The first pass's result with the re-run checks' answers put in their place."""
+    newer = {row["id"]: row for row in again["checks"]}
+    rows = [newer.get(row["id"], row) for row in first["checks"]]
+    failed = [row["id"] for row in rows if not row["ok"]]
+    skipped = sum(row.get("skipped") or 0 for row in rows)
+    return dict(first, checks=rows, ok=not failed, failed=failed,
+                passed=len(rows) - len(failed), total=len(rows),
+                skipped=skipped, unproven=bool(skipped))
+
+
 def _bounded_check_output(check, repo, backend, *, run, say):
     """Run ONE check (a child command or one in-process check); (ok, detail)."""
     ident = check.get("id") or ""
@@ -3434,7 +3492,8 @@ def _bounded_check_output(check, repo, backend, *, run, say):
 
 def bounded_proof(repo, backend, *, say=print, run=None, clock=None,
                   on_progress=None, probe=None, compile_check=None,
-                  spec_check=None, config_check=None, plan=None) -> dict:
+                  spec_check=None, config_check=None, plan=None,
+                  workers=1) -> dict:
     """Run the bounded post-update proof; the app path's proof stage.
 
     Prints the `PROOF: Step N/4 - <phase> - x of y` lines (ruling 5.2) and the
@@ -3474,9 +3533,12 @@ def bounded_proof(repo, backend, *, say=print, run=None, clock=None,
                 step=phase_index + 1, steps=phases, phase=phase["name"],
                 done=0, total=len(checks)))
             heartbeat.saw_output(clock())
-            for done_in_phase, check in enumerate(checks, 1):
-                ok, detail = _bounded_check_output(
-                    check, repo, backend, run=run, say=say)
+            phase_start = len(results)
+            done_in_phase = 0
+            for check, ok, detail in _checks_as_they_finish(
+                    checks, repo, backend, run=run, say=say, workers=workers,
+                    quiet=lambda: heartbeat.beat(clock())):
+                done_in_phase += 1
                 skipped_here = 0
                 if isinstance(detail, str) and detail.startswith("skipped "):
                     try:
@@ -3500,6 +3562,10 @@ def bounded_proof(repo, backend, *, say=print, run=None, clock=None,
                 # The PROOF line itself is output: it restarts the heartbeat's
                 # quiet clock, exactly as a real child line does.
                 heartbeat.saw_output(clock())
+            # The report keeps the plan's order, whichever finished first.
+            order = [check["id"] for check in checks]
+            results[phase_start:] = sorted(results[phase_start:],
+                                           key=lambda row: order.index(row["id"]))
     finally:
         bounded_proof._checks = {}
     passed = sum(1 for row in results if row["ok"])
@@ -4046,13 +4112,13 @@ def _deploy_safe_words() -> str:
     deploy route does not need that - it proved the live files are exactly this
     repository's bytes before the checks ran - and putting a backup back would
     UNDO the very deploy that carried the update. So the same safe second
-    opinion (one worker) is run against the same, already-proven files, and the
+    opinion (the failed checks, one worker) is run against the same, already-proven files, and the
     sentence says exactly that rather than borrowing the patch route's words.
     """
     return ("quick check hit a problem - re-running the safe way, new ETA. "
             "Second pass (safe mode) started. The deploy route already proved the "
             "live files are this repository's own bytes, so nothing is put back; "
-            "only the checks run again, one at a time.")
+            "only the checks that failed run again, one at a time.")
 
 
 def update(repo, backend, mode: str, *, requested_workers=None, timings_path=None,
@@ -4448,6 +4514,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     if evidence["managed"]:
         say(f"ROUTE  {deploy_words}; it is detected from evidence on disk before "
             "anything runs, so the patch stack's guaranteed refusal is skipped.")
+    first_pass = None               # the deploy route's first bounded result
     while True:
         attempt_number += 1
         workers = workers_for(attempt_mode, requested_workers)
@@ -4815,12 +4882,18 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             # are already the PROOF: Step ones this module prints. The bar's
             # fraction is completed checks out of the subset's own total, so it
             # can only reach 100% from the tool's own final verdict.
+            pass_plan = proof_plan
+            if first_pass is not None:
+                # The files have not moved since the first pass, so what passed
+                # still stands: only the checks that failed are run again.
+                pass_plan = [check for check in proof_plan
+                             if check["id"] in first_pass["failed"]]
             emit_progress(
-                "testing", done=0, total=len(proof_plan), failed=0, skipped=0,
-                weightDone=0.0, weightTotal=float(len(proof_plan)),
+                "testing", done=0, total=len(pass_plan), failed=0, skipped=0,
+                weightDone=0.0, weightTotal=float(len(pass_plan)),
                 fraction=phase_fraction("testing", patch_share=bar_share,
                                         weight_done=0.0,
-                                        weight_total=float(len(proof_plan))))
+                                        weight_total=float(len(pass_plan))))
 
             def on_bounded_progress(done_overall, total, rows) -> None:
                 emit_progress(
@@ -4835,12 +4908,15 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             try:
                 bounded_result = bounded_proof(
                     repo, backend, say=say, run=run, clock=clock,
-                    on_progress=on_bounded_progress, plan=proof_plan)
+                    on_progress=on_bounded_progress, plan=pass_plan,
+                    workers=workers)
             finally:
                 # EVERY ending of this tool's own run puts the lane back: the
                 # live HUD this proof starts, and the checks, read the same
                 # folder the proof suites did.
                 restore_lane_after_suites(backend, lane_record, say=say)
+            if first_pass is not None:
+                bounded_result = _merge_proof(first_pass, bounded_result)
             result = {
                 "ok": bounded_result["ok"],
                 "failed": not bounded_result["ok"],
@@ -4885,8 +4961,9 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 if route == "deploy":
                     # The deploy route's safe second opinion: the files are
                     # already proved to be this repository's own bytes, so a
-                    # backup restore would UNDO the deploy; only the checks run
-                    # again, one at a time.
+                    # backup restore would UNDO the deploy; only the failed
+                    # checks run again, one at a time.
+                    first_pass = bounded_result
                     note = _deploy_safe_words()
                 else:
                     restore = restore_backup(backend)
