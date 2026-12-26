@@ -216,6 +216,17 @@ def t_the_cloud_lane_follows_the_chosen_provider():
             got = API.lane_service("jarvis-escalate")
             check(f"{pid}: lane_service is the chosen service and that preset's model",
                   got == (pid, preset.model), got)
+            if not API.lane_speaks_chat(pid):
+                # Claude's own Messages API (2026-12-26) cannot carry a lane:
+                # the lane is answered on this PC and says so; the rest of
+                # its proof is test_chatbot_claude_api.py.
+                row = API.lane_status()["lanes"][0]
+                check(f"{pid}: the lane is not ready, and says why",
+                      row["pid"] == pid and row["ready"] is False
+                      and row["why"] == API.LANE_NOT_CHAT.format(name=preset.name), row)
+                check(f"{pid}: cloud_lane sends nothing",
+                      API.cloud_lane("jarvis-escalate") is None)
+                continue
             row = API.lane_status()["lanes"][0]
             check(f"{pid}: lane_status names the chosen company, host and model",
                   row["pid"] == pid and row["company"] == preset.company
