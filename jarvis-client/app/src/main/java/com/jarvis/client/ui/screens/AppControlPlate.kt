@@ -69,6 +69,8 @@ internal fun AppControlSection(stale: Boolean) {
             Gap(4)
             AppControlAllowList()
             Gap(4)
+            SavedCommandsBlock(refresh = reads)
+            Gap(4)
             AppControlAskRow(stale = stale, refresh = reads)
             Gap(12)
             Text(

@@ -105,6 +105,7 @@
     {"q": "search everywhere", "desktop": "search-everywhere", "phone": "search-everywhere"},
     {"q": "macros", "desktop": "routines", "phone": "routines"},
     {"q": "control my phone", "phone": "app-control"},
+    {"q": "saved commands", "phone": "app-control"},
     {"q": "accessibility", "phone": "app-control"},
     {"q": "docker", "desktop": "docker", "phone": "docker"},
     {"q": "headless browser", "desktop": "browser-engine", "phone": "browser-engine"},

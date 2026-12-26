@@ -1,0 +1,1 @@
+- **Phone: your own voice commands (2026-12-26).** Save words you like to say, such as "record bird sounds for me", with one of your listed apps and a button to press or one of the app's own shortcuts. Saying or typing them asks to do it, with an approval card each time. Shortcuts need Atlas to be your phone's assistant. Not yet tried on a real phone.

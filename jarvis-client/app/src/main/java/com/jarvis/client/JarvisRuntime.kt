@@ -802,7 +802,8 @@ object JarvisRuntime {
 
     /**
      * Screen control's way in (2026-12-25): the owner's OWN typed or spoken
-     * words name an app on their list and say what to do in it ([text] only
+     * words are one of their saved commands ([com.jarvis.client.data.AppCommands]),
+     * or name an app on their list and say what to do in it ([text] only
      * ever comes from the composer or the microphone). The line to show, or
      * null for an ordinary message. Nothing goes to the chat model; the PC's
      * planner proposes ONE step and its card comes first, as always.
@@ -810,12 +811,35 @@ object JarvisRuntime {
     fun startScreenTask(text: String?): String? {
         val app = appContext ?: return null
         val store = com.jarvis.client.data.AppControlStore(app)
+        val commands = com.jarvis.client.data.AppCommands
+        val saved = commands.match(text, store.commands())
+        if (saved != null) {
+            if (!store.optionOn()) return commands.OFF
+            val target = store.entries().firstOrNull { it.packageName == saved.packageName }
+                ?: return commands.APP_GONE
+            if (_screenTask.value.busy) {
+                return com.jarvis.client.data.AppControlCommand.ALREADY_RUNNING
+            }
+            return runScreenTask(saved.phrase, commands.running(saved, target.label)) { onWaiting ->
+                com.jarvis.client.service.AppControlExecutor.runSaved(app, target, saved, onWaiting)
+            }
+        }
         if (!store.optionOn()) return null
         val hit = com.jarvis.client.data.AppControlCommand.match(text, store.entries()) ?: return null
         val c = com.jarvis.client.data.AppControlCommand
         if (hit.want.length > com.jarvis.client.data.AppControl.WANT_MAX) return c.TOO_LONG
         if (_screenTask.value.busy) return c.ALREADY_RUNNING
-        val first = c.opening(hit.app.label)
+        return runScreenTask(hit.want, c.opening(hit.app.label)) { onWaiting ->
+            com.jarvis.client.service.AppControlExecutor.askInApp(app, hit.app, hit.want, onWaiting)
+        }
+    }
+
+    /** One screen task: [want] is the chat line it answers, [first] what it says at once. */
+    private fun runScreenTask(
+        want: String,
+        first: String,
+        task: suspend ((String) -> Unit) -> com.jarvis.client.service.AppControlExecutor.Reply,
+    ): String {
         _screenTask.value = _screenTask.value.copy(
             phase = com.jarvis.client.data.AppControl.AskPhase.ASKING,
             sentence = first,
@@ -823,15 +847,13 @@ object JarvisRuntime {
         scope.launch {
             var shown = first
             fun say(phase: com.jarvis.client.data.AppControl.AskPhase, next: String) {
-                chat.settleAnswer(hit.want, shown, next)
+                chat.settleAnswer(want, shown, next)
                 shown = next
                 _screenTask.value = _screenTask.value.copy(phase = phase, sentence = next)
             }
-            chat.showPhoneAnswer(hit.want, first)
+            chat.showPhoneAnswer(want, first)
             try {
-                val reply = com.jarvis.client.service.AppControlExecutor.askInApp(app, hit.app, hit.want) {
-                    say(com.jarvis.client.data.AppControl.AskPhase.WAITING, it)
-                }
+                val reply = task { say(com.jarvis.client.data.AppControl.AskPhase.WAITING, it) }
                 when (reply) {
                     is com.jarvis.client.service.AppControlExecutor.Reply.Done -> {
                         _screenTask.value = _screenTask.value.copy(everPerformed = true)
