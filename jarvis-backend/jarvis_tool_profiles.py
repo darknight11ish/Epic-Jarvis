@@ -137,6 +137,7 @@ GOALS             = "backend/jarvis_goals.py"
 SETTINGS_REGISTRY = "backend/jarvis_settings_registry.py"
 FEATURE_GUIDE     = "backend/jarvis_feature_guide.py"
 FEATURE_CATALOGUE = "backend/jarvis_feature_catalogue.py"
+VISUALS = "backend/jarvis_visuals.py"
 SETUP             = "backend/jarvis_setup.py"
 SELF_PORTRAIT     = "backend/jarvis_self_portrait.py"
 MENUS             = "backend/jarvis_menus.py"
@@ -3065,7 +3066,7 @@ PROFILES: dict = {
         "id": "feature_guide",
         "title": "Explain one of Jarvis's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
-                "on?\" from the owner's own feature list - 196 rows in 9 groups, "
+                "on?\" from the owner's own feature list - 197 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
                 "counts in this sentence are checked against that module by the "
                 "suite, so they cannot go stale here.",
@@ -3210,7 +3211,7 @@ PROFILES: dict = {
         "tier": "always-available",
         "enable_hint": "In the shipped `[tools].enabled` list; on an older PC turn it on "
                        "under Settings, What asks first.",
-        "sources": [AGENT, "backend/jarvis_visuals.py"],
+        "sources": [AGENT, VISUALS],
     },
 
     "approval_policy": {

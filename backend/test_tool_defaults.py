@@ -151,7 +151,10 @@ DEFAULT_ENABLED = ["web_search", "change_setting", "feature_guide",
                    "set_timer", "set_reminder", "todo_add", "todo_done",
                    "coming_up",
                    # The four goal tools (the owner's choice, 2026-12-24).
-                   "goals_list", "goal_add", "goal_progress", "goal_done"]
+                   "goals_list", "goal_add", "goal_progress", "goal_done",
+                   # A picture card in the answer (2026-12-26): it draws,
+                   # and changes nothing.
+                   "show_visual"]
 
 #: What a fresh PC (no folder listed) is offered, in `jarvis_agent.TOOLS`
 #: order - `offered_tools` returns TOOLS order, never the file's order.
@@ -188,6 +191,8 @@ OFFERED_NO_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list",
                      # name, so it is not in DEFAULT_ENABLED - offered wherever
                      # change_setting is. See jarvis_agent.RIDES_WITH_SETTINGS.
                      "cloud_escalation", "github_mode", "feature_guide",
+                     # Picture cards (2026-12-26) sit where TOOLS puts them.
+                     "show_visual",
                      "refresh_abilities", "self_portrait",
                      "conversation_find", "conversation_open",
                      "approval_policy",
@@ -226,6 +231,7 @@ OFFERED_WITH_FOLDER = ["calculator", "memory_search", "phone_apps", "plugin_list
                        "project_checkpoint_reflect", "project_export_obsidian_hub",
                        "change_setting",
                        "cloud_escalation", "github_mode", "feature_guide",
+                       "show_visual",
                        "refresh_abilities", "self_portrait",
                        "conversation_find", "conversation_open",
                        "approval_policy",

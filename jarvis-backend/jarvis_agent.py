@@ -9529,27 +9529,20 @@ TOOLS: dict = {
     # says what is wrong, so the model can fix the call.
     SHOW_VISUAL_TOOL: Tool(
         SHOW_VISUAL_TOOL,
-        "Show a picture card in your answer: flashcards, a bar or line chart, a "
-        "flowchart, a quiz or a step-by-step guide. The owner can save or share "
-        "it. Give type, title and that type's list only: cards [{front, back}]; "
-        "kind (bar or line), unit and points [{label, value}]; nodes [{id like n1, "
-        "text, shape start/step/decision/end}] and edges [{from, to, label}]; "
-        "questions [{question, choices, answer (0 is the first), explain}]; steps "
-        "[{text, detail}]. If it needs facts, read them with your other tools "
-        "first; never make up numbers about the owner. Plain words: no links, "
-        "code or colours.",
+        "Draws a savable card. "
+        "flashcards: cards {front,back}. chart: kind bar/line, unit, points "
+        "{label,value}. flowchart: nodes {id,text,shape "
+        "start/step/decision/end}, edges {from,to,label}. quiz: questions "
+        "{question,choices,answer (0=first),explain}. steps: steps "
+        "{text,detail}. No links or code. Real numbers only.",
         {"type": "object", "properties": {
             "type": {"type": "string",
                      "enum": ["flashcards", "chart", "flowchart", "quiz", "steps"]},
-            "title": {"type": "string"},
-            "cards": {"type": "array", "items": {"type": "object"}},
-            "kind": {"type": "string", "enum": ["bar", "line"]},
-            "unit": {"type": "string"},
-            "points": {"type": "array", "items": {"type": "object"}},
-            "nodes": {"type": "array", "items": {"type": "object"}},
-            "edges": {"type": "array", "items": {"type": "object"}},
-            "questions": {"type": "array", "items": {"type": "object"}},
-            "steps": {"type": "array", "items": {"type": "object"}}},
+            "title": {"type": "string"}, "kind": {"type": "string"},
+            "unit": {"type": "string"}, "cards": {"type": "array"},
+            "points": {"type": "array"}, "nodes": {"type": "array"},
+            "edges": {"type": "array"}, "questions": {"type": "array"},
+            "steps": {"type": "array"}},
          "required": ["type", "title"]},
         _prepare_show_visual, _run_show_visual,
         gate_lookup_name=lambda args: "skill_list",
