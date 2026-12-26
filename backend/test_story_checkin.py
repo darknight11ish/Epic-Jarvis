@@ -198,5 +198,14 @@ for q in ("tell me a story", "help me write an email to my mum", "write my famil
           "can you help me write a short story about a dragon"):
     check(f"left to the model: {q}", _SP.hear(q) != {"desk_help": True})
 
+for q, want in (("write my story for me", SP.NOT_FOR_YOU), ("Can you write my grandma's life story for me?", SP.NOT_FOR_YOU),
+                ("write me my life story", SP.NOT_FOR_YOU), ("start a new story project", SP.ABOUT_DESK),
+                ("let's start a family story project", SP.ABOUT_DESK)):
+    res = Q.answer(q)
+    check(f"chat answers it: {q}", res is not None and res.reply == want, None if res is None else res.reply)
+for q in ("write me a story about a dragon", "write a story for me", "write my sister a birthday message",
+          "start a new project"):
+    check(f"not the desk's: {q}", SP.hear(q) is None, SP.hear(q))
+
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

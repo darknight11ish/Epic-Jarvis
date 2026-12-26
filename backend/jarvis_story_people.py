@@ -690,6 +690,20 @@ ABOUT_DESK = ("The Story desk is made for that: you record them or type, Atlas a
               "and it never writes the story for you. Say \"open the story desk\". On the phone it is under Brain, "
               "Story desk.")
 
+#: "Write my story for me": the owner wants to do the writing. A made-up story (a
+#: dragon) has no "my", "our" or relative in it, so it is left to the model.
+_WHOSE_LIFE = r"(?:(?:my|our) (?:own )?(?:life story|story|memoirs?)|(?:(?:my|our) )?" + _KIN + \
+    r"(?: life)? (?:stor(?:y|ies)|memoirs?))"
+_FOR_ME = re.compile(
+    r"(?:(?:can|could|will|would) you )?(?:please )?(?:just )?(?:write " + _WHOSE_LIFE + r" for (?:me|us)"
+    r"|write (?:me|us) " + _WHOSE_LIFE + r")", re.I)
+_PROJECT = re.compile(
+    r"(?:(?:can|could) (?:we|you) |let'?s |i want to |i'd like to )?(?:start|begin|create|make|set up) "
+    r"(?:a )?(?:new )?(?:family )?(?:story|stories|memoir) project", re.I)
+NOT_FOR_YOU = ("I'd rather not write it for you: it's yours. On the Story desk I ask questions, point out gaps "
+               "and help with the order, and you write it. Say \"open the story desk\". On the phone it is under "
+               "Brain, Story desk.")
+
 
 def hear(text) -> "dict | None":
     """What a sentence asks of the Story desk, or None when it is not about one of its people."""
@@ -697,6 +711,10 @@ def hear(text) -> "dict | None":
     said = re.sub(r"^(?:(?:hey|ok|okay) )?atlas[, ]+", "", said, flags=re.I)
     said = re.sub(r"[, ]+(?:please|thanks|thank you|atlas)$", "", said, flags=re.I)
     if _HELP.fullmatch(said):
+        return {"desk_help": True}
+    if _FOR_ME.fullmatch(said):
+        return {"desk_help": "write"}
+    if _PROJECT.fullmatch(said):
         return {"desk_help": True}
     if "stor" not in said.lower():
         return None
@@ -727,7 +745,7 @@ def hear(text) -> "dict | None":
 def answer(heard: dict) -> str:
     """The words to say, all of them written by code: no recording, quote, care note or page text."""
     if heard.get("desk_help"):
-        return ABOUT_DESK
+        return NOT_FOR_YOU if heard["desk_help"] == "write" else ABOUT_DESK
     found = heard.get("found") or []
     if not found:
         return f"I don't have anyone called {heard.get('who')} on the Story desk."

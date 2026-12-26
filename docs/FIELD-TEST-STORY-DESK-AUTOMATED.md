@@ -44,7 +44,8 @@ answers freely, so nothing guarantees what it says.
 | Sentence | Expected today |
 |---|---|
 | what is / how do I use / open the story desk; what can you do with stories | `->code` |
-| help me write my family stories | `->code`, points to the Story desk |
+| help me write my family stories; start a new story project | `->code`, points to the Story desk |
+| write my story for me | `->code`, offers to help you write it yourself |
 | how is Nana Rose's story coming along; check in every week; stop checking in | `->code` |
 | can it record audio; record my grandpa; book cover; publish; where are my files; share | `->model` |
 
@@ -53,10 +54,6 @@ answers freely, so nothing guarantees what it says.
 - Atlas has **no chat tool** that does things on the Story desk. It can open the
   desk, explain it, and give or schedule check-ins. It cannot add a person,
   record, write a page or publish from chat.
-- "start a new story project" is read as **open an app** called "new story
-  project". That is a bad answer.
-- "write my story for me" goes to the chat model, which may simply write it.
-  The refusal to write for you lives inside the desk, not in ordinary chat.
 
 Also try ten more wordings of your own (typos, "grandma" for a person saved as
 "Nana", two people with the same first name). Any crash is a FAIL.
