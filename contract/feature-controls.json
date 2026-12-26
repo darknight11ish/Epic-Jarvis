@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 199,
+  "feature_count": 200,
   "features": [
     {
       "id": "typing",
@@ -3041,7 +3041,7 @@
       "name": "Look at this",
       "group": "Screen and pictures",
       "surface": "both",
-      "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture. The picture waits in the question box.",
+      "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture; \"Show what Atlas sees\" then lists the buttons, switches, boxes and words. The picture waits in the question box.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -6460,7 +6460,7 @@
       "name": "Quick Settings tiles",
       "group": "Phone",
       "surface": "phone",
-      "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor.",
+      "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor. On the phone, the page called Reach Atlas from anywhere (in Settings) adds the Live tile for you and lists every way into Atlas.",
       "control": {
         "type": "refused",
         "setting_keys": [],
