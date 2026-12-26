@@ -34039,6 +34039,12 @@ cannot send it, and a request the project cannot take (a web page for a
 native-screens app) is refused in words. Files already saved in the task's git
 history are saved again, so the merge card shows the version that is built.
 
+**Screens from chat (2026-12-26).** `android_app` also takes `app_json`, the
+native-screens spec as JSON text. It is checked by the same validator as a
+pasted file, then written to the task's root `app.json` (no card) and built as
+above; a spec that fails a check writes nothing. It cannot be sent together
+with a web page, a title or colours, because the spec carries its own.
+
 ### 166.1 The template: what Jarvis writes, and what it will not take from a model
 
 The project is FIXED. It is strings inside `backend/jarvis_android_builder.py`,

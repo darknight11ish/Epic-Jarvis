@@ -3470,7 +3470,7 @@
   "type": "function",
   "function": {
    "name": "android_app",
-   "description": "Build a real Android app in one of the owner's app projects, or put a built one on their phone (action \"install\"). Atlas writes its own fixed project, so the model supplies only the page and an optional name - the app gets no permission at all. One card before Gradle, one before adb; nothing runs until the owner says yes. To change an app, build again with only what changes. Name the project; if there are several, ask instead of guessing.",
+   "description": "Build a real Android app in one of the owner's app projects, or put a built one on their phone (action \"install\"). Atlas writes its own fixed project, so the model supplies only the page and an optional name, or app_json for an app with several screens of its own - the app gets no permission at all. One card before Gradle, one before adb; nothing runs until the owner says yes. To change an app, build again with only what changes. Name the project; if there are several, ask instead of guessing.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -3513,6 +3513,10 @@
      "app_css": {
       "type": "string",
       "description": "the page's CSS, at most 96 KB"
+     },
+     "app_json": {
+      "type": "string",
+      "description": "screens instead of a page, as JSON: {name, package_tail, bg, accent, start, screens: up to 8 of {id, title, kind text|list|form, body [text] | items [{title, detail}] | fields [{key, label}] + save_label, buttons [{label, action {do: open, screen} or {do: show, text}}]}}"
      }
     },
     "required": []

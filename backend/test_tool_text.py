@@ -364,7 +364,10 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # request does not carry (which project, which task). 470
                    # leaves 30 tokens of headroom, the same shape as the
                    # exceptions above.
-                   "android_app": 470,
+                   # 600 since 2026-12-26: `app_json` spells out the screen
+                   # format, without which a model cannot write one that passes
+                   # the check (measured 580).
+                   "android_app": 600,
                    # The combined tools of 2026-12-12 (the Atlas tool review's
                    # change 3). Each one is shown IN PLACE OF its members, so the
                    # number to compare is the members' own total, measured on

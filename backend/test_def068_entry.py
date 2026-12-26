@@ -988,6 +988,72 @@ def t_a_changed_app_json_reaches_the_built_copy():
               state)
 
 
+def t_one_chat_turn_carries_the_screens():
+    """The whole path a model's tool call takes, argument checks included."""
+    app = fresh_app()
+    spec = {"name": "One", "package_tail": "one", "bg": "#101828", "accent": "#7cc4ff",
+            "start": "a", "screens": [{"id": "a", "title": "A", "kind": "text",
+                                       "body": ["Hi"]}]}
+    with FakeToolchain(_TMP / "tc-turn"), Ran() as ran:
+        call = OneCall({"project": app["id"], "task": app["tasks"][0],
+                        "app_json": json.dumps(spec)}).run()
+    check("one card and one build for a screens app asked for in chat",
+          len(call.gate_calls) == 1 and len(ran.calls) == 1
+          and call.told.get("built") is True, (call.told, call.gate_calls))
+    A._reset_for_tests()
+
+
+def t_screens_can_be_written_from_chat():
+    """2026-12-26: the multi-screen kind had no way in from chat - the tool
+    refused `app_json`, so only a paste on the PC could make one."""
+    app = fresh_app()
+    tool = AG.TOOLS["android_app"]
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    shipped = tdir / "app/src/main/assets/app.json"
+    spec = {"name": "Chores", "package_tail": "chores", "bg": "#101828",
+            "accent": "#7cc4ff", "start": "home", "screens": [
+                {"id": "home", "title": "Home", "kind": "text", "body": ["Hello"],
+                 "buttons": [{"label": "List", "action": {"do": "open", "screen": "jobs"}},
+                             {"label": "Hi", "action": {"do": "show", "text": "Hi"}}]},
+                {"id": "jobs", "title": "Jobs", "kind": "list",
+                 "items": [{"title": "Bins", "detail": "Tuesday"}]},
+                {"id": "add", "title": "Add", "kind": "form", "save_label": "Save",
+                 "fields": [{"key": "job", "label": "Job"}]}]}
+    with FakeToolchain(_TMP / "tc-screens"), NoProcess():
+        bad = dict(spec, permissions=["INTERNET"])
+        state, _ = tool.prepare(dict(base, app_json=json.dumps(bad)))
+        check("a spec that fails a check is refused and writes nothing",
+              isinstance(state, AG._AndroidRefused) and not (tdir / "app.json").exists()
+              and not A.is_template(tdir), state)
+        state, _ = tool.prepare(dict(base, app_json="{not json"))
+        check("text that is not JSON is refused in words",
+              isinstance(state, AG._AndroidRefused) and "not valid JSON" in state.problem,
+              state)
+        state, _ = tool.prepare(dict(base, app_json=json.dumps(spec),
+                                     index_html="<p></p>"))
+        check("screens and a web page together are refused",
+              isinstance(state, AG._AndroidRefused) and not A.is_template(tdir), state)
+        state, text = tool.prepare(dict(base, app_json=json.dumps(spec)))
+        check("screens sent in chat become a native-screens build",
+              isinstance(state, A.CommandPlan) and A.project_kind(tdir) == A.NATIVE
+              and "native screens: 3 screens" in text, (state, text[:200]))
+        spec["screens"][0]["body"] = ["Changed"]
+        state, text = tool.prepare(dict(base, app_json=json.dumps(spec)))
+        check("new screens in the same task are what gets built",
+              "Changed" in shipped.read_text(encoding="utf-8"), state)
+    # A web-page app can be turned into a screens app in the same task.
+    app = fresh_app()
+    base = {"project": app["id"], "task": app["tasks"][0]}
+    tdir = W.task_dir(app["app"], app["tasks"][0])
+    with FakeToolchain(_TMP / "tc-switch"), NoProcess():
+        tool.prepare(dict(base, index_html="<h1>page</h1>"))
+        state, text = tool.prepare(dict(base, app_json=json.dumps(spec)))
+    java = sorted(p.parent.name for p in (tdir / "app/src/main/java").rglob("MainActivity.kt"))
+    check("a page app given screens becomes a screens app with one activity",
+          A.project_kind(tdir) == A.NATIVE and java == ["chores"], (state, java))
+
+
 def main():
     try:
         for name, fn in list(globals().items()):
