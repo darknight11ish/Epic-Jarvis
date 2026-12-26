@@ -4458,6 +4458,12 @@ better than what the owner has until it has been measured on this PC** - when
 the PC's answer carries no measurement the panel says exactly that, in its own
 words, rather than letting a newer version number read as an upgrade.
 
+**Opening a program at a set time: both apps ask, the PC opens** (2026-12-26,
+JARVIS-API §21.11 `open-app`). Chat on either app sets it up and either app can
+approve its card; only the PC opens anything, because the program is on the PC.
+The "Then: Open a program" row is on the desktop's reminder form only, like every
+other reminder action.
+
 **A reminder's own action: the desktop CREATES it and the PC OPENS it, and that
 is one-sided on purpose** (2026-10-27, the owner's request: *"id likee to set
 custom reminders that open something ... like makinf a reminder that opens a
