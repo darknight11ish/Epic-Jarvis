@@ -816,8 +816,9 @@ fun SettingsScreen(
                 // presets as jobs, downloads and tests, drawn in the same row so
                 // no new menu id is needed (WelcomeSetupPlate.kt).
                 Column {
-                    SetupQuestionnaireSection()
+                    // Start here: the PC's models first, then how Atlas behaves.
                     WelcomeSetupSection()
+                    SetupQuestionnaireSection()
                 }
             }
 

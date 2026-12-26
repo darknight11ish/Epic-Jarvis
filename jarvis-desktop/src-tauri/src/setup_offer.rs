@@ -10,7 +10,7 @@
 //!   quiz card (the pure half is [`SetupState::tray_label`]);
 //! * the HUD's "Not now" command ([`hud_setup_dismiss`]), the one write this
 //!   whole feature needs from a window that holds no pairing token;
-//! * the first-run door: after the walkthrough, Settings opens at the quiz
+//! * the first-run door: after the walkthrough, Settings opens at "Start here"
 //!   ([`offer_after_onboarding`]).
 //!
 //! WHAT IT IS NOT. It never answers a question, never applies anything, never
@@ -401,7 +401,9 @@ pub(crate) fn offer_step(
     OfferStep::Raise
 }
 
-/// The first-run door: after the walkthrough, open Settings at the quiz.
+/// The first-run door: after the walkthrough, open Settings at step 1 of
+/// "Start here" (the card `first-run`, which leads on to the welcome setup and
+/// then the quiz; the owner's pick of one welcome flow, 2026-12-26).
 ///
 /// Called ONCE, from `lib.rs`, immediately after the first-run walkthrough was
 /// really shown - so it is the same "first launch" Q3 describes, not a window
@@ -420,7 +422,7 @@ pub(crate) fn offer_after_onboarding(app: AppHandle) {
             return;
         }
         holder.mark_offered();
-        if let Err(err) = crate::windows::show_settings_at(&app, "personalize-jarvis") {
+        if let Err(err) = crate::windows::show_settings_at(&app, "first-run") {
             crate::logfile::log(&format!(
                 "[jarvis] the Personalize Jarvis window could not be opened: {err}"
             ));
