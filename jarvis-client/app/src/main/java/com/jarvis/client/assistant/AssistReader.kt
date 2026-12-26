@@ -12,7 +12,11 @@ import com.jarvis.client.net.ScreenText
  * system says about each view; it decides nothing.
  *
  * What is copied, and for what:
- *  - the view's text, hint and id name, its input type and autofill hints
+ *  - the view's text, hint and id name, what kind of thing it is (class,
+ *    web tag, whether it can be pressed or switched) and its spoken name
+ *    (`contentDescription`), so the screen can be sorted
+ *    ([ScreenText.Outline]);
+ *  - its input type and autofill hints
  *    ([ScreenText.isSecretField] drops password, card and one-time-code
  *    fields from those, and the words inside them);
  *  - a web page's own `<input type="password">` (`htmlInfo`): Chrome and
@@ -58,12 +62,31 @@ object AssistReader {
                 children += convert(child, depth + 1, budget)
             }
         }
+        val html = runCatching { n.htmlInfo }.getOrNull()
+        // The pairs are android.util.Pair (fields first/second), not Kotlin's.
+        val attributes = runCatching {
+            html?.attributes.orEmpty().associate { it.first.lowercase() to it.second.orEmpty() }
+        }.getOrDefault(emptyMap())
+        val autofill = runCatching { n.autofillHints?.toList() }.getOrNull().orEmpty()
+        // A web box has no Android hint or id: its own words stand in. For
+        // boxes only - a "pin this" link must not read as a PIN field.
+        val tag = runCatching { html?.tag?.lowercase() }.getOrNull()
+        val webBox = tag == "input" || tag == "textarea" || tag == "select"
+        val web = if (webBox) attributes else emptyMap()
         return ScreenText.Node(
             text = runCatching { n.text?.toString() }.getOrNull(),
-            hint = runCatching { n.hint }.getOrNull(),
-            idName = runCatching { n.idEntry }.getOrNull(),
+            hint = runCatching { n.hint }.getOrNull() ?: web["placeholder"] ?: web["aria-label"],
+            idName = runCatching { n.idEntry }.getOrNull() ?: web["name"] ?: web["id"],
             inputType = inputTypeOf(n),
-            autofillHints = runCatching { n.autofillHints?.toList() }.getOrNull().orEmpty(),
+            autofillHints = autofill + listOfNotNull(web["autocomplete"]),
+            cls = runCatching { n.className }.getOrNull(),
+            desc = runCatching { n.contentDescription?.toString() }.getOrNull(),
+            clickable = runCatching { n.isClickable }.getOrDefault(false),
+            checkable = runCatching { n.isCheckable }.getOrDefault(false),
+            checked = runCatching { n.isChecked }.getOrDefault(false),
+            enabled = runCatching { n.isEnabled }.getOrDefault(true),
+            htmlTag = tag,
+            htmlType = web["type"],
             visible = runCatching { n.visibility == View.VISIBLE }.getOrDefault(false),
             blocked = runCatching { n.isAssistBlocked }.getOrDefault(true),
             children = children,
@@ -75,7 +98,6 @@ object AssistReader {
         val type = runCatching { n.inputType }.getOrDefault(0)
         val html = runCatching { n.htmlInfo }.getOrNull() ?: return type
         val isInput = html.tag?.equals("input", ignoreCase = true) == true
-        // The pairs are android.util.Pair (fields first/second), not Kotlin's.
         val passwordBox = html.attributes.orEmpty().any { p ->
             p.first.equals("type", ignoreCase = true) && p.second.equals("password", ignoreCase = true)
         }
