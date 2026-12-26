@@ -4850,7 +4850,7 @@ object JarvisRuntime {
      */
     suspend fun setupPlan(body: String): ApiResult<JsonObject> = api.setupPlan(body)
 
-    /** `GET /api/welcome` - the welcome setup (JARVIS-API section 269). A read. */
+    /** `GET /api/welcome` - the welcome setup (JARVIS-API section 275). A read. */
     suspend fun welcome(): ApiResult<JsonObject> = api.welcome()
 
     /**

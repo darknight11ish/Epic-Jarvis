@@ -1,4 +1,4 @@
-//! Picture cards in chat (docs/JARVIS-API.md section 269;
+//! Picture cards in chat (docs/JARVIS-API.md section 270;
 //! backend/jarvis_visuals.py).
 //!
 //! * [`chat_visual`] - `GET /api/chat/visual?id=<32 hex>`. The chat stream

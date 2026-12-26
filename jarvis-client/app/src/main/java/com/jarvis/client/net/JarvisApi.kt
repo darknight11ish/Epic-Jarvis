@@ -4862,7 +4862,7 @@ class JarvisApi(
     suspend fun setupPlan(json: String): ApiResult<JsonObject> =
         postObject(SetupQuestionnaire.PLAN_PATH, json)
 
-    /** `GET /api/welcome` - the welcome setup's reading (JARVIS-API section 269). */
+    /** `GET /api/welcome` - the welcome setup's reading (JARVIS-API section 275). */
     suspend fun welcome(): ApiResult<JsonObject> = probe(WelcomeSetup.PATH)
 
     /**

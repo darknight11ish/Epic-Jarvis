@@ -1,5 +1,5 @@
 /**
- * Settings -> "Welcome setup" (JARVIS-API section 269; the owner's five picks
+ * Settings -> "Welcome setup" (JARVIS-API section 275; the owner's five picks
  * of 2026-12-26). The DOM half; the calls are `welcome-bridge.js`.
  *
  * The flow, in the owner's order: ask to scan, scan, then the questions after

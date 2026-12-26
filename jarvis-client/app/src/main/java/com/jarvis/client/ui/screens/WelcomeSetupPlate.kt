@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 /**
- * "Welcome setup" on Settings (docs/JARVIS-API.md section 269; the PC's module
+ * "Welcome setup" on Settings (docs/JARVIS-API.md section 275; the PC's module
  * is `backend/jarvis_welcome.py`; [WelcomeSetup] holds the routes and bodies).
  *
  * The same flow as the desktop's card, in the owner's order: ask to scan, the

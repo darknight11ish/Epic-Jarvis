@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The welcome setup on the phone (JARVIS-API section 269): the reading, the
+ * The welcome setup on the phone (JARVIS-API section 275): the reading, the
  * bodies, and that only a confirmed step carries `confirm: true`.
  */
 class WelcomeSetupTest {

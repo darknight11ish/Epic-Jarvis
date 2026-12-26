@@ -2086,7 +2086,7 @@ permissions = [
   "allow-chat-table",
 ]
 
-# Picture cards in chat (JARVIS-API section 269). The Jarvis bar reads the card
+# Picture cards in chat (JARVIS-API section 275). The Jarvis bar reads the card
 # an answer announced, by id, and saves it to a file the owner picks in
 # Windows' own box (refused in Rust while the private lists are hidden or App
 # lock has locked Atlas).
@@ -2357,7 +2357,7 @@ description = "Read the setup questionnaire's questions, current values and last
 permissions = ["allow-setup-questionnaire"]
 
 # The welcome setup (2026-12-26, the owner's five picks; welcome_setup.rs; the
-# PC's module is backend/jarvis_welcome.py, JARVIS-API section 269): Settings
+# PC's module is backend/jarvis_welcome.py, JARVIS-API section 275): Settings
 # asks to scan this PC, reads the scan, sends the answers, saves the presets as
 # jobs, and starts downloads, tests and the web lookup - each of which the PC
 # asks on its OWN existing card. Only Settings shows it; nothing here approves.

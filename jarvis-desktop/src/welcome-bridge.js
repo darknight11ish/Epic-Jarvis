@@ -1,6 +1,6 @@
 /**
  * The welcome setup's calls to the PC - the only file that names the
- * desktop's bridge command or the verbs it sends (JARVIS-API section 269).
+ * desktop's bridge command or the verbs it sends (JARVIS-API section 275).
  *
  * ONE Tauri command, `welcome_setup` (src-tauri/src/welcome_setup.rs), with a
  * fixed list of verbs. `confirm: true` is sent only by `confirmed()`, which the

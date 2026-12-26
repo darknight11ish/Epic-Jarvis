@@ -12,7 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The welcome setup (docs/JARVIS-API.md section 269; the PC's module is
+ * The welcome setup (docs/JARVIS-API.md section 275; the PC's module is
  * `backend/jarvis_welcome.py`; the owner's five picks of 2026-12-26).
  *
  * The same flow as the desktop's Settings card: ask to scan, scan, the

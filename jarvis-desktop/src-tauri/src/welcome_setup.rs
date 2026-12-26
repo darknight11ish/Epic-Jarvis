@@ -1,4 +1,4 @@
-//! The welcome setup, for Settings (JARVIS-API section 269; the PC's module is
+//! The welcome setup, for Settings (JARVIS-API section 275; the PC's module is
 //! `backend/jarvis_welcome.py`, whose routes ride on `jarvis_setup.install()`:
 //! `GET /api/welcome` and `POST /api/welcome/<verb>`).
 //!

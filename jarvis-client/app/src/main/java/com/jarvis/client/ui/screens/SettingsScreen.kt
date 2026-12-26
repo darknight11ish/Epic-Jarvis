@@ -817,7 +817,7 @@ fun SettingsScreen(
             // and records no progress: the changes and the card's own state are
             // the PC's (docs/ARCHITECTURE.md section 8).
             if (drawn("setup-questionnaire")) item(key = "setup-questionnaire") {
-                // The welcome setup (2026-12-26; JARVIS-API section 269): the scan,
+                // The welcome setup (2026-12-26; JARVIS-API section 275): the scan,
                 // presets as jobs, downloads and tests, drawn in the same row so
                 // no new menu id is needed (WelcomeSetupPlate.kt).
                 Column {

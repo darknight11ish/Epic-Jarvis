@@ -867,7 +867,7 @@ fn main() {
             // suggestions. PC only on the backend; no card; writes held on a
             // stale link.
             "chat_table",
-            // Picture cards in chat (JARVIS-API section 269; the Jarvis bar
+            // Picture cards in chat (JARVIS-API section 270; the Jarvis bar
             // only): read a card by id, and save it where the owner picks.
             "chat_visual",
             "save_visual",
@@ -1500,7 +1500,7 @@ fn main() {
             // owner's confirmed answers one change at a time. Settings only.
             "setup_questionnaire",
             // The welcome setup (welcome_setup.rs; 2026-12-26; JARVIS-API
-            // section 269): scan, presets as jobs, downloads, tests. Settings only.
+            // section 275): scan, presets as jobs, downloads, tests. Settings only.
             "welcome_setup",
             // "Write like me" (voiceprint.rs; PR #665, 2026-10-20; JARVIS-API
             // section 133): read the owner's own writing samples and the

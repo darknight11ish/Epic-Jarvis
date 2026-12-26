@@ -193,7 +193,7 @@ pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
 // The welcome setup (welcome_setup.rs; 2026-12-26, the owner's five picks;
-// JARVIS-API section 269): scan, presets as jobs, downloads, each job's own
+// JARVIS-API section 275): scan, presets as jobs, downloads, each job's own
 // tests and the check. Settings only; every download, test and lookup is the
 // PC's own existing card.
 pub mod welcome_setup;

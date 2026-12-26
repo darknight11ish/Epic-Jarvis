@@ -1,5 +1,5 @@
 /**
- * The welcome setup on the desktop (2026-12-26; JARVIS-API section 269): the
+ * The welcome setup on the desktop (2026-12-26; JARVIS-API section 275): the
  * bridge's verbs match the Rust command and the PC's routes, only a confirmed
  * verb carries `confirm: true`, the page names no route, sets text with
  * textContent only, and the card and its script are in Settings.
