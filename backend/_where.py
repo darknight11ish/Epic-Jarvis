@@ -1771,6 +1771,12 @@ SHIPPED = (
     # Reached through jarvis_agent.choose_lane and jarvis_quick; no patch. Same
     # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_model_pick.py",
+    # The welcome setup (2026-12-26, the owner's five picks): ask to scan, scan
+    # every Windows card, presets as jobs in job-presets.json, downloads and each
+    # job's own tests, each on its existing card. Its routes ride on
+    # jarvis_setup.install() - the ONE call setup.patch already makes - so no
+    # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_welcome.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card

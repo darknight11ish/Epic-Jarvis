@@ -74,7 +74,10 @@ TOOL_CTX = 16384
 #: WHICH TESTS A JOB GETS (2026-12-21): a coding model is not judged on medical
 #: questions. Speed and spill are measured for every job.
 JOBS = {
-    "coding": ("coding", ("coding", "tools")),
+    # The real coding pack first (2026-12-26, the owner: "the coding
+    # benchmarking should be very coding specific"): a quick check runs the
+    # job's FIRST test, so a Coding preset is judged on coding work.
+    "coding": ("coding", ("coding_real", "coding", "tools")),
     "general": ("general", ("general", "tools")),
     "general_uncensored": ("general uncensored", ("general", "tools")),
     "medical": ("medical", ("quiz",)),
@@ -99,6 +102,7 @@ _JOB_WORDS = {
 }
 #: test -> (the score store's suite, what it is called)
 TESTS = {
+    "coding_real": ("coding_real", "Eight real coding tasks"),
     "coding": ("coding", "Six coding tasks"),
     "general": ("general", "Six general questions"),
     "quiz": ("medical_quiz", "Quiz (50 medical exam questions)"),
@@ -784,9 +788,10 @@ def jobs_words(jobs) -> str:
     return (head + " and " if head else "") + (names[-1] if names else "")
 
 
-CODING_LIMITS = ("The coding test runs each answer's code and checks the result, but it is only "
-                 "six small Python functions: it does not cover other languages, fixing bugs in "
-                 "a project or work across several files.")
+CODING_LIMITS = ("The coding tests run each answer's code against hidden tests, in Python only: "
+                 "the real coding tasks cover fixing a bug, parsing, a class with state, edge "
+                 "cases and a faster rewrite, but not other languages or work across several "
+                 "files of a project.")
 
 
 def tests_line(plan: dict) -> str:
@@ -795,7 +800,8 @@ def tests_line(plan: dict) -> str:
     what = f" for {jobs_words(plan['jobs'])}" if plan["jobs"] else ""
     return (f"Tests used{what}: {tests_words(plan['tests'])}."
             + (f" Not used: {tests_words(unused)}." if unused else "")
-            + (f" {CODING_LIMITS}" if "coding" in plan["tests"] else ""))
+            + (f" {CODING_LIMITS}" if {"coding", "coding_real"} & set(plan["tests"])
+               else ""))
 
 
 TAIL = "Nothing on this PC was changed."
@@ -905,6 +911,7 @@ def estimate_minutes(plan: dict) -> int:
     if "speed" in plan["tests"]:
         seconds += sizes * plan["passes"] * (REST_SECONDS + 75)
     seconds += sum({"quiz": 300, "tools": 600, "honesty": 300, "own": 120, "coding": 180,
+                    "coding_real": 420,
                     "general": 60, "pictures": 30, "recall": 120}.get(t, 0)
                    for t in plan["tests"])
     return max(5, int(round(seconds * len(plan["models"]) / 300.0)) * 5)

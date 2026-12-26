@@ -1499,6 +1499,9 @@ fn main() {
             // PC's current values, ask for the READ-ONLY plan, and apply the
             // owner's confirmed answers one change at a time. Settings only.
             "setup_questionnaire",
+            // The welcome setup (welcome_setup.rs; 2026-12-26; JARVIS-API
+            // section 269): scan, presets as jobs, downloads, tests. Settings only.
+            "welcome_setup",
             // "Write like me" (voiceprint.rs; PR #665, 2026-10-20; JARVIS-API
             // section 133): read the owner's own writing samples and the
             // switch, keep ONE sample, forget ONE after the page's own

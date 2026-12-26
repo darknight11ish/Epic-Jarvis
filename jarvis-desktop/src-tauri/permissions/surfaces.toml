@@ -2356,6 +2356,16 @@ identifier = "setup-questionnaire"
 description = "Read the setup questionnaire's questions, current values and last outcomes; ask for a read-only plan; and apply the owner's confirmed answers through the PC's existing setters, one change at a time. Settings only; nothing here approves a card."
 permissions = ["allow-setup-questionnaire"]
 
+# The welcome setup (2026-12-26, the owner's five picks; welcome_setup.rs; the
+# PC's module is backend/jarvis_welcome.py, JARVIS-API section 269): Settings
+# asks to scan this PC, reads the scan, sends the answers, saves the presets as
+# jobs, and starts downloads, tests and the web lookup - each of which the PC
+# asks on its OWN existing card. Only Settings shows it; nothing here approves.
+[[set]]
+identifier = "welcome-setup"
+description = "Run the welcome setup: ask to scan this PC, read the plan, save presets as jobs, and start downloads, tests and the expected-results lookup, each on the PC's own approval card. Settings only; nothing here approves a card."
+permissions = ["allow-welcome-setup"]
+
 # "Write like me" (PR #665, 2026-10-20; voiceprint.rs; the PC's module is
 # backend/jarvis_voiceprint.py, JARVIS-API section 133): Settings reads the
 # owner's OWN writing samples and their computed voiceprint, keeps ONE sample

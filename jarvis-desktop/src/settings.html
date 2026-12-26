@@ -495,6 +495,25 @@
         <span class="status" id="sq-status" role="status"></span>
       </section>
 
+      <!-- The welcome setup (2026-12-26, the owner's five picks; welcome-settings.js,
+           welcome-bridge.js, src-tauri/src/welcome_setup.rs; JARVIS-API section 269).
+           Atlas asks to scan this PC, then asks what you use it for, speed or
+           quality, keeping the model loaded, what to download and how much to
+           test, and saves one preset per job. Every download, test and web
+           lookup asks on the PC's own approval card. -->
+      <section class="card" id="welcome-setup">
+        <h2 id="wlc-title">Welcome setup</h2>
+        <p class="note" id="wlc-help">
+          Atlas looks at this PC's graphics cards, memory and disk (only after you
+          say yes), then suggests a preset for each job you use it for, with the
+          best model this PC can run. You choose what to download and how much to
+          test; each download and each test asks you first.
+        </p>
+        <div id="wlc-body"></div>
+        <p class="state" id="wlc-reading" role="status">Reading this PC…</p>
+        <span class="status" id="wlc-status" role="status"></span>
+      </section>
+
       <section class="card" id="connection">
         <h2>Connection</h2>
         <p class="note">
@@ -5153,6 +5172,7 @@
     <script type="module" src="smart-memory-settings.js"></script>
     <script type="module" src="self-review-settings.js"></script>
     <script type="module" src="setup-settings.js"></script>
+    <script type="module" src="welcome-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
   </body>
 </html>
