@@ -466,6 +466,9 @@ SHIPPED = (
     # Loose ends (2026-12-24): GET/POST /api/loose-ends from its own install(), called by
     # plugins/ready/loose-ends - no patch. One quiet list; nothing on it runs or approves anything.
     "jarvis_loose_ends.py",
+    # "Catch me up on this chat" (2026-12-26): answered by the fast path, no route and no patch. The model on this PC
+    # sums up one saved chat, only when asked.
+    "jarvis_catch_up.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",

@@ -22,6 +22,7 @@ object LooseEnds {
     const val TITLE = "Loose ends"
     const val INTRO = "Things that stopped half way. Nothing here runs or approves anything."
     const val EMPTY = "No loose ends right now."
+    const val CATCH_UP = "Catch me up on a chat when I ask"
     const val COPIED = "Copied. Paste it in the chat box and send it if you want to."
     const val MISSING = "Your PC's Atlas has no Loose ends list yet - update Atlas on the PC."
 
@@ -44,6 +45,8 @@ object LooseEnds {
 
     data class View(
         val on: Boolean,
+        /** "Catch me up on this chat"; null on a PC without it. */
+        val catchUp: Boolean? = null,
         val count: Int,
         val shown: Int,
         val why: String,
@@ -81,6 +84,7 @@ object LooseEnds {
         if (body["items"] !is JsonArray || body["types"] !is JsonArray) return null
         return View(
             on = body.flag("on"),
+            catchUp = (body["catch_up"] as? JsonPrimitive)?.booleanOrNull,
             count = body.number("count"),
             shown = body.number("shown").takeIf { it > 0 } ?: 5,
             why = body.text("why"),

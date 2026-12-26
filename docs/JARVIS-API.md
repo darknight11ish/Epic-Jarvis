@@ -47174,6 +47174,10 @@ changes it, at once, with no card. It is one change per request.
 
 **In chat and Atlas Live:** "what are my loose ends", "include guesses on loose ends", "sure things only on loose ends", "turn loose ends off", "keep loose ends for a year", "fade loose ends after a month", "never fade loose ends".
 
+**From your chats (added 2026-12-26).** Two more types, `meant` ("I need to email Sam" in the owner's own typed or spoken lines; plain code, at most 20) and `unanswered` (a saved chat that stops on the owner's message with no answer; chats whose answer came from a cloud model are left out, as cloud answers are not kept). Both are off until switched on (`set: {"types": {"meant": true}}`, or "turn on loose ends from chats"), and their lines are `guess: true`. Lines the sensitive-topic rules match are left out, except ones that only name another person. "pick up loose end 2" repeats that line of the last list and asks whether to help; it does nothing else.
+
+**Catch me up (added 2026-12-26).** `backend/jarvis_catch_up.py`, no route: a chat sentence, typed or Atlas Live. "catch me up on this chat" (also "sum up this chat", "where were we?"), "... today's / yesterday's chat", "... our chat about X". The model on this PC only; a long chat is read in pieces (at most 5: the first and the newest, and it says when part was left out). "This chat" is answered this way only when it is saved and at least a question and an answer long; otherwise the sentence is ordinary chat. Plain "catch me up" is still "What did I miss?" (22.9). `GET /api/loose-ends` carries `catch_up` (true to start); `set: {"catch_up": false}` or "turn catch me up off" switches it off.
+
 ## 268. The Story desk (added 2026-12-25)
 
 `backend/jarvis_story_desk.py` owns the route, `backend/jarvis_story_people.py` (profiles, board, help with asking) and
