@@ -187,6 +187,11 @@ def _pull_lines(*args, **kwargs):
 def is_installed(*args, **kwargs):
     """Declared cross-file name (fixture stub)."""
     return False
+
+
+def install(*args, **kwargs):
+    """Declared cross-file name (fixture stub)."""
+    return {}
 '''
 
 ADDED_BLOCK = ('def added_by_patch() -> str:\n'
