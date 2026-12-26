@@ -910,6 +910,10 @@ def _run_reminder_cancel(intent: Intent, sched, now: float, conversation=None) -
 # event goes on the Atlas calendar, and the answer says which calendar it was.
 
 _CAL_LEAD = r"(?:(?:can you|could you|would you|will you|please|go ahead and)\s+)*"
+#: The same words under a name of their own: `_CAL_LEAD` is defined again far
+#: below (the set-up questions), and a regex compiled on first use would get
+#: that one - "how do i skip gym" is a question, never a command.
+_CAL_PLEASE = _CAL_LEAD
 _CAL_ON_RE = re.compile(
     _CAL_LEAD + r"(?P<verb>add|put|pop|stick|schedule|enter|write|pencil(?:\s+in)?|book)\s+"
     r"(?P<a>.+?)\s+(?:to|on|in|into|onto)\s+(?:my|the|our)\s+"
@@ -1178,9 +1182,9 @@ def _cal_one_res() -> tuple:
                    + _WD + r"))"),
         re.compile(r"(?:the\s+|my\s+|our\s+)?(?P<next>next)\s+(?P<what>.+)"),
     )
-    skip = re.compile(_CAL_LEAD + r"skip\s+(?:the\s+|my\s+|our\s+)?(?P<what>[a-z0-9' ]{1,80}?)"
+    skip = re.compile(_CAL_PLEASE + r"skip\s+(?:the\s+|my\s+|our\s+)?(?P<what>[a-z0-9' ]{1,80}?)"
                       r"(?:\s+(?:on|in|from)\s+(?:my|the)\s+calendar)?")
-    cancel = re.compile(_CAL_LEAD + r"(?:cancel|delete|remove)\s+(?P<what>(?:" + one_day
+    cancel = re.compile(_CAL_PLEASE + r"(?:cancel|delete|remove)\s+(?P<what>(?:" + one_day
                         + r"|(?:this|next)\s+week)'s\s+[a-z0-9' ]{1,60}?)")
     return ways, skip, cancel
 

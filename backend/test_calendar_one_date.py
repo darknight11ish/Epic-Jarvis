@@ -131,6 +131,13 @@ def t_skipping_by_chat():
           say("skip tomorrow's meditation", now) is None)
 
 
+def t_a_question_is_not_a_command():
+    now = world("question")
+    for text in ("how do i skip gym on monday", "how do i cancel tomorrow's gym"):
+        got = Q._calendar_one_date_phrase(Q.normalise(text), now)
+        check(f"\"{text}\" changes nothing", got is None, got)
+
+
 def t_moving_by_chat():
     now = world("move")
     r = say("move gym on monday to 6pm", now)
@@ -188,7 +195,7 @@ def t_the_chat_tool():
 
 def main() -> int:
     for t in (t_the_store, t_skipping_by_chat, t_moving_by_chat, t_the_one_question,
-              t_the_chat_tool):
+              t_the_chat_tool, t_a_question_is_not_a_command):
         try:
             t()
         except Exception as exc:                            # noqa: BLE001
