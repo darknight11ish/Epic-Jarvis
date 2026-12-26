@@ -152,8 +152,8 @@ def t_no_folder():
 
 
 def t_it_is_a_reading_log_source():
-    check("registered for the nightly look", S.SOURCE in RL.SOURCES
-          and "jarvis_screenshot_words" in RL.SOURCE_MODULES)
+    RL.load_sources()
+    check("registered for the nightly look", S.SOURCE in RL.SOURCES)
 
 
 def t_the_chat_words():

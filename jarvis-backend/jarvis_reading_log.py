@@ -67,7 +67,7 @@ LOOK_KIND = "reading_look"
 NOTICE_KIND = "reading_notice"
 
 #: Modules that register a source when imported. A missing one is skipped.
-SOURCE_MODULES = ("jarvis_photo_search", "jarvis_screenshot_words")
+SOURCE_MODULES = ("jarvis_photo_search",)
 
 SETTINGS = (
     ("how_often", "How often Atlas looks for new things", "nightly", (
@@ -619,6 +619,10 @@ def load_sources() -> None:
             importlib.import_module(name)
         except Exception:                                     # noqa: BLE001 - not on this PC
             pass
+    try:
+        import jarvis_screenshot_words                       # noqa: F401 - registers itself
+    except Exception:                                         # noqa: BLE001 - not on this PC
+        pass
 
 
 # --------------------------------------------------------------------------
