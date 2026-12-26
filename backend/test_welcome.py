@@ -327,8 +327,15 @@ check("the chat change answers in words", "Testing: A quick check" in res.reply,
 # --------------------------------------------------------------------------
 print("\n-- wiring: the routes ride on jarvis_setup.install, no patch --")
 import jarvis_setup as SU  # noqa: E402
-src = (HERE / "jarvis_setup.py").read_text(encoding="utf-8")
-check("jarvis_setup.install calls jarvis_welcome.install", "jarvis_welcome.install(" in src)
+import ast  # noqa: E402
+_tree = ast.parse((HERE / "jarvis_setup.py").read_text(encoding="utf-8"))
+_install = next((n for n in ast.walk(_tree)
+                 if isinstance(n, ast.FunctionDef) and n.name == "install"), None)
+check("jarvis_setup.install calls jarvis_welcome.install",
+      _install is not None and any(
+          isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+          and n.func.attr == "install" and isinstance(n.func.value, ast.Name)
+          and n.func.value.id == "jarvis_welcome" for n in ast.walk(_install)))
 
 
 class Handler:

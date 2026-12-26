@@ -1392,7 +1392,7 @@ def change_settings(body) -> tuple:
             try:
                 v = float(body["limit_gb"]) if body["limit_gb"] not in (None, "") else None
             except (TypeError, ValueError):
-                return 400, {"ok": False, "error": "limit_gb must be a number of GB"}
+                return 400, {"ok": False, "error": "The space limit must be a number of gigabytes."}
             st["limit_gb"] = v if (v is None or v > 0) else None
             changed.append("limit_gb")
         if body.get("testing") in TESTINGS:
@@ -1525,7 +1525,7 @@ def handle_post(path: str, body, *, local: bool) -> tuple:
         return restart()
     if verb == "dismiss":
         return dismiss()
-    return 404, {"error": "not found"}
+    return 404, {"error": "The welcome setup has no step by that name. Nothing changed."}
 
 
 def install(Handler, *, origin_ok, token_ok, read_body):
@@ -1553,7 +1553,7 @@ def install(Handler, *, origin_ok, token_ok, read_body):
         split = str(getattr(self, "path", "") or "").split("?", 1)[0].rstrip("/")
         if split != PATH:
             if get0 is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "This PC has no page at that address."})
             return get0(self)
         if not _allowed(self):
             return None
@@ -1566,7 +1566,7 @@ def install(Handler, *, origin_ok, token_ok, read_body):
         split = str(getattr(self, "path", "") or "").split("?", 1)[0].rstrip("/")
         if split not in ROUTES_POST:
             if post0 is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "This PC has no page at that address."})
             return post0(self)
         if not _allowed(self):
             return None
