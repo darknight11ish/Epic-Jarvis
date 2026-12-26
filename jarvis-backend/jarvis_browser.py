@@ -128,14 +128,26 @@ def mesh_name_origin(origin: str, host_header: str, *, https: bool) -> str:
     return want if origin == want else ""
 
 
+def _is_mesh_origin(origin: str) -> bool:
+    try:
+        return (urlsplit(origin).hostname or "").endswith(NAME_SUFFIXES)
+    except ValueError:
+        return False
+
+
 def _add_origins(*origins: str) -> None:
-    """Add to `JARVIS_HUD_ORIGINS`, which the server reads on every request."""
+    """Add to `JARVIS_HUD_ORIGINS`, which the server reads on every request.
+    The mesh names learned here are capped at MAX_NAMES, newest kept, so the
+    list cannot grow without end (2026-12-26 security review); origins set by
+    hand that are not mesh names are always kept."""
     with _NAMES_LOCK:
         have = [o for o in os.environ.get("JARVIS_HUD_ORIGINS", "").split(",") if o.strip()]
         for origin in origins:
             if origin and origin not in have:
                 have.append(origin)
-        os.environ["JARVIS_HUD_ORIGINS"] = ",".join(have)
+        mesh = [o for o in have if _is_mesh_origin(o)]
+        drop = set(mesh[:-MAX_NAMES]) if len(mesh) > MAX_NAMES else set()
+        os.environ["JARVIS_HUD_ORIGINS"] = ",".join(o for o in have if o not in drop)
 
 
 def _saved_origins() -> list:
@@ -436,11 +448,29 @@ def install(handler_cls, *, devices, token_ok, server=None) -> str:
         peer, local = devices._peer_local(self)
         return devices.from_this_pc(peer, local) or devices.mesh_peer(peer, local) == "mesh"
 
+    def _signed_in(self) -> bool:
+        """True only when this request carries a real device key (header,
+        cookie or the one-time query). A plain look at the key, with no
+        side effects, so the server's own key check still counts each try
+        once; a peer the key check has blocked learns nothing."""
+        try:
+            if devices._bucket_blocked(self):
+                return False
+            key = devices._presented_key(self)
+            return (key.startswith(devices.KEY_PREFIX)
+                    and devices.check_device_key(key)[0] is not None)
+        except Exception:
+            return False
+
     def _learn(self) -> None:
+        """Remember the mesh name a browser used, so its origin is accepted.
+        Only for a request that already holds a real device key (2026-12-26
+        security review): before, any mesh peer could add a name with no key
+        at all, and the list had no limit."""
         try:
             origin = mesh_name_origin(self.headers.get("Origin"), self.headers.get("Host"),
                                       https=devices._is_https(self))
-            if origin and _near(self):
+            if origin and _near(self) and _signed_in(self):
                 _remember_origin(origin)
         except Exception:
             pass                    # the origin check then answers as before

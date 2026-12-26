@@ -87,6 +87,76 @@ for bad in (["example.com"], ["192.168.1.5"], ["8.8.8.8"], ["http://mypc.nord"],
     else:
         check(f"a certificate is refused for {bad}", False)
 
+# ------------------------------------- learning a mesh name needs a real key
+# 2026-12-26 security review: any mesh peer could add a name before any key
+# check, and the list had no limit. A stand-in handler and stand-in devices
+# module drive the real install() wrapper.
+def _learning_checks():
+    import types
+    learn_dir = Path(tempfile.mkdtemp(prefix="jarvis-browser-learn-"))
+    saved = (B.tls_dir, B.have_certificate, os.environ.get("JARVIS_HUD_ORIGINS"))
+    B.tls_dir = lambda: learn_dir
+    B.have_certificate = lambda: False
+    os.environ["JARVIS_HUD_ORIGINS"] = "http://set-by-hand.example:4719"
+    good = "jdk1.good"
+    dev = types.SimpleNamespace(
+        KEY_PREFIX="jdk1.",
+        _peer_local=lambda h: ("100.64.0.9", False),
+        from_this_pc=lambda peer, local: False,
+        mesh_peer=lambda peer, local: "mesh",
+        _is_https=lambda h: False,
+        _bucket_blocked=lambda h: getattr(h, "blocked", False),
+        _presented_key=lambda h: h.headers.get("X-Jarvis-Token") or "",
+        check_device_key=lambda k: ("ipad", None) if k == good else (None, "device_removed"))
+
+    class Handler:
+        path = "/api/events"
+
+        def __init__(self, host, key="", blocked=False):
+            self.headers = {"Origin": f"http://{host}", "Host": host}
+            if key:
+                self.headers["X-Jarvis-Token"] = key
+            self.blocked = blocked
+
+        def do_GET(self):
+            return "server"
+
+        def do_POST(self):
+            return "server"
+
+    try:
+        B.install(Handler, devices=dev, token_ok=lambda h: False)
+        names = lambda: os.environ.get("JARVIS_HUD_ORIGINS", "").split(",")
+        Handler("nokey.nord:4719").do_POST()
+        check("a mesh peer with no key learns no name",
+              "http://nokey.nord:4719" not in names(), names())
+        Handler("badkey.nord:4719", key="jdk1.bad").do_POST()
+        check("...nor with a wrong key", "http://badkey.nord:4719" not in names(), names())
+        Handler("blocked.nord:4719", key=good, blocked=True).do_POST()
+        check("...nor while the key check has blocked that peer",
+              "http://blocked.nord:4719" not in names(), names())
+        Handler("ipad.nord:4719", key=good).do_POST()
+        check("a real device key's request is remembered", "http://ipad.nord:4719" in names(),
+              names())
+        for i in range(B.MAX_NAMES + 5):
+            Handler(f"pc{i}.nord:4719", key=good).do_POST()
+        mesh = [o for o in names() if o.endswith(":4719") and ".nord" in o]
+        check(f"the learned names stop at {B.MAX_NAMES}, newest kept",
+              len(mesh) == B.MAX_NAMES and f"http://pc{B.MAX_NAMES + 4}.nord:4719" in mesh,
+              mesh)
+        check("an origin set by hand is never dropped by the limit",
+              "http://set-by-hand.example:4719" in names(), names())
+    finally:
+        B.tls_dir, B.have_certificate = saved[0], saved[1]
+        if saved[2] is None:
+            os.environ.pop("JARVIS_HUD_ORIGINS", None)
+        else:
+            os.environ["JARVIS_HUD_ORIGINS"] = saved[2]
+        shutil.rmtree(learn_dir, ignore_errors=True)
+
+
+_learning_checks()
+
 # ------------------------------------------------------------- the real server
 
 # A real install (JARVIS_BACKEND) has the server in it. The sweep's staged folder
