@@ -167,8 +167,13 @@ def t_the_deploy_carries_it():
     import reconcile_live_backend as R
     source = (REPO / "jarvis-backend" / "jarvis_hud.py").read_text(encoding="utf-8")
     helpers = "\n".join(R._delta_lines(R.PHONE_WAIT_HELPERS_FILE))
-    check("the helper delta is the base's own text", source.count(helpers) == 1)
-    check("the base's main() uses it", "    httpd = _serve_or_wait_for_phone(\n" in source)
+    base = [ast.dump(n) for n in ast.parse(source).body]
+    check("the helper delta is the base's own code",
+          all(base.count(ast.dump(n)) == 1 for n in ast.parse(helpers).body))
+    check("the base's main() uses it",
+          any(isinstance(n, ast.Call) and getattr(n.func, "id", None) == "_serve_or_wait_for_phone"
+              for f in ast.parse(source).body if getattr(f, "name", None) == "main"
+              for n in ast.walk(f)))
     order = list(R.DELTA_TABLE)
     check("the start delta comes after the phone-listener start delta",
           order.index("hud-phone-listener-start.patch") < order.index("hud-phone-wait-start.patch"))

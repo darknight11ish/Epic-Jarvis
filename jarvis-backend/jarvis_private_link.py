@@ -43,10 +43,12 @@ def read_status():
     if not program:
         return "missing", None
     try:
+        import jarvis_child_env
         done = subprocess.run(
             [program, "status", "--json", "--peers=false"],
             capture_output=True, timeout=_LIMIT, stdin=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            env=jarvis_child_env.inherited())
         data = json.loads(done.stdout.decode("utf-8", "replace"))
     except (OSError, subprocess.SubprocessError, ValueError):
         return "unreadable", None
