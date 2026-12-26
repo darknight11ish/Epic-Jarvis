@@ -6,11 +6,13 @@ import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.Manifest
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -37,11 +39,15 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import com.jarvis.client.FaceState
+import com.jarvis.client.FigureLiveActivity
+import com.jarvis.client.InternalLaunch
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
+import com.jarvis.client.appLockWouldLock
 import com.jarvis.client.data.ActivityPanelMode
 import com.jarvis.client.data.CardShield
 import com.jarvis.client.data.FLOATING_FPS
@@ -49,6 +55,7 @@ import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.data.FloatingClose
 import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.FloatingMotion
+import com.jarvis.client.data.FloatingTalk
 import com.jarvis.client.data.floatingInSight
 import com.jarvis.client.data.floatingMotion
 import com.jarvis.client.data.floatingScale
@@ -64,7 +71,11 @@ import com.jarvis.client.net.AnimalOptions
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.Steps
 import com.jarvis.client.net.TaskSteps
+import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.platform.PowerWatch
+import com.jarvis.client.voice.LiveRules
+import com.jarvis.client.voice.MicPress
+import com.jarvis.client.voice.VoiceSession
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +89,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -87,16 +101,19 @@ import kotlinx.coroutines.withTimeoutOrNull
  * `docs/JARVIS-API.md` section 56): a small, draggable Jarvis avatar drawn
  * on top of every other app (`TYPE_APPLICATION_OVERLAY`).
  *
- * Voice only, and display only. This window shows two things - a coloured
+ * Voice only. This window shows two things - a coloured
  * badge for whether the PC is reachable, and, by dimming the whole avatar,
  * whether this phone is actually listening at all right now (see
- * [updateAvatar]) - and does exactly one thing on a tap: bring the real app
- * to the front (holding it opens a small menu for its own size, movement and
- * Turn off; dragging it to the Close circle turns it off). It cannot approve a
- * card, or read anything out loud by itself - the microphone it answers to is
- * [WakeWordService]'s own "hey Jarvis" listener, started and stopped from
- * the app's own Checks screen, never from here (rule 4, and CLAUDE.md's "a
- * client must not do speech-to-text": nothing here transcribes anything).
+ * [updateAvatar]). A tap brings the real app to the front; holding it is the
+ * talk button ([startTalk]) and letting go sends; a double tap opens a small
+ * menu (Atlas Live, size, movement, Turn off); dragging it to the Close circle
+ * turns it off. It cannot approve a card. Talking goes through the app's own
+ * [VoiceSession], so the PC writes the words down (CLAUDE.md: "a client must
+ * not do speech-to-text") and every rule of the talk button applies. Nothing
+ * is recorded on the lock screen or behind App lock, and the microphone service
+ * type is held only while a held recording runs. Atlas Live started from the
+ * menu runs behind the figure ([LiveService] holds the microphone): the face
+ * acts out what Live is doing, with one line and End Live beside it.
  *
  * Started and stopped only from [MainActivity]'s own `LaunchedEffect`, which
  * is the one place that both reads the setting and re-checks the permission
@@ -178,8 +195,21 @@ class AvatarOverlayService : Service() {
 
     // The Close circle shown while the icon is dragged.
     private var closeTarget: TextView? = null
-    /** The panel on screen is the hold-down menu. */
+    /** The panel on screen is the double-tap menu. */
     private var menuUp = false
+
+    // Hold to talk: the recording this window started, and its "Listening" line.
+    private var talking = false
+    private var talkFrom = 0L
+    private var loudest = 0f
+    private var talkWatch: Job? = null
+    private var talkDone: Job? = null
+    private var listenChip: TextView? = null
+
+    // Atlas Live behind the figure: its line and buttons.
+    private var liveBar: LinearLayout? = null
+    private var liveText: TextView? = null
+    private var liveQuiet: View? = null
 
     /** The phone is awake and unlocked: a window over other apps can be seen ([floatingInSight]). */
     private val awake = MutableStateFlow(true)
@@ -264,6 +294,15 @@ class AvatarOverlayService : Service() {
         // and comes back when the card leaves ([CardShield]).
         scope.launch { CardShield.onScreen.collect { showOrHide() } }
         out = scope.launch { hangOut() }
+        scope.launch {
+            JarvisRuntime.liveStatus.map { LiveRules.onHere(it) }.distinctUntilChanged().collectLatest { on ->
+                while (on) {
+                    drawLive()
+                    delay(LIVE_TICK_MS)
+                }
+                hideLive()
+            }
+        }
         val settings = JarvisRuntime.settings
         looker = scope.launch {
             combine(
@@ -332,6 +371,8 @@ class AvatarOverlayService : Service() {
         stopPower = null
         closePanel()
         hideCloseTarget()
+        endTalk(send = false)
+        hideLive()
         scope.cancel()
         removeAvatarView()
         super.onDestroy()
@@ -399,8 +440,19 @@ class AvatarOverlayService : Service() {
         }
         root.setOnTouchListener(DragAndTap(layoutParams))
         // For TalkBack, whose double tap is a click: it opens the app at once.
+        // Talking and the menu are its own actions, since a hold and a double
+        // tap on the face are gestures TalkBack keeps for itself.
         root.contentDescription = getString(R.string.avatar_overlay_open)
         root.setOnClickListener { openApp() }
+        ViewCompat.addAccessibilityAction(root, getString(R.string.avatar_overlay_talk)) { _, _ ->
+            if (talking) endTalk(send = true) else startTalk(held = false)
+            true
+        }
+        ViewCompat.addAccessibilityAction(root, getString(R.string.avatar_overlay_menu)) { _, _ ->
+            closePanel()
+            openMenu()
+            true
+        }
         // Whether the app in front has the whole screen (a video, a game): it
         // has hidden the status bar.
         root.setOnApplyWindowInsetsListener { _, insets ->
@@ -544,6 +596,9 @@ class AvatarOverlayService : Service() {
             awake.value && !away && !outOfPicture && (faceShown || icon)
         root.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) closePanel()
+        // Nothing keeps listening behind a lock screen or a card.
+        if (!show && !outOfPicture) endTalk(send = false)
+        liveBar?.visibility = root.visibility
         if (CardShield.onScreen.value) hideCloseTarget()
         moveIcon()
     }
@@ -636,7 +691,7 @@ class AvatarOverlayService : Service() {
                 JarvisRuntime.appearance.look.value.stillAnimal,
                 JarvisRuntime.appearance.animalMigrated.value,
             )
-            val may = !grave && !still && panelView == null && JarvisRuntime.settings.floatingIconMotion.value &&
+            val may = !grave && !still && !talking && liveBar == null && panelView == null && JarvisRuntime.settings.floatingIconMotion.value &&
                 ValueAnimator.areAnimatorsEnabled() && now - movedAt > HangOut.LEFT_ALONE_MS
             if (!may) {
                 path = emptyList()
@@ -723,8 +778,8 @@ class AvatarOverlayService : Service() {
 
     /**
      * Drag to move the window, or onto the Close circle to turn it off; hold
-     * still for the small menu; a short, near-still touch is a tap instead,
-     * which brings the real app to the front. The same distinction any
+     * still to talk and let go to send (slide away to drop it); a short,
+     * near-still touch is a tap, and two are the menu. The same distinction any
      * floating-icon feature needs, because [WindowManager]'s own touch
      * events give this class both a click and a drag on the same listener,
      * with nothing else to tell them apart.
@@ -737,6 +792,12 @@ class AvatarOverlayService : Service() {
         private var downAt = 0L
         private var dragged = false
         private var lastTap = 0L
+        /** This touch is the second tap of a double tap. */
+        private var second = false
+        private val single = Runnable {
+            lastTap = 0L
+            onTap()
+        }
         private var held = false
         private var overClose = false
         private var holder: View? = null
@@ -745,7 +806,7 @@ class AvatarOverlayService : Service() {
             held = true
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             closePanel()
-            openMenu()
+            startTalk(held = true)
         }
 
         override fun onTouch(v: View, event: MotionEvent): Boolean {
@@ -760,6 +821,10 @@ class AvatarOverlayService : Service() {
                     held = false
                     overClose = false
                     holder = v
+                    second = lastTap != 0L &&
+                        SystemClock.elapsedRealtime() - lastTap < ViewConfiguration.getDoubleTapTimeout()
+                    // The first tap waits to see whether this is its second.
+                    v.removeCallbacks(single)
                     faceView?.touched()
                     v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
                     return true
@@ -767,6 +832,12 @@ class AvatarOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - downX).toInt()
                     val dy = (event.rawY - downY).toInt()
+                    if (talking) {
+                        // A finger that wobbles while talking does not drag it.
+                        val away = dp(FloatingTalk.SLIDE_AWAY_DP)
+                        if (abs(dx) <= away && abs(dy) <= away) return true
+                        endTalk(send = false)
+                    }
                     if (!dragged && (abs(dx) > TAP_SLOP_PX || abs(dy) > TAP_SLOP_PX)) {
                         dragged = true
                         v.removeCallbacks(hold)
@@ -795,6 +866,7 @@ class AvatarOverlayService : Service() {
                     v.removeCallbacks(hold)
                     holder = null
                     hideCloseTarget()
+                    endTalk(send = event.action == MotionEvent.ACTION_UP)
                     if (dragged) movedAt = SystemClock.elapsedRealtime()
                     if (dragged && overClose && event.action == MotionEvent.ACTION_UP) {
                         Toast.makeText(this@AvatarOverlayService, CLOSED_WORDS, Toast.LENGTH_LONG).show()
@@ -802,19 +874,22 @@ class AvatarOverlayService : Service() {
                         return true
                     }
                     if (!dragged && !held && quick && event.action == MotionEvent.ACTION_UP) {
-                        // One tap is a trick and two open the app, as on Home;
-                        // with a run to show, one tap opens the panel.
-                        val at = SystemClock.elapsedRealtime()
-                        val second = at - lastTap < ViewConfiguration.getDoubleTapTimeout()
+                        // One tap is a trick, or the panel or the app; two
+                        // are the menu, so those two wait a moment.
                         val trick = faceShown && panelView == null && !panelFits() &&
                             ExtrasNow.tapIsTrick(FloatingFaceView.character(), JarvisRuntime.face.value)
                         faceView?.touched()
-                        if (trick && !second) {
-                            lastTap = at
-                            ExtrasNow.trick()
-                        } else {
+                        if (second) {
                             lastTap = 0L
-                            onTap()
+                            closePanel()
+                            openMenu()
+                        } else {
+                            lastTap = SystemClock.elapsedRealtime()
+                            if (trick) {
+                                ExtrasNow.trick()
+                            } else {
+                                v.postDelayed(single, ViewConfiguration.getDoubleTapTimeout().toLong())
+                            }
                         }
                     }
                     return true
@@ -844,8 +919,8 @@ class AvatarOverlayService : Service() {
     )
 
     /**
-     * The panel under the face. With [menu] it holds the hold-down menu's few
-     * look-only settings instead of the live activity lines.
+     * The panel under the face. With [menu] it holds the double-tap menu
+     * instead of the live activity lines.
      */
     private fun openPanel(menu: Boolean = false) {
         if (panelView != null || pipUpNow || CardShield.onScreen.value) return
@@ -905,9 +980,9 @@ class AvatarOverlayService : Service() {
     private fun openMenu() = openPanel(menu = true)
 
     /**
-     * The hold-down menu (the owner's request of 2026-12-23): how big the icon
-     * is, whether it moves, open the app, turn it off. Looks only - nothing
-     * here touches security, the PC or a card.
+     * The double-tap menu (the owner's requests of 2026-12-23 and 2026-12-25):
+     * Atlas Live first, then how big the icon is, whether it moves, open the
+     * app, turn it off. Nothing here touches security or a card.
      */
     private fun drawMenu(panel: LinearLayout) {
         val settings = JarvisRuntime.settings
@@ -918,7 +993,15 @@ class AvatarOverlayService : Service() {
             buttons.forEach { addView(it) }
         }
         panel.removeAllViews()
-        panel.addView(text("Size: ${size.label}", titleColor, 14f))
+        val live = JarvisRuntime.liveOnHere()
+        panel.addView(
+            row(
+                button(if (live) LiveRules.END_LIVE else "Atlas Live", titleColor) {
+                    closePanel()
+                    if (live) JarvisRuntime.liveEndNow() else startLive()
+                },
+            ),
+        )
         panel.addView(
             row(
                 button("Smaller", titleColor) {
@@ -947,6 +1030,254 @@ class AvatarOverlayService : Service() {
                 button("Close menu", bodyColor) { closePanel() },
             ),
         )
+    }
+
+    // ------------------------------------------------ hold to talk
+
+    /**
+     * The talk button, from the floating figure. [held] false is TalkBack's
+     * action, which has no finger to lift: a pause sends, as a tap on Home does.
+     */
+    private fun startTalk(held: Boolean) {
+        if (talking || CardShield.onScreen.value) return
+        val voice = JarvisRuntime.voice
+        val security = JarvisRuntime.settings.security.value
+        val why = FloatingTalk.refusal(
+            phoneLocked = DeviceSecure.isLocked(this),
+            appWouldLock = appLockWouldLock(SystemClock.elapsedRealtime(), security),
+            micAllowed = micAllowed(),
+            pcAnswered = voice.answered.value,
+            canTalk = voice.status.value.canPushToTalk,
+            cannotWhy = voice.status.value.listening.pushToTalkWhy,
+        )
+        if (why != null) return say(why)
+        // Live has the microphone already: the figure is being heard.
+        if (JarvisRuntime.liveOnHere()) return say(LiveRules.SEEN.getValue("busy_mic") + ".")
+        // Android lets a service record only as a microphone service, and may
+        // refuse that from behind another app.
+        talkDone?.cancel()
+        if (!goForeground(mic = true)) return say(FloatingTalk.BLOCKED)
+        // Refused above unless the phone is unlocked right now.
+        voice.begin(unlockedAtPress = true)
+        val refused = voice.notice.value
+        if (refused != null && refused != MicPress.RECORDING) {
+            goForeground()
+            return say(refused)
+        }
+        if (held) voice.holdStarted()
+        talking = true
+        talkFrom = SystemClock.elapsedRealtime()
+        loudest = 0f
+        showListening(if (held) FloatingTalk.LISTENING else FloatingTalk.LISTENING_TAP)
+        talkWatch = scope.launch {
+            var opened = false
+            while (talking) {
+                delay(TALK_TICK_MS)
+                loudest = maxOf(loudest, voice.micLevel.value ?: 0f)
+                val on = recording(voice)
+                if (on) opened = true
+                // Refused: take the chip down now and give the recorder's reason.
+                if (!opened && ended(voice) != null) endTalk(send = false)
+                // It ended by itself: the time cap, a pause, or no microphone.
+                if (opened && !on) endTalk(send = true)
+            }
+        }
+    }
+
+    private fun micAllowed(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun recording(voice: VoiceSession): Boolean =
+        voice.phase.value == VoiceSession.Phase.CAPTURING || voice.queueRecording.value
+
+    private fun ended(voice: VoiceSession): String? =
+        FloatingTalk.endedWith(recording(voice), voice.notice.value, MicPress.RECORDING)
+
+    /** Lets go: [send] as a release of the talk button, else nothing is kept. */
+    private fun endTalk(send: Boolean) {
+        if (!talking) return
+        talking = false
+        talkWatch?.cancel()
+        talkWatch = null
+        hideListening()
+        val voice = JarvisRuntime.voice
+        // Only silence, to the last sample: Android muted the microphone.
+        // A recorder that refused gave its own reason; that one is said, not this.
+        val why = ended(voice)
+        val muted = send && why == null &&
+            FloatingTalk.heardNothing(loudest, SystemClock.elapsedRealtime() - talkFrom)
+        if (send && !muted && why == null) voice.release() else voice.cancel()
+        if (muted) say(FloatingTalk.BLOCKED)
+        why?.let { say(it) }
+        talkDone = scope.launch {
+            // The microphone type stays until the recorder has stopped.
+            while (recording(voice)) delay(TALK_TICK_MS)
+            goForeground()
+            if (!send || muted || why != null) return@launch
+            // What the app would show under its talk button, said here too.
+            voice.awaitIdle()
+            voice.notice.value?.let { say(it) }
+        }
+    }
+
+    private fun say(words: String) {
+        Toast.makeText(this, words, Toast.LENGTH_LONG).show()
+    }
+
+    /** The clear sign that the microphone is open. Never takes a touch. */
+    private fun showListening(words: String) {
+        hideListening()
+        val view = text("\uD83C\uDFA4 $words", titleColor, 14f).apply {
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = pill(badColor)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = dp(CLOSE_FROM_BOTTOM_DP)
+        }
+        runCatching { windowManager.addView(view, lp) }
+            .onSuccess { listenChip = view }
+            .onFailure { Log.w(TAG, "could not add the listening line", it) }
+    }
+
+    private fun hideListening() {
+        val view = listenChip ?: return
+        listenChip = null
+        runCatching { windowManager.removeView(view) }
+            .onFailure { Log.w(TAG, "could not remove the listening line", it) }
+    }
+
+    private fun pill(edge: Int) = GradientDrawable().apply {
+        cornerRadius = dp(20).toFloat()
+        setColor(panelColor)
+        setStroke(dp(2), edge)
+    }
+
+    // ------------------------------------------------ Atlas Live behind it
+
+    /**
+     * Atlas Live from the menu, without opening Atlas ([FigureLiveActivity]).
+     * App lock that would ask again, or a microphone not yet allowed, needs the
+     * app itself: then it opens, as the Live tile does.
+     */
+    private fun startLive() {
+        if (DeviceSecure.isLocked(this)) return say(FloatingTalk.LOCKED)
+        val security = JarvisRuntime.settings.security.value
+        val locked = appLockWouldLock(SystemClock.elapsedRealtime(), security)
+        val intent = if (locked || !micAllowed()) {
+            if (locked) say(FloatingTalk.APP_LOCK)
+            Intent(this, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_START_LIVE)
+                .putExtra(InternalLaunch.EXTRA_PROOF, InternalLaunch.token(this))
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        } else {
+            Intent(this, FigureLiveActivity::class.java)
+        }
+        runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { Log.w(TAG, "could not start Atlas Live", it) }
+    }
+
+    /** The face acts out Live, and one line with End Live stays beside the figure. */
+    private fun drawLive() {
+        val voice = JarvisRuntime.voice
+        val phase = voice.phase.value
+        val micOpen = LiveService.listening.value && JarvisRuntime.liveMic.value != null
+        val now = FloatingTalk.live(
+            speaking = phase == VoiceSession.Phase.SPEAKING,
+            thinking = phase == VoiceSession.Phase.THINKING || JarvisRuntime.liveFlash.value.let {
+                it.thinking && SystemClock.elapsedRealtime() < it.until
+            },
+            micOpen = micOpen,
+        )
+        faceView?.live = when (now) {
+            FloatingTalk.Live.LISTENING -> FaceState.LISTENING
+            FloatingTalk.Live.THINKING -> FaceState.THINKING
+            FloatingTalk.Live.SPEAKING -> FaceState.SPEAKING
+            FloatingTalk.Live.WAITING -> null
+        }
+        val why = LiveRules.sign(
+            JarvisRuntime.liveStatus.value,
+            stale = JarvisRuntime.stale.value || JarvisRuntime.liveLinkDown,
+            cardShown = JarvisRuntime.liveCardHolds(),
+        ).detail
+        val words = FloatingTalk.liveWords(now, micOpen, why)
+        if (liveBar == null) addLiveBar()
+        liveText?.let { if (it.text.toString() != words) it.text = words }
+        liveQuiet?.visibility = if (now == FloatingTalk.Live.SPEAKING) View.VISIBLE else View.GONE
+        placeLiveBar()
+    }
+
+    private fun addLiveBar() {
+        if (CardShield.onScreen.value) return
+        val words = text("", titleColor, 14f).apply {
+            maxWidth = dp(PANEL_WIDTH_DP) / 2
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val quiet = button(LiveRules.STOP_TALKING, titleColor) { JarvisRuntime.voice.stopSpeaking() }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(6), 0)
+            background = pill(badColor)
+            addView(words)
+            addView(quiet)
+            // Ending is never held and never asks.
+            addView(button(LiveRules.END_LIVE, chrome.badInk.toArgb()) { JarvisRuntime.liveEndNow() })
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        runCatching { windowManager.addView(bar, lp) }
+            .onSuccess {
+                liveBar = bar
+                liveText = words
+                liveQuiet = quiet
+                bar.visibility = avatarView?.visibility ?: View.GONE
+            }
+            .onFailure { Log.w(TAG, "could not add the Live line", it) }
+    }
+
+    /** Under the figure, or above it when it is low on the screen. */
+    private fun placeLiveBar() {
+        val bar = liveBar ?: return
+        val anchor = avatarParams ?: return
+        val lp = bar.layoutParams as? WindowManager.LayoutParams ?: return
+        val screen = resources.displayMetrics
+        val x = (anchor.x + anchor.width / 2 - bar.width / 2)
+            .coerceIn(dp(8), maxOf(dp(8), screen.widthPixels - bar.width - dp(8)))
+        val y = if (anchor.y < screen.heightPixels / 2) {
+            anchor.y + anchor.height + dp(4)
+        } else {
+            anchor.y - maxOf(bar.height, dp(48)) - dp(4)
+        }
+        if (x == lp.x && y == lp.y) return
+        lp.x = x
+        lp.y = y
+        runCatching { windowManager.updateViewLayout(bar, lp) }
+    }
+
+    private fun hideLive() {
+        faceView?.live = null
+        val view = liveBar ?: return
+        liveBar = null
+        liveText = null
+        liveQuiet = null
+        runCatching { windowManager.removeView(view) }
+            .onFailure { Log.w(TAG, "could not remove the Live line", it) }
     }
 
     private fun showCloseTarget() {
@@ -1109,7 +1440,8 @@ class AvatarOverlayService : Service() {
 
     // ------------------------------------------------------------ foreground
 
-    private fun goForeground(): Boolean {
+    /** [mic] adds the microphone type, only while the figure records. */
+    private fun goForeground(mic: Boolean = false): Boolean {
         val stop = PendingIntent.getService(
             this,
             0,
@@ -1142,7 +1474,8 @@ class AvatarOverlayService : Service() {
                 this,
                 NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                    if (mic) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0,
             )
             true
         } catch (e: Exception) {
@@ -1181,6 +1514,8 @@ class AvatarOverlayService : Service() {
         private const val BADGE_SIZE_DP = 16
         private const val TAP_SLOP_PX = 24
         private const val TAP_MAX_MS = 300L
+        private const val TALK_TICK_MS = 100L
+        private const val LIVE_TICK_MS = 300L
         private const val FULL_ALPHA = 1.0f
         private const val CLOSE_SIZE_DP = 72
         private const val CLOSE_FROM_BOTTOM_DP = 112

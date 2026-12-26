@@ -166,6 +166,8 @@
     <string name="avatar_overlay_text">The small avatar is on your screen. Tap "Turn off"
         below, or turn "Floating Atlas" off in Settings.</string>
     <string name="avatar_overlay_open">Atlas. Double tap to open the app.</string>
+    <string name="avatar_overlay_talk">Talk to Atlas, or stop and send</string>
+    <string name="avatar_overlay_menu">Open the menu</string>
     <string name="avatar_overlay_stop">Turn off</string>
 
     <!-- The Atlas Live extras (2026-09-28): the Quick Settings tile, and the

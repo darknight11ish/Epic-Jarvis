@@ -36,6 +36,14 @@ internal class FloatingFaceView(context: Context) : View(context) {
     /** The face chosen in both apps, or null for the two that need a window of their own. */
     fun face(): Face? = faceNow()
 
+    /** What Atlas Live is doing, for the face to act out; null outside Live. */
+    var live: com.jarvis.client.FaceState?
+        get() = loose.forced
+        set(value) {
+            if (value != loose.forced) loose.touched()
+            loose.forced = value
+        }
+
     /** The finger is on it: awake again. */
     fun touched() = loose.touched()
 
