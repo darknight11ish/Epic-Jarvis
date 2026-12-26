@@ -283,30 +283,30 @@ private fun ChatNotesList(notes: ReadingNew.Notes, enabled: Boolean, send: (Stri
                     },
                 )
                 Quiet("Cancel", onClick = { editing = "" })
-                continue
+            } else {
+                Text(
+                    if (line.held) "${line.text} (sensitive: waiting for your yes)" else line.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = chrome.textHi,
+                )
+                if (line.held) {
+                    Quiet("Keep", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "keep")) })
+                }
+                if (line.newer.isNotEmpty()) {
+                    Text("Newer: ${line.newer}", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    Quiet("Use the newer one", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "use_newer")) })
+                    Quiet("Keep mine", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "keep")) })
+                }
+                Quiet(
+                    "Edit",
+                    enabled = enabled,
+                    onClick = {
+                        editing = line.id
+                        draft = line.text
+                    },
+                )
+                Quiet("Remove", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "remove")) })
             }
-            Text(
-                if (line.held) "${line.text} (sensitive: waiting for your yes)" else line.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = chrome.textHi,
-            )
-            if (line.held) {
-                Quiet("Keep", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "keep")) })
-            }
-            if (line.newer.isNotEmpty()) {
-                Text("Newer: ${line.newer}", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-                Quiet("Use the newer one", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "use_newer")) })
-                Quiet("Keep mine", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "keep")) })
-            }
-            Quiet(
-                "Edit",
-                enabled = enabled,
-                onClick = {
-                    editing = line.id
-                    draft = line.text
-                },
-            )
-            Quiet("Remove", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "remove")) })
         }
     }
 }
