@@ -55468,6 +55468,7 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     because this module is copied to the owner's PC whole. The route is told
     apart from a direct caller by what only it passes: no scheduler of its
     own, the request's address, and the app's conversation id."""
+    peer = _asking_peer(peer, local, client_surface)
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
                              project=project)
@@ -55476,6 +55477,24 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
             and isinstance(body.get("conversation_id"), str)):
         _keep_in_history(body, res, now, private)
     return res
+
+
+def _asking_peer(peer, local, client_surface: Optional[str] = None):
+    """The address "only from this PC" checks should judge this turn by.
+
+    A phone's Atlas Live turn (and an errand it starts) reaches /api/chat from
+    this PC itself - jarvis_live_turn calls 127.0.0.1 - and says it is the
+    phone with X-Jarvis-Surface. Judged by address alone it passed every
+    PC-only check, so "watch with me" spoken on the phone started watching the
+    PC's screen (security review, 2026-12-26). Such a turn gets "", which no
+    PC-only check accepts. The header can only take rights away here."""
+    if peer is None or _client_surface(peer, local, client_surface) != "phone":
+        return peer
+    try:
+        import jarvis_owner_check as OC
+        return "" if OC.from_this_pc(peer, local) else peer
+    except Exception:                       # noqa: BLE001 - cannot tell: not this PC
+        return ""
 
 
 def _keep_in_history(body: dict, res, now: Optional[float], private: Optional[bool]) -> None:
