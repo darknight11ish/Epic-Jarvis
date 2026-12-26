@@ -643,8 +643,11 @@ def t_the_build_card_names_the_app_and_what_will_be_built():
               plan.detail())
         check("the card still warns about the first build's download and the second card",
               "FIRST build" in plan.says and "second card" in plan.says)
+        # The card's folder paths end in random hex, which can spell "adb"
+        # (it failed main's CI once), so the paths are taken out first.
+        words = plan.says.replace(str(_TMP), "").replace(tdir.name, "")
         check("the install is not part of this card",
-              "install -r" not in plan.says and "adb" not in plan.says)
+              "install -r" not in words and "adb" not in words)
 
 
 def t_a_broken_spec_is_refused_before_the_card():
