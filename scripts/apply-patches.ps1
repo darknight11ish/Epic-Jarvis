@@ -3777,36 +3777,6 @@ function Get-RestoreCommand {
 }
 
 # The end of every run. Never returns.
-# --- keep only the newest update backups --------------------------------------
-# The owner's choice, 2026-12-26: each run that changes files leaves a
-# _jarvis-backup-<date> folder, nothing ever removed them, and they piled up.
-# After a run with no problems, the newest $Keep runs are kept and older ones
-# are deleted. Only folders this script itself names are looked at - anything
-# else in the backend folder, however similar, is left alone.
-function Remove-OldBackups {
-    param([string] $Backend, [int] $Keep = 3)
-    $mine = @(Get-ChildItem -LiteralPath $Backend -Force -ErrorAction SilentlyContinue | Where-Object {
-        $_.PSIsContainer -and
-        $_.Name -match '^_jarvis-backup-\d{4}-\d{2}-\d{2}-\d{6}(-endings)?$' -and
-        -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
-    })
-    # A run can leave two folders (one is its -endings copy), so count runs.
-    $runs = @($mine | ForEach-Object { $_.Name.Substring(15, 17) } | Sort-Object -Unique -Descending)
-    if ($runs.Count -le $Keep) { return 0 }
-    $oldRuns = @($runs | Select-Object -Skip $Keep)
-    $gone = 0
-    foreach ($folder in $mine) {
-        if ($oldRuns -notcontains $folder.Name.Substring(15, 17)) { continue }
-        try {
-            Remove-Item -LiteralPath $folder.FullName -Recurse -Force -ErrorAction Stop
-            $gone++
-        } catch {
-            Write-Host "  note: an old backup could not be deleted: $($folder.FullName)" -ForegroundColor Yellow
-        }
-    }
-    return $gone
-}
-
 function Finish-Run {
     param([string] $Kind = 'apply')
     $bar = ('=' * 68)
@@ -3874,12 +3844,8 @@ function Finish-Run {
     if ($script:State.EndingsBackup -and (Test-Path -LiteralPath $script:State.EndingsBackup)) {
         Write-Host "Your files from before the line-endings change:  $($script:State.EndingsBackup)" -ForegroundColor Gray
     }
-    $pruned = Remove-OldBackups -Backend $BackendPath
-    if ($pruned -gt 0) {
-        Write-Host "Deleted $pruned old _jarvis-backup-* folder(s); the newest 3 runs' backups are kept." -ForegroundColor Gray
-    } else {
-        Write-Host "Atlas keeps the _jarvis-backup-* folders of the newest 3 runs and deletes older ones." -ForegroundColor Gray
-    }
+    Write-Host 'Nothing deletes old _jarvis-backup-* folders on its own. To clear old ones, tell Atlas' -ForegroundColor Gray
+    Write-Host '"clear old update backups": it lists them, keeps the newest 3 updates, and waits for your yes.' -ForegroundColor Gray
     # Say what was left out, in the same words the record now carries, whenever
     # the run ends and something was (2026-10-11). This is the screen the owner
     # actually reads at the end of an install.

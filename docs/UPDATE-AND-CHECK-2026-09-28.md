@@ -89,11 +89,12 @@ backend folder as written in INSTALL.md; change it if yours moved.
    inside another git repository, the script tells git to ignore that
    repository for the run, so the rehearsal and the real run behave the same.
 
-   **Old backups are tidied.** Every run that changes something makes a
+   **Old backups pile up.** Every run that changes something makes a
    `_jarvis-backup-<date>` folder (and `-endings` ones) inside your backend
-   folder. After a run with no problems, the newest 3 runs' backups are kept
-   and older ones are deleted (2026-12-26). The last screen prints where this
-   run's backup is.
+   folder, and nothing deletes them on its own. The last screen prints where
+   this run's backup is. To clear old ones, tell Atlas "clear old update
+   backups": it shows a card listing what it would delete, keeps the newest 3
+   updates' backups, and deletes only after you approve it (2026-12-26).
 
    **Worked if:** it ends with the green "ALL DONE" (or the yellow "DONE" and
    you understand the line under it), and a line naming the log file (in

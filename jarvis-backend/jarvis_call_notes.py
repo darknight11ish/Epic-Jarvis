@@ -1928,51 +1928,39 @@ def _note_names_in_use() -> list:
 #   finish's worker: transcribe, label, write the note, settle the receipt
 # --------------------------------------------------------------------------
 
-def drop_duplicate_pcm(session) -> bool:
-    """Delete `audio.pcm` when `audio.wav` holds exactly the same sound
-    (2026-12-26, the owner's choice: keep one copy of a call, not two - about
-    115 MB an hour saved). The two files are compared byte for byte first;
-    anything that differs, or cannot be read, is left alone. A single trailing
-    byte (half a sample, which the WAV drops) is allowed. A recording that is
-    still arriving is never touched. True when a copy was removed."""
-    folder = session_dir(session)
-    if folder is None:
+def pcm_is_duplicate(folder, *, compare: bool = True) -> bool:
+    """Is `folder`'s `audio.pcm` a second copy of the sound in its `audio.wav`?
+
+    Nothing is deleted here. `jarvis_storage_health` asks this for its cleanup
+    card (2026-12-26, the owner: "Ask me before deleting"). `compare=False` is
+    the quick look (sizes only) that finds what to list; with `compare=True`
+    every byte is read, which the card's plan and the delete both do. A single
+    trailing byte (half a sample, which the WAV drops) is allowed. A recording
+    that is still arriving, or anything that cannot be read, is not one."""
+    folder = Path(folder)
+    if not SID_RE.fullmatch(folder.name):
         return False
     raw_path, wav_path = folder / "audio.pcm", folder / "audio.wav"
-    with _lock:
-        doc = read_receipt(session) or {}
+    try:
+        doc = json.loads(_receipt_path(folder).read_text(encoding="utf-8"))
         if str(doc.get("status") or "") not in ("transcribing", "done", "failed"):
             return False
-        try:
-            if not (raw_path.is_file() and wav_path.is_file()):
-                return False
-            with raw_path.open("rb") as raw, wave.open(str(wav_path), "rb") as wav:
-                frame = wav.getsampwidth() * wav.getnchannels()
-                if not wav.getnframes():
-                    return False
-                while True:
-                    part = wav.readframes(1 << 19)
-                    if not part:
-                        break
-                    if raw.read(len(part)) != part:
-                        return False
-                if len(raw.read(frame)) >= frame:
-                    return False            # the .pcm holds more than the WAV
-            raw_path.unlink()
-        except (OSError, EOFError, wave.Error):
+        if not (raw_path.is_file() and wav_path.is_file()):
             return False
+        with raw_path.open("rb") as raw, wave.open(str(wav_path), "rb") as wav:
+            frame = wav.getsampwidth() * wav.getnchannels()
+            size = wav.getnframes() * frame
+            if not size or not 0 <= raw_path.stat().st_size - size < frame:
+                return False
+            while compare:
+                part = wav.readframes(1 << 19)
+                if not part:
+                    break
+                if raw.read(len(part)) != part:
+                    return False
+    except (OSError, ValueError, AttributeError, EOFError, wave.Error):
+        return False
     return True
-
-
-def tidy_duplicate_audio() -> int:
-    """`drop_duplicate_pcm` for every recording on this PC, so calls finished
-    before 2026-12-26 lose their second copy too. Returns how many."""
-    root = recordings_root()
-    try:
-        names = [item.name for item in root.iterdir() if item.is_dir()]
-    except OSError:
-        return 0
-    return sum(1 for name in names if drop_duplicate_pcm(name))
 
 
 def drop_session_audio(session) -> dict:
@@ -2120,7 +2108,6 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
                                "speakers": len(labelled["speakers"]),
                                "method": labelled["method"]})
         out.update(note=note, message=message, receipt=settled)
-        tidy_duplicate_audio()
         return out
     except Exception as exc:                                # noqa: BLE001
         message = (f"The recording is safe at {audio}, but it could not be transcribed "
@@ -2433,7 +2420,6 @@ def finish(body, *, spawn=None, reader: Optional[Callable] = None,
                   finished_at=_now_iso(),
                   dropped_tail=int(built.get("dropped_tail") or 0),
                   audio=str(wav_path)) or doc
-    drop_duplicate_pcm(session)
     _audit("finished", {"session": session,
                         "seconds": round(float(built.get("seconds") or 0), 1),
                         "bytes": int(doc.get("bytes") or 0)})

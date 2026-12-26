@@ -258,8 +258,9 @@ Everything stays on this PC:
 
     <config dir>/call-recordings/<session>/
         audio.pcm        the chunks exactly as they arrived (raw 16 kHz mono);
-                         deleted at finish once audio.wav is checked to hold
-                         the same sound, so one copy is kept (2026-12-26)
+                         after finish it is a second copy of audio.wav's sound.
+                         It is only removed if you approve the cleanup card
+                         ("clear duplicate call recordings", 2026-12-26)
         audio.wav        the assembled recording (16 kHz mono, 16-bit)
         receipt.json     the session's own record (see §2)
         transcript.md    the transcript, written before the vault is touched

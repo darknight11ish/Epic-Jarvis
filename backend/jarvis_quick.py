@@ -8559,7 +8559,9 @@ def _run_storage_scan(intent: Intent) -> Result:
                 SH._size(cand.get("bytes") or 0), verb))
         lines.append("This was a look only: nothing was deleted or moved. To clear "
                      "something, say \"clear my temp files\": that puts up an approval "
-                     "card listing every file, and nothing goes unless you approve it.")
+                     "card listing every file, and nothing goes unless you approve it. "
+                     "\"Free up space\" covers old update backups and second copies "
+                     "of call recordings too.")
         return Result("\n".join(lines), "storage_scan")
     except Exception as exc:                                    # noqa: BLE001
         return Result("I could not scan this PC's storage just now "
@@ -8573,16 +8575,27 @@ _STORAGE_CLEANUP = re.compile(
     r"(?:(?P<temp>temp(?:orary)?\s+files|temp\s+folder)|"
     r"(?P<cache>(?:python\s+|\.?pyc\s+)?cache(?:\s+files)?|pycache)|"
     r"(?P<logs>(?:old\s+)?(?:jarvis|atlas)?\s*log\s+files|old\s+logs)|"
-    r"(?P<snaps>old\s+(?:update\s+|deploy\s+)?backups)|"
+    r"(?P<updates>old\s+update\s+backups?)|"
+    r"(?P<calls>(?:duplicate|spare|second|extra)\s+(?:copies\s+of\s+)?(?:call\s+)?"
+    r"(?:recordings?(?:\s+(?:copies|audio|sound))?|call\s+audio)(?:\s+copies)?)|"
+    r"(?P<snaps>old\s+(?:deploy\s+)?backups)|"
     r"(?P<aside>set[-\s]aside\s+(?:files|folders?|logs|backups)|"
     r"(?:storage|cleanup)\s+quarantine(?:\s+folder)?)|"
     r"(?P<all>(?:jarvis|atlas)\s+(?:storage|junk|clutter)|junk\s+files))"
     r"(?:\s+(?:please|now))?")
 
 
+_FREE_UP_SPACE = re.compile(
+    r"(?:please\s+)?free\s+up\s+(?:some\s+)?(?:disk\s+|storage\s+)?space"
+    r"(?:\s+(?:please|now))?")
+
+
 def _storage_cleanup(s: str) -> Optional[Intent]:
     """Whole sentences only. A sentence that names no Atlas item ("delete my
     files") is not ours, and the voice never picks a category it was not given."""
+    if _FREE_UP_SPACE.fullmatch(s):
+        return Intent("storage_cleanup", {"categories": [
+            "pycache", "temp_files", "old_update_backups", "duplicate_call_audio"]})
     m = _STORAGE_CLEANUP.fullmatch(s)
     if not m:
         return None
@@ -8595,6 +8608,10 @@ def _storage_cleanup(s: str) -> Optional[Intent]:
         cats.append("logs")
     if m.group("snaps"):
         cats.append("old_deploy_snapshots")
+    if m.group("updates"):
+        cats.append("old_update_backups")
+    if m.group("calls"):
+        cats.append("duplicate_call_audio")
     if m.group("aside"):
         cats.append("set_aside")
     if m.group("all"):
