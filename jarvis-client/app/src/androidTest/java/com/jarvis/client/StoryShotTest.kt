@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
@@ -95,6 +96,26 @@ class StoryShotTest {
                 manifest.append("after Write: ${onScreen()}\n")
                 synchronized(asked) { asked.forEach { manifest.append("asked: $it\n") } }
                 shot("07-page")
+
+                // The deeper screens: each one is opened, photographed and left again.
+                press("Editor")
+                shot("08-editor")
+                back()
+                back()
+                press("More")
+                for ((i, button) in listOf("Check in", "Finish the story", "Print family copies", "Book cover").withIndex()) {
+                    press(button, top = true)
+                    shot("${"%02d".format(9 + i)}-${button.lowercase().replace(' ', '-')}")
+                    back()
+                    press("More")
+                }
+                press("Listen")
+                press("Open")
+                shot("13-recording")
+                back()
+                press("Board")
+                press("Think with me")
+                shot("14-think-with-me")
             }
         } finally {
             server.close()
@@ -178,6 +199,13 @@ class StoryShotTest {
             manifest.append("could not press: $words\n")
         }
         Thread.sleep(2_000)
+    }
+
+    /** The phone's own Back button. What is showing afterwards is written down. */
+    private fun back() {
+        instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        Thread.sleep(2_000)
+        manifest.append("back -> ${onScreen()}\n")
     }
 
     private fun shot(name: String) {
