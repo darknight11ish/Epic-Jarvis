@@ -84,7 +84,13 @@ class PhoneOfflineTest {
                 if (name != "net/JarvisApi.kt".replace('/', File.separatorChar)) {
                     assertTrue(
                         "$name builds an internet client without the Offline guard",
-                        chain.contains(".addNetworkInterceptor(") && chain.contains("PhoneOfflineAndroid.guard(PhoneOffline.Use."),
+                        chain.contains(".addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use."),
+                    )
+                    // A network interceptor runs only after DNS and the connection,
+                    // so the same guard also runs before them.
+                    assertTrue(
+                        "$name must also refuse before connecting",
+                        chain.contains(".addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use."),
                     )
                 }
                 at = text.indexOf("OkHttpClient.Builder()", at + 1)
