@@ -4815,6 +4815,7 @@ html.jarvis-asleep *::after {
             <option value="show-note">Show a note</option>
             <option value="open-webpage">Open a web page</option>
             <option value="open-file">Open a file on this PC</option>
+            <option value="open-app">Open a program on this PC (one card)</option>
             <option value="run-task">Do a task (one card)</option>
             <option value="ask" id="rem-then-ask-option">Ask me a question</option>
           </select>
@@ -4832,6 +4833,10 @@ html.jarvis-asleep *::after {
           <label for="rem-then-path">File</label>
           <input id="rem-then-path" type="text" maxlength="1024"
                  placeholder="C:\Users\you\Pictures\taxes.png">
+        </div>
+        <div class="rem-form-row" id="rem-then-app-row" hidden>
+          <label for="rem-then-app">Program</label>
+          <input id="rem-then-app" type="text" maxlength="80" placeholder="Spotify">
         </div>
         <div class="rem-form-row" id="rem-then-task-row" hidden>
           <label for="rem-then-task">Task</label>
@@ -13909,9 +13914,10 @@ subscribe();
   /* A reminder's one action, kept to the four kinds and their one payload
      string. Anything else is dropped, exactly like an unknown field: the PC is
      the authority and this page never guesses at a shape it was not given. */
-  var ACTION_KINDS = ["show-note", "open-webpage", "open-file", "run-task", "ask"];
+  var ACTION_KINDS = ["show-note", "open-webpage", "open-file", "run-task", "ask",
+                      "open-app"];
   var ACTION_KEY = { "show-note": "note", "open-webpage": "url",
-                     "open-file": "path", "run-task": "task" };
+                     "open-file": "path", "run-task": "task", "open-app": "app" };
   var ASK_DOES = ["record", "done", "snooze"];
   /* A reminder that ASKS (2026-11-02): the question, up to three buttons in the
      owner's own words, and where an answer is written. Kept to the shape the PC
@@ -14616,6 +14622,8 @@ subscribe();
       else if (a.kind === "show-note") out.push("Note: " + a.value);
       else if (a.kind === "run-task") out.push("Asks you once on a card before it " +
         taskWords(a.value));
+      else if (a.kind === "open-app") out.push("Asks you on a card before it opens " +
+        a.value + " on this PC");
       else if (a.kind === "ask") {
         // What answering WRITES, said before anything is pressed - and the
         // answers already given, newest last, in the PC's own clock.
@@ -15433,6 +15441,7 @@ subscribe();
     $("rem-then-url-row").hidden = kind !== "open-webpage";
     $("rem-then-path-row").hidden = kind !== "open-file";
     $("rem-then-task-row").hidden = kind !== "run-task";
+    $("rem-then-app-row").hidden = kind !== "open-app";
     // A question (2026-11-02): its own question, its buttons, and where an
     // answer is written. Each button's minutes box appears only for a Snooze.
     $("rem-then-question-row").hidden = kind !== "ask";
@@ -15466,6 +15475,11 @@ subscribe();
         : "The whole path of a picture, PDF, text or Office file, in a folder " +
           "Atlas may look in (Settings, Folders).")
         + " It opens on this PC, never on the phone, and nothing opens on its own.";
+    }
+    if (kind === "open-app") {
+      return "At its time Atlas asks you on a card, and only a yes opens the " +
+        "program on this PC. Its name as the Start menu shows it. A command " +
+        "prompt, a script or a file is refused.";
     }
     if (kind === "run-task") {
       return "At its time Atlas asks you ONCE on a card before it " +
@@ -15542,6 +15556,11 @@ subscribe();
         return new Error("That is not a file path Atlas will open.");
       }
       return { kind: "open-file", path: path };
+    }
+    if (kind === "open-app") {
+      var program = $("rem-then-app").value.trim();
+      if (!program) return new Error("Pick something to open first, or choose Nothing.");
+      return { kind: "open-app", app: program };
     }
     return { kind: "run-task", task: $("rem-then-task").value || "briefing" };
   }
@@ -15628,6 +15647,7 @@ subscribe();
       $("rem-then-note").value = "";
       $("rem-then-url").value = "";
       $("rem-then-path").value = "";
+      $("rem-then-app").value = "";
       // ...and a question's own fields, so the next reminder never asks the
       // last one's question with the last one's buttons.
       if ($("rem-then-question")) {
