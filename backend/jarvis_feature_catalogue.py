@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 199 rows from features/features.json.
+The owner's feature list, as data: 200 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 1580cbfdd65f2f50e89bac2dd49415a54009c520db9419de56fb3e6bff66b037); the apps' Features pages read their own
+`features/features.json` (sha256 28d66d1f4907ee36e49865dd851d09662d2e9a9648064dd0adcb717aa3d9bba9); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "1580cbfdd65f2f50e89bac2dd49415a54009c520db9419de56fb3e6bff66b037"
+SOURCE_SHA256 = "28d66d1f4907ee36e49865dd851d09662d2e9a9648064dd0adcb717aa3d9bba9"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1060,6 +1060,19 @@ FEATURES = (
         "limit": "You do the posting and attach any picture yourself: Facebook gives apps no way to post into a group, and clicking through it for you is against its rules. Not yet tried on your PC.",
         "surface": "both",
         "aliases": ["facebook draft and reminder", "facebook group post reminder"],
+        "covers": [],
+    },
+    {
+        "id": "view-copy",
+        "group": "Notes and files",
+        "title": "View copy",
+        "what": "Put chat messages or Story desk pages you tick into one locked file, to send to someone yourself. They open it with six words and can read it and nothing else.",
+        "where": "PC: Brain, History, \"Make a view copy\".",
+        "asks": "One approval card for each copy, listing every message or page in it.",
+        "limit": "Once they open it you cannot take it back: they can copy it or pass it on. Some phone file previews may not open it. Projects, recordings and photos cannot go in yet. Not yet tried on your PC.",
+        "surface": "desktop",
+        "surface_reason": "The sealed file is made on the PC, where the Story desk folders are; a phone screen for it is not built yet.",
+        "aliases": ["locked view copy", "share a chat", "share my stories"],
         "covers": [],
     },
     {

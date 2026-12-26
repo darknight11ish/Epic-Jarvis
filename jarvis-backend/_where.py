@@ -610,6 +610,10 @@ SHIPPED = (
     # jarvis_story_people.py is its other half (profiles and help with asking), and
     # jarvis_story_cover.py builds a book cover prompt the person copies; it sends nothing.
     # jarvis_story_publish.py is help getting family copies printed; it orders nothing.
+    # View copy (2026-12-26): one locked file of what was ticked, behind one card.
+    # GET/POST /api/view_copy come from its own install(), called by
+    # plugins/ready/view-copy - no patch of its own.
+    "jarvis_view_copy.py",
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",

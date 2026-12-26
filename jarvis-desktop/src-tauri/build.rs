@@ -438,6 +438,9 @@ fn main() {
             "stories_do",
             "stories_family",
             "open_stories",
+            // View copy (view_copy.rs): a read, and preview or make, for the Brain only.
+            "view_copy_get",
+            "view_copy_do",
             // Spelling and grammar, checked inside this app (story_grammar.rs).
             "story_grammar",
             // Taking the owner where Jarvis said it would, and more than one
