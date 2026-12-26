@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 199 rows from features/features.json.
+The owner's feature list, as data: 200 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 2d0f4fb9ac3636343144b07d2e72fa860c3b0c016bb821cb18168b0bcbd7cea0); the apps' Features pages read their own
+`features/features.json` (sha256 53656a25f7939b55ed3a94b6df79f997c9220522e293870d0750c9e007ead410); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "2d0f4fb9ac3636343144b07d2e72fa860c3b0c016bb821cb18168b0bcbd7cea0"
+SOURCE_SHA256 = "53656a25f7939b55ed3a94b6df79f997c9220522e293870d0750c9e007ead410"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -410,6 +410,18 @@ FEATURES = (
         "covers": ["media-transport"],
     },
     {
+        "id": "picture-cards",
+        "group": "Talking",
+        "title": "Charts, flashcards and guides in chat",
+        "what": "Ask for flashcards, a bar or line chart, a flowchart, a quiz or a step-by-step guide and Atlas draws it under its answer. You can save or share it as a web page, a picture, a spreadsheet or plain text.",
+        "where": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+        "asks": "Nothing to approve: it only draws. Saving or sharing is your own tap.",
+        "limit": "One picture per answer, text only. A chart's numbers come from the model's answer, so check them. Cards are not kept after a PC restart.",
+        "surface": "both",
+        "aliases": ["picture cards", "flowcharts", "charts in chat"],
+        "covers": [],
+    },
+    {
         "id": "memory-tab",
         "group": "Memory",
         "title": "The Memory tab",
@@ -667,7 +679,7 @@ FEATURES = (
         "group": "Screen and pictures",
         "title": "Look at this",
         "what": "Jarvis looks at the window in front of you, once, and answers about it - and hands you the cleaned picture of that look, so you can ask about a chart or an error message.",
-        "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture. The picture waits in the question box.",
+        "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture; \"Show what Atlas sees\" then lists the buttons, switches, boxes and words. The picture waits in the question box.",
         "asks": "No card. The picture is never saved; the question and the answer are kept like any other chat.",
         "limit": "Passwords, keys and card numbers are painted solid black first, and if Jarvis's own window is in front - or the cleaner cannot check the picture - none is attached and Jarvis says why. With one graphics card it reads the screen's words; picture mode can read the picture too, slowly, and is off by default.",
         "surface": "both",
@@ -878,7 +890,7 @@ FEATURES = (
         "id": "web-search",
         "group": "Notes and files",
         "title": "Web search",
-        "what": "Jarvis looks something up on the web.",
+        "what": "Jarvis looks something up on the web. \"Find me an app that ...\" searches F-Droid, GitHub and the web for one, lists what each description doesn't mention, links Google Play's search and offers the app builder. It installs nothing.",
         "where": "Just ask. The provider is chosen in Settings, Web search - SearXNG by default, then DuckDuckGo, Exa, Tavily, Brave and DeepSeek.",
         "asks": "A search straight from your own question goes without asking. After outside text, or when the search words would repeat something private, one card shows the exact words. A setting makes it ask every time.",
         "limit": "If the chosen provider is down, Jarvis says so and offers to switch - it never silently uses another. Brave can cost money past its monthly credit, and DeepSeek charges $0.75 for 1,000 searches from the account's balance.",
@@ -1435,7 +1447,7 @@ FEATURES = (
         "group": "Phone",
         "title": "Quick Settings tiles",
         "what": "A tile in the phone's quick panel starts or ends Jarvis Live.",
-        "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor.",
+        "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor. On the phone, the page called Reach Atlas from anywhere (in Settings) adds the Live tile for you and lists every way into Atlas.",
         "asks": "No card.",
         "limit": "The tile never approves anything.",
         "surface": "phone",
