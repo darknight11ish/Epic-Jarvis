@@ -2078,7 +2078,9 @@ def _site_login_view(p: "_Pending") -> dict:
                     "itself, and it never sees the password or puts it in the chat."),
         "note": ("Typed here, on this PC, and kept in Windows Credential Manager. Atlas asks "
                  "you once before it first uses it. Say \"forget my login for " + dom +
-                 "\" to remove it."),
+                 "\" to remove it."
+                 + (" " + WT.SIGNIN_WARNING + " To hide this warning, say \"turn off the "
+                    "sign-in warning\"." if WT.sign_in_warning_on() else "")),
         "fields": [{"name": "username", "label": f"Username or email for {dom}",
                     "kind": "username", "secret": False, "hint": ""},
                    {"name": "password", "label": f"Password for {dom}",
