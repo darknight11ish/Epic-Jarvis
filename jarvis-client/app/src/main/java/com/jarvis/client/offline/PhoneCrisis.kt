@@ -28,22 +28,28 @@ import java.util.regex.Pattern
  */
 object PhoneCrisis {
 
-    // Python's `re` treats \w, \s and \b as Unicode by default; Java needs this flag.
-    private const val FLAGS = Pattern.UNICODE_CHARACTER_CLASS
+    // Python's `re` treats \w, \s and \b as Unicode. Android's regex engine
+    // (ICU) refuses the Java flag that would do the same (AndroidRegexSafetyTest),
+    // and the computer's Java is ASCII-only without it, so the letters, digits and
+    // spaces are named here, as tools/gen_phone_crisis.py names them in the phrases.
+    private const val WORD = "\\p{L}\\p{N}_"
+    private const val SPACE = "\\s\\p{Z}"
+    private const val NOT_AFTER_WORD = "(?<![$WORD])"
+    private const val NOT_BEFORE_WORD = "(?![$WORD])"
 
     private fun words(frags: List<String>): Pattern =
-        Pattern.compile("(?<![\\w])(?:" + frags.joinToString("|") + ")(?![\\w])", FLAGS)
+        Pattern.compile(NOT_AFTER_WORD + "(?:" + frags.joinToString("|") + ")" + NOT_BEFORE_WORD)
 
     private val falseAlarms = words(PhoneCrisisPhrases.FALSE_ALARMS)
     private val crisisRx = words(PhoneCrisisPhrases.CRISIS)
 
     // The PC's _variants(): the same words with common disguises undone.
-    private val leetRx = Pattern.compile("(?<=[a-z])[1!03\$@4]+(?=[a-z])", FLAGS)
-    private val spreadRx = Pattern.compile("\\b(?:[a-z][\\s.\\-_]){4,}[a-z]\\b", FLAGS)
-    private val spreadGap = Regex("[\\s.\\-_]")
-    private val wannaRx = Pattern.compile("\\bwan+a\\b", FLAGS).toRegex()
-    private val twoRx = Pattern.compile("(?<=\\bwant )2\\b|(?<=\\bwanna )2\\b", FLAGS).toRegex()
-    private val stretchRx = Pattern.compile("([a-z])\\1{2,}|([ie])\\2+", FLAGS).toRegex()
+    private val leetRx = Pattern.compile("(?<=[a-z])[1!03\$@4]+(?=[a-z])")
+    private val spreadRx = Pattern.compile("$NOT_AFTER_WORD(?:[a-z][$SPACE.\\-_]){4,}[a-z]$NOT_BEFORE_WORD")
+    private val spreadGap = Regex("[$SPACE.\\-_]")
+    private val wannaRx = Regex("${NOT_AFTER_WORD}wan+a$NOT_BEFORE_WORD")
+    private val twoRx = Regex("${NOT_AFTER_WORD}(want |wanna )2$NOT_BEFORE_WORD")
+    private val stretchRx = Regex("([a-z])\\1{2,}|([ie])\\2+")
 
     private val leet = mapOf('1' to 'i', '!' to 'i', '0' to 'o', '3' to 'e', '4' to 'a', '\$' to 's', '@' to 'a')
     private val quotes = mapOf('‘' to '\'', '’' to '\'', '“' to '"', '”' to '"', '–' to '-', '—' to '-')
@@ -65,7 +71,7 @@ object PhoneCrisis {
         var alt = spreadRx.replaceAll(folded) { it.replace(spreadGap, "") }
         alt = leetRx.replaceAll(alt) { s -> String(CharArray(s.length) { leet[s[it]] ?: s[it] }) }
         alt = wannaRx.replace(alt, "want to")
-        alt = twoRx.replace(alt, "to")
+        alt = twoRx.replace(alt, "\$1to")
         alt = stretchRx.replace(alt) { m -> m.groups[1]?.value ?: m.groups[2]?.value.orEmpty() }
         return if (alt != folded) listOf(folded, alt) else listOf(folded)
     }

@@ -11,10 +11,11 @@ never be typed in twice:
     py -3 tools/gen_phone_crisis.py --check  # exit 1 if it is out of date, or if
                                              # the PC disagrees with a shared example
 
-Two changes are made on the way, both because Java's pattern language spells
+A few changes are made on the way, because Java's pattern language spells
 things differently from Python's: Python's ``\\Z`` (the very end of the text)
-is Java's ``\\z``, and a ``$`` is written so Kotlin does not read it as a
-template. The phone's own unit test (`PhoneCrisisTest`) also reads the PC's
+is Java's ``\\z``; Python's Unicode ``\\s`` and ``\\w`` are written out as
+classes, because Android's regex engine refuses Java's flag for them; and a
+``$`` is written so Kotlin does not read it as a template. The phone's own unit test (`PhoneCrisisTest`) also reads the PC's
 module and fails if the two lists differ, so a PC change that skips this
 script still turns the required phone-unit-tests job red.
 """
@@ -39,16 +40,38 @@ def _load():
     return mod
 
 
+#: Python's Unicode classes, spelled out. Android's own regex engine (ICU)
+#: refuses the flag that would make Java's \\s and \\w Unicode, and the
+#: computer's Java has them ASCII-only without it, so the phone's patterns name
+#: the letters, digits and spaces themselves and mean the same on both.
+WORD = r"\p{L}\p{N}_"
+SPACE = r"\s\p{Z}"
+
+
 def to_java(pattern: str) -> str:
-    """One Python pattern as Java reads it: ``\\Z`` becomes ``\\z``."""
-    out, i = [], 0
+    """One Python pattern as Java and Android both read it the way Python does:
+    ``\\Z`` becomes ``\\z``, and ``\\s``/``\\w`` become explicit Unicode classes."""
+    out, i, in_class = [], 0, False
     while i < len(pattern):
         ch = pattern[i]
         if ch == "\\" and i + 1 < len(pattern):
             nxt = pattern[i + 1]
-            out.append("\\z" if nxt == "Z" else ch + nxt)
+            if nxt == "Z":
+                out.append("\\z")
+            elif nxt == "s":
+                out.append(SPACE if in_class else "[" + SPACE + "]")
+            elif nxt == "w":
+                out.append(WORD if in_class else "[" + WORD + "]")
+            elif nxt in "SWbB":
+                raise SystemExit(f"\\{nxt} has no safe Java spelling here; extend to_java first")
+            else:
+                out.append(ch + nxt)
             i += 2
             continue
+        if ch == "[" and not in_class:
+            in_class = True
+        elif ch == "]" and in_class:
+            in_class = False
         out.append(ch)
         i += 1
     return "".join(out)
