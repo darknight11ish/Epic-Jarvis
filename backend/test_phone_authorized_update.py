@@ -1394,6 +1394,46 @@ def t_a_kept_update_with_a_failed_check_never_reads_as_all_clear():
     check("... and names the check that failed", "failed: schedule" in reason, reason)
 
 
+def t_an_early_unproven_line_survives_the_rest_of_the_run():
+    """The real run of 2026-12-25 printed it some sixty lines before the end."""
+    clean_files()
+    reset_module()
+    bar = "=" * 68
+    lines = ["DONE - kept, but NOT fully proven: these extra checks failed: schedule",
+             "", "ROUTE: this install is deploy-managed", "",
+             "RESTART  checking whether the running backend must be restarted",
+             "RESTART  the backend restarted cleanly after 45.0 s",
+             "  7 pass, 1 fail, 1 warn (1 skipped)",
+             "  ok    the backend was updated by tools\\update_backend.py", "",
+             "[5/6] Updating the desktop app", "  ok    closed the desktop app",
+             "  note  downloading jarvis-desktop_0.2.1044_x64-setup.exe",
+             "  ok    downloaded 6.8 MB",
+             "  ok    the download's signature is verified",
+             "  note  installing it now - no clicks, usually under a minute",
+             "  ok    the desktop app was replaced with version 0.2.1044",
+             "  ok    started the desktop app", "  ok    both halves are on 0.2.1044",
+             "", bar, " ALL DONE - the backend is patched and the desktop app is up to date",
+             bar, "", "Next time, this one line does the whole update:",
+             "    powershell -ExecutionPolicy Bypass -File update-jarvis.ps1", "",
+             "Log of this run (this script's own output):", "    update-jarvis.txt",
+             "What the programs it ran printed (npm, cargo, git):", "    children.txt"]
+    real = (U._updater_argv, U.bring_folder_to_release, U.half_done_words)
+    U._updater_argv = lambda script, backend: [
+        sys.executable, "-c", "print(%r)" % "\n".join(lines)]
+    U.bring_folder_to_release = lambda repo: ""
+    U.half_done_words = lambda backend: ""
+    try:
+        U.helper_main(["--state", str(U.state_path()), "--script", "x.ps1",
+                       "--backend", str(_TMP), "--from", "1", "--to", "2"])
+    finally:
+        U._updater_argv, U.bring_folder_to_release, U.half_done_words = real
+    state = U.read_state()
+    check("the finished state names the check, though the line left the tail",
+          state.get("phase") == U.DONE and "failed: schedule" in state.get("reason", "")
+          and "NOT fully proven: these" not in state.get("tail", ""),
+          (state.get("phase"), state.get("reason")))
+
+
 def t_running_words_say_how_long_and_the_second_pass():
     words = U.running_words({"phase": "patching", "started_at": 1000.0}, now=1000.0 + 720)
     check("a long update says how long it has been", words.endswith("Started 12 minutes ago."), words)
@@ -1440,6 +1480,7 @@ if __name__ == "__main__":
             t_a_half_update_with_nothing_newer_can_still_be_finished,
             t_a_kept_update_with_a_failed_check_never_reads_as_all_clear,
             t_running_words_say_how_long_and_the_second_pass,
+            t_an_early_unproven_line_survives_the_rest_of_the_run,
             t_every_phase_the_helper_can_report_has_words,
             t_the_step_markers_are_the_scripts_own_titles,
             t_a_failure_is_never_reported_as_done,

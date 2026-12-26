@@ -164,6 +164,16 @@ object PhoneUpdate {
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
 
+    /**
+     * The PC's words on how the last run ended: why it failed, or, on a
+     * finished one, what it could not prove. Null when there is nothing to say.
+     */
+    fun endingWords(v: View): String? = when {
+        v.failed -> v.reason.ifEmpty { v.ending }.takeIf { it.isNotEmpty() }
+        v.done -> v.reason.takeIf { it.isNotEmpty() }
+        else -> null
+    }
+
     /** The sentence under the button when it is greyed out; the PC's own words. */
     fun greyedWhy(v: View): String? {
         if (v.canRequest || v.waiting || v.busy) return null

@@ -119,6 +119,15 @@ class PhoneUpdateTest {
     }
 
     @Test
+    fun `a finished update that could not prove a check still says so`() {
+        val done = PhoneUpdate.view(json("""{"ok":true,"phase":"done","reason":"Checks failed: schedule."}"""))
+        assertEquals("Checks failed: schedule.", PhoneUpdate.endingWords(done))
+        assertNull(PhoneUpdate.endingWords(PhoneUpdate.view(json("""{"ok":true,"phase":"done","ending":"ALL DONE"}"""))))
+        val failed = PhoneUpdate.view(json("""{"ok":true,"phase":"failed","ending":"NOT DONE"}"""))
+        assertEquals("NOT DONE", PhoneUpdate.endingWords(failed))
+    }
+
+    @Test
     fun `the screen always says it updates the PC and not the phone`() {
         assertTrue(PhoneUpdate.SCOPE.contains("does not update this phone's app"))
         assertNotNull(PhoneUpdate.failure(ApiError.NotFound))

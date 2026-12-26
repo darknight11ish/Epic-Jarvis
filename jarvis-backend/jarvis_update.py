@@ -1554,6 +1554,12 @@ def _last_line(output: str) -> str:
     return ""
 
 
+#: Lines that say how it really ended but are printed long before the last
+#: TAIL_LINES (the unproven one is followed by the whole desktop half).
+_OUTCOME_MARKS = ("UNDO: Update undone", "UNDO: UNDO DID NOT FINISH",
+                  "HALF DONE: ", _UNPROVEN)
+
+
 def outcome_from(exit_code: int, output: str) -> tuple:
     """(phase, reason) for a finished script: done, or FAILED with plain words.
 
@@ -1741,6 +1747,7 @@ def helper_main(argv=None) -> int:
     reason = ""
     ending = ""
     tail = collections.deque(maxlen=TAIL_LINES)
+    said_how = collections.deque(maxlen=8)   # `_OUTCOME_MARKS` lines, kept
 
     # THE PC'S OWN LOCK IS TAKEN BEFORE THE TRY, so a refusal here is a FULL
     # refusal: it writes the failure and returns without reaching the block
@@ -1801,6 +1808,8 @@ def helper_main(argv=None) -> int:
                              else None)
                 else:
                     tail.append(str(line).rstrip())
+                    if any(mark in line for mark in _OUTCOME_MARKS):
+                        said_how.append(str(line).rstrip())
                     found = phase_for_line(line)
                 changed = bool(said) and said != progress
                 if found and found != phase:
@@ -1822,7 +1831,8 @@ def helper_main(argv=None) -> int:
         output = "\n".join(tail)
         ending = _last_line(output)
         phase, reason = outcome_from(
-            int(exit_code if exit_code is not None else 1), output)
+            int(exit_code if exit_code is not None else 1),
+            "\n".join([*said_how, output]))
         half = half_done_words(args.backend) if phase == DONE else ""
         if half:
             phase, reason = FAILED, half
