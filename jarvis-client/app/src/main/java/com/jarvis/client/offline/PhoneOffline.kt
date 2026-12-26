@@ -10,8 +10,8 @@ import java.io.IOException
  * The app opens five kinds of connection. With Offline on:
  *
  *  - **Your own PC**, over your private network: still works. It goes straight
- *    between your own devices, so it is not "the internet" here. ([com.jarvis.client.net.JarvisApi]
- *    is the only client that does not carry the guard, and a test pins that.)
+ *    between your own devices, so it is not "the internet" here. (The PC link in
+ *    `net/` is the only client that does not carry the guard, and a test pins that.)
  *  - **The free cloud model**: blocked, and never offered. No "this once" either.
  *  - **Model downloads** (a pasted link, a recommended model, Atlas's speech
  *    model): blocked, and a running one stops when the switch goes on.
