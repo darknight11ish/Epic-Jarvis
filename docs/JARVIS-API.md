@@ -1066,6 +1066,11 @@ under every answer too; desktop: in the bar). The marks still go to
 `POST /api/feedback/mark` unchanged. Each app keeps its own (`Look.tabDots`,
 `Look.answerThumbs`; desktop localStorage `jarvis.answerThumbs`).
 
+**`simple_home`** (2026-12-26, phone only): `"on"` or `"off"`. Simple Home: the
+phone's Home shows only Atlas's face, the chat and the typing box (`Look.simpleHome`,
+`ui/screens/SimpleHome.kt`). Off by default. The status line, the safety signs, the
+Stop and Approvals chips and every approval card stay; the Home cards move into More.
+
 **`answer_steps`** (2026-12-19, both apps): `"on"` or `"off"`. A short checklist of
 the tools an answer used ("✓ Used web_search", "✗ shell not allowed"), folded from
 the `step` events already on the event bus - tool names only, never an argument or a

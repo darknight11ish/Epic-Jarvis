@@ -2590,6 +2590,12 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.tabDots == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(tabDots = on))
                 }
+                // Simple Home (2026-12-26, ui/screens/SimpleHome.kt).
+                "simple_home" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.simpleHome == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(simpleHome = on))
+                }
                 "answer_thumbs" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.answerThumbs == on) JarvisRuntime.setNotice(already)
@@ -5204,6 +5210,7 @@ class MainActivity : FragmentActivity() {
                             faceSize = faceSize,
                             faceFraction = look.faceFraction,
                             navAlwaysShown = look.navAlwaysShown,
+                            simpleHome = look.simpleHome,
                             // Dots on the tabs row and thumbs under answers (2026-12-19).
                             tabDots = com.jarvis.client.ui.TabDots.dotted(
                                 enabled = look.tabDots,
@@ -6057,6 +6064,10 @@ class MainActivity : FragmentActivity() {
                                     requestBatteryExemption()
                                 },
                                 onDismissKeepAlive = { JarvisRuntime.settings.answerKeepAliveOffer() },
+                                onSetSimpleHome = { on ->
+                                    val nowLook = appearance.look.value
+                                    if (nowLook.simpleHome != on) appearance.setLook(nowLook.copy(simpleHome = on))
+                                },
                             )
                         },
                         modifier = root,

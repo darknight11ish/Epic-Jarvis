@@ -5126,6 +5126,13 @@ APP_SETTINGS: tuple = (
                ("tab dots", "the tab dots", "dots on tabs", "dots on the tabs",
                 "the dots on the tabs", "tab badges", "the tab badges"),
                noun="dots on the tabs"),
+    # Simple Home (2026-12-26, the owner's "Tidy plus Simple Home"): the
+    # phone's Home with only Atlas's face, the chat and the typing box
+    # (jarvis-client ui/screens/SimpleHome.kt). The PC app has no Home screen.
+    AppSetting("simple_home", "Simple Home", (APP_PHONE,),
+               ("simple home", "the simple home", "simple home screen",
+                "the simple home screen", "simple home mode", "the simple home mode"),
+               noun="Simple Home"),
     AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
                ("thumbs under answers", "the thumbs under answers", "answer thumbs",
                 "the answer thumbs", "thumbs on answers", "the thumbs on answers",

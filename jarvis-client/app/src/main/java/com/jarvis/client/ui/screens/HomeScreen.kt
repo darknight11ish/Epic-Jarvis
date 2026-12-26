@@ -474,6 +474,8 @@ data class HomeState(
      * place a reader looks.
      */
     val navAlwaysShown: Boolean = true,
+    /** Simple Home (2026-12-26, [SimpleHome]): only the face, the chat and the box. */
+    val simpleHome: Boolean = false,
     /**
      * The tabs that wear a dot (2026-12-19, [com.jarvis.client.ui.TabDots]);
      * empty while "Dots on tabs" is off.
@@ -1384,6 +1386,8 @@ data class HomeActions(
     val onKeepLinkAlive: () -> Unit = {},
     /** The offer's "Not now". */
     val onDismissKeepAlive: () -> Unit = {},
+    /** Simple Home on or off ([SimpleHome]), the same save Appearance makes. */
+    val onSetSimpleHome: (Boolean) -> Unit = {},
     /**
      * "Playing on your PC" (2026-09-28): what is playing, in the PC's own
      * sentence, or null ([com.jarvis.client.JarvisRuntime.pcMedia]). A read.
@@ -1482,7 +1486,7 @@ fun HomeScreen(
     // A short screen (split screen, a phone on its side) has no room to keep
     // the navigation row open: it folds behind the status line there.
     val shortScreen = com.jarvis.client.net.ScreenFit.isShort(LocalConfiguration.current.screenHeightDp)
-    val navPinned = state.navAlwaysShown && !shortScreen
+    val navPinned = SimpleHome.navPinned(state.navAlwaysShown, shortScreen, state.simpleHome)
     val navShown = navPinned || navOpen
 
     // The one More menu, shared by the chat composer and the full-screen face
@@ -1495,6 +1499,10 @@ fun HomeScreen(
     // phone does not drop it. The status line, approval cards and the Stop plate
     // are NOT dressing: they stay (rule 4), as does the More menu.
     var chatOnly by rememberSaveable { mutableStateOf(false) }
+    // Simple Home (2026-12-26, SimpleHome.kt): the same dressing goes as for
+    // "Chat only", but for good and with the face kept. Everything that hides
+    // dressing reads [lean]; the face and the way back read [chatOnly] alone.
+    val lean = SimpleHome.lean(chatOnly, state.simpleHome)
     // The Home cards, behind the "Cards" button beside the chat box (the
     // owner's choice 1A, 2026-11-30). Saveable, so turning the phone does not
     // shut the list the owner is reading.
@@ -1669,13 +1677,12 @@ fun HomeScreen(
         }
         // Notices, Lockdown, approvals off, updates: one line, the rest a tap
         // away (HomeStatus.kt). The signs below are never folded into it.
-        HomeStatusBlock(state, actions, chatOnly)
-        if (!chatOnly) {
+        HomeStatusBlock(state, actions, lean)
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
-        // the review's C2: Live was invisible here, and hard to find.
-        HomeLiveStrip(onOpen = actions.onOpenLive)
-        HomeWebJobStrip()
-        }
+        // the review's C2: Live was invisible here, and hard to find. It stays
+        // on Simple Home, because it says the microphone is open.
+        if (!chatOnly) HomeLiveStrip(onOpen = actions.onOpenLive)
+        if (!lean) HomeWebJobStrip()
 
         val listState = rememberLazyListState()
         // Where "Open the approval →" actually lands. The id used to be set and
@@ -1838,7 +1845,7 @@ fun HomeScreen(
                 // menu"). They are drawn here as well as in FaceBlock, from the
                 // same composable, so the doors outlive the face.
                 Column(Modifier.weight(1f).fillMaxWidth()) {
-                    if (!chatOnly) ModelDoorsRow(
+                    if (!lean) ModelDoorsRow(
                         actions = actions,
                         color = LocalChrome.current.textLo,
                         modifier = Modifier
@@ -1979,12 +1986,17 @@ fun HomeScreen(
             // One box (the owner's choice 1A, 2026-11-30): the things that need
             // the owner in a hurry sit right above the chat box, where a thumb
             // is, and every other Home card is one tap behind "Cards".
-            if (!chatOnly) {
+            if (!lean) {
                 PresetLoadingLine()
                 // The task the PC is working through, with its step and time
                 // left (TaskProgressPlate.kt; the same 4-second read as the
                 // preset line, so no new request). Drawn only while one runs.
                 TaskProgressHomeLine()
+            }
+            // Simple Home keeps the row's safety chips (Stop and Approvals: a
+            // safety control is never behind a menu) and moves only its Cards
+            // button into More (SimpleHome.kt).
+            if (!chatOnly) {
                 HomeBar(
                     layout = hudLayout,
                     menus = hudMenus,
@@ -1992,6 +2004,7 @@ fun HomeScreen(
                     onStop = { stopScope.launch { actions.onStopEverything() } },
                     onOpenCards = { cardsOpen = true },
                     waiting = state.pending.size,
+                    showCards = !state.simpleHome,
                 )
             }
             ReadingStopLine()
@@ -2027,6 +2040,7 @@ fun HomeScreen(
             onDismiss = { moreOpen = false },
             onCoachThis = { coachTick += 1 },
             onChatOnly = { chatOnly = true },
+            onOpenCards = { cardsOpen = true },
         )
     }
     if (cardsOpen) {
@@ -2980,11 +2994,13 @@ private fun HomeBar(
     onOpenCards: () -> Unit,
     /** How many approval cards are waiting, for the approvals chip's words. */
     waiting: Int,
+    /** False on Simple Home, which offers the cards from More instead. */
+    showCards: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val safety = HudLayout.homeStrip(layout, menus)
     // No button at all when every card behind it is hidden or removed.
-    val hasCards = HudLayout.homeCards(layout, menus).values.any { it.isNotEmpty() }
+    val hasCards = showCards && HudLayout.homeCards(layout, menus).values.any { it.isNotEmpty() }
     if (safety.isEmpty() && !hasCards) return
     Row(
         modifier
@@ -7501,6 +7517,7 @@ private fun HomeMoreMenu(
     onDismiss: () -> Unit,
     onCoachThis: () -> Unit,
     onChatOnly: () -> Unit,
+    onOpenCards: () -> Unit = {},
 ) {
     // The chat's three modes moved one tap further on 2026-10-30, behind ONE
     // "Modes" row. The flag swaps the dialog's own content instead of opening a
@@ -7524,6 +7541,7 @@ private fun HomeMoreMenu(
                 onDismiss = onDismiss,
                 onOpenModes = { modesOpen = true },
                 onChatOnly = onChatOnly,
+                onOpenCards = onOpenCards,
             )
         }
     }
@@ -7542,6 +7560,7 @@ private fun HomeMoreMain(
     onDismiss: () -> Unit,
     onOpenModes: () -> Unit,
     onChatOnly: () -> Unit,
+    onOpenCards: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     Column(
@@ -7674,6 +7693,18 @@ private fun HomeMoreMain(
         // Chat only: hides the face, the tabs row and the cards, keeps the box.
         MoreRow(MoreMenuWords.CHAT_ONLY, detail = MoreMenuWords.CHAT_ONLY_DETAIL) {
             onDismiss(); onChatOnly()
+        }
+
+        // Simple Home (2026-12-26, SimpleHome.kt): the Cards button above the
+        // box is hidden, so the cards are one tap from here, and the switch's
+        // way back is here too, beside Appearance's.
+        if (state.simpleHome) {
+            MoreRow(HomeBarWords.CARDS, detail = SimpleHome.MORE_CARDS_DETAIL) {
+                onDismiss(); onOpenCards()
+            }
+            MoreRow(SimpleHome.MORE_OFF, detail = SimpleHome.MORE_OFF_DETAIL) {
+                onDismiss(); actions.onSetSimpleHome(false)
+            }
         }
 
         Gap(8)
