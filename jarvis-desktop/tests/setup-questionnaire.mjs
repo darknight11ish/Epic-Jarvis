@@ -1232,7 +1232,7 @@ await check("the wiring is real: the card, the command, its permissions and the 
 
   // The place is in the closed list both surfaces ask through.
   assert.match(read("src-tauri/src/windows.rs"),
-    /SETTINGS_PLACES: \[&str; 2\] = \["updates", "personalize-jarvis"\]/);
+    /SETTINGS_PLACES: \[&str; 3\] = \["updates", "personalize-jarvis", "first-run"\]/);
   assert.match(read("src-tauri/src/plain_errors.rs"),
     /"personalize-jarvis" => crate::windows::show_settings_at\(&app, "personalize-jarvis"\)/);
 

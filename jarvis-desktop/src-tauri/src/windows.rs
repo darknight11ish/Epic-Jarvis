@@ -848,7 +848,7 @@ pub fn show_settings(app: &AppHandle) -> Result<(), String> {
 /// `settings.html#updates`, and an open one hears [`SETTINGS_PLACE_EVENT`].
 /// Navigation only: nothing here checks, downloads or installs, and App lock
 /// still applies exactly as it does for [`show_settings`].
-pub(crate) const SETTINGS_PLACES: [&str; 2] = ["updates", "personalize-jarvis"];
+pub(crate) const SETTINGS_PLACES: [&str; 3] = ["updates", "personalize-jarvis", "first-run"];
 
 /// The event an open Settings hears a place by. The page's own copy of this
 /// spelling is `settings-place.js`; the test

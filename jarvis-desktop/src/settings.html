@@ -165,6 +165,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Start here</span>
             <a href="#first-run">Set up Atlas</a>
+            <a href="#welcome-setup">Welcome setup</a>
             <a href="#setup-questionnaire">Personalize Atlas</a>
           </div>
           <div class="settings-jump-place">
@@ -315,12 +316,16 @@
            yes/no, so a later card can be shown once more). -->
       <section class="card" id="first-run">
         <h2>Set up Atlas</h2>
+        <p class="note">
+          <strong>Start here, step 1 of 3.</strong> Then
+          <a href="#welcome-setup">Welcome setup</a> picks the AI models for
+          this PC, and <a href="#setup-questionnaire">Personalize Atlas</a> asks
+          how you want Atlas to behave. Skip any step and come back later.
+        </p>
         <p class="note" id="fr-body-plain">
           The few choices that matter on the first run, in the order you would
           make them. All of them are optional. Nothing is changed for you, and
-          anything that opens a way out of this PC still asks first. After these
-          five, <strong>First-time setup</strong> (the next card) asks how Atlas
-          should talk, remember and decide.
+          anything that opens a way out of this PC still asks first.
         </p>
         <div id="fr-body-full">
           <p class="state" id="fr-state" role="status">Reading this PC…</p>
@@ -372,6 +377,29 @@
           <button class="btn ghost small" id="fr-intro" type="button">Show the intro again</button>
           <span class="status" id="fr-intro-status" role="status"></span>
         </div>
+      </section>
+
+      <!-- The welcome setup (2026-12-26, the owner's five picks; welcome-settings.js,
+           welcome-bridge.js, src-tauri/src/welcome_setup.rs; JARVIS-API section 275).
+           Atlas asks to scan this PC, then asks what you use it for, speed or
+           quality, keeping the model loaded, what to download and how much to
+           test, and saves one preset per job. Every download, test and web
+           lookup asks on the PC's own approval card. -->
+      <section class="card" id="welcome-setup">
+        <h2 id="wlc-title">Welcome setup</h2>
+        <p class="note">
+          <strong>Start here, step 2 of 3.</strong> Next:
+          <a href="#setup-questionnaire">Personalize Atlas</a>.
+        </p>
+        <p class="note" id="wlc-help">
+          Atlas looks at this PC's graphics cards, memory and disk (only after you
+          say yes), then suggests a preset for each job you use it for, with the
+          best model this PC can run. You choose what to download and how much to
+          test; each download and each test asks you first.
+        </p>
+        <div id="wlc-body"></div>
+        <p class="state" id="wlc-reading" role="status">Reading this PC…</p>
+        <span class="status" id="wlc-status" role="status"></span>
       </section>
 
       <!-- ── First-time setup: the questionnaire (S2, 2026-10-20) ──────────
@@ -429,8 +457,8 @@
         <span id="personalize-jarvis" class="place-anchor"></span>
         <h2 id="sq-title">Personalize Atlas</h2>
         <p class="note" id="sq-kicker">
-          "Set up Atlas" above is the five choices that matter on day one; this
-          is the longer pass through settings that already exist, in short
+          <strong>Start here, step 3 of 3.</strong> "Set up Atlas" above is the
+          five choices that matter on day one; this is the longer pass through settings that already exist, in short
           sections. Step through one at a time, or show them all. Every answer
           changes settings that already exist; nothing here is a new kind of
           rule.
@@ -493,25 +521,6 @@
         </div>
         <p class="state" id="sq-reading" role="status">Reading this PC…</p>
         <span class="status" id="sq-status" role="status"></span>
-      </section>
-
-      <!-- The welcome setup (2026-12-26, the owner's five picks; welcome-settings.js,
-           welcome-bridge.js, src-tauri/src/welcome_setup.rs; JARVIS-API section 275).
-           Atlas asks to scan this PC, then asks what you use it for, speed or
-           quality, keeping the model loaded, what to download and how much to
-           test, and saves one preset per job. Every download, test and web
-           lookup asks on the PC's own approval card. -->
-      <section class="card" id="welcome-setup">
-        <h2 id="wlc-title">Welcome setup</h2>
-        <p class="note" id="wlc-help">
-          Atlas looks at this PC's graphics cards, memory and disk (only after you
-          say yes), then suggests a preset for each job you use it for, with the
-          best model this PC can run. You choose what to download and how much to
-          test; each download and each test asks you first.
-        </p>
-        <div id="wlc-body"></div>
-        <p class="state" id="wlc-reading" role="status">Reading this PC…</p>
-        <span class="status" id="wlc-status" role="status"></span>
       </section>
 
       <section class="card" id="connection">

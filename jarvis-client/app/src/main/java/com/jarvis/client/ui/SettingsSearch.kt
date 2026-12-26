@@ -312,7 +312,8 @@ object SettingsSearch {
             label = "tutorial; onboarding; quiz; " +
                 "Personalize Atlas; customization quiz; setup quiz; " +
                 "setup questionnaire; first-time setup; how Atlas behaves; " +
-                "starting out; recommended setup; what would change",
+                "starting out; recommended setup; what would change; " +
+                "welcome setup; start here; scan this PC; choose models; graphics cards",
             quotes = listOf(
                 "Questions about how you want Jarvis to behave, in short sections.",
                 "This screen only shows what your answers would change.",
