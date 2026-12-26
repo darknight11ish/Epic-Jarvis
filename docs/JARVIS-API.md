@@ -47251,3 +47251,27 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. The subscription list (added 2026-12-26)
+
+`backend/jarvis_subscriptions.py`. **No route, no patch, no screen:** the owner works it in chat, typed or spoken, so
+both apps have it. Read and answered by code on the fast path (`jarvis_quick`, intent `subscriptions`, `gate:
+"private"`); no model is asked.
+
+| Said | What happens |
+|---|---|
+| "add a subscription: Netflix, £10.99 a month, renews on the 5th" | adds it (also "add my Gym subscription, ..."); may carry "website x.com", "ends 3 February", "remind me 7 days before", "to cancel: ..." |
+| "what subscriptions do I have", "what do my subscriptions cost" | the list, any failed sign-ins, and totals a month and a year per currency. With an empty list the sentence goes on to the bank-file finder (section 100.3) |
+| "when does Netflix renew", "show my Netflix subscription", "how do I cancel Netflix" (only when a note was saved) | reads one |
+| "Netflix is now £12.99", "my Netflix subscription renews on 3 February", "remind me 7 days before Netflix renews", "note on my Netflix subscription: ..." | changes one |
+| "I cancelled Netflix", "remove the Netflix subscription" | updates the list and stops the reminder. **Nothing is sent to the company** |
+| "I couldn't sign in to Netflix because ...", "I signed in to Netflix", "did the Netflix sign-in work" | the last sign-in |
+
+**Reminders** are ordinary repeating `reminder` jobs (no card), 3 days before by default, listed under Coming up. A plan
+with an end date gets one one-off reminder. Their words name the subscription and the day, never the price.
+
+**Sign-in notes** hold one of a fixed set of reasons (`REASONS`), never free words. Any other part of Atlas that signs in
+files its result through `record_signin(name_or_site, ok, reason)`.
+
+**Kept** in `subscriptions.db` in the settings folder, part of the encrypted backup. Not encrypted on disk beyond that,
+like the habit and goal files. Never learned as memory, never sent anywhere.

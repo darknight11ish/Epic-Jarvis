@@ -1832,6 +1832,21 @@
     ]
   },
   {
+    "id": "subscription-list",
+    "group": "Money and health",
+    "title": "Your subscription list",
+    "what": "Tell Atlas what you subscribe to: the price, when it renews and how to cancel it. It adds up what you pay, reminds you a few days before each renewal, and remembers if signing in to one did not work.",
+    "where": "Chat, in either app: \"add a subscription: Netflix, £10.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up.",
+    "asks": "No card: it only changes your own list and sets ordinary reminders.",
+    "limit": "It is the list you type, not a look at your accounts, and Atlas cannot cancel anything at the company. A failed sign-in is kept as a fixed reason, never a password. Not yet tried on your PC.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "keep track of subscriptions",
+      "subscription renewal reminders"
+    ]
+  },
+  {
     "id": "retirement",
     "group": "Money and health",
     "title": "Retirement what-if",
