@@ -1115,6 +1115,16 @@ def _cal_event_from(body: str, raw, now: float, default_title: str = ""):
     return out
 
 
+#: "add it to my calendar", "put the first one on my calendar": words that
+#: point back at something said or read, not a title.
+_CAL_POINTS_BACK = re.compile(
+    r"(?:(?:can you|could you|please)\s+)*(?:add|put|pop|stick|schedule|book|enter|"
+    r"pencil(?:\s+in)?)\s+(?:it|that|this|them|those|(?:that|this)\s+one|"
+    r"the\s+(?:first|second|third)(?:\s+one)?|(?:that|the|this)\s+(?:event|appointment|date)"
+    r"(?:\s+(?:from|in)\s+(?:my|the|that|this)\s+(?:e-?mail|picture|photo))?)\s+"
+    r"(?:to|on|in|into|onto)\s+(?:my|the)\s+(?:(?:atlas|jarvis)\s+)?calendar(?:\s+.*)?")
+
+
 def _calendar_add_phrase(s: str, raw) -> Optional[Intent]:
     """"add dentist to my calendar Friday at 3", "schedule a meeting with Sam
     tomorrow at 2pm", "put lunch with Mom on my calendar Saturday at noon"."""
@@ -1122,6 +1132,10 @@ def _calendar_add_phrase(s: str, raw) -> Optional[Intent]:
     if "google calendar" in s or re.search(r"\b(?:remind|reminder|alarm|timer|todo|to-do"
                                            r"|task)\b", head):
         return None
+    if _CAL_POINTS_BACK.fullmatch(s):
+        if "calendar_write" in _enabled_tools_turn():
+            return None          # the model knows what "it" was, and a card asks
+        return Intent("calendar_add", {"need_title": True, "raw": str(raw or "")})
     m = _CAL_ON_RE.fullmatch(s)
     if m:
         body = (m.group("a") + " " + (m.group("b") or "")).strip()
@@ -1367,6 +1381,13 @@ def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional
     if LC is None:
         return None
     target = f.get("target")
+    if f.get("need_title"):
+        if not LC.is_on():
+            return Result(CALENDAR_OFF_SAID, n)
+        return Result("What should I call it? Say it all in one go, like \"add dentist "
+                      "to my calendar Friday at 3\". To have me use what was just said "
+                      "or read, say \"turn on the calendar write tool\" first; you "
+                      "approve each one on a card.", n)
     if f.get("need_time"):
         if _google_calendar_writable() and _calendar_preferred(LC) == "google":
             return None
@@ -21193,6 +21214,16 @@ def _run_calendar_preference(f: dict) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None
+    if f.get("do") == "spot":
+        try:
+            LC.set_spot_events(bool(f.get("on")))
+        except Exception:
+            return Result("I could not save that on this PC. Nothing was changed.",
+                          "calendar_preference")
+        return Result("Done. When I see a date in an email or picture you show me, "
+                      "I will offer to put it on your calendar." if f.get("on") else
+                      "Done. I will not offer to put dates from emails or pictures "
+                      "on your calendar.", "calendar_preference")
     if f.get("do") == "free_hours_read":
         start, end = LC.free_hours()
         return Result(f"I count free time from {start} to {end}. "
@@ -21442,6 +21473,13 @@ _FREE_FOR = re.compile(r"(?:^| )for (?:at least )?" + _FREE_LEN + r"(?= |$)")
 _FREE_HOURS_SET = re.compile(
     r"(?:only )?(?:count|set|change) (?:my |the )?free[ -]time(?: hours)?"
     r"(?: to)?(?: from| between)? (?P<a>.+?) (?:to|and|until|till|-) (?P<b>.+)")
+#: Offering a date seen in an email or picture, on or off.
+_SPOT_SET = re.compile(
+    r"(?P<verb>stop|don't|do not|quit|turn off|switch off|start|turn on|switch on|keep)\s+"
+    r"(?:offering|offer|suggesting|suggest)\s+(?:me\s+)?(?:calendar\s+)?"
+    r"(?:events|dates|appointments)(?:\s+(?:from|in)\s+(?:my\s+)?"
+    r"(?:e-?mails?|photos?|pictures?)(?:\s+(?:and|or)\s+"
+    r"(?:e-?mails?|photos?|pictures?))?)?(?:\s+again)?")
 _FREE_HOURS_ASK = re.compile(
     r"(?:what|which) (?:hours|times) (?:do you )?(?:count|counts?)(?: as)?(?: my)? free(?: time)?")
 
@@ -21517,6 +21555,10 @@ def _free_days(words: str, now: float) -> Optional[tuple]:
 def _free_time_prompt(s: str, now: float) -> Optional[Intent]:
     """"when am I free Thursday?", "find me an hour free this week", or the
     hours free time is counted in. None for anything else."""
+    m = _SPOT_SET.fullmatch(s)
+    if m:
+        on = m.group("verb") in ("start", "turn on", "switch on", "keep")
+        return Intent("calendar_preference", {"do": "spot", "on": on})
     if _FREE_HOURS_ASK.fullmatch(s):
         return Intent("calendar_preference", {"do": "free_hours_read"})
     m = _FREE_HOURS_SET.fullmatch(s)

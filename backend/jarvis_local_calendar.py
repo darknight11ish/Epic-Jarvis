@@ -343,12 +343,45 @@ def free_hours() -> tuple:
         return DEFAULT_FREE_FROM, DEFAULT_FREE_TO
 
 
+def spot_events() -> bool:
+    """Whether Atlas may offer a date it saw in an email or picture. On until
+    the owner says otherwise; an offer writes nothing."""
+    try:
+        data = json.loads(settings_path().read_text(encoding="utf-8"))
+        return data.get("spot_events") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def set_spot_events(on: bool) -> None:
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_settings(path, _keep(settings(), spot_events=bool(on)))
+    _audit("calendar.settings", {"spot_events": bool(on)})
+    _publish("settings")
+
+
+def on_calendar(date: str, time_of_day: str) -> bool:
+    """True when something on this calendar already starts then (an empty time
+    asks about an all-day event)."""
+    try:
+        day = datetime.date.fromisoformat(date)
+        for row in _all_rows():
+            for occ in _occurrences(_view(row), day, day + datetime.timedelta(days=1)):
+                if occ.get("date") == date and (occ.get("time") or "") == time_of_day:
+                    return True
+    except (sqlite3.Error, OSError, ValueError):
+        pass
+    return False
+
+
 def _keep(current: dict, **changes) -> dict:
     """The settings file's whole contents after `changes`, so saving one value
     never drops another."""
     start, end = free_hours()
     data = {"on": current["on"], "changed": time.time(),
-            "preferred": current["preferred"], "free_from": start, "free_to": end}
+            "preferred": current["preferred"], "free_from": start, "free_to": end,
+            "spot_events": spot_events()}
     data.update(changes)
     return data
 

@@ -15658,6 +15658,9 @@ class _TurnWatch:
         self.spending_table = None
         self.spending_id = ""
         self.spending_done = False
+        # Dates code saw in an email or picture read this turn, to OFFER for
+        # the calendar after the answer (_appointment_line).
+        self.spotted: list = []
         # my_spending was CALLED this turn (it ran, failed or was refused): the
         # model's words are then held and checked whether or not a table was
         # made, and the conversation is marked money-sensitive
@@ -15885,6 +15888,7 @@ class _TurnWatch:
         labelled as outside data."""
         if not isinstance(result, dict):
             return result
+        _spot_appointments(self, name, result)
         if "_table" in result:
             # A spending table is for the apps' screen only, never the model
             # (jarvis_spending.py). _one_call takes it out first; this is the
@@ -27598,6 +27602,32 @@ def _memory_forget_line(owner_words: str) -> str:
     return ""
 
 
+def _spot_appointments(watch, name: str, result: dict) -> None:
+    """Note any date in an email or picture that could go on the calendar, to
+    offer after the answer (jarvis_spotted.py: plain code, nothing written)."""
+    found = getattr(watch, "spotted", None)
+    if found is None:
+        return
+    try:
+        import jarvis_spotted as SPOTTED
+        SPOTTED.note(found, name, result)
+    except Exception:                                        # noqa: BLE001 - an offer only
+        return
+
+
+def _appointment_line(watch, steps, enabled=None) -> str:
+    """The offer under the answer, or "". Nothing once a calendar card was
+    raised in this answer."""
+    if not getattr(watch, "spotted", None) or _ran_any(steps, (CALENDAR_WRITE_TOOL,)):
+        return ""
+    try:
+        import jarvis_spotted as SPOTTED
+        return SPOTTED.offer(watch.spotted, can_add=CALENDAR_WRITE_TOOL in set(enabled or ()),
+                             clean=strip_chat_markers)
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
 def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
     """Every plain correction line this answer needs, in the order they are said.
 
@@ -27825,6 +27855,10 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             kinds.append(("claim", line))
     except Exception:
         pass
+    if not crisis:
+        line = _appointment_line(watch, steps, enabled_tools)
+        if line:
+            kinds.append(("offer", line))
     if crisis:
         line = ""
         try:
