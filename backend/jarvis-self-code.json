@@ -5501,6 +5501,7 @@
     "backend/test_loose_ends.py",
     "backend/test_low_score_answers.py",
     "backend/test_mail_mask.py",
+    "backend/test_mail_notes.py",
     "backend/test_manner.py",
     "backend/test_manner_card.py",
     "backend/test_match_style.py",
@@ -6108,7 +6109,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 1126,
+   "file_count": 1127,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -6157,12 +6158,14 @@
     "THIRD-PARTY-NOTICES.txt",
     "changelog.d/2026-12-25-story-desk.md",
     "changelog.d/2026-12-26-chat-topic-notes.md",
+    "changelog.d/2026-12-26-email-notes.md",
     "changelog.d/2026-12-26-phone-model-setup-button.md",
     "changelog.d/2026-12-26-reading-log-photos.md",
     "changelog.d/2026-12-26-reading-only-new-design.md",
     "changelog.d/README.md",
     "decisions.d/2026-12-25-story-desk.md",
     "decisions.d/2026-12-26-chat-topic-notes.md",
+    "decisions.d/2026-12-26-email-notes.md",
     "decisions.d/2026-12-26-phone-model-setup-button.md",
     "decisions.d/2026-12-26-reading-log-photos.md",
     "decisions.d/2026-12-26-reading-only-new-design.md",
@@ -6746,7 +6749,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 597,
+   "file_count": 599,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -8231,7 +8234,7 @@
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 2055
+   "files": 2056
   },
   {
    "path": "jarvis-desktop/",
@@ -8299,24 +8302,24 @@
    "files": 8
   },
   {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 7
+  },
+  {
    "path": "contract/",
    "line": "the cross-app fixtures both clients are compared against",
+   "files": 7
+  },
+  {
+   "path": "decisions.d/",
+   "line": "one dated decision per pull request, rolled into DECISIONS.md",
    "files": 7
   },
   {
    "path": "skills/",
    "line": "skill packs a person can add",
    "files": 7
-  },
-  {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 6
-  },
-  {
-   "path": "decisions.d/",
-   "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 6
   },
   {
    "path": "server/",
@@ -8350,8 +8353,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 7450,
-  "covered": 6933,
+  "tracked_files": 7453,
+  "covered": 6936,
   "excluded": 517,
   "subsystems": 27
  },
