@@ -1,0 +1,1 @@
+- **Phone: reach Atlas from anywhere (2026-12-26).** A new Settings section lists every way into Atlas from outside the app, with buttons to make it the assistant, add the Atlas Live tile or a widget, and Atlas can now appear in the top row of the share sheet for words. Android decides whether the share row shows it. Not tried on a real phone.

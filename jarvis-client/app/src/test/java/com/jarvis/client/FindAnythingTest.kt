@@ -442,6 +442,9 @@ class FindAnythingTest {
                 // HUD's own CARDS are menus and find their places the normal
                 // way; it is the EDITOR row that has none.
                 "settings-row.edit-hud",
+                // "Reach Atlas from anywhere" (2026-12-26): a page of ways in,
+                // not a feature switch, so no catalogue menu id either.
+                "settings-row.reach-atlas",
                 // "The local model" (2026-10-31): the automatic-restart card
                 // moved out of Home; it has no catalogue menu id (it is not a
                 // feature switch), so it is always drawn too.

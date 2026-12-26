@@ -2453,7 +2453,7 @@
     "group": "Phone",
     "title": "Quick Settings tiles",
     "what": "A tile in the phone's quick panel starts or ends Jarvis Live.",
-    "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor.",
+    "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor. On the phone, the page called Reach Atlas from anywhere (in Settings) adds the Live tile for you and lists every way into Atlas.",
     "asks": "No card.",
     "limit": "The tile never approves anything.",
     "surface": "phone",
