@@ -139,6 +139,7 @@ class StoryShotTest {
         val found = mutableListOf<AccessibilityNodeInfo>()
         fun walk(node: AccessibilityNodeInfo?) {
             if (node == null) return
+            node.refresh() // the cached copy can still show the screen before last
             if (node.text?.toString() == words || node.contentDescription?.toString() == words) found += node
             for (i in 0 until node.childCount) walk(node.getChild(i))
         }
@@ -160,6 +161,7 @@ class StoryShotTest {
         val words = mutableListOf<String>()
         fun walk(node: AccessibilityNodeInfo?) {
             if (node == null) return
+            node.refresh() // the cached copy can still show the screen before last
             (node.text ?: node.contentDescription)?.let { words += it.toString() }
             for (i in 0 until node.childCount) walk(node.getChild(i))
         }
