@@ -427,9 +427,7 @@ pub(crate) fn tidy_quickbar(app: &AppHandle) {
         age,
     ) {
         crate::logfile::log(&format!("[jarvis] the Atlas bar was hidden: {why}"));
-        let _ = conceal_quickbar(&window);
-        crate::look::bar_closed(app);
-        publish_bar_state(app);
+        let _ = hide_quickbar(app);
     }
 }
 
