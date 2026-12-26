@@ -1094,7 +1094,8 @@ object JarvisRuntime {
                     if (!on) return null
                     // Already labelled as the phone's answer for the chat.
                     var tool: com.jarvis.client.offline.PhoneSuggest.Tool? = null
-                    runCatching { phoneFallback(app).answer(text, phoneSystem(app)) { tool = it } }
+                    val system = if (phoneOnlyNow()) phoneOnlySystem() else phoneSystem(app)
+                    runCatching { phoneFallback(app).answer(text, system) { tool = it } }
                         .getOrNull()?.takeIf { it.isNotBlank() }
                         // Spoken words are never kept for the PC, so no such offer.
                         .also { offerPhoneTool(tool, text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value, false) }
@@ -1123,6 +1124,72 @@ object JarvisRuntime {
         val repeat = crisisShown.seenBefore(chat.conversationIdNow())
         chat.showPhoneCrisis(com.jarvis.client.offline.PhoneCrisis.reply(repeat, spoken = false))
         return com.jarvis.client.offline.PhoneCrisis.reply(repeat, spoken)
+    }
+
+    // ---- "Just this phone" (2026-12-26, offline/PhoneOnly.kt) ----
+
+    private fun phoneOnlySettings(): com.jarvis.client.offline.PhoneOnly.Settings? =
+        appContext?.let { com.jarvis.client.offline.PhoneOnly.Settings(com.jarvis.client.localai.SharedPrefsLocalAiFlags(it)) }
+
+    /** The owner chose "Just this phone" on the first screen. Being paired still wins: see [phoneOnlyNow]. */
+    fun phoneOnlyChosen(): Boolean = phoneOnlySettings()?.choseThisPhone == true
+
+    fun choosePhoneOnly(thisPhone: Boolean) {
+        phoneOnlySettings()?.choose(thisPhone)
+    }
+
+    fun phoneOnlySetUpDone(): Boolean = phoneOnlySettings()?.setUpDone == true
+
+    fun phoneOnlySetUpDone(done: Boolean) {
+        phoneOnlySettings()?.setUpDone(done)
+    }
+
+    /** This phone has no PC: chosen on the first screen and not paired. */
+    fun phoneOnlyNow(): Boolean = started && com.jarvis.client.offline.PhoneOnly.mode(isPaired(), phoneOnlyChosen()) ==
+        com.jarvis.client.offline.PhoneOnly.Mode.JUST_THIS_PHONE
+
+    /** The phone model's instructions with no PC at all: it is never told about one. */
+    private fun phoneOnlySystem(): String =
+        com.jarvis.client.offline.PhoneOnlyWords.SYSTEM + "\n" +
+            com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now())
+
+    /**
+     * A typed message on a phone with no PC, answered in [com.jarvis.client.offline.PhoneOnly.ORDER]:
+     * the crisis check, the app's own commands and its timers, alarms,
+     * reminders and notes, then the phone's model. Never the PC, never the
+     * "keep for my PC" list, never the free cloud.
+     */
+    private suspend fun phoneOnlyAnswer(
+        message: String,
+        provenance: String,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        incognito: Boolean,
+    ): String {
+        phoneCrisisAnswer(message, spoken = false)?.let { return it }
+        phoneLocalCommand(message)?.let { line ->
+            chat.showPhoneAnswer(message, line)
+            return line
+        }
+        val app = appContext
+        val on = app != null && com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        ).enabled
+        if (app != null && on && !hasPicture && !hasFile) {
+            val words = runCatching { phoneFallback(app).answerPlain(message, phoneOnlySystem()) }.getOrNull()
+            if (!words.isNullOrBlank()) {
+                val (said, tool) = com.jarvis.client.offline.PhoneSuggest.split(words)
+                if (said.isNotBlank()) {
+                    // A timer, alarm or note the model suggests still needs the owner's tap.
+                    offerPhoneTool(tool, message, provenance, incognito, mayKeep = false)
+                    val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said)
+                    chat.showPhoneAnswer(message, shown)
+                    return shown
+                }
+            }
+        }
+        chat.showPhoneAnswer(message, com.jarvis.client.offline.PhoneOnlyWords.NO_MODEL)
+        return com.jarvis.client.offline.PhoneOnlyWords.NO_MODEL
     }
 
     private fun phoneToolAnswer(text: String?): String? {
@@ -13608,6 +13675,10 @@ object JarvisRuntime {
         if (!fromPcWait) _phoneOffer.value = null
         // Read now, so switching Incognito mid-send cannot get this one kept.
         val incognito = chat.temporary.value
+        // "Just this phone": no PC to try first, so straight to the phone's own answers.
+        if (!fromPcWait && phoneOnlyNow()) {
+            return phoneOnlyAnswer(message, provenance, picture != null, attachment != null, incognito)
+        }
         val start = readAloudWatch()
         var header: String? = null
         // Help while the PC is connected (2026-12-19, both switches off by
