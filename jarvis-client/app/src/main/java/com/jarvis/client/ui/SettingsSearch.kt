@@ -2,6 +2,7 @@ package com.jarvis.client.ui
 
 import com.jarvis.client.net.Calendar
 import com.jarvis.client.net.Handsfree
+import com.jarvis.client.net.PhoneTexts
 import com.jarvis.client.net.MenuCatalog
 import com.jarvis.client.net.ModelLane
 
@@ -400,6 +401,13 @@ object SettingsSearch {
                 "Send email; drafts; recipients; reply",
             quotes = listOf("Sending email"),
             source = JUMP + listOf(PLATES + "EmailSendingPlate.kt"),
+        ),
+        Row(
+            key = "read-texts", title = PhoneTexts.SECTION,
+            label = "read my texts; read texts; text messages; SMS; check my texts on a schedule; " +
+                "skip list; Read your text messages",
+            quotes = listOf("Atlas reads your texts only when you ask"),
+            source = listOf("net/PhoneTexts.kt"),
         ),
         Row(
             // "Folders Jarvis may look in" now carries TWO doors of its own

@@ -168,10 +168,12 @@ RECENT_CHANGES_PATH = "/api/recent-changes"
 #: chat-history.patch's own route list is left exactly as it is.
 MESSAGE_PINS_PATH = "/api/history/message-pins"
 MESSAGE_PIN_PATH = "/api/history/message-pin"
+TEXTS_PATH = "/api/texts"
+PHONE_TEXTS_PATH = "/api/phone/texts"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
-         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH)
+         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH)
 
 UPDATE = ("This PC's Jarvis is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
@@ -206,12 +208,15 @@ MAX_REASON_CHARS = 200
 #: request body is small on purpose.
 GUARDIAN_RESTORE_PATH = "/api/guardian/restore"
 MAX_BODY_BYTES = 16 * 1024
+#: The phone's texts answer is bigger than the other bodies (jarvis_texts).
+MAX_TEXTS_BYTES = 128 * 1024
 
 #: The two POSTs this module answers: the Today board's said-I'd-do switch
 #: (GTD-2; no PC-only rule) and the guardian's one WRITE route (a restore,
 #: behind the EXISTING undo_action card; from the phone too since 2026-12-12).
 #: The message pin route (MESSAGE_PIN_PATH) joined 2026-12-12.
-POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH, MESSAGE_PIN_PATH)
+POST_PATHS = (COCKPIT_PATH, GUARDIAN_RESTORE_PATH, MESSAGE_PIN_PATH,
+              PHONE_TEXTS_PATH)
 
 def _from_this_pc(peer, local) -> bool:
     """Is this request from this PC? Fails CLOSED: no helper, no answer.
@@ -523,6 +528,17 @@ def handle_post(path: str, body, *, peer=None, local=None, gate=None) -> tuple:
             return 500, {"ok": False, "error": type(exc).__name__}
     if path == MESSAGE_PIN_PATH:
         return _chat_log_route("post", path, body)
+    if path == PHONE_TEXTS_PATH:
+        # The phone's answer to a `texts_request` (jarvis_texts.py): taken only
+        # while this PC is waiting for that very id.
+        try:
+            import jarvis_texts
+        except Exception:
+            return 503, {"ok": False, "error": UPDATE}
+        try:
+            return jarvis_texts.phone_answer(body)
+        except Exception as exc:
+            return 500, {"ok": False, "error": type(exc).__name__}
     if path != GUARDIAN_RESTORE_PATH:
         return 404, {"error": "no such route"}
     try:
@@ -605,6 +621,13 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     `jarvis_owner_check.from_this_pc` answers for a request with no peer the
     way it always has.
     """
+    if path == TEXTS_PATH:
+        # The skip list, the pause and the schedule - never a message.
+        try:
+            import jarvis_texts
+            return 200, jarvis_texts.view()
+        except Exception:
+            return 503, {"ok": False, "why": UPDATE}
     if path == RECENT_CHANGES_PATH:
         # "What's new in Jarvis" (Task-50): the module's own bullets, or the
         # module's own sentence for a record that carries none. Behind the
@@ -872,26 +895,27 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
         # and the restore may be asked from the paired phone since 2026-12-12
         # - it still raises the undo_action card and waits for a person.
         if read_body is None:
-            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
+            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
                 return self._send(501, {"ok": False, "error": UPDATE})
             return self._send(501, _restore_refusal("update", UPDATE))
         try:
             raw = read_body(self) or b"{}"
-            if len(raw) > MAX_BODY_BYTES:
-                if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
+            most = MAX_TEXTS_BYTES if route == PHONE_TEXTS_PATH else MAX_BODY_BYTES
+            if len(raw) > most:
+                if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
                     return self._send(413, {"ok": False, "error": "too big"})
                 return self._send(413, _restore_refusal(
                     "too_large", "That request is too big; send one small JSON object."))
             body = json.loads(raw)
         except Exception as exc:
-            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
+            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
                 return self._send(400, {"ok": False, "error": type(exc).__name__})
             return self._send(400, _restore_refusal(
                 "bad_request", "Send a JSON object with path and sha_before."))
         try:
             code, out = handle_post(route, body, peer=peer, local=local)
         except Exception as exc:
-            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH):
+            if route in (COCKPIT_PATH, MESSAGE_PIN_PATH, PHONE_TEXTS_PATH):
                 code, out = 500, {"ok": False, "error": type(exc).__name__}
             else:
                 code, out = 500, _restore_refusal(

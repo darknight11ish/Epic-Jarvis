@@ -142,38 +142,39 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "handoff" to 18,
     "handoff-front" to 19,
     "email-sending" to 20,
-    "folders" to 21,
-    "files" to 22,
-    "protection" to 23,
-    "screen-look" to 24,
-    "sandbox" to 25,
+    "read-texts" to 21,
+    "folders" to 22,
+    "files" to 23,
+    "protection" to 24,
+    "screen-look" to 25,
+    "sandbox" to 26,
     // ── Security, devices and backups ──
-    "security" to 26,
-    "devices" to 27,
-    "backup" to 28,
-    "phone-backup" to 29,
+    "security" to 27,
+    "devices" to 28,
+    "backup" to 29,
+    "phone-backup" to 30,
     // ── Notifications ──
-    "watch-notify" to 30,
-    "phone-notify" to 31,
-    "jarvis-notify" to 32,
+    "watch-notify" to 31,
+    "phone-notify" to 32,
+    "jarvis-notify" to 33,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 33,
-    "animal-options" to 33,
-    "approval-cards" to 34,
-    "edit-hud" to 35,
-    "menu-visibility" to 36,
-    "floating-avatar" to 37,
-    "pip-mode" to 38,
-    "quick-tiles" to 39,
-    "screen-rate" to 40,
+    "appearance-card" to 34,
+    "animal-options" to 34,
+    "approval-cards" to 35,
+    "edit-hud" to 36,
+    "menu-visibility" to 37,
+    "floating-avatar" to 38,
+    "pip-mode" to 39,
+    "quick-tiles" to 40,
+    "screen-rate" to 41,
     // ── AI model, limits and the rest ──
-    "model-lane" to 41,
-    "on-device-model" to 42,
-    "limits" to 43,
-    "calendar" to 44,
-    "all-features" to 45,
+    "model-lane" to 42,
+    "on-device-model" to 43,
+    "limits" to 44,
+    "calendar" to 45,
+    "all-features" to 46,
 )
 
 /**
@@ -867,6 +868,10 @@ fun SettingsScreen(
             }
 
             if (menus.shows("settings.email-sending")) if (drawn("email-sending")) if (menus.shows("settings.email-sending")) item(key = "email-sending") { MenuFrame(menus, "settings.email-sending") { EmailSendingSection() } }
+
+            // "Reading texts" (the owner's decision of 2026-12-26): this
+            // phone's own switch, off by default (ReadTextsSection.kt).
+            if (drawn("read-texts")) item(key = "read-texts") { ReadTextsSection() }
 
             if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) ; if (menus.shows("settings.media-index")) MediaIndexSection() } }
 

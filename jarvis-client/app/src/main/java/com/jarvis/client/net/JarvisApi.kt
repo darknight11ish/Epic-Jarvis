@@ -5343,6 +5343,12 @@ class JarvisApi(
      * ones it could not carry out at all: a PC that asked for a text and heard
      * nothing back would have no way to tell "not sent" from "still working".
      */
+    /** What the PC keeps about reading texts (`GET /api/texts`): never a message. */
+    suspend fun textsState(): ApiResult<JsonObject> = probe(PhoneTexts.PATH)
+
+    /** This phone's answer to a `texts_request` (`POST /api/phone/texts`). */
+    suspend fun textsAnswer(json: String): ApiResult<Unit> = postJson(PhoneTexts.ANSWER_PATH, json)
+
     suspend fun phoneResult(id: String, ok: Boolean, receipt: String, why: String): ApiResult<Unit> =
         postJson(Handsfree.RESULT_PATH, Handsfree.resultBody(id, ok, receipt, why))
 

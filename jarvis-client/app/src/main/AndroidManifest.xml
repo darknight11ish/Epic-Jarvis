@@ -139,6 +139,10 @@
          taps Send (PickContactActivity). Still nothing on disk, nothing sent to
          the PC, and no send without that tap. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- READ_SMS (the owner's decision of 2026-12-26): "read my texts" and the
+         scheduled check. Asked for only when he turns on "Reading texts"
+         (ReadTextsSection.kt); nothing is read while that switch is off. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Reading the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
          ui/screens/QrScanScreen.kt). Asked for only when the owner taps

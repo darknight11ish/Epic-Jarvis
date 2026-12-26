@@ -2,6 +2,8 @@
   "_about": "Words a person would type in Settings search, and the card (desktop) or section (phone) that must be among the answers. Read by tests/settings-words.mjs and SettingsWordsTest.kt. An app with no such setting has no entry for it.",
   "cases": [
     {"q": "hey Atlas", "desktop": "voice", "phone": "voice"},
+    {"q": "read my texts", "phone": "read-texts"},
+    {"q": "text messages", "phone": "read-texts"},
     {"q": "wake word", "desktop": "voice", "phone": "voice"},
     {"q": "wake phrase", "desktop": "voice", "phone": "voice"},
     {"q": "always listening", "desktop": "voice", "phone": "voice"},

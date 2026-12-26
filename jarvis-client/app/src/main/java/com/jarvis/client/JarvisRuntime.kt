@@ -606,6 +606,37 @@ object JarvisRuntime {
 
 
     /**
+     * The PC asked for texts (`texts_request`). Nothing is read unless the
+     * "Reading texts" switch here is on and Android's permission is granted;
+     * otherwise the PC is told why, so the chat can say so. A request from long
+     * ago (a replay after reconnecting) is ignored.
+     */
+    private fun answerTextsRequest(data: kotlinx.serialization.json.JsonElement?) {
+        val app = appContext ?: return
+        val request = com.jarvis.client.net.PhoneTexts.parse(data) ?: return
+        if (com.jarvis.client.net.PhoneTexts.stale(request, System.currentTimeMillis() / 1000.0)) return
+        scope.launch(Dispatchers.IO) {
+            val why = when {
+                !com.jarvis.client.data.PhoneTextsStore(app).on() -> "off"
+                !com.jarvis.client.platform.PhoneTextsReader.hasPermission(app) -> "permission"
+                else -> ""
+            }
+            val rows = if (why.isEmpty()) {
+                runCatching { com.jarvis.client.platform.PhoneTextsReader.read(app, request) }.getOrNull()
+            } else {
+                emptyList()
+            }
+            val body = com.jarvis.client.net.PhoneTexts.answerBody(
+                request.id,
+                ok = why.isEmpty() && rows != null,
+                why = if (rows == null) "failed" else why,
+                rows = rows.orEmpty(),
+            )
+            api.textsAnswer(body)
+        }
+    }
+
+    /**
      * "Stop reading remembered answers out loud" / "read everything out loud" /
      * "are you reading everything out loud?", typed in chat or said in Jarvis
      * Live ([com.jarvis.client.voice.ReadMemoriesCommand], the owner's decision
@@ -3379,6 +3410,10 @@ object JarvisRuntime {
             // read out minutes later as if the card had just been raised. An
             // unknown `kind` inside a `phone_command` is NOT dropped - the
             // service owes the PC a result saying this phone cannot do it.
+            // "Read my texts", asked on either app (jarvis_texts.py). Answered
+            // only while the switch here is on; see [answerTextsRequest].
+            com.jarvis.client.net.PhoneTexts.EVENT -> answerTextsRequest(event.data)
+
             com.jarvis.client.net.Handsfree.EVENT_CARD,
             com.jarvis.client.net.Handsfree.EVENT_COMMAND,
             com.jarvis.client.net.Handsfree.EVENT_RESULT,

@@ -74,7 +74,7 @@ object SettingsJump {
         "What asks first, web search, email, files, your screen.",
         listOf(
             "asks-first", "reach", "app-control", "web-search", "docker", "browser-engine", "handoff",
-            "handoff-front", "email-sending", "folders", "files", "protection", "screen-look",
+            "handoff-front", "email-sending", "read-texts", "folders", "files", "protection", "screen-look",
             "sandbox",
         ),
     )
@@ -164,6 +164,8 @@ object SettingsJump {
         Entry("When the phone does not answer", "handoff"),
         Entry("When a captcha stops Jarvis", "handoff-front"),
         Entry("Sending email", "email-sending"),
+        // Phone-only: the texts are on this phone and its switch is here.
+        Entry("Reading texts", "read-texts"),
         Entry("Folders Jarvis may look in", "folders"),
         // ONE file Jarvis sent after its own approval card (JARVIS-API 172).
         Entry("File from your PC", "files"),

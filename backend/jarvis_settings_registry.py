@@ -247,6 +247,10 @@ SECTIONS: tuple = (
                                     "personalize jarvis", "customization quiz",
                                     "setup quiz", "retake setup quiz"),
             app="both"),
+    # "Reading texts" (the owner's decision of 2026-12-26; jarvis_texts.py): the
+    # phone's own switch. Phone-only: the texts are on that phone.
+    Section("read-texts", ("reading texts", "the reading texts switch", "my text settings"),
+            app="phone"),
     Section("connection", ("connection", "the connection settings", "where jarvis is running")),
     # Paired devices (docs/PAIRING-DESIGN.md section 7.2): a card on both apps
     # (settings.html id="devices"; the phone's item(key = "devices")).

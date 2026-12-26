@@ -2359,6 +2359,9 @@ SHIPPED = (
     # Noticing and updating Ollama itself on one card (2026-12-21); started by
     # jarvis_tool_updates, reached by chat.
     "jarvis_ollama_update.py",
+    # Reading the phone's texts when asked and on a schedule (the owner's
+    # decision, 2026-12-26) - no patch: its routes go through jarvis_brain_reads.
+    "jarvis_texts.py",
     "jarvis_bench.py"
 )
 
