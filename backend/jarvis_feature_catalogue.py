@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 197 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 9ffb6dad5684c04dcbd1171cfc42a9389bcf298cc8909980485932ae49da668a); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "9ffb6dad5684c04dcbd1171cfc42a9389bcf298cc8909980485932ae49da668a"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -31,6 +31,18 @@ FEATURES = (
         "limit": "The answer comes from a model running on your own PC, so a long answer can take a while.",
         "surface": "both",
         "aliases": ["type a question and jarvis answers in the box"],
+        "covers": [],
+    },
+    {
+        "id": "chat-tools",
+        "group": "Talking",
+        "title": "Ask again, reply, or start a side chat from an answer",
+        "what": "From an answer's menu: Try again, Shorter, Simpler, More detail, Reply, and Side chat from here, which copies the chat up to that answer into a new one and leaves the original as it was. An optional small row under the newest answer offers the same four ways of asking again.",
+        "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+        "asks": "Nothing. A button only types words or copies your own chat.",
+        "limit": "A side chat needs chat history on, because it is made from the kept chat. The Jarvis bar does not have these yet.",
+        "surface": "both",
+        "aliases": ["try again button", "shorter and simpler buttons", "follow up buttons", "side chat", "reply to a message"],
         "covers": [],
     },
     {

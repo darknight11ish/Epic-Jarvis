@@ -8840,6 +8840,48 @@ object JarvisRuntime {
         }
     }
 
+    private val _chatTools = MutableStateFlow(com.jarvis.client.net.ChatTools.NONE)
+
+    /** The quiet chat tools the PC says to show ([com.jarvis.client.net.ChatTools]). */
+    val chatTools: StateFlow<com.jarvis.client.net.ChatTools> = _chatTools.asStateFlow()
+
+    /** Read the switches again. A read that fails leaves them as they were. */
+    suspend fun refreshChatTools() {
+        val r = api.answerButtonsSettings()
+        if (r is ApiResult.Ok) _chatTools.value = com.jarvis.client.net.ChatTools.from(r.value)
+    }
+
+    /** One follow-up's words, sent as the owner's next message. It never cuts an
+     *  answer off, and approves nothing: what it leads to raises its own card. */
+    fun sayFollowUp(words: String) {
+        if (chat.streaming.value) {
+            setNotice(com.jarvis.client.net.ChatTools.WAIT)
+            return
+        }
+        chat.keepThisChat()
+        scope.launch { chat.pickAnswerButton(words) }
+    }
+
+    /**
+     * "Side chat from here": the chat Home is in, copied up to [answer] into a
+     * new chat ([forkChat]) which Home then carries on. The original is not
+     * touched. Says how it went in Home's notice line.
+     */
+    fun sideChatFrom(answer: String) {
+        scope.launch {
+            val words = com.jarvis.client.net.ChatTools
+            if (chat.streaming.value) return@launch setNotice(words.WAIT)
+            val kept = api.historyConversation(chat.conversationIdNow())
+            val chatLog = (kept as? ApiResult.Ok)?.let { com.jarvis.client.net.ChatLog.transcript(it.value) }
+            val upto = chatLog?.let { words.turnOf(it.turns, answer) }
+            if (chatLog == null || upto == null) return@launch setNotice(words.SIDE_NOT_KEPT)
+            val made = forkChat(chatLog.id, upto)
+            val id = made.id
+            if (!made.ok || id == null) return@launch setNotice(made.said)
+            setNotice(continueChat(id) ?: words.SIDE_MADE)
+        }
+    }
+
     /** `GET /api/answer-buttons`: the answer button choices ([com.jarvis.client.net.AnswerButtonsSettings]). */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = api.answerButtonsSettings()
 

@@ -537,6 +537,12 @@ class ChatSession(
         _answerUsage.value = null
     }
 
+    /** A tap on a follow-up ("Shorter") is about the chat on screen, so a long
+     *  quiet must not move its words into a new, empty conversation. */
+    fun keepThisChat() {
+        lastTurnAt = System.currentTimeMillis()
+    }
+
     /** A tap on one of [answerButtons]: its words, sent as typed words. It
      *  approves nothing - anything it leads to raises its own card. */
     suspend fun pickAnswerButton(words: String) {

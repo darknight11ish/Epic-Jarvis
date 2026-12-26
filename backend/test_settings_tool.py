@@ -1570,6 +1570,11 @@ class _Owners:
             "answer_buttons_other": "on",
             "answer_buttons_kinds": "all",
             "answer_buttons_layout": "auto",
+            # 2026-12-26: the four quiet chat tools.
+            "answer_buttons_again": "on",
+            "answer_buttons_follow": "off",
+            "answer_buttons_reply": "on",
+            "answer_buttons_side": "on",
             # 2026-12-12: how many suggestions Atlas makes on its own - the
             # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
             "nudges_per_day": 3,

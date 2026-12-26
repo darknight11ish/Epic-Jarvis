@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 196,
+  "feature_count": 197,
   "features": [
     {
       "id": "typing",
@@ -69,6 +69,71 @@
       },
       "own_keys": [],
       "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "chat-tools",
+      "name": "Ask again, reply, or start a side chat from an answer",
+      "group": "Talking",
+      "surface": "both",
+      "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+      "control": {
+        "type": "choice",
+        "setting_keys": [
+          "answer_buttons_again",
+          "answer_buttons_follow",
+          "answer_buttons_reply",
+          "answer_buttons_side"
+        ],
+        "turn_on": "turn on the follow up buttons",
+        "turn_off": "turn off the follow up buttons",
+        "adjust": [],
+        "intent": "settings_choice"
+      },
+      "desktop": {
+        "section": "manner",
+        "location": "Settings > How Jarvis talks > Answer buttons",
+        "search": [
+          "answer buttons",
+          "ask again, reply, or start a side chat from an answer"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "manner",
+        "location": "Settings > How Jarvis talks > Answer buttons",
+        "search": [
+          "answer buttons",
+          "ask again, reply, or start a side chat from an answer"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "four typed switches and the Answer buttons rows in both apps' Settings",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on the follow up buttons",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "answer_buttons_again",
+        "answer_buttons_follow",
+        "answer_buttons_reply",
+        "answer_buttons_side"
+      ],
+      "own_intents": [
+        "settings_choice"
+      ],
       "own_actions": {},
       "label_note": ""
     },
@@ -17270,6 +17335,110 @@
       "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
     },
     {
+      "key": "answer_buttons_again",
+      "names": [
+        "the try again buttons",
+        "try again buttons",
+        "the shorter and simpler buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "In the answer's menu (default)": "on",
+        "Off": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_again",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_follow",
+      "names": [
+        "the follow up buttons",
+        "follow up buttons",
+        "follow-up buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "Off - only in the answer's menu (default)": "off",
+        "On - show them under the answer": "on",
+        "off": "off",
+        "on": "on",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_follow",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_reply",
+      "names": [
+        "the edit and reply buttons",
+        "edit and reply buttons",
+        "the reply and edit buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "Show them (default)": "on",
+        "Off": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_reply",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_side",
+      "names": [
+        "the side chat button",
+        "side chat button",
+        "side chats from an answer"
+      ],
+      "section": "manner",
+      "options": {
+        "In the answer's menu (default)": "on",
+        "Off": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_side",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
       "key": "chat_history_exchanges",
       "names": [
         "earlier questions",
@@ -17593,13 +17762,13 @@
     },
     "Switchable / Adjustable (Typed & Settings)": {
       "planned": 31,
-      "enforced": 28,
+      "enforced": 29,
       "pc-only": 2
     }
   },
   "label_counts": {
     "Command-Only (Runs When You Ask — No Switch Needed)": 106,
-    "Switchable / Adjustable (Typed & Settings)": 61,
+    "Switchable / Adjustable (Typed & Settings)": 62,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
