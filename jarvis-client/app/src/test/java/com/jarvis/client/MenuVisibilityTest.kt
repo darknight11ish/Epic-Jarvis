@@ -492,7 +492,9 @@ class MenuVisibilityTest {
         val undecidedS = settingsKeys - MenuPlaces.SETTINGS.keys -
             setOf("menus-hidden", "tail", "jump-list", "limits", "jarvis-notify", "app-control",
                 "files", "protection", "model-lane", "edit-hud", "handsfree", "phone-backup",
-                "on-device-model", "live")
+                "on-device-model", "live",
+                // 2026-12-26: a signpost to Android's own screens, not a section to hide.
+                "reach-atlas")
         assertTrue("Settings items with no decision in MenuPlaces: $undecidedS", undecidedS.isEmpty())
     }
 
