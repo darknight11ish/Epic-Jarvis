@@ -89,7 +89,10 @@ for bad in (["example.com"], ["192.168.1.5"], ["8.8.8.8"], ["http://mypc.nord"],
 
 # ------------------------------------------------------------- the real server
 
-SERVER = BACKEND if os.environ.get("JARVIS_BACKEND") else REPO / "jarvis-backend"
+# A real install (JARVIS_BACKEND) has the server in it. The sweep's staged folder
+# (run_suites.py) holds only the shipped modules, so it uses the published base.
+SERVER = (BACKEND if os.environ.get("JARVIS_BACKEND") and (BACKEND / "jarvis_hud.py").is_file()
+          else REPO / "jarvis-backend")
 tmp = Path(tempfile.mkdtemp(prefix="jarvis-browser-"))
 app, config = tmp / "app", tmp / "config"
 shutil.copytree(SERVER, app, ignore=shutil.ignore_patterns("__pycache__"))
@@ -162,12 +165,16 @@ def ask(path, *, method="GET", headers=None, host=None, tls=None):
 
 
 try:
-    for _ in range(300):
+    deadline = time.monotonic() + 240
+    while time.monotonic() < deadline and server.poll() is None:
         try:
             socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
             break
         except OSError:
             time.sleep(0.2)
+    else:
+        check("the server starts", False, f"exit code {server.poll()}")
+        raise SystemExit(1)
 
     status, headers, body = ask("/")
     check("a browser with no key gets the sign-in page, not a text error",
@@ -245,7 +252,7 @@ finally:
     except subprocess.TimeoutExpired:
         server.kill()
     log.close()
-    if FAILED:
+    if FAILED or sys.exc_info()[0] is not None:
         print((tmp / "server.log").read_text(encoding="utf-8", errors="replace")[-3000:])
     shutil.rmtree(tmp, ignore_errors=True)
 
