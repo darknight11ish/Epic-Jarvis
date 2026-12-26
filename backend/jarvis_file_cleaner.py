@@ -217,19 +217,33 @@ def details_of(text: str) -> list:
     return out
 
 
+def _hide_secrets(text: str) -> Optional[str]:
+    """`text` with keys, tokens, passwords and card numbers hidden, or None when
+    it cannot be checked. Two checks, as jarvis_helpers does: the log scrubber
+    knows API keys by their shape, which jarvis_secrets alone lets through."""
+    import jarvis_scrub
+    import jarvis_secrets
+    out = jarvis_scrub.scrub_text(text, identifiers=False)
+    if "the scrubber failed" in out:
+        return None
+    for shape in jarvis_scrub._API_KEY_SHAPES:   # still caught without jarvis_router
+        out = shape.sub("[hidden]", out)
+    cleaned, _hidden = jarvis_secrets.redact_text(out)
+    return cleaned
+
+
 def _read_words(data: bytes) -> Optional[str]:
     """The words in the picture with secrets hidden, or None when it cannot be
     read or checked (then the picture is left alone)."""
     try:
         import jarvis_ocr
-        import jarvis_secrets
         got = jarvis_ocr.read_text(data)
         if not got.get("ok"):
             return None
         lines = [ln.get("text", "") for ln in got.get("lines") or []]
         text = "\n".join(lines) if lines else str(got.get("text") or "")
-        cleaned, _hidden = jarvis_secrets.redact_text(text)
-        return cleaned.strip()
+        cleaned = _hide_secrets(text)
+        return None if cleaned is None else cleaned.strip()
     except Exception:                                      # noqa: BLE001 - leave it
         return None
 

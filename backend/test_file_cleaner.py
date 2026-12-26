@@ -229,6 +229,24 @@ def t_secrets_are_hidden_before_anything_keeps_them():
           got is not None and "hunter2xyz" not in got and "AB-12345" in got, got)
 
 
+def t_api_keys_are_hidden_too():
+    import jarvis_ocr
+    folders()
+    # made-up keys, put together here so no scanner takes this file for a leak
+    fakes = ["sk-" + "ant-api03-" + "Q" * 40, "sk-" + "proj-" + "R" * 40,
+             "AKIA" + "QWERTYUIOPASDFGH", "ghp_" + "Z" * 36]
+    real = jarvis_ocr.read_text
+    for fake in fakes:
+        jarvis_ocr.read_text = lambda data, fake=fake: {"ok": True, "text": "", "lines": [
+            {"text": "Your new key"}, {"text": fake}]}
+        try:
+            got = F._read_words(b"x")
+        finally:
+            jarvis_ocr.read_text = real
+        check(f"a key starting {fake[:8]} is hidden",
+              got is not None and fake not in got and "Your new key" in got, got)
+
+
 def t_the_chat_words():
     import jarvis_quick as Q
     def intent(said):
@@ -290,7 +308,8 @@ def main() -> int:
     tests = (t_off_until_turned_on, t_the_list, t_one_card_then_the_note_then_the_bin,
              t_no_means_nothing, t_changed_files_and_a_failed_note_stay,
              t_a_mover_that_refuses_keeps_the_file,
-             t_secrets_are_hidden_before_anything_keeps_them, t_the_chat_words,
+             t_secrets_are_hidden_before_anything_keeps_them, t_api_keys_are_hidden_too,
+             t_the_chat_words,
              t_the_real_recycle_bin, t_the_records_are_in_step)
     on = F.enabled
     for fn in tests:
