@@ -489,10 +489,11 @@ class MenuVisibilityTest {
         // Live's own section is the Limits card drawn for the PC's `live_*`
         // rows, there is no catalogue menu id for it, and the Live screen's
         // "Live settings" button opens it, so it is always drawn.
+        // "reach-atlas" (2026-12-26): the phone's own page of ways to reach Atlas.
         val undecidedS = settingsKeys - MenuPlaces.SETTINGS.keys -
             setOf("menus-hidden", "tail", "jump-list", "limits", "jarvis-notify", "app-control",
                 "files", "protection", "model-lane", "edit-hud", "handsfree", "phone-backup",
-                "on-device-model", "live")
+                "on-device-model", "live", "reach-atlas")
         assertTrue("Settings items with no decision in MenuPlaces: $undecidedS", undecidedS.isEmpty())
     }
 
