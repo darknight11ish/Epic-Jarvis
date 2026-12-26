@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
@@ -42,6 +43,7 @@ class StoryShotTest {
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val manifest = StringBuilder()
+    private val asked = mutableListOf<String>()
 
     @Test
     fun photographTheStoryDesk() {
@@ -89,7 +91,9 @@ class StoryShotTest {
                     shot("0${i + 3}-${tab.lowercase()}")
                 }
                 press("Write")
-                press("Write", first = true)  // the first page's own button, not the tab
+                press("Write", top = true)  // the first page's own button, not the tab
+                manifest.append("after Write: ${onScreen()}\n")
+                synchronized(asked) { asked.forEach { manifest.append("asked: $it\n") } }
                 shot("07-page")
             }
         } finally {
@@ -115,6 +119,7 @@ class StoryShotTest {
             left -= n
         }
         val line = head.lineSequence().first()
+        synchronized(asked) { asked += line }
         val what = Regex("what=(\\w+)").find(line)?.groupValues?.get(1)
         val found = if ("/api/stories" in line) replies[what] else null
         val posted = line.startsWith("POST /api/stories")
@@ -163,9 +168,9 @@ class StoryShotTest {
         return "${root?.packageName}: ${words.take(25).joinToString(" | ")}"
     }
 
-    /** Presses the LAST match, so the bar at the bottom wins over a heading, unless [first]. */
-    private fun press(words: String, first: Boolean = false) {
-        var node = if (first) find(words).firstOrNull() else find(words).lastOrNull()
+    /** Presses the LAST match, so the bar at the bottom wins over a heading; [top] picks the highest on screen. */
+    private fun press(words: String, top: Boolean = false) {
+        var node = if (top) find(words).minByOrNull { Rect().also(it::getBoundsInScreen).top } else find(words).lastOrNull()
         while (node != null && !node.isClickable) node = node.parent
         if (node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
             manifest.append("could not press: $words\n")
