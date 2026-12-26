@@ -18133,6 +18133,16 @@ _REMINDER_CLOSED_CONTEXT_RX = re.compile(
 #: in `_asks_about_a_named_feature`.
 _REMINDER_HOWTO_HOW_RX = re.compile(
     r"\bhow\s+(?:do|can|should)\s+i\s+(?:ask|set|make|create|add)\b")
+#: ... but the HOW shape alone is not enough (the ease-of-use audit of
+#: 2026-12-26): "how do I set up Atlas", "... create a preset" and "... add a
+#: face" were all answered with how to set a timer. The sentence must also be
+#: about this family: a reminder, timer or alarm, a list, or the follow-up
+#: "how do I ask for one?".
+_REMINDER_HOWTO_SUBJECT_RX = re.compile(
+    r"\b(?:reminders?|timers?|alarms?|remind)\b|"
+    r"\b(?:shopping|grocery|to[- ]?do)\b|"
+    r"\b(?:my|the|a)\s+list\b|"
+    r"\bone(?:\s+up)?$")
 #: "what do I say to set a reminder?" - but NOT the sayable list's own "What
 #: should I say?" / "what do I say to use Galaxy": this one only answers when
 #: the sentence also names a reminder, timer or alarm.
@@ -18309,8 +18319,9 @@ def _reminders_question(raw) -> Optional[Intent]:
         return None
     # "What should I say?" is the sayable list's own question, so the SAY shape
     # only answers when the sentence also names a reminder, timer or alarm.
-    # "how do I ask for one?" (a follow-up) keeps the HOW shape unconditionally.
-    if (_REMINDER_HOWTO_HOW_RX.search(text)
+    # "how do I ask for one?" (a follow-up) is one of the HOW shape's subjects.
+    if ((_REMINDER_HOWTO_HOW_RX.search(text)
+            and _REMINDER_HOWTO_SUBJECT_RX.search(text))
             or (_REMINDER_HOWTO_SAY_RX.search(text) and _REMINDER_WORDS.search(text))):
         return Intent("reminder_howto", {"surface": "howto"})
     if _REMINDER_POPUP_RX.search(text):
