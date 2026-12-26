@@ -828,7 +828,8 @@ def _missing(name: str) -> Outcome:
 #: ChoiceSetting key -> the jarvis_live_cloud setting it changes.
 _LIVE_CLOUD_KEYS = {"live_cloud_brain": "brain", "live_cloud_voice": "voice",
                     "live_cloud_approval": "approval", "live_speak_up": "speak_up",
-                    "live_cloud_tools": "tools", "live_cloud_results": "results"}
+                    "live_cloud_tools": "tools", "live_cloud_results": "results",
+                    "live_slow_answers": "slow"}
 
 
 def _live_cloud_setter(name: str, plain: str) -> Callable[..., Outcome]:
@@ -855,6 +856,7 @@ set_live_cloud_approval = _live_cloud_setter("approval", "the Live cloud approva
 set_live_speak_up = _live_cloud_setter("speak_up", "the Live speak-up setting")
 set_live_cloud_tools = _live_cloud_setter("tools", "where Live's tools run")
 set_live_cloud_results = _live_cloud_setter("results", "which tool results may go to Live's cloud brain")
+set_live_slow_answers = _live_cloud_setter("slow", "the slow Live answers setting")
 
 
 
@@ -7100,6 +7102,20 @@ CHOICE_SETTINGS: tuple = (
         "which tool results may go to Live's free cloud brain when the cloud asks "
         "and this PC runs the tool: only results that aren't private, or email "
         "and files too, each after a card showing exactly what leaves"),
+    ChoiceSetting(
+        "live_slow_answers",
+        ("slow live answers", "the slow live answers setting", "slow answers in live",
+         "when a slow live answer moves to the background", "live errands for slow answers"),
+        None, {"ask": "ask", "ask me": "ask", "ask first": "ask",
+               "ask me if an answer is slow": "ask",
+               "said": "said", "only when i say": "said", "only when i say so": "said",
+               "only when i say in the background": "said", "never on its own": "said",
+               "hand off": "hand_off", "hand it off": "hand_off",
+               "on their own": "hand_off", "automatically": "hand_off",
+               "move them to the background": "hand_off"},
+        set_live_slow_answers,
+        "what Atlas does when a Live answer is slow: ask you first, move it to the "
+        "background on its own, or only when you say \"in the background\""),
     ChoiceSetting(
         "todo_carryover",
         ("the to-do carry-over", "the todo carry-over", "the to-do list carry-over",

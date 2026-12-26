@@ -15225,6 +15225,13 @@
     },
     {
       "kind": "choice-setting",
+      "id": "live_slow_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-26); both apps draw it under Atlas Live in Settings, and both apps' Live turns use it (live-errands.js, LiveErrands.kt)"
+    },
+    {
+      "kind": "choice-setting",
       "id": "update_check_failure",
       "status": "planned",
       "owner": "setup-ui",
@@ -17549,6 +17556,18 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
+    },
+    {
+      "key": "live_slow_answers",
+      "names": ["slow live answers", "the slow live answers setting", "slow answers in live", "when a slow live answer moves to the background", "live errands for slow answers"],
+      "section": null,
+      "options": {"ask": "ask", "ask me": "ask", "ask first": "ask", "ask me if an answer is slow": "ask", "said": "said", "only when i say": "said", "only when i say so": "said", "only when i say in the background": "said", "never on its own": "said", "hand off": "hand_off", "hand it off": "hand_off", "on their own": "hand_off", "automatically": "hand_off", "move them to the background": "hand_off"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_slow_answers",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-26); both apps draw it under Atlas Live in Settings, and both apps' Live turns use it (live-errands.js, LiveErrands.kt)"
     },
     {
       "key": "update_check_failure",

@@ -143,5 +143,40 @@ check("stream.rs: a finished errand asked here is a toast, only when Live is not
   assert.match(arm, /!crate::live::on_here\(\)/);
 });
 
+/* ── 3. Slow Live answers (2026-12-26) ───────────────────────────────── */
+
+check("slow answers: the seconds, choices and default are the PC's", () => {
+  assert.equal(E.SLOW_SECONDS, T.slow.seconds);
+  assert.deepEqual([...E.SLOW_CHOICES], T.slow.choices);
+  assert.equal(E.SLOW_DEFAULT, T.slow.default);
+});
+
+for (const c of T.slow.step) {
+  check(`slow step: ${c.choice} after ${c.waited_s} s (words ${c.words_came}, offered ${c.offered}, card ${c.card_shown}, working ${c.working})`, () => {
+    assert.equal(E.liveSlowStep(c.choice, c.waited_s, {
+      wordsCame: c.words_came, offered: c.offered, cardShown: c.card_shown, working: c.working,
+    }), c.want);
+  });
+}
+
+for (const c of T.slow.reply) {
+  check(`slow reply: ${JSON.stringify(c.text)}`, () => {
+    assert.equal(E.liveSlowReply(c.text), c.want);
+  });
+}
+
+check("slow answers: the choice is read from Live's status, the default otherwise", () => {
+  assert.deepEqual(E.liveSlow({ errands: { slow: "hand_off", slow_s: 12 } }), { choice: "hand_off", seconds: 12 });
+  assert.deepEqual(E.liveSlow({ errands: { slow: "junk" } }), { choice: "ask", seconds: 10 });
+  assert.deepEqual(E.liveSlow(null), { choice: "ask", seconds: 10 });
+});
+
+check("main.js: a slow Live answer is asked about or moved, and a yes moves it", () => {
+  assert.match(main, /liveSlowStep\(/);
+  assert.match(main, /liveSlowReply\(/);
+  assert.match(main, /function liveSlowMove\(/);
+  assert.match(main, /errand: true/);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

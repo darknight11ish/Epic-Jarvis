@@ -114,6 +114,16 @@ SETTINGS = {
         ("private_safe", "Only results that aren't private"),
         ("any_with_card", "Email and files too, each after a card showing the text"),
     ),
+    # The owner's pick of 2026-12-26 ("All of them should be built with ask me
+    # as the default"): what Atlas does when a Live answer is slow (about
+    # jarvis_live_errands.SLOW_SECONDS with no words yet). Least to most on
+    # its own: only on "in the background", ask first, or move it by itself.
+    # The errand is an ordinary chat turn on this PC, behind its usual cards.
+    "slow": (
+        ("said", "Only when I say \"in the background\""),
+        ("ask", "Ask me if an answer is slow"),
+        ("hand_off", "Move slow answers to the background on their own"),
+    ),
 }
 
 #: What each setting is called in the apps and in a sentence.
@@ -124,11 +134,15 @@ LABELS = {
     "speak_up": "When Atlas may speak up in Live",
     "tools": "Where Live's tools run with the cloud brain",
     "results": "Which tool results may go to Live's cloud brain",
+    "slow": "When a slow Live answer moves to the background",
 }
 
 #: Everything private and quiet until the owner chooses otherwise.
 DEFAULTS = {"brain": "local", "voice": "local", "approval": "each_time",
-            "speak_up": "never", "tools": "on_pc", "results": "private_safe"}
+            "speak_up": "never", "tools": "on_pc", "results": "private_safe",
+            # Not the tightest choice: the owner's own default (2026-12-26).
+            # Asking first sends nothing anywhere and starts nothing unasked.
+            "slow": "ask"}
 
 #: Settings where a later choice sends more off the PC, or lets Atlas act more
 #: on its own: a change toward the later choice raises the card. speak_up is
@@ -177,7 +191,8 @@ WIRED_NOW = frozenset({("brain", "local"), ("brain", "free"),
                        ("approval", "once_per_session"), ("approval", "standing"),
                        ("tools", "on_pc"), ("tools", "cloud_asks"),
                        ("results", "private_safe"), ("results", "any_with_card"),
-                       ("voice", "local"), ("speak_up", "never")})
+                       ("voice", "local"), ("speak_up", "never"),
+                       ("slow", "said"), ("slow", "ask"), ("slow", "hand_off")})
 
 #: The cloud lane a Live question goes to when the free cloud brain answers it.
 #: `jarvis_presets.cloud_lanes()` offers it only during a Live turn with the
@@ -325,6 +340,10 @@ def _card_words(name: str, now: str, want: str) -> str:
                 "after a card shows you exactly the text that would leave and you "
                 "say yes, every time. Memory, notes, calendar and anything that "
                 "looks like a password, key or card number never go.")
+    if name == "slow":
+        return (base + " When a Live answer is slow, Atlas moves it to the "
+                "background on its own and listens again; the errand still "
+                "stops for your tap on any card, and its answer goes in the chat.")
     return (base + " Atlas may start talking without being asked, at the moments "
             "this choice allows.")
 
