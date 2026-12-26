@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 196,
+  "feature_count": 197,
   "features": [
     {
       "id": "typing",
@@ -4794,6 +4794,59 @@
       "own_intents": [],
       "own_actions": {},
       "label_note": "Real switch/choice; multi-field typed path is planned and its setter proof is pending"
+    },
+    {
+      "id": "subscription-list",
+      "name": "Your subscription list",
+      "group": "Money and health",
+      "surface": "both",
+      "where": "Chat, in either app: \"add a subscription: Netflix, £10.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Your subscription list",
+        "turn_off": "turn off Your subscription list",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": "about",
+        "location": "Settings > about jarvis",
+        "search": [
+          "about jarvis",
+          "Your subscription list"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "about",
+        "location": "Settings > about jarvis",
+        "search": [
+          "about jarvis",
+          "your subscription list"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Your subscription list",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
     },
     {
       "id": "retirement",
@@ -14168,6 +14221,13 @@
     },
     {
       "kind": "feature",
+      "id": "subscription-list",
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row."
+    },
+    {
+      "kind": "feature",
       "id": "retirement",
       "status": "not-a-setting",
       "owner": "none-needed",
@@ -17580,7 +17640,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 106
+      "not-a-setting": 107
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 15
@@ -17598,7 +17658,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 106,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 107,
     "Switchable / Adjustable (Typed & Settings)": 61,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

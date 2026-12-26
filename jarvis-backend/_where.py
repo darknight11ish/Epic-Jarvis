@@ -1040,6 +1040,9 @@ SHIPPED = (
     # export, and the money/date reader it and the retirement what-if share.
     "jarvis_spending.py",
     "jarvis_money_parse.py",
+    # "Subscription list" (2026-12-26): the owner's own subscriptions, their
+    # renewal reminders and whether signing in worked. No patch, no route.
+    "jarvis_subscriptions.py",
     # "Retirement what-if" (2026-09-30; retirement.patch): a simplified
     # what-if from numbers the owner typed, answered only as ranges.
     "jarvis_retirement.py",
