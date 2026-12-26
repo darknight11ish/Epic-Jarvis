@@ -274,6 +274,43 @@ def t_backed_up():
     check("the list is in the encrypted backup", "subscriptions.db" in jarvis_backup.SOURCE_DBS)
 
 
+def t_spoken_words_as_live_hears_them():
+    w = World()
+    w.say("add a subscription to Netflix 10 pounds 99 a month renewing on the third")
+    sub = B.find("Netflix")
+    check("pounds and pence said as two numbers", sub and sub["cents"] == 1099, sub)
+    check("a day of the month said as a word", sub and sub["anchor"] == "2027-01-03", sub)
+
+
+def t_things_that_can_be_changed_by_saying():
+    w = World()
+    w.say("add a subscription: Netflix, £10.99 a month, renews on the 20th")
+    w.say("change the price of Netflix to 12")
+    check("the price changes with a bare number", B.find("Netflix")["cents"] == 1200, B.find("Netflix"))
+    w.say("change the Netflix renewal date to 3 May")
+    check("the renewal date changes", B.find("Netflix")["anchor"] == "2027-05-03", B.find("Netflix"))
+    _n, said, _p = w.say("stop reminding me about Netflix")
+    check("its reminder can be turned off", not w.jobs() and "Turned off" in said, (said, w.jobs()))
+    _n, said, _p = w.say("show my Netflix subscription")
+    check("and it says so", "reminder for it is off" in said, said)
+    w.say("remind me about Netflix renewal again")
+    check("and on again", len(w.jobs()) == 1 and B.find("Netflix")["lead"] == 3, w.jobs())
+    _n, said, _p = w.say("remind me 5 days before subscriptions renew")
+    check("one setting moves every reminder", B.find("Netflix")["lead"] == 5 and "5 days" in said, said)
+    w.say("add a subscription: Gym, £30 a month, renews on the 9th")
+    check("and new ones use it", B.find("Gym")["lead"] == 5, B.find("Gym"))
+    w.say("rename my Netflix subscription to Netflix Premium")
+    check("a name can be changed, and its reminder says the new one",
+          B.find("Netflix Premium") is not None
+          and any("Netflix Premium" in j["text"] for j in w.jobs()), w.jobs())
+    w.say("add a cancel note on Gym saying ring the desk")
+    check("a note needs no punctuation", B.find("Gym")["cancel"] == "ring the desk", B.find("Gym"))
+    for other in ("remind me about Gym tomorrow", "rename my holiday photos to Spain",
+                  "stop reminding me about the dentist"):
+        name, _said, _p = w.say(other)
+        check(f"left alone: {other}", name != "subscriptions", name)
+
+
 def main() -> int:
     for name, fn in sorted(globals().items()):
         if name.startswith("t_") and callable(fn):

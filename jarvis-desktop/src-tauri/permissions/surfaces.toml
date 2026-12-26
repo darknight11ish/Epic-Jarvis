@@ -2532,6 +2532,12 @@ identifier = "faces-open"
 description = "Open the Faces window."
 permissions = ["allow-open-faces"]
 
+# "Subscriptions and posts" (my_lists.rs): the Brain's card on Work.
+[[set]]
+identifier = "my-lists"
+description = "See the subscription list and Facebook drafts, and make one change to an entry. It answers no approval."
+permissions = ["allow-my-lists-get", "allow-my-lists-do"]
+
 # View copy (view_copy.rs): the Brain's "Make a view copy" card. `make` raises the PC's card.
 [[set]]
 identifier = "view-copy"

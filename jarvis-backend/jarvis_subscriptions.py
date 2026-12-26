@@ -16,6 +16,10 @@ WHAT THE OWNER CAN SAY
     when does Netflix renew / show my Netflix subscription
     Netflix is now £12.99 / my Netflix subscription renews on 3 February
     remind me 7 days before Netflix renews
+    remind me 5 days before subscriptions renew      (all of them, and new ones)
+    stop reminding me about Netflix / remind me about Netflix renewal again
+    rename my Netflix subscription to Netflix Premium
+    change the price of Netflix to £12 / change the Netflix renewal date to 3 May
     note on my Netflix subscription: cancel from the account page
     I cancelled Netflix / remove the Netflix subscription
     I couldn't sign in to Netflix because the password was wrong
@@ -132,6 +136,7 @@ CREATE TABLE IF NOT EXISTS subs (
     signin_ok  INTEGER,
     signin_why TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
 """
 
 
@@ -304,7 +309,7 @@ def _drop_job(sub: dict, sched) -> None:
 def _set_job(sub: dict, sched, now: float) -> str:
     """Make this subscription's reminder; returns its job id, or "" when there
     is none (no date, too far ahead, or the list of jobs is full)."""
-    if sched is None or sub.get("status") != "active" \
+    if sched is None or sub.get("status") != "active" or int(sub.get("lead") or 0) < 0 \
             or not (sub.get("anchor") or sub.get("ends")):
         return ""
     today = _today(now)
@@ -400,7 +405,7 @@ def add(fields: dict, *, sched=None, now: Optional[float] = None) -> dict:
                "currency": fields.get("currency") or "", "every": fields.get("every") or "",
                "n": int(fields.get("n") or 1), "anchor": fields.get("anchor") or "",
                "ends": fields.get("ends") or "",
-               "lead": min(MAX_LEAD, max(0, int(fields.get("lead", DEFAULT_LEAD)))),
+               "lead": min(MAX_LEAD, max(0, int(fields["lead"]))) if "lead" in fields else default_lead(),
                "website": host_of(fields.get("website", "")),
                "cancel": " ".join(str(fields.get("cancel") or "").split())[:MAX_CANCEL],
                "status": "active", "job": "", "created": now, "changed": now,
@@ -509,7 +514,9 @@ _PERIOD = re.compile(
 _NUM = r"(?:\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)"
 _AMOUNT = re.compile(
     rf"(?:\b(?:at|for|costs?|costing|price(?:\s+is)?|is)\s+)?"
-    rf"(?:(?P<sym>[£$€])\s?(?P<a>{_NUM})|"
+    rf"(?:(?P<g>\d{{1,6}})\s?(?P<gcur>pounds?|quid|dollars?|euros?)\s+(?:and\s+)?"
+    rf"(?P<gp>\d{{2}})(?:\s?(?:pence|cents)\b)?(?!\s*(?:days?|weeks?|months?|/|st\b|nd\b|rd\b|th\b))|"
+    rf"(?P<sym>[£$€])\s?(?P<a>{_NUM})|"
     rf"(?P<b>{_NUM})\s?(?P<cur>pounds?|quid|dollars?|bucks?|euros?|gbp|usd|eur)\b|"
     rf"(?<=\bat\s)(?P<c>{_NUM})|(?<=\bfor\s)(?P<d>{_NUM})|(?<=\bcosts\s)(?P<e>{_NUM})|"
     rf"(?P<f>\d{{1,6}}[.]\d{{2}}))(?!\d|[.,]\d)", re.I)
@@ -565,11 +572,31 @@ def _cut(text: str, m) -> str:
     return (text[:m.start()] + " \x00 " + text[m.end():]).strip()
 
 
+_DAY_WORDS = ("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth "
+              "thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth").split()
+_DAY_NUMBER = {w: n for n, w in enumerate(_DAY_WORDS, 1)}
+_DAY_NUMBER.update({"twenty " + w: 20 + n for n, w in enumerate(_DAY_WORDS[:9], 1)})
+_DAY_NUMBER.update({"thirtieth": 30, "thirty first": 31})
+_SPOKEN_DAY = re.compile(r"(\b(?:on\s+the|renews\s+(?:on\s+)?the|due\s+(?:on\s+)?the)\s+)"
+                         r"((?:twenty|thirty)[\s-](?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)|"
+                         r"first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|"
+                         r"thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|"
+                         r"twentieth|thirtieth)\b", re.I)
+
+
+def _spoken_days(text: str) -> str:
+    """A day said as a word ("renews on the third"), as Atlas Live hears it."""
+    def digits(m):
+        n = _DAY_NUMBER[re.sub(r"[\s-]+", " ", m.group(2).lower())]
+        return m.group(1) + _ordinal(n)
+    return _SPOKEN_DAY.sub(digits, text)
+
+
 def read_details(text: str, today: _dt.date) -> dict:
     """The price, period, dates, website and notes in a run of words, and
     `rest`: what is left before the first of them (the name, when adding)."""
     out: dict = {}
-    rest = " ".join(str(text).split())
+    rest = _spoken_days(" ".join(str(text).split()))
     m = _CANCEL.search(rest)
     if m:
         out["cancel"] = m.group("how").strip(" .")
@@ -611,7 +638,11 @@ def read_details(text: str, today: _dt.date) -> dict:
             out["n"] = 1
         rest = _cut(rest, m)
     m = _AMOUNT.search(rest)
-    if m:
+    if m and m.group("g"):
+        out["cents"] = int(m.group("g")) * 100 + int(m.group("gp"))
+        out["currency"] = _CURRENCY[m.group("gcur").lower()]
+        rest = _cut(rest, m)
+    elif m:
         num = next(m.group(g) for g in ("a", "b", "c", "d", "e", "f") if m.group(g))
         num = re.sub(r",(?=\d{3}(?!\d))", "", num)      # thousands
         whole, _, part = num.replace(",", ".").partition(".")
@@ -672,6 +703,26 @@ _PHRASES = (
                        rf"(?P<why>(?:\s+because\b|\s*[,:;-]\s+).*)?")),
     ("signin_bad", _rx(rf"(?:signing|logging)\s+in\s*(?:to|on|at)\s+(?:my\s+|the\s+)?{_NAME}\s+"
                        rf"(?:failed|did\s*n'?o?t\s+work)(?P<why>(?:\s+because\b|\s*[,:;-]\s+).*)?")),
+    ("rename", _rx(rf"rename\s+(?:my\s+|the\s+)?{_NAME}(?:{_SUB})?\s+(?:to|as)\s+(?P<new>[^,:;?!]{{1,60}})")),
+    ("price", _rx(rf"(?:change|set|update)\s+the\s+(?:price|cost)\s+(?:of|for)\s+(?:my\s+|the\s+)?{_NAME}"
+                  rf"(?:{_SUB})?\s+to\s+(?P<more>.+)")),
+    ("date", _rx(rf"(?:change|set|update|move)\s+(?:my\s+|the\s+)?{_NAME}(?:{_SUB})?(?:'s)?\s+"
+                 rf"renewal(?:\s+date|\s+day)?\s+to\s+(?P<more>.+)")),
+    ("default_lead", _rx(r"(?:always\s+)?remind\s+me\s+(?P<n>\d{1,2}|a|one|two|three|five|seven)\s+"
+                         r"(?P<unit>day|week)s?\s+before\s+(?:(?:any|each|every|all(?:\s+of)?(?:\s+my)?|my)\s+)?"
+                         r"subscriptions?\s+(?:renews?|ends?)")),
+    ("mute", _rx(rf"(?:stop\s+reminding\s+me|don'?t\s+remind\s+me)\s+about\s+(?:my\s+|the\s+)?{_NAME}"
+                 rf"(?:{_SUB})?(?:\s+(?:renewing|renewal))?")),
+    ("mute", _rx(rf"turn\s+off\s+(?:the\s+)?(?:renewal\s+)?reminders?\s+for\s+(?:my\s+|the\s+)?"
+                 rf"{_NAME}(?:{_SUB})?")),
+    ("unmute", _rx(rf"(?:start\s+reminding\s+me|remind\s+me)\s+about\s+(?:my\s+|the\s+)?{_NAME}"
+                   rf"(?:{_SUB}|\s+renewal)\s+again")),
+    ("unmute", _rx(rf"turn\s+(?:back\s+)?on\s+(?:the\s+)?(?:renewal\s+)?reminders?\s+for\s+"
+                   rf"(?:my\s+|the\s+)?{_NAME}(?:{_SUB})?")),
+    ("note", _rx(rf"(?:add\s+a\s+)?cancel(?:lation)?\s+note\s+(?:on|for|to)\s+(?:my\s+|the\s+)?{_NAME}"
+                 rf"(?:{_SUB})?\s+(?:saying|that\s+says)\s+(?P<how>.+)")),
+    ("note", _rx(rf"(?:add\s+a\s+)?note\s+(?:on|for|to)\s+(?:my\s+|the\s+)?{_NAME}{_SUB}\s+"
+                 rf"(?:saying|that\s+says)\s+(?P<how>.+)")),
     ("note", _rx(rf"(?:add\s+a\s+)?(?:cancel(?:lation)?\s+)?note\s+(?:on|for|to)\s+(?:my\s+|the\s+)?"
                  rf"{_NAME}{_SUB}\s*[:,-]\s*(?P<how>.+)")),
     ("note", _rx(rf"to\s+cancel\s+(?:my\s+|the\s+)?{_NAME}{_SUB}\s*[:,-]\s*(?P<how>.+)")),
@@ -728,6 +779,8 @@ def claims(op: Optional[dict]) -> bool:
         return not _ELSEWHERE.search(_CANCEL.sub("", said))
     if kind == "list":
         return bool(list_all(cancelled=True))
+    if kind == "default_lead":
+        return True
     sub = find(op.get("name", ""), cancelled=True)
     if sub is None:
         return False
@@ -763,6 +816,8 @@ def _line(sub: dict, today: _dt.date) -> str:
 
 def _reminder_words(sub: dict, sched, now: float) -> str:
     today = _today(now)
+    if int(sub.get("lead") or 0) < 0 and sub["status"] == "active":
+        return "The renewal reminder for it is off."
     job = _job_of(sub, sched)
     if job is None or job.get("state") not in (None, "active", "paused", "waiting", "ringing"):
         if sub["status"] != "active":
@@ -857,6 +912,40 @@ def _add_words(fields: dict, sched, now: float) -> str:
     return " ".join(out)
 
 
+def _lead_days(op: dict) -> int:
+    word = op["n"].lower()
+    n = _WORD_N.get(word) or {"five": 5, "seven": 7}.get(word) or int(word)
+    return min(MAX_LEAD, n * (7 if op["unit"].lower() == "week" else 1))
+
+
+def default_lead() -> int:
+    """How many days ahead a new subscription reminds, unless the owner said for that one."""
+    if not db_path().exists():
+        return DEFAULT_LEAD
+    with _LOCK, _connect() as c:
+        row = c.execute("SELECT v FROM meta WHERE k = 'lead'").fetchone()
+    try:
+        return min(MAX_LEAD, max(0, int(row[0])))
+    except (TypeError, ValueError, IndexError):
+        return DEFAULT_LEAD
+
+
+def _set_default_lead(lead: int, sched, now: float) -> str:
+    """One setting for every subscription: new ones, and the ones already listed
+    that have their reminder on."""
+    with _LOCK, _connect() as c:
+        c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES ('lead', ?)", (str(lead),))
+        c.commit()
+    changed = 0
+    for sub in list_all():
+        if sub["lead"] >= 0 and sub["lead"] != lead:
+            update(sub, {"lead": lead}, sched=sched, now=now)
+            changed += 1
+    days = f"{lead} day{'s' if lead != 1 else ''}"
+    also = f" I moved {changed} reminder{'s' if changed != 1 else ''} to match." if changed else ""
+    return f"Done. I'll remind you {days} before a subscription renews.{also}"
+
+
 def run(op: dict, *, sched=None, now: Optional[float] = None) -> str:
     """The answer to a sentence `claims` said is ours."""
     now = time.time() if now is None else now
@@ -869,6 +958,8 @@ def run(op: dict, *, sched=None, now: Optional[float] = None) -> str:
         return _add_words(dict(read_details(op["more"], today), rest=op["name"]), sched, now)
     if kind == "list":
         return _list_words(now)
+    if kind == "default_lead":
+        return _set_default_lead(_lead_days(op), sched, now)
     sub = find(op["name"], cancelled=True)
     if sub is None:
         return "That is not on your subscription list."
@@ -900,6 +991,32 @@ def run(op: dict, *, sched=None, now: Optional[float] = None) -> str:
         if sub["status"] == "active" and (sub["anchor"] or sub["ends"]):
             out.append(_reminder_words(sub, sched, now))
         return "\n".join(w for w in out if w)
+    if kind == "rename":
+        new_name = " ".join(op["new"].split())[:MAX_NAME]
+        other = find(new_name, cancelled=True)
+        if other is not None and other["id"] != sub["id"] and _plain(other["name"]) == _plain(new_name):
+            return f"You already have {other['name']} on your list, so I changed nothing."
+        update(sub, {"name": new_name}, sched=sched, now=now)
+        return f"Renamed {name} to {new_name}."
+    if kind in ("mute", "unmute"):
+        new = update(sub, {"lead": -1 if kind == "mute" else default_lead()}, sched=sched, now=now)
+        if kind == "mute":
+            return (f"Turned off the renewal reminder for {name}. Say \"remind me about {name} "
+                    "renewal again\" to turn it back on.")
+        if not (new["anchor"] or new["ends"]):
+            return f"Noted for {name}. Tell me when it renews and I'll set the reminder."
+        return f"Turned it back on for {name}. {_reminder_words(new, sched, now)}"
+    if kind in ("price", "date"):
+        said = op["more"]
+        # A bare number after "to" is the price; a bare date is the renewal day.
+        lead_word = "costs " if kind == "price" else "renews on "
+        got = read_details(lead_word + said, today)
+        if kind == "price" and "cents" not in got:
+            return "I could not read a price there, so I changed nothing. Say it like \"£12.99\"."
+        if kind == "date" and "anchor" not in got:
+            return "I could not read a date there, so I changed nothing. Say it like \"5 January\"."
+        op = dict(op, op="change", more=lead_word + said)
+        return run(op, sched=sched, now=now)
     if kind == "change":
         got = read_details(op["more"], today)
         if got.get("bad_date"):
@@ -928,8 +1045,7 @@ def run(op: dict, *, sched=None, now: Optional[float] = None) -> str:
         update(sub, {"website": op["site"]}, sched=sched, now=now)
         return f"Saved the website for {name}: {host_of(op['site'])}."
     if kind == "lead":
-        n = _WORD_N.get(op["n"].lower()) or int(op["n"])
-        lead = min(MAX_LEAD, n * (7 if op["unit"].lower() == "week" else 1))
+        lead = _lead_days(op)
         new = update(sub, {"lead": lead}, sched=sched, now=now)
         if not (new["anchor"] or new["ends"]):
             return f"Noted for {name}. Tell me when it renews and I'll set the reminder."

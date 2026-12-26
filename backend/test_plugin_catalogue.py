@@ -223,6 +223,8 @@ NO_PATCH = {
     # View copy (2026-12-26, jarvis_view_copy.py): GET/POST /api/view_copy from its
     # own install(), no patch, the same shape.
     "view-copy",
+    # The PC card for subscriptions and Facebook drafts (2026-12-26, jarvis_my_lists.py).
+    "my-lists",
 }
 
 

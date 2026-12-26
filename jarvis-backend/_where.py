@@ -617,6 +617,9 @@ SHIPPED = (
     # GET/POST /api/view_copy come from its own install(), called by
     # plugins/ready/view-copy - no patch of its own.
     "jarvis_view_copy.py",
+    # The PC card for the subscription list and Facebook drafts (2026-12-26):
+    # GET/POST /api/my_lists from its own install(), called by plugins/ready/my-lists.
+    "jarvis_my_lists.py",
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",
