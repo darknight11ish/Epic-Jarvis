@@ -915,6 +915,7 @@ fn action_body(action: &serde_json::Value) -> Result<serde_json::Value, String> 
         "open-webpage" => "url",
         "open-file" => "path",
         "run-task" => "task",
+        "open-app" => "app",
         _ => return Err("Pick what the reminder should do, or Nothing.".to_string()),
     };
     if obj.len() != 2 || !obj.contains_key(key) {

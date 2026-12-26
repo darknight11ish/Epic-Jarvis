@@ -139,6 +139,101 @@ pub(crate) fn path_problem(path: &str) -> String {
     String::new()
 }
 
+// ---- opening a program at a set time (2026-12-26) --------------------------
+//
+// The `open-app` action is different from the two above: nobody presses Open.
+// The PC raises its `schedule_action` card when the reminder comes up, and only
+// a yes leaves a ONE-TIME offer on the PC. This window hears the `schedule`
+// event (`state: "open_app"`, an id and nothing else), takes the offer
+// (`{"do": "take_open"}`), and opens the program from this PC's own Start menu
+// (`open_app.rs`). The program's name comes back from the PC with the offer,
+// never from a page, so there is no command here for a window to call.
+
+/// Programs a schedule never starts. The PC refuses them first
+/// (`jarvis_schedule._APP_BLOCKED`); this is the second check, at the door.
+const NEVER_SCHEDULED: &[&str] = &[
+    "cmd",
+    "cmd.exe",
+    "command prompt",
+    "powershell",
+    "powershell.exe",
+    "windows powershell",
+    "pwsh",
+    "terminal",
+    "windows terminal",
+    "wt",
+    "wt.exe",
+    "registry editor",
+    "regedit",
+    "regedit.exe",
+    "wsl",
+    "wsl.exe",
+    "git bash",
+];
+
+/// `""` when this may be opened on a schedule, else the sentence to show.
+/// `built` targets are the PC's own short list of Windows programs
+/// (`notepad.exe`, `ms-clock:`); anything else is a Start menu name, which
+/// `open_app::find` only ever matches against real shortcuts.
+pub(crate) fn scheduled_problem(target: &str, built: bool) -> String {
+    let key = crate::open_app::key_of(target);
+    if key.is_empty() || key.len() > MAX_TARGET {
+        return "There is no program to open.".to_string();
+    }
+    let path_like = key.contains(['\\', '/', '"']);
+    let odd_built = built && !(key.ends_with(".exe") || key.starts_with("ms-"));
+    if path_like || odd_built || NEVER_SCHEDULED.contains(&key.as_str()) {
+        return "That is not a program Atlas opens on a schedule.".to_string();
+    }
+    String::new()
+}
+
+/// Take the approved offer for ONE reminder and open it. Silent when there is
+/// nothing to take (an event replayed after a reconnect); every other failure
+/// is said, because the owner said yes and is expecting a program.
+pub(crate) async fn open_scheduled(app: AppHandle, id: String) {
+    if !valid_id(&id) {
+        return;
+    }
+    let said = |words: &str| {
+        commands::notify_guarded(
+            &app,
+            "Atlas",
+            words,
+            Some("Atlas could not open a program you said yes to."),
+        );
+    };
+    if brain::require_link_live(&app).is_err() {
+        said("Atlas did not open it: the link to your PC's Atlas is not live.");
+        return;
+    }
+    let body = serde_json::json!({ "do": "take_open", "id": id });
+    let Ok(offer) = brain::schedule::post(&app, "/api/schedule/act", body).await else {
+        return;
+    };
+    let text = |key: &str| offer.get(key).and_then(|v| v.as_str()).unwrap_or("");
+    let (name, target) = (text("name"), text("target"));
+    let built = offer
+        .get("built")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let problem = scheduled_problem(target, built);
+    if !problem.is_empty() {
+        said(&problem);
+        return;
+    }
+    match crate::open_app::open("app", target, built) {
+        Ok(crate::open_app::Opened::Started) => {}
+        Ok(crate::open_app::Opened::Ambiguous(_)) => said(&format!(
+            "There is more than one shortcut called {name}, so Atlas opened neither."
+        )),
+        Ok(_) => said(&format!(
+            "Atlas could not find an app called {name} on this PC's Start menu."
+        )),
+        Err(why) => said(&why),
+    }
+}
+
 /// ONE reminder's action, from the PC's own answer: `(kind, target)`.
 ///
 /// `Err` carries the sentence to show: the reminder has no action, has not gone
@@ -221,6 +316,23 @@ pub async fn open_reminder_target(app: AppHandle, id: String) -> Result<serde_js
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_schedule_never_starts_a_shell_or_a_path() {
+        assert_eq!(scheduled_problem("notepad.exe", true), "");
+        assert_eq!(scheduled_problem("ms-clock:", true), "");
+        assert_eq!(scheduled_problem("spotify", false), "");
+        for (target, built) in [
+            ("cmd.exe", true),
+            ("PowerShell", false),
+            ("Windows  Terminal", false),
+            ("C:\\x\\a.exe", false),
+            ("shell:RecycleBinFolder", true),
+            ("", false),
+        ] {
+            assert!(!scheduled_problem(target, built).is_empty(), "{target}");
+        }
+    }
 
     fn job(action: serde_json::Value, fired: bool) -> serde_json::Value {
         let mut job =

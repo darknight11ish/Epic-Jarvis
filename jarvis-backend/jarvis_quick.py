@@ -4231,6 +4231,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _scheduled_mode_phrase(s, now)
     if got is not None:
         return got
+    # "open Spotify at 5pm": before the app opener, which would open it now.
+    got = _open_later(s, now)
+    if got is not None:
+        return got
 
     # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
     # said in gets the owner's own title, through History's own rename. No
@@ -8236,6 +8240,49 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
         if out and parse_when(out, now, "reminder") is not None:
             return ""
     return out
+
+
+#: "open Spotify at 5pm", "every day at 9am open Spotify" (2026-12-26).
+_LATER_WHEN = r"(?P<when>(?:every|each|at|in|on|tomorrow|tonight|today|next)\b.+?)"
+_LATER_PC = r"(?:\s+(?:on|for)\s+(?:my\s+|this\s+|the\s+)?(?:pc|computer))?"
+_OPEN_LATER = (
+    re.compile(r"(?:please\s+)?" + _LATER_WHEN + r"\s+(?:open|launch)\s+(?P<app>.+?)"
+               + _LATER_PC),
+    re.compile(r"(?:please\s+)?(?:open|launch)\s+(?P<app>.+?)" + _LATER_PC + r"\s+"
+               + _LATER_WHEN),
+)
+#: Words that mean something in the house, or nothing on a PC.
+_NOT_A_PROGRAM = frozenset({"door", "garage", "gate", "window", "windows", "blind", "blinds",
+                            "curtain", "curtains", "shade", "shades", "shutters", "valve",
+                            "it", "this", "that", "them", "up"})
+
+
+def _open_later(s: str, now: float) -> Optional[Intent]:
+    """A program to open at a time: a reminder that carries `open-app`, which
+    asks on a card when it comes up. Only a whole sentence whose time the
+    reminder grammar reads; anything doubtful goes to the model."""
+    text = s.strip(" .!?")
+    for pattern in _OPEN_LATER:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        import jarvis_open as OPEN
+        got = OPEN.parse("open " + m.group("app"))
+        if got is None or got[1]:           # Atlas's own pages are not programs
+            continue
+        app = str(got[0] or "").strip()
+        words = app.lower().split()
+        if not words or len(words) > 4 or _NOT_A_PROGRAM.intersection(words):
+            continue
+        timed = _reminder(f"remind me to open {app} {m.group('when')}", now)
+        if timed is None or timed.f.get("text") != f"open {app}" or "when" not in timed.f:
+            continue
+        opened = OPEN.resolve(app, False)
+        if words[0] in ("the", "a", "an", "my") and not getattr(opened, "built", False):
+            continue
+        return Intent("reminder_set", {"text": f"open {app}", "when": timed.f["when"],
+                                       "open_app": app})
+    return None
 
 
 def _reminder(s: str, now: float) -> Optional[Intent]:
@@ -51786,6 +51833,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(("One alarm: " if len(alarms) == 1 else f"{len(alarms)} alarms: ")
                       + words + ".", n, [a["id"] for a in alarms[:5]])
     if n == "reminder_set":
+        if f.get("open_app"):
+            return _set_open_app(f["when"], f["text"], f["open_app"], sched, now, n)
         return _set_at("reminder", f["when"], f["text"], sched, now, n,
                        steps=f.get("steps"))
     if n == "routine_no_time":
@@ -53047,6 +53096,26 @@ def _twelve_note(hour: Optional[int], minute: int) -> str:
         return ""
     word, other = ("midnight", "12 noon") if hour == 0 else ("noon", "midnight")
     return f" That is 12:{minute:02d} {word}. If you meant the other, say \"{other}\"."
+
+
+def _set_open_app(w: When, text: str, app: str, sched, now: float, n: str) -> Result:
+    """A reminder that opens a program, after its card's yes."""
+    import jarvis_schedule as S
+    action = {"kind": "open-app", "app": app}
+    try:
+        if w.rule is not None:
+            j = sched.add_repeat("reminder", w.rule, text, source="quick", action=action)
+            when = S.rule_words(j.get("rule") or w.rule)
+        elif w.passed:
+            return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+        else:
+            j = sched.add_at("reminder", w.at, text, source="quick", action=action)
+            when = S.when_words(w.at, now)
+    except (ValueError, OverflowError) as exc:
+        return Result(S._sentence(exc), n)
+    return Result(f"Set: {when}. A card will ask before \u201c{app}\u201d opens on your PC, "
+                  "and nothing opens unless you say yes.", n, [j["id"]], made=[j["id"]],
+                  what=f"the reminder to open {app}", nouns=("reminder",))
 
 
 def _set_at(kind: str, w: When, text: str, sched, now: float, n: str,

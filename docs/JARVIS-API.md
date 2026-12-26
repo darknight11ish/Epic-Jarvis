@@ -8012,6 +8012,21 @@ a different kind, and the phone still creates none of it.)*
 form, and the Brain window's own Coming up row has no Open control - the HUD's
 "Just went off" row and the PC's notice do.
 
+**Opening a program at its time (added 2026-12-26).** A sixth kind,
+`{"kind": "open-app", "app": "Spotify"}` (up to 80 characters). It acts, so like
+`run-task` it raises ONE `schedule_action` card every time it comes up. A yes
+leaves a one-time offer in memory on the PC and publishes `schedule`
+`{"id", "kind": "job", "state": "open_app"}`; the desktop takes it with
+`POST /api/schedule/act {"do": "take_open", "id"}` (200
+`{"ok": true, "name", "target", "built"}`, once; 409 when there is nothing
+approved) and opens it from the PC's own Start menu. An offer not taken in 90
+seconds is told to the owner as a status notice. Refused when saved and again at
+opening: command prompts, PowerShell, terminals, the registry editor, scripts,
+file paths, settings pages and folders. Chat sets it up with "open Spotify at
+5pm" or "every day at 9am open Spotify". A `job` phrase that would only answer
+(an open request, or something switched off) is now refused when saved: it used
+to be reported as run with nothing done.
+
 ### 21.12 "Can you process all of my Notion notes into Obsidian?" (added 2026-10-28)
 
 The owner asked exactly that on 2026-10-27 at 20:57:32 and Jarvis answered

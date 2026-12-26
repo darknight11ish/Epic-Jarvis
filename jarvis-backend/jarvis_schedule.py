@@ -269,7 +269,7 @@ ACTION_SCHEDULE = "schedule_action"
 #: the only one that is a QUESTION rather than a target: see the ASK block
 #: below. It is additive like every other kind - a reminder written before it
 #: has `action` NULL and grows no key at all.
-ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask")
+ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask", "open-app")
 
 #: The ONE payload key each kind carries, and no other. `app` (open-app) is
 #: reserved by the design and deliberately NOT shipped: the only resolver for a
@@ -281,10 +281,33 @@ ACTION_KINDS = ("show-note", "open-webpage", "open-file", "run-task", "ask")
 #: own shape and `_clean_ask` is its own check. `question` is named here because
 #: it is the one word both apps show first.
 ACTION_PAYLOAD = {"show-note": "note", "open-webpage": "url", "open-file": "path",
-                  "run-task": "task", "ask": "question"}
+                  "run-task": "task", "ask": "question", "open-app": "app"}
 
 #: The kinds that ACT, and therefore raise the one card at fire time.
-ACTING_ACTION_KINDS = ("run-task",)
+ACTING_ACTION_KINDS = ("run-task", "open-app")
+
+# ---- opening a program at a set time (2026-12-26) ---------------------------
+#
+# The owner's choice: Atlas really opens a PC program at the set time, AFTER
+# HIS YES. So `open-app` acts, and goes through the same one `schedule_action`
+# card as `run-task`, every time it comes up. This PC's desktop window does the
+# opening, from its own Start menu (open_app.rs): the card's yes leaves a
+# one-time offer here, the window takes it (`take_open`) and nothing else can.
+# A shell, a command prompt, a script or a file path is refused when saved and
+# again at the moment of opening - his 2026-11-02 "no programs that run
+# commands" still holds.
+MAX_ACTION_APP = 80
+#: How long an approved opening waits for the desktop window to take it.
+OPEN_CLAIM_SECONDS = 90.0
+_APP_BLOCKED = frozenset({
+    "cmd", "cmd.exe", "command prompt", "powershell", "powershell.exe",
+    "windows powershell", "pwsh", "terminal", "windows terminal", "wt", "wt.exe",
+    "registry editor", "regedit", "regedit.exe", "wsl", "wsl.exe", "ubuntu",
+    "bash", "git bash", "ssh", "python", "run", "node", "windows subsystem for linux"})
+APP_NO_SHELL = ("A scheduled opening cannot start a command prompt, a terminal, a "
+                "script or a file. Pick an ordinary program.")
+APP_ONLY = ("Only a program can be opened on a schedule, not a settings page or a "
+            "folder.")
 
 #: The closed list of tasks a reminder may ask to run. Two names, both already
 #: one callable on this PC; adding a third is a code change with a test that
@@ -346,6 +369,10 @@ JOB_UNKNOWN = (
     "Atlas does not know how to do that on its own, so it was not saved. Try the "
     "wording you would use in chat, or set it up from chat when you want it now.")
 JOB_TOO_LONG = "A job is up to {0} characters of plain words.".format(MAX_JOB_WORDS)
+JOB_USE_OPEN_APP = ("A job cannot open a program. Choose \u201cOpen a program\u201d for "
+                    "that, or say \u201copen Spotify at 5pm\u201d.")
+#: Chat answers that only say something: scheduling one would do nothing.
+_JOB_DOES_NOTHING = frozenset({"honest_chat", "quiet_time_how_long"})
 JOB_PLAIN_WORDS = "plain words only - that one has a character a job cannot hold."
 
 
@@ -582,6 +609,12 @@ def resolve_job(words: str):
     # be scheduled as one card. Refused here, at save time, in one sentence that
     # names what the phrase matched - and refused again at fire time (the same
     # check, in `_fire_action`) for a row saved by an older build.
+    # Running these changes nothing and nobody sees the answer, so a card for
+    # one would report "ran" with nothing done (2026-12-26).
+    if name == "open_app":
+        return None, JOB_USE_OPEN_APP
+    if name in _JOB_DOES_NOTHING:
+        return None, JOB_UNKNOWN
     own = _job_own_card(intent)
     if own is _JOB_UNSURE or own:
         return None, _job_card_refusal(intent, own)
@@ -2459,6 +2492,8 @@ class Scheduler:
         # retry inside this process can never ask or run twice. In memory only:
         # a restart cannot re-fire anyway - the row is no longer 'active'.
         self._acted: set = set()
+        #: jid -> (program, until): approved openings the desktop has not taken.
+        self._open_offers: dict = {}
         self.errors = 0
         self.fired = 0
         # The clock reading at the last tick, in memory only: a reading EARLIER
@@ -3306,14 +3341,22 @@ class Scheduler:
             return
         task = str(action.get("task") or "")
         job = str(action.get("job") or "")
-        if not task and not job:
+        app = str(action.get("app") or "") if action["kind"] == "open-app" else ""
+        if not task and not job and not app:
             return
         # The owner's own words are resolved AGAIN here, through the same
         # resolver chat uses. A phrase that no longer resolves refuses now
         # instead of running whatever the sentence means today.
         intent = None
         what_words = None
-        if job:
+        if app:
+            why = _app_problem(app)
+            if why:
+                _audit("schedule.action_refused", {"id": jid, "outcome": "refused"})
+                self._notice(f"Atlas did not open \u201c{app}\u201d. {why}")
+                return
+            what_words = f"open the program \u201c{app}\u201d on this PC"
+        elif job:
             intent, _why = resolve_job(job)
             if intent is None:
                 _audit("schedule.action_refused",
@@ -3357,7 +3400,10 @@ class Scheduler:
                 part_words = str(steps_here[int(part)].get("label") or "")
         prompt = self._action_card_text(row, action, self.now(), what_words=what_words,
                                         part_words=part_words or None)
-        if job:
+        if app:
+            detail = {"job": jid, "due": float(due), "what": "open-app",
+                      "leaves_this_pc": False}
+        elif job:
             # The owner's own words are NEVER in `detail`; the resolved intent
             # name is a closed token and the card's `prompt` carries the words.
             detail = {"job": jid, "due": float(due), "what": "run-task",
@@ -3368,8 +3414,8 @@ class Scheduler:
                       "leaves_this_pc": False}
         if part is not None:
             detail["step"] = int(part)
-        _audit("schedule.action_asked", {"id": jid, "kind": action["kind"],
-                                         "what": task or str(getattr(intent, "name", ""))})
+        what = "open-app" if app else task or str(getattr(intent, "name", ""))
+        _audit("schedule.action_asked", {"id": jid, "kind": action["kind"], "what": what})
         try:
             verdict = self._gate(ACTION_SCHEDULE, detail, prompt)
         except Exception:
@@ -3398,6 +3444,10 @@ class Scheduler:
                     or float(cur["changed"]) != float(row["changed"]):
                 _audit("schedule.action_refused", {"id": jid, "outcome": "withdrawn"})
                 return
+        if app:
+            # The desktop window opens it: see `take_open`.
+            self._offer_open(jid, app)
+            return
         try:
             if intent is not None:
                 self._run_job(intent, job, jid)
@@ -3411,6 +3461,52 @@ class Scheduler:
             return
         _audit("schedule.action_ran", {"id": jid,
                                        "what": task or str(getattr(intent, "name", ""))})
+
+    # ---- opening a program the owner said yes to (2026-12-26) ---------------
+
+    def _notice(self, words: str) -> None:
+        """A status notice on the PC and the phone. Never raises."""
+        try:
+            self.add_at(NOTICE_KIND, self.now() + 2.0, words, source="atlas")
+        except Exception:                                   # noqa: BLE001
+            _audit("schedule.notice_failed", {})
+
+    def _offer_open(self, jid: str, app: str) -> None:
+        """The card said yes: the desktop window may open `app` ONCE, soon.
+        Kept in memory only, so a yes never outlives a restart."""
+        with self._lock:
+            self._open_offers[jid] = (app, self.now() + OPEN_CLAIM_SECONDS)
+        self._publish("schedule", {"id": jid, "kind": "job", "state": "open_app"})
+
+    def take_open(self, jid: str) -> tuple:
+        """The desktop window takes ONE approved opening: what to open, once.
+        The program is checked again here, at the moment of opening."""
+        with self._lock:
+            got = self._open_offers.pop(jid, None)
+        if got is None or self.now() > got[1]:
+            return 409, {"ok": False, "error": "There is nothing approved to open."}
+        app = got[0]
+        opened, why = _app_target(app)
+        if why:
+            _audit("schedule.action_refused", {"id": jid, "outcome": "refused"})
+            self._notice(f"Atlas did not open \u201c{app}\u201d. {why}")
+            return 409, {"ok": False, "error": why}
+        _audit("schedule.action_ran", {"id": jid, "what": "open-app"})
+        self._publish("schedule", {"id": jid, "kind": "job", "state": "ran"})
+        return 200, {"ok": True, "name": app, "target": str(opened.target),
+                     "built": bool(opened.built)}
+
+    def _drop_untaken_opens(self, now: float) -> None:
+        """An approved opening the desktop window never took is said, not lost."""
+        with self._lock:
+            gone = [(jid, got[0]) for jid, got in self._open_offers.items() if now > got[1]]
+            for jid, _app in gone:
+                del self._open_offers[jid]
+        for jid, app in gone:
+            _audit("schedule.action_failed", {"id": jid, "what": "open-app",
+                                              "error": "not_taken"})
+            self._notice(f"Atlas could not open \u201c{app}\u201d: the Atlas window "
+                         "on your PC was not running to do it.")
 
     def _run_job(self, intent, words: str, jid: str) -> None:
         """Run the owner's own words through the SAME chat path: jarvis_quick.run.
@@ -4640,6 +4736,7 @@ class Scheduler:
         """One look at the list: everything due goes off, ONCE. Returns the
         ids that went off. Public, so the tests drive it with their own clock."""
         now = self.now() if now is None else now
+        self._drop_untaken_opens(now)
         went = []
         with self._lock, self._db() as c:
             last, self._last_tick_now = self._last_tick_now, now
@@ -5864,6 +5961,10 @@ def handle_act(body: dict) -> tuple:
     jid = body.get("id")
     if not isinstance(jid, str) or not re.fullmatch(r"s[0-9a-f]{10}", jid):
         return 400, {"ok": False, "error": "need one job id"}
+    if verb == "take_open":
+        # The desktop window takes an opening the owner has ALREADY approved
+        # on its card (`_offer_open`). It approves nothing and names nothing.
+        return get().take_open(jid)
     return get().act(jid, body.get("do"), _num(body.get("seconds")), fields=body)
 
 
@@ -6039,7 +6140,37 @@ def _task_problem(task) -> str:
 
 
 #: The one key each kind must carry, and the check that key must pass.
-_ACTION_CHECKS = {"show-note": ("note", _note_problem),
+def _app_target(name) -> tuple:
+    """(what to open, "") for a program a reminder may open, or (None, one
+    plain sentence). Asked when it is saved and again at the moment of opening."""
+    if not isinstance(name, str) or not name.strip():
+        return None, "Name the program first, or choose Nothing."
+    name = " ".join(name.split())
+    if len(name) > MAX_ACTION_APP:
+        return None, f"A program's name can be up to {MAX_ACTION_APP} characters."
+    if any(c in '\\/:"<>|' or ord(c) < 32 for c in name) or _job_shell_like(name) \
+            or name.lower() in _APP_BLOCKED:
+        return None, APP_NO_SHELL
+    try:
+        import jarvis_open
+        got = jarvis_open.resolve(name, False)
+    except Exception:                                       # noqa: BLE001
+        return None, "Opening programs is not set up on this PC."
+    if got.kind == "refused":
+        return None, got.said
+    if got.kind != "app":
+        return None, APP_ONLY
+    if str(got.target).strip().lower() in _APP_BLOCKED:
+        return None, APP_NO_SHELL
+    return got, ""
+
+
+def _app_problem(name) -> str:
+    return _app_target(name)[1]
+
+
+_ACTION_CHECKS = {"open-app": ("app", _app_problem),
+                  "show-note": ("note", _note_problem),
                   "open-webpage": ("url", _url_problem),
                   "open-file": ("path", _path_problem),
                   "run-task": ("task", _task_problem)}
@@ -6704,6 +6835,8 @@ def _action_problem(action: dict) -> str:
     if not action:
         return ""
     kind = action.get("kind")
+    if kind == "open-app":
+        return _app_problem(action.get("app"))
     if kind == "open-webpage":
         return _url_problem(action.get("url"))
     if kind == "open-file":
