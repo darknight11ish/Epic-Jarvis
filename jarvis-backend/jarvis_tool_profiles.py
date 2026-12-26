@@ -3185,6 +3185,34 @@ PROFILES: dict = {
         "sources": [AGENT, SELF_PORTRAIT, SETTINGS_REGISTRY, MENUS],
     },
 
+    "show_visual": {
+        "id": "show_visual",
+        "title": "Picture cards in the answer",
+        "what": "Draws flashcards, a bar or line chart, a flowchart, a quiz or a "
+                "step-by-step guide as a card under the answer, from a checked "
+                "description - never from code the model wrote - and lets you save "
+                "or share it as a file.",
+        "gives": [
+            "Ask for a chart, flowchart, quiz, guide or flashcards in chat",
+            "Use facts from memory, notes, the web or your own message in the card",
+            "Save or share the card as a web page, picture, spreadsheet or plain text",
+        ],
+        "touches": "screen",
+        "limits": [
+            "Shows a card and changes nothing - no approval card is raised",
+            "A chart's numbers come from the model's answer, and the card says so",
+            "One card per answer; text only, with no links, code or colours",
+        ],
+        "combines": {
+            "memory_search": "Find what you said, then lay it out as a card.",
+            "web_search": "Look the facts up, then draw them.",
+        },
+        "tier": "always-available",
+        "enable_hint": "In the shipped `[tools].enabled` list; on an older PC turn it on "
+                       "under Settings, What asks first.",
+        "sources": [AGENT, "backend/jarvis_visuals.py"],
+    },
+
     "approval_policy": {
         "id": "approval_policy",
         "title": "What needs a card, a second yes, or Windows Hello",
@@ -3851,7 +3879,7 @@ FAMILIES: dict = {
                 "it, or move notes out of the owner's own Obsidian vault.",
         "tools": ["notes_search", "append_logseq_journal", "append_obsidian_daily",
                   "create_joplin_note", "notes_app_add", "vault_read", "vault_write", "vault_delete",
-                  "quiz_me"],
+                  "quiz_me", "show_visual"],
         "impact": "It makes the owner's notes a place Jarvis can read from and write "
                   "to, without becoming a second notebook. An answer can quote what "
                   "the owner actually wrote, a thought can be captured into the "

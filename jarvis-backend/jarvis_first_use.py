@@ -112,6 +112,7 @@ TOOL_FIRST_USE: dict = {
     "conversation_find": ("read", ""),
     "conversation_open": ("read", ""),
     "feature_guide": ("read", ""),
+    "show_visual": ("read", ""),
     "file_read": ("read", ""),
     "github_ci_status": ("read", ""),
     "github_list": ("read", ""),

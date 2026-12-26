@@ -147,6 +147,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // The everyday helpers that used to be "not this slice" (9)
   "calculator", "memory_search", "file_read", "web_search", "my_files",
   "propose_plan", "change_setting", "feature_guide",
+  // A picture card in the answer (2026-12-26): it draws and changes nothing.
+  "show_visual",
   // Reading one file of code inside a folder you listed (2026-11-09): the read
   // half of "Jarvis takes over dev work", decided under file_read's own action
   "project_read",

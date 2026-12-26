@@ -571,6 +571,8 @@ TIER_UNLISTED = (
     "send_message",
     "calculator", "memory_search", "file_read", "web_search", "my_files",
     "propose_plan", "change_setting", "feature_guide",
+    # A picture card in the answer (2026-12-26): it draws and changes nothing.
+    "show_visual",
     # Reading one file inside a listed folder (jarvis_project_read.py,
     # 2026-11-09). A row here is REAL: the turn reads [tools].enabled, and this
     # is a read decided under read_files_readonly at tier "auto" - the same
@@ -3116,6 +3118,8 @@ TEMPLATE_TOOLS = (
     "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
     # The four goal tools (the owner's choice, 2026-12-24).
     "goals_list", "goal_add", "goal_progress", "goal_done",
+    # Picture cards in chat (the owner approved it; connected 2026-12-26).
+    "show_visual",
 )
 #: The tools this build added on top of what the owner's live file named on
 #: 2026-11-05/06. A name here that is NOT in the live list is offered with the
@@ -3131,6 +3135,8 @@ NEW_IN_THIS_BUILD = ("approval_policy", "pack_list", "pack_inspect",
                          "project_checkpoint_reflect", "project_export_obsidian_hub",
                      # The four goal tools, shipped on from 2026-12-24.
                      "goals_list", "goal_add", "goal_progress", "goal_done",
+                     # Picture cards, shipped on from 2026-12-26.
+                     "show_visual",
                      )
 #: The pill's exact words, from the ruling. Both apps draw this string.
 NEW_OFF_LABEL = "New — currently off"
