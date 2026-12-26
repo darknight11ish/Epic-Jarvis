@@ -36,6 +36,8 @@ function button(label, onClick, { ghost = false } = {}) {
 }
 
 let busy = false;
+/** The last diagnosis, kept so a re-read of the card does not wipe it. */
+let lastFindings = null;
 
 async function run(btn, fn) {
   if (busy) return;
@@ -128,7 +130,7 @@ function jobsCard(view) {
     if ((check.lookups_found || []).some((f) => f.verdict === "big_low" || f.verdict === "big_high")) {
       box.appendChild(button("Look into why", async () => {
         const out = await send("diagnose");
-        drawFindings(out);
+        lastFindings = out;
         return { words: out.words };
       }));
     }
@@ -213,7 +215,10 @@ async function refresh() {
   } else if (view.step === "review" && view.plan) {
     host.appendChild(planCard(view));
   }
-  if ((view.jobs || []).length) host.appendChild(jobsCard(view));
+  if ((view.jobs || []).length) {
+    host.appendChild(jobsCard(view));
+    drawFindings(lastFindings);
+  }
   host.appendChild(settingsCard(view));
 }
 
