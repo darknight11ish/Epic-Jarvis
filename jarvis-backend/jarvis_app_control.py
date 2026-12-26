@@ -116,6 +116,13 @@ fast lane by accident, never a cloud model, and never the heavy Coding 30B
 (both cards, ~32 s cold load: one JSON step does not justify evicting every
 other lane).
 
+SAVED COMMANDS (2026-12-26, the owner's "all of the above" to voice commands).
+The phone keeps commands the owner saved ("record bird sounds for me"). Running
+one sends /run either a tap on the button named in the command (found on the
+screen the phone just read) or a "shortcut" step: one of the app's own
+shortcuts, which the phone can only start while Atlas is its assistant. Both
+raise the same ONE card, and nothing about the commands is kept on the PC.
+
 The three routes are added by backend/app-control.patch (there is no new patch
 route shape here); docs/JARVIS-API.md section 146 has the full contract. The
 feature is OFF by default and this slice adds no way to switch it on.
@@ -138,6 +145,11 @@ ACTION = "change_own_config"
 #: deliberately absent: S1 acts on the UI tree, and a screenshot is a reading
 #: this backend half does not need.
 ACTIONS = ("tap", "swipe", "type", "back", "home")
+
+#: An app's own shortcut (the one Android shows when its icon is held), for a
+#: command the owner saved on the phone (2026-12-26). Only /run takes it: the
+#: planning model is never offered it (ACTIONS above is its whole menu).
+SHORTCUT = "shortcut"
 
 #: A typed value is one field's worth of text, never a document.
 MAX_TEXT = 200
@@ -254,6 +266,7 @@ EMPTY = ("No apps are allowed yet. Add the apps Jarvis may use in the Jarvis "
 NOT_ALLOWED = ("{app} is not on the list of apps Jarvis may use on this phone. "
                "Add it in the Jarvis app's Settings first.")
 BAD_ACTION = ('Only tap, swipe, type, back and home are allowed - "{action}" is not.')
+BAD_SHORTCUT = "A shortcut step needs the shortcut's id and its name."
 PASSWORD_FIELD = ("That is a password or credential field, so Jarvis will not "
                   "read it or type in it.")
 TWO_FACTOR = ("That looks like a two-step verification field or code, so Jarvis "
@@ -713,10 +726,12 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     if not isinstance(step, dict):
         return None, 400, "Send exactly one step: {action, target, text, why}."
     action = _clean(step.get("action"), 20).lower()
-    if action not in ACTIONS:
+    if action not in ACTIONS and action != SHORTCUT:
         return None, 400, BAD_ACTION.format(action=action or "(empty)")
     why = _clean(step.get("why"), MAX_TEXT)
     target = _target_of(step)
+    if action == SHORTCUT and not (target.get("id") and target.get("text")):
+        return None, 400, BAD_SHORTCUT
     if target.get("password"):
         return None, 409, PASSWORD_FIELD
     if action == "type":
@@ -737,7 +752,7 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
     # What the step DOES: the control (and the app and window it is in). The
     # owner's own words (`why`) are read as a request, not as a control.
     title = ""
-    if isinstance(doc.get("snapshot"), dict):
+    if action != SHORTCUT and isinstance(doc.get("snapshot"), dict):
         title = _clean(doc["snapshot"].get("title"), 80)
     refusal, _hit = _scan_words(label, title, target.get("text", ""), target.get("id", ""))
     refusal = (refusal
@@ -749,6 +764,13 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
                                  why, app)
     if protected:
         return None, 409, PROTECTED_FILE
+    if action == SHORTCUT:
+        # A shortcut is started from outside the app, so there is no screen to
+        # check it against: the card names the app and the shortcut, and the
+        # phone starts exactly that id.
+        return ({"app": app, "app_name": label,
+                 "step": {"action": action, "target": target, "text": None, "why": why}},
+                202, "")
     snapshot = doc.get("snapshot")
     if not isinstance(snapshot, dict):
         return None, 400, "Send the screen snapshot you just read."
@@ -766,7 +788,8 @@ def validate_plan(doc: dict, allowed: list) -> tuple:
 
 
 _VERB_WORDS = {"tap": "tap", "swipe": "swipe", "type": "type into",
-               "back": "press Back", "home": "go to the Home screen"}
+               "back": "press Back", "home": "go to the Home screen",
+               SHORTCUT: "run the app's own shortcut"}
 
 
 def _target_words(plan: dict) -> str:
@@ -798,16 +821,20 @@ def plan_card(plan: dict) -> str:
     if plan.get("opens"):
         first += (f"\nYour phone opens {plan['app_name']} first if it is not "
                   "already in front.")
+    checks = ("Nothing is started until you say yes. Stop on the phone "
+              "cancels it.\n\n"
+              if action == SHORTCUT else
+              "Nothing is touched until you say yes. The phone checks the screen "
+              "again just before it acts; a screen that changed stops the run. "
+              "Stop on the phone cancels it.\n\n")
     return (
         first + "\n\n"
         "Nothing else will be tapped or sent without another card.\n\n"
         + (f"You asked: {why}.\n\n" if why else "")
         + (f"Planned locally by {plan['plan_model']}.\n\n"
            if plan.get("plan_model") else "")
-        + "Nothing is touched until you say yes. The phone checks the screen "
-          "again just before it acts; a screen that changed stops the run. Stop "
-          "on the phone cancels it.\n\n"
-          "If you say no: nothing is touched, and nothing runs."
+        + checks
+        + "If you say no: nothing is touched, and nothing runs."
     )
 
 
@@ -1638,14 +1665,15 @@ def step(body, *, now: Optional[float] = None,
             return 200, {"ok": True, "status": "approved"}
         if taint():
             return _stop(run, TAINTED, now)
-        snapshot = body.get("snapshot")
-        if not isinstance(snapshot, dict):
-            return _stop(run, SCREEN_CHANGED, now)
         plan = run["plan"]
-        if _clean(snapshot.get("app"), 200) != plan["app"]:
-            return _stop(run, SCREEN_CHANGED, now)
         action = plan["step"]["action"]
-        if action not in ("back", "home"):
+        snapshot = body.get("snapshot")
+        if action != SHORTCUT:
+            if not isinstance(snapshot, dict):
+                return _stop(run, SCREEN_CHANGED, now)
+            if _clean(snapshot.get("app"), 200) != plan["app"]:
+                return _stop(run, SCREEN_CHANGED, now)
+        if action not in ("back", "home", SHORTCUT):
             live = None
             for candidate in _snapshot_controls(snapshot):
                 if _same_identity(plan["step"]["target"], _target_of({"target": candidate})):
@@ -1664,7 +1692,7 @@ def step(body, *, now: Optional[float] = None,
             run["delivered"] = True
         _audit("app_control.step", audit_detail(plan, "step", "delivered"))
         step_out = {"action": action}
-        if action in ("tap", "type", "swipe"):
+        if action in ("tap", "type", "swipe", SHORTCUT):
             step_out["target"] = dict(plan["step"]["target"])
         if action == "type":
             step_out["text"] = plan["step"]["text"]

@@ -2,10 +2,12 @@ package com.jarvis.client.service
 
 import android.content.Context
 import com.jarvis.client.JarvisRuntime
+import com.jarvis.client.data.AppCommands
 import com.jarvis.client.data.AppControl
 import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
 import com.jarvis.client.data.CardShield
+import com.jarvis.client.platform.OtherAppShortcuts
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -170,6 +172,165 @@ object AppControlExecutor {
     }
 
     /**
+     * One of the owner's saved commands ([AppCommands]): the app's own shortcut
+     * when the command has one and the phone can start it, otherwise a press on
+     * the button the command names. Either way the PC raises ONE card first,
+     * and nothing is planned by a model.
+     */
+    suspend fun runSaved(
+        context: Context,
+        target: AppControl.AppEntry,
+        command: AppCommands.Command,
+        onWaiting: (String) -> Unit = {},
+    ): Reply {
+        if (!running.compareAndSet(false, true)) {
+            return Reply.Refused(AppControlCommand.ALREADY_RUNNING)
+        }
+        return try {
+            stopRequested = false
+            val service = JarvisAccessibilityService.instance()
+            withStopOnScreen(service) { savedCommand(context, target, command, onWaiting) }
+        } finally {
+            running.set(false)
+        }
+    }
+
+    private suspend fun savedCommand(
+        context: Context,
+        target: AppControl.AppEntry,
+        command: AppCommands.Command,
+        onWaiting: (String) -> Unit,
+    ): Reply {
+        val store = AppControlStore(context)
+        val service = JarvisAccessibilityService.instance()
+        AppControl.whyNotAllowed(
+            optionOn = store.optionOn(),
+            android = store.androidState(),
+            allowed = store.entries(),
+            foreground = target.packageName,
+            stale = JarvisRuntime.stale.value,
+            serviceConnected = service != null,
+        )?.let { return Reply.Refused(AppControl.said(it)) }
+        if (service == null) return Reply.Refused(AppControl.said(AppControl.Why.NO_SERVICE))
+
+        if (command.shortcutId.isNotBlank()) {
+            val shortcut = OtherAppShortcuts.find(service, target.packageName, command.shortcutId)
+            if (shortcut != null) return runShortcut(service, store, target, command, shortcut, onWaiting)
+            if (command.press.isBlank()) return Reply.Refused(AppCommands.SHORTCUT_UNAVAILABLE)
+        }
+
+        bringToFront(service, target)?.let { return Reply.Stopped(it) }
+        val read = withContext(Dispatchers.Main.immediate) { service.readScreen() }
+        val snapshot = when (read) {
+            is JarvisAccessibilityService.Read.Seen -> read.snapshot
+            is JarvisAccessibilityService.Read.Unreadable ->
+                return Reply.Refused(read.sentence, read.code)
+        }
+        if (snapshot.app != target.packageName) {
+            return Reply.Refused(AppControl.said(AppControl.Why.TARGET_CHANGED))
+        }
+        val control = when (val found = AppCommands.findButton(snapshot.controls, command.press)) {
+            is AppCommands.Button.Found -> found.control
+            AppCommands.Button.NotFound ->
+                return Reply.Refused(AppCommands.notFound(command.press, target.label))
+            AppCommands.Button.Several ->
+                return Reply.Refused(AppCommands.several(command.press, target.label))
+        }
+        val step = AppControl.Step("tap", control)
+        if (looksLikePasswordTarget(step)) return Reply.Refused(AppControl.said(AppControl.Why.PASSWORD))
+        if (stopRequested) return Reply.Stopped(STOPPED)
+        val body = AppControl.runBody(
+            store.entries(), snapshot.app, target.label, step, snapshot, why = command.phrase,
+        )
+        val (status, answer) = JarvisRuntime.api.appControlRun(body)
+        val run = when (val first = AppControl.parseRun(status, answer)) {
+            is AppControl.RunReply.Pending -> first
+            else -> return runRefusal(first)
+        }
+        val words = control.text.ifBlank { command.press }
+        onWaiting(AppCommands.waiting("press \"$words\"", target.label))
+        return waitForStep(run.runId, snapshot.app, step, service, target)
+    }
+
+    /** The app's own shortcut: one card, then exactly that shortcut is started. */
+    private suspend fun runShortcut(
+        service: JarvisAccessibilityService,
+        store: AppControlStore,
+        target: AppControl.AppEntry,
+        command: AppCommands.Command,
+        shortcut: OtherAppShortcuts.Item,
+        onWaiting: (String) -> Unit,
+    ): Reply {
+        val body = AppCommands.shortcutBody(
+            store.entries(), target, shortcut.id, shortcut.label, command.phrase,
+        )
+        val (status, answer) = JarvisRuntime.api.appControlRun(body)
+        val run = when (val first = AppControl.parseRun(status, answer)) {
+            is AppControl.RunReply.Pending -> first
+            else -> return runRefusal(first)
+        }
+        onWaiting(AppCommands.waiting("the shortcut \"${shortcut.label}\"", target.label))
+        val deadline = System.currentTimeMillis() + CARD_WAIT_MS
+        while (true) {
+            if (stopRequested) {
+                bestEffortStop(run.runId)
+                return Reply.Stopped(STOPPED)
+            }
+            if (JarvisRuntime.stale.value) {
+                bestEffortStop(run.runId)
+                return Reply.Stopped(AppControl.said(AppControl.Why.STALE))
+            }
+            if (System.currentTimeMillis() > deadline) {
+                bestEffortStop(run.runId)
+                return Reply.Stopped(CARD_UNANSWERED)
+            }
+            delay(POLL_MS)
+            val (peekStatus, peekAnswer) = JarvisRuntime.api.appControlStep(AppControl.peekBody(run.runId))
+            when (val peek = AppControl.parseStep(peekStatus, peekAnswer)) {
+                AppControl.StepReply.Approved -> Unit
+                AppControl.StepReply.Pending, AppControl.StepReply.Unknown -> continue
+                AppControl.StepReply.RouteMissing -> return Reply.Refused(AppControl.NO_ROUTE)
+                is AppControl.StepReply.Stopped -> return Reply.Stopped(peek.sentence)
+                is AppControl.StepReply.Ended ->
+                    return Reply.Stopped(peek.sentence.ifBlank { stoppedWords(peek.status) })
+                else -> return Reply.Stopped(stoppedWords(""))
+            }
+            val (stepStatus, stepAnswer) =
+                JarvisRuntime.api.appControlStep(AppCommands.shortcutStepBody(run.runId))
+            val step = when (val reply = AppControl.parseStep(stepStatus, stepAnswer)) {
+                is AppControl.StepReply.Step -> reply.step
+                is AppControl.StepReply.Stopped -> return Reply.Stopped(reply.sentence)
+                is AppControl.StepReply.Ended ->
+                    return Reply.Stopped(reply.sentence.ifBlank { stoppedWords(reply.status) })
+                else -> continue
+            }
+            if (step.action != AppControl.SHORTCUT || step.target?.id != shortcut.id) {
+                bestEffortStop(run.runId)
+                return Reply.Refused(AppControl.said(AppControl.Why.NOT_PLANNED))
+            }
+            if (stopRequested) {
+                bestEffortStop(run.runId)
+                return Reply.Stopped(STOPPED)
+            }
+            val started = withContext(Dispatchers.Main.immediate) {
+                OtherAppShortcuts.start(service, target.packageName, shortcut.id)
+            }
+            reportResult(run.runId, failed = !started)
+            return if (started) Reply.Done("Done. That was the shortcut you approved.")
+            else Reply.Refused(AppCommands.SHORTCUT_UNAVAILABLE)
+        }
+    }
+
+    private fun runRefusal(reply: AppControl.RunReply): Reply = when (reply) {
+        is AppControl.RunReply.Off ->
+            Reply.Refused(reply.sentence.ifBlank { AppControl.said(AppControl.Why.OPTION_OFF) })
+        is AppControl.RunReply.Refused -> Reply.Refused(reply.sentence)
+        is AppControl.RunReply.Failed -> Reply.Refused(reply.sentence)
+        AppControl.RunReply.RouteMissing -> Reply.Refused(AppControl.NO_ROUTE)
+        else -> Reply.Refused(AppControl.NO_ANSWER)
+    }
+
+    /**
      * The always-visible Stop: up for as long as [block] runs, over every app.
      * It hides only while Atlas's own approval card is on screen, because
      * nothing may sit over a card (and Deny there ends the run).
@@ -323,10 +484,7 @@ object AppControlExecutor {
             }
             if (System.currentTimeMillis() > deadline) {
                 bestEffortStop(runId)
-                return Reply.Stopped(
-                    "Your PC is still waiting for you to answer the card, so the run was " +
-                        "stopped. Nothing ran. Ask again when you are ready to decide.",
-                )
+                return Reply.Stopped(CARD_UNANSWERED)
             }
             delay(POLL_MS)
             if (open != null && service != null) {
@@ -470,6 +628,9 @@ object AppControlExecutor {
     private const val SETTLE_MS = 800L
 
     private const val STOPPED = "Stopped. Nothing more will run."
+    private const val CARD_UNANSWERED =
+        "Your PC is still waiting for you to answer the card, so the run was " +
+            "stopped. Nothing ran. Ask again when you are ready to decide."
 
     private val PASSWORD_WORDS = listOf(
         "password", "passcode", "passphrase", "credential", "verification code",

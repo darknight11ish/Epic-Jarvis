@@ -343,13 +343,17 @@ object SettingsSearch {
             key = "app-control", title = "App control",
             label = "control my phone; " +
                 "Accessibility service; let Atlas control this phone; " +
-                "apps Atlas may act in; allow-list; one approval card per step",
+                "apps Atlas may act in; allow-list; one approval card per step; " +
+                "your own commands; saved commands",
             quotes = listOf(
                 "Off by default. Atlas can only act while this is on, only in the apps " +
                     "you add below, and only after you approve ONE step on your PC. " +
                     "Android's own Accessibility switch is separate and must be on too.",
             ),
-            source = SCREEN + listOf(PLATES + "AppControlPlate.kt", "data/AppControl.kt"),
+            source = SCREEN + listOf(
+                PLATES + "AppControlPlate.kt", PLATES + "AppCommandsPlate.kt",
+                "data/AppControl.kt", "data/AppCommands.kt",
+            ),
         ),
         Row(
             key = "web-search", title = "Web search",
