@@ -830,6 +830,7 @@ def main(argv=None):
     # 2026-12-24: when Atlas speaks up joined as Switchable, 60 -> 61.
     # 2026-12-25: the Story desk joined as Command-Only, 105 -> 106.
     # 2026-12-26: picture cards in chat joined as Command-Only, 106 -> 107.
+    # 2026-12-26: the subscription list joined as Command-Only, 106 -> 107.
     expected_label_counts = {
         LAB_SWITCH: 61, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 107, LAB_ALWAYS: 12,
