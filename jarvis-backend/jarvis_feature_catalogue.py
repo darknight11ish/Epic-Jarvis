@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 200 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 0c0b1abdff21ce11005f4ca73533c13c1664aec64922ecfc07eaf50c4d9a0a85); the apps' Features pages read their own
+`features/features.json` (sha256 13a84c30a84be947304db0b52beee322ff5d7e5bda110cba90d18e60514a9bee); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "0c0b1abdff21ce11005f4ca73533c13c1664aec64922ecfc07eaf50c4d9a0a85"
+SOURCE_SHA256 = "13a84c30a84be947304db0b52beee322ff5d7e5bda110cba90d18e60514a9bee"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -410,6 +410,18 @@ FEATURES = (
         "covers": ["media-transport"],
     },
     {
+        "id": "picture-cards",
+        "group": "Talking",
+        "title": "Charts, flashcards and guides in chat",
+        "what": "Ask for flashcards, a bar or line chart, a flowchart, a quiz or a step-by-step guide and Atlas draws it under its answer. You can save or share it as a web page, a picture, a spreadsheet or plain text.",
+        "where": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+        "asks": "Nothing to approve: it only draws. Saving or sharing is your own tap.",
+        "limit": "One picture per answer, text only. A chart's numbers come from the model's answer, so check them. Cards are not kept after a PC restart.",
+        "surface": "both",
+        "aliases": ["picture cards", "flowcharts", "charts in chat"],
+        "covers": [],
+    },
+    {
         "id": "memory-tab",
         "group": "Memory",
         "title": "The Memory tab",
@@ -667,7 +679,7 @@ FEATURES = (
         "group": "Screen and pictures",
         "title": "Look at this",
         "what": "Jarvis looks at the window in front of you, once, and answers about it - and hands you the cleaned picture of that look, so you can ask about a chart or an error message.",
-        "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture. The picture waits in the question box.",
+        "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture; \"Show what Atlas sees\" then lists the buttons, switches, boxes and words. The picture waits in the question box.",
         "asks": "No card. The picture is never saved; the question and the answer are kept like any other chat.",
         "limit": "Passwords, keys and card numbers are painted solid black first, and if Jarvis's own window is in front - or the cleaner cannot check the picture - none is attached and Jarvis says why. With one graphics card it reads the screen's words; picture mode can read the picture too, slowly, and is off by default.",
         "surface": "both",
@@ -1039,6 +1051,31 @@ FEATURES = (
         "covers": [],
     },
     {
+        "id": "facebook-drafts",
+        "group": "Notes and files",
+        "title": "Facebook posts kept ready",
+        "what": "Keep a Facebook post ready and be reminded to make it. When the time comes, ask for it, copy it and paste it into Facebook. Atlas never posts anything itself.",
+        "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up.",
+        "asks": "No card: it keeps your own words and sets an ordinary reminder.",
+        "limit": "You do the posting and attach any picture yourself: Facebook gives apps no way to post into a group, and clicking through it for you is against its rules. Not yet tried on your PC.",
+        "surface": "both",
+        "aliases": ["facebook draft and reminder", "facebook group post reminder"],
+        "covers": [],
+    },
+    {
+        "id": "view-copy",
+        "group": "Notes and files",
+        "title": "View copy",
+        "what": "Put chat messages or Story desk pages you tick into one locked file, to send to someone yourself. They open it with six words and can read it and nothing else.",
+        "where": "PC: Brain, History, \"Make a view copy\".",
+        "asks": "One approval card for each copy, listing every message or page in it.",
+        "limit": "Once they open it you cannot take it back: they can copy it or pass it on. Some phone file previews may not open it. Projects, recordings and photos cannot go in yet. Not yet tried on your PC.",
+        "surface": "desktop",
+        "surface_reason": "The sealed file is made on the PC, where the Story desk folders are; a phone screen for it is not built yet.",
+        "aliases": ["locked view copy", "share a chat", "share my stories"],
+        "covers": [],
+    },
+    {
         "id": "spending",
         "group": "Money and health",
         "title": "Spending summaries",
@@ -1049,6 +1086,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["adds up a bank export into a small spending table"],
         "covers": ["settings.spending", "money-and-health"],
+    },
+    {
+        "id": "subscription-list",
+        "group": "Money and health",
+        "title": "Your subscription list",
+        "what": "Tell Atlas what you subscribe to: the price, when it renews and how to cancel it. It adds up what you pay, reminds you a few days before each renewal, and remembers if signing in to one did not work.",
+        "where": "Chat, in either app: \"add a subscription: Netflix, \u00a310.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up.",
+        "asks": "No card: it only changes your own list and sets ordinary reminders.",
+        "limit": "It is the list you type, not a look at your accounts, and Atlas cannot cancel anything at the company. A failed sign-in is kept as a fixed reason, never a password. Not yet tried on your PC.",
+        "surface": "both",
+        "aliases": ["keep track of subscriptions", "subscription renewal reminders"],
+        "covers": [],
     },
     {
         "id": "retirement",
@@ -1398,7 +1447,7 @@ FEATURES = (
         "group": "Phone",
         "title": "Quick Settings tiles",
         "what": "A tile in the phone's quick panel starts or ends Jarvis Live.",
-        "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor.",
+        "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor. On the phone, the page called Reach Atlas from anywhere (in Settings) adds the Live tile for you and lists every way into Atlas.",
         "asks": "No card.",
         "limit": "The tile never approves anything.",
         "surface": "phone",
