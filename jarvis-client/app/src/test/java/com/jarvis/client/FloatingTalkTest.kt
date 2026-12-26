@@ -94,4 +94,29 @@ class FloatingTalkTest {
         assertTrue(entry.contains("android:exported=\"false\""))
         assertTrue(entry.contains("android:taskAffinity=\"\""))
     }
+
+    @Test
+    fun `a paused Live takes the mic-on sign down`() {
+        // Every way the recorder closes - a pause, a card, a call, the end -
+        // goes through close(), which clears what the figure reads.
+        val close = main("java/com/jarvis/client/service/LiveService.kt")
+            .substringAfter("fun close(keepRing: Boolean = false) {").substringBefore("\n        }\n")
+        assertTrue(close.contains("MicNow.closed(MicOwner.Use.LIVE)"))
+        assertTrue(close.contains("JarvisRuntime.liveMicWords(null)"))
+        val paused = FloatingTalk.live(speaking = false, thinking = false, micOpen = false)
+        assertTrue(FloatingTalk.liveWords(paused, false, "Paused.").startsWith("Mic off"))
+    }
+
+    @Test
+    fun `a recorder that refuses at once gives its own reason`() {
+        val mark = "Recording for the queue."
+        assertEquals("Another app has the microphone.",
+            FloatingTalk.endedWith(false, "Another app has the microphone.", mark))
+        assertNull(FloatingTalk.endedWith(false, null, mark))
+        assertNull(FloatingTalk.endedWith(true, "An older line.", mark))
+        assertNull(FloatingTalk.endedWith(false, mark, mark))
+        assertTrue(service.contains("if (!opened && ended(voice) != null) endTalk(send = false)"))
+        val end = service.substringAfter("private fun endTalk(").substringBefore("talkDone = scope.launch")
+        assertTrue(end.contains("val muted = send && why == null"))
+    }
 }

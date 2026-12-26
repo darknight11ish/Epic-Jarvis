@@ -656,7 +656,37 @@ v = FE.options()
 check("no background takes the holiday decorations too, with how to undo",
       v["place"] == "none" and v["holidays"] is False and "undo" in out["said"], out)
 FE.act({"scenery": True})
-check("and both come back", FE.options()["place"] == "home" and FE.options()["holidays"] is True)
+check("and both come back as they were", FE.options()["place"] == "none" and FE.options()["holidays"] is True)
+# bringing back restores what was there, not the defaults
+fresh()
+for k, x in (("place", "library"), ("holidays", False), ("follow_place", "over"), ("agents", "gentle"), ("helpers", "2")):
+    FE.set_option(k, x)
+was = {k: FE.options()[k] for k in ("place", "holidays", "follow_place", "agents", "helpers")}
+for _ in range(2):                                   # said twice, still remembered
+    FE.act({"scenery": False})
+    FE.act({"little": False})
+FE.act({"scenery": True})
+FE.act({"little": True})
+got = {k: FE.options()[k] for k in was}
+check("background and mini agent come back as they were", got == was, got)
+fresh()
+FE.set_option("place", "library")
+was = {k: FE.options()[k] for k in ("place", "holidays", "follow_place")}
+r = go("no background")
+FE.act({"scenery": True})
+got = {k: FE.options()[k] for k in was}
+check('plain "no background" is remembered too', r is not None and got == was, (r and r.reply, got))
+FE.act({"scenery": False})
+FE.set_option("place", "garden")                     # picked by hand since
+FE.act({"scenery": True})
+check("a place picked since is not overwritten", FE.options()["place"] == "garden", FE.options()["place"])
+
+i = Q.match("get rid of the mini agent")
+check('"get rid of the mini agent" is the picture, not the helpers',
+      i is not None and i.name == "face_extra" and i.f == {"body": {"little": False}}, i)
+i = Q.match("get rid of the mini agents")
+check('"get rid of the mini agents" is still about the helpers', i is not None and i.name == "subagent", i)
+
 for s, on in (("stop moving", True), ("movement off", True), ("start moving", False), ("turn movement back on", False)):
     r = Q.match(s)
     check(f'"{s}" is the movement setting', r is not None and r.name == "animal_switch" and r.f == {"key": "still", "on": on}, r)

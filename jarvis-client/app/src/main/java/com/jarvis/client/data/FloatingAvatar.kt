@@ -172,6 +172,14 @@ object FloatingTalk {
 
     fun heardNothing(loudest: Float, heldMs: Long): Boolean = loudest <= 0f && heldMs >= SILENT_AFTER_MS
 
+    /**
+     * Why the recorder is not running, when it says so itself: it can refuse
+     * faster than the figure looks, so "never seen recording" is no sign.
+     * [notRecording] is the mark a queued clip carries while it records.
+     */
+    fun endedWith(recording: Boolean, notice: String?, notRecording: String): String? =
+        notice?.takeIf { !recording && it != notRecording }
+
     /** What the figure is doing in Atlas Live. */
     enum class Live { LISTENING, THINKING, SPEAKING, WAITING }
 

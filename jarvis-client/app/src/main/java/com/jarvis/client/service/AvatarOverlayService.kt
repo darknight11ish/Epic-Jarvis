@@ -1076,6 +1076,8 @@ class AvatarOverlayService : Service() {
                 loudest = maxOf(loudest, voice.micLevel.value ?: 0f)
                 val on = recording(voice)
                 if (on) opened = true
+                // Refused: take the chip down now and give the recorder's reason.
+                if (!opened && ended(voice) != null) endTalk(send = false)
                 // It ended by itself: the time cap, a pause, or no microphone.
                 if (opened && !on) endTalk(send = true)
             }
@@ -1089,6 +1091,9 @@ class AvatarOverlayService : Service() {
     private fun recording(voice: VoiceSession): Boolean =
         voice.phase.value == VoiceSession.Phase.CAPTURING || voice.queueRecording.value
 
+    private fun ended(voice: VoiceSession): String? =
+        FloatingTalk.endedWith(recording(voice), voice.notice.value, MicPress.RECORDING)
+
     /** Lets go: [send] as a release of the talk button, else nothing is kept. */
     private fun endTalk(send: Boolean) {
         if (!talking) return
@@ -1098,14 +1103,18 @@ class AvatarOverlayService : Service() {
         hideListening()
         val voice = JarvisRuntime.voice
         // Only silence, to the last sample: Android muted the microphone.
-        val muted = send && FloatingTalk.heardNothing(loudest, SystemClock.elapsedRealtime() - talkFrom)
-        if (send && !muted) voice.release() else voice.cancel()
+        // A recorder that refused gave its own reason; that one is said, not this.
+        val why = ended(voice)
+        val muted = send && why == null &&
+            FloatingTalk.heardNothing(loudest, SystemClock.elapsedRealtime() - talkFrom)
+        if (send && !muted && why == null) voice.release() else voice.cancel()
         if (muted) say(FloatingTalk.BLOCKED)
+        why?.let { say(it) }
         talkDone = scope.launch {
             // The microphone type stays until the recorder has stopped.
             while (recording(voice)) delay(TALK_TICK_MS)
             goForeground()
-            if (!send || muted) return@launch
+            if (!send || muted || why != null) return@launch
             // What the app would show under its talk button, said here too.
             voice.awaitIdle()
             voice.notice.value?.let { say(it) }

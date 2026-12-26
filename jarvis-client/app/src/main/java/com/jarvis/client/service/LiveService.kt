@@ -422,6 +422,8 @@ class LiveService : Service() {
             runCatching { rec?.release() }
             rec = null
             MicNow.closed(MicOwner.Use.LIVE)
+            // The figure says "Mic on" from this; a pause must take it down.
+            JarvisRuntime.liveMicWords(null)
             runCatching { canceller?.release() }
             canceller = null
             openOn = null
