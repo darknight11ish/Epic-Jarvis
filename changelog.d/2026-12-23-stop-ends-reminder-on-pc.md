@@ -1,1 +1,0 @@
-- **Stop on a phone notification now stops it on your PC too.** A one-off reminder, timer or alarm is removed; a repeating one still repeats, and has a new **Turn off** button that pauses it.

@@ -1,1 +1,0 @@
-- **Your own private plug-ins now need your yes before they run.** A plug-in in the private folder no longer loads by itself: say "turn the <name> plugin on", read the card, approve it, and restart Atlas. If one of its files changes, it stops loading until you approve it again. This stops silent swaps; it does not limit what approved code can do.

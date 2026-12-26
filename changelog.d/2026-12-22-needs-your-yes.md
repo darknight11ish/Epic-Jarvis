@@ -1,1 +1,0 @@
-- **Approval cards now say "Needs your yes" in a filled amber label with a hand**, on the PC and the phone, so they no longer look like an ordinary caution. Where you can make the face turn green while waiting, it now says cards and dots stay amber.

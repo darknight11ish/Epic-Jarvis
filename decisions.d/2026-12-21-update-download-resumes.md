@@ -1,1 +1,0 @@
-- **2026-12-21 — The phone's update download resumes:** the owner approved it after it failed twice at about 5%. A dropped connection is carried on with an HTTP range request, and the partial file is kept, named after the expected SHA-256, for the next try. The size, SHA-256 and signing-key checks on the finished file are unchanged.

@@ -1,1 +1,0 @@
-- **2026-12-22 — The owner approved the cloud offer after a weak answer:** asked whether both apps may offer to send a question to an online AI after a short, poor local answer, the owner picked "Merge it". Nothing is sent without the owner's approval.

@@ -737,14 +737,16 @@ def _read_follow_through():
     return M.touch_enabled("follow_through") is True
 
 
+# The saved switches only, never `status()`: that asks the graphics card and
+# Ollama, and these are read after every quick answer (2026-12-25).
 def _read_voice_follows_face():
     import jarvis_voices as M
-    return ((M.status().get("face_voice") or {}).get("enabled")) is True
+    return M.face_voice_on() is True
 
 
 def _read_better_voice():
     import jarvis_voices as M
-    return ((M.status().get("better_voice") or {}).get("enabled")) is True
+    return M._read_state()["better_voice"] is True
 
 
 def _read_one_moment():

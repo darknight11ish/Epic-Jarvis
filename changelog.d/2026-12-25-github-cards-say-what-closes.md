@@ -1,1 +1,0 @@
-- **GitHub approval cards no longer say Atlas cannot close issues.** The close/reopen card said "nothing is closed by this", and the new-issue card said Atlas could not close or edit the issue afterwards. Both were untrue; the cards now say what really happens.

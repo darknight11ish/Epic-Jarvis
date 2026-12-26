@@ -44004,8 +44004,8 @@ Read-only. It raises no card, downloads no installer and writes no file.
 | `published` / `why_published` | the newest published release, from the SAME public manifest the desktop's Settings card reads (`jarvis_quick._release_manifest`) |
 | `newer` | `true`, `false`, or `null` when either number cannot be read - never a guess |
 | `phase` | `idle`, `starting`, `closing`, `patching`, `installing`, `restarting`, `checking`, `done`, or `failed` |
-| `what` | one plain sentence for that phase, shown as-is |
-| `running` | a state file in flight whose writer is still alive |
+| `what` | one plain sentence for that phase, shown as-is; while running it also says how far the backend half is ("5 of 9 checks done", or that the backend is restarting). An update started at the PC reads as `patching` and `running`, with a sentence saying so |
+| `running` | a state file in flight whose writer is still alive, or the PC's update lock is held |
 | `waiting_for_approval` / `expires_in` | a card this backend raised is waiting, and the seconds left on it |
 | `can_request` / `why_not` | whether a request would be accepted now, and the same sentence the request itself would refuse with; `why_not_detail` carries the extra sentence that says what to fix, when there is one |
 | `from` / `to` | the version the last update moved between |
@@ -44030,7 +44030,7 @@ Refusals, each in words and with nothing changed (all 409):
 - the PC's own `update-in-progress.lock` is held (the desktop's updater, or a helper);
 - the backend folder (`jarvis_hud.py`'s folder) cannot be found;
 - `scripts/update-jarvis.ps1` cannot be found (the repository folder is unknown);
-- the two versions cannot be compared, or there is nothing newer;
+- the two versions cannot be compared, or there is nothing newer (unless the desktop app is on the newest release and the backend is behind it: then the card finishes that update);
 - the action's tier in `jarvis-framework.toml` is not `"ask"`.
 
 Otherwise it raises exactly one card on a background thread and returns **202**

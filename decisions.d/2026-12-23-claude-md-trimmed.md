@@ -1,1 +1,0 @@
-- **2026-12-23 — CLAUDE.md shortened:** the owner approved shortening `CLAUDE.md`, which was about 64,000 bytes against a 65,536-byte limit, without changing, weakening or dropping any rule. History, evidence and long reasoning moved word for word to `docs/CLAUDE-MD-BACKGROUND.md`; `CLAUDE.md` wins if the two differ.

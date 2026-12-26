@@ -1,1 +1,0 @@
-- **Less to read on the phone's home screen while a task runs.** Approval cards now come first, hints show the first time only, the waiting state is said once, the extra "Stop everything" button is gone (Emergency stop does that), and the small pill no longer covers the status line.

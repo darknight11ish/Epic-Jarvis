@@ -1,1 +1,0 @@
-- **Incognito chats never use the cloud.** You are not offered it, the "use the cloud on its own" switch does not apply, and nothing goes to an AI service. If you ask for the cloud, Atlas says why it stayed on your PC. Web search is unchanged.

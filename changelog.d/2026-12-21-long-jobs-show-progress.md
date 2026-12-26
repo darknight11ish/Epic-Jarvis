@@ -1,1 +1,0 @@
-- **Long jobs now show their progress (2026-12-21).** A model test, a model comparison, deep research and recording transcripts used to run out of sight. They are now in the "working on" list on both apps with a step count where there is an honest one, and a time left (marked as an estimate) for comparisons and window-size tests.

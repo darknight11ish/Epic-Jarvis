@@ -1,1 +1,0 @@
-- **More Docker:** Atlas now runs a pull request's checks inside the locked box, both apps have a Docker screen with Start and Stop, and web search can start its own container by itself after one approval.
