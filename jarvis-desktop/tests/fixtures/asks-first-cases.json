@@ -3590,6 +3590,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -8707,6 +8725,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -13817,6 +13853,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "File one chat under a tag it suggests",
+       "windows_hello": false
+      },
+      {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
        "windows_hello": false
       },
       {
@@ -18946,6 +19000,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -24072,6 +24144,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -29190,6 +29280,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "File one chat under a tag it suggests",
+       "windows_hello": false
+      },
+      {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
        "windows_hello": false
       },
       {
@@ -34316,6 +34424,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -39434,6 +39560,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "File one chat under a tag it suggests",
+       "windows_hello": false
+      },
+      {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
        "windows_hello": false
       },
       {
@@ -44569,6 +44713,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -49695,6 +49857,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "File one chat under a tag it suggests",
+       "windows_hello": false
+      },
+      {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
        "windows_hello": false
       },
       {
@@ -54828,6 +55008,24 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -59946,6 +60144,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "File one chat under a tag it suggests",
+       "windows_hello": false
+      },
+      {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
        "windows_hello": false
       },
       {

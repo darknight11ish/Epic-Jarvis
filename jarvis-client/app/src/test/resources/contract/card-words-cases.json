@@ -87,6 +87,10 @@
       "title": "Atlas wants to pin everyday chat to one graphics card"
     },
     {
+      "action": "chat_notes_on",
+      "title": "Atlas wants to keep topic notes from your saved chats"
+    },
+    {
       "action": "chat_tag_suggest",
       "title": "Atlas wants to file one chat under a tag it suggests"
     },
@@ -1036,6 +1040,18 @@
         "full": "changes which graphics card your everyday Ollama uses, by setting CUDA_VISIBLE_DEVICES and OLLAMA_VULKAN for your own Windows user; nothing leaves this PC and no file is written. nothing has happened yet.",
         "body": "changes which graphics card your everyday Ollama uses, by setting CUDA_VISIBLE_DEVICES and OLLAMA_VULKAN for your own Windows user; nothing leaves this PC and no file is written. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "chat_notes_on",
+      "notice": {
+        "title": "Atlas wants to keep topic notes from your saved chats",
+        "summary": "Atlas wants to read your saved chats to keep topic notes.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

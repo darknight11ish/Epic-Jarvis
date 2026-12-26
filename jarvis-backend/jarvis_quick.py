@@ -24768,6 +24768,9 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
 CHANGE_BY_ASKING = frozenset({
     # How full is this chat (2026-12-13, jarvis_chat_fullness.py).
     "chat_fullness_line",
+    # Chat topic notes (2026-12-26, jarvis_chat_notes.py): ON is the module's
+    # own card, OFF at once; its reader is a real True/False.
+    "chat_topic_notes",
     # Immediate either way, and cosmetic or local: each one's own setter says
     # so in its docstring (jarvis_settings_registry.set_prompt_coach,
     # set_humor, set_voice_follows_face, set_pictures).

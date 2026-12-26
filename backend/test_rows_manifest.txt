@@ -16,6 +16,7 @@ bool chat_continue_suggestions
 bool chat_fullness_line
 bool chat_history
 bool chat_tidy_weekly
+bool chat_topic_notes
 bool checkin_list
 bool coaching_paused
 bool fade_unused
@@ -98,6 +99,7 @@ bool-no-toggle chat_continue_suggestions
 bool-no-toggle chat_fullness_line
 bool-no-toggle chat_history
 bool-no-toggle chat_tidy_weekly
+bool-no-toggle chat_topic_notes
 bool-no-toggle checkin_list
 bool-no-toggle coaching_paused
 bool-no-toggle fade_unused

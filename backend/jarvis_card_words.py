@@ -317,7 +317,7 @@ TITLES = {
     # jarvis_tag_suggest.py (2026-09-30): overnight suggested tags
     "chat_tags_suggest_on": "let it read a few of your old chats at night to suggest tags",
     # jarvis_chat_notes.py (2026-12-26): topic notes from saved chats
-    "chat_notes_on": "let it read what you wrote in your saved chats to keep topic notes",
+    "chat_notes_on": "keep topic notes from your saved chats",
     "chat_tag_suggest": "file one chat under a tag it suggests",
     # jarvis_forget_range.py (2026-09-28): ONE card for a whole time frame
     "memory_forget_range": "forget what it learned and delete chats from the days you chose",
