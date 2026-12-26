@@ -869,6 +869,7 @@ object JarvisRuntime {
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
         com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
+        com.jarvis.client.offline.PhoneOfflineCommand.command(text)?.let { return phoneOfflineCommand(it) }
         com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { return connectedHelpCommand(it) }
         // Timers, alarms, reminders and notes on the phone alone - ONLY while
         // the PC cannot be reached (2026-12-14). With the link up the words go
@@ -886,6 +887,18 @@ object JarvisRuntime {
             com.jarvis.client.cloud.CloudBackupCommand.Change.ASK -> w.stateLine(cloud.settings(app).enabled)
             com.jarvis.client.cloud.CloudBackupCommand.Change.ON -> { cloud.setEnabled(app, true); w.SAID_ON }
             com.jarvis.client.cloud.CloudBackupCommand.Change.OFF -> { cloud.setEnabled(app, false); w.SAID_OFF }
+        }
+    }
+
+    /** "turn on/off phone offline" / "is phone offline on?" ([com.jarvis.client.offline.PhoneOfflineCommand]). */
+    fun phoneOfflineCommand(change: com.jarvis.client.offline.PhoneOfflineCommand.Change): String {
+        val w = com.jarvis.client.offline.PhoneOfflineWords
+        val offline = com.jarvis.client.offline.PhoneOfflineAndroid
+        val app = appContext ?: return w.stateLine(offline.isOn())
+        return when (change) {
+            com.jarvis.client.offline.PhoneOfflineCommand.Change.ASK -> w.stateLine(offline.isOn(app))
+            com.jarvis.client.offline.PhoneOfflineCommand.Change.ON -> { offline.setOn(app, true); w.SAID_ON }
+            com.jarvis.client.offline.PhoneOfflineCommand.Change.OFF -> { offline.setOn(app, false); w.SAID_OFF }
         }
     }
 
@@ -1997,6 +2010,9 @@ object JarvisRuntime {
 
         settings = clientSettings
         appContext = app
+        // The phone's Offline switch: where its choice is stored, before any
+        // internet client can be asked to connect (offline/PhoneOffline.kt).
+        com.jarvis.client.offline.PhoneOfflineAndroid.remember(app)
         tokens = tokenStore
         api = jarvisApi
         appearance = AppearanceStore(app)
@@ -13220,6 +13236,8 @@ object JarvisRuntime {
     /** The free cloud service a card would name for [question], or null when none may be offered. */
     private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): com.jarvis.client.cloud.CloudRoute? {
         val app = appContext ?: return null
+        // The phone's Offline switch: the cloud is never offered while it is on.
+        if (com.jarvis.client.offline.PhoneOfflineAndroid.isOn(app)) return null
         val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
         val route = cloud.firstUsable(app)
         val ok = com.jarvis.client.cloud.PhoneCloudPolicy.offer(

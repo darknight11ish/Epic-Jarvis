@@ -40,6 +40,14 @@ object SpeechModelDownload {
     @Volatile private var call: Call? = null
     @Volatile private var cancelled = false
 
+    /** The owner's "Allow this once" for this download (offline/PhoneOffline.kt), or null. */
+    @Volatile private var pass: com.jarvis.client.offline.PhoneOffline.Pass? = null
+
+    /** Offline was turned on: a download running without the owner's "allow this once" stops. */
+    fun stopIfNotAllowed() {
+        if (_state.value is State.Downloading && pass == null) cancel()
+    }
+
     /** Both files are on this phone. */
     fun here(context: Context): Boolean =
         SpeechModelFiles.allHere(SpeechModelFiles.folder(context.applicationContext.filesDir))
@@ -54,10 +62,12 @@ object SpeechModelDownload {
             _state.value = State.Done(SpeechModelWords.here())
             return
         }
-        ModelDownloadAndroid.networkProblem(app)?.let { _state.value = State.Failed(it); return }
+        val allowed = com.jarvis.client.offline.PhoneOfflineAndroid.takeNext(com.jarvis.client.offline.PhoneOffline.Use.MODEL_DOWNLOAD)
+        ModelDownloadAndroid.networkProblem(app, allowed)?.let { _state.value = State.Failed(it); return }
+        pass = allowed
         folder.mkdirs()
         val total = SpeechModelFiles.bytesToGet(missing)
-        SpeechModelFiles.spaceProblem(total, folder.usableSpace)?.let { _state.value = State.Failed(it); return }
+        SpeechModelFiles.spaceProblem(total, folder.usableSpace)?.let { _state.value = State.Failed(it); pass = null; return }
         cancelled = false
         _state.value = State.Downloading(0L, total)
         job = scope.launch {
@@ -71,6 +81,7 @@ object SpeechModelDownload {
                     target = java.io.File(folder, part.name),
                     register = { call = it },
                     onProgress = { copied -> showProgress(before + copied, total) },
+                    offlinePass = allowed,
                 )
                 if (ended is ModelDownloadAndroid.Pinned.Refused) {
                     result = State.Failed(if (cancelled) ModelDownloadWords.CANCELLED else ended.words)
@@ -79,6 +90,7 @@ object SpeechModelDownload {
                 before += part.bytes
             }
             if (cancelled) result = State.Failed(ModelDownloadWords.CANCELLED)
+            pass = null
             _state.value = result
         }
     }

@@ -910,6 +910,11 @@ fun SettingsScreen(
             settingsHeading(SettingsJump.SAFETY)
 
             if (drawn("security")) item(key = "security") {
+                // The phone's Offline switch (2026-12-26, offline/PhoneOffline.kt):
+                // this phone's own choice, drawn with Security so it needs no row
+                // key of its own. Off unless the owner turns it on.
+                com.jarvis.client.offline.PhoneOfflineSection()
+                Gap(12)
                 // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
                 // list, drawn with the Security row so it needs no row key of its own.
                 OutsideLogSection()

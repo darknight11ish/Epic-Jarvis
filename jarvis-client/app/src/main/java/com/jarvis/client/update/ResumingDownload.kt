@@ -61,6 +61,8 @@ object ResumingDownload {
         hostOk: (Response) -> Boolean,
         progress: (Long, Long) -> Unit,
         pause: (Long) -> Unit = { Thread.sleep(it) },
+        // The owner's "Allow this once" while the phone is offline (offline/PhoneOffline.kt).
+        offlinePass: com.jarvis.client.offline.PhoneOffline.Pass? = null,
     ): Out {
         if (expected > max) return Out.No(TOO_LARGE)
         val part = File(dir, partName(sha256))
@@ -81,6 +83,7 @@ object ResumingDownload {
                     .header("Accept", "application/vnd.android.package-archive")
                     // A compressed reply would make byte positions meaningless.
                     .header("Accept-Encoding", "identity")
+                    .tag(com.jarvis.client.offline.PhoneOffline.Pass::class.java, offlinePass)
                 if (have > 0) request.header("Range", "bytes=$have-")
                 client.newCall(request.build()).execute().use { response ->
                     // A hop off GitHub's own hosts means stop before writing.
