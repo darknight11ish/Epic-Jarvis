@@ -9981,6 +9981,18 @@ _PHONE_ONLY_APP_SETTINGS: tuple = (
                         ("any work", "always"), ("always", "always"), ("all work", "always")),
                on_value="devices", off_value="off",
                noun="the live activity panel"),
+    # The phone's connection (2026-12-26, the owner's "Build the adaptive
+    # ping"): off keeps the usual 20-second ping at all times.
+    AppSetting("idle_ping", "Ping less often when the phone is idle", (APP_PHONE,),
+               ("ping less often when idle", "the idle ping", "idle ping",
+                "the adaptive ping", "adaptive ping", "the idle phone ping",
+                "how often the phone is pinged when idle"),
+               choices=(("off", "off"), ("never", "off"), ("on", "60s"),
+                        ("45 seconds", "45s"), ("45s", "45s"),
+                        ("60 seconds", "60s"), ("60s", "60s"), ("1 minute", "60s"), ("a minute", "60s"),
+                        ("2 minutes", "2m"), ("two minutes", "2m"), ("2m", "2m")),
+               on_value="60s", off_value="off",
+               noun="pinging an idle phone less often"),
     AppSetting("idle_new", "A new conversation starts after", (APP_PC, APP_PHONE),
                ("a new conversation starts after", "when a new conversation starts",
                 "when a new chat starts", "the new chat wait", "the new conversation wait",

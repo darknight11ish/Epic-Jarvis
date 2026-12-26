@@ -534,7 +534,7 @@ SUBSYSTEMS = (
                   "backend/jarvis-android-gradlew.bat"),
         "key_modules": ("jarvis_android_control", "jarvis_devices",
                         "jarvis_phone_notifications", "jarvis_find_phone"),
-        "tests": ("backend/test_android_control.py", "backend/test_devices.py",
+        "tests": ("backend/test_android_control.py", "backend/test_devices.py", "backend/test_idle_ping.py",
                   "backend/test_find_phone.py", "backend/test_phone_app_allowlist.py",
                   "backend/test_token_store.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/JARVIS-API.md",

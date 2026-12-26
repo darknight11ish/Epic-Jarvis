@@ -290,6 +290,7 @@ fun ReadinessScreen(
             }
             items(others, key = { it.title }) { ReadinessCard(it, fixFor(it)) }
             item(key = "frame-rate") { FrameRateCard() }
+            item(key = "idle-ping") { IdlePingCard() }
             if (update != null) {
                 item(key = "this-app") {
                     ThisAppCard(
@@ -711,6 +712,27 @@ private fun ReadinessCard(item: ReadinessItem, fix: CardFix?) {
  * current. It now says how old it is, which is the same promise [Freshness]
  * makes everywhere else: last-known data, said to be last-known.
  */
+/** "Ping less often when the phone is idle" (net/LinkPace). Off by default. */
+@Composable
+private fun IdlePingCard() {
+    val choice by JarvisRuntime.settings.idlePing.collectAsState()
+    val wait = when (choice) {
+        "45s" -> "45 seconds"
+        "2m" -> "2 minutes"
+        else -> "60 seconds"
+    }
+    Plate {
+        SwitchRow(
+            title = "Ping less often when idle",
+            detail = "Saves some battery. On battery with Atlas out of sight, your PC checks in " +
+                "every $wait instead of every 20 seconds, so a dropped connection is noticed " +
+                "later. Ask Atlas for 45 seconds, 60 seconds or 2 minutes.",
+            checked = choice != "off",
+            onChange = { on -> JarvisRuntime.settings.setIdlePing(if (on) "60s" else "off") },
+        )
+    }
+}
+
 @Composable
 private fun FrameRateCard() {
     val chrome = LocalChrome.current

@@ -2779,6 +2779,9 @@ class MainActivity : FragmentActivity() {
                 "interrupt" ->
                     if (settings.interrupt.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setInterrupt(change.value)
+                "idle_ping" ->
+                    if (settings.idlePing.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setIdlePing(change.value)
                 "live_talk_over" ->
                     if (settings.liveBargeStyle.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setLiveBargeStyle(change.value)

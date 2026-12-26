@@ -30,7 +30,17 @@ import kotlin.math.min
  * exactly right — the `id:` bookkeeping that survives a process restart, and
  * the keepalive gap that means a dead connection the socket has not noticed.
  */
-class EventStream(private val api: JarvisApi) {
+class EventStream(
+    private val api: JarvisApi,
+    /** The keepalive seconds to ask for on the next connection ([LinkPace]). */
+    private val pace: () -> Int = { LinkPace.USUAL },
+) {
+
+    /** What the current connection asked for, and what the PC agreed to. */
+    @Volatile var askedPace: Int = LinkPace.USUAL
+        private set
+    @Volatile var agreedPace: Int = LinkPace.USUAL
+        private set
 
     sealed interface Signal {
         /** The stream is open and the server has answered. */
@@ -143,6 +153,9 @@ class EventStream(private val api: JarvisApi) {
             }
 
             var response: Response? = null
+            val asking = pace()
+            askedPace = asking
+            agreedPace = LinkPace.USUAL
             try {
                 val req = with(api) {
                     Request.Builder()
@@ -153,9 +166,13 @@ class EventStream(private val api: JarvisApi) {
                         // Resume by header; ?since= is the documented
                         // alternative and this is the one the doc leads with.
                         .apply { resumeFrom?.let { header("Last-Event-ID", it) } }
+                        .apply { if (asking > LinkPace.USUAL) header(LinkPace.HEADER, asking.toString()) }
                         .build()
                 }
-                val call = api.streamClient.newCall(req)
+                val client = if (asking <= LinkPace.USUAL) api.streamClient else api.streamClient.newBuilder()
+                    .readTimeout(LinkPace.readSeconds(asking), java.util.concurrent.TimeUnit.SECONDS)
+                    .build()
+                val call = client.newCall(req)
                 // Before execute(), not after: see the note on `live` above.
                 live.set(call)
                 response = call.execute()
@@ -182,6 +199,8 @@ class EventStream(private val api: JarvisApi) {
                 }
 
                 attempt = 0
+                agreedPace = response.header(LinkPace.HEADER)?.toIntOrNull()
+                    ?.coerceIn(LinkPace.USUAL, asking) ?: LinkPace.USUAL
                 val openedAt = SystemClock.elapsedRealtime()
 
                 // Open is announced on CONNECT, not on the first frame.

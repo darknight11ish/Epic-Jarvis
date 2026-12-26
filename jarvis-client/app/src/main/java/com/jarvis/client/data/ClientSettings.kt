@@ -1,5 +1,7 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.net.LinkPace
+
 import android.content.Context
 import android.media.audiofx.AcousticEchoCanceler
 import androidx.core.content.edit
@@ -82,6 +84,21 @@ class ClientSettings(context: Context) : HostSource {
         val v = LiveRules.interruptChoice(value, null, null, echoCanceller)
         prefs.edit { putString(KEY_INTERRUPT, v) }
         _interrupt.value = v
+    }
+
+    private val _idlePing = MutableStateFlow(LinkPace.choice(prefs.getString(KEY_IDLE_PING, null)))
+
+    /**
+     * "Ping less often when the phone is idle" (net/LinkPace): "off" (the
+     * default), "45s", "60s" or "2m". Idle means on battery, the app out of
+     * sight and Live not running.
+     */
+    val idlePing: StateFlow<String> = _idlePing.asStateFlow()
+
+    fun setIdlePing(value: String) {
+        val v = LinkPace.choice(value)
+        prefs.edit { putString(KEY_IDLE_PING, v) }
+        _idlePing.value = v
     }
 
     private val _liveBargeStyle = MutableStateFlow(LiveRules.bargeStyle(prefs.getString(KEY_LIVE_BARGE_STYLE, null)))
@@ -648,6 +665,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"
         const val KEY_LIVE_INTERRUPT = "live_interrupt"
         const val KEY_INTERRUPT = "interrupt"
+        const val KEY_IDLE_PING = "idle_ping"
         const val KEY_LIVE_BARGE_STYLE = "live_barge_style"
         const val KEY_WATCH_NOTIFICATIONS = "watch_notifications"
         const val KEY_PHONE_NOTIFICATIONS = "phone_notifications"

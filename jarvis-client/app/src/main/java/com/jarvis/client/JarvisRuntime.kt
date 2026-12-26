@@ -1411,6 +1411,46 @@ object JarvisRuntime {
     val inSight: StateFlow<Boolean> = _inSight.asStateFlow()
 
     /** Called by MainActivity's onStart (true) and onStop (false). */
+    /** Is the phone on its charger? Kept by [watchPace]. */
+    private val _charging = MutableStateFlow(false)
+
+    private fun wantedPace(): Int = com.jarvis.client.net.LinkPace.wanted(
+        settings.idlePing.value, _inSight.value, _charging.value, liveOnHere(),
+    )
+
+    /**
+     * Reconnects when the beat this phone wants is no longer the one the
+     * connection asked for. Back in use (or on the charger) it does so at
+     * once; going idle it waits a minute, so a glance at another app costs
+     * nothing.
+     */
+    private fun watchPace(app: Context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+                _charging.value = intent?.action == android.content.Intent.ACTION_POWER_CONNECTED
+            }
+        }
+        _charging.value = com.jarvis.client.platform.PowerWatch.battery(app)?.second == true
+        runCatching {
+            app.registerReceiver(
+                receiver,
+                android.content.IntentFilter(android.content.Intent.ACTION_POWER_CONNECTED).apply {
+                    addAction(android.content.Intent.ACTION_POWER_DISCONNECTED)
+                },
+                Context.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        scope.launch {
+            kotlinx.coroutines.flow.combine(
+                settings.idlePing, _inSight, _charging, _liveStatus,
+            ) { _, _, _, _ -> wantedPace() }.collectLatest { wanted ->
+                if (streamJob?.isActive != true || wanted == stream.askedPace) return@collectLatest
+                if (wanted > stream.askedPace) delay(PACE_SLOW_AFTER_MS)
+                startStream(force = true)
+            }
+        }
+    }
+
     fun setInSight(seen: Boolean) {
         _inSight.value = seen
     }
@@ -2002,7 +2042,8 @@ object JarvisRuntime {
         // `Speaker.stop()` stops WHICHEVER path is playing - this must never
         // cut the voice path's own speech.
         voiceSession.onQuestionStarting = { if (readingAloud.value) stopReadingAloud() }
-        stream = EventStream(jarvisApi)
+        stream = EventStream(jarvisApi) { wantedPace() }
+        watchPace(app)
         started = true
 
         // "Record call" (2026-11-04; the frozen contract of that day). The
@@ -2760,11 +2801,11 @@ object JarvisRuntime {
                 }
                 // elapsedRealtime, not wall clock. An NTP correction or a
                 // manual date change backwards made `since` negative, so
-                // `since > KEEPALIVE_GAP_MS` was false and a genuinely dead
+                // `since` being over the gap was false and a genuinely dead
                 // half-open socket was never marked stale — which silently
                 // re-enabled the approval buttons this gate exists to hold.
                 val since = SystemClock.elapsedRealtime() - lastFrameAt
-                if (_link.value == LinkState.CONNECTED && since > KEEPALIVE_GAP_MS) {
+                if (_link.value == LinkState.CONNECTED && since > com.jarvis.client.net.LinkPace.gapMs(stream.agreedPace)) {
                     // This marks the link stale; it does not repair it. The
                     // repair is the 90s read timeout on `streamClient` — before
                     // that existed this branch was the whole response to a
@@ -2835,7 +2876,7 @@ object JarvisRuntime {
                         Log.i(TAG, "keepalives resumed after ${since}ms; link is live again")
                         _stale.value = false
                         _linkDetail.value = null
-                    } else if (since <= KEEPALIVE_GAP_MS) {
+                    } else if (since <= com.jarvis.client.net.LinkPace.gapMs(stream.agreedPace)) {
                         Log.i(TAG, "stale link still connected; asking directly rather than waiting")
                         refreshPending()
                         // `refreshPending` sets `refreshedSinceOpen` itself on
@@ -2848,7 +2889,7 @@ object JarvisRuntime {
                             _linkDetail.value = null
                         }
                     }
-                    // `since > KEEPALIVE_GAP_MS` here (stale, and still no
+                    // `since` being over the gap here (stale, and still no
                     // frame within the gap) is deliberately left to the
                     // branch above: it re-declares staleness on the next
                     // tick, which is a no-op beyond re-logging, and asking
@@ -17109,18 +17150,13 @@ object JarvisRuntime {
     /** The one key [refreshPastApprovals] owns, inside [INBOX_KEYS]. */
     private const val INBOX_ACTIVITY_KEY = "activity"
 
-    /**
-     * The server sends `: keepalive` every ~20s. Three missed is a dead
-     * connection the socket has not noticed; below that a single late frame on
-     * a dozing radio would flap the indicator for no reason.
-     */
     /** The keys refreshInbox owns; it must not touch the rest of the set. */
     private val INBOX_KEYS = setOf("digest", "jobs", INBOX_ACTIVITY_KEY)
 
     /** How often the coalesced resume point may reach SharedPreferences. */
     private const val RESUME_WRITE_GAP_MS = 2_000L
 
-    private const val KEEPALIVE_GAP_MS = 70_000L
+    private const val PACE_SLOW_AFTER_MS = 60_000L
     private const val WATCHDOG_TICK_MS = 10_000L
 
     /** How long a change of network settles before the reconnect ([reconnectForNetworkChange]). */
