@@ -2469,7 +2469,8 @@ def run(p: Plan, *, read: Optional[Callable[[str], dict]] = None,
         fingerprint: Optional[Callable[[str], Optional[str]]] = None,
         lease: Optional[Callable] = None,
         stay: Optional[object] = None,
-        jar: Optional[tuple] = None) -> dict:
+        jar: Optional[tuple] = None,
+        expect_login: bool = False) -> dict:
     """Execute an approved plan, one step at a time.
 
     `approved` has no default of True, same reason as jarvis_ui_control.py: a
@@ -2593,7 +2594,8 @@ def run(p: Plan, *, read: Optional[Callable[[str], dict]] = None,
     try:
         return _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                           review, snapshot, fingerprint, lease,
-                          stay=None if hooks is not None else stay, jar=jar)
+                          stay=None if hooks is not None else stay, jar=jar,
+                          expect_login=expect_login)
     finally:
         if hooks is not None and hasattr(hooks, "set_fence"):
             hooks.set_fence(None)
@@ -2650,7 +2652,7 @@ _STEP_WORD = {"navigate": "opening a page", "read_page": "reading the page",
 
 def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                review=None, snapshot=None, fingerprint=None, lease=None, *,
-               stay=None, jar=None) -> dict:
+               stay=None, jar=None, expect_login=False) -> dict:
     tell = announce or (lambda _text: None)
     check = checkpoint or (lambda: None)
     used: dict = {}        # secret name -> value, for redaction only
@@ -2999,6 +3001,12 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
         # typing a saved login there; `i` is the next step's place from 0.
         if challenge == "login" and _may_sign_in(
                 p.steps, i, str(after.get("url") or ""), secrets, typed_on):
+            _clear_waiting(step.session)
+            challenge = ""
+        # The one-step sign-in (jarvis_web_tasks.sign_in_now) opens a sign-in
+        # page as its last step, and reads it itself. Only "login": a captcha
+        # or a second step still stops.
+        if challenge == "login" and expect_login and i == len(p.steps):
             _clear_waiting(step.session)
             challenge = ""
         if challenge:

@@ -749,7 +749,7 @@ for words, kind in (("stop signing in to shop.example", "stop"),
     check(f"'{words}' is the logins sentence ({kind})",
           getattr(it, "name", None) == "site_logins"
           and (WT.parse_login_words(words) or ("",))[0] == kind, repr(it))
-for words in ("stop", "stop signing", "let atlas sign in", "sign in to shop.example"):
+for words in ("stop", "stop signing", "let atlas sign in", "sign in to shop"):
     check(f"'{words}' is not taken as a logins sentence", WT.parse_login_words(words) is None)
 B._clear_waiting("signin-test")
 
@@ -1378,6 +1378,151 @@ check("a site a search found: allowed, and the first card shows the address and 
 cards, typed, out = turn(fwatch("fill in the form at 127.0.0.1:8099"), TYPE_ONLY,
                          url="http://127.0.0.1:8099/f")
 check("a local address you typed counts as named", len(cards) == 1, repr((cards, out)))
+
+
+# -- "sign me in": one step, one card, fixed code --------------------------------
+
+ME = "onestep.example"
+
+
+class Site:
+    """A test website: a sign-in page, then an account page. Nothing real."""
+
+    def __init__(self, *, two_pages=False, accepts=True, lands=None, boxes=True, extra=()):
+        self.url, self.two, self.accepts = "about:blank", two_pages, accepts
+        self.lands, self.boxes, self.extra = lands, boxes, list(extra)
+        self.typed, self.clicked, self.opened = [], [], []
+
+    def read(self, session):
+        if self.url.endswith("/account"):
+            names = [("link", "Sign out")]
+        elif not self.boxes:
+            names = [("link", "Home")]
+        elif self.two and self.url.endswith("/login"):
+            names = [("textbox", "Email"), ("button", "Continue")]
+        elif self.two:
+            names = [("textbox", "Password"), ("button", "Sign in")]
+        else:
+            names = FOCUS
+        return {"url": self.url, "title": "Test", "events": [], "elements": [
+            {"role": r, "name": n, "text": n, "enabled": True,
+             "password": n == "Password"} for r, n in names + self.extra]}
+
+    def act(self, step):
+        if step.action == "navigate":
+            self.opened.append(step.value)
+            self.url = self.lands or step.value
+        elif step.action == "type":
+            self.typed.append(step.value)
+        else:
+            self.clicked.append(step.name)
+            if step.name == "Continue":
+                self.url = f"https://{ME}/login/password"
+            elif self.accepts:
+                self.url = f"https://{ME}/account"
+
+    def hooks(self):
+        return {"read": self.read, "act": self.act, "observe": self.read}
+
+
+def sign_me_in(site, *, yes=True, keep=False):
+    if not keep:
+        WT.allow_site(ME)
+    B._clear_waiting(WT.SIGNIN_SESSION)
+    cards.clear()
+    return WT.sign_in_now(ME, checker=gate_says(yes), hooks=site.hooks(),
+                          store_factory=FakeStore)
+
+
+logins(True)
+WT._browser_tool_on = lambda: True
+B._SIGNIN_RECHECK_S = 0
+WT.forget_login(ME, store_factory=FakeStore)
+asked_save = []
+said = WT.sign_in_now(ME, raise_card=lambda d, why: asked_save.append(d),
+                      checker=gate_says(True))
+check("sign me in with no login saved: the save card comes up, nothing else",
+      asked_save == [ME] and "no saved login" in said, said)
+WT.store_login(ME, USER, PW, store_factory=FakeStore)
+
+site = Site()
+said = sign_me_in(site)
+check("sign me in: one card, then the sign-in page, the login and the button",
+      said == f"Signed in to {ME}." and len(cards) == 1 and cards[0][0] == WT.USE_ACTION
+      and site.opened == [f"https://{ME}/login"] and site.typed == [USER, PW]
+      and site.clicked == ["Sign in"], repr((said, cards, site.opened, site.clicked)))
+check("the one card names the page it will open and never the password",
+      f"https://{ME}/login" in cards[0][1]["text"] and PW not in json.dumps(cards[0][1])
+      and PW not in said, cards[0][1]["text"])
+check("a sign-in that worked leaves no try counted",
+      WT._load_index()[ME]["tries"] == 0 and WT._load_index()[ME]["failed_at"] == 0)
+
+site = Site()
+said = sign_me_in(site, yes=False)
+check("a no: nothing is opened and nothing typed",
+      site.opened == [] and site.typed == [] and "did not say yes" in said, said)
+
+site = Site(two_pages=True)
+said = sign_me_in(site)
+check("a site that asks for the name first is followed to the password page",
+      said == f"Signed in to {ME}." and site.typed == [USER, PW]
+      and site.clicked == ["Continue", "Sign in"] and len(cards) == 1,
+      repr((said, site.typed, site.clicked, site.url)))
+
+site = Site(accepts=False)
+said = sign_me_in(site)
+check("a sign-in the site refuses: one try, then stopped",
+      "did not accept" in said and site.typed == [USER, PW]
+      and WT._load_index()[ME]["failed_at"] > 0, repr((said, site.typed)))
+again = Site()
+said = sign_me_in(again, keep=True)
+check("...and asking again types nothing until the owner says to try again",
+      again.opened == [] and again.typed == [] and cards == [] and "Nothing was done" in said, said)
+
+site = Site(lands="https://other.example/login")
+said = sign_me_in(site)
+check("a sign-in page that moves to another site: nothing is typed there",
+      site.typed == [] and "nothing" in said.lower(), said)
+site = Site(extra=[("textbox", "Please complete the CAPTCHA")])
+said = sign_me_in(site)
+check("a captcha stops it before anything is typed", site.typed == [], said)
+site = Site(extra=[("textbox", "Account email")])
+said = sign_me_in(site)
+check("two name boxes: it stops rather than guess",
+      site.typed == [] and "rather than guess" in said, said)
+site = Site(boxes=False)
+said = sign_me_in(site)
+check("no sign-in boxes: says so and how to give the page's address",
+      site.typed == [] and "sign-in page for" in said, said)
+
+check("the sign-in page sentence keeps the address's capitals and drops a token",
+      WT.parse_login_words(f"the sign-in page for {ME} is https://{ME}/My/Account?t=abc")
+      == ("page", ME, f"https://{ME}/My/Account?t=abc"))
+said = WT.handle_login_words(f"the sign-in page for {ME} is https://{ME}/My/Login?t=abc")
+check("...it is saved", WT.sign_in_page(ME) == f"https://{ME}/My/Login" and "Done" in said, said)
+for bad_page in (f"http://{ME}/login", "https://evil.example/login",
+                 f"https://{ME}.evil.example/login"):
+    check(f"{bad_page} is not taken as the sign-in page",
+          WT.set_sign_in_page(ME, bad_page) is False)
+WT.store_login(ME, USER, PW, store_factory=FakeStore)
+check("saving the login again keeps the sign-in page", WT.sign_in_page(ME).endswith("/My/Login"))
+
+for words in (f"sign me in to {ME}", f"log me into {ME}", f"Atlas, sign in to {ME}.",
+              f"please log in to {ME}"):
+    check(f"{words!r} is the one-step sign-in", WT.parse_login_words(words) == ("now", ME),
+          repr(WT.parse_login_words(words)))
+for words in (f"sign in to {ME} and check my orders", "sign me in", f"sign out of {ME}"):
+    got = WT.parse_login_words(words)
+    check(f"{words!r} is not the one-step sign-in", not got or got[0] != "now", repr(got))
+logins(False)
+check("with logins off the sentence is left to the model, as before",
+      WT.parse_login_words(f"sign me in to {ME}") is None)
+logins(True)
+WT._browser_tool_on = lambda: False
+cards.clear()
+said = WT.sign_in_now(ME, checker=gate_says(True))
+check("browser control off: no card, no window", cards == [] and "switched off" in said, said)
+WT.stop_site(ME)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

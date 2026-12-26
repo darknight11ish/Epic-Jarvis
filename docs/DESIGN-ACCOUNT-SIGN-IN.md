@@ -80,12 +80,21 @@ Both apps' Limits screens show two switches for each saved login: "Sign in to
 example.com" and "Stay signed in to example.com". The same things can be said
 in chat or to Atlas Live. Turning one on never skips the first-use card.
 
-## Still to build
+## "Sign me in" (one step)
 
-1. One "sign me in" step run by fixed code with one card, in place of the model
-   planning each click and raising several cards.
-2. A way to say where a site's sign-in page is, for sites that keep it on a
-   different address.
+Say "sign me in to example.com", typed or to Atlas Live. No model plans any of
+it. You get one card naming the page Atlas will open. After your yes it opens
+that page in its window on your PC, checks the address is that very site, types
+your login once, presses the sign-in button and tells you what happened.
+
+It stops, and leaves the window to you, at a captcha or a code, at a page on
+another site, and when it cannot tell for sure which boxes or button to use.
+Atlas tries `https://example.com/login`. If the sign-in page is somewhere else,
+say "the sign-in page for example.com is" and the address. It must be on that
+site.
+
+It needs "Logins for websites" and browser control switched on. It has been
+tested with made-up pages only, not on a real website or your PC.
 
 The subscription list being built separately can read `saved_sites()` in
 `jarvis_web_tasks.py`: `failed_at` is when a sign-in last did not work (0 when

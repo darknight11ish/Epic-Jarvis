@@ -410,7 +410,8 @@ def _load_index() -> dict:
                       "off": row.get("off") is True,
                       "stay": row.get("stay") is True,
                       "failed_at": float(row.get("failed_at") or 0),
-                      "tries": int(row.get("tries") or 0)}
+                      "tries": int(row.get("tries") or 0),
+                      "page": str(row.get("page") or "")}
     return out
 
 
@@ -478,7 +479,8 @@ def store_login(domain: str, username: str, password: str, *, store_factory=None
         saved.append(name)
     with _INDEX_LOCK:
         sites = _load_index()
-        sites[d] = {"added": _time.time(), "first_use_ok": False}
+        page = (sites.get(d) or {}).get("page") or ""
+        sites[d] = {"added": _time.time(), "first_use_ok": False, "page": page}
         _save_index(sites)
     _end_sign_in(d)                 # a new password starts from a clean sign-in
     return {"site": d, "saved_to": saved}
@@ -871,6 +873,203 @@ def wait_for_login(domain: str, *, raise_card: Callable[[str], str],
     return has_login(domain)
 
 
+# -- "sign me in": one step, one card, fixed code --------------------------------
+#
+# No model plans anything here. One card, then: open the site's sign-in page in
+# the visible window, check the address is that very site, type the saved login
+# once, press the sign-in button, look at what happened. Every click goes
+# through jarvis_browser_control.run(), so its stops (captcha, second step,
+# another site, one try) are the same ones.
+
+SIGNIN_SESSION = "signin"
+_SIGNIN_LOCK = _threading.Lock()
+_USER_BOX = _re.compile(r"e-?mail|user ?name|user ?id|log ?in|sign[- ]?in|account|phone|"
+                        r"mobile|member", _re.I)
+#: The button that sends it: a "sign in" name wins over a "continue" one.
+_GO_BUTTONS = (_re.compile(r"^(?:sign ?in|log ?in|log ?on|sign ?on)(?: now| securely)?$", _re.I),
+               _re.compile(r"^(?:continue|next|submit)$", _re.I))
+
+
+def sign_in_page(domain: str) -> str:
+    """Where this site's sign-in page is: the address the owner gave, else /login."""
+    d = normal_domain(domain)
+    with _INDEX_LOCK:
+        row = _load_index().get(d) or {}
+    page = row.get("page") or ""
+    return page if normal_domain(page) == d and page.startswith("https://") else (
+        f"https://{d}/login")
+
+
+def set_sign_in_page(domain: str, address: str) -> bool:
+    """Remember a sign-in page address. It must be https on that very site; a
+    "?..." or "#..." tail is dropped (it can carry a token). False otherwise."""
+    d = normal_domain(domain)
+    address = str(address or "").strip()
+    if not d or not address.lower().startswith("https://") or normal_domain(address) != d:
+        return False
+    address = address.split("#", 1)[0].split("?", 1)[0]
+    return _change(d, lambda r: r.update(page=address))
+
+
+def _browser_tool_on() -> bool:
+    table = _framework().get("tools")
+    enabled = table.get("enabled") if isinstance(table, dict) else None
+    return "browser_control" in (enabled or [])
+
+
+def _sign_in_card(domain: str, page: str) -> str:
+    with _INDEX_LOCK:
+        stay = (_load_index().get(domain) or {}).get("stay")
+    return (f"Sign in to {domain} now? Atlas opens {page} in its own window on this PC, "
+            "types your saved login there once and presses the sign-in button. It stops "
+            "at a captcha or a code and leaves the window to you."
+            + (f" It will stay signed in to {domain}: the sign-in is kept on this PC, "
+               "scrambled, and a program running under your Windows user could use it."
+               if stay else "")
+            + (" " + SIGNIN_WARNING if sign_in_warning_on() else ""))
+
+
+def _sign_in_boxes(look: dict) -> tuple:
+    """(user boxes, password boxes, the buttons that could send them)."""
+    usable = [e for e in (look.get("elements") or []) if e.get("enabled", True)]
+    pw = [e for e in usable if e.get("password")]
+    users = [e for e in usable if not e.get("password")
+             and str(e.get("role")) in ("textbox", "combobox")
+             and _USER_BOX.search(str(e.get("name") or ""))
+             and "search" not in str(e.get("name") or "").lower()]
+    go: list = []
+    for rx in _GO_BUTTONS:
+        go = [e for e in usable if str(e.get("role")) == "button"
+              and rx.match(" ".join(str(e.get("name") or "").split()))]
+        if go:
+            break
+    return users, pw, go
+
+
+def sign_in_now(domain: str, *, checker: Optional[Callable] = None,
+                raise_card: Optional[Callable] = None, store_factory=None,
+                hooks: Optional[dict] = None) -> str:
+    """Sign in to one saved site after one card. Returns the plain words for the
+    owner. `hooks` (read / act / observe) are for tests; real use passes none."""
+    d = normal_domain(domain)
+    if not d:
+        return (f"\"{str(domain)[:80]}\" is not a website address. Say it like "
+                "example.com. Nothing was done.")
+    if not site_logins_on():
+        return ("Logins for websites are switched off. Say \"turn on website logins\" "
+                "first. Nothing was done.")
+    if not has_login(d):
+        said = handle_login_words(f"save a login for {d}", raise_card=raise_card)
+        return f"There is no saved login for {d} yet. {said} Then say \"sign me in to {d}\"."
+    with _INDEX_LOCK:
+        row = _load_index().get(d) or {}
+    if row.get("off"):
+        return (f"Signing in to {d} is turned off. Say \"let Atlas sign in to {d}\" "
+                "first. Nothing was done.")
+    if row.get("failed_at") or row.get("tries", 0) >= MAX_UNCONFIRMED_TRIES:
+        return _blocked_words(d, row, "password") + " Nothing was done."
+    if not _browser_tool_on():
+        return ("Browser control is switched off, so Atlas has no window to sign in with. "
+                "Turn it on in Settings, Tools, then ask again. Nothing was done.")
+    if not _SIGNIN_LOCK.acquire(blocking=False):
+        return "Atlas is already signing in somewhere. Ask again when that is done."
+    try:
+        page = sign_in_page(d)
+        if checker is None:
+            import jarvis_gate
+            checker = lambda a, detail, prompt: jarvis_gate.check(a, detail, prompt=prompt)
+        try:
+            verdict = checker(USE_ACTION, {"text": _sign_in_card(d, page), "site": d,
+                                           "leaves_this_pc": True}, f"sign in to {d}")
+        except Exception:
+            return "Atlas could not ask you just now, so nothing was done."
+        if not _said_yes(verdict) or getattr(verdict, "tier", "ask") != "ask":
+            return f"You did not say yes, so Atlas did not sign in to {d}."
+        _mark_first_use(d)                  # this card IS the first-use yes
+        return _do_sign_in(d, page, store_factory=store_factory, hooks=hooks or {})
+    except Exception as exc:
+        return (f"Signing in to {d} stopped on a problem ({type(exc).__name__}). "
+                "Check the window on your PC.")
+    finally:
+        _SIGNIN_LOCK.release()
+
+
+def _do_sign_in(d: str, page: str, *, store_factory, hooks: dict) -> str:
+    import jarvis_browser_control as B
+    notes: list = []
+    secrets = make_secrets(None, store_factory=store_factory, notes=notes)
+    stay = stay_hook(store_factory)
+    read = hooks.get("read") or B._default_read
+    goal = f"sign in to {d}"
+    finish = "The window on your PC is yours to finish in."
+
+    def go(requests: list) -> dict:
+        p = B.plan(goal, SIGNIN_SESSION, requests, allowed_domains=[d], read=hooks.get("read"))
+        if p.refusal:
+            return {"ok": False, "reason": p.refusal["why"], "done": []}
+        if p.unmatched:
+            return {"ok": False, "reason": "the page's boxes could not be told apart",
+                    "done": []}
+        return B.run(p, approved=True, secrets=secrets, stay=stay, expect_login=True,
+                     **hooks)
+
+    def req(action: str, element: Optional[dict] = None, value: Optional[str] = None) -> dict:
+        out = {"action": action, "why": goal}
+        if element:
+            out.update(role=element["role"], name=element["name"])
+        if value is not None:
+            out["value"] = value
+        return out
+
+    out = go([req("navigate", value=page)])
+    if not out.get("ok"):
+        return f"Atlas could not open the sign-in page: {out.get('reason')}. Nothing was typed."
+    typed_user = False
+    for _turn in range(2):                  # some sites ask for the name first
+        look = read(SIGNIN_SESSION) or {}
+        url = str(look.get("url") or "")
+        if not url.startswith("https://") or normal_domain(url) != d:
+            return (f"The sign-in page is not on {d} itself, so nothing was typed there. "
+                    + finish)
+        if B._owner_challenge(look) in ("captcha", "unusual"):
+            B._mark_waiting(SIGNIN_SESSION, B._owner_challenge(look), url)
+            return f"{d} is asking for a check only you can pass. " + finish
+        users, pw, buttons = _sign_in_boxes(look)
+        if not users and not pw:
+            return (f"I found no sign-in boxes, so nothing was typed. You may already be "
+                    f"signed in to {d}. If its sign-in page is somewhere else, say \"the "
+                    f"sign-in page for {d} is\" and the address.")
+        if len(users) > 1 or len(pw) > 1 or len(buttons) != 1 or (typed_user and not pw):
+            return ("I could not tell for sure which boxes and button are the sign-in ones, "
+                    "so I stopped rather than guess. " + finish)
+        requests = []
+        if users:
+            requests.append(req("type", users[0], "<secret>site_username</secret>"))
+        if pw:
+            requests.append(req("type", pw[0], "<secret>site_password</secret>"))
+        out = go(requests + [req("click", buttons[0])])
+        clicked = any(s.get("action") == "click" for s in out.get("done") or [])
+        if not clicked:
+            why = " ".join(notes) or str(out.get("reason") or "")
+            return f"Atlas stopped before the sign-in button: {why} " + finish
+        if pw:
+            look = read(SIGNIN_SESSION) or {}
+            seen = B._signin_outcome(look, url)
+            if seen == "failed":
+                return (f"{d} did not accept the sign-in. Atlas tried once and will not try "
+                        f"again until you say \"try signing in to {d} again\". " + finish)
+            if B._owner_challenge(look) == "unusual":
+                return (f"{d} took your password and now wants a code or a second step "
+                        "that only you can do. " + finish)
+            if seen == "ok":
+                kept = " Atlas stays signed in there." if stays_signed_in(d) else ""
+                return f"Signed in to {d}.{kept}"
+            return ("I typed your login once and pressed the button, but I cannot tell "
+                    "whether it worked. Check the window on your PC.")
+        typed_user = True
+    return "The site did not ask for a password, so I stopped. " + finish
+
+
 # -- chat words for the list ----------------------------------------------------
 
 def list_words() -> str:
@@ -926,14 +1125,20 @@ _UNSTAY_RX = _re.compile(
 _WARNING = r"(?:the |my )?(?:automated )?(?:sign[- ]?in|login) warnings?"
 _WARNING_RX = _re.compile(
     r"^(?:turn (?P<a>off|on) " + _WARNING + r"|turn " + _WARNING + r" (?P<b>off|on))[.!]?$")
+_NOW_RX = _re.compile(
+    r"^(?:sign|log) (?:me )?(?:in to|into|in on|in at|in)(?: to)? "
+    r"(?P<site>[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?: now)?[.!]?$")
+_PAGE_RX = _re.compile(
+    r"^(?:the )?(?:sign[- ]?in|log[- ]?in) page (?:for|of|on) (?P<site>\S+) is "
+    r"(?P<page>https://\S+?)[.!]?$")
 _SAVE_RX = _re.compile(
     r"^(?:save|add|keep|remember|store) (?:a |my |the )?(?:login|sign[- ]?in) "
     r"(?:for|on|to) (?P<site>\S+?)[.!]?$")
 
 
 def parse_login_words(text) -> Optional[tuple]:
-    """("list", "") / ("forget" | "save" | "stop" | "allow" | "stay" | "unstay",
-    site) / ("warning", "on" | "off"), or None.
+    """("list", "") / ("forget" | "save" | "stop" | "allow" | "stay" | "unstay" |
+    "now", site) / ("page", site, address) / ("warning", "on" | "off"), or None.
     Whole sentences only; anything else is not ours."""
     t = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip()
     t = _re.sub(r"^(?:hey )?(?:atlas|jarvis)[, ]+", "", t)
@@ -943,6 +1148,16 @@ def parse_login_words(text) -> Optional[tuple]:
     m = _FORGET_RX.match(t)
     if m:
         return ("forget", m.group("site"))
+    m = _PAGE_RX.match(t)
+    if m:
+        # The address keeps its own capitals: take it from the words as typed.
+        whole = " ".join(str(text or "").split())
+        at = whole.lower().rfind("https://")
+        return ("page", m.group("site"), whole[at:].rstrip(".!? "))
+    m = _NOW_RX.match(t)
+    if m:
+        # Only while logins are on; off, the sentence goes where it always did.
+        return ("now", m.group("site")) if site_logins_on() else None
     m = _WARNING_RX.match(t)
     if m:
         return ("warning", m.group("a") or m.group("b"))
@@ -972,7 +1187,7 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
     got = parse_login_words(text)
     if got is None:
         return None
-    kind, site = got
+    kind, site = got[0], got[1]
     if kind == "list":
         return list_words()
     if kind == "warning":
@@ -981,6 +1196,14 @@ def handle_login_words(text, *, raise_card: Optional[Callable] = None) -> Option
     if not dom:
         return (f"\"{site[:80]}\" is not a website address Atlas can keep a login for. "
                 "Say it like example.com. Nothing was changed.")
+    if kind == "now":
+        return sign_in_now(dom, raise_card=raise_card)
+    if kind == "page":
+        if set_sign_in_page(dom, got[2]):
+            return (f"Done. Atlas will use {sign_in_page(dom)} to sign in to {dom}. The card "
+                    "shows the address before anything is typed.")
+        return (f"That needs a saved login for {dom} and an https address on {dom} itself. "
+                "Nothing was changed.")
     if kind == "forget":
         if forget_login(dom):
             return (f"Done. Your login for {dom} is deleted from this PC, and Atlas will "
