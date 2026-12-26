@@ -231,6 +231,12 @@ DEFAULT_ON = True
 #: still goes through that calendar's own rule (Google: one approval card).
 PREFERRED_CHOICES = ("google", "local", "ask")
 DEFAULT_PREFERRED = "ask"
+#: The hours "when am I free?" looks at (2026-12-26). Changed by saying so.
+DEFAULT_FREE_FROM = "08:00"
+DEFAULT_FREE_TO = "22:00"
+#: An event saved with no end time is counted as this long for free time only.
+#: (A clash counts it as one minute; "free" must not promise the minutes after.)
+FREE_NO_END_MINUTES = 60
 
 _ID_RE = re.compile(r"^c[0-9a-f]{10}$")
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
@@ -319,6 +325,46 @@ def settings() -> dict:
         }
 
 
+def _free_hours(start, end) -> tuple:
+    """Two good "HH:MM" words with the first before the second, or the defaults."""
+    ok = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
+    if (isinstance(start, str) and isinstance(end, str) and ok.fullmatch(start)
+            and ok.fullmatch(end) and start < end):
+        return start, end
+    return DEFAULT_FREE_FROM, DEFAULT_FREE_TO
+
+
+def free_hours() -> tuple:
+    """("HH:MM", "HH:MM"): the hours free time is counted in."""
+    try:
+        data = json.loads(settings_path().read_text(encoding="utf-8"))
+        return _free_hours(data.get("free_from"), data.get("free_to"))
+    except (OSError, ValueError, AttributeError):
+        return DEFAULT_FREE_FROM, DEFAULT_FREE_TO
+
+
+def _keep(current: dict, **changes) -> dict:
+    """The settings file's whole contents after `changes`, so saving one value
+    never drops another."""
+    start, end = free_hours()
+    data = {"on": current["on"], "changed": time.time(),
+            "preferred": current["preferred"], "free_from": start, "free_to": end}
+    data.update(changes)
+    return data
+
+
+def set_free_hours(start: str, end: str) -> tuple:
+    """The hours free time is counted in. A preference: no card either way."""
+    if _free_hours(start, end) != (start, end):
+        raise ValueError("free time needs a start before an end, as HH:MM")
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_settings(path, _keep(settings(), free_from=start, free_to=end))
+    _audit("calendar.settings", {"free_from": start, "free_to": end})
+    _publish("settings")
+    return free_hours()
+
+
 def is_on() -> bool:
     """The switch, for another module's "is it on?" answer."""
     return settings()["on"] is True
@@ -330,9 +376,7 @@ def set_on(on: bool) -> dict:
         raise ValueError("on must be true or false")
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"on": on, "changed": time.time(),
-            "preferred": settings()["preferred"]}
-    _write_settings(path, data)
+    _write_settings(path, _keep(settings(), on=on))
     _audit("calendar.settings", {"on": on})
     _publish("settings")
     return settings()
@@ -357,8 +401,7 @@ def set_preferred(choice) -> dict:
         raise ValueError("preferred must be google, local or ask")
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    on = settings()["on"]
-    _write_settings(path, {"on": on, "changed": time.time(), "preferred": choice})
+    _write_settings(path, _keep(settings(), preferred=choice))
     _audit("calendar.settings", {"preferred": choice})
     _publish("settings")
     return settings()
@@ -1129,6 +1172,55 @@ def _span(item: dict):
         return start, end
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def busy_between(first: datetime.date, last: datetime.date) -> dict:
+    """What is taken on this calendar from `first` to `last`, both included:
+    {"spans": [(start, end) wall-clock datetimes], "all_day": {day: count},
+    "no_end": events counted as an hour because they have no end time}.
+    Times only - no title leaves this function."""
+    spans, all_day, no_end = [], {}, 0
+    for row in _all_rows():
+        ev = _view(row)
+        # One day earlier too: a night shift can run into the first day.
+        for occ in _occurrences(ev, first - datetime.timedelta(days=1),
+                                last + datetime.timedelta(days=1)):
+            span = _span(occ)
+            if span is None:
+                try:
+                    day = datetime.date.fromisoformat(str(occ["date"]))
+                    until = datetime.date.fromisoformat(str(occ.get("end_date") or occ["date"]))
+                except (KeyError, ValueError):
+                    continue
+                for n in range((min(until, last) - day).days + 1):
+                    other = day + datetime.timedelta(days=n)
+                    if other >= first:
+                        all_day[other] = all_day.get(other, 0) + 1
+                continue
+            start, end = span
+            if not occ.get("end_time"):
+                end = start + datetime.timedelta(minutes=FREE_NO_END_MINUTES)
+                if first <= start.date() <= last:
+                    no_end += 1
+            spans.append((start, end))
+    return {"spans": spans, "all_day": all_day, "no_end": no_end}
+
+
+def free_gaps(start: datetime.datetime, end: datetime.datetime, spans,
+              minutes: int = 30) -> list:
+    """The stretches of at least `minutes` between `start` and `end` that no
+    span touches, soonest first."""
+    least = datetime.timedelta(minutes=max(1, minutes))
+    out, at = [], start
+    for a, b in sorted(spans):
+        if b <= at or a >= end:
+            continue
+        if a - at >= least:
+            out.append((at, a))
+        at = max(at, b)
+    if end - at >= least:
+        out.append((at, end))
+    return out
 
 
 def clashes(ev: dict, today: Optional[datetime.date] = None) -> dict:

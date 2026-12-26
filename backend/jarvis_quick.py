@@ -336,6 +336,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import datetime
 import functools
 import itertools
 import re
@@ -5412,6 +5413,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
     got = _calendar_preference_prompt(s)
+    if got is not None:
+        return got
+    got = _free_time_prompt(s, now)
     if got is not None:
         return got
     got = _local_calendar_prompt(s)
@@ -21189,6 +21193,22 @@ def _run_calendar_preference(f: dict) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None
+    if f.get("do") == "free_hours_read":
+        start, end = LC.free_hours()
+        return Result(f"I count free time from {start} to {end}. "
+                      "To change it, say \"count my free time from 9am to 6pm\".",
+                      "calendar_preference")
+    if f.get("do") == "free_hours":
+        try:
+            LC.set_free_hours(f["from"], f["to"])
+        except ValueError:
+            return Result("The start has to be before the end, so nothing was changed.",
+                          "calendar_preference")
+        except Exception:
+            return Result("I could not save that on this PC. Nothing was changed.",
+                          "calendar_preference")
+        return Result(f"Done. I now count free time from {f['from']} to {f['to']}.",
+                      "calendar_preference")
     if f.get("do") == "read":
         try:
             now_pref = LC.preferred()
@@ -21245,6 +21265,8 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None                    # no module: keep the old road
+    if f.get("window") == "freetime":
+        return _run_free_time(LC, f, now)
     try:
         settings = LC.settings()
     except Exception:
@@ -21320,12 +21342,20 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
                   and mm is not None and mm <= 59 else "")
         same = [ev for ev in events if ev.get("date") == print_start
                 and (ev.get("time") or "") == wanted] if wanted else []
+        if wanted and not same:
+            # One that started earlier and is still on then is not free either.
+            same = [ev for ev in events if ev.get("date") == print_start
+                    and (ev.get("time") or "") < wanted < (ev.get("end_time") or "")
+                    and not ev.get("all_day")]
         if not display or not wanted:
             words = ("Tell me a time, like \"am I free at 3\", and I will check "
                      "your calendar.")
         elif same and hidden:
             noun = "event" if len(same) == 1 else "events"
             words = (f"You have {len(same)} {noun} at {display}. {withheld}".strip())
+        elif same and (same[0].get("time") or "") != wanted:
+            words = (f"No. {shown(same[0])} is on at {display}, until "
+                     f"{same[0].get('end_time')}.")
         elif same:
             words = f"You have {one(same[0])[:-1]} at {display}."
         else:
@@ -21370,6 +21400,414 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         if note:
             words = f"{words} {note}"
     return Result(words, "local_calendar_read")
+
+
+# ---- "when am I free?" (2026-12-26) ---------------------------------------
+#
+# The owner's ask: find free time. Fixed sentences read by plain code, typed
+# or said in Atlas Live: no model, no card, nothing written. The answer holds
+# TIMES only, never an event's title, so no outside words come with it.
+# Calendars read: the Atlas one, and Google when it is connected (its own
+# card-free read). Anything else is said to be left out.
+
+_FREE_DAY = (r"(?:today|tonight|tomorrow|this (?:morning|afternoon|evening|week|weekend)"
+             r"|next week|the weekend)")
+_FREE_LEN = (r"(?P<len>(?:a |an )?half(?: an)? hour|half an hour"
+             r"|(?:an?|one|two|three|four|five|six|\d{1,3})(?: and a half)?[ -]"
+             r"(?:hours?|hrs?|minutes?|mins?)(?: and a half)?)")
+_FREE_PART = {"morning": (None, "12:00"), "afternoon": ("12:00", "17:00"),
+              "evening": ("17:00", None), "night": ("17:00", None),
+              "tonight": ("17:00", None), "lunch": ("11:30", "14:00"),
+              "lunchtime": ("11:30", "14:00")}
+#: Each must be the whole sentence. `rest` holds the day, the part of the day,
+#: a range and "for an hour", in any order people say them.
+_FREE_ASK = (
+    re.compile(r"when (?:am i|will i be) free(?P<rest>.*)"),
+    re.compile(r"when (?:do|will) i have (?:any |some )?(?:" + _FREE_LEN + r" )?"
+               r"(?:free(?: time| slot)?|spare time)(?P<rest>.*)"),
+    re.compile(r"(?:what(?:'s| is)|show(?: me)?|tell me) (?:my )?free (?:time|slots)"
+               r"(?P<rest>.*)"),
+    re.compile(r"(?:find(?: me)?|look for) (?:some |my |a |an )?(?:" + _FREE_LEN + r" )?"
+               r"(?:of )?(?:free|spare)(?: time| slot| gap)?(?P<rest>.*)"),
+    re.compile(r"(?:find(?: me)?|look for) (?:a )?(?:free )?(?:slot|gap)(?P<rest>.*)"),
+    re.compile(r"(?:do i have|have i got) (?:any |some |a )?(?:" + _FREE_LEN + r" )?"
+               r"(?:free(?: time| slot)?|spare time|gap)(?P<rest>.*)"),
+    re.compile(r"(?P<am>am i free)(?P<rest> .+)"),
+)
+_FREE_RANGE = re.compile(r"(?:^| )(?:between (?P<a>.+?) and |from (?P<c>.+?) (?:to|until|till) )"
+                         r"(?P<b>(?:\d{1,2}(?::\d{2})?(?: ?(?:am|pm))?|noon|midday|midnight))(?= |$)")
+_FREE_AT = re.compile(r"(?:^| )at (?P<t>\d{1,2}(?::\d{2})?(?: ?(?:am|pm))?|noon|midday)(?= |$)")
+_FREE_FOR = re.compile(r"(?:^| )for (?:at least )?" + _FREE_LEN + r"(?= |$)")
+
+_FREE_HOURS_SET = re.compile(
+    r"(?:only )?(?:count|set|change) (?:my |the )?free[ -]time(?: hours)?"
+    r"(?: to)?(?: from| between)? (?P<a>.+?) (?:to|and|until|till|-) (?P<b>.+)")
+_FREE_HOURS_ASK = re.compile(
+    r"(?:what|which) (?:hours|times) (?:do you )?(?:count|counts?)(?: as)?(?: my)? free(?: time)?")
+
+
+def _free_clock(text: str, end_after: Optional[str] = None) -> Optional[str]:
+    """"9", "9am", "5:30 pm", "noon" -> "HH:MM". A bare 1 to 6 is the
+    afternoon; an end that would fall before its start gets the afternoon."""
+    said = str(text or "").strip()
+    c = parse_clock(said)
+    if c is None:
+        return None
+    hour = c.hh
+    if c.mer == "am":
+        hour %= 12
+    elif c.mer == "pm":
+        hour = hour % 12 + 12
+    elif c.mer is None:
+        if 1 <= hour <= 6:
+            hour += 12
+        elif hour == 12:
+            hour = 12                  # a bare "12" in a range is noon
+    got = f"{hour:02d}:{c.mm:02d}"
+    if end_after and got <= end_after and hour < 12 and c.mer is None:
+        got = f"{hour + 12:02d}:{c.mm:02d}"
+    return got
+
+
+def _free_minutes(words: str) -> Optional[int]:
+    text = " ".join(str(words or "").replace("-", " ").split())
+    if re.fullmatch(r"(?:a |an )?half(?: an)? hour", text):
+        return 30
+    seconds = parse_duration(text)
+    if not seconds or seconds < 60 or seconds > 24 * 3600:
+        return None
+    return int(seconds // 60)
+
+
+def _free_days(words: str, now: float) -> Optional[tuple]:
+    """(the days asked about, "morning"/... or None), or None when `words`
+    do not name a day this can read."""
+    today = datetime.date(*_day_of(now, 0))
+    w = " ".join(words.split())
+    part = None
+    m = re.fullmatch(r"(?:(.*?) )?(?:(?:in|during) the |at )?"
+                     r"(morning|afternoon|evening|night|lunch|lunchtime)", w)
+    if m:
+        part, w = m.group(2), (m.group(1) or "").strip()
+    w = re.sub(r"^(?:on|for|in|during)\s+", "", w)
+    if w in ("", "this"):
+        return [today], part
+    if w == "tonight":
+        return [today], "tonight"
+    if w == "this week":
+        return [today + datetime.timedelta(days=n) for n in range(7 - today.weekday())], part
+    if w == "next week":
+        monday = today + datetime.timedelta(days=7 - today.weekday())
+        return [monday + datetime.timedelta(days=n) for n in range(7)], part
+    if w in ("this weekend", "the weekend", "at the weekend"):
+        saturday = today + datetime.timedelta(days=(5 - today.weekday()) % 7)
+        if today.weekday() == 6:
+            return [today], part
+        return [saturday, saturday + datetime.timedelta(days=1)], part
+    w = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", w)
+    dp = _parse_day(w)
+    if dp is None:
+        return None
+    ymd = _ymd(dp[0], now)
+    if ymd is None:
+        return None
+    return [datetime.date(*ymd)], part or dp[1]
+
+
+def _free_time_prompt(s: str, now: float) -> Optional[Intent]:
+    """"when am I free Thursday?", "find me an hour free this week", or the
+    hours free time is counted in. None for anything else."""
+    if _FREE_HOURS_ASK.fullmatch(s):
+        return Intent("calendar_preference", {"do": "free_hours_read"})
+    m = _FREE_HOURS_SET.fullmatch(s)
+    if m:
+        start = _free_clock(m.group("a"))
+        end = _free_clock(m.group("b"), start)
+        if start and end:
+            return Intent("calendar_preference",
+                          {"do": "free_hours", "from": start, "to": end})
+        return None
+    m = None
+    for rx in _FREE_ASK:
+        m = rx.fullmatch(s)
+        if m:
+            break
+    if not m:
+        return None
+    got = m.groupdict()
+    rest = " ".join(got.get("rest", "").split())
+    if got.get("am") and not rest:
+        return None
+    length = got.get("len")
+    start = end = None
+    hit = _FREE_RANGE.search(rest)
+    if hit:
+        start = _free_clock(hit.group("a") or hit.group("c"))
+        end = _free_clock(hit.group("b"), start)
+        if not start or not end or end <= start:
+            return None
+        rest = (rest[:hit.start()] + " " + rest[hit.end():]).strip()
+    hit = _FREE_FOR.search(rest)
+    if hit:
+        length = hit.group("len")
+        rest = (rest[:hit.start()] + " " + rest[hit.end():]).strip()
+    at = None
+    hit = _FREE_AT.search(rest)
+    if hit:
+        at = _free_clock(hit.group("t"))
+        rest = (rest[:hit.start()] + " " + rest[hit.end():]).strip()
+        if at is None or not rest:
+            return None                 # "am I free at 3" is the older sentence
+    days = _free_days(rest, now)
+    if days is None:
+        return None                     # "am I free to help"
+    if at and len(days[0]) != 1:
+        return None
+    minutes = _free_minutes(length) if length else 30
+    if minutes is None:
+        return None
+    return Intent("local_calendar_read",
+                  {"window": "freetime", "days": [d.isoformat() for d in days[0]],
+                   "part": days[1], "from": start, "to": end, "minutes": minutes,
+                   "at": at, "yes_no": bool(got.get("am"))})
+
+
+_FREE_STAMP = re.compile(r"(\d{4})-?(\d{2})-?(\d{2})"
+                         r"(?:[T ](\d{2}):?(\d{2})(?::?\d{2}(?:\.\d+)?)?"
+                         r"(Z|[+-]\d{2}:?\d{2})?)?")
+
+
+def _free_stamp(text: str):
+    """A Google or .ics time as this PC's wall clock: a date (all day), a
+    datetime, or None when it cannot be read."""
+    m = _FREE_STAMP.fullmatch(str(text or "").strip())
+    if not m:
+        return None
+    try:
+        if m.group(4) is None:
+            return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        when = datetime.datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                                 int(m.group(4)), int(m.group(5)))
+        zone = m.group(6)
+        if zone:
+            shift = datetime.timedelta()
+            if zone != "Z":
+                digits = zone[1:].replace(":", "")
+                shift = datetime.timedelta(hours=int(digits[:2]), minutes=int(digits[2:]))
+                if zone[0] == "-":
+                    shift = -shift
+            aware = when.replace(tzinfo=datetime.timezone(shift))
+            when = aware.astimezone().replace(tzinfo=None)
+        return when
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _free_google(days: list, now: float) -> tuple:
+    """(spans, all_day_days, what to say about Google) for the days asked."""
+    try:
+        import jarvis_google_calendar as G
+        if G.mode() == "off":
+            return None, {}, "off"
+        ahead = (days[-1] - datetime.date(*_day_of(now, 0))).days + 2
+        if ahead > 60:
+            return None, {}, "far"
+        got = G.list_events(ahead, now=datetime.datetime.fromtimestamp(
+            now, datetime.timezone.utc))
+    except Exception:
+        return None, {}, "failed"
+    if not got.get("ok"):
+        return None, {}, "failed"
+    spans, all_day, odd = [], {}, False
+    for row in got.get("events") or []:
+        start = _free_stamp(row.get("start"))
+        end = _free_stamp(row.get("end"))
+        if start is None:
+            odd = True
+            continue
+        if not isinstance(start, datetime.datetime):
+            last = end - datetime.timedelta(days=1) if end and end > start else start
+            for n in range(min((last - start).days, 366) + 1):
+                day = start + datetime.timedelta(days=n)
+                all_day[day] = all_day.get(day, 0) + 1
+            continue
+        if not isinstance(end, datetime.datetime) or end <= start:
+            end = start + datetime.timedelta(minutes=60)
+        spans.append((start, end))
+    return spans, all_day, "partly" if odd or len(got.get("events") or []) >= 50 else "read"
+
+
+def _free_length_words(minutes: int) -> str:
+    if minutes % 60 == 0:
+        hours = minutes // 60
+        return "an hour" if hours == 1 else f"{hours} hours"
+    return f"{minutes} minutes"
+
+
+def _free_day_name(day, today) -> str:
+    import jarvis_local_calendar as LC
+    if day == today:
+        return "today"
+    if day == today + datetime.timedelta(days=1):
+        return "tomorrow"
+    return f"{LC.WEEKDAY_NAMES[day.weekday()]} {day.day} {LC.MONTH_NAMES[day.month - 1]}"
+
+
+def _free_list(gaps: list, closing: str) -> str:
+    parts = [f"{a:%H:%M} to {'midnight' if b.date() > a.date() else format(b, '%H:%M')}"
+             for a, b in gaps]
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + f" {closing} " + parts[-1]
+
+
+#: Where a morning starts when free time is otherwise counted from noon or later.
+DEFAULT_MORNING = "08:00"
+
+
+def _free_checked(settings: dict, google_state: str) -> str:
+    """Which calendars the answer stands on, in one sentence."""
+    if not settings.get("on"):
+        return "Your Atlas calendar is off, so this is Google Calendar only."
+    if google_state == "read":
+        return "I checked your Atlas and Google calendars."
+    if google_state == "partly":
+        return "I could not read all of your Google Calendar, so check it too."
+    if google_state == "far":
+        return ("I could not check Google Calendar that far ahead, so this is your "
+                "Atlas calendar only.")
+    if google_state == "failed":
+        return "I could not check Google Calendar, so this is your Atlas calendar only."
+    return "I checked your Atlas calendar only."
+
+
+def _free_at(at: str, day, today, spans: list, all_day: bool, checked: str,
+             now: float) -> Result:
+    """"Am I free on Thursday at 3?": yes or no, and until when."""
+    moment = datetime.datetime.combine(day, datetime.time.fromisoformat(at))
+    name = _free_day_name(day, today)
+    when = name if name in ("today", "tomorrow") else f"on {name}"
+    taken = [b for a, b in spans if a <= moment < b]
+    if moment < datetime.datetime.fromtimestamp(now):
+        words = f"{at} {when} has already gone."
+    elif taken:
+        words = f"No. Something is on at {at} {when}, until {max(taken):%H:%M}."
+    else:
+        later = [a for a, _b in spans if a > moment and a.date() == day]
+        words = (f"Yes. You are free at {at} {when}"
+                 + (f", until {min(later):%H:%M}." if later else "."))
+    extra = " There is also an all-day event that day." if all_day else ""
+    return Result(f"{words}{extra} {checked}", "local_calendar_read")
+
+
+def _run_free_time(LC, f: dict, now: float) -> Result:
+    """The answer to "when am I free?". A read: nothing is written."""
+    settings = LC.settings()
+    days = [datetime.date.fromisoformat(d) for d in f.get("days") or []]
+    today = datetime.date(*_day_of(now, 0))
+    days = [d for d in days if d >= today][:7]
+    if not days:
+        return Result("That day has already gone. Ask about today or a later day.",
+                      "local_calendar_read")
+    start, end = LC.free_hours()
+    part = _FREE_PART.get(f.get("part") or "")
+    if part:
+        # A named part of the day is its own window: "tonight" still means
+        # the evening when free time is otherwise counted 9 to 6.
+        if part[0] is None:             # the morning
+            start, end = (start if start < part[1] else DEFAULT_MORNING), part[1]
+        elif part[1] is None:           # the evening
+            start, end = part[0], max(end, "22:00")
+        else:
+            start, end = part
+    if f.get("at"):
+        start, end = "00:00", "23:59"
+    if f.get("from"):
+        start, end = f["from"], f["to"]
+    google, google_days, google_state = _free_google(days, now)
+    if not settings.get("on"):
+        if google is None:
+            return Result("The Atlas calendar is off on this PC, so I cannot tell when "
+                          "you are free. Turning it back on is instant: Settings, "
+                          "Atlas Calendar.", "local_calendar_read")
+        mine = {"spans": [], "all_day": {}, "no_end": 0}
+    else:
+        try:
+            mine = LC.busy_between(days[0], days[-1])
+        except Exception:
+            return Result("The calendar could not be read on this PC, so I cannot tell "
+                          "when you are free.", "local_calendar_read")
+    spans = list(mine["spans"]) + list(google or [])
+    if f.get("at"):
+        return _free_at(f["at"], days[0], today, spans,
+                        bool(mine["all_day"].get(days[0]) or google_days.get(days[0])),
+                        _free_checked(settings, google_state), now)
+    minutes = int(f.get("minutes") or 30)
+    lines, any_free, all_day_named = [], False, []
+    for day in days:
+        first = datetime.datetime.combine(day, datetime.time.fromisoformat(start))
+        last = datetime.datetime.combine(day, datetime.time.fromisoformat(end))
+        if day == today:
+            current = datetime.datetime.fromtimestamp(now).replace(second=0, microsecond=0)
+            current += datetime.timedelta(minutes=(-current.minute) % 15)
+            first = max(first, current)
+        name = _free_day_name(day, today)
+        if day == today and f.get("part") in ("morning", "afternoon", "evening",
+                                              "night", "tonight"):
+            name = "this " + {"night": "evening", "tonight": "evening"}.get(
+                f["part"], f["part"])
+        if mine["all_day"].get(day) or google_days.get(day):
+            all_day_named.append(name)
+        if first >= last:
+            lines.append((name, None, False))
+            continue
+        gaps = LC.free_gaps(first, last, spans, minutes)
+        whole = gaps == [(first, last)]
+        any_free = any_free or bool(gaps)
+        lines.append((name, gaps, whole))
+    length = _free_length_words(minutes)
+    asked_length = f" for {length} or more" if minutes != 30 else ""
+    words = []
+    if len(lines) == 1:
+        name, gaps, whole = lines[0]
+        when = (name if name in ("today", "tomorrow") or name.startswith("this ")
+                else f"on {name}")
+        if gaps is None:
+            words.append(f"Today's hours, up to {end}, are over. Say \"when am I free "
+                         "tomorrow\".")
+        elif not gaps:
+            words.append(f"You have no free stretch of {length} {when} between "
+                         f"{start} and {end}.")
+        elif whole:
+            head = "Yes. " if f.get("yes_no") else ""
+            words.append(f"{head}You are free the whole time {when}, {_free_list(gaps, 'and')}.")
+        else:
+            words.append(f"{when[0].upper()}{when[1:]} you are free {_free_list(gaps, 'and')}"
+                         f"{asked_length}.")
+    else:
+        if any_free:
+            words.append(f"Your free time{asked_length}, between {start} and {end}:")
+        else:
+            words.append(f"You have no free stretch of {length} between {start} and "
+                         f"{end} on those days.")
+        for name, gaps, whole in lines:
+            if not any_free:
+                break
+            shown = ("the day's hours are over" if gaps is None else
+                     "nothing free" if not gaps else
+                     "all free" if whole else _free_list(gaps, "and"))
+            words.append(f"- {name[0].upper()}{name[1:]}: {shown}")
+    notes = []
+    if all_day_named:
+        notes.append("There is also an all-day event " +
+                     ("that day." if len(days) == 1 else
+                      "on " + ", ".join(all_day_named) + "."))
+    if mine["no_end"]:
+        notes.append("Events with no end time are counted as an hour.")
+    notes.append(_free_checked(settings, google_state))
+    body = "\n".join(words)
+    return Result(f"{body}\n{' '.join(notes)}" if len(words) > 1
+                  else f"{body} {' '.join(notes)}", "local_calendar_read")
 
 
 # ---- the honest action sentences ------------------------------------------
