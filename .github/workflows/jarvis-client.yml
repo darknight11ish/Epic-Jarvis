@@ -718,7 +718,7 @@ jobs:
           }
           run_suite() {
             timeout 900 ./gradlew connectedDebugAndroidTest --stacktrace \
-              -Pandroid.testInstrumentationRunnerArguments.notClass=com.jarvis.client.FaceShotTest,com.jarvis.client.StoryShotTest \
+              -Pandroid.testInstrumentationRunnerArguments.notClass=com.jarvis.client.FaceShotTest \
               2>&1 | tee smoke.log
           }
           start_emulator
@@ -1566,8 +1566,14 @@ jobs:
 
           # Bounded: at this size the eab1b9c run's emulator went "offline"
           # and Gradle waited on it until the job limit cancelled everything.
+          # Two runs, not one with both names: a comma list here was seen to
+          # honour only the first name. A failure in either still fails the job.
+          rc=0
           timeout 900 ./gradlew connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.FaceShotTest,com.jarvis.client.StoryShotTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.FaceShotTest || rc=$?
+          timeout 600 ./gradlew connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.StoryShotTest || rc=$?
+          exit "$rc"
 
       - name: Upload the face photographs
         if: success() || failure()
