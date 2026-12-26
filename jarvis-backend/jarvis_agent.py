@@ -8671,14 +8671,12 @@ TOOLS: dict = {
         {"type": "object", "properties": {
             "do": {"type": "string", "enum": ["add", "change", "remove"]},
             "title": {"type": "string",
-                      "description": "add: the event's name. change/remove: words from "
-                                     "the name of the event meant"},
+                      "description": "add: the name. Else words from the event's name"},
             "date": {"type": "string", "description": "YYYY-MM-DD (the new day)"},
             "time": {"type": "string", "description": "HH:MM, 24-hour (the new start); "
                                                       "leave out for all day"},
             "when": {"type": "string",
-                     "description": "instead of date and time: their words, e.g. "
-                                    "\"Friday at 3pm\""},
+                     "description": "their words instead of date/time: \"Friday 3pm\""},
             "end_time": {"type": "string", "description": "HH:MM"},
             "minutes": {"type": "integer", "description": "length, instead of end_time"},
             "end_date": {"type": "string", "description": "YYYY-MM-DD, several days"},
@@ -8688,13 +8686,10 @@ TOOLS: dict = {
             "notes": {"type": "string"},
             "remind_minutes": {"type": "integer", "description": "remind this long before"},
             "repeat": {"type": "string", "enum": ["none", "daily", "weekly", "monthly"]},
-            "on": {"type": "string", "description": "change/remove: the day the event is "
-                                                    "on now, when several share a name"},
-            "at": {"type": "string", "description": "change/remove: its start time now, "
-                                                    "HH:MM, likewise"},
+            "on": {"type": "string", "description": "day it is on now, if names clash"},
+            "at": {"type": "string", "description": "its start now, HH:MM, likewise"},
             "just_date": {"type": "string",
-                          "description": "change/remove ONE date of a repeating event "
-                                         "(YYYY-MM-DD); leave out for the whole series"}},
+                          "description": "one date of a repeat, YYYY-MM-DD"}},
          "required": ["do", "title"]},
         _prepare_calendar_write, _run_calendar_write,
         instead={"set_reminder": "For a reminder or alarm, use set_reminder."}),
