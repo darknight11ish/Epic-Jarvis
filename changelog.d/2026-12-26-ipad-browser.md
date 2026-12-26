@@ -1,0 +1,1 @@
+- **Atlas now works from an iPad or any browser, with no app.** A new device gets a sign-in page instead of an error, live updates and your PC's `.nord` or `.ts.net` name work, and if you make a certificate on your PC the browser can use its microphone (your PC writes the words). Set-up: `docs/INSTALL.md`, section 3.5.
