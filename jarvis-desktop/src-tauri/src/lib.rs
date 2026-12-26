@@ -192,6 +192,7 @@ pub mod satellite;
 pub mod screen_work;
 pub mod selection;
 pub mod setup_questionnaire;
+pub mod shortcut_check;
 // Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
 pub mod setup_offer;
@@ -2015,6 +2016,8 @@ pub fn run() {
             hotkeys::reset_hotkeys,
             hotkeys::alt_space_status,
             hotkeys::reclaim_alt_space,
+            hotkeys::set_shortcut,
+            shortcut_check::check_shortcuts,
             commands::hide_widget,
             commands::resize_desktop_widget,
             commands::set_widget_always_on_top,

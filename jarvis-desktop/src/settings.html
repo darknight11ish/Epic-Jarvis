@@ -2522,8 +2522,8 @@
           Keyboard shortcuts that work in any program. Only one program can
           hold each one, so if a shortcut says <em>in use</em>, another
           program took it first — <code>Alt+Space</code> is often taken by
-          PowerToys Run or the Copilot app. Pick a different one and press
-          Save shortcuts. The Atlas bar, the widget, the floating face and
+          PowerToys Run or the Copilot app. Pick a different one, or turn one
+          off, and press Save shortcuts. The Atlas bar, the widget, the floating face and
           Stop everything are also in the tray menu.
         </p>
         <p class="note">
@@ -2558,6 +2558,17 @@
           <button class="btn ghost" id="reset-hotkeys" type="button">Reset to defaults</button>
           <span class="status" id="hotkey-status" role="status"></span>
         </div>
+
+        <p class="note">
+          You can also ask in the Atlas bar or in Live, like “turn off the ask
+          box shortcut” or “change the ask box shortcut to Control Shift
+          Space”. Stop everything is only changed here.
+        </p>
+        <div class="row">
+          <button class="btn ghost" id="check-shortcuts" type="button">Check for clashes</button>
+          <span class="status" id="shortcut-check-status" role="status"></span>
+        </div>
+        <ul id="shortcut-check-results" class="note"></ul>
       </section>
 
       <!-- ── Security ──────────────────────────────────────────────────────

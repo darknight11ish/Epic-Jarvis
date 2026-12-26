@@ -17092,6 +17092,8 @@ def _shortcut_action_words(action_id: str) -> str:
 
 def _run_shortcuts(name: str, f: dict, surface: str) -> "Result":
     """Read-only, deterministic answers built from the measured tables."""
+    if name.startswith("shortcut_"):
+        return _run_shortcut_change(name, f, surface)
     if name == "shortcuts_list":
         return Result(_shortcut_phone_list() if surface == "phone" else _shortcut_desktop_list(),
                       "shortcuts_list")
@@ -17115,7 +17117,9 @@ def _run_shortcuts(name: str, f: dict, surface: str) -> "Result":
             return Result("Keyboard shortcuts are changed on the PC: Settings, Shortcuts. The "
                           "phone has no keyboard shortcuts of its own.", "shortcuts_change")
         return Result("Yes. On the PC open Settings, Shortcuts: every global key can be changed, "
-                      "and a key another program already owns is refused with the reason. The "
+                      "and any but Stop everything can be turned off. You can also ask me, and "
+                      "\"check my shortcuts\" shows what else uses them. A key another program "
+                      "already owns is refused with the reason. The "
                       "notes editor's own keys (Ctrl+B and the rest) work inside the notes editor "
                       "and are not configurable. The phone has no keyboard shortcuts.",
                       "shortcuts_change")
@@ -17164,6 +17168,125 @@ def _known_shortcut_name(target: str):
     return None
 
 
+# --------------------------------------------------------------------------
+# Changing a shortcut by asking, and the clash check (2026-12-26). The PC
+# changes nothing: the PC app does it, from X-Jarvis-Route's `app_setting`
+# (key "shortcut", value "<id>:<on|off|keys>", or key "shortcut_check").
+# Stop everything is never changed this way.
+# --------------------------------------------------------------------------
+
+#: What each action is called when its shortcut is changed by asking.
+_SC_LABELS = {
+    "toggle_quickbar": "ask box", "ingest_clipboard": "attach the clipboard",
+    "capture_screen": "look at this", "quick_note": "quick note",
+    "toggle_widget": "widget", "toggle_floating": "floating face",
+    "talk_to_type": "talk to type", "toggle_watch": "watch with me",
+    "toggle_live": "atlas live", "clipboard_time_machine": "clipboard history",
+    "stop_everything": "stop everything",
+}
+#: Names beyond SHORTCUT_NAMES that a change may use.
+_SC_MORE_NAMES = {
+    "ask box": "toggle_quickbar", "pc ask box": "toggle_quickbar",
+    "atlas": "toggle_quickbar", "atlas bar": "toggle_quickbar",
+    "open atlas": "toggle_quickbar", "show atlas": "toggle_quickbar",
+    "alt space": "toggle_quickbar", "alt+space": "toggle_quickbar",
+    "atlas live": "toggle_live", "floating atlas": "toggle_floating",
+    "floating atlas face": "toggle_floating",
+}
+_SC_KEY = r"(?:keyboard )?(?:shortcut|hot ?key|key)"
+_SC_NAME = r"(?:the |my )?(?P<name>[a-z][a-z +-]*?)"
+_SC_SWITCH = tuple(re.compile(rx) for rx in (
+    r"(?:turn|switch) (?P<way>on|off) " + _SC_NAME + " " + _SC_KEY,
+    r"(?:turn|switch) " + _SC_NAME + " " + _SC_KEY + r" (?:back )?(?P<way>on|off)",
+    r"(?P<way>disable|enable) " + _SC_NAME + " " + _SC_KEY,
+))
+_SC_SET = re.compile(r"(?:change|set|make|rebind|remap|move) " + _SC_NAME + " " + _SC_KEY
+                     + r" (?:to|as) (?P<keys>[a-z0-9 +-]+)")
+_SC_CHECK = re.compile(
+    r"(?:check|scan) (?:my |the |your )?" + _SC_KEY + r"s(?: for (?:clashes|conflicts))?"
+    r"|check for (?:keyboard )?(?:shortcut|hot ?key) (?:clashes|conflicts)"
+    r"|(?:what|which) (?:other )?(?:programs|apps) (?:use|are using|have|take) "
+    r"(?:(?:my |the |your )?" + _SC_KEY + r"s|alt[ +]space)"
+    r"|what else (?:uses|is using|has) (?:(?:my |the |your )?" + _SC_KEY + r"s?|alt[ +]space)"
+    r"|why (?:doesn't|does not|won't|isn't) alt[ +]space (?:work|working|open(?:ing)? atlas)")
+_SC_MODS = {"control": "Control", "ctrl": "Control", "alt": "Alt", "shift": "Shift",
+            "windows": "Super", "win": "Super", "super": "Super"}
+
+
+def _sc_keys(words: str) -> Optional[str]:
+    """"control shift space" to "Control+Shift+Space", or None."""
+    parts = [p for p in re.split(r"[\s+\-]+", words.replace("space bar", "space"))
+             if p not in ("", "and", "plus", "key", "the")]
+    if len(parts) < 2 or any(m not in _SC_MODS for m in parts[:-1]):
+        return None
+    last = parts[-1]
+    if last in ("space", "spacebar"):
+        key = "Space"
+    elif re.fullmatch(r"[a-z0-9]|f(?:[1-9]|1[0-9]|2[0-4])", last):
+        key = last.upper()
+    else:
+        return None
+    return "+".join([*dict.fromkeys(_SC_MODS[m] for m in parts[:-1]), key])
+
+
+def _sc_change(text: str) -> Optional[Intent]:
+    """A request to change a shortcut, or to check for clashes. Whole
+    sentences only, and only for a shortcut Atlas really has."""
+    text = re.sub(r"^(?:(?:hey |ok |okay )?(?:atlas|jarvis)[,: ]+)?(?:(?:can|could) you )?"
+                  r"(?:please )?", "", text)
+    text = re.sub(r",? please$", "", text)
+    if _SC_CHECK.fullmatch(text):
+        return Intent("shortcut_check")
+    m = _SC_SET.fullmatch(text)
+    switch = next((s for s in (rx.fullmatch(text) for rx in _SC_SWITCH) if s), None)
+    m = m or switch
+    if m is None:
+        return None
+    name = m.group("name")
+    action_id = _SC_MORE_NAMES.get(name) or SHORTCUT_NAMES.get(name)
+    if action_id is None:
+        return None
+    if action_id == "stop_everything":
+        return Intent("shortcut_stop")
+    if m is switch:
+        way = "off" if m.group("way") in ("off", "disable") else "on"
+        return Intent("shortcut_switch", {"id": action_id, "way": way})
+    keys = _sc_keys(m.group("keys"))
+    if keys is None:
+        return Intent("shortcut_bad_keys")
+    return Intent("shortcut_set", {"id": action_id, "keys": keys})
+
+
+def _run_shortcut_change(name: str, f: dict, surface: str) -> "Result":
+    if surface == "phone":
+        return Result("Keyboard shortcuts are on your PC. Ask me in the PC app, or open "
+                      "Settings, Shortcuts there.", name)
+    if name == "shortcut_stop":
+        return Result("I don't change the Stop everything key by asking. Change it on the PC "
+                      "in Settings, Shortcuts.", name)
+    if name == "shortcut_bad_keys":
+        return Result("Say the keys like \"Control Shift Space\": Control, Alt, Shift or "
+                      "Windows, then one letter, number, F key or Space.", name)
+    if name == "shortcut_check":
+        return Result("Opening Settings, Shortcuts on this computer and checking what else "
+                      "uses your keys. It only reads, and changes nothing.", name,
+                      app_setting={"key": "shortcut_check", "value": "run"})
+    action_id = f["id"]
+    label = _SC_LABELS[action_id]
+    if name == "shortcut_switch":
+        way = f["way"]
+        back = "on" if way == "off" else "off"
+        words = (f"Turning the {label} shortcut {way} on this computer. Say \"turn the "
+                 f"{label} shortcut {back}\" to change it back.")
+        value = f"{action_id}:{way}"
+    else:
+        words = (f"Changing the {label} shortcut to {f['keys'].replace('Super', 'Win')} on "
+                 "this computer. If another program holds those keys, nothing changes and "
+                 "Settings shows what else uses them.")
+        value = f"{action_id}:{f['keys'].replace('+', '-')}"
+    return Result(words, name, app_setting={"key": "shortcut", "value": value})
+
+
 def _shortcuts_question(raw) -> Optional[Intent]:
     """Keyboard-shortcut questions, read off the RAW sentence (2026-10-31).
 
@@ -17177,6 +17300,9 @@ def _shortcuts_question(raw) -> Optional[Intent]:
     text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,: ]+", "", text)
     if not text or len(text) > 400:
         return None
+    change = _sc_change(text)
+    if change is not None:
+        return change
     if _SHORTCUTS_CHANGE_RX.search(text):
         # "can I change Keyboard shortcuts" is the FEATURE row's own question
         # (Settings directory): let the feature guide answer it. "can I change
@@ -52185,6 +52311,7 @@ UNDO_NOTHING_SAID = "There is nothing here for me to take back."
 _SHORTCUT_INTENTS = frozenset({
     "shortcuts_list", "shortcuts_open", "shortcuts_quick_note", "shortcuts_change",
     "shortcuts_named", "shortcuts_notes_named", "shortcuts_unknown",
+    "shortcut_switch", "shortcut_set", "shortcut_check", "shortcut_stop", "shortcut_bad_keys",
 })
 
 #: The price/flight radar answers (2026-10-31): fixed words plus the real switch.
@@ -53678,7 +53805,8 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
 
 #: Parts only an answer made here can do (the model's turn comes after the
 #: route that carries the change, so it cannot make it).
-_MULTI_APP_ONLY = frozenset({"app_setting", "live_end_typed", "howto"})
+_MULTI_APP_ONLY = frozenset({"app_setting", "live_end_typed", "howto",
+                             "shortcut_switch", "shortcut_set", "shortcut_check"})
 
 
 def _multi_partial(uniq: list, intents: list, kw: dict) -> "Result":

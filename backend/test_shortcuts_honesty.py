@@ -216,6 +216,30 @@ def test_stub_model_never_gets_these():
           str([a.intent for a in answers if a is not None]))
 
 
+def test_changing_a_shortcut_by_asking():
+    def route(text, surface="hud"):
+        r = ask(text, surface)
+        return (r.intent, getattr(r, "app_setting", None))
+
+    check("the ask box shortcut turns off by asking",
+          route("Hey Atlas, turn the alt space shortcut off")
+          == ("shortcut_switch", {"key": "shortcut", "value": "toggle_quickbar:off"}))
+    check("a new combination is named",
+          route("change the ask box shortcut to control shift space")
+          == ("shortcut_set", {"key": "shortcut", "value": "toggle_quickbar:Control-Shift-Space"}))
+    check("Stop everything is not changed by asking",
+          route("turn off the stop everything shortcut") == ("shortcut_stop", None))
+    check("a bare or odd key changes nothing",
+          route("change the quick note key to banana") == ("shortcut_bad_keys", None))
+    check("the clash check is asked for",
+          route("what other programs use my shortcuts")
+          == ("shortcut_check", {"key": "shortcut_check", "value": "run"}))
+    check("the phone is told it is the PC's, and changes nothing",
+          route("turn off the ask box shortcut", "phone") == ("shortcut_switch", None))
+    check("another key is not Atlas's",
+          ask("turn off the caps lock key") is None)
+
+
 def test_system_prompt_line():
     mf = (ROOT / "backend" / "jarvis-primary.Modelfile").read_text(encoding="utf-8")
     m = re.search(r'SYSTEM """(.*?)"""', mf, re.S)
@@ -262,7 +286,8 @@ def main():
     tests = [test_the_tables_are_the_real_source, test_list_answers_are_the_measured_truth,
              test_open_and_quick_note, test_change_answer, test_named_shortcuts_and_unknown,
              test_over_capture_stays_model, test_phone_surface_is_pc_aware,
-             test_stub_model_never_gets_these, test_system_prompt_line,
+             test_stub_model_never_gets_these, test_changing_a_shortcut_by_asking,
+             test_system_prompt_line,
              test_catalogue_rows_carry_the_truth]
     for t in tests:
         print("\n-- " + t.__name__ + " " + "-" * 50)

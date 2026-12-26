@@ -268,6 +268,9 @@ const dom = {
   saveHotkeys: $("save-hotkeys"),
   resetHotkeys: $("reset-hotkeys"),
   hotkeyStatus: $("hotkey-status"),
+  checkShortcuts: $("check-shortcuts"),
+  shortcutCheckStatus: $("shortcut-check-status"),
+  shortcutCheckResults: $("shortcut-check-results"),
   altSpaceState: $("alt-space-state"),
   altSpaceHint: $("alt-space-hint"),
   reclaimAltSpace: $("reclaim-alt-space"),
@@ -2002,6 +2005,13 @@ function altSpaceView(status) {
       canReclaim: true,
     };
   }
+  if (status.off) {
+    return {
+      line: "The Atlas bar shortcut is turned off. The tray still opens the Atlas bar.",
+      button: "Re-claim Alt+Space",
+      canReclaim: false,
+    };
+  }
   if (status.registered) {
     return {
       line: "Alt+Space is working. Atlas is listening for it from anywhere.",
@@ -2101,6 +2111,9 @@ function accelerator(event) {
 function prettyKey(accel) {
   // An action that ships OFF (the Jarvis Live key, until the owner picks one).
   if (!accel) return "Off - pick a key";
+  // Picked but not saved yet (hotkeys.rs `set_hotkeys` reads both words).
+  if (accel === "off") return "Off";
+  if (accel === "on") return "On once saved";
   return String(accel)
     .split("+")
     .map((part) => MOD_LABEL[part] || part.replace(/^Key|^Digit/, ""))
@@ -2112,7 +2125,9 @@ function renderHotkeys() {
   for (const row of hotkeys) {
     const wrap = document.createElement("div");
     wrap.className = "hotkey";
-    wrap.dataset.bound = String(Boolean(row.registered));
+    // Off (by default or by the owner) is not a refusal, so no warning edge.
+    const isOff = !row.registered && !row.error && (!row.accelerator || row.accelerator === "off");
+    wrap.dataset.bound = isOff ? "off" : String(Boolean(row.registered));
 
     const name = document.createElement("div");
     name.className = "hotkey-name";
@@ -2146,7 +2161,7 @@ function renderHotkeys() {
     const offByDefault = !row.default;
     state.textContent = row.registered
       ? "working"
-      : offByDefault && !row.accelerator
+      : isOff
         ? "off"
         : row.error
           ? row.accelerator ? "in use by another app" : "needs a different key"
@@ -2170,8 +2185,96 @@ function renderHotkeys() {
       });
       wrap.append(off);
     }
+    // Any other key can be switched off too, and back on. Not Stop
+    // everything: that one only moves.
+    const canSwitch = !offByDefault && row.id !== "stop_everything";
+    const word = !canSwitch ? "" : isOff ? "on" : row.accelerator && !row.error ? "off" : "";
+    if (word) {
+      const flip = document.createElement("button");
+      flip.type = "button";
+      flip.className = "btn ghost hotkey-switch";
+      flip.textContent = word === "on" ? "Turn on" : "Turn off";
+      flip.setAttribute("aria-label", `${row.label}: turn the shortcut ${word}`);
+      flip.addEventListener("click", () => pickKey(row, word));
+      wrap.append(flip);
+    }
     dom.hotkeyRows.append(wrap);
   }
+}
+
+/** A key chosen on the page, shown at once and kept by Save shortcuts. */
+function pickKey(row, accel) {
+  stopRecording();
+  row.accelerator = accel;
+  row.registered = false;
+  row.error = null;
+  renderHotkeys();
+  report(dom.hotkeyStatus, "Not saved yet — press Save shortcuts.", "");
+}
+
+/* "Check for clashes" (shortcut_check.rs): reads this PC, changes nothing. A
+   suggested key is only filled in; Save shortcuts is what keeps it. */
+
+/** The flag the Atlas bar leaves when the owner asks for a check. */
+const CHECK_ASKED_KEY = "atlas.shortcutCheck";
+
+/** The lines and buttons for one check, from Rust's own report. */
+function renderShortcutCheck(result) {
+  dom.shortcutCheckResults.textContent = "";
+  const rows = (result && result.rows) || [];
+  const worth = rows.filter((r) => r.state === "taken" || r.state === "free" || r.users.length);
+  const said = {
+    working: "works, but may clash",
+    taken: "another program holds it",
+    free: "free now - press Save shortcuts to claim it",
+  };
+  for (const found of worth) {
+    const item = document.createElement("li");
+    const line = document.createElement("span");
+    const users = found.users.length ? ` (${found.users.join("; ")})` : "";
+    line.textContent = `${found.label}, ${prettyKey(found.accelerator)}: ${said[found.state] || found.state}${users}. `;
+    item.append(line);
+    for (const other of found.try_instead) {
+      const use = document.createElement("button");
+      use.type = "button";
+      use.className = "btn ghost";
+      use.textContent = `Use ${prettyKey(other)}`;
+      use.setAttribute("aria-label", `${found.label}: use ${prettyKey(other)} instead`);
+      use.addEventListener("click", () => {
+        const row = hotkeys.find((h) => h.id === found.id);
+        if (row) pickKey(row, other);
+      });
+      item.append(use);
+    }
+    dom.shortcutCheckResults.append(item);
+  }
+  const head = worth.length
+    ? "Change the key here, or change it in the other program."
+    : "No clashes found.";
+  report(dom.shortcutCheckStatus, `${head} ${(result && result.limit) || ""}`.trim(), "");
+}
+
+async function checkShortcuts() {
+  dom.checkShortcuts.disabled = true;
+  report(dom.shortcutCheckStatus, "Checking…", "");
+  try {
+    renderShortcutCheck(await invoke("check_shortcuts"));
+    announce(dom.shortcutCheckStatus.textContent);
+  } catch (error) {
+    report(dom.shortcutCheckStatus, String(error.message || error), "bad");
+  } finally {
+    dom.checkShortcuts.disabled = false;
+  }
+}
+
+/** Runs the check the owner just asked for in the bar or in Live, once. */
+function runAskedCheck() {
+  let at = 0;
+  try {
+    at = Number(localStorage.getItem(CHECK_ASKED_KEY)) || 0;
+    if (at) localStorage.removeItem(CHECK_ASKED_KEY);
+  } catch { /* no storage: the button still checks */ }
+  if (at && Date.now() - at < 30000) loadHotkeys().then(checkShortcuts);
 }
 
 function startRecording(id, button) {
@@ -2239,6 +2342,7 @@ dom.saveHotkeys.addEventListener("click", async () => {
     // hand-written `invoke(...)`, on purpose.
     hotkeys = await saveHotkeys(bindings);
     renderHotkeys();
+    loadAltSpace();
     // A key left off on purpose is not "held by another application".
     const refused = hotkeys.filter((h) => !h.registered && h.accelerator);
     if (refused.length) {
@@ -2266,6 +2370,7 @@ dom.resetHotkeys.addEventListener("click", async () => {
   try {
     hotkeys = await invoke("reset_hotkeys");
     renderHotkeys();
+    loadAltSpace();
     report(dom.hotkeyStatus, "Back to the shipped combinations.", "ok");
   } catch (error) {
     report(dom.hotkeyStatus, String(error.message || error), "bad");
@@ -2273,6 +2378,19 @@ dom.resetHotkeys.addEventListener("click", async () => {
 });
 
 loadHotkeys();
+
+dom.checkShortcuts.addEventListener("click", checkShortcuts);
+window.addEventListener("storage", (event) => {
+  if (event.key === CHECK_ASKED_KEY && event.newValue) runAskedCheck();
+});
+// A shortcut changed by asking: read the list again, so Save does not undo it.
+if (IS_TAURI && TAURI.event) {
+  TAURI.event.listen("hotkeys-changed", () => {
+    loadHotkeys();
+    loadAltSpace();
+  });
+}
+runAskedCheck();
 
 /* R6: the Alt+Space row above the shortcut list. Read once when Settings
    opens (the startup retries may still have been running when the window was

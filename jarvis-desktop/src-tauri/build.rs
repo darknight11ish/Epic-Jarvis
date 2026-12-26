@@ -1024,6 +1024,10 @@ fn main() {
             // silently - the audit's check_invoke_grants caught exactly that.
             "alt_space_status",
             "reclaim_alt_space",
+            // A shortcut changed by asking (the Atlas bar), and "Check for
+            // clashes" (Settings; reads only).
+            "set_shortcut",
+            "check_shortcuts",
             "hide_widget",
             "resize_desktop_widget",
             "set_widget_always_on_top",

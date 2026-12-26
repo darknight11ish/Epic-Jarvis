@@ -440,6 +440,10 @@ permissions = [
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
   # `reset_hotkeys` stay with the settings window.
   "allow-get-hotkeys",
+  # ONE shortcut, when the owner asks in the bar or in Live (2026-12-26): on,
+  # off, or one new combination. Never Stop everything, and a combination
+  # Windows refuses is not kept. See `hotkeys.rs` `set_shortcut`.
+  "allow-set-shortcut",
   # READ-ONLY. "How full is this chat" (2026-12-13): whether to draw the line
   # under the chat. `set_chat_fullness` stays with the settings window.
   "allow-get-chat-fullness",
@@ -648,6 +652,10 @@ permissions = [
   # same reason the three above are: a key is a machine-wide binding.
   "allow-alt-space-status",
   "allow-reclaim-alt-space",
+  # "Check for clashes" (shortcut_check.rs). Reads only: running programs'
+  # names, the shortcut keys on Start menu and Desktop shortcuts, and whether
+  # Windows would give a combination, which is claimed and let go at once.
+  "allow-check-shortcuts",
   # Updates. `install_update` replaces the running executable, which is the
   # largest single thing this app can do to the machine — so it lives here,
   # behind the window a person has to open deliberately, and it is a separate

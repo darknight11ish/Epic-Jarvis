@@ -7270,7 +7270,7 @@
       "name": "Keyboard shortcuts",
       "group": "The PC itself",
       "surface": "desktop",
-      "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only.",
+      "where": "PC: Settings, Shortcuts has the global keys and lets you change each one. The notes editor's Ctrl+B bold, Ctrl+I italic, Ctrl+K wikilink, Ctrl+E code, Ctrl+Shift+X strikethrough, Ctrl+Shift+Q quote, Ctrl+2/3 headings and Ctrl+Shift+7/8/9 lists work inside the Notes plate only. Any global key but Stop everything can be turned off there or by asking, and Check for clashes shows what else on the PC may use one.",
       "control": {
         "type": "refused",
         "setting_keys": [],

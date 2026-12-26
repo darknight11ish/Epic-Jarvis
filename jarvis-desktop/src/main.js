@@ -2161,6 +2161,12 @@ function applyAppSettingFromRoute(route) {
     saveHeard,
     saveOpenBarShown,
     saveIdleNew: saveIdleNewChoice,
+    showShortcutCheck: () => {
+      try {
+        localStorage.setItem("atlas.shortcutCheck", String(Date.now()));
+      } catch { /* no storage: Settings opens at Shortcuts, with its button */ }
+      goToSettingsPlace("shortcuts");
+    },
     textSize: currentZoom,
     // Every other window follows the saved size by itself; this one does not
     // hear its own save, so its height is fitted again here.
