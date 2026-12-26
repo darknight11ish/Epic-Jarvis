@@ -17381,7 +17381,7 @@ def _adding_howto_question(raw) -> Optional[Intent]:
 _ABOUT_WHAT = r"(?:what(?:'s|\s+is)|whats|explain|what\s+does)\s+"
 _ABOUT_MEAN = r"(?:\s+(?:mean|in\s+atlas|here))?"
 _ABOUT_WORDS = (
-    ("approval_card", _ABOUT_WHAT + r"(?:an?\s+|the\s+)?approval\s+cards?" + _ABOUT_MEAN),
+    ("approval_card", _ABOUT_WHAT + r"(?:an?\s+|the\s+)?approval\s+card" + _ABOUT_MEAN),
     ("brain", _ABOUT_WHAT + r"(?:the\s+)?brain(?:\s+(?:screen|window|tab))?" + _ABOUT_MEAN),
     # "a model", never "the model": "what is the model" asks which one is on.
     ("model", _ABOUT_WHAT + r"an?\s+(?:ai\s+|language\s+)?model" + _ABOUT_MEAN),
