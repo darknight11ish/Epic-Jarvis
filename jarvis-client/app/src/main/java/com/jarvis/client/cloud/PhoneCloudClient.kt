@@ -1,5 +1,7 @@
 package com.jarvis.client.cloud
 
+import com.jarvis.client.offline.PhoneOffline
+import com.jarvis.client.offline.PhoneOfflineAndroid
 import okhttp3.CookieJar
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -37,6 +39,8 @@ class PhoneCloudClient(private val keys: CloudKeyStore) {
             .cookieJar(CookieJar.NO_COOKIES)
             .cache(null)
             .addNetworkInterceptor(ownHostOnly)
+            // The phone's Offline switch (offline/PhoneOffline.kt): no "allow once" for the cloud.
+            .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.CLOUD))
             .build()
     }
 
