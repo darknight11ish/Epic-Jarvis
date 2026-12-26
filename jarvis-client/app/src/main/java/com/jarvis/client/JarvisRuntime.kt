@@ -842,13 +842,13 @@ object JarvisRuntime {
     ): String {
         val w = com.jarvis.client.data.AppCommandWords
         return when (asked) {
-            w.Asked.ListThem -> w.listed(store.commands(), store.entries().associate { it.packageName to it.label })
-            w.Asked.IsItOn -> if (store.optionOn()) w.IS_ON_YES else w.IS_ON_NO
-            is w.Asked.Switch -> {
+            com.jarvis.client.data.AppCommandWords.Asked.ListThem -> w.listed(store.commands(), store.entries().associate { it.packageName to it.label })
+            com.jarvis.client.data.AppCommandWords.Asked.IsItOn -> if (store.optionOn()) w.IS_ON_YES else w.IS_ON_NO
+            is com.jarvis.client.data.AppCommandWords.Asked.Switch -> {
                 store.setOption(asked.on)
                 if (asked.on) w.SWITCHED_ON else w.SWITCHED_OFF
             }
-            is w.Asked.Remove -> {
+            is com.jarvis.client.data.AppCommandWords.Asked.Remove -> {
                 val key = com.jarvis.client.data.AppCommands.key(asked.phrase)
                 val found = store.commands()
                     .firstOrNull { com.jarvis.client.data.AppCommands.key(it.phrase) == key }
@@ -859,7 +859,7 @@ object JarvisRuntime {
                     w.removed(found.phrase)
                 }
             }
-            is w.Asked.Add -> addSpokenCommand(store, asked)
+            is com.jarvis.client.data.AppCommandWords.Asked.Add -> addSpokenCommand(store, asked)
         }
     }
 
