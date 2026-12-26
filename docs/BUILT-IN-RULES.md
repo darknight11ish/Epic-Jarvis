@@ -17,9 +17,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Keys are kept secret.** Atlas may hold keys for services you connect. A key goes only to the service it belongs to, is never written in a log, and is never saved as plain text.  
   *Who and when:* You decided on 17 September 2026 to allow keys. Before that they were banned completely.  
   *Change it:* This one is fixed: no switch turns it off.
-- **Atlas never approves its own requests.** When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. If an app may be showing old information, you cannot approve until it reconnects.  
-  *Who and when:* It is the fourth of the five fixed rules. You reworded it on 23 December 2026 so a yes can cover one job or one hour.  
-  *Change it:* This one is fixed: no switch turns it off.
+- **Atlas never approves its own requests.** When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. GitHub has three shortcuts you may switch on: one card for a whole job, no card to re-run a test or open a draft, and projects whose pull requests merge by themselves. The last two stay on until you turn them off. If an app may be showing old information, you cannot approve until it reconnects.  
+  *Who and when:* It is the fourth of the five fixed rules. You reworded it on 23 December 2026 so a yes can cover one job or one hour, and on 26 December 2026 you added three GitHub shortcuts, each off until you turn it on.  
+  *Change it:* Say "which GitHub shortcuts are on" to see them. Turning one off is instant.
 - **Atlas is not for sale.** Atlas is a personal project. It is not sold or listed in the Play Store.  
   *Who and when:* It is the fifth fixed rule. You said on 28 September 2026 that it will never be commercialized.  
   *Change it:* This one is fixed: no switch turns it off.
@@ -113,6 +113,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 23 December 2026, A new AI model needs your yes: You allowed the phone to browse the list of new models.
 - 23 December 2026, The phone may do more than it used to: You allowed the model list, memory map editing and deep settings on the phone.
 - 22 December 2026, Private things stay on your PC: You allowed one exception: an email or file result in Atlas Live may go to an online AI, after a card every time.

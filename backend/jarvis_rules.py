@@ -117,13 +117,18 @@ RULES = (
     _r("no_self_approve", "fixed", "Atlas never approves its own requests",
        "When something needs your yes, only you can give it. A yes can cover one named "
        "job, or trusted mode for one hour; it expires, ends on restart and lists what "
-       "it did. If an app may be showing old information, you cannot approve until it "
-       "reconnects.",
+       "it did. GitHub has three shortcuts you may switch on: one card for a whole job, "
+       "no card to re-run a test or open a draft, and projects whose pull requests merge "
+       "by themselves. The last two stay on until you turn them off. If an app may be "
+       "showing old information, you cannot approve until it reconnects.",
        "So a mistake, or a trick hidden in a web page, cannot say yes for you.",
        "you", "It is the fourth of the five fixed rules. You reworded it on 23 December "
-       "2026 so a yes can cover one job or one hour.", _KEEP,
+       "2026 so a yes can cover one job or one hour, and on 26 December 2026 you added "
+       "three GitHub shortcuts, each off until you turn it on.",
+       "Say \"which GitHub shortcuts are on\" to see them. Turning one off is instant.",
        ("CLAUDE.md", "The app never acts without the owner's yes"),
        r"approv(?:e|es|ing|al|als) (?:itself|yourself|things|its own|your own|automatically)|auto.?approv\w*|self.?approv\w*",
+       changed=(("2026-12-26", "You added three GitHub shortcuts, each off until you turn it on."),),
        why_asks=r"(?:never |not |don't )?approve\b.{0,20}\b(?:yourself|itself|automatically|for me|on your own)"),
     _r("non_commercial", "fixed", "Atlas is not for sale",
        "Atlas is a personal project. It is not sold or listed in the Play Store.",

@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
 import jarvis_grants as G
@@ -507,7 +507,23 @@ def _merge_state(request: Any) -> tuple:
 
 
 def consider(name: str, args: dict, request: Any, tier: str, job: str,
-             secret: bool = False) -> dict:
+             secret: bool = False, private: bool = False) -> dict:
+    """Whether this prepared call may run without its own card: a plan or
+    trusted window, the job the owner approved in one card, or their "skip
+    cards for low-risk steps" setting. `private`: this turn read something of
+    the owner's that is not GitHub, so words going out ask again."""
+    got = _consider_windows(name, args, request, tier, job, secret)
+    if got["run"]:
+        return got
+    for check in (_job_cover, _low_risk):
+        more = check(name, args, request, tier, job, secret, private)
+        if more:
+            return more
+    return got
+
+
+def _consider_windows(name: str, args: dict, request: Any, tier: str, job: str,
+                      secret: bool = False) -> dict:
     """Whether an open window covers this prepared call.
 
     -> {"run": True, "grant_id", "line"} to run with no card, or
@@ -604,6 +620,292 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str,
             "line": _said(line) + PLAN_MARK}
 
 
+# --------------------------------------------------------------------------
+#   The owner's three loosenings (2026-12-26: "All three, off to start")
+# --------------------------------------------------------------------------
+#
+# Settings in jarvis_github's prefs file, each off until the owner turns it on.
+# Turning one ON is one card (below); turning it OFF is instant. They never
+# cover a merge, a new repository, changing an existing test, a conflict merge,
+# or anything read back as secret.
+
+JOB_MARK = " - part of the job you approved."
+SKIP_MARK = " - no card, by your setting."
+JOB_SECONDS = 3600
+_JOBS: dict = {}            # conversation -> the one job approved there
+
+
+def _gh_switch(name: str) -> bool:
+    try:
+        import jarvis_github
+        return jarvis_github.switch_on(name)
+    except Exception:                                   # noqa: BLE001
+        return False                                    # cannot tell: ask
+
+
+def _may_skip(tier: str, secret: bool) -> bool:
+    """The things that are true for every card-less run of either setting."""
+    return (tier == "ask" and not secret and not lockdown_on()
+            and stream_fresh())
+
+
+def _is_draft(args: dict, request: Any) -> bool:
+    body = getattr(request, "body", None) or {}
+    return body.get("draft", args.get("draft")) is True
+
+
+def _low_risk(name: str, args: dict, request: Any, tier: str, job: str,
+              secret: bool, private: bool) -> Optional[dict]:
+    """Re-running a test, or opening a draft pull request (nothing is merged)."""
+    if not _gh_switch("skip_low_risk") or not _may_skip(tier, secret):
+        return None
+    write = write_of(name, args, request)
+    if write is None:
+        return None
+    op = str(getattr(request, "workflow_op", "") or (args or {}).get("action")
+             or "").strip().lower()
+    write["op"] = op
+    rerun = (write["kind"] == "rerun"
+             or (write["kind"] == "workflow" and op == "rerun_failed"))
+    draft = write["kind"] == "open_pr" and _is_draft(args or {}, request)
+    if draft:
+        # Its title and body are public words written by the model, so a turn
+        # that read anything private asks as usual.
+        if private:
+            return None
+    elif not rerun:
+        return None
+    return {"run": True, "grant_id": "skip-low-risk", "kind": write["kind"],
+            "line": _said(write) + SKIP_MARK}
+
+
+def job_lines(name: str, request: Any) -> str:
+    """What to add to a "prepare" card when one card may cover the whole job.
+    "" when the setting is off or this is not the first step of a job."""
+    if not _gh_switch("job_card") or lockdown_on():
+        return ""
+    stage = str(getattr(request, "fix_stage", "") or "") if name == \
+        "github_fix_and_push" else (
+            str(getattr(request, "open_stage", "") or "")
+            if name == "github_open_pr" else "")
+    if stage != "prepare":
+        return ""
+    repo = str(getattr(request, "repo", "") or "")
+    number = str(getattr(request, "number", "") or "")
+    where = (f"pull request #{number} in {repo}" if number else
+             f"the new branch {getattr(request, 'head_ref', '')} in {repo}")
+    steps = ("change files in Atlas's copy, run the project's checks there (only "
+             "inside the locked box; without it they still ask), and push"
+             + ("" if number else
+                " and open the pull request as a draft") )
+    return ("ONE CARD FOR THE WHOLE JOB (your setting): a yes also lets Atlas "
+            f"{steps}, for {where} only, without more cards, for up to 60 "
+            "minutes. It never merges. Changing an existing test asks again, and "
+            "so does anything else. Say 'stop the GitHub job' to end it early.")
+
+
+def open_job(job: str, name: str, args: dict, request: Any) -> bool:
+    """A person approved a card that carried job_lines(): remember the job."""
+    job = str(job or "").strip()
+    if not job or not job_lines(name, request):
+        return False
+    number = str(getattr(request, "number", "") or "")
+    with _LOCK:
+        _JOBS[job] = {"repo": str(getattr(request, "repo", "") or ""),
+                      "number": number,
+                      "branch": "" if number else
+                                str(getattr(request, "head_ref", "") or ""),
+                      "until": _now() + timedelta(seconds=JOB_SECONDS),
+                      "done": []}
+    return True
+
+
+def _job_cover(name: str, args: dict, request: Any, tier: str, job: str,
+               secret: bool, private: bool) -> Optional[dict]:
+    """A later step of the job approved in one card, on the same target."""
+    job = str(job or "").strip()
+    with _LOCK:
+        held = _JOBS.get(job)
+    if held is None or name not in ("github_fix_and_push", "github_open_pr"):
+        return None
+    if _now() >= held["until"] or not _gh_switch("job_card"):
+        with _LOCK:
+            _JOBS.pop(job, None)
+        return None
+    if not _may_skip(tier, secret):
+        return None
+    repo = str(getattr(request, "repo", "") or "")
+    number = str(getattr(request, "number", "") or "")
+    branch = str(getattr(request, "head_ref", "") or "")
+    if repo.casefold() != held["repo"].casefold() or number != held["number"] \
+            or (not number and branch != held["branch"]):
+        return None
+    write = write_of(name, args, request)
+    if write is None:
+        # The checks run the project's code on this PC, so they are covered only
+        # when the card said the locked box runs them.
+        if (str(getattr(request, "fix_stage", "") or "") != "check"
+                or getattr(request, "check_boxed", False) is not True):
+            return None
+        where = f"pull request #{number}" if number else f"the new branch {branch}"
+        return {"run": True, "grant_id": "job-card", "kind": "check",
+                "line": f"Ran the checks on {where} in {repo}{JOB_MARK}"}
+    kind = write["kind"]
+    if kind == "edit_file" and getattr(request, "test_change", False):
+        return None
+    if kind in ("push_fix", "open_pr") and private:
+        return None
+    if kind == "open_pr" and not _is_draft(args or {}, request):
+        return None
+    if kind not in ("edit_file", "push_fix", "open_pr"):
+        return None
+    write.setdefault("op", "")
+    return {"run": True, "grant_id": "job-card", "kind": kind,
+            "line": _said(write) + JOB_MARK}
+
+
+def end_jobs(why: str = "") -> int:
+    """Forget every approved job. How many there were."""
+    with _LOCK:
+        n = len(_JOBS)
+        _JOBS.clear()
+    return n
+
+
+def stop_job() -> str:
+    if end_jobs("you said to stop"):
+        return "The GitHub job is ended. Each step asks by itself again."
+    return "There is no approved GitHub job running."
+
+
+SWITCH_WORDS = {
+    "job_card": (
+        "one card for a whole GitHub job",
+        "Turn on ONE CARD FOR A WHOLE GITHUB JOB?\n\n"
+        "Today each step of fixing something on GitHub asks you on its own card. "
+        "With this on, the first card of a job can also approve the steps after "
+        "it: changing files in Atlas's copy, running the project's checks (only "
+        "inside the locked box), pushing, and opening a draft pull request. It is "
+        "for one repository and one pull request or new branch, for up to an "
+        "hour, and it never merges. Each step is still listed as it happens.\n\n"
+        "You can turn it off at any time, and it stops at once."),
+    "skip_low_risk": (
+        "no cards for low-risk GitHub steps",
+        "Turn on NO CARDS FOR LOW-RISK GITHUB STEPS?\n\n"
+        "With this on, Atlas re-runs a failed test, and opens a DRAFT pull "
+        "request, without asking. A draft is a proposal: nothing is merged. "
+        "Pushing a draft's branch usually starts the project's tests. A draft "
+        "whose words could include something private from the chat still asks. "
+        "Each one is listed as it happens.\n\n"
+        "You can turn it off at any time, and it stops at once."),
+}
+MERGE_CARD = (
+    "Let pull requests in {repo} MERGE BY THEMSELVES?\n\n"
+    "While this is on, about every 10 minutes Atlas looks at {repo} and merges "
+    "an open pull request with no card when ALL of these are true: you opened "
+    "it, its branch is in {repo} itself (never a copy from someone else), it is "
+    "not a draft or on hold, it merges into the main branch, every check on it "
+    "has finished and passed (there must be at least one), and GitHub says it "
+    "can merge. It works while no app is open, and each merge is listed in your "
+    "news. A project with weak tests can merge a broken change.\n\n"
+    "You can turn it off at any time, and it stops at once.\n\n"
+    "Repository: {repo}")
+
+_ASKING: dict = {}          # key -> {"withdrawn": bool} while a card waits
+
+
+def _loosen_key(name: str, repo: str) -> str:
+    return f"merge:{repo.casefold()}" if name == "auto_merge" else name
+
+
+def request_loosen(name: str, on: bool, repo: str = "", *,
+                   gate_check: Optional[Callable] = None, here: bool = True,
+                   start: Optional[Callable] = None) -> str:
+    """Turn one of the three settings on (one card, PC only) or off (at once).
+    `name`: job_card, skip_low_risk or auto_merge (which needs `repo`)."""
+    try:
+        import jarvis_github as GH
+    except Exception:                                   # noqa: BLE001
+        return "GitHub tools are not installed on this PC."
+    repo = str(repo or "").strip().rstrip(".")
+    if name == "auto_merge":
+        if not _REPO.fullmatch(repo):
+            return ("Which project? Say it like this: merge owner/name by "
+                    "itself when tests pass.")
+        label = f"merging {repo} by itself"
+        is_on = repo.casefold() in {r.casefold() for r in GH.auto_merge_repos()}
+    elif name in SWITCH_WORDS:
+        label = SWITCH_WORDS[name][0]
+        is_on = GH.switch_on(name)
+    else:
+        return "There is no setting like that."
+    key = _loosen_key(name, repo)
+
+    def save(value: bool) -> str:
+        return (GH.save_auto_merge(repo, value) if name == "auto_merge"
+                else GH.save_switch(name, value))
+
+    if not on:
+        with _LOCK:
+            if key in _ASKING:
+                _ASKING[key]["withdrawn"] = True
+        if name == "job_card":
+            end_jobs("you turned it off")
+        problem = save(False)
+        if problem:
+            return f"I could not turn that off: {problem}."
+        return f"Turned off {label}." if is_on else f"Already off: {label}."
+    if is_on:
+        return f"Already on: {label}."
+    if not here:
+        return "That can only be turned on from your PC."
+    if lockdown_on():
+        return "Lockdown is on, so everything asks. It stays off."
+    with _LOCK:
+        if key in _ASKING:
+            return "The card for that is already waiting on your PC."
+        state = _ASKING[key] = {"withdrawn": False}
+
+    def ask() -> None:
+        try:
+            check = gate_check
+            if check is None:
+                import jarvis_gate
+                check = jarvis_gate.check
+            card = (MERGE_CARD.format(repo=repo) if name == "auto_merge"
+                    else SWITCH_WORDS[name][1])
+            v = check("change_own_config", {"text": card, "setting": label}, card)
+            yes = (getattr(v, "allowed", False) is True
+                   and getattr(v, "outcome", None) == "approved")
+            if yes and not state["withdrawn"] and not lockdown_on():
+                save(True)
+        except Exception:                               # noqa: BLE001 - stays off
+            pass
+        finally:
+            with _LOCK:
+                _ASKING.pop(key, None)
+
+    (start or (lambda fn: threading.Thread(target=fn, daemon=True).start()))(ask)
+    return ("I have put a card on your PC. It stays off until you approve it.")
+
+
+def loosen_status() -> str:
+    """Which of the three are on, in plain words."""
+    try:
+        import jarvis_github as GH
+        job, skip = GH.switch_on("job_card"), GH.switch_on("skip_low_risk")
+        repos = GH.auto_merge_repos()
+    except Exception:                                   # noqa: BLE001
+        return "GitHub tools are not installed on this PC."
+    return "\n".join([
+        f"One card for a whole job: {'on' if job else 'off'}.",
+        f"No cards for re-running a test or opening a draft: "
+        f"{'on' if skip else 'off'}.",
+        ("Merging by itself: " + ", ".join(repos) + "." if repos
+         else "Merging by itself: off."),
+    ])
+
+
 def did(cover: dict, ok: bool) -> str:
     """After a covered write ran: note it, and give the line for the answer."""
     line = str(cover.get("line") or "")
@@ -611,6 +913,10 @@ def did(cover: dict, ok: bool) -> str:
         return ""
     if not ok:
         line = "Tried, and it did not work: " + line
+    if line.endswith(JOB_MARK):
+        with _LOCK:
+            for held in _JOBS.values():
+                held["done"].append(line)
     if line.endswith(TRUSTED_MARK):     # a plan's write is not the window's
         with _LOCK:
             _DONE.append(line[:-len(TRUSTED_MARK)])
@@ -781,9 +1087,9 @@ PLANS_ENDED = ("The GitHub plan you approved is ended too; each write asks by "
 
 
 def end_plans(why: str) -> int:
-    """End every approved plan, and any plan card still waiting. How many
-    live plans there were."""
-    ended = 0
+    """End every approved plan and job, and any plan card still waiting. How
+    many live plans and jobs there were."""
+    ended = end_jobs(why)
     with _LOCK:
         _STOPS[0] += 1
         now = _now()

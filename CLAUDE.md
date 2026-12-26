@@ -198,6 +198,16 @@ still off the phone", and the read-only Galaxy picture. Still off: approving in
 bulk, clearing a rush latch, public tunnels and speech-to-text in a client
 (with the one offline exception above).
 
+Amended by the owner on 2026-12-26: **GitHub has three shortcuts, each off
+until he turns it on with one card.** (1) One card may cover one whole GitHub
+job: a named job like any other, for one repository and pull request or new
+branch, at most an hour, never a merge. (2) Re-running a test and opening a
+draft pull request may run with no card. (3) A project he names may merge his
+own pull requests by itself once every check passes. The last two stay on
+until he turns them off, and merging by itself also works with no app open,
+like the pull request worker. This is for GitHub only; ask before loosening it
+further.
+
 Atlas answers "what are your rules?" from `backend/jarvis_rules.py`, never from
 the model's memory. A change to a rule changes that file too
 (`decisions.d/README.md`; `backend/test_rules.py` enforces it).
