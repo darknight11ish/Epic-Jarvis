@@ -1,0 +1,35 @@
+{
+ "ok": true,
+ "id": "r_6cd406e19c8c6231",
+ "title": "Talk",
+ "about": "",
+ "added": "2026-12-26",
+ "seconds": 40.0,
+ "transcript": "ready",
+ "transcript_said": "",
+ "marks": [],
+ "lines": [
+  {
+   "i": 14,
+   "at": 1,
+   "speaker": "Rosa",
+   "words": "The blue bicycle leaned on the bakery wall all summer long, in 1952."
+  },
+  {
+   "i": 15,
+   "at": 9,
+   "speaker": "Rosa",
+   "words": "My father cried that night and never spoke of it again."
+  },
+  {
+   "i": 16,
+   "at": 20,
+   "speaker": "Rosa",
+   "words": "In the morning there was bread as if nothing had happened. That was 1958."
+  }
+ ],
+ "speakers": [
+  "Rosa"
+ ],
+ "piece": 15.0
+}
