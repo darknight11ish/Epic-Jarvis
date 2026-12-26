@@ -92,6 +92,8 @@ for said, key, value in (
     ("turn the floating preview card on", "needs_you_card", True),
     ("turn on tab dots", "tab_dots", True),
     ("turn off the dots on the tabs", "tab_dots", False),
+    ("turn on simple home", "simple_home", True),
+    ("turn off the simple home screen", "simple_home", False),
     ("turn on thumbs under answers", "answer_thumbs", True),
     ("turn the thumbs off", "answer_thumbs", False),
     ("turn on steps under answers", "answer_steps", True),

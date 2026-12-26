@@ -3181,6 +3181,11 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   the "Open the card" line and, when on, the floating needs-you card. The
   chat setting `tab_dots` is the phone app's only; asked on the PC it says so.
   No route, so `tools/check_parity.py` has nothing new.
+- **Simple Home is the phone's** (2026-12-26, the owner's "Tidy plus Simple
+  Home"). It trims the phone's Home screen (`ui/screens/SimpleHome.kt`) to the
+  face, the chat and the box, and the desktop has no Home screen of that shape:
+  its window is already the chat with the bar. The chat setting `simple_home`
+  is the phone app's only; asked on the PC it says so. No route.
 - **The desktop's "Working now" strip and its Open conversation buttons are
   desktop-only** (2026-12-18; `docs/JARVIS-API.md`, "Working now, and whose
   conversation it is"). The server's `activity` event and SSE `hello` snapshot

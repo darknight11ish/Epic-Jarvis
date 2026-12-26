@@ -54,6 +54,8 @@ object AppSettingRoute {
         ),
         // Dots on the tabs row, and thumbs under every answer (2026-12-19).
         "tab_dots" to ON_OFF,
+        // Simple Home (2026-12-26): Look.simpleHome.
+        "simple_home" to ON_OFF,
         "answer_thumbs" to ON_OFF,
         "answer_steps" to ON_OFF,
         "answer_usage" to ON_OFF,
