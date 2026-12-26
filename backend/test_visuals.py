@@ -290,6 +290,118 @@ except Exception as exc:  # noqa: BLE001
     traceback.print_exc()
     check("the chat turn test ran", False, repr(exc))
 
+# --------------------------------------------------------------------------
+#   "Make it a line chart": changing the card this chat just showed
+# --------------------------------------------------------------------------
+V.forget()
+for words in ("make it a line chart", "add two more flashcards", "remove the last step",
+              "make the quiz shorter", "turn it into a quiz", "redo it as a flowchart"):
+    check(f"{words!r} asks to change a card", V.wants_change(words))
+for words in ("turn off picture cards", "switch on the flashcards", "what time is it",
+              "show me the weather", ""):
+    check(f"{words!r} does not", not V.wants_change(words))
+check("only a named picture takes a sentence from code",
+      V.names_card("make the quiz shorter") and not V.names_card("add that to my list"))
+kept = V.keep(V.validate(FC))
+V.remember("chat-a", kept, False, now=1000)
+check("this chat's card is found again", V.last("chat-a", now=1001) == (V.validate(FC), False))
+check("another chat has none", V.last("chat-b", now=1001) is None)
+check("an old card is left alone", V.last("chat-a", now=1000 + V.CHANGE_SECONDS + 1) is None)
+V.remember("", kept); V.remember(None, kept); V.remember("chat-c", "0" * 32)
+check("no chat id, or no card, keeps nothing", V.last("") is None and V.last("chat-c") is None)
+
+try:
+    def _ask(words, calls_made, conversation="chat-change", **request):
+        rounds = [{"choices": [{"message": {"role": "assistant", "tool_calls": [
+            {"id": f"c{i}", "function": {"name": "show_visual", "arguments": json.dumps(a)}}
+            for i, a in enumerate(calls_made)]}}]}] if calls_made else []
+        rounds.append({"choices": [{"message": {"role": "assistant", "content": "Done."}}]})
+        opener, calls = TA.scripted_stream(rounds)
+        streamed = []
+        with TA.NoRealIO():
+            AG.run_local_turn(
+                [{"role": "user", "content": words, "provenance": "typed"}], "qwen3:8b",
+                ollama_url="http://127.0.0.1:11434", stream_out=streamed.append,
+                gate_check=TA.allow, open_stream=opener, enabled_tools={"show_visual"},
+                request={"conversation_id": conversation, **request})
+        notes = [m["content"] for m in calls[0]["messages"]
+                 if m.get("role") == "system" and m["content"].startswith(AG.CARD_CHANGE_NOTE)]
+        return notes, calls
+
+    V.forget()
+    _ask("make me flashcards of one Spanish word", [FC])
+    notes, calls = _ask("make it say adios instead", [])
+    check("a change request is told what the card says",
+          len(notes) == 1 and V.validate(FC)["cards"][0]["front"] in notes[0], repr(notes))
+    check("... just before the owner's words",
+          calls[0]["messages"][-1]["role"] == "user"
+          and calls[0]["messages"][-2]["content"] == notes[0])
+    check("... and the tool is offered",
+          any(t["function"]["name"] == "show_visual" for t in calls[0].get("tools") or []))
+    check("... pasted words are not the owner asking",
+          AG._card_to_change("chat-change", "") is None)
+    notes, _c = _ask("what is the capital of France", [])
+    check("another question is not", notes == [])
+    notes, _c = _ask("make it shorter", [], conversation="chat-other")
+    check("nor another chat", notes == [])
+    _ask("make me flashcards of one Spanish word", [FC], conversation="chat-temp", temporary=True)
+    check("a temporary chat keeps no card", V.last("chat-temp") is None)
+except Exception as exc:  # noqa: BLE001
+    import traceback
+    traceback.print_exc()
+    check("the change turn test ran", False, repr(exc))
+
+try:
+    import jarvis_claims as CL
+    drawn = [{"tool": "show_visual", "ran": True, "ok": True}]
+    for words in ("Done.", "I've made the flashcards.", "I've changed it to a line chart.",
+                  "I've added two more cards."):
+        check(f"a drawn card backs {words!r}",
+              CL.strip_false_completion(words, drawn)[1] == 0
+              and not CL.unbacked_claim(words, drawn))
+    for words in ("I've saved the chart to your files.", "I've sent the flashcards to Sam.",
+                  "I've added the chart to your calendar.", "I've turned off the lights."):
+        check(f"... but not {words!r}",
+              CL.strip_false_completion(words, drawn)[1] == 1 and CL.unbacked_claim(words, drawn))
+    check("... and without a card nothing is backed",
+          CL.unbacked_claim("I've added two more cards.", []))
+except Exception as exc:  # noqa: BLE001
+    import traceback
+    traceback.print_exc()
+    check("the claims test ran", False, repr(exc))
+
+# the fast path: a change that names the card goes to the model, and the
+# switch is the tool's own card
+try:
+    import jarvis_quick as Q
+
+    def _quick(words, conversation="chat-q"):
+        r = Q.answer(words, conversation=conversation, peer="127.0.0.1", local=True,
+                     messages=[{"role": "user", "content": words}])
+        return r.intent if r else "model"
+
+    V.forget()
+    V.remember("chat-q", V.keep(V.validate(FC)))
+    check("'make the quiz shorter' goes to the model while a card is up",
+          _quick("make the quiz shorter") == "model", _quick("make the quiz shorter"))
+    check("... and stays with the phone's layout words without one",
+          _quick("make the quiz shorter", "chat-none") != "model")
+    check("asking for picture cards is not asking for a picture to be made",
+          Q._PICTURES.fullmatch("make me picture cards about space") is None
+          and Q._PICTURES.fullmatch("make me a picture of a cat") is not None)
+    for words in ("turn on picture cards", "turn off picture cards"):
+        got = Q.match(words)
+        check(f"{words!r} is the tool's own switch",
+              got is not None and got.name == "tool_switch_offer"
+              and got.f.get("tool") == "show_visual", repr(got))
+    got = Q.match("what does the picture cards tool do?")
+    check("asking about the tool answers from its own description",
+          got is not None and got.name == "tool_profile", repr(got))
+except Exception as exc:  # noqa: BLE001
+    import traceback
+    traceback.print_exc()
+    check("the fast path test ran", False, repr(exc))
+
 # both apps draw from ONE contract written from this module (slices 2 and 3)
 import subprocess  # noqa: E402
 r = subprocess.run([sys.executable, "-B", str(HERE.parent / "tools" / "gen_visual_cases.py"), "--check"],

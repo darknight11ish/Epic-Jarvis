@@ -742,9 +742,32 @@ def action_succeeded(steps) -> bool:
     return False
 
 
+#: A picture card really was drawn (show_visual, which changes nothing else):
+#: "I've made the chart" or "I've changed it to a line chart" is then true.
+#: Words about saving, sending or the owner's lists are still a claim.
+_ABOUT_THE_CARD = re.compile(
+    r"\b(?:cards?|flash ?cards?|charts?|graphs?|flow ?charts?|diagrams?|quiz|guide|steps?)\b"
+    r"|\b(?:changed|updated|redrawn|redrew|redone|turned|made|drawn|drew)\s+"
+    r"(?:it|them|that|this)\s+(?:in)?to\b"
+    r"|^\W*(?:all\s+)?done\W*$", re.I)
+_MORE_THAN_THE_CARD = re.compile(
+    r"\b(?:sav(?:ed?|ing)|sent|send\w*|e-?mail\w*|shar\w+|export\w*|texted|calendar|"
+    r"remind\w*|notes?|list|deck|files?|phone|vault|lights?|settings?)\b", re.I)
+
+
+def _card_backs(sentence: str, steps) -> bool:
+    drawn = any(isinstance(s, dict) and s.get("tool") == "show_visual"
+                and s.get("ran") and s.get("ok") is True for s in steps or ())
+    return bool(drawn and _ABOUT_THE_CARD.search(sentence.strip())
+                and not _MORE_THAN_THE_CARD.search(sentence))
+
+
 def unbacked_claim(text: str, steps) -> bool:
     """True when `text` claims an action and no action tool succeeded."""
-    return claims_done(text) and not action_succeeded(steps)
+    if action_succeeded(steps):
+        return False
+    return any(sentence_claims_action(m.group(0)) and not _card_backs(m.group(0), steps)
+               for m in _SENTENCE.finditer(text or ""))
 
 
 #: "I will call a tool." - the model saying it will act in place of acting
@@ -840,7 +863,8 @@ def strip_false_completion(text: str, steps) -> tuple:
     kept: list = []
     dropped = 0
     for i, part in enumerate(parts):
-        if i % 2 == 1 and part.strip() and sentence_claims_action(part):
+        if i % 2 == 1 and part.strip() and sentence_claims_action(part) \
+                and not _card_backs(part, steps):
             dropped += 1
             continue
         kept.append(part)
