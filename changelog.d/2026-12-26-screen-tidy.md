@@ -1,0 +1,1 @@
+- **Two screens tidied:** the phone's story check-in tree no longer draws over the words around it, and the PC's Settings "Jump to" list now puts each heading above its own links.
