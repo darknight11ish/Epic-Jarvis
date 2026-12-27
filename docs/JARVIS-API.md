@@ -991,6 +991,12 @@ or PIN first. The closed list is `APP_SETTINGS` in `jarvis_settings_registry.py`
 `"lively"`, `"liquid"`, `"scifi"` or `"custom"` - the one Motion setting ("set motion to
 calm", "turn off animations" means `"still"`), plus `motion_faces`, `motion_switches`,
 `motion_pages` and `motion_cards` (on/off), which hold one area still and pick Custom.
+The six status pictures (2026-12-27) are areas too, on by default: `motion_hourglass`
+(waiting), `motion_checkmark` (done), `motion_plane` (sending), `motion_fill`
+(downloading or updating), `motion_padlock` (approved) and `motion_moon` (quiet hours).
+Held still, a picture that stays on screen is a still drawing; the plane and the
+padlock, which are only movement, are not shown. Desktop: `status-art.js`; phone:
+`ui/parts/StatusArt.kt`.
 It can only reduce what Windows or Android already allow. The desktop keeps it in
 localStorage `jarvis.motion` (`motion.js`), the phone in `Look.motionChoice`. Movement
 only: no card, nothing leaves the device.

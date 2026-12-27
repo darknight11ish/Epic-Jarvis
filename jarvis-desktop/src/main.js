@@ -123,6 +123,7 @@ import {
 } from "./jarvis-link.js";
 import { startVoice, setVoiceMode, setLevel, attachSpeechSource } from "./voice.js";
 import { createReadAloudStop, readStillFresh } from "./read-aloud.js";
+import { followStatus, playMoment } from "./status-art.js";
 import { fqCreate, FQ_WORDS } from "./follow-up-queue.js";
 import { decide as decideMicPress, modeOf as micModeOf, DEFAULT_MODE as MIC_DEFAULT_MODE } from "./mic-press.js";
 import {
@@ -673,6 +674,15 @@ const dom = {
   previousAnswerSummary: $("previous-answer-summary"),
   previousAnswerBody: $("previous-answer-body"),
 };
+
+// The dot beside the answer's status line: a waiting hourglass or a done
+// checkmark instead (status-art.js). Watches only; changes nothing.
+followStatus({
+  root: document.documentElement,
+  dot: document.querySelector("#card-status .pulse"),
+  words: dom.cardStatusText,
+  waits: [STATUSES.approval, STATUSES.loading, "Paused for approval"],
+});
 
 /** Feasibility I110: a `notice.weight: "heavy"` card's Approve stays grey
  * for a moment and until `#approval-preview` has been in view - see
@@ -4975,6 +4985,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.startedAt = performance.now();
 
   setPhase("streaming");
+  playMoment("send");
   announce("Working on it.");
   openCard("Thinking…");
   dom.cursor.hidden = false;

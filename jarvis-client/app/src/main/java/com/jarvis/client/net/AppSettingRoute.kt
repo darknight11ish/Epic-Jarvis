@@ -41,6 +41,12 @@ object AppSettingRoute {
         "motion_switches" to ON_OFF,
         "motion_pages" to ON_OFF,
         "motion_cards" to ON_OFF,
+        "motion_hourglass" to ON_OFF,
+        "motion_checkmark" to ON_OFF,
+        "motion_plane" to ON_OFF,
+        "motion_fill" to ON_OFF,
+        "motion_padlock" to ON_OFF,
+        "motion_moon" to ON_OFF,
         // How switches move (2026-12-20): Look.toggleStyle, by its id.
         "toggle_style" to listOf("importance", "charge", "drop", "plain"),
         // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.

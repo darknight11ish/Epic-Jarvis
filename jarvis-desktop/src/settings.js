@@ -140,6 +140,7 @@ import {
 // types unless a type-checked file calls them, and this file is far too big to
 // put under `tsc --checkJs`. See src/hotkeys-bindings.js.
 import { saveHotkeys } from "./hotkeys-bindings.js";
+import { setFill, statusArt } from "./status-art.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -2909,6 +2910,25 @@ function formatBytes(n) {
   }
   return `${i === 0 ? value : value.toFixed(1)} ${units[i]}`;
 }
+
+/** The orb beside the update's progress bar (status-art.js). It shows exactly
+ *  while the bar does, and fills to the same real number. */
+function watchUpdateArt() {
+  const slot = document.getElementById("update-art");
+  if (!slot || !dom.updateProgress || typeof MutationObserver === "undefined") return;
+  const svg = statusArt("fill", { size: 24 });
+  slot.append(svg);
+  const paint = () => {
+    slot.hidden = dom.updateProgress.hidden;
+    const percent = parseFloat(dom.updateProgressFill.style.width);
+    setFill(svg, dom.updateProgress.dataset.indeterminate === "true" ? null : percent / 100);
+  };
+  const observer = new MutationObserver(paint);
+  observer.observe(dom.updateProgress, { attributes: true });
+  observer.observe(dom.updateProgressFill, { attributes: true, attributeFilter: ["style"] });
+  paint();
+}
+watchUpdateArt();
 
 function paintProgress({ downloaded, total }) {
   dom.updateProgress.hidden = false;

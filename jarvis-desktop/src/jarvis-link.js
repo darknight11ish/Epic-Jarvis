@@ -19,6 +19,7 @@ import { fallbackTitle, CARD_TIMED_OUT, countdownWords } from "./card-words.js";
 import { isReplaceCard } from "./replace-confirm.js";
 import { markMigrated, migrated, storeAnimal } from "./animal-shared.js";
 import { loadFaceTuning } from "./face-tuning.js";
+import { playMoment } from "./status-art.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -986,7 +987,10 @@ export async function decide(id, approved, optionId = null) {
   // `Option<T>` argument is simply absent - no error, just None. See
   // tests/ipc-args.mjs, which fails on a snake_case InvokeArgs key.
   if (optionId !== null && optionId !== undefined) args.optionId = String(optionId);
-  return TAURI.core.invoke("decide_approval", args);
+  const answer = await TAURI.core.invoke("decide_approval", args);
+  // The padlock opens (status-art.js) only once the yes has really landed.
+  if (approved) playMoment("approve");
+  return answer;
 }
 
 /**

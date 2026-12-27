@@ -208,6 +208,10 @@ data class Motion(
     val cardsStill: Boolean = false,
     /** The same for switches. */
     val switchesStill: Boolean = false,
+    /** Every part held still; the status pictures read it (StatusArt.kt). */
+    val held: Set<MotionArea> = emptySet(),
+    /** How much slower the repeating pictures run; Calm is slower. */
+    val loopPace: Float = 1f,
 ) {
     private fun d(ms: Int) = if (reduced) 0 else ms
 

@@ -41,6 +41,12 @@ export const PC_KEYS = Object.freeze({
   motion_switches: ["on", "off"],
   motion_pages: ["on", "off"],
   motion_cards: ["on", "off"],
+  motion_hourglass: ["on", "off"],
+  motion_checkmark: ["on", "off"],
+  motion_plane: ["on", "off"],
+  motion_fill: ["on", "off"],
+  motion_padlock: ["on", "off"],
+  motion_moon: ["on", "off"],
   // How switches move (2026-12-20): this computer's own, in switch-style.js.
   toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
@@ -213,7 +219,13 @@ export async function applyAppSetting(change, deps) {
       case "motion_faces":
       case "motion_switches":
       case "motion_pages":
-      case "motion_cards": {
+      case "motion_cards":
+      case "motion_hourglass":
+      case "motion_checkmark":
+      case "motion_plane":
+      case "motion_fill":
+      case "motion_padlock":
+      case "motion_moon": {
         const save = typeof deps.saveMotionArea === "function" ? deps.saveMotionArea : saveMotionArea;
         return save(change.key.slice("motion_".length), on)
           ? "" : failedLine(new Error("this computer would not save it"));

@@ -2554,6 +2554,28 @@ private fun StatusLine(
             )
         }
 
+        // The moon while quiet hours run on this phone (PhoneQuiet).
+        val quietNow by androidx.compose.runtime.produceState(false) {
+            while (true) {
+                value = com.jarvis.client.JarvisRuntime.phoneQuietNow()
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
+        if (quietNow) {
+            com.jarvis.client.ui.parts.StatusArt(
+                com.jarvis.client.ui.theme.MotionArea.MOON,
+                Modifier.padding(end = 6.dp).semantics { contentDescription = "Quiet hours" },
+            )
+        }
+        // The hourglass while a card waits for the owner's answer.
+        if (linked && !state.stale && state.pending.isNotEmpty()) {
+            com.jarvis.client.ui.parts.StatusArt(
+                com.jarvis.client.ui.theme.MotionArea.HOURGLASS,
+                Modifier.padding(end = 6.dp),
+                colour = chrome.warnMark,
+            )
+        }
+
         // Shown only while there is something to retry: offline, and also
         // "Catching up…" (phone walk-through, 2026-09-27). A link that is up
         // but has gone quiet - often a half-dead socket after the phone slept
@@ -4700,6 +4722,10 @@ private fun Reply(
     LaunchedEffect(streaming) {
         if (!streaming) com.jarvis.client.JarvisRuntime.refreshChatTools()
     }
+    // For the done checkmark: only an answer that streamed while shown.
+    var sawStreaming by remember { mutableStateOf(false) }
+    if (streaming) sawStreaming = true
+    val finishedHere = sawStreaming && !streaming
     // The same menu, asked for in words instead of with the chevron (the
     // owner's field test of 2026-11-01: "was this answer right?"). Only a
     // FINISHED answer opens: mid-stream there is no whole answer to mark, to
@@ -4759,6 +4785,15 @@ private fun Reply(
                 // offers to be marked or pinned.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Kicker("Atlas", color = if (streaming) LocalAccent.current else null)
+                    // The checkmark draws itself when an answer watched here
+                    // finishes; an older answer scrolled past has none.
+                    if (!streaming && finishedHere && text.isNotBlank()) {
+                        com.jarvis.client.ui.parts.StatusArt(
+                            com.jarvis.client.ui.theme.MotionArea.CHECKMARK,
+                            Modifier.padding(start = 6.dp),
+                            size = 14.dp,
+                        )
+                    }
                     if (!streaming && text.isNotBlank()) {
                         Spacer(Modifier.weight(1f))
                         MessageActionsButton(
@@ -4779,7 +4814,13 @@ private fun Reply(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        WorkingDots(chrome.textMid)
+                        // Waiting (a card, or the model waking up) is an
+                        // hourglass; working is the turning dots.
+                        if (waiting != null && com.jarvis.client.net.Steps.isWaiting(waiting)) {
+                            com.jarvis.client.ui.parts.StatusArt(com.jarvis.client.ui.theme.MotionArea.HOURGLASS)
+                        } else {
+                            WorkingDots(chrome.textMid)
+                        }
                         Text(
                             // What it is doing or waiting on, when the desktop
                             // says - "Searching the web", "Waiting for your

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Limits
@@ -164,6 +165,10 @@ internal fun PcNotifySection(canAct: Boolean) {
                         )
                     }
                     SubHead(NotifyRows.SUBHEAD_QUIET)
+                    // The moon and its stars, drifting while it is quiet now.
+                    if (com.jarvis.client.JarvisRuntime.phoneQuietNow()) {
+                        com.jarvis.client.ui.parts.StatusArt(com.jarvis.client.ui.theme.MotionArea.MOON, size = 32.dp)
+                    }
                     NotifyRows.quietRows(v).forEach { r ->
                         LimitRow(
                             row = r,
