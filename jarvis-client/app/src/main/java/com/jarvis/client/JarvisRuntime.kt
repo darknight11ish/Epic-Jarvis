@@ -2567,6 +2567,7 @@ object JarvisRuntime {
             // "Play a short sound when I finish speaking" (Checks), read
             // each time the "I heard you" sound would play.
             heardSoundOn = { clientSettings.heardSound.value },
+            tidySpeechOn = { clientSettings.tidySpeech.value },
             // "Mic button while Atlas is busy" ([MicPress]), the PC's value.
             micPress = { clientSettings.micPress.value },
             chatBusy = { chat.streaming.value || followUps.state.value.running },
@@ -7584,6 +7585,19 @@ object JarvisRuntime {
         postCustomVoice(CustomVoices.DELETE_PATH, CustomVoices.deleteBody(id))
 
     /** The better voice: ON is a card (held on a stale link), OFF is at once (never held). */
+    /**
+     * "Tidy up" one box's words. The PC changes nothing by it, so it is not
+     * held on a stale link: the owner sees the new words and can undo.
+     */
+    suspend fun tidy(text: String, how: String?): com.jarvis.client.net.TidyText.Result {
+        return when (val r = api.tidy(text, how)) {
+            is ApiResult.Failed -> com.jarvis.client.net.TidyText.Result.No(
+                if (r.error == ApiError.NotFound) com.jarvis.client.net.TidyText.OLD_PC else com.jarvis.client.voice.UploadWords.forError(r.error),
+            )
+            is ApiResult.Ok -> com.jarvis.client.net.TidyText.read(r.value.first, r.value.second)
+        }
+    }
+
     /** Tap-to-fix's list: (the list, or null) and why not. A read is never held. */
     suspend fun voiceFixes(): Pair<com.jarvis.client.voice.TapWords.View?, String?> {
         val words = com.jarvis.client.voice.TapWords

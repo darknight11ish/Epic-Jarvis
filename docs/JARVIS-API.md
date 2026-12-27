@@ -17932,6 +17932,47 @@ is a hotkey like the others (Settings, Shortcuts): **Talk-to-type,
   dropped, and nothing still on its way is typed.
 - The words are never in a notification, a log line or a file.
 
+### 72.3a "Tidy up" and "Tidy what I say" (added 2026-12-27)
+
+**"Tidy what I say"** is one local switch in each app, off by default
+(desktop: Settings, Voice; phone: Settings, voice switches; "turn tidy what I
+say on" also works in chat). The apps offer it only when
+`GET /api/voice/status` says `dictate.tidy: true`.
+
+- **Talk-to-type:** the desktop sends `talk_to_type_polished`, or
+  `talk_to_type_polished_redo` when it typed into the same window in the last
+  two minutes. For a `rewrite` it selects the old words only if UI Automation
+  reads exactly those words just before the cursor; otherwise nothing is
+  changed and one notification says so. No key is pressed and the clipboard
+  is not read for this.
+- **Dictate** (both apps' own boxes, and the phone's voice draft):
+  `source=dictate_polished`. The same rules as `dictate` (no switch, no chat
+  history, the same owner check), then this PC's model tidies the words. A
+  whole edit command comes back as `command` (`shorter`, `longer`, `formal`,
+  `casual`, `friendlier`, `simpler`, `again`, `undo`) with no `text`, and the
+  app changes the box's own words through `/api/tidy`.
+- Story desk "Talk it in" is **not** tidied this way: what goes in that box
+  by voice stays the speaker's own words.
+
+**`POST /api/tidy`** (`jarvis_polish.install`, chained from the answer-style
+drop-in; the same origin and token checks as every write) with
+`{"text": "...", "how": ""}`. It answers
+`{"ok": true, "text", "parts", "changed", "said"}` or
+`{"ok": false, "error"}`. `parts` is `{"t": kept}` or `{"o": old, "n": new}`,
+in order. Nothing is stored or logged, and it needs no card: only the box the
+owner is looking at changes, with an Undo.
+
+- Without `how` it is **spelling, grammar, punctuation and capitals only**,
+  and code enforces that (`grammar_only`): a change that adds or swaps a word,
+  touches a number or a name, or adds or removes a "not" is dropped and the
+  owner's words stay. It works a paragraph at a time, so line breaks are the
+  writer's. Up to 12,000 characters.
+- With `how` it rewrites the text as asked. `"where": "story"` refuses that.
+- The buttons: desktop chat box and Brain notes; phone chat box, note editor
+  and Story desk page. The desktop Story desk has its own on-device spelling
+  and grammar underlines already (`story_grammar.rs`), so it has no second
+  button.
+
 ### 72.4 Limits, said plainly
 
 - **Not run on Windows yet.** Written and compiled for Windows in the dev
@@ -17952,6 +17993,11 @@ is a hotkey like the others (Settings, Shortcuts): **Talk-to-type,
   with "say a little more".
 - **Not on the phone** (ARCHITECTURE section 8): it types into the PC's own
   programs, and a client must not do speech-to-text.
+- **A spoken change ("make it shorter")** works only in programs that let
+  UI Automation read the text (not most terminals). Not tried on Windows.
+- **The grammar check can still change meaning** in small ways (one correctly
+  spelled word for a near one, or a moved comma). Every change is listed and
+  Undo puts the words back.
 
 ## 73. "Remind me next time I talk about ..." (added 2026-09-28)
 

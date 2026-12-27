@@ -523,6 +523,8 @@ data class Heard(
     val reason: String = "",
     val seconds: Float = 0f,
     val engine: String = "",
+    /** `dictate_polished` only: the whole clip was this edit command ("shorter", "undo"). */
+    val command: String = "",
     /**
      * False when the desktop could not do this at all (no speech engine; for
      * a wake-word clip, the wake word switched off or its model missing).
@@ -683,4 +685,8 @@ data class Heard(
 
 /** `dictate` in `/api/voice/status` (2026-12-10): the PC understands `source=dictate`. */
 @Serializable
-data class VoiceDictate(val available: Boolean = false)
+data class VoiceDictate(
+    val available: Boolean = false,
+    /** The PC also has "Tidy up" and `dictate_polished` (2026-12-27). */
+    val tidy: Boolean = false,
+)

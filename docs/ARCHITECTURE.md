@@ -3145,6 +3145,8 @@ and in this paragraph.
 
 **The Story desk (2026-12-25, JARVIS-API §268), on both sides**, with these differences: "Family is here" also goes full screen and hides Atlas's other windows on the PC only (a phone shows one screen at a time); the optional local grammar checker is the PC's only. "See it as a book" (2026-12-27) is on both, from the same page layout the PC makes; the PC shows two facing pages and the phone one, and only the phone offers to keep a copy of the saved PDF (on the PC it is already in the person's folder). Both hide the same private things, and on both it is a tidy view, not a lock. The desk sends nothing out: only the PC's own model is asked, and the book cover prompt is copied by a person.
 
+**"Tidy up" and "Tidy what I say" (2026-12-27, JARVIS-API §72.3a), on both sides**, with these differences: typing into other programs (talk-to-type, and changing what it typed by voice) is the PC's only; on the Story desk the PC already underlines spelling and grammar with its own checker, so only the phone's story page gets the "Tidy up" button.
+
 **View copy (2026-12-26, JARVIS-API §271), PC only for now:** the Brain's History tab makes a locked file of ticked chat messages or Story desk pages. The phone has no such screen yet: the file is written to a folder on the PC, where the Story desk folders are.
 
 **Subscriptions and posts (2026-12-26, JARVIS-API §272):** both apps change the two lists by chat and Atlas Live. The card with buttons is on the PC only for now; the phone screen is not built yet.

@@ -172,6 +172,7 @@ await check("the bar holds exactly the commands it calls, and no more", () => {
   assert.deepEqual(listed, [
     "allow-get-floating", "allow-get-theme-prefs", "allow-set-floating",
     "allow-set-progress-box", "allow-set-theme", "allow-set-theme-follow-system",
+    "allow-set-tidy-speech",
   ]);
   // One more, in the bar's own set: one shortcut at a time, when asked
   // (hotkeys.rs set_shortcut; never Stop everything).

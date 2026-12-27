@@ -45,6 +45,7 @@ import {
 import "./day-counters.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { createTidy } from "./tidy.js";
 import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
@@ -5812,10 +5813,22 @@ function paintNotes() {
         if (!heard || heard.silent || !heard.available || heard.tooShort || !heard.isOwner) {
           throw new Error((heard && heard.reason) || "That did not sound like you, so nothing was written.");
         }
+        // `command`: the whole clip was "make it shorter" or the like.
+        if (heard.command) return { command: heard.command };
         return String(heard.text || "").trim();
       },
       say: (words) => announce(words, "assertive"),
     } : null,
+    // "Tidy up" on the note box (tidy.js).
+    tidy: IS_TAURI ? (box, strip) => createTidy({
+      invoke,
+      box,
+      strip,
+      say: (words) => announce(words),
+      onChange: () => {
+        if (notes.open) notes.open = { ...notes.open, text: box.value };
+      },
+    }) : null,
   }, { el, row, button });
   wireNotesSearch();
 }

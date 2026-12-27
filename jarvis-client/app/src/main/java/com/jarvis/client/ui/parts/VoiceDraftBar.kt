@@ -33,6 +33,8 @@ fun VoiceDraftBar(
     onWords: (String) -> Unit,
     modifier: Modifier = Modifier,
     onHeard: (Dictated.Words) -> Unit = {},
+    /** The whole draft was an edit command ("shorter", "undo"), for a [TidyBar]. */
+    onCommand: (String) -> Unit = {},
 ) {
     val voice = JarvisRuntime.voice
     val status by voice.status.collectAsState()
@@ -147,6 +149,11 @@ fun VoiceDraftBar(
                                 is Dictated.Words -> {
                                     onWords(got.text)
                                     onHeard(got)
+                                    draft.clear()
+                                    open = false
+                                }
+                                is Dictated.Command -> {
+                                    onCommand(got.how)
                                     draft.clear()
                                     open = false
                                 }

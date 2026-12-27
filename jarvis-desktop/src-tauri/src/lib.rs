@@ -226,6 +226,7 @@ pub mod view_copy;
 // (GET /api/schedule's todo_mode + todo_modes) and the one change
 // (POST /api/schedule/act {"do": "todo_mode", "mode": ...}). It moves no
 // item, re-stamps no day and raises no card either way.
+pub mod tidy;
 pub mod todo_carryover;
 pub mod tray;
 pub mod tutorials;
@@ -2274,6 +2275,9 @@ pub fn run() {
             voice_flow::get_voice_flow,
             voice_fixes::voice_fixes,
             voice_fixes::voice_fix,
+            tidy::get_tidy_speech,
+            tidy::set_tidy_speech,
+            tidy::tidy_text,
             voice_flow::get_voice_moment,
             voice::summon_push_to_talk,
             voice::hud_open_bar,

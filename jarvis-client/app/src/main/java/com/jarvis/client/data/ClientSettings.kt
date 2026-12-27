@@ -256,6 +256,19 @@ class ClientSettings(context: Context) : HostSource {
         _heardSound.value = value
     }
 
+    private val _tidySpeech = MutableStateFlow(prefs.getBoolean(KEY_TIDY_SPEECH, false))
+
+    /**
+     * "Tidy what I say" on this phone, OFF by default: Dictate and voice
+     * drafts arrive tidied by the PC's model. The desktop keeps its own.
+     */
+    val tidySpeech: StateFlow<Boolean> = _tidySpeech.asStateFlow()
+
+    fun setTidySpeech(value: Boolean) {
+        prefs.edit { putBoolean(KEY_TIDY_SPEECH, value) }
+        _tidySpeech.value = value
+    }
+
     private val _keepReading = MutableStateFlow(prefs.getBoolean(KEY_KEEP_READING, false))
 
     /**
@@ -811,6 +824,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"
         const val KEY_KEEP_READING = "keep_reading"
+        const val KEY_TIDY_SPEECH = "tidy_speech"
         const val KEY_HAPTIC_LEVEL = "haptic_level"
 
         /** The last "Mic button while Atlas is busy" choice the PC told us. */
