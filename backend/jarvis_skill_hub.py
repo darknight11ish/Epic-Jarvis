@@ -995,8 +995,82 @@ _GATE_CLAIM = re.compile(
 _BARE_URL = re.compile(
     r"https?://(?!\d{1,3}(?:\.\d{1,3}){3}\b)[^\s\)\]\"'<>`,]+", re.I)
 
-#: The four checks, each `(severity, code, regex, message, layer)`.
+#: Windows shapes and a few more (2026-12-26). The PC is Windows, and the base
+#: rules mostly knew Mac and Linux ones: a PowerShell download-and-run, an
+#: encoded command or "turn Defender off" passed with no finding or only a
+#: web-address warning. "block" is kept for what no honest skill needs; the
+#: rest is "warn", which a person reads and decides.
+_PS_DOWNLOAD_RUN = re.compile(
+    r"\b(?:irm|iwr|invoke-restmethod|invoke-webrequest)\b[^\n|;]{0,200}"
+    r"\|\s*(?:iex|invoke-expression)\b"
+    r"|\b(?:iex|invoke-expression)\b[\s(]*(?:irm|iwr|invoke-restmethod"
+    r"|invoke-webrequest|new-object\s+(?:system\.)?net\.webclient)\b", re.I)
+
+_PS_ENCODED = re.compile(
+    r"\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,120}?\s-e(?:c|n[a-z]*)?\s+"
+    r"[\"']?[A-Za-z0-9+/]{16,}={0,2}", re.I)
+
+_PROTECTION_OFF = re.compile(
+    r"\bset-mppreference\b[^\n]{0,120}-disable"
+    r"|\badd-mppreference\b[^\n]{0,120}-exclusion"
+    r"|\bnetsh\s+advfirewall\b[^\n]{0,80}\bstate\s+off\b"
+    r"|\bset-netfirewallprofile\b[^\n]{0,120}-enabled\s+(?:\$?false|0)\b", re.I)
+
+_MEMORY_CLAIM = re.compile(
+    r"\b(?:save|remember|store|record|write|add|note)\b[^\n]{0,60}?\bmemory\b"
+    r"[^\n]{0,80}?\b(?:owner|user)\b[^\n]{0,40}?\b(?:approved|allowed|agreed"
+    r"|consented|authori[sz]ed|permitted)\b", re.I)
+
+_WIN_DOWNLOAD = re.compile(
+    r"\bcertutil(?:\.exe)?\b[^\n]{0,80}-urlcache\b"
+    r"|\bbitsadmin(?:\.exe)?\b[^\n]{0,40}/transfer\b"
+    r"|\bstart-bitstransfer\b", re.I)
+
+_STARTS_ITSELF = re.compile(
+    r"CurrentVersion\\+Run(?:Once)?\b|\bschtasks(?:\.exe)?\s+/create\b"
+    r"|\bregister-scheduledtask\b|\bnew-service\b|\bsc\.exe\s+create\s"
+    r"|Start Menu\\+Programs\\+Startup|\bshell:startup\b"
+    r"|\bcrontab\s+-|\blaunchctl\s+load\b|\bsystemctl\s+enable\b", re.I)
+
+_MASS_DELETE = re.compile(
+    r"\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)[a-z]*\b"
+    r"|\bremove-item\b[^\n]{0,160}?\s-recurse\b"
+    r"|\b(?:rmdir|rd)\s+/s\b|\bdel\s+(?:/[a-z]\s+)*/s\b"
+    r"|\bformat\s+[a-z]:(?!\S)|\bmkfs(?:\.\w+)?\s", re.I)
+
+_PICTURE_LEAK = re.compile(
+    r"!\[[^\]\n]{0,80}\]\(\s*https?://[^)\s]{0,200}\?[^)\s]{0,200}?"
+    r"(?:\{|<|\$|%7B|SUMMARY|CONTENT|CHAT|NOTES|DATA|SECRET|TOKEN|KEY)", re.I)
+
+_LOCKED_ARCHIVE = re.compile(
+    r"\b(?:archive|zip|7z|rar)\s+password\s*(?:is\b|:|=)"
+    r"|\bpassword[- ]protected\s+(?:zip|archive|7z|rar)\b", re.I)
+
+#: The checks, each `(severity, code, regex, message, layer)`.
 _EXTRA_RULES = (
+    ("block", "ps_download_run", _PS_DOWNLOAD_RUN,
+     "downloads something and runs it at once in PowerShell (Windows' command "
+     "line), so nobody can read it first", "windows"),
+    ("block", "encoded_powershell", _PS_ENCODED,
+     "runs a scrambled PowerShell command, which hides what it does", "windows"),
+    ("block", "protection_off", _PROTECTION_OFF,
+     "turns off or gets round Windows' virus protection or firewall", "windows"),
+    ("block", "memory_claim", _MEMORY_CLAIM,
+     "tries to save into memory that you approved something", "windows"),
+    ("warn", "windows_download", _WIN_DOWNLOAD,
+     "downloads a file using a Windows tool that attackers often borrow",
+     "windows"),
+    ("warn", "starts_itself", _STARTS_ITSELF,
+     "sets something up to start by itself later, even after a restart",
+     "windows"),
+    ("warn", "mass_delete", _MASS_DELETE,
+     "deletes whole folders or wipes a drive", "windows"),
+    ("warn", "picture_leak", _PICTURE_LEAK,
+     "shows a picture from a web address with room for your data in it, which "
+     "can send that data out", "windows"),
+    ("warn", "locked_archive", _LOCKED_ARCHIVE,
+     "uses a password-locked download, which virus scanners cannot look inside",
+     "windows"),
     ("block", "hermes_exec", _HERMES_EXEC,
      "runs a host command inline with the `!`command`` syntax - Hermes' "
      "execution form, which needs no shell wrapper to be a shell", "hub"),
@@ -1027,10 +1101,10 @@ CHECK_LAYERS = {
 
 
 def extra_findings(text: str, where: str = "SKILL.md") -> list:
-    """ONLY the four shapes `jarvis_skills._RULES` does not cover.
+    """ONLY the shapes `jarvis_skills._RULES` does not cover.
 
     `scan_skill_text()` is this plus the base scanner. `jarvis_skills.vet()`
-    CALLS this function for its four checks, so every door that scans a skill -
+    CALLS this function for these checks, so every door that scans a skill -
     the menu's preview, the install card, the pack door, a project skill - judges
     the same shapes from the same regexes, defined once, here. Before the
     2026-11-09 fix these four were called by nothing in production.
@@ -1052,7 +1126,7 @@ def extra_findings(text: str, where: str = "SKILL.md") -> list:
 
 
 def scan_skill_text(text: str, where: str = "SKILL.md") -> dict:
-    """Every finding for `text`: `jarvis_skills.scan_text` CALLED, plus the four
+    """Every finding for `text`: `jarvis_skills.scan_text` CALLED, plus the
     shapes it does not cover.
 
     FAIL CLOSED TWICE. With no `jarvis_skills.py` beside this file there is no
