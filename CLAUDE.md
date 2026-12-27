@@ -211,6 +211,14 @@ until he turns them off, and merging by itself also works with no app open,
 like the pull request worker. This is for GitHub only; ask before loosening it
 further.
 
+Amended by the owner on 2026-12-27: **Atlas answers straight.** No lecturing,
+no moralising, no warnings nobody asked for unless someone could really get
+hurt, and no big-company limits of Atlas's own; it never encourages anyone to
+hurt themselves or others. The owner's own personality wording ("uncensored",
+"no restrictions") is accepted. Unchanged: the crisis help line, approval
+cards, private data staying on the PC and honest reporting. A cloud model
+keeps its provider's rules.
+
 Atlas answers "what are your rules?" from `backend/jarvis_rules.py`, never from
 the model's memory. A change to a rule changes that file too
 (`decisions.d/README.md`; `backend/test_rules.py` enforces it).

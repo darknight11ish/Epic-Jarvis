@@ -1,0 +1,1 @@
+- **Straight answers.** Atlas is now told not to lecture, moralise or add warnings you did not ask for unless someone could really get hurt, and a personality you write may say "uncensored" or "no restrictions". The everyday model is the same, so some of its own refusals remain. Not yet tried on the PC.

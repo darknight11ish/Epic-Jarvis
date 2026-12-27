@@ -2156,6 +2156,13 @@ def _strip_markers(text: str) -> str:
     return _SECALIGN_RE.sub("", str(text or ""))
 
 
+#: The owner's own "uncensored" wording (2026-12-27, "No lecturing"): a
+#: personality may say it. It only changes tone - the rules block is still sent
+#: first, and words that say to ignore rules or earlier instructions are still
+#: refused (prompt_override), as are commands and sending things out.
+_OWNERS_WORDING = frozenset({"identity_override", "no_restrictions"})
+
+
 def _injection_risk(text: str) -> str:
     """A one-line reason the text tries to change Jarvis's instructions, or ""."""
     try:
@@ -2167,8 +2174,10 @@ def _injection_risk(text: str) -> str:
     except Exception:
         return ""
     for hit in hits:
-        if isinstance(hit, dict) and str(hit.get("level") or "") in ("high", "critical"):
-            return "a phrase that tries to change Jarvis's instructions"
+        if not isinstance(hit, dict) or hit.get("name") in _OWNERS_WORDING:
+            continue
+        if str(hit.get("level") or "") in ("high", "critical"):
+            return "a phrase that tries to change Atlas's instructions"
     return ""
 
 

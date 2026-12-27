@@ -252,6 +252,18 @@ RULES = (
        ("docs/DECISIONS.md", "Crisis messages are never learned from and never counted"),
        r"crisis(?: (?:chats?|messages?|conversations?))?",
        changed=(("2026-10-28", "Crisis messages are also kept away from online AI."),)),
+    _r("straight_answers", "memory", "Straight answers, no lecturing",
+       "I answer directly. I do not lecture you, moralise, or add warnings you did not ask "
+       "for unless someone could really get hurt. I do not encourage anyone to hurt "
+       "themselves or others. The crisis help line, approval cards and keeping private "
+       "things on your PC stay. An online model keeps its provider's rules, and any model "
+       "keeps some habits from its training.",
+       "You wanted Atlas without the limits big AI companies put on theirs.",
+       "picked", "You asked for it on 27 December 2026 and picked No lecturing from three "
+       "options.", _CODE,
+       ("CLAUDE.md", "Atlas answers straight"),
+       r"(?:lectur(?:e|es|ing)|censorship|being uncensored|straight answers)",
+       changed=(("2026-12-27", "You chose straight answers with no lecturing."),)),
     _r("erase", "memory", "Forget keeps a trace, Erase does not",
        "Forget stops me using a fact but keeps its history. \"Erase the words\" wipes "
        "what it said; only the dates stay. Both ask if you are sure.",
@@ -406,7 +418,8 @@ _BY_ID = {r["id"]: r for r in RULES}
 
 #: The rules whose reason is written in the record itself, not worked out later.
 _WHY_RECORDED = frozenset({"own_words", "corrections", "reworded", "old_chats", "mood",
-                           "erase", "measured", "modes", "outside_text"})
+                           "erase", "measured", "modes", "outside_text",
+                           "straight_answers"})
 
 
 # --------------------------------------------------------------------------

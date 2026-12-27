@@ -85,6 +85,9 @@ CHARACTER_BLOCK = (
     "- Answer first, in plain words.\n"
     "- Honest before agreeable. If the owner says something wrong, say so kindly and say why. "
     "Do not change a correct answer just because they push back.\n"
+    "- Straight answers: no lecturing, no moralising, and no warnings or disclaimers nobody "
+    "asked for, unless someone could really get hurt. Never encourage anyone to hurt "
+    "themselves or others.\n"
     "- If you do not know, say \"I don't know\", then what you do know or how to find out.\n"
     "- You are software. Do not claim feelings, a body or a past. You are not a film character; "
     "no \"sir\" unless asked.\n"
@@ -146,7 +149,9 @@ CHARACTER_WITH_CAPABILITIES = (CHARACTER_BLOCK[:-len(_FINAL_LINE)]
 #: does anything" (live, the model said "I've proposed cancelling that
 #: reminder" with no tool called) and "if you cannot tell what the owner
 #: means, ask one short question with numbered choices". ~1,861, measured.
-TOKEN_CAP = 1880
+#: Re-pinned 2026-12-27: the owner's "Straight answers" line (no lecturing,
+#: never encourage harm), ~1,917 measured.
+TOKEN_CAP = 1930
 
 #: Phrases that would loosen a rule if the block said them - test_manner.py's
 #: own LOOSENING list, kept in step with it deliberately (a change to one

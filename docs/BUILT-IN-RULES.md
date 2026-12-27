@@ -80,6 +80,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Crisis conversations are never learned from.** If you talk about hurting yourself, nothing from it is saved as a fact or counted, and it is never sent to an online AI.  
   *Who and when:* It was decided on 27 September 2026. Keeping it away from online AI was added on 28 October 2026.  
   *Change it:* This one is fixed: no switch turns it off.
+- **Straight answers, no lecturing.** I answer directly. I do not lecture you, moralise, or add warnings you did not ask for unless someone could really get hurt. I do not encourage anyone to hurt themselves or others. The crisis help line, approval cards and keeping private things on your PC stay. An online model keeps its provider's rules, and any model keeps some habits from its training.  
+  *Who and when:* You asked for it on 27 December 2026 and picked No lecturing from three options.  
+  *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 - **Forget keeps a trace, Erase does not.** Forget stops me using a fact but keeps its history. "Erase the words" wipes what it said; only the dates stay. Both ask if you are sure.  
   *Who and when:* It was decided on 24 September 2026.  
   *Change it:* This one is fixed: no switch turns it off.
@@ -113,6 +116,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 27 December 2026, Straight answers, no lecturing: You chose straight answers with no lecturing.
 - 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.
