@@ -32419,6 +32419,17 @@ start, then every six hours) may raise, one at a time:
 Nothing is approved, installed or deleted without the yes. A "no" is remembered;
 a card that timed out is offered again after a restart or the next pass.
 
+**Extra checks after Atlas is back (added 2026-12-27).** The checks picked from
+what an update changed no longer hold it open: `tools/update_backend.py` starts
+them in their own process as it ends (`--later-checks`), unless
+`on_failed_check` is `"undo"`, when they run before the end as they did. Each
+failed one is run once more on its own; a second failure becomes `problem`
+above and a "stopped with a problem" phone update (when those are on).
+`_jarvis-logs/later-checks.json` (`state`: `running`, `passed` or `failed`,
+`plain`, `started_at`, `told`) is what the desktop app reads once a minute to
+show one notice. No route changes. A version installed or undone meanwhile
+drops the result.
+
 ## 159. The Anti-Slop filter: three routes, a card on the desktop and three controls on the phone (added 2026-10-28)
 
 `GET` and `POST /api/antislop`, plus the read-only `POST /api/antislop/audit`,

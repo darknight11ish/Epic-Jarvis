@@ -902,6 +902,7 @@ function Install-DesktopFromRelease($Release, $Repo, [switch] $DryRun) {
     }
     $dest = Join-Path ([IO.Path]::GetTempPath()) $leaf
     Info "downloading $leaf from the project's own release page"
+    $took = [Diagnostics.Stopwatch]::StartNew()
     try {
         Invoke-WebRequest -Uri $Release.Url -OutFile $dest -UseBasicParsing -TimeoutSec 900
     } catch {
@@ -913,13 +914,16 @@ function Install-DesktopFromRelease($Release, $Repo, [switch] $DryRun) {
     $size = (Get-Item -LiteralPath $dest).Length
     $hash = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash
     Ok ("downloaded {0:N1} MB" -f ($size / 1MB))
+    Say ("TIME  downloading the app: {0:N0} s" -f $took.Elapsed.TotalSeconds)
     Info "SHA-256 of what was downloaded: $hash"
     if (-not (Test-InstallerSignature $dest $Release.Signature $Repo)) {
         Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
         Info "the app was not changed; the download was removed."
         return $false
     }
+    $took.Restart()
     if (-not (Invoke-SilentInstaller $dest)) { return $false }
+    Say ("TIME  installing the app: {0:N0} s" -f $took.Elapsed.TotalSeconds)
     Ok "the desktop app was replaced with version $($Release.Version)"
     # The installer has run, so the copy in %TEMP% has done its job. Best
     # effort: a leftover file is not worth failing a finished update over.
