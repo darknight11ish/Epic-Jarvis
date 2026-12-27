@@ -48,8 +48,11 @@ object WhatsNew {
         val days: List<Day> = emptyList(),
     )
 
-    /** One change. [yours] is something the owner added: a skill or a plug-in. */
-    data class Entry(val title: String, val detail: String, val yours: Boolean)
+    /**
+     * One change. [yours] is something the owner added: a skill or a plug-in.
+     * [fix] is true when the PC's record calls it a bug fix.
+     */
+    data class Entry(val title: String, val detail: String, val yours: Boolean, val fix: Boolean = false)
 
     data class Day(val date: String, val entries: List<Entry>)
 
@@ -84,11 +87,52 @@ object WhatsNew {
             if (o == null || title.isEmpty()) {
                 null
             } else {
-                Entry(title, text(o["detail"]), text(o["kind"]) == "yours")
+                Entry(
+                    title,
+                    text(o["detail"]),
+                    text(o["kind"]) == "yours",
+                    (o["fix"] as? JsonPrimitive)?.booleanOrNull == true,
+                )
             }
         }
         if (entries.isEmpty()) null else Day(text(day["date"]), entries)
     }
+
+    /* ── The pop-up after an update (2026-12-27) ─────────────────────────── */
+
+    const val POPUP_FEATURES = "New features"
+    const val POPUP_FIXES = "Bug fixes"
+    const val SHOW_MORE = "Show more"
+    const val SHOW_LESS = "Show less"
+    const val GOT_IT = "Got it"
+    const val POPUP_NOTE = "The full list is in Brain, under Tutorials."
+
+    /** The first pop-up, with nothing remembered yet, shows only the newest few. */
+    const val FIRST_TIME = 5
+
+    /** Lines per list before "And N more". */
+    const val PER_LIST = 8
+
+    /**
+     * What the pop-up should show: Atlas's own changes this phone has not shown
+     * before, in the PC's order. [seen] is null the first time. The desktop's
+     * `whats-new-popup.js` follows the same rules.
+     */
+    fun unseen(days: List<Day>, seen: Set<String>?): List<Entry> {
+        val all = days.flatMap { it.entries }.filter { !it.yours }
+        return if (seen == null) all.take(FIRST_TIME) else all.filter { it.title !in seen }
+    }
+
+    /** Features first, fixes below; a list with nothing in it has no heading. */
+    fun lists(fresh: List<Entry>): List<Pair<String, List<Entry>>> =
+        listOf(
+            POPUP_FEATURES to fresh.filter { !it.fix },
+            POPUP_FIXES to fresh.filter { it.fix },
+        ).filter { it.second.isNotEmpty() }
+
+    /** What to remember once shown: everything on record now, and what was. */
+    fun remember(days: List<Day>, seen: Set<String>?): Set<String> =
+        days.flatMap { it.entries }.filter { !it.yours }.map { it.title }.toSet() + seen.orEmpty()
 
     /**
      * The PC's answer, as the screen shows it. `available: false` or a missing

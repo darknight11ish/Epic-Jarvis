@@ -548,6 +548,14 @@ class ClientSettings(context: Context) : HostSource {
 
     fun markHintSeen(key: String) = prefs.edit { putBoolean("hint_seen_$key", true) }
 
+    /**
+     * The changes the "What's new" pop-up has already shown on this phone, or
+     * null before the first one (`ui/screens/WhatsNewPopup.kt`).
+     */
+    var whatsNewSeen: Set<String>?
+        get() = prefs.getStringSet("whats_new_seen", null)?.toSet()
+        set(value) = prefs.edit { putStringSet("whats_new_seen", value) }
+
     /** The PC's offline mode as last heard (2026-12-22). */
     var pcOfflineSeen: Boolean
         get() = prefs.getBoolean("pc_offline_seen", false)

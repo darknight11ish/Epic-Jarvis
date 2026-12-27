@@ -6236,6 +6236,9 @@ class MainActivity : FragmentActivity() {
             com.jarvis.client.ui.screens.ConnectAccountHost(
                 save = { card, typed -> signedConnectSave(card, typed) },
             )
+            // What changed in the last update, once (2026-12-27). Never over a
+            // waiting approval card. Not reached while the app is locked.
+            com.jarvis.client.ui.screens.WhatsNewPopupHost(wait = pending.isNotEmpty())
         }
     }
 
