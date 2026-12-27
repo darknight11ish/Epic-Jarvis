@@ -6285,6 +6285,12 @@ private fun Composer(
             actions.onDraftChange("")
             return
         }
+        // "update Atlas" with no device named: the owner's setting (2026-12-26).
+        if (com.jarvis.client.JarvisRuntime.updateAtlasWords(text) != null) {
+            askLine = null
+            actions.onDraftChange("")
+            return
+        }
         com.jarvis.client.JarvisRuntime.phoneLocalCommand(text)?.let { line ->
             askLine = line
             actions.onDraftChange("")
@@ -6902,6 +6908,12 @@ private fun VoiceBar(
         // "update my phone": this phone's own updater; the chat shows progress.
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
             askLine = "Checking for a newer version. Progress shows in the chat."
+            actions.onDraftChange("")
+            return
+        }
+        // "update Atlas" with no device named: the owner's setting (2026-12-26).
+        com.jarvis.client.JarvisRuntime.updateAtlasWords(text)?.let { line ->
+            askLine = line
             actions.onDraftChange("")
             return
         }
