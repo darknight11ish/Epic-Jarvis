@@ -36,7 +36,7 @@ The owner's choice of 2026-12-26.
 - Backend: `backend/jarvis_send_copy.py`, a drop-in (`plugins/ready/send-copy`).
   Delete that folder to switch it off; both apps then say the PC needs it.
 - `POST /api/share/preview {kind, id}`, `GET`/`POST /api/share/replies`,
-  `POST /api/share/replies/delete` (JARVIS-API section 269).
+  `POST /api/share/replies/delete` (JARVIS-API section 284).
 - Replies are encrypted with the chat history's own key, in
   `<config>/share/replies.json` (not backed up). At most 30 per thing, 300 in
   all, 8,000 characters each. Replies on a deleted chat are dropped the next

@@ -419,14 +419,6 @@
       "why": "born as a folder: it replaces no patch"
     },
     {
-      "name": "send-copy",
-      "module": "jarvis_send_copy",
-      "install": "handler",
-      "stack_order": 209,
-      "summary": "Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted.",
-      "why": "born as a folder: it replaces no patch"
-    },
-    {
       "name": "view-copy",
       "module": "jarvis_view_copy",
       "install": "handler",
@@ -440,6 +432,14 @@
       "install": "handler",
       "stack_order": 210,
       "summary": "the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "send-copy",
+      "module": "jarvis_send_copy",
+      "install": "handler",
+      "stack_order": 211,
+      "summary": "Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
