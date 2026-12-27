@@ -25,5 +25,8 @@ object PhoneExtras {
 
         /** Read what was missed when plugged in at night. */
         NIGHT_MISSED("trigger_night_missed", "the catch-up when you plug in at night"),
+
+        /** Atlas shows in Android Auto and reads the brief there. */
+        CAR_AUTO("car_auto", "Atlas in Android Auto"),
     }
 }

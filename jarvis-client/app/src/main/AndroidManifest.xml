@@ -430,6 +430,24 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Atlas in Android Auto (2026-12-27, service/CarMediaService.kt).
+             DISABLED until the owner turns the switch on, so Android Auto
+             does not list Atlas before then. Exported because Android Auto is
+             another app; it cannot be given a permission Android Auto would
+             hold, so the service itself lets only Android Auto browse it. -->
+        <service
+            android:name=".service.CarMediaService"
+            android:exported="true"
+            android:enabled="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <!-- The small panel over other apps (2026-12-27,
              assistant/AssistPanelActivity.kt). Only the assistant gesture
              opens it, and only when the owner turned it on. NOT exported, so

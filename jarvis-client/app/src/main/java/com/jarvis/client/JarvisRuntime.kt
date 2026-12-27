@@ -1137,6 +1137,38 @@ object JarvisRuntime {
         speakAloud(pieces)
     }
 
+    /**
+     * What Atlas in the car reads ([com.jarvis.client.service.CarMediaService]):
+     * the brief or what was missed, or null when the PC cannot be reached.
+     * A read: nothing is sent or changed.
+     */
+    suspend fun carWords(missed: Boolean): String? {
+        if (!::settings.isInitialized || !isPaired() || phoneOnlyNow()) return null
+        startStream()
+        kotlinx.coroutines.withTimeoutOrNull(15_000L) { link.first { it == LinkState.CONNECTED } } ?: return null
+        val body = (api.briefingNow(missed = missed) as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return null
+        val view = if (missed) {
+            com.jarvis.client.net.Briefing.readMissed(body)
+        } else {
+            com.jarvis.client.net.Briefing.parse(body)
+        }
+        val brief = view?.briefing ?: return null
+        val kind = if (missed) {
+            com.jarvis.client.data.PhoneTriggers.Kind.HEADPHONES
+        } else {
+            com.jarvis.client.data.PhoneTriggers.Kind.CAR
+        }
+        return com.jarvis.client.data.PhoneTriggers.spoken(
+            kind,
+            brief,
+            com.jarvis.client.service.CarMediaRules.full(settings.security.value.privateLists),
+        )
+    }
+
+    /** One sentence in the PC's voice, for a caller that plays it itself. */
+    suspend fun sayWords(piece: String): com.jarvis.client.net.ApiResult<com.jarvis.client.net.SaidAloud> =
+        api.say(piece)
+
     /** A typed question from a screen that may close before the answer (the assistant panel). */
     fun sendTypedChatSoon(words: String) {
         scope.launch { sendTypedChat(words) }
@@ -2402,6 +2434,15 @@ object JarvisRuntime {
         }
 
         settings = clientSettings
+        // Atlas shows in Android Auto only while its switch is on.
+        clientSettings.onExtraChanged = { switch, on ->
+            if (switch == com.jarvis.client.data.PhoneExtras.Switch.CAR_AUTO) {
+                com.jarvis.client.service.CarMediaService.setListed(app, on)
+            }
+        }
+        com.jarvis.client.service.CarMediaService.setListed(
+            app, clientSettings.extraOn(com.jarvis.client.data.PhoneExtras.Switch.CAR_AUTO),
+        )
         appContext = app
         // The phone's Offline switch: where its choice is stored, before any
         // internet client can be asked to connect (offline/PhoneOffline.kt).

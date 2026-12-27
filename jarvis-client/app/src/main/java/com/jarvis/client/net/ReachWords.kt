@@ -77,6 +77,14 @@ object ReachWords {
     const val WIDGET = "A widget on the home screen gets you to Atlas in one tap."
     const val ADD_WIDGET = "Add an Atlas widget"
 
+    const val AUTO_TITLE = "Atlas in Android Auto"
+    const val AUTO =
+        "Play \"Brief me\" or \"What did I miss?\" from the car screen. Passengers hear it, " +
+            "even with the phone locked. It only reads."
+    const val AUTO_HOW =
+        "Also needed once: in Android Auto's settings, tap Version until developer settings " +
+            "appear, then turn on Unknown sources."
+
     const val LOCK_TITLE = "Lock screen"
     const val LOCK =
         "Add the \"Atlas counts\" widget to your lock screen to see how many things wait. " +

@@ -427,7 +427,11 @@ class ClientSettings(context: Context) : HostSource {
     fun setExtra(switch: PhoneExtras.Switch, on: Boolean) {
         prefs.edit { putBoolean(switch.key, on) }
         _extras.value = if (on) _extras.value + switch else _extras.value - switch
+        onExtraChanged?.invoke(switch, on)
     }
+
+    /** Told after a switch changes, so Android's side can follow (Atlas in the car). */
+    var onExtraChanged: ((PhoneExtras.Switch, Boolean) -> Unit)? = null
 
     private val _floatingIconSize = MutableStateFlow(
         FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),

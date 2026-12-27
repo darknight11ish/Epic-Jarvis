@@ -133,6 +133,15 @@ internal fun ReachAtlasSection(
             }
             widgetNote?.let { Note(it) }
 
+            Gap(14)
+            SwitchRow(
+                title = ReachWords.AUTO_TITLE,
+                detail = ReachWords.AUTO,
+                checked = PhoneExtras.Switch.CAR_AUTO in extras,
+                onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.CAR_AUTO, it) },
+            )
+            if (PhoneExtras.Switch.CAR_AUTO in extras) Note(ReachWords.AUTO_HOW)
+
             Way(ReachWords.LOCK_TITLE, ReachWords.LOCK)
 
             Way(ReachWords.ICON_TITLE, ReachWords.ICON)

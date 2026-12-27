@@ -18,6 +18,7 @@ object PhoneExtrasCommand {
     private val NAMES: List<Pair<PhoneExtras.Switch, String>> = listOf(
         PhoneExtras.Switch.PANEL to "(?:the )?(?:atlas |small |pop-?up )(?:panel|pop-?up)|(?:the )?pop-?up",
         PhoneExtras.Switch.PANEL_LISTEN to "(?:the )?panel listening|listening (?:as|when) the panel opens",
+        PhoneExtras.Switch.CAR_AUTO to "atlas (?:in|on) (?:the car|android auto)",
         PhoneExtras.Switch.CAR_BRIEF to "(?:the )?car brief|(?:the )?brief when (?:my|the) car connects",
         PhoneExtras.Switch.HEADPHONES_MISSED to
             "(?:the )?headphones? catch-?up|(?:the )?catch-?up when (?:my )?headphones connect",
@@ -65,5 +66,7 @@ object PhoneExtrasCommand {
         PhoneExtras.Switch.HEADPHONES_MISSED ->
             "Choose your headphones in Settings, Reach Atlas from anywhere."
         PhoneExtras.Switch.NIGHT_MISSED -> "It reads once, between 9 PM and 4 AM."
+        PhoneExtras.Switch.CAR_AUTO ->
+            "Passengers hear it. Turn on Unknown sources in Android Auto's developer settings too."
     }
 }
