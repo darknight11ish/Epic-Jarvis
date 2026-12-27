@@ -603,6 +603,25 @@ def _everyday_home(row: dict) -> bool:
     return isinstance(detail, dict) and detail.get("everyday") is True
 
 
+def stands_in_for(row: Optional[dict]) -> str:
+    """The action an approve-ahead card stands in for, or "". The mark is put in
+    the card's `detail` by the PC's own scheduler, never from the model's
+    words. An update approved ahead needs the phone's signature, as the update
+    card does; on this PC it is the card alone, as that one is."""
+    if not isinstance(row, dict) or row.get("action") != "schedule_action":
+        return ""
+    detail = row.get("detail")
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except Exception:
+            return ""
+    if not isinstance(detail, dict) or detail.get("ahead") is not True:
+        return ""
+    got = detail.get("for_action")
+    return got if isinstance(got, str) and got != "schedule_action" else ""
+
+
 #: The voice check's own settings (jarvis_voice._CHOICES). Their card is only
 #: ever raised to LOOSEN one of them - who Jarvis obeys, and what it says
 #: aloud - and the gate rates that action (`change_own_config`) easy to undo,
@@ -2116,6 +2135,14 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     # a second yes, and Windows Hello for an action that is not otherwise
     # risky. Decided once, on the row that is waiting now, before any check.
     extras = _approval_extras(action)
+    # A yes given when something is SCHEDULED stands in for the card it would
+    # have raised later (2026-12-27, jarvis_preapproval.py): it asks for the
+    # same check that card would.
+    stands_for = stands_in_for(row)
+    if stands_for:
+        later = _approval_extras(stands_for)
+        extras = {"confirmations": max(extras["confirmations"], later["confirmations"]),
+                  "windows_hello": extras["windows_hello"] or later["windows_hello"]}
     need_hello = extras["windows_hello"]
     need_twice = extras["confirmations"] >= 2
     # DECISION-TIME REVALIDATION (2026-10-28). A card has no deadline now, so
@@ -2142,7 +2169,7 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     # stricter: from another device it needs that phone's own signed approval.
     # The voice check's loosening cards are the third kind (2026-12-13).
     must_sign = (action in PC_ONLY_ACTIONS or need_hello or need_twice
-                 or loosens_voice_trust(row))
+                 or loosens_voice_trust(row) or stands_for == "desktop_update")
     # THE SMALL-CARD EXEMPTION (2026-11-01) is decided once, on the row that is
     # waiting now, and read by both rules below: the phone's signature and this
     # PC's Windows Hello prompt. One answer, so the two cannot disagree about

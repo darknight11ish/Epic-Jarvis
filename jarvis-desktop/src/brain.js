@@ -11151,7 +11151,7 @@ async function scheduleAct(job, action, change) {
     const out = await invoke("brain_schedule_act", args);
     if (out && out.waiting === true) {
       waiting = true;
-      toast(ASKED_REPEAT_WORDS, "ok");
+      toast(String(out.said || ASKED_REPEAT_WORDS), "ok");
     } else if (out && out.ok === false) {
       failed = true;
       toast(String(out.error || "Refused."), "bad");
@@ -11534,6 +11534,38 @@ function pastResults(job) {
   return box;
 }
 
+/**
+ * What a task was approved ahead for, and what may differ (2026-12-27): the
+ * PC's lines, then one control per allowance. Looser raises a card on the PC;
+ * stricter is at once. The PC decides which.
+ */
+function approvalBlock(job) {
+  const wrap = el("div", "row-controls");
+  for (const line of job.approval.lines) wrap.append(el("div", "row-meta", line));
+  for (const option of job.approval.options) {
+    const change = (value) => scheduleAct(job, "allow", { key: option.key, value });
+    if (typeof option.value === "boolean") {
+      const b = button(`${option.label}: ${option.value ? "on" : "off"}`,
+        () => change(!option.value), { live: true });
+      b.setAttribute("aria-pressed", String(option.value));
+      wrap.append(b);
+      continue;
+    }
+    const label = el("label", "", `${option.label} `);
+    const select = el("select");
+    for (const choice of option.choices) {
+      const o = el("option", "", choice.label);
+      o.value = String(choice.value);
+      select.append(o);
+    }
+    select.value = String(option.value);
+    select.addEventListener("change", () => change(Number(select.value)));
+    label.append(select);
+    wrap.append(label);
+  }
+  return wrap;
+}
+
 function scheduleRow(job, groupJobs, carry = "") {
   const since = Date.now() - upL.readAt;
   const item = row({
@@ -11545,6 +11577,7 @@ function scheduleRow(job, groupJobs, carry = "") {
       button(labelOf(a), () => scheduleAct(job, a), { live: true, danger: a === "delete" })),
   });
   item.dataset.id = job.id;
+  if (job.approval && !job.hidden) item.append(approvalBlock(job));
   if (job.results.length && !job.hidden) item.append(pastResults(job));
   // Phase 2: ONE Edit control (and, on a to-do inside its list, Up/Down),
   // drawn only when the PC's read says the backend can do it.

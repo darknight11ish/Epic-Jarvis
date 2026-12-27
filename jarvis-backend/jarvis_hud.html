@@ -4851,6 +4851,7 @@ html.jarvis-asleep *::after {
           <select id="rem-then-task">
             <option value="briefing">Put my morning briefing together</option>
             <option value="backup">Run a backup</option>
+            <option value="update">Update Atlas (you approve it now)</option>
           </select>
         </div>
         <!-- A reminder that ASKS (2026-11-02, the owner's request: *"a notification
@@ -14869,6 +14870,7 @@ subscribe();
   function taskWords(task) {
     if (task === "backup") return "runs one backup";
     if (task === "briefing") return "puts your briefing together";
+    if (task === "update") return "updates Atlas and restarts it";
     return "does the task it names";
   }
   /* The PC's own refusal rules are the authority (jarvis_schedule.act):
@@ -15679,14 +15681,14 @@ subscribe();
         + " It opens on this PC, never on the phone, and nothing opens on its own.";
     }
     if (kind === "open-app") {
-      return "At its time Atlas asks you on a card, and only a yes opens the " +
-        "program on this PC. Its name as the Start menu shows it. A command " +
-        "prompt, a script or a file is refused.";
+      return "Atlas asks you on a card now; a yes opens the program at its time " +
+        "without asking again, unless something changes. Its name as the Start " +
+        "menu shows it. A command prompt, a script or a file is refused.";
     }
     if (kind === "run-task") {
-      return "At its time Atlas asks you ONCE on a card before it " +
-        taskWords($("rem-then-task").value) + ". Nothing happens unless you say yes, " +
-        "and if you say no the reminder stays in your list as it was.";
+      return "Atlas asks you ONCE on a card now before it " +
+        taskWords($("rem-then-task").value) + " at that time. If something changes " +
+        "before then, it stops and asks again. If you say no, nothing is scheduled.";
     }
     if (kind === "ask") {
       return "At its time the question is shown here and on your phone, with these " +

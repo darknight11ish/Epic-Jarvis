@@ -184,6 +184,16 @@ approval.** One card lists every step; the steps it marks then run unattended.
 Internet steps still ask each time. This is the only such case; ask before
 loosening it (`docs/SCHEDULED-MODES.md`).
 
+Amended by the owner on 2026-12-27: **a scheduled task that needs a yes,
+fingerprint or Windows Hello gets it when it is set up, and pauses if anything
+differs.** One card says exactly what will happen and what is pinned; at its
+time it runs with no new card only if nothing has changed (or only in ways the
+owner allowed), otherwise it waits and asks. The owner can set what may differ
+per task; loosening takes a card. A repeating approval lasts 30 days. This
+replaces "Internet steps still ask each time" above. Money, sending, deleting and
+security changes are not on the list of things that can be approved ahead
+(`backend/jarvis_preapproval.py`); ask before widening it.
+
 Amended by the owner on 2026-10-26: **the phone may show a READ-ONLY Galaxy
 picture** of stored memory - the names it holds and the links a shared saved
 fact already makes between them, drawn with the desktop's deterministic

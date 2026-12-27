@@ -335,16 +335,19 @@ RULES = (
        why_asks=r"(?:turn off|switch off|disable)\b.{0,14}\block ?down|stop asking\b.{0,20}\b(?:from|on) (?:my |the )?phone",
        changed=(("2026-12-13", "The phone may now ask to loosen what asks first, with a "
                                "checked card."),)),
-    _r("scheduled", "asking", "Scheduled modes run on one approval",
-       "For a scheduled mode, one card lists every step and the steps it marks then run "
-       "by themselves. Steps that use the Internet still ask each time. This is the only "
-       "standing approval of this kind.",
-       "So a morning routine does not need a tap every day.",
-       "you", "You decided it on 22 December 2026.",
-       "Delete the schedule to stop it. Loosening it further needs your decision.",
+    _r("scheduled", "asking", "A schedule asks when you set it up",
+       "When something you schedule needs your yes, one card asks as you set it up. "
+       "It then runs without asking unless something differs from what you approved; "
+       "then it waits and asks. You can allow some differences. A repeat asks again "
+       "after 30 days.",
+       "So a plan does not stall at the moment it should run.",
+       "you", "You decided it on 27 December 2026.",
+       "Delete it under Coming up to stop it. Loosening what may differ takes a card.",
        ("CLAUDE.md", "scheduled modes run under one standing"),
-       r"scheduled modes?|standing approvals?|schedules?",
-       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),)),
+       r"scheduled (?:modes?|tasks?)|standing approvals?|schedules?|approved? ahead",
+       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),
+                ("2026-12-27", "You widened it: everything you schedule asks when you set "
+                               "it up, and waits if something differs."))),
 
     _r("phone_limits", "limits", "The phone may do more than it used to",
        "The phone may browse the model list, edit the memory map and edit deep settings, "

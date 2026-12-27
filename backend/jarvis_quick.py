@@ -5237,6 +5237,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _open_later(s, now)
     if got is not None:
         return got
+    # "update yourself in 4 hours", "cancel the scheduled update", "let the
+    # update run up to 2 hours late" (2026-12-27): before the update and
+    # settings grammar, which would drop the time or read a setting.
+    got = _update_later(s, now) or _allow_phrase(s)
+    if got is not None:
+        return got
 
     # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
     # said in gets the owner's own title, through History's own rename. No
@@ -9472,7 +9478,10 @@ def _open_later(s: str, now: float) -> Optional[Intent]:
     """A program to open at a time: a reminder that carries `open-app`, which
     asks on a card when it comes up. Only a whole sentence whose time the
     reminder grammar reads; anything doubtful goes to the model."""
-    text = s.strip(" .!?")
+    import jarvis_preapproval as PA
+    text, allow = PA.split_allow(s)
+    if "newer_version" in allow:
+        return None
     for pattern in _OPEN_LATER:
         m = pattern.fullmatch(text)
         if not m:
@@ -9502,9 +9511,120 @@ def _open_later(s: str, now: float) -> Optional[Intent]:
         if words[0] in ("the", "a", "an", "my") and not getattr(
                 OPEN.resolve(app, False), "built", False):
             continue
-        return Intent("reminder_set", {"text": f"open {app}", "when": timed.f["when"],
-                                       "open_app": app})
+        f = {"text": f"open {app}", "when": timed.f["when"], "open_app": app}
+        if allow:
+            f["allow"] = allow
+        return Intent("reminder_set", f)
     return None
+
+
+# --- "update yourself in 4 hours" (2026-12-27) -----------------------------
+_UPDATE_LATER_WHAT = r"(?:update|upgrade)(?:\s+(?:yourself|atlas|everything))?"
+_UPDATE_LATER = (
+    re.compile(r"(?:please\s+)?" + _LATER_WHEN + r",?\s+" + _UPDATE_LATER_WHAT),
+    re.compile(r"(?:please\s+)?" + _UPDATE_LATER_WHAT + r"\s+" + _LATER_WHEN),
+    re.compile(r"(?:please\s+)?(?:schedule|set)\s+(?:an?\s+|the\s+)?(?:atlas\s+)?update\s+"
+               r"(?:for\s+)?" + _LATER_WHEN),
+)
+
+
+def _update_later(s: str, now: float) -> Optional[Intent]:
+    """An update at a time: a reminder that carries the update task, approved
+    when it is set. Only a whole sentence whose time the reminder grammar
+    reads; "update my notes at 5" is not one."""
+    import jarvis_preapproval as PA
+    text, allow = PA.split_allow(s)
+    for pattern in _UPDATE_LATER:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        when = m.group("when")
+        timed = _reminder(f"remind me to update atlas {when}", now)
+        if timed is None or timed.f.get("text") != "update atlas" or "when" not in timed.f:
+            continue
+        f = {"text": "update Atlas", "when": timed.f["when"], "update": True}
+        if allow:
+            f["allow"] = allow
+        return Intent("reminder_set", f)
+    return None
+
+
+# --- what may differ, changed by chat (2026-12-27) --------------------------
+_ALLOW_WHICH = (r"(?:(?:the\s+|my\s+)?(?:scheduled\s+)?(?P<upd>update)"
+                r"|(?:the\s+|my\s+)?(?P<b>[a-z0-9' .+-]{1,40}?)\s+opening)")
+_ALLOW_LATE = re.compile(
+    r"(?:(?:can you|please)\s+)?(?:let|allow)\s+" + _ALLOW_WHICH
+    + r"\s+(?:to\s+)?(?:run|be)\s+(?:up\s+to\s+(?P<amount>.+?)\s+late|"
+      r"(?P<any>late|at any time))")
+_ALLOW_NOT_LATE = re.compile(
+    r"(?:(?:do not|don't)\s+let|stop)\s+" + _ALLOW_WHICH + r"\s+(?:run|running|be|being)\s+late")
+_ALLOW_NEWER = re.compile(
+    r"(?P<no>(?:do not|don't)\s+)?(?:let|allow)\s+(?:the\s+|my\s+)?(?:scheduled\s+)?update\s+"
+    r"(?:to\s+)?(?:install|take|use)\s+(?:a\s+)?newer\s+versions?")
+_UPDATE_CANCEL = re.compile(
+    r"(?:(?:can you|could you|please)\s+)*(?:stop|cancel|delete|remove)\s+"
+    r"(?:the\s+|my\s+)?scheduled\s+update")
+
+
+def _allow_phrase(s: str) -> Optional[Intent]:
+    import jarvis_preapproval as PA
+    text = s.strip(" .!?")
+    if _UPDATE_CANCEL.fullmatch(text):
+        return Intent("allow_change", {"update": True, "cancel": True})
+    m = _ALLOW_NEWER.fullmatch(text)
+    if m:
+        return Intent("allow_change", {"update": True, "key": "newer_version",
+                                       "value": not m.group("no")})
+    for pattern in (_ALLOW_LATE, _ALLOW_NOT_LATE):
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        if pattern is _ALLOW_NOT_LATE:
+            minutes = 0
+        elif m.group("any"):
+            minutes = PA.ANY_TIME
+        else:
+            minutes = PA.lateness_from(m.group("amount"))
+            if minutes is None:
+                return None
+        f = {"key": "late_minutes", "value": minutes}
+        if m.group("upd"):
+            f["update"] = True
+        else:
+            app = _opening_name(m.group("b"))
+            if app is None or not _known_program(app):
+                return None
+            f["app"] = app
+        return Intent("allow_change", f)
+    return None
+
+
+def _run_allow(intent: Intent, sched, now: float) -> Result:
+    n, f = intent.name, intent.f
+    if f.get("update"):
+        jobs = [j for j in sched.listed()
+                if (j.get("action") or {}).get("task") == "update"]
+        what = "update"
+    else:
+        app = str(f.get("app") or "")
+        jobs = [j for j in _opening_jobs(sched)
+                if app in str((j.get("action") or {}).get("app") or "").lower()]
+        what = f"opening of \u201c{app}\u201d"
+    if not jobs:
+        return Result(f"There is no scheduled {what}, so nothing was changed.", n)
+    if len(jobs) > 1:
+        return Result(f"There is more than one scheduled {what}. Change it under Coming "
+                      "up. Nothing was changed.", n)
+    job = jobs[0]
+    if f.get("cancel"):
+        code, out = sched.act(job["id"], "delete")
+        said = "Cancelled. Nothing will run."
+    else:
+        code, out = sched.act(job["id"], "allow", fields={"key": f["key"], "value": f["value"]})
+        said = str(out.get("said") or "Done.")
+    if code not in (200, 202) or out.get("ok") is False:
+        return Result(f"{out.get('error') or 'That did not work.'} Nothing was changed.", n)
+    return Result(said, n, [job["id"]], private=True)
 
 
 # --- changing a set opening by chat or voice (2026-12-26) ------------------
@@ -9577,13 +9697,15 @@ def _opening_phrase(s: str, now: float) -> Optional[Intent]:
 def _opening_jobs(sched) -> list:
     return [j for j in sched.listed()
             if (j.get("action") or {}).get("kind") == "open-app"
-            and j.get("state") in ("active", "paused")]
+            and j.get("state") in ("active", "paused", "waiting")]
 
 
 def _opening_words(j: dict) -> str:
     app = str((j.get("action") or {}).get("app") or "a program")
     when = j.get("repeat") or j.get("when") or ""
     paused = ", paused" if j.get("state") == "paused" else ""
+    if j.get("state") == "waiting":
+        paused = ", waiting for your yes"
     return f"{app} ({when}{paused})" if when else f"{app}{paused}"
 
 
@@ -9596,7 +9718,7 @@ def _run_opening(intent: Intent, sched, now: float, conversation=None) -> Result
     if n == "opening_list":
         if not jobs:
             return Result("No program is set to open.", n)
-        head = "Set to open, each after your yes: "
+        head = "Set to open: "
         return Result(head + _join(_opening_words(j) for j in jobs[:8]) + ".", n,
                       [j["id"] for j in jobs[:8]], private=True)
     app = str(intent.f.get("app") or "")
@@ -9635,12 +9757,12 @@ def _run_opening(intent: Intent, sched, now: float, conversation=None) -> Result
     elif n == "opening_pause":
         done = f"Paused. \u201c{name}\u201d will not open until you resume it."
     elif n == "opening_resume":
-        done = f"Resumed. A card will ask before \u201c{name}\u201d opens."
+        done = f"Resumed. \u201c{name}\u201d opens at its time again."
     elif intent.f.get("to_app"):
         new = str(intent.f["to_app"])
         fields = {"action": {"kind": "open-app", "app": new}, "text": f"open {new}"}
         done = (f"Changed. It now opens \u201c{new}\u201d instead of \u201c{name}\u201d, "
-                "still only after your yes.")
+                "after you approve the change on the card.")
     else:
         said = str(intent.f.get("said") or "")
         w = parse_when(said, now, "reminder")
@@ -53399,6 +53521,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
     if n.startswith("opening_"):
         return _run_opening(intent, sched, now, conversation=conversation)
+    if n == "allow_change":
+        return _run_allow(intent, sched, now)
     if n in ("mode_list", "mode_set", "mode_act"):
         return _run_mode(intent, sched, now, temporary)
     if n.startswith("ai_job_"):
@@ -54618,7 +54742,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                       + words + ".", n, [a["id"] for a in alarms[:5]])
     if n == "reminder_set":
         if f.get("open_app"):
-            return _set_open_app(f["when"], f["text"], f["open_app"], sched, now, n)
+            return _set_open_app(f["when"], f["text"], f["open_app"], sched, now, n,
+                                 allow=f.get("allow"))
+        if f.get("update"):
+            return _set_update(f["when"], sched, now, n, allow=f.get("allow"))
         return _set_at("reminder", f["when"], f["text"], sched, now, n,
                        steps=f.get("steps"))
     if n == "routine_no_time":
@@ -55918,24 +56045,52 @@ def _twelve_note(hour: Optional[int], minute: int) -> str:
     return f" That is 12:{minute:02d} {word}. If you meant the other, say \"{other}\"."
 
 
-def _set_open_app(w: When, text: str, app: str, sched, now: float, n: str) -> Result:
-    """A reminder that opens a program, after its card's yes."""
+def _set_open_app(w: When, text: str, app: str, sched, now: float, n: str,
+                  allow: Optional[dict] = None) -> Result:
+    """A reminder that opens a program: one card now, none when it opens."""
     import jarvis_schedule as S
     action = {"kind": "open-app", "app": app}
+    extra = {"allow": allow} if allow else {}
     try:
         if w.rule is not None:
-            j = sched.add_repeat("reminder", w.rule, text, source="quick", action=action)
+            j = sched.add_repeat("reminder", w.rule, text, source="quick", action=action,
+                                 **extra)
             when = S.rule_words(j.get("rule") or w.rule)
         elif w.passed:
             return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
         else:
-            j = sched.add_at("reminder", w.at, text, source="quick", action=action)
+            j = sched.add_at("reminder", w.at, text, source="quick", action=action, **extra)
             when = S.when_words(w.at, now)
     except (ValueError, OverflowError) as exc:
         return Result(S._sentence(exc), n)
-    return Result(f"Set: {when}. A card will ask before \u201c{app}\u201d opens on your PC, "
-                  "and nothing opens unless you say yes.", n, [j["id"]], made=[j["id"]],
+    return Result(f"{when}: there is a card on your screen. Approve it now and "
+                  f"\u201c{app}\u201d opens then without asking again, unless something "
+                  "changes.", n, [j["id"]], made=[j["id"]],
                   what=f"the reminder to open {app}", nouns=("reminder",))
+
+
+def _set_update(w: When, sched, now: float, n: str, allow: Optional[dict] = None) -> Result:
+    """"update yourself in 4 hours" (2026-12-27): one card now, none then."""
+    import jarvis_schedule as S
+    action = {"kind": "run-task", "task": "update"}
+    extra = {"allow": allow} if allow else {}
+    try:
+        if w.rule is not None:
+            j = sched.add_repeat("reminder", w.rule, "update Atlas", source="quick",
+                                 action=action, **extra)
+            when = S.rule_words(j.get("rule") or w.rule)
+        elif w.passed:
+            return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+        else:
+            j = sched.add_at("reminder", w.at, "update Atlas", source="quick",
+                             action=action, **extra)
+            when = S.when_words(w.at, now)
+    except (ValueError, OverflowError) as exc:
+        return Result(S._sentence(exc), n)
+    return Result(f"{when}: there is a card on your screen. Approve it now and Atlas "
+                  "updates then without asking again, unless something changes. If "
+                  "there is nothing new, it says so.", n, [j["id"]], made=[j["id"]],
+                  what="the scheduled update", nouns=("update",))
 
 
 def _set_at(kind: str, w: When, text: str, sched, now: float, n: str,

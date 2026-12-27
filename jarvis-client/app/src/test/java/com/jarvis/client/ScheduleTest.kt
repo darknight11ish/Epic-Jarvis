@@ -1019,4 +1019,44 @@ class ScheduleTest {
         }
         assertFalse("reminder" in Schedule.NOTICES)
     }
+
+    @Test
+    fun `an approved-ahead row shows the PC's words and allowances, and nothing while hidden`() {
+        val v = Schedule.parse(obj(
+            """{"available":true,"jobs":[
+              {"id":"s000000000a","kind":"reminder","text":"open Spotify","state":"active",
+               "approval":{"status":"approved","lines":["Approved: opens Spotify."],"options":[
+                 {"key":"late_minutes","label":"May run late","value":15,
+                  "choices":[{"value":15,"label":"15 minutes"},{"value":-1,"label":"any time"}]},
+                 {"key":"keep_going","label":"Carry on past a failed step","value":false},
+                 {"key":"something_new","label":"x","value":true},
+                 {"key":"newer_version","label":"y","value":"yes"}]}},
+              {"id":"s000000000b","kind":"reminder","text":"call","state":"active"}],
+              "todo":[]}""",
+        ))!!
+        val approval = v.jobs[0].approval!!
+        assertEquals(listOf("Approved: opens Spotify."), approval.lines)
+        assertEquals(listOf("late_minutes", "keep_going"), approval.options.map { it.key })
+        assertEquals(15, approval.options[0].minutes)
+        assertEquals(listOf(15, -1), approval.options[0].choices.map { it.value })
+        assertEquals(false, approval.options[1].on)
+        assertNull(v.jobs[1].approval)
+        assertNull(Schedule.hide(v).jobs[0].approval)
+    }
+
+    @Test
+    fun `one allowance of one job is what is sent`() {
+        assertEquals(
+            """{"id":"s000000000a","do":"allow","key":"late_minutes","value":60}""",
+            Schedule.allowBody("s000000000a", "late_minutes", minutes = 60),
+        )
+        assertEquals(
+            """{"id":"s000000000a","do":"allow","key":"newer_version","value":true}""",
+            Schedule.allowBody("s000000000a", "newer_version", on = true),
+        )
+        assertNull(Schedule.allowBody("all", "keep_going", on = true))
+        assertNull(Schedule.allowBody("s000000000a", "everything", on = true))
+        assertNull(Schedule.allowBody("s000000000a", "late_minutes"))
+        assertNull(Schedule.allowBody("s000000000a", "late_minutes", on = true, minutes = 1))
+    }
 }

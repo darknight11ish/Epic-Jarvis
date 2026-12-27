@@ -192,7 +192,7 @@ def t_chat_sets_it_up():
     check("chat saves a repeating reminder that carries the program",
           len(rows) == 1 and rows[0]["action"] == {"kind": "open-app", "app": "spotify"}
           and rows[0]["repeats"], rows)
-    check("and says a card will ask", "unless you say yes" in r.reply, r.reply)
+    check("and says to approve it on the card now", "card on your screen" in r.reply, r.reply)
     m = Q.match("open powershell at 5pm", w.clock.t)
     r = Q.run(m, w.s, w.clock.t)
     check("a shell asked for in chat is refused in words",

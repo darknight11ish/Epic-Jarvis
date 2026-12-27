@@ -6956,8 +6956,8 @@ repeating job then moves to its next time - never once per missed time.
 | `GET /api/schedule` | - | 200 `{"available": true, "now", "tz", "jobs": [job], "todo": [job], "went_off": [job], "lists": [{"name", "title", "open"}], "running", "limits"}`; 503 `{"available": false, "error": <exception name>}` without `jarvis_schedule.py` | Token + origin. `jobs`: timers, alarms, reminders and repeating jobs that are active, paused or waiting for a card, soonest first. `todo`: the open to-do items of every list, oldest first (each with its `list`). Since 2026-09-25 (21.9): `went_off` - timers, alarms and reminders that went off in the last hour and are not snoozed, newest first, at most five; `lists` - the named lists with open items. An older PC sends neither. Since 2026-12-03 a scheduled search's job also has `results`: up to 20 `{"found_at", "title", "url"}`, newest first, outside text to be shown as plain text only. |
 | `GET /api/schedule/upcoming` | - | 200 `{"available": true, "now", "tz", "generated_at", "days", "limit", "count", "truncated", "overdue", "today", "tomorrow", "this_week"}`; 503 `{"available": false, "error"}` | The ONE "Coming up" read both apps draw (PR-S2, 2026-11-30, 21.14): the PC decides the four groups, bounded to 40 rows; read-only behind the token, no card. |
 | `GET /api/schedule?id=<id>` | - | 200 `{"available": true, "job": job}`; 404 `{"reason": "no_such_job"}` | ONE job - also one that went off in the last day (kept 24 hours). How an app reads a notification's words. |
-| `POST /api/schedule/add` | `{"kind": "todo", "text", "list"?}` (`list`: a named list, 21.9) · `{"kind": "timer", "seconds", "text"?}` · `{"kind": "alarm" \| "reminder", "at": <epoch seconds>, "text"?}` · `{"kind": "alarm" \| "reminder", "date": "YYYY-MM-DD", "time": "HH:MM", "text"?}` (since 2026-09-28, section 83: read on THIS PC's clock; 200 adds `"said"`, "Reminder set for 14:00 on Monday 12 October."; 400 for a time that has passed or a date not on the calendar) · `{"kind": "alarm" \| "reminder", "repeat": rule, "text"?}` · `{"kind": "reminder", ..., "action": {...}}` (a reminder that opens something or asks to run one task: 21.11) · `{"kind": "reminder", ..., "steps": [...]}` (a reminder with PARTS - a routine, 21.15) | 200 `{"ok": true, "job"}` - since 2026-09-26 also for a plain repeating alarm or reminder and the standby schedule, with `"waiting": false` and `"said"` naming the next times; **202** `{"ok": true, "waiting": true, "job", "said"}` for a repeat that waits for its card (a briefing); 400 `{"ok": false, "error": <sentence>}`; 409 a list is full | No card for anything that goes off once, and (2026-09-26) none for a plain repeating alarm, reminder or standby schedule. A repeating briefing or "tell me when" raises ONE card and is set up only on its yes. Both apps add a to-do item here, a one-off reminder from "Photo to reminder" (section 83, the owner's tap),, and (since 2026-09-25) a morning briefing that repeats - `{"kind": "briefing", "repeat": rule}`, section 22; timers and reminders are said or typed to Jarvis. Since 2026-11-03 a REMINDER may carry `"steps"` - up to twelve parts, each with its own time and its own buttons (21.15); a routine is still ONE job and still needs no card. |
-| `POST /api/schedule/act` | `{"id", "do": "pause" \| "resume" \| "delete" \| "done" \| "add_time" \| "snooze" \| "stop", "seconds"?}` · `{"do": "clear_list", "list", "count"}` · `{"do": "answer", "id", "button": <index>, "step"?: <index>}` (21.14, and 21.15 for `step`) · `{"do": "edit", "id", "steps"?: [...]\|null, "action"?: {...}\|null, ...}` (21.14) | 200 `{"ok": true, "id", "said"}` (`snooze` adds `"job"`: the copy, and `"already": true` when it was snoozed already; `answer` adds `"step"` for a routine); 404 `{"reason": "no_such_job"}`; 409 not possible for that job (`done` on a timer, pause on a to-do, time below nothing, snooze on something that has not gone off, a part that has not come up yet, and since 2026-10-14 every verb but `snooze` and `delete` on a job that has already gone off - "It has already gone off."); 400 anything else | `stop` (2026-12-23, the phone notification's Stop) ends this one time: a one-off that went off is deleted, a repeat keeps its schedule and leaves "Just went off", and a routine, a to-do or a "tell me when" is left alone. ONE job, at once, no card - it only makes things quieter, or (snooze) sets the same thing to go off once more. **No "delete all"**: `id` must be one job id (`s` and ten hex digits). The one other form is `clear_list` (21.9): every item on ONE named list, only with the `count` the app showed, never the to-do list. Both apps hold every one on a stale link. Deleting a repeat whose card is still up withdraws it: approving that card then sets nothing up. Since 2026-10-14 (DEF-008, the owner's decision) **`delete` also acts on a job that has gone off**: it is one the apps SHOW under "Just went off", and it is kept for `FIRED_KEEP` (a day), so the route reaches back the same day `snooze` does. `snooze` and `delete` are the two verbs routed before the scheduler's state gate; nothing else changed. |
+| `POST /api/schedule/add` | `{"kind": "todo", "text", "list"?}` (`list`: a named list, 21.9) · `{"kind": "timer", "seconds", "text"?}` · `{"kind": "alarm" \| "reminder", "at": <epoch seconds>, "text"?}` · `{"kind": "alarm" \| "reminder", "date": "YYYY-MM-DD", "time": "HH:MM", "text"?}` (since 2026-09-28, section 83: read on THIS PC's clock; 200 adds `"said"`, "Reminder set for 14:00 on Monday 12 October."; 400 for a time that has passed or a date not on the calendar) · `{"kind": "alarm" \| "reminder", "repeat": rule, "text"?}` · `{"kind": "reminder", ..., "action": {...}}` (a reminder that opens something or asks to run one task: 21.11) · `{"kind": "reminder", ..., "steps": [...]}` (a reminder with PARTS - a routine, 21.15) | 200 `{"ok": true, "job"}` - since 2026-09-26 also for a plain repeating alarm or reminder and the standby schedule, with `"waiting": false` and `"said"` naming the next times; **202** `{"ok": true, "waiting": true, "job", "said"}` for a repeat that waits for its card (a briefing), and since 2026-12-27 for anything that needs your yes before it is scheduled (21.19); 400 `{"ok": false, "error": <sentence>}`; 409 a list is full | No card for anything that goes off once, and (2026-09-26) none for a plain repeating alarm, reminder or standby schedule. A repeating briefing or "tell me when" raises ONE card and is set up only on its yes. Both apps add a to-do item here, a one-off reminder from "Photo to reminder" (section 83, the owner's tap),, and (since 2026-09-25) a morning briefing that repeats - `{"kind": "briefing", "repeat": rule}`, section 22; timers and reminders are said or typed to Jarvis. Since 2026-11-03 a REMINDER may carry `"steps"` - up to twelve parts, each with its own time and its own buttons (21.15); a routine is still ONE job and still needs no card. |
+| `POST /api/schedule/act` | `{"id", "do": "pause" \| "resume" \| "delete" \| "done" \| "add_time" \| "snooze" \| "stop", "seconds"?}` · `{"do": "clear_list", "list", "count"}` · `{"do": "answer", "id", "button": <index>, "step"?: <index>}` (21.14, and 21.15 for `step`) · `{"do": "edit", "id", "steps"?: [...]\|null, "action"?: {...}\|null, ...}` (21.14) · `{"do": "allow", "id", "key", "value"}` (21.19) | 200 `{"ok": true, "id", "said"}` (`snooze` adds `"job"`: the copy, and `"already": true` when it was snoozed already; `answer` adds `"step"` for a routine); 404 `{"reason": "no_such_job"}`; 409 not possible for that job (`done` on a timer, pause on a to-do, time below nothing, snooze on something that has not gone off, a part that has not come up yet, and since 2026-10-14 every verb but `snooze` and `delete` on a job that has already gone off - "It has already gone off."); 400 anything else | `stop` (2026-12-23, the phone notification's Stop) ends this one time: a one-off that went off is deleted, a repeat keeps its schedule and leaves "Just went off", and a routine, a to-do or a "tell me when" is left alone. ONE job, at once, no card - it only makes things quieter, or (snooze) sets the same thing to go off once more. **No "delete all"**: `id` must be one job id (`s` and ten hex digits). The one other form is `clear_list` (21.9): every item on ONE named list, only with the `count` the app showed, never the to-do list. Both apps hold every one on a stale link. Deleting a repeat whose card is still up withdraws it: approving that card then sets nothing up. Since 2026-10-14 (DEF-008, the owner's decision) **`delete` also acts on a job that has gone off**: it is one the apps SHOW under "Just went off", and it is kept for `FIRED_KEEP` (a day), so the route reaches back the same day `snooze` does. `snooze` and `delete` are the two verbs routed before the scheduler's state gate; nothing else changed. |
 
 A `job`:
 
@@ -6969,6 +6969,8 @@ A `job`:
  "duration": seconds (timers), "repeats": bool,
  "rule": {...}, "repeat": "every weekday (Monday to Friday) at 07:00", "next": [3 epochs],
  "card": "Waiting for your yes on the approval card." (waiting),
+ "approval": {"status", "lines", "until", "options"},   what you approved ahead (21.19);
+                                  ABSENT on every other job
  "fired_at", "late": bool, "missed": "missed at 07:00",
  "went_off_at": "07:00",          when it last went off, by the PC's clock (21.9)
  "age_s": 45.0,                   seconds since it went off, by the PC's clock, never below 0
@@ -8896,6 +8898,57 @@ quiet "missed" note.
 **Privacy.** A locked screen shows the kind only. Before the first unlock
 after a restart the words cannot be read at all: the storage that is open
 then holds job ids, kinds and times.
+
+### 21.19 A yes given when you schedule, not when it runs (added 2026-12-27)
+
+The owner: *"Tasks that require my yes, or approval with a finger print or
+windows hello that are being scheduled will have atlas get that permission
+before actually scheduling the task. And if there are deviations prior to the
+task being started or while the task is running, it will pause"*, plus
+allowances he can set so it does not stall.
+
+**What is covered** (a closed list in `jarvis_preapproval.WHAT`): a reminder that
+opens a program, its own task (your briefing, or an update), a job in your own
+words that has no card of its own, routine parts that run one of those, and a
+scheduled mode's Internet steps. Paying, sending, deleting and security changes
+are not on it. A job that raises its own card is still refused when it is saved.
+
+**Setting it up.** `add` answers **202** and the job is `waiting`. ONE
+`schedule_action` card says what will happen, what makes it pause, what may
+differ and when the approval ends. Its `detail` is `{"job", "what": "approve
+ahead", "ahead": true, "for_action", "leaves_this_pc"}`, never your words.
+`for_action` is `desktop_update` for an update, and then the phone must sign it,
+as the update card does; the PC answers it on the card. A no or a timeout removes
+the job. An older job (saved before this) keeps asking at fire time.
+
+**At its time** the PC compares the job with the record: the program or the
+resolved job, the signed version, feeds and weather source, the words and time,
+how late it is (15 minutes unless you allow more), whether the approval has run
+out, and Lockdown. No difference: it runs, with no card. A difference: it does
+NOT run, you get a notice, and it asks again with the reasons. A one-off is
+paused under Coming up; a repeat keeps its schedule and asks about that one time,
+unless its approval ran out. A repeat's approval lasts 30 days.
+
+**The `approval` key on a job:** `{"status": "waiting"|"approved"|"held"|"damaged",
+"lines": [str], "until": epoch|null, "options": [{"key", "label", "value",
+"choices"?}]}`. The options are what may differ: `late_minutes` (15, 60, 360,
+1440, -1 for any time), `newer_version` (an update), `keep_going` (a scheduled
+mode carries on past a failed step).
+
+**`{"do": "allow", "id", "key", "value"}`** changes one allowance of one job.
+Stricter: 200 at once. Looser: **202**, a card, and nothing changes until its
+yes. 409 while the job still waits for its first card. 400 for an allowance
+that job has not got.
+
+**An edit** that changes what was approved asks again straight away; until you
+answer, its time finds the difference and waits.
+
+**An update** approved ahead starts at its time through
+`jarvis_update.start_scheduled`: it re-reads the release and refuses an older one
+or, unless allowed, a newer one than you saw.
+
+**Not built:** "update once pull request N is in"; other carded things (sending a
+file, switching models, changing settings) still cannot be scheduled.
 
 ## 22. The morning briefing, and the back-off for offers (added 2026-09-25)
 The owner's decisions of 2026-09-25 (`CLAUDE.md`): ONE scheduler, reused for
@@ -47317,7 +47370,7 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 
 ## Scheduled modes (2026-12-22)
 
-A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
+A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Since 2026-12-27 the set-up card covers Internet steps for 30 days (21.19); a step that fails makes the later ones wait unless "Carry on past a failed step" is on. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
 
 ## 263. The face options: items, places, holidays, moving about (added 2026-12-22)
 
