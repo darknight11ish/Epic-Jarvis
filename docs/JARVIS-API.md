@@ -47724,3 +47724,38 @@ development machine only: not yet tried on the owner's PC or with the real model
   words. Too long is refused, not cut. It cannot set consent, start a recording
   or write a page.
 - **Off until switched on** (Settings, what the AI may use).
+
+### Topic notes from saved chats (added 2026-12-26)
+
+`backend/jarvis_chat_notes.py`; the route is installed with `/api/reading`. **Off until the owner switches it on**,
+which raises one approval card (`chat_notes_on`, tier ask); off is at once. Its source id in `/api/reading` is
+`chats`, with `"switch": true`; `POST /api/reading {"source": "chats", "on": bool}` switches it.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/chat-notes` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | `{"ok", "on", "waiting", "hidden", "topics": [{"topic", "lines": [{"id", "text", "held", "yours", "newer"}]}]}` |
+| `POST /api/chat-notes` | `{"line": id, "do": "edit" \| "remove" \| "keep" \| "use_newer", "text"?}`, `{"do": "forget"}` or `{"on": bool}` | `{"ok", "words", "message"}`; `on: true` answers 202 while the card waits |
+
+Only ordinary chats, only messages the owner typed or spoke, never a chat that read email or web pages, a
+"A difficult moment" chat, or one under a Forget or Erase. A line about a sensitive matter is `held`: not used until
+kept. An edited line is never written over (a different newer note is offered as `newer`); a removed one does not come
+back; deleting a chat deletes its lines. When the notes are on, up to three matching lines join a chat turn's recall,
+each labelled as a note from a saved chat that may be wrong. In chat: "turn on chat topic notes", "what are my chat
+notes", "forget my chat notes".
+
+### Notes about new email (added 2026-12-26)
+
+`backend/jarvis_mail_notes.py`; installed with `/api/reading`. **Off until the owner switches it on**, which raises
+one approval card (`email_notes_on`, tier ask); off is at once. Its source id is `email`, with `"switch": true` and
+a `leave_hint` naming what to leave out (a sender). It reads only what `email_read` already reads (From, Subject,
+Date, a short code-masked piece of text, with PEEK), going back 14 days on the first look, and every look follows
+`email_read`: a look nobody asked for runs only when that setting needs no card.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/email-notes` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | the same shape as `/api/chat-notes`, with the sender as `topic`; `newer` is always `""` |
+| `POST /api/email-notes` | `{"line": id, "do": "edit" \| "remove" \| "keep", "text"?}`, `{"do": "forget"}` or `{"on": bool}` | `{"ok", "words", "message"}` |
+
+`/api/reading` also sends `leave_hint` for every source (`""` hides the box). Bulk and no-reply mail is not noted, a
+message that tries to instruct an AI is not summarised, a sensitive line is `held`, and the notes are never put into
+chat recall or saved as facts. In chat: "turn on email notes", "show my email notes", "forget my email notes".

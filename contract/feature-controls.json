@@ -11234,6 +11234,40 @@
   ],
   "bool_settings": [
     {
+      "key": "chat_topic_notes",
+      "names": [
+        "chat topic notes",
+        "topic notes",
+        "chat notes",
+        "notes from my chats"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on chat topic notes",
+      "turn_off": "turn off chat topic notes",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
+    {
+      "key": "email_notes",
+      "names": [
+        "email notes",
+        "notes about my email",
+        "notes from my email",
+        "mail notes"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on email notes",
+      "turn_off": "turn off email notes",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
+    {
       "key": "ask_before_every_search",
       "names": [
         "asking before every web search",
@@ -14295,6 +14329,20 @@
     }
   ],
   "known_gaps": [
+    {
+      "kind": "bool-setting",
+      "id": "chat_topic_notes",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
+    {
+      "kind": "bool-setting",
+      "id": "email_notes",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
     {
       "kind": "feature",
       "id": "typing",

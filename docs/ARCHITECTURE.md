@@ -2281,8 +2281,18 @@ the field off before any model or the relay sees the conversation.
 `chat-history.db` (`jarvis_chat_log.py`, `chat-history.patch`, 2026-09-24,
 docs/JARVIS-API.md §18) keeps what was said to Jarvis, including voice
 transcripts, **on by default** (the owner's decision). It is not memory:
-nothing in it is recalled into a chat, and it is not a source the learner
-reads from on its own. (Decided, not built: the owner's 2026-12-22 choice to let the AI on this PC read old chats for a question about the past, and the 2026-12-26 choice to allow topic notes made from saved chats, off until the owner switches it on - `docs/READING-ONLY-NEW-DESIGN.md`.) Three things about it are invariants:
+no message in it is recalled into a chat, and it is not a source the learner
+reads from on its own. One exception, **off until the owner switches it on**
+(2026-12-26, `jarvis_chat_notes.py`, one card): the local model reads the
+owner's own typed or spoken messages in ordinary chats that read nothing
+outside, and keeps short topic notes, sealed in the reading log; up to three
+matching notes, labelled as notes that may be wrong, join a chat turn's recall
+(`jarvis_past.recall`). Sensitive lines wait for a yes; deleting a chat deletes
+its notes. Email has the same shape
+(`jarvis_mail_notes.py`, off until switched on): one line per new message, read
+under `email_read`, listed in both apps, never recalled into a chat. (Decided, not built: the 2026-12-22 choice to let the AI on this PC
+read old chats for a question about the past.) Three things about it are
+invariants:
 
 - **Encrypted or not kept.** Every piece of text is AES-256-GCM with a key
   in Windows Credential Manager (`Jarvis Backend/chat history key`). No

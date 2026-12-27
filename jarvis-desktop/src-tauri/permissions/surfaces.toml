@@ -897,6 +897,8 @@ permissions = [
   # link: nothing here lets it read more than each source's own switch allows.
   "allow-get-reading",
   "allow-set-reading",
+  "allow-get-chat-notes",
+  "allow-change-chat-note",
   # The search box's "Change" row (setting_preview.rs), Settings window only.
   "allow-preview-setting",
   "allow-apply-setting",

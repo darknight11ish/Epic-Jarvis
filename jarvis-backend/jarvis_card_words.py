@@ -318,6 +318,10 @@ TITLES = {
     "referee_tick": "tick a goal step whose number reached its target",
     # jarvis_tag_suggest.py (2026-09-30): overnight suggested tags
     "chat_tags_suggest_on": "let it read a few of your old chats at night to suggest tags",
+    # jarvis_chat_notes.py (2026-12-26): topic notes from saved chats
+    "chat_notes_on": "keep topic notes from your saved chats",
+    # jarvis_mail_notes.py (2026-12-26): notes about new email
+    "email_notes_on": "keep short notes on your new email",
     "chat_tag_suggest": "file one chat under a tag it suggests",
     # jarvis_forget_range.py (2026-09-28): ONE card for a whole time frame
     "memory_forget_range": "forget what it learned and delete chats from the days you chose",
@@ -704,6 +708,8 @@ SUMMARY = {
     "topic_loosen": "turn a private topic back on",
     "referee_tick": "tick a finished goal step",
     "chat_tags_suggest_on": "read old chats at night to suggest tags",
+    "chat_notes_on": "read your saved chats to keep topic notes",
+    "email_notes_on": "read your new email to keep short notes",
     "chat_tag_suggest": "file one chat under a suggested tag",
     "memory_forget_range": "forget the days you chose",
     "user_profile_manage": "change your profile",

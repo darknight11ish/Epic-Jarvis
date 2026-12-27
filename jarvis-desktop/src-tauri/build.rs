@@ -687,6 +687,8 @@ fn main() {
             // window only.
             "get_reading",
             "set_reading",
+            "get_chat_notes",
+            "change_chat_note",
             // The Settings search box's "Change" row (setting_preview.rs).
             "preview_setting",
             "apply_setting",

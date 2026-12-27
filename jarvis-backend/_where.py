@@ -421,6 +421,7 @@ SHIPPED = (
     # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
     "jarvis_photo_search.py",
     "jarvis_reading_log.py",
+    "jarvis_chat_notes.py",
     # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
     # voice, saved as a new .wav and .txt on this PC; chat door - no patch
     "jarvis_audio_episode.py",
