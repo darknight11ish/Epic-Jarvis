@@ -602,7 +602,7 @@ pub fn account_secret_saved(name: &str) -> Result<Option<bool>, StoreError> {
 /// There is no environment variable in this table, deliberately: unlike the
 /// four account secrets, `jarvis_chatbot_api.py` has never read one
 /// (its own docstring: "No environment variable, no file, no new store").
-pub const CHATBOT_API_KEY_TARGETS: [(&str, &str); 7] = [
+pub const CHATBOT_API_KEY_TARGETS: [(&str, &str); 9] = [
     ("openai", "OpenAI"),
     ("deepseek", "DeepSeek"),
     ("mistral", "Mistral AI"),
@@ -610,6 +610,8 @@ pub const CHATBOT_API_KEY_TARGETS: [(&str, &str); 7] = [
     ("openrouter", "OpenRouter"),
     ("groq", "Groq"),
     ("claude", "Anthropic"),
+    ("gemini", "Google"),
+    ("poe", "Poe"),
 ];
 
 /// The Credential Manager name for `service`'s chatbot API key, or `None` for

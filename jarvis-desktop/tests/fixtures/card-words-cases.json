@@ -99,6 +99,10 @@
       "title": "Atlas wants to hold a conversation with an AI chatbot for you"
     },
     {
+      "action": "chatbot_terms_warning_off",
+      "title": "Atlas wants to stop showing the terms warning on chatbot cards"
+    },
+    {
       "action": "check_records",
       "title": "Atlas wants to check repository records before a push"
     },
@@ -1071,6 +1075,18 @@
         "summary": "Atlas wants to talk to an AI chatbot for you.",
         "full": "holds a conversation with an AI chatbot website for you - Gemini first - sending the goal you approved word for word and then its own follow-up questions, typed into a browser window you can see, within the messages and minutes on the card; nothing private is sent, and what is sent cannot be taken back. nothing has happened yet.",
         "body": "holds a conversation with an AI chatbot website for you - Gemini first - sending the goal you approved word for word and then its own follow-up questions, typed into a browser window you can see, within the messages and minutes on the card; nothing private is sent, and what is sent cannot be taken back. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "chatbot_terms_warning_off",
+      "notice": {
+        "title": "Atlas wants to stop showing the terms warning on chatbot cards",
+        "summary": "Atlas wants to hide the chatbot terms warning.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false

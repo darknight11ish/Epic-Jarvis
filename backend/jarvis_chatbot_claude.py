@@ -127,7 +127,7 @@ SITE = W.Site(
     sign_in_hosts=SIGN_IN_HOSTS,
     sign_in_paths='^/(?:login|logout|magic-link)(?:/|$)',
     chat_address='^/chat/[\\w-]+/?$',
-    terms="Anthropic's terms restrict automated access.",
+    terms="Anthropic's terms forbid automated access to claude.ai without an API key.",
     browser_env="JARVIS_CLAUDE_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line

@@ -358,6 +358,10 @@ class AdapterInfo:
     #: service (jarvis_chatbot_api.money_view), read when the card is
     #: written and when both apps list the chatbots. Opens nothing.
     money: Optional[Callable[[], Optional[dict]]] = None
+    #: The one sentence of `card_note` that warns about the company's terms,
+    #: so the owner can switch that warning off (jarvis_chatbot_terms.py).
+    #: "" when there is no such sentence.
+    terms: str = ""
 
 
 class FakeChatbot(Adapter):
@@ -444,11 +448,22 @@ register_adapter(AdapterInfo(
     how=("through its website, in a browser window you can see, signed in with the "
          "spare Google account used only by Jarvis"),
     card_note=("Jarvis types at a person's pace, in a window you can see, and never "
-               "solves or skips a captcha. Google's terms forbid automated use of its services, so the "
-               "spare account could be closed.")))
+               "solves or skips a captcha. Google's terms forbid automated use of its services. "
+               "The spare account could be closed."),
+    terms="Google's terms forbid automated use of its services."))
 register_adapter(AdapterInfo(
     "fake", FakeChatbot.name, FakeChatbot.host, FakeChatbot, test_only=True,
     how="a stand-in on this PC that talks to nobody"))
+
+
+def _card_note(chatbot: str, info: AdapterInfo) -> str:
+    """`info.card_note`, without its terms warning when the owner switched it
+    off. A terms module that is missing or broken leaves the note as written."""
+    try:
+        import jarvis_chatbot_terms as TERMS
+        return TERMS.card_note(chatbot, info.card_note, info.terms)
+    except Exception:
+        return info.card_note
 
 
 def _not_ready(info: AdapterInfo) -> str:
@@ -1150,7 +1165,7 @@ def describe(s: Session) -> str:
          f"Chatbot: {name} ({info.host}), {info.how}.") if info else "",
     ]
     if info and info.card_note:
-        lines.append(info.card_note)
+        lines.append(_card_note(s.chatbot, info))
     money = money_of(info)
     if money and money.get("line"):
         lines.append(str(money["line"]))
@@ -2306,6 +2321,16 @@ except ImportError:  # pragma: no cover - shipped beside it on the PC
     pass
 try:
     import jarvis_chatbot_local  # noqa: F401,E402
+except ImportError:  # pragma: no cover - shipped beside it on the PC
+    pass
+# The chatbot websites the owner taught Atlas, and "Sign in with ChatGPT" (the
+# owner's ChatGPT plan). Both register themselves; neither opens anything here.
+try:
+    import jarvis_chatbot_taught  # noqa: F401,E402
+except ImportError:  # pragma: no cover - shipped beside it on the PC
+    pass
+try:
+    import jarvis_chatbot_chatgpt_plan  # noqa: F401,E402
 except ImportError:  # pragma: no cover - shipped beside it on the PC
     pass
 # "Ask several and compare": several of the conversations above, one card,

@@ -34,6 +34,8 @@ export const SERVICES = Object.freeze([
   "openrouter",
   "groq",
   "claude",
+  "gemini",
+  "poe",
 ]);
 
 /** The name the owner knows the service by. */
@@ -45,6 +47,8 @@ export const LABEL = Object.freeze({
   openrouter: "OpenRouter",
   groq: "Groq",
   claude: "Claude (Anthropic)",
+  gemini: "Gemini (Google)",
+  poe: "Poe",
 });
 
 /** The company whose account the key belongs to - the words the backend
@@ -57,6 +61,8 @@ export const COMPANY = Object.freeze({
   openrouter: "OpenRouter",
   groq: "Groq",
   claude: "Anthropic",
+  gemini: "Google",
+  poe: "Poe",
 });
 
 /** Where the owner makes a key - each one's own page
@@ -69,6 +75,8 @@ export const KEY_WHERE = Object.freeze({
   openrouter: "https://openrouter.ai/keys",
   groq: "https://console.groq.com/keys",
   claude: "https://platform.claude.com/keys/api-keys",
+  gemini: "https://aistudio.google.com/apikey",
+  poe: "https://poe.com/api/keys",
 });
 
 /** What the one line under the box says, per service. */
@@ -85,6 +93,9 @@ export const HELP = Object.freeze({
   groq: "Make a key at console.groq.com → API keys. Groq has a free tier, so this one may cost nothing.",
   claude:
     "Make a key at platform.claude.com → API keys. Each answer costs a little on your Anthropic account. Claude answers cloud help and chatbot conversations, not the chat's quick cloud answers.",
+  gemini:
+    "Make a key at aistudio.google.com → API keys. On the free tier Google may use what you send to improve its products; the paid tier does not.",
+  poe: "Make a key at poe.com → API keys. Poe passes each message to the company that runs the bot you picked. It charges in points, so set the bot's price on the PC before you use it.",
 });
 
 /** Every key is masked: none of these is ever shown as typed. */

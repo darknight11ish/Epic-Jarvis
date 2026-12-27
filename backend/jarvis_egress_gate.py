@@ -109,6 +109,21 @@ NO_MONEY_CAP_CALLERS = frozenset({"jarvis_chatbot_web",
                                   # Gemini's FREE Live voice (2026-12-25)
                                   "jarvis_live_gemini"})
 
+#: The ONE caller allowed to claim `plan_usage`, and the only addresses that
+#: claim covers. "Sign in with ChatGPT" (2026-12-26) spends the owner's own
+#: ChatGPT plan, so there is no money per message for the monthly cap to read;
+#: OpenAI's weekly per-app limit is the cap. api.openai.com is also the OpenAI
+#: API preset's host, so the claim is checked BEFORE the money step, and only
+#: for this caller. Lockdown, offline mode and the cloud switch still apply.
+PLAN_USAGE_CALLERS = frozenset({"jarvis_chatbot_chatgpt_plan"})
+PLAN_USAGE_HOSTS = frozenset({"api.openai.com", "auth.openai.com"})
+
+#: A named free caller whose own host is ALSO a paid API preset's host
+#: (2026-12-26: the Gemini API preset joined Gemini's free Live voice on one
+#: host). For that caller and that host only, `no_money_cap` answers before
+#: the money step; the paid preset keeps its monthly limit.
+FREE_TIER_HOSTS = {"jarvis_live_gemini": frozenset({"generativelanguage.googleapis.com"})}
+
 #: A refusal's plain words when the module itself could not finish the check.
 _CANNOT_READ = ("Nothing was sent: Jarvis could not read the cloud settings on this PC, "
                 "and it never sends anything when it cannot check.")
@@ -241,7 +256,8 @@ def _money_refusal(pid: str, chars: int, **where) -> Optional[Decision]:
 def check_egress(caller, target_url, payload, surface,
                  local_only: Optional[bool] = None,
                  no_money_cap: str = "",
-                 chat_lane: Optional[str] = None) -> Decision:
+                 chat_lane: Optional[str] = None,
+                 plan_usage: str = "") -> Decision:
     """May this request leave this PC? A Decision; never an exception.
 
     `caller` and `surface` are names for the record ("jarvis_chatbot_api",
@@ -342,6 +358,17 @@ def check_egress(caller, target_url, payload, surface,
                            "standing cloud switch is on, and this PC's switch is off or "
                            "cannot be read. You can turn it on in the Presets menu, under "
                            "Cloud.", **where)
+
+        # The owner's own ChatGPT plan: no money per message (see
+        # PLAN_USAGE_CALLERS), over https only.
+        if (plan_usage and plan_usage == caller and caller in PLAN_USAGE_CALLERS
+                and parts.scheme == "https" and host in PLAN_USAGE_HOSTS):
+            return Decision(True, ALLOWED, "", **where)
+
+        claim = str(no_money_cap or "")
+        if claim and claim == caller and host in FREE_TIER_HOSTS.get(claim, ()):
+            where["no_money_cap"] = claim
+            return Decision(True, ALLOWED, "", **where)
 
         # 5. The monthly cap for the service this address belongs to.
         try:

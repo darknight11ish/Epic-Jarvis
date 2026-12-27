@@ -4171,6 +4171,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
             got = _job_hunt_phrase(text)
             if got is not None:
                 return got
+            # A long question for a chatbot ("ask Gemini ...") is still one.
+            got = _chatbot_ask(text)
+            if got is not None:
+                return got
         return None
 
     # --- the six hard safety sentences (2026-11-06) -----------------------------
@@ -4190,6 +4194,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # The owner's wake word and sub-agent sentences (2026-12-24): early, so no
     # routine, app or feature reader takes "if I say hey atlas ...".
     got = _wake_talk_intent(s, text)
+    if got is not None:
+        return got
+
+    # --- "ask Gemini what ...", "turn off the terms warning", "teach a chatbot
+    # website" (jarvis_chatbot_ask.py, 2026-12-26). Whole sentences naming a
+    # chatbot only, and early: "start a chat with Copilot about ..." would
+    # otherwise be read as a program to open. Read from the RAW text, because the
+    # words after the name are sent exactly as the card shows them.
+    got = _chatbot_ask(text)
     if got is not None:
         return got
 
@@ -26294,6 +26307,27 @@ def _run_ui_layout(intent: Intent) -> Result:
         said = None
     return Result(said or "I could not change the screen just now. Nothing was changed.",
                   intent.name)
+
+
+def _chatbot_ask(text) -> Optional[Intent]:
+    """A sentence that starts, or changes something about, a chatbot
+    conversation (jarvis_chatbot_ask.py)."""
+    try:
+        import jarvis_chatbot_ask as ASK
+        command = ASK.parse(text)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if command is None else Intent("chatbot_ask", {"command": command})
+
+
+def _run_chatbot_ask(intent: Intent, conversation, private: bool) -> Result:
+    try:
+        import jarvis_chatbot_ask as ASK
+        said = ASK.handle(intent.f.get("command") or {}, conversation=conversation,
+                          private=private)
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = "I could not reach the chatbot driver just now. Nothing was sent."
+    return Result(said, intent.name)
 
 
 def _standing_rules(text: str) -> Optional[Intent]:
@@ -51365,6 +51399,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_modes(intent)
     if n == "standing_rules":
         return _run_standing_rules(intent, temporary)
+    if n == "chatbot_ask":
+        return _run_chatbot_ask(intent, conversation, temporary)
     if n == "memory_talk":
         return _run_memory_talk(intent.f, conversation, now)
     if n == "own_rules":

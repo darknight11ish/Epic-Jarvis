@@ -290,6 +290,9 @@ class Site:
     card_note: str = ""
     browser_env: str = ""
     blocked_page: Optional[Callable] = field(default=None, compare=False, hash=False)
+    #: The sentence the owner's terms-warning switch removes, when `terms` also
+    #: says something that must stay (Perplexity). "" means `terms` itself.
+    warning: str = ""
 
     # ---- the words and command lines, one place -------------------------
 
@@ -1031,7 +1034,7 @@ def register(site: Site, factory: Callable[[], CB.Adapter], ready_fn: Callable[[
     """Put a site in the driver's list, as built. Opens nothing."""
     CB.register_adapter(CB.AdapterInfo(
         site.id, site.name, site.host, factory, built=True, how=site.how,
-        card_note=site.note, ready=ready_fn))
+        card_note=site.note, ready=ready_fn, terms=site.warning or site.terms))
 
 
 # ============================================================================

@@ -1958,6 +1958,9 @@ GROUPS = (
         # Hello on the PC; lowering one only ever spends less, so it asks
         # nothing. Their tiers come from the gate, not from here.
         "raise_api_limit", "lower_api_limit",
+        # The terms warning on chatbot cards (jarvis_chatbot_terms.py,
+        # 2026-12-26): only switching it OFF raises a card.
+        "chatbot_terms_warning_off",
         # The interruption budget (attention-settings.patch, 2026-10-08): ONE
         # action, for the raise only - turning the budget DOWN asks nothing and
         # needs no card, so it has no action of its own. The raise is a

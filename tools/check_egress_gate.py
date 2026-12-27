@@ -177,6 +177,13 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # THE GATE ITSELF (2026-12-26): the two hosts a "Sign in with ChatGPT" call
+    # may reach are written in the gate, which is where the rule lives. It
+    # sends nothing.
+    "backend/jarvis_egress_gate.py":
+        "the egress gate's own list of the two hosts its plan-usage claim allows; it sends nothing",
+    "jarvis-backend/jarvis_egress_gate.py":
+        "the published base's copy of backend/jarvis_egress_gate.py (same list, same reason)",
     # A SUITE (2026-12-26): Claude's own API preset. Its address is the
     # expected string a built request is compared with; the network is a
     # stand-in (`jarvis_chatbot_api._HTTP`) and nothing is opened.

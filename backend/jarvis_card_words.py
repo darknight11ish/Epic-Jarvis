@@ -122,6 +122,9 @@ TITLES = {
     # the owner-check attaches Windows Hello to the action, not the direction.
     "raise_api_limit": "raise a chatbot's monthly spending limit",
     "lower_api_limit": "lower a chatbot's monthly spending limit",
+    # jarvis_chatbot_terms.py (2026-12-26): only switching the warning OFF
+    # asks; switching it back on never does.
+    "chatbot_terms_warning_off": "stop showing the terms warning on chatbot cards",
     # jarvis_arbiter.py (2026-10-08): the interruption budget. ONE name, for the
     # raise only - turning the budget DOWN asks nothing and needs no card, so it
     # has no action for a card to be worded for. The card says how many times a
@@ -564,6 +567,7 @@ SUMMARY = {
     "chatbot_session": "talk to an AI chatbot for you",
     "raise_api_limit": "raise a chatbot's monthly limit",
     "lower_api_limit": "lower a chatbot's monthly limit",
+    "chatbot_terms_warning_off": "hide the chatbot terms warning",
     "raise_attention_budget": "interrupt you more often",
     "raise_a_limit": "do more, for longer, or more often",
     "lower_the_voice_check_bar": "lower the bar for your voice check",

@@ -252,6 +252,9 @@ lower_the_voice_check_bar = "ask"
 # The same accident was fixed for four other names on 2026-10-06, and the
 # sibling raise_api_limit above has always had its own line.
 raise_a_limit             = "ask"
+# Switching OFF the terms warning on chatbot cards (jarvis_chatbot_terms.py):
+# it hides a warning, so it asks. Switching it back on never does.
+chatbot_terms_warning_off = "ask"
 # RAISING the interruption budget (jarvis_arbiter.py's own RAISE_ACTION). This
 # name reached "ask" only by falling through, because jarvis_arbiter.py's
 # comment said it was deliberately absent from the tier table. The tier was
@@ -1666,7 +1669,8 @@ full_version = false
 # default; one line changes it (read when Jarvis starts). The key itself
 # is never here - it goes into Windows Credential Manager with:
 #     py -3 jarvis_chatbot_api.py key openai    (or deepseek, mistral, xai,
-#                                                 openrouter, groq, claude)
+#                                                 openrouter, groq, claude,
+#                                                 gemini, poe, custom)
 # openai_api_model     = "gpt-5-mini"
 # deepseek_api_model   = "deepseek-chat"
 # mistral_api_model    = "mistral-small-latest"
@@ -1675,6 +1679,16 @@ full_version = false
 # groq_api_model       = "openai/gpt-oss-20b"
 # anthropic_api_model  = "claude-opus-5-6"   (Claude's own API; also
 #                        "claude-sonnet-5-6" or "claude-haiku-5-5", cheaper)
+# gemini_api_model     = "gemini-3.8-flash"
+# poe_api_model        = "Claude-Sonnet-4.6"   (a bot's name on poe.com)
+# A service at an address you choose, speaking the same Chat Completions
+# shape (https only; then "key custom" and "limit custom", as above):
+# custom_api_url       = "https://api.example.com/v1"
+# custom_api_name      = "Example"
+# custom_api_model     = "example-model"
+# "ChatGPT (your plan)": sign in with jarvis_chatbot_chatgpt_plan.py sign-in;
+# Jarvis uses the first model your account lists unless you name one:
+# chatgpt_plan_model   = ""
 # "A second AI on this PC" (jarvis_chatbot_local.py): which model it is -
 # a name `ollama list` shows, never a cloud one. On one graphics card only
 # the everyday model itself is allowed; any model on the second card.
