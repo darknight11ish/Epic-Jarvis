@@ -8,7 +8,8 @@ and the phone gets the arm64 one, so starting the first says something about
 the second only if they differ in native libraries and nothing else. Checked:
 each holds `lib/<its own ABI>/` only, both carry the same library names, and
 every other entry (dex, resources, manifest, assets) is the same. META-INF/ is
-left out, as it is where signatures live.
+left out, as it is where signatures live. The one difference allowed is a
+library named in ARM64_ONLY, which only the phone's build carries.
 
 Exit 0 when that holds, 1 otherwise.
 """
@@ -17,6 +18,10 @@ from __future__ import annotations
 
 import sys
 import zipfile
+
+# Built for newer Arm chips only. NativeVariant.kt loads it when every core has
+# the instructions; an x86_64 build of it does not exist.
+ARM64_ONLY = {"libjarvis_llama_armv82.so"}
 
 
 def split(path: str) -> tuple[set[str], set[str], dict[str, int]]:
@@ -45,8 +50,8 @@ def main(argv: list[str]) -> int:
         problems.append(f"{argv[0]} holds {sorted(abis_a)}, expected arm64-v8a only")
     if abis_x != {"x86_64"}:
         problems.append(f"{argv[1]} holds {sorted(abis_x)}, expected x86_64 only")
-    if libs_a != libs_x:
-        problems.append(f"native libraries differ: {sorted(libs_a ^ libs_x)}")
+    if libs_a - ARM64_ONLY != libs_x:
+        problems.append(f"native libraries differ: {sorted((libs_a - ARM64_ONLY) ^ libs_x)}")
     differ = sorted(n for n in rest_a.keys() | rest_x.keys() if rest_a.get(n) != rest_x.get(n))
     if differ:
         problems.append(f"{len(differ)} other entries differ: {differ[:10]}")
