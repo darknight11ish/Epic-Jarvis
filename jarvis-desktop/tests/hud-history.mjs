@@ -1135,6 +1135,7 @@ check("pick up where we left off: the LAST chat only, never an old or archived o
 
 check("pick up where we left off: one plain line, drawn as text", () => {
   assert.equal(H.pickUpWords("Planning the trip"), "Pick up where we left off: \u201cPlanning the trip\u201d?");
+  assert.equal(H.pickUpWords("What did I miss?"), "Pick up where we left off: \u201cWhat did I miss?\u201d");
   assert.match(MODULE, /readJson\("\/api\/manner"\)/);
   assert.match(MODULE, /readJson\("\/api\/history\?limit=3"\)/);
 });
