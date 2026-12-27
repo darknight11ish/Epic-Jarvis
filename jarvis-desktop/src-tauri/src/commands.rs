@@ -3214,7 +3214,9 @@ pub async fn react_answer(
         })?;
     let status = response.status().as_u16();
     if !(200..300).contains(&status) {
-        return Err(format!("Atlas on your PC did not take the reaction (it answered {status}). Nothing changed."));
+        return Err(format!(
+            "Atlas on your PC did not take the reaction (it answered {status}). Nothing changed."
+        ));
     }
     Ok(response
         .json()
