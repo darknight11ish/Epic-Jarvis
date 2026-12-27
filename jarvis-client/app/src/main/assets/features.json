@@ -1024,6 +1024,24 @@
     "lesson_id": "documents-and-search"
   },
   {
+    "id": "reading-new",
+    "group": "Memory",
+    "title": "Read only new or changed things",
+    "what": "Atlas keeps one list of what it has already read on your PC, so a second look reads only new or changed things. Today that is photo search; other kinds of reading will join the same list.",
+    "where": "Settings, Reading new things: when it looks, what happens when it finds something, and for each kind pause it, leave a folder out, look now or forget. You can also say \"set reading new things to only when I ask\".",
+    "asks": "No card. Nothing here lets Atlas read more than each thing's own switch already allows.",
+    "limit": "Only what is already switched on is read. What was read and made from it stays sealed on your PC. Forget also drops any correction you made.",
+    "surface": "both",
+    "covers": [
+      "settings.reading-new",
+      "documents-and-search"
+    ],
+    "must_mention": [
+      "reading"
+    ],
+    "lesson_id": "documents-and-search"
+  },
+  {
     "id": "chat-tags",
     "group": "Memory",
     "title": "Chat tags",

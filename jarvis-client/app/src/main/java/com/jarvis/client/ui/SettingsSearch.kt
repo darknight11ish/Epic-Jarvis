@@ -290,6 +290,16 @@ object SettingsSearch {
             source = JUMP + listOf("net/SearchEverywhere.kt", PLATES + "SearchEverywherePlate.kt"),
         ),
         Row(
+            // "Reading new things" (2026-12-26): what Atlas reads in the
+            // background on the PC. The choices and sources are the PC's own,
+            // so only the note is quoted, from ReadingNew's own constant.
+            key = "reading-new", title = "Reading new things",
+            label = "Reading new things; what Atlas reads; read only new or changed things; " +
+                "when Atlas reads new photos; forget what it read; leave a folder out of reading",
+            quotes = listOf("Atlas keeps one list of what it has already read on your PC, so it only reads "),
+            source = JUMP + listOf("net/ReadingNew.kt", PLATES + "ReadingNewPlate.kt"),
+        ),
+        Row(
             // "Routines" (2026-12-13): the routines the owner saved by chat or
             // Atlas Live and the "Run routines by name" switch. The note is
             // quoted from Routines' own constant.

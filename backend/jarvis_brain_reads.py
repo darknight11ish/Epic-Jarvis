@@ -803,6 +803,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     styles += _install_hands_off(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body)
+    styles += _install_reading(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_setting_preview(handler_cls, origin_ok, token_ok, read_body)
 
@@ -921,6 +922,18 @@ def _install_widgets(handler_cls, origin_ok, token_ok, read_body) -> str:
     except Exception as exc:
         return (f"\n  widgets    NOT ON ({type(exc).__name__}) - Widgets you describe is off "
                 "until jarvis_widgets.py is back: run apply-patches.ps1 again")
+
+
+def _install_reading(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """Reading new things (jarvis_reading_log.py, 2026-12-26): GET and POST
+    /api/reading, wrapped round the same Handler. Never raises."""
+    try:
+        import jarvis_reading_log
+        return "\n" + jarvis_reading_log.install(handler_cls, origin_ok=origin_ok,
+                                                 token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  reading    NOT ON ({type(exc).__name__}) - the reading settings are off until "
+                "jarvis_reading_log.py is back: run apply-patches.ps1 again")
 
 
 def _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body) -> str:

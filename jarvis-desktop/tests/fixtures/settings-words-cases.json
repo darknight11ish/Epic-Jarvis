@@ -103,6 +103,7 @@
     {"q": "hands free", "phone": "handsfree"},
     {"q": "prompt coach", "desktop": "prompt-coach", "phone": "prompt-coach"},
     {"q": "search everywhere", "desktop": "search-everywhere", "phone": "search-everywhere"},
+    {"q": "reading new things", "desktop": "reading-new", "phone": "reading-new"},
     {"q": "macros", "desktop": "routines", "phone": "routines"},
     {"q": "control my phone", "phone": "app-control"},
     {"q": "saved commands", "phone": "app-control"},

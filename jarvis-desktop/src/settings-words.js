@@ -36,6 +36,7 @@ export const SEARCH_WORDS = Object.freeze({
   security: "password lock fingerprint face unlock PIN Windows Hello privacy screenshots screen capture chat history delete history encryption private files",
   learning: "memory remember forget saved facts learn automatically sensitive topics",
   "search-everywhere": "find old chats files notes",
+  "reading-new": "what Atlas reads new changed photos background nightly quiet hours re-read forget leave out folder",
   "wifi-reconnect": "internet wireless network reconnect",
   voicestudio: "voice program clone voice studio",
   voices: "change voice male female voice speaking speed custom voice accent pronunciation text to speech TTS",
