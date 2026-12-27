@@ -44,9 +44,9 @@ HOW ONE IMPORT GOES, IN ORDER
      menu, which re-scans the skill first.
 
 WHAT THIS NEVER DOES
-  * It never runs anything it downloads. `jarvis_packs` refuses a skill that
-    carries a script, a program or a binary before any install card is drawn,
-    and a skill's text is only ever read by the model after the owner turns it
+  * It never runs anything it downloads. Since 2026-12-26 a skill's scripts
+    are read for danger and then LEFT OUT (jarvis_addon_check); a dangerous one,
+    or a ready-built program, refuses the whole skill. A skill's text is only ever read by the model after the owner turns it
     on.
   * It never updates anything. There is no update check, no "newer version"
     poll and no background fetch: a newer version is a new import, with its own
@@ -349,6 +349,15 @@ def imports_dir() -> Path:
         except Exception:                              # noqa: BLE001
             pass
     return Path.home() / ".openjarvis"
+
+
+def _addon():
+    """jarvis_addon_check, or None on an older install."""
+    try:
+        import jarvis_addon_check
+        return jarvis_addon_check
+    except Exception:                                   # noqa: BLE001
+        return None
 
 
 def staging_dir() -> Path:
@@ -834,6 +843,15 @@ def check(text: Any, *, deps: Optional[Deps] = None,
         return _answer(False, asked=True, fetched=False, skill=ref.said(),
                        error=f"{exc}. Nothing was installed.", fetched_urls=list(deps.fetched))
     archive = got["archive"]
+    # Fixed rules (the owner, 2026-12-26): leave code and unreadable files out,
+    # swap other apps' tool names for Atlas's, and read the left-out code for
+    # danger first. What is staged, scanned, pinned and installed is that copy.
+    fit: dict = {}
+    addon = _addon()
+    if addon is not None:
+        fit, adapted = addon.adapt_zip(archive)
+        if adapted:
+            archive = adapted
     digest = sha256_bytes(archive)
     final = Ref(ref.source, got["slug"], owner=got.get("owner", "") if ref.source == CLAWHUB else "",
                 category=got.get("category", "") if ref.source == HERMES else "",
@@ -849,7 +867,11 @@ def check(text: Any, *, deps: Optional[Deps] = None,
                        error=f"the download could not be kept in the staging folder ({exc}). "
                              f"Nothing was installed.")
     try:
-        report = packs.scan_source(str(staged))
+        if fit.get("verdict") == "dont":
+            report = {"verdict": "refuse",
+                      "refusal": "; ".join(fit.get("reasons") or [])[:600]}
+        else:
+            report = packs.scan_source(str(staged))
     except Exception as exc:                            # noqa: BLE001 - the scan
         report = {"verdict": "refuse",
                   "refusal": f"the scan could not finish ({type(exc).__name__})"}
@@ -870,6 +892,9 @@ def check(text: Any, *, deps: Optional[Deps] = None,
         "scan_verdict": verdict_word,
         "pack_name": str((report.get("pack") or {}).get("name") or ""),
         "installed_as": "",
+        "warnings": list(fit.get("reasons") or []),
+        "left_out": list(fit.get("left_out") or []),
+        "swapped": list(fit.get("swapped") or []),
     }
     ledger = read_ledger()
     checks = [c for c in ledger.get("checks", [])
@@ -896,7 +921,7 @@ def check(text: Any, *, deps: Optional[Deps] = None,
         not refused, asked=True, fetched=True, skill=final.said(),
         verdict=verdict_word, report=report, sentences=said,
         refusal=str(report.get("refusal") or ""), pin=pin, market=got.get("market", ""),
-        summary=got.get("summary", ""), ledger_saved=saved,
+        summary=got.get("summary", ""), ledger_saved=saved, fit=fit,
         error=("the scan refused it: " + str(report.get("refusal") or verdict_word)
                + ". Nothing was installed, and the download was deleted.") if refused else "",
         note=("Checked only: nothing was installed and nothing was turned on. "
@@ -968,17 +993,35 @@ def origin_of(pin: dict) -> dict:
     }
 
 
+def _changes_line(pin: dict) -> str:
+    left, swapped = pin.get("left_out") or [], pin.get("swapped") or []
+    warnings = pin.get("warnings") or []
+    parts = []
+    if warnings:
+        parts.append("warnings: " + "; ".join(str(x) for x in warnings[:4]))
+    if left:
+        parts.append(f"{len(left)} code or unreadable file(s) left out "
+                     f"({', '.join(str(x) for x in left[:4])})")
+    if swapped:
+        parts.append("tool names changed: " + "; ".join(str(x) for x in swapped[:6]))
+    return (" Changed for Atlas: " + "; ".join(parts) + ".") if parts else ""
+
+
 def origin_line(pin: dict) -> str:
-    """One sentence for the install card."""
+    """What the install card says about where this came from."""
     return (f"From {SOURCE_NAMES.get(str(pin.get('source')), 'an outside market')}: "
             f"{pin.get('key')} version {str(pin.get('version'))[:40]}, locked to the "
             f"download checked at {pin.get('fetched_at')} (SHA-256 "
             f"{str(pin.get('archive_sha256'))[:16]}...). It is installed OFF and is never "
-            f"updated on its own.")
+            f"updated on its own." + _changes_line(pin))
 
 
-def install(text: Any) -> dict:
-    """Install the checked bytes through the existing door, turned OFF."""
+def install(text: Any, *, accept_warnings: bool = False) -> dict:
+    """Install the checked bytes through the existing door, turned OFF.
+
+    `accept_warnings` is for the apps' Add button, which sits under the check's
+    warnings. Chat does not pass it.
+    """
     path, pin, why = staged_for(text)
     if path is None:
         return _answer(False, asked=False, error=why + ". Nothing was installed.")
@@ -986,8 +1029,12 @@ def install(text: Any) -> dict:
     if packs is None:
         return _answer(False, asked=False,
                        error="the pack manager is not beside this file, so nothing was installed")
-    out = packs.install_pack(str(path), origin=origin_of(pin), origin_note=origin_line(pin))
+    out = packs.install_pack(str(path), accept_warnings=accept_warnings,
+                             origin=origin_of(pin), origin_note=origin_line(pin))
     out = dict(out or {})
+    if out.get("needs") == "accept_warnings":
+        out["reason"] = ("This skill has warnings. Read them in Settings, Skills, "
+                         "\"Check an add-on first\", and press Add there.")
     out["trust"] = TRUST_LINE
     out["skill"] = f"{pin.get('key')}@{pin.get('version')}"
     out["pin"] = origin_of(pin)

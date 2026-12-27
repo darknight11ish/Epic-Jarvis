@@ -1371,7 +1371,7 @@ export const MENUS = [
   {
     "id": "settings.skills-menu",
     "title": "Skills",
-    "about": "The skills Jarvis may follow: install one, import your Hermes skills, turn one off and back on, and edit one.",
+    "about": "The skills Jarvis may follow: check one is safe, install one, import your Hermes skills, turn one off and back on, and edit one.",
     "apps": [
       "desktop"
     ],
@@ -1388,7 +1388,8 @@ export const MENUS = [
       "the skills menu",
       "my skills",
       "hermes skills",
-      "install a skill"
+      "install a skill",
+      "check an add-on"
     ]
   },
   {
@@ -3347,6 +3348,7 @@ export const ALIASES = {
   "chatbot driver": "brain.work.chatbot",
   "chatbot keys": "settings.chatbot-api-keys",
   "chatbots": "group.chatbots",
+  "check an add-on": "settings.skills-menu",
   "check for tool updates": "settings.tool-updates",
   "choose a focus preset": "settings.focus-presets",
   "coming up": "brain.work.coming-up",

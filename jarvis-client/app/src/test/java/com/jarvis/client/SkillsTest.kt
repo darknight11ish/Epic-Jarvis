@@ -113,6 +113,17 @@ class SkillsTest {
     }
 
     @Test
+    fun anAddOnCheckCanOnlyBeAddedWhenThePcSaysSo() {
+        assertEquals(setOf("source"), obj(Skills.checkBody(" clawhub:calm ")).keys)
+        assertTrue(obj(Skills.checkBody("clawhub:calm", add = true))["add"]!!.jsonPrimitive.boolean)
+        assertTrue(Skills.readCheck(obj("""{"state":"working","words":"Waiting."}""")).working)
+        val ok = Skills.readCheck(obj("""{"state":"done","words":"Fine.","can_add":true,"source":"clawhub:calm@1.0.0"}"""))
+        assertEquals("clawhub:calm@1.0.0", ok.addable)
+        val no = Skills.readCheck(obj("""{"state":"done","words":"No.","can_add":false,"source":"clawhub:x"}"""))
+        assertNull(no.addable)
+    }
+
+    @Test
     fun theStateBodyIsTheDesktopsAndNeverRemoves() {
         val body = obj(Skills.stateBody("weather", false))
         assertEquals(setOf("name", "on"), body.keys)

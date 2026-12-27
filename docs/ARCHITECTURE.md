@@ -4138,6 +4138,9 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   /api/skills/state` with `{name, on}`. Turning on waits for the PC's one
   approval card and says so; the phone never sends `remove`, and install and
   edit stay PC-only. The phone's lack of a toggle is no longer deliberate.
+  **2026-12-26:** both apps have "Check an add-on first" (`/api/skills/check`):
+  a `clawhub:` or `hermes:` name can be checked and added from either. Only the
+  folder and `.zip` pickers in that box are PC-only, for the reason above.
 - **A turned-off skill can be removed on the PC only, and the phone must not
   remove one** (2026-11-05; JARVIS-API §178). The copy the PC's menu parks in
   `skills-off\` is deleted by `POST /api/skills/state {"remove": true}` - the

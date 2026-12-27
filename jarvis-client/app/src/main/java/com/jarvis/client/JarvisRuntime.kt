@@ -17008,6 +17008,38 @@ object JarvisRuntime {
     }
 
     /**
+     * Checks one add-on by name, or with [add] adds the one just checked
+     * ([com.jarvis.client.net.Skills.CHECK_PATH]). The PC asks on its own
+     * cards, which are answered on the usual screen; this only waits. Held on
+     * a stale link, because both can lead to a card.
+     */
+    suspend fun checkAddon(source: String, add: Boolean): com.jarvis.client.net.Skills.AddonCheck {
+        fun failed(words: String) = com.jarvis.client.net.Skills.AddonCheck(false, words, null)
+        actionBlocker()?.let { return failed(it) }
+        val path = com.jarvis.client.net.Skills.CHECK_PATH
+        val sent = api.goalsWrite(path, com.jarvis.client.net.Skills.checkBody(source, add))
+        var out = when (sent) {
+            is ApiResult.Ok ->
+                if (sent.value.code == 404) return failed("Your PC's Atlas cannot check add-ons yet.")
+                else com.jarvis.client.net.Skills.readCheck(sent.value.body)
+            is ApiResult.Failed -> return failed(describe(sent.error))
+        }
+        // A card waits up to 900 s on the PC.
+        var tries = 0
+        while (out.working && tries < 460) {
+            delay(2_000)
+            tries += 1
+            refreshPending()
+            out = when (val r = api.probe(path)) {
+                is ApiResult.Ok -> com.jarvis.client.net.Skills.readCheck(r.value)
+                is ApiResult.Failed -> return failed(describe(r.error))
+            }
+        }
+        if (add) refreshSkills()
+        return out
+    }
+
+    /**
      * Turns one skill off or back on ([com.jarvis.client.net.Skills]), the
      * same `POST /api/skills/state` the desktop's Skills card sends. OFF is
      * immediate and deletes nothing; ON makes the PC scan it again and raise
