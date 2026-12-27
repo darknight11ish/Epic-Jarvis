@@ -347,10 +347,12 @@ pub(crate) fn change_answer(status: u16, body: &str) -> Result<serde_json::Value
 pub(crate) fn change_body(
     enabled: Option<bool>,
     point: Option<bool>,
+    targets: Option<bool>,
 ) -> Result<serde_json::Value, String> {
-    match (enabled, point) {
-        (Some(on), None) => Ok(serde_json::json!({ "enabled": on })),
-        (None, Some(on)) => Ok(serde_json::json!({ "point": on })),
+    match (enabled, point, targets) {
+        (Some(on), None, None) => Ok(serde_json::json!({ "enabled": on })),
+        (None, Some(on), None) => Ok(serde_json::json!({ "point": on })),
+        (None, None, Some(on)) => Ok(serde_json::json!({ "targets": on })),
         _ => Err("Say which one switch to change.".to_string()),
     }
 }
@@ -361,6 +363,7 @@ pub(crate) fn change_body(
 pub struct ShowWhereChange {
     pub enabled: Option<bool>,
     pub point: Option<bool>,
+    pub targets: Option<bool>,
 }
 
 /// The switch: `GET /api/show-where`.
@@ -385,7 +388,7 @@ pub async fn set_show_where(
     app: AppHandle,
     change: ShowWhereChange,
 ) -> Result<serde_json::Value, String> {
-    let body = change_body(change.enabled, change.point)?;
+    let body = change_body(change.enabled, change.point, change.targets)?;
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
         .post(format!("{base}{SHOW_WHERE_PATH}"))
@@ -479,12 +482,12 @@ mod tests {
         assert_eq!(old["available"], false);
         assert_eq!(old["why"], SHOW_WHERE_MISSING);
         assert_eq!(
-            change_body(Some(false), None).unwrap(),
+            change_body(Some(false), None, None).unwrap(),
             serde_json::json!({"enabled": false})
         );
-        assert!(change_body(None, None).is_err());
+        assert!(change_body(None, None, None).is_err());
         assert_eq!(
-            change_body(None, Some(true)).unwrap(),
+            change_body(None, Some(true), None).unwrap(),
             serde_json::json!({"point": true})
         );
         assert_eq!(change_answer(200, VIEW).unwrap()["enabled"], true);

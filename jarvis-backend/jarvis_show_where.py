@@ -44,6 +44,12 @@ pause rules, same never-clicks. The `screen_notes` event carries only an id, a
 count and seconds (never a word); the PC app reads the marks and notes from
 GET /api/screen-notes, which holds them in memory only, until they expire.
 
+SHOW TARGETS BEFORE CLICKING (Skydive part 3, 2026-12-26): a third switch,
+OFF by default. While the approval card for a `control_computer` job (typed or
+spoken) waits, the controls its steps name are marked with their step numbers,
+and that job runs with Hands off on. Named controls only: nothing is ever
+clicked by a spot picked from a picture.
+
 FROM THE PHONE: refused in one sentence. The outline is on the PC's own screen,
 and a phone asking would read what is on a screen nobody may be looking at.
 
@@ -198,6 +204,26 @@ def set_enabled(on: bool) -> dict:
     return view(said=switch_words(bool(on)))
 
 
+def targets_enabled() -> bool:
+    """OFF unless the file says true."""
+    return _doc().get("targets") is True
+
+
+def targets_switch_words(on: bool) -> str:
+    if on:
+        return ("Show targets before clicking is on: when I ask to click or type for you, I "
+                "mark each target on your screen while the card waits, and touching your "
+                "mouse or keys stops the job.")
+    return "Show targets before clicking is off."
+
+
+def set_targets_enabled(on: bool, *, publish: Optional[Callable] = None) -> dict:
+    _save("targets", on, "Show targets before clicking")
+    if not on:
+        clear_notes(publish=publish)
+    return view(said=targets_switch_words(bool(on)))
+
+
 def point_switch_words(on: bool) -> str:
     if on:
         return ("Pointing and notes on screen is on: I can mark things in the program you are "
@@ -220,7 +246,8 @@ def switch_words(on: bool) -> str:
 
 
 def view(said: str = "") -> dict:
-    out = {"ok": True, "enabled": enabled(), "point": point_enabled(), "seconds": SHOW_SECONDS}
+    out = {"ok": True, "enabled": enabled(), "point": point_enabled(),
+           "targets": targets_enabled(), "seconds": SHOW_SECONDS}
     if said:
         out["said"] = said
     return out
@@ -682,14 +709,9 @@ def point(marks, *, window: Optional[Callable] = None, tree: Optional[Callable] 
         return {"ok": False, "marked": 0, "why": "not_found", "app": app,
                 "words": "I couldn't find %s in %s, so nothing was marked."
                          % (", ".join('"%s"' % w for w in missing), app)}
-    nid = uuid.uuid4().hex[:12]
-    with _LOCK:
-        _NOTES.clear()
-        _NOTES.update(id=nid, until=clock() + NOTES_SECONDS,
-                      marks=[{k: v for k, v in m.items() if k != "what"} for m in found])
-    sent = (publish or _default_publish)(
-        NOTES_EVENT, {"state": "show", "id": nid, "count": len(found), "seconds": NOTES_SECONDS})
-    if sent is False:
+    sent, nid = _show_marks([{k: v for k, v in m.items() if k != "what"} for m in found],
+                            NOTES_SECONDS, publish=publish, clock=clock)
+    if not sent:
         clear_notes(publish=publish)
         return {"ok": False, "marked": 0, "why": "not_drawn", "app": app,
                 "words": "I found them in %s, but the marks could not be drawn just now." % app}
@@ -699,6 +721,62 @@ def point(marks, *, window: Optional[Callable] = None, tree: Optional[Callable] 
         words += " I couldn't find %s." % ", ".join('"%s"' % w for w in missing)
     return {"ok": True, "marked": len(found), "words": words, "app": app, "id": nid,
             "missing": missing}
+
+
+def _show_marks(marks: list, seconds: int, *, publish=None,
+                clock: Callable[[], float] = time.time) -> tuple:
+    """Keep these marks and tell the PC app. (drawn?, id)."""
+    nid = uuid.uuid4().hex[:12]
+    with _LOCK:
+        _NOTES.clear()
+        _NOTES.update(id=nid, until=clock() + seconds, marks=marks)
+    sent = (publish or _default_publish)(
+        NOTES_EVENT, {"state": "show", "id": nid, "count": len(marks), "seconds": seconds})
+    if sent is False:
+        clear_notes(publish=publish)
+        return False, nid
+    return True, nid
+
+
+#: How long target marks stay (the PC app caps any mark at this).
+TARGET_SECONDS = 30
+
+
+def mark_targets(plan, *, window: Optional[Callable] = None, tree: Optional[Callable] = None,
+                 never=None, publish: Optional[Callable] = None,
+                 refusal: Optional[Callable] = None, on: Optional[bool] = None,
+                 clock: Callable[[], float] = time.time) -> int:
+    """Mark the controls a UI-control plan names, numbered like the card's
+    steps. Only when the window behind Atlas IS the plan's window; otherwise,
+    or for a control it cannot find, nothing is marked. Returns how many.
+    Never raises."""
+    try:
+        if not (targets_enabled() if on is None else bool(on)):
+            return 0
+        steps = list(getattr(plan, "steps", None) or [])
+        if not steps:
+            return 0
+        window = window or _behind_snapshot
+        snap = window()
+        title = str((snap or {}).get("title") or "").lower()
+        if str(plan.window or "").lower() not in title or not plan.window:
+            return 0
+        _app, controls, bad = _read_window(window=lambda: snap, tree=tree, never=never,
+                                           refusal=refusal)
+        if bad:
+            return 0
+        marks = []
+        for n, s in enumerate(steps, 1):
+            got, _ = best(str(s.control or ""), controls)
+            if got is not None and len(marks) < MAX_MARKS:
+                marks.append({"n": n, "shape": "box", "note": clean_note(s.action),
+                              **outline_of(got)})
+        if not marks:
+            return 0
+        sent, _nid = _show_marks(marks, TARGET_SECONDS, publish=publish, clock=clock)
+        return len(marks) if sent else 0
+    except Exception:
+        return 0
 
 
 def clear_notes(*, publish: Optional[Callable] = None) -> None:
@@ -712,7 +790,7 @@ def clear_notes(*, publish: Optional[Callable] = None) -> None:
 def notes_view(clock: Callable[[], float] = time.time) -> dict:
     """What the PC app draws; empty once expired or with the switch off."""
     with _LOCK:
-        if not _NOTES or clock() >= _NOTES.get("until", 0) or not point_enabled():
+        if not _NOTES or clock() >= _NOTES.get("until", 0) or not (point_enabled() or targets_enabled()):
             _NOTES.clear()
             return {"ok": True, "id": "", "marks": []}
         return {"ok": True, "id": _NOTES["id"], "marks": [dict(m) for m in _NOTES["marks"]],
@@ -734,12 +812,14 @@ def handle_get(route: str) -> tuple:
 def handle_post(route: str, body) -> tuple:
     if route != PATH:
         return 404, {"error": "that address is not a Jarvis route"}
-    keys = [k for k in ("enabled", "point") if isinstance(body, dict) and k in body]
+    keys = [k for k in ("enabled", "point", "targets") if isinstance(body, dict) and k in body]
     if len(keys) != 1 or not isinstance(body[keys[0]], bool):
         return 400, {"ok": False,
-                     "why": "Send {\"enabled\": true or false} or {\"point\": true or false}."}
+                     "why": "Send one of enabled, point or targets, as true or false."}
     try:
-        return 200, (set_enabled if keys[0] == "enabled" else set_point_enabled)(body[keys[0]])
+        setter = {"enabled": set_enabled, "point": set_point_enabled,
+                  "targets": set_targets_enabled}[keys[0]]
+        return 200, setter(body[keys[0]])
     except Refused as exc:
         return 400, {"ok": False, "why": str(exc)}
 

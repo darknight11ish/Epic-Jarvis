@@ -297,6 +297,29 @@ def t_pointing():
     reset()
 
 
+def t_targets():
+    reset()
+    class Step:
+        def __init__(self, c, a="click"): self.control, self.action = c, a
+    class Plan:
+        window = "notes.txt - Notepad"
+        steps = [Step("Save"), Step("no such thing"), Step("Print")]
+    w = dict(window=lambda: dict(WINDOW), tree=lambda s: list(TREE), refusal=lambda s: None)
+    sent = Sent()
+    check("targets are off until switched on", SW.mark_targets(Plan(), publish=sent, **w) == 0)
+    SW.set_targets_enabled(True)
+    check("two targets marked", SW.mark_targets(Plan(), publish=sent, **w) == 2)
+    marks = SW.notes_view()["marks"]
+    check("numbered like the card's steps", [m["n"] for m in marks] == [1, 3], str(marks))
+    other = Plan()
+    other.window = "Some other window"
+    check("a different window marks nothing", SW.mark_targets(other, publish=sent, **w) == 0)
+    code, out = SW.handle_post(SW.PATH, {"targets": False}, )
+    check("the route turns it off and takes marks away",
+          code == 200 and out["targets"] is False and SW.notes_view()["marks"] == [])
+    reset()
+
+
 def t_module():
     src = (HERE / "jarvis_show_where.py").read_text(encoding="utf-8")
     check("it is ASCII only", all(ord(c) < 128 for c in src))
@@ -325,7 +348,7 @@ def t_module():
 
 def main() -> int:
     for t in (t_matching, t_never_outlined, t_outline_and_answer, t_refusals_before_reading,
-              t_real_refusal_rules, t_chat, t_switch, t_pointing, t_module):
+              t_real_refusal_rules, t_chat, t_switch, t_pointing, t_targets, t_module):
         try:
             t()
         except Exception:

@@ -34,6 +34,7 @@ const UNREADABLE =
 
 export const SWITCH = "Show me where to click";
 export const POINT_SWITCH = "Pointing and notes on screen";
+export const TARGETS_SWITCH = "Show targets before clicking";
 
 function words(v) {
   return typeof v === "string" ? v : "";
@@ -50,7 +51,8 @@ export function readShowWhere(answer) {
   }
   // A PC from before pointing has no `point`: that switch is then not drawn.
   const point = typeof a.point === "boolean" ? a.point : null;
-  return { available: true, enabled: a.enabled, point, said: words(a.said) };
+  const targets = typeof a.targets === "boolean" ? a.targets : null;
+  return { available: true, enabled: a.enabled, point, targets, said: words(a.said) };
 }
 
 function problemWords(error) {
@@ -96,6 +98,9 @@ function paint() {
   const rows = [toggle(SWITCH, view.enabled, (on) => send({ enabled: on }))];
   if (view.point !== null) {
     rows.push(toggle(POINT_SWITCH, view.point, (on) => send({ point: on })));
+  }
+  if (view.targets !== null) {
+    rows.push(toggle(TARGETS_SWITCH, view.targets, (on) => send({ targets: on })));
   }
   pc.switchBox.replaceChildren(...rows);
 }

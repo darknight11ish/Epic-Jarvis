@@ -88,11 +88,12 @@ AG = _live_agent()
 def _live_tools():
     """Jarvis's real tool list, read from backend/jarvis_agent.py in this
     repository, so the test never drifts from what Jarvis offers. The
-    browser tool is left out (it is off until the second card is in). Falls
+    browser tool is left out (it is off until the second card is in), and so
+    is point_on_screen (offered only when the owner asks to be shown). Falls
     back to the saved copy in jarvis_tools.json when the backend cannot be
     imported."""
     try:
-        out = [t.schema() for n, t in AG.TOOLS.items() if n != "browser_control"]
+        out = [t.schema() for n, t in AG.TOOLS.items() if n not in ("browser_control", "point_on_screen")]
         if out and all(isinstance(x, dict) and "function" in x for x in out):
             return out
     except Exception:

@@ -3654,6 +3654,21 @@ def set_point_on_screen_enabled(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(200, out)
 
 
+def set_show_targets_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Show targets before clicking" (Skydive part 3). OFF by default; at once
+    both ways, no card: it only adds marks and a way to stop Atlas."""
+    try:
+        import jarvis_show_where as SW
+    except Exception:
+        return _missing("show targets before clicking")
+    try:
+        out = SW.set_targets_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The Show targets before clicking setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 # --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
 
 def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4389,6 +4404,10 @@ BOOL_SETTINGS: tuple = (
                ("pointing and notes on screen", "pointing on screen", "notes on screen",
                 "pointing and notes", "marking the screen"),
                "show-where", set_point_on_screen_enabled),
+    BoolSetting("show_targets_enabled",
+               ("show targets before clicking", "showing targets before clicking",
+                "target marks", "marking click targets"),
+               "show-where", set_show_targets_enabled),
     # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
     # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
     BoolSetting("pr_worker",

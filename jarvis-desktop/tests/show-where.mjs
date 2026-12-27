@@ -29,7 +29,7 @@ const check = (name, fn) => {
 
 check("the switch is read as the PC sent it", () => {
   assert.deepEqual(readShowWhere({ ok: true, enabled: false, seconds: 8 }),
-                   { available: true, enabled: false, point: null, said: "" });
+                   { available: true, enabled: false, point: null, targets: null, said: "" });
   assert.equal(readShowWhere({ enabled: true, said: "On." }).said, "On.");
 });
 

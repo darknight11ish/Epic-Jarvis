@@ -2743,7 +2743,7 @@ are architectural rather than configuration:
 
 **Show me where to click reads one window and draws, never clicks** (2026-12-13): `jarvis_show_where.py` asks `jarvis_screen.pause_reason` and the desktop hard denylist about the top window behind Atlas, reads its control names and rectangles, and publishes a `show_where` event of numbers only; `show_where.rs` draws a click-through frame. It is a separate module from `jarvis_ui_control.py`'s plan/run path on purpose: nothing here can reach `deliver` or `run`.
 
-**Pointing and notes on screen** (Skydive part 2, 2026-12-26) is the same read with up to four marks and the model's own short notes, behind its own switch (off by default) and the model tool `point_on_screen`. The event carries an id and a count; the notes are read from `GET /api/screen-notes`. PC only on purpose: the marks are drawn on the PC's screen, so a phone request never offers the tool.
+**Pointing and notes on screen** (Skydive part 2, 2026-12-26) is the same read with up to four marks and the model's own short notes, behind its own switch (off by default) and the model tool `point_on_screen`. The event carries an id and a count; the notes are read from `GET /api/screen-notes`. PC only on purpose: the marks are drawn on the PC's screen, so a phone request never offers the tool. **Show targets before clicking** (part 3, off by default) marks a `control_computer` plan's named targets while its card waits and runs the job with Hands off on; it adds no new way of acting.
 
 **One-sided for now: the Settings box's "Change it" row** (2026-12-22) is on the desktop only. The owner chose desktop first; the phone's bar follows (`docs/designs/settings-ask-bar/`).
 

@@ -665,6 +665,31 @@ def _prepare_control_computer(args: dict):
     return p, U.describe(p)
 
 
+def _targets_on() -> bool:
+    """"Show targets before clicking" (jarvis_show_where): off unless switched on."""
+    try:
+        import jarvis_show_where as SW
+        return SW.targets_enabled()
+    except Exception:
+        return False
+
+
+def _mark_targets(plan_obj) -> int:
+    try:
+        import jarvis_show_where as SW
+        return SW.mark_targets(plan_obj)
+    except Exception:
+        return 0
+
+
+def _clear_marks() -> None:
+    try:
+        import jarvis_show_where as SW
+        SW.clear_notes()
+    except Exception:
+        pass
+
+
 def _run_control_computer(args: dict, plan_obj, *, announce=None, checkpoint=None) -> dict:
     if plan_obj is None:
         return {"ok": False, "error": "UI control is not available here"}
@@ -676,7 +701,7 @@ def _run_control_computer(args: dict, plan_obj, *, announce=None, checkpoint=Non
     hands = None
     try:
         import jarvis_hands_off as H
-        hands = H.session_for_run(checkpoint, announce=announce)
+        hands = H.session_for_run(checkpoint, announce=announce, force=_targets_on())
     except Exception:
         hands = None
     if hands is None:
@@ -17428,6 +17453,11 @@ TOOL_HINTS = {
                                    r"\bwhere (?:i|we) are\b"),
     # picture_look (2026-12-15): offered only on a turn with a picture, and
     # always shown there (tool_diet_selection's floor); these words only order it.
+    # point_on_screen: offered only when the owner asks to be shown something
+    # (_with_point_on_screen); these words only order it.
+    "point_on_screen": (r"\bpoint", r"\bmark\b", r"\bcircle\b", r"\barrows?\b",
+                        r"\bhighlight", r"\bshow me (?:where|how|which)\b",
+                        r"\bwalk me through\b"),
     "picture_look": (r"\bzoom", r"\benlarge", r"\bcloser\b", r"\bwhere is\b",
                      r"\bfind\b", r"\b(?:tiny|small|fine) (?:print|text|writing)\b",
                      r"\b(?:picture|screenshot|image|photo)\b", r"\bcorner\b",
@@ -30013,9 +30043,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # can prove it is still these exact words (2026-12-13).
         card_fp = _card_fingerprint(action_name, detail, prompt)
         _card_asked = time.monotonic()
+        # Show targets before clicking: the plan's controls are marked while the
+        # card waits, and gone as soon as it is answered.
+        _marked = name == "control_computer" and _mark_targets(state)
         try:
             verdict = checker(action_name, detail, prompt)
         finally:
+            if _marked:
+                _clear_marks()
             # A person's time on the card is not Atlas's work: it is kept out
             # of the turn's tool budget (_tool_seconds_used, 2026-12-15).
             if watch is not None:

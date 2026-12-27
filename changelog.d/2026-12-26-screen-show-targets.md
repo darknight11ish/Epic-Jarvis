@@ -1,0 +1,1 @@
+- **See what Atlas is about to click (off until you turn it on).** With **Show targets before clicking** on, asking Atlas to click or type for you, typed or spoken, marks each button on your screen with its step number while the approval card waits. Touching your mouse or keys stops the job. PC only, and not yet tried on a real PC.
