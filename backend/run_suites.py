@@ -110,11 +110,12 @@ named in the run's SKIPPED BY NAME line; it is never an `ok` and never a pass.
 
     python3 backend/run_suites.py --jobs 14
 
-`--jobs N` runs N suites at once. **The default is 1, and CI uses the
-default**, so the output of the ordinary run is what it has always been. The
-updater is the only caller that asks for more (`tools/update_backend.py`, the
-owner's own choice of how hard the update should work), and it changes ONLY
-the number of workers: the suite list is the same glob in every mode, so a
+`--jobs N` runs N suites at once. **The default is 1**, so the output of the
+ordinary run is what it has always been. Two callers ask for more: CI (4, one
+per processor on a GitHub runner, since 2026-12-27) and the updater
+(`tools/update_backend.py`, the owner's own choice of how hard the update
+should work). It changes ONLY the number of workers and how a shard is dealt:
+the suite list is the same glob in every mode, so a
 "quick" update and a "safe" one run exactly the same checks. Each worker gets
 its own config folder, audit log and scratch folder inside the same run root,
 because the suites write real state and two of them writing into one folder
@@ -1146,7 +1147,7 @@ usage: run_suites.py [test_name.py ...] [options]
   --help                print this and exit 0
 
 options:
-  --jobs N              run N suites at once (default 1, what CI uses)
+  --jobs N              run N suites at once (default 1; CI uses 4)
   --shard I/N           run only slice I of N of the suite list (e.g. --shard 2/4)
   --backend-path DIR    run against the backend folder DIR
   --use-env-backend     run against whatever JARVIS_BACKEND names
@@ -1245,65 +1246,89 @@ def parse_shard(value: str) -> tuple:
 #: lock-step upkeep. Refresh it from a CI run's per-suite times when the shards
 #: drift apart again.
 SUITE_SECONDS = {
-    "test_about_claims.py": 15,
-    "test_agent.py": 11,
-    "test_apply_line_endings.py": 76,
-    "test_apply_outcomes.py": 135,
-    "test_auto_learn.py": 44,
-    "test_backup.py": 13,
-    "test_base_matches_repo.py": 13,
-    "test_big_coder.py": 172,
+    "test_about_claims.py": 20,
+    "test_agent.py": 14,
+    "test_ai_jobs.py": 12,
+    "test_animal.py": 23,
+    "test_antislop.py": 12,
+    "test_apply_line_endings.py": 87,
+    "test_apply_outcomes.py": 185,
+    "test_ask_to_change.py": 10,
+    "test_asks_first.py": 12,
+    "test_atlas_facts.py": 13,
+    "test_attention_phrases.py": 12,
+    "test_auto_learn.py": 28,
+    "test_backup.py": 14,
+    "test_base_matches_repo.py": 10,
+    "test_big_coder.py": 171,
     "test_big_coder_modes.py": 24,
-    "test_browser_test_guard.py": 17,
-    "test_card_short_words.py": 15,
-    "test_chatbot_api.py": 37,
-    "test_claims.py": 520,
-    "test_egress_gate_checker.py": 35,
-    "test_factual_determinism.py": 11,
-    "test_feature_answers.py": 21,
-    "test_feature_controls.py": 188,
-    "test_feature_guide.py": 53,
-    "test_gate_card_timer.py": 41,
-    "test_gate_names.py": 12,
+    "test_briefing.py": 10,
+    "test_browser_test_guard.py": 23,
+    "test_calendar_chat.py": 16,
+    "test_card_short_words.py": 12,
+    "test_chatbot_api.py": 45,
+    "test_claims.py": 701,
+    "test_cloud_one_check.py": 23,
+    "test_cloud_review.py": 34,
+    "test_egress_gate_checker.py": 44,
+    "test_face_ask.py": 174,
+    "test_factual_determinism.py": 12,
+    "test_feature_answers.py": 23,
+    "test_feature_controls.py": 646,
+    "test_feature_guide.py": 55,
+    "test_gate_card_timer.py": 40,
     "test_gate_unknown_risk.py": 21,
-    "test_injection_cases.py": 33,
-    "test_injection_chains.py": 23,
-    "test_install_atlas.py": 10,
-    "test_learner_real_model.py": 62,
-    "test_learning_exclusion.py": 17,
-    "test_live_settings_parity.py": 15,
-    "test_memory_profile.py": 16,
-    "test_memory_recall.py": 21,
-    "test_memory_rerank.py": 28,
-    "test_no_source_pins.py": 30,
-    "test_owner_check.py": 10,
+    "test_injection_cases.py": 20,
+    "test_injection_chains.py": 37,
+    "test_learner_real_model.py": 63,
+    "test_learning_exclusion.py": 22,
+    "test_live_settings_parity.py": 26,
+    "test_memory_profile.py": 19,
+    "test_memory_recall.py": 29,
+    "test_memory_rerank.py": 31,
+    "test_no_source_pins.py": 34,
+    "test_owner_check.py": 11,
     "test_patch_history.py": 45,
-    "test_position_pins.py": 34,
-    "test_quick_wins.py": 13,
+    "test_position_pins.py": 44,
+    "test_quick_wins.py": 29,
     "test_quiz_cloud.py": 10,
-    "test_reconcile_live_backend.py": 32,
-    "test_registry_claims.py": 32,
-    "test_reminders_grandma.py": 12,
+    "test_reconcile_live_backend.py": 27,
+    "test_registry_claims.py": 31,
+    "test_rules.py": 11,
     "test_sandbox_exec.py": 19,
-    "test_screen_picture.py": 10,
-    "test_self_awareness.py": 27,
-    "test_self_portrait.py": 10,
+    "test_schedule.py": 23,
+    "test_screen_picture.py": 12,
+    "test_self_awareness.py": 23,
+    "test_self_code.py": 18,
+    "test_self_portrait.py": 17,
     "test_settings_registry.py": 19,
-    "test_spending.py": 67,
-    "test_sqlite_close_guard.py": 15,
-    "test_suite_state.py": 22,
-    "test_tool_routing_registry.py": 42,
-    "test_vacuous_checks.py": 14,
-    "test_voice_contract.py": 52,
+    "test_settings_wording.py": 18,
+    "test_shipped_modules.py": 12,
+    "test_spending.py": 71,
+    "test_sqlite_close_guard.py": 27,
+    "test_stale_area.py": 11,
+    "test_suite_state.py": 29,
+    "test_tool_routing_registry.py": 64,
+    "test_trackers.py": 11,
+    "test_update_rollback.py": 181,
+    "test_vacuous_checks.py": 12,
+    "test_voice_contract.py": 66,
     "test_voice_enroll.py": 12,
-    "test_warm_prefix.py": 13,
-    "test_web_search.py": 56,
-    "test_zero_jargon.py": 11,
+    "test_warm_prefix.py": 14,
+    "test_watch_along_turn.py": 12,
+    "test_web_search.py": 63,
+    "test_zero_jargon.py": 18,
 }
 DEFAULT_SUITE_SECONDS = 2
 
 
-def shard_suites(suites: list, shard: tuple) -> list:
+def suite_weight(suite) -> int:
+    """A suite's measured seconds (or the default), by file name."""
+    name = getattr(suite, "name", str(suite))
+    return SUITE_SECONDS.get(name, DEFAULT_SUITE_SECONDS)
+
+
+def shard_suites(suites: list, shard: tuple, jobs: int = 1) -> list:
     """The part of `suites` that belongs to one shard, balanced by time.
 
     THE RULE (2026-12-12; it was `position % TOTAL` before). Every suite gets a
@@ -1322,20 +1347,23 @@ def shard_suites(suites: list, shard: tuple) -> list:
     be empty when there are more shards than suites; `_sweep` treats that as a
     FAILURE, not an empty pass - the rule the frontend shard in
     `.github/workflows/ci.yml` already follows.
+
+    WITH `--jobs K` (2026-12-27) the deal is over `total * K` workers, not
+    `total` shards, and each shard takes K of them. That puts the two longest
+    suites (ten minutes and more each) in ONE shard, where they run side by
+    side, instead of leaving three workers idle in each of two shards. With
+    one job it is the rule above, unchanged.
     """
     index, total = shard
+    jobs = max(1, int(jobs))
 
-    def weight(suite) -> int:
-        name = getattr(suite, "name", str(suite))
-        return SUITE_SECONDS.get(name, DEFAULT_SUITE_SECONDS)
-
-    load = [0] * total
+    load = [0] * (total * jobs)
     owner = {}
     for position in sorted(range(len(suites)),
-                           key=lambda i: (-weight(suites[i]), i)):
-        lightest = min(range(total), key=lambda k: (load[k], k))
-        load[lightest] += weight(suites[position])
-        owner[position] = lightest
+                           key=lambda i: (-suite_weight(suites[i]), i)):
+        lightest = min(range(len(load)), key=lambda k: (load[k], k))
+        load[lightest] += suite_weight(suites[position])
+        owner[position] = lightest // jobs
     return [suite for position, suite in enumerate(suites)
             if owner[position] == index - 1]
 
@@ -1640,7 +1668,9 @@ def _sweep_parallel(suites: list, backend: Path, worker_envs: list, ran: dict,
 
     futures = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(worker_envs)) as pool:
-        for suite in suites:
+        # The longest first, so a ten-minute suite is not started last and
+        # left running alone while the other workers have nothing to do.
+        for suite in sorted(suites, key=lambda s: -suite_weight(s)):
             futures[pool.submit(work, suite)] = suite
         for future in concurrent.futures.as_completed(futures):
             try:
@@ -1713,7 +1743,7 @@ def _sweep(root: Path, only=(), jobs: int = 1,
     # against every suite in the checkout, not only the ones in this slice.
     if shard is not None:
         selected = len(suites)
-        suites = shard_suites(suites, shard)
+        suites = shard_suites(suites, shard, jobs)
         print(f"shard: {shard[0]}/{shard[1]}  ({len(suites)} of {selected} "
               f"suite(s), by position in the sorted list - every suite runs in "
               f"exactly one shard)")
