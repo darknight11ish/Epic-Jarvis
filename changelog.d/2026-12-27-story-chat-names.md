@@ -1,1 +1,0 @@
-- **Story desk questions in chat find the right person.** "How is grandma's story coming along" now finds the person saved as "grandmother", a name typed without its accent ("Jose") finds "José", and "how do I record my grandpa" and "where are my story files" get a straight answer instead of the AI model guessing.

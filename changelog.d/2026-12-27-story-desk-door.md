@@ -1,1 +1,0 @@
-- **The Story desk can be opened from the Brain (2026-12-27).** The feature list said it was under Brain, Work, but nothing was there, and choosing "Story desk" in the search box opened the Work page and stopped. There is now a card with an "Open the Story desk" button. The list no longer says it is in the HUD's menu, because it is not.

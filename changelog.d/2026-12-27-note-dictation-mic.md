@@ -1,1 +1,0 @@
-- **Dictating into a note no longer leaves the microphone on (2026-12-27).** If you closed the note or moved to another part of the Brain while dictating, the PC went on recording with nothing on screen to stop it, and Dictate and the talk button then only said "already recording". The microphone now closes and what it heard is thrown away.
