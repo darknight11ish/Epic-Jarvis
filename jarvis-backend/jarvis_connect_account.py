@@ -153,6 +153,9 @@ from typing import Callable, Dict, Optional, Tuple
 #: How long the owner has to fill in a connect card and submit it. Shorter
 #: than a session, longer than reading a Settings page for a link.
 CARD_TTL_S = 300.0
+#: A card with steps to do first (2026-12-27) waits longer: making an app
+#: password or a token at the provider takes more than five minutes.
+SETUP_TTL_S = 1800.0
 #: Most connect cards pending at once. A card is per service, so this is far
 #: more than a person can use; the bound exists so a loop cannot grow memory.
 MAX_PENDING_CARDS = 8
@@ -219,6 +222,16 @@ class Service:
     note: str = ""
     how: str = ""                  # the one sentence "not connected yet" adds
     verify: str = ""               # "ics" | "caldav" | "github"
+    #: The card's short version (2026-12-27). The owner asked for the long
+    #: paragraph to be folded: these show first, `summary` and `note` sit
+    #: behind "Show more".
+    points: Tuple[str, ...] = ()
+    #: What the owner must have or do BEFORE the boxes open, as short steps
+    #: (2026-12-27), and the rarer cases behind "Show more". `link` is the
+    #: provider's own page for the step, or "".
+    before: Tuple[str, ...] = ()
+    before_more: Tuple[str, ...] = ()
+    link: str = ""
 
 
 #: GitHub's own page for making a fine-grained token, with the name, the expiry
@@ -252,9 +265,8 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
             name="url",
             label="Private iCal link (the \"Secret address in iCal format\")",
             kind="url",
-            hint=("In Google Calendar on a computer: the gear, Settings, your calendar, "
-                  "Integrate calendar, then copy the Secret address in iCal format. "
-                  "Any calendar that gives you a private .ics address works the same."),
+            hint=("Anyone with this link can read the calendar, so treat it like a "
+                  "password."),
         ),),
         summary=("Atlas reads this calendar itself, read-only, on this PC. No Google "
                  "sign-in and no permission grant is involved."),
@@ -263,6 +275,16 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
         how=("Say \"connect my calendar\" and one card appears for the private iCal link, "
              "or \"connect my CalDAV calendar\" for a server's username and password."),
         verify="ics",
+        points=("Read-only: Atlas only reads this calendar.",
+                "No Google sign-in or permission grant.",
+                "The link stays on this PC, never in the chat."),
+        before=("On a computer, open Google Calendar, then the gear and Settings.",
+                "Click your calendar on the left, then Integrate calendar.",
+                "Copy the \"Secret address in iCal format\"."),
+        before_more=("No secret address on a work or school account? Your administrator "
+                     "may have turned sharing off.",
+                     "Other calendars work too: any private .ics address."),
+        link="https://calendar.google.com",
     )),
     ("calendar_caldav", Service(
         id="calendar_caldav",
@@ -272,9 +294,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
         fields=(
             Field(name="username", label="CalDAV username", kind="username"),
             Field(name="password", label="CalDAV password", kind="password",
-                  hint=("If your provider gives you an app password for calendar apps "
-                        "(Fastmail, Nextcloud and iCloud do), use that one, not your "
-                        "login password.")),
+                  hint="An app password if your provider has one, not your main password."),
         ),
         summary=("Atlas reads this calendar itself, read-only, on this PC, with the "
                  "same username and password a calendar app uses."),
@@ -284,6 +304,18 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
         how=("Say \"connect my CalDAV calendar\" and one card appears for the username and "
              "password."),
         verify="caldav",
+        points=("Read-only: Atlas only reads this calendar.",
+                "Signs in with your username and password, like a calendar app.",
+                "They stay on this PC, never in the chat."),
+        before=("Put the server address in Settings, Accounts, Calendar address on the PC.",
+                "Make an app password at your provider, if it offers one.",
+                "Have your username and that password ready."),
+        before_more=("iCloud: turn on two-factor authentication, then at account.apple.com "
+                     "open Sign-In and Security, App-Specific Passwords.",
+                     "Fastmail: Settings, Privacy & Security, Manage app passwords. The Basic "
+                     "plan has no calendar access for other apps.",
+                     "Nextcloud and others: if you use two-step login, make an app password "
+                     "in your account's security settings."),
     )),
     ("github", Service(
         id="github",
@@ -293,20 +325,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
             name="token",
             label="GitHub personal access token",
             kind="token",
-            hint=("Quickest way: open " + GITHUB_TOKEN_LINK + " - the name and "
-                  "permissions are filled in; choose \"Only select repositories\", "
-                  "press Generate token and paste it here. "
-                  "By hand: on github.com, Settings, Developer settings, Personal access "
-                  "tokens, then a FINE-GRAINED token. Limit it to the repositories "
-                  "you choose and set an expiration date. Its repository "
-                  "permissions: Metadata, read-only (mandatory base, and it also "
-                  "lets Atlas read branch rulesets); Pull requests, read and "
-                  "write; Issues, read and write; Actions, read and write; "
-                  "Contents, read and write. GitHub groups pull-request merging "
-                  "and branch pushing under Contents: write, so Atlas protects "
-                  "every merge and push with its own approval card. Leave these "
-                  "OFF: Workflows (write), Administration, Secrets, Environments "
-                  "and Pages."),
+            hint="Paste the token GitHub showed you. It is shown only once.",
         ),),
         summary=("Atlas uses a fine-grained token, limited to the repositories you "
                  "choose, for GitHub searches, private repositories and CI watches - "
@@ -322,6 +341,27 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
               "in Windows Credential Manager - never in the chat."),
         how="Say \"connect GitHub\" and one card appears for a personal access token.",
         verify="github",
+        points=("Only the projects you choose on GitHub.",
+                "Every change (comment, merge, push) asks on its own card first.",
+                "The token stays on this PC and is sent only to api.github.com."),
+        before=("Sign in to GitHub. Your email address there must be verified.",
+                "Open the token page below. The name and permissions are filled in.",
+                "Choose \"Only select repositories\", press Generate token, and copy it."),
+        before_more=("By hand: on github.com, Settings, Developer settings, Personal "
+                     "access tokens, then a FINE-GRAINED token. Limit it to the "
+                     "repositories you choose and set an expiration date.",
+                     "Its repository permissions: Metadata, read-only (mandatory base, "
+                     "and it also lets Atlas read branch rulesets); Pull requests, read "
+                     "and write; Issues, read and write; Actions, read and write; "
+                     "Contents, read and write.",
+                     "GitHub groups pull-request merging and branch pushing under "
+                     "Contents: write, so Atlas protects every merge and push with its "
+                     "own approval card.",
+                     "Leave these OFF: Workflows (write), Administration, Secrets, "
+                     "Environments and Pages.",
+                     "A company's projects may need the company to approve the token "
+                     "first."),
+        link=GITHUB_TOKEN_LINK,
     )),
     ("gmail", Service(
         id="gmail",
@@ -345,12 +385,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
                 name="app_password",
                 label="App password (16 letters - NOT your Google password)",
                 kind="password",
-                hint=("Google refuses your normal password over IMAP, and makes an app "
-                      "password only while 2-Step Verification is on: in your Google "
-                      "Account, Security, turn on 2-Step Verification, then open App "
-                      "passwords, create one for Mail, and copy the 16 letters here. "
-                      "That is how Google's app passwords work - this PC has not "
-                      "checked it against your account."),
+                hint="The 16 letters Google showed you. Google shows them only once.",
             ),
         ),
         summary=("Atlas reads this mailbox itself on this PC, read-only, with the same "
@@ -365,6 +400,19 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
         how=("Say \"connect my Gmail\" and one card appears for your address and an app "
              "password."),
         verify="gmail",
+        points=("Read-only: nothing is ever sent or marked as read.",
+                "The test only counts the messages in your inbox.",
+                "Your address and app password stay on this PC, never in the chat."),
+        before=("Turn on 2-Step Verification: Google Account, then Security.",
+                "Open the app passwords page below and create one. Name it Atlas.",
+                "Copy the 16 letters. You will type them next, not your Google password."),
+        before_more=("Google refuses your normal password here, which is why an app "
+                     "password is needed.",
+                     "No app passwords option? Google hides it on many work or school "
+                     "accounts, with Advanced Protection, or if 2-Step Verification uses "
+                     "only security keys.",
+                     "If it ever leaks, remove it on that same app passwords page."),
+        link="https://myaccount.google.com/apppasswords",
     )),
     ("slack", Service(
         id="slack",
@@ -374,12 +422,7 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
             name="token",
             label="Slack bot token (starts with xoxb-)",
             kind="token",
-            hint=("At api.slack.com/apps: create an app for your own workspace, give "
-                  "its bot ONLY the scopes chat:write and channels:history (add "
-                  "groups:history only for a private channel you list), install it, "
-                  "then copy the Bot User OAuth Token. Invite the bot to the one "
-                  "channel you want to use. Atlas can only write to channels you "
-                  "list in its settings."),
+            hint="Paste the Bot User OAuth Token. It starts with xoxb-.",
         ),),
         summary=("Atlas uses this bot token to write ONE message at a time to a channel "
                  "you have listed, and only after you approve a card that shows the whole "
@@ -391,6 +434,18 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
               "environment variable."),
         how="Say \"connect Slack\" and one card appears for a bot token.",
         verify="slack",
+        points=("Sends one message at a time, each only after your yes on a card.",
+                "Only channels you list. Messaging stays off until you turn it on.",
+                "The token stays on this PC and is sent only to slack.com."),
+        before=("At api.slack.com/apps, create an app for your own workspace.",
+                "Under OAuth & Permissions, add the bot scopes chat:write and "
+                "channels:history, then install it.",
+                "Copy the Bot User OAuth Token, then invite the bot to your channel."),
+        before_more=("Using a private channel? Add the scope groups:history too.",
+                     "Some workspaces need an admin to approve the app first.",
+                     "Afterwards, list the channel in Atlas's settings. Atlas writes only "
+                     "to listed channels."),
+        link="https://api.slack.com/apps",
     )),
 ])
 
@@ -549,8 +604,14 @@ _PENDING: "collections.OrderedDict[str, _Pending]" = collections.OrderedDict()
 _LOCK = threading.RLock()
 
 
+def _ttl(p: _Pending) -> float:
+    """How long one waiting card lasts."""
+    svc = SERVICES.get(p.service_id) if p.kind == "connect" else None
+    return SETUP_TTL_S if svc is not None and svc.before else CARD_TTL_S
+
+
 def _prune_locked(now: float) -> None:
-    stale = [cid for cid, p in _PENDING.items() if (now - p.created) > CARD_TTL_S]
+    stale = [cid for cid, p in _PENDING.items() if (now - p.created) > _ttl(p)]
     for cid in stale:
         _PENDING.pop(cid, None)
     while len(_PENDING) > MAX_PENDING_CARDS:
@@ -577,6 +638,10 @@ def card_view(p: _Pending) -> dict:
         "service_label": svc.name,
         "summary": svc.summary,
         "note": svc.note,
+        "points": list(svc.points),
+        "before": list(svc.before),
+        "before_more": list(svc.before_more),
+        "link": svc.link,
         "fields": [{"name": f.name, "label": f.label, "kind": f.kind,
                     "secret": f.secret, "hint": f.hint} for f in svc.fields],
         "agent_claimed_note": p.label,
@@ -584,7 +649,7 @@ def card_view(p: _Pending) -> dict:
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": list(targets(svc.id).values()),
         "from_this_pc_only": False,
-        "expires_in_seconds": int(CARD_TTL_S),
+        "expires_in_seconds": int(_ttl(p)),
     }
 
 
@@ -706,7 +771,7 @@ def pending_cards(*, clock: Callable[[], float] = time.time) -> list:
         out = []
         for p in list(_PENDING.values()):
             view = card_view(p)
-            view["expires_in_seconds"] = max(0, int(CARD_TTL_S - (now - p.created)))
+            view["expires_in_seconds"] = max(0, int(_ttl(p) - (now - p.created)))
             out.append((p.created, view))
     out.sort(key=lambda pair: pair[0], reverse=True)
     return [view for _created, view in out]
@@ -1316,7 +1381,7 @@ def save_card(card_id: str, values: object, *,
     if p.kind == "site_login":
         return _save_site_login(cid, p, values, now)
     svc = SERVICES[p.service_id]
-    if (now - p.created) > CARD_TTL_S:
+    if (now - p.created) > _ttl(p):
         cancel_card(cid)
         raise ConnectAccountVoided("That connect card expired; nothing was saved.")
     if not isinstance(values, dict):
@@ -1854,7 +1919,7 @@ def forget_receipt(service_id: str) -> bool:
 
 def _confirm_remove(cid: str, p: _Pending, values: object, now: float) -> dict:
     """The owner pressed Remove. The card is spent first, exactly once."""
-    if (now - p.created) > CARD_TTL_S:
+    if (now - p.created) > _ttl(p):
         cancel_card(cid)
         raise ConnectAccountVoided("That card expired; nothing was removed.")
     if values != {"confirm": "remove"}:
@@ -1962,6 +2027,9 @@ def _signin_view(p: _Pending) -> dict:
                     "code to an address only this PC can reach, and the permission is "
                     "saved straight into Windows Credential Manager. Atlas never sees "
                     "your Google password."),
+        "points": ["You sign in on Google's own page, in your PC's browser.",
+                   "Atlas never sees your Google password.",
+                   "The permission is kept on this PC."],
         "note": ("Good to know: the sign-in link works for a few minutes, and you can "
                  "take the permission away any time by saying \"disconnect my " +
                  ("Google Tasks" if p.service_id == "google_tasks" else "Google Calendar")
@@ -2030,7 +2098,7 @@ def raise_signin_card(target_id: str, *, clock: Callable[[], float] = time.time)
 def _confirm_signin(cid: str, p: _Pending, values: object, now: float) -> dict:
     """The owner pressed Sign in: spend the card once, then ask the module to
     open the browser. Nothing from Google passes through here."""
-    if (now - p.created) > CARD_TTL_S:
+    if (now - p.created) > _ttl(p):
         cancel_card(cid)
         raise ConnectAccountVoided("That card expired; nothing was started.")
     if values != {"confirm": "signin"}:
@@ -2169,7 +2237,7 @@ def card_waiting(card_id: object, *, clock: Callable[[], float] = time.time) -> 
 def _save_site_login(cid: str, p: "_Pending", values: object, now: float) -> dict:
     import jarvis_web_tasks as WT
     dom = _site_login_domain(p)
-    if (now - p.created) > CARD_TTL_S:
+    if (now - p.created) > _ttl(p):
         cancel_card(cid)
         raise ConnectAccountVoided("That card expired; nothing was saved.")
     if not isinstance(values, dict) or set(map(str, values)) != {"username", "password"}:

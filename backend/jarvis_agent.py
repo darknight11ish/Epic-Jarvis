@@ -4654,7 +4654,11 @@ def _run_connect_tool(args: dict) -> dict:
             "service_label": card["service_label"],
             "fields": [f["label"] for f in card["fields"]],
             "stored_in": "Windows Credential Manager, on this PC",
-            "said": ("One card is waiting on the phone and in the HUD window on the PC. The "
+            "before_you_start": card.get("before") or [],
+            "setup_page": card.get("link") or "",
+            "said": (("Tell the owner the steps in before_you_start first. "
+                      if card.get("before") else "") +
+                     "One card is waiting on the phone and in the HUD window on the PC. The "
                      "owner types the value on either one and presses Save; nothing is saved until "
                      "then, and I test it straight away.")}
 

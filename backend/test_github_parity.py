@@ -1327,6 +1327,7 @@ def t_the_connect_surface_shows_the_fine_grained_pat_matrix():
     details = " ".join(GH.CAPABILITY_DETAILS)
     svc = CA.SERVICES["github"]
     face = " ".join([svc.summary, svc.note]
+                    + list(svc.before) + list(svc.before_more)
                     + [f.hint for f in svc.fields])
     required = ("Metadata", "read-only", "branch rulesets", "Pull requests",
                 "Issues", "Actions", "Contents")

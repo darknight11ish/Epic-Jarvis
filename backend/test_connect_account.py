@@ -335,7 +335,7 @@ def t_the_card_carries_no_value_and_no_extra_surface():
         allowed = {"kind", "card_id", "service", "service_label", "summary", "note",
                    "fields", "agent_claimed_note", "agent_note_is_untrusted",
                    "stores_where", "store_entries", "from_this_pc_only",
-                   "expires_in_seconds"}
+                   "expires_in_seconds", "points", "before", "before_more", "link"}
         check("the card view has no field beyond the documented ones",
               set(card) == allowed, f"{sorted(set(card) - allowed)}")
         check("a card id is ca_ + 24 lower-case hex",
@@ -396,7 +396,7 @@ def t_pending_cards_are_bounded_and_expire():
               len(C.pending_cards()) <= C.MAX_PENDING_CARDS,
               str(len(C.pending_cards())))
         first = C.pending_cards()[0]["card_id"]
-        later = C.pending_cards(clock=(lambda: __import__("time").time() + C.CARD_TTL_S + 1))
+        later = C.pending_cards(clock=(lambda: __import__("time").time() + C.SETUP_TTL_S + 1))
         check("a card older than its window is dropped", later == [], f"{later}")
         check("... and the expired one cannot be saved",
               later == [] and first not in [c["card_id"] for c in C.pending_cards()])
@@ -438,7 +438,7 @@ def t_an_expired_card_cannot_be_saved():
     t0 = 1_000_000.0
 
     def late():
-        return t0 + C.CARD_TTL_S + 1
+        return t0 + C.SETUP_TTL_S + 1
 
     def run():
         card = C.raise_card("github", "", clock=lambda: t0)
@@ -461,7 +461,7 @@ def t_an_expired_card_cannot_be_saved():
         fake = FakeHttp({"api.github.com/user": (200, json.dumps({"login": "owner"}))})
         out = with_http(fake, lambda: C.save_card(
             fresh["card_id"], {"token": CANARY},
-            clock=lambda: t0 + C.CARD_TTL_S - 1))
+            clock=lambda: t0 + C.SETUP_TTL_S - 1))
         check("... while a card one second inside its window still saves",
               out.get("ok") is True and shelf.wrote(RES.TOKEN_TARGET) == [CANARY],
               json.dumps(out))
@@ -1792,7 +1792,8 @@ def t_the_gmail_card_is_raised_and_says_what_it_reads():
         check("the address is named on the card", "gmail address" in labels, labels)
         check("the password box says it is an APP password, never the account one",
               "app password" in labels and "not your google password" in labels, labels)
-        hints = " ".join(f["hint"] for f in card["fields"]).lower()
+        # The steps to do first (2026-12-27) carry what the box hint used to.
+        hints = " ".join(card["before"] + card["before_more"]).lower()
         check("Google's own rule is on the card: 2-Step Verification first",
               "2-step verification" in hints, hints)
         check("... and that Google refuses the normal password over IMAP",

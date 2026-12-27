@@ -307,8 +307,10 @@ def t_one_owner_per_sentence():
     check("'connect my calendar' answers with the card waiting, not the steps",
           reply is not None and reply.intent == "connect_account" and
           "One card is waiting" in reply.reply, reply and (reply.intent, reply.reply))
+    # The card's own "Before you start" steps are in the reply (2026-12-27);
+    # the old setup ANSWER is not.
     check("... and it does not carry the setup-steps answer",
-          reply is not None and "Integrate calendar" not in reply.reply,
+          reply is not None and "There is no bridge to set up" not in reply.reply,
           reply and reply.reply)
 
     # The Google answer still owns the event sentences and its own connect

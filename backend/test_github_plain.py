@@ -138,9 +138,9 @@ def t_long_jobs_say_which_stage_they_are_in():
 def t_getting_started_is_said_plainly():
     import jarvis_connect_account as C
     import jarvis_quick as Q
-    hint = " ".join(f.hint for f in C.SERVICES["github"].fields)
+    svc = C.SERVICES["github"]
     check("the connect card gives the pre-filled token page",
-          C.GITHUB_TOKEN_LINK in hint, hint[:200])
+          svc.link == C.GITHUB_TOKEN_LINK and bool(svc.before), svc.link[:200])
     got = Q.match("how do I get a github token")
     check("a GitHub token question is a GitHub answer",
           got is not None and got.name == "adding_key_howto"

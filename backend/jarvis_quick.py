@@ -32711,9 +32711,16 @@ def _run_connect(f: dict) -> Result:
         return Result(str(exc), "connect_account")
     svc = C.SERVICES[sid]
     boxes = " and ".join(f.label for f in svc.fields)
+    first = ""
+    if svc.before:
+        first = ("Before you start:\n"
+                 + "\n".join(f"{i}. {step}" for i, step in enumerate(svc.before, 1))
+                 + (("\nThe page: " + svc.link) if svc.link else "") + "\n\n")
     return Result(
-        f"{svc.name}. One card is waiting on your phone and in the HUD window on your "
-        f"PC: type the {boxes} on either one and press Save. " + CONNECT_SAFE_NOTE + " Then I run one real "
+        f"{svc.name}.\n\n" + first +
+        "One card is waiting on your phone and in the HUD window on your "
+        f"PC: when you're ready, type the {boxes} on either one and press Save. "
+        + CONNECT_SAFE_NOTE + " Then I run one real "
         "test and tell you exactly what it proved.",
         "connect_account")
 
