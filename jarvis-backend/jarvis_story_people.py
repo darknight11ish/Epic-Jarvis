@@ -153,6 +153,7 @@ def tidy(got: dict) -> dict:
     got["order"] = [n for n in got["order"] if isinstance(n, str)] if isinstance(got.get("order"), list) else []
     for key in ("board", "care", "notes", "sittings", "noticed"):
         got[key] = [r for r in got[key] if isinstance(r, dict)] if isinstance(got.get(key), list) else []
+    got["skipped"] = [q for q in got["skipped"] if isinstance(q, str)] if isinstance(got.get("skipped"), list) else []
     for key in ("profile", "files", "pages", "heard"):
         if not isinstance(got.get(key), dict):
             got[key] = {}
@@ -645,6 +646,81 @@ def missing_words(folder: Path, notes: dict) -> str:
     after = f" {more} more question{'' if more == 1 else 's'} after that." if more else ""
     return (f"{first['question']}{choices} I won't guess: fill it in on {who}'s page on the "
             f"Story desk.{after}")
+
+
+# --------------------------------------------------------------------------
+#   Starting from recordings: what Atlas asks instead of guessing
+# --------------------------------------------------------------------------
+
+UNSURE_MAX, SKIP_MAX = 12, 400
+_UNNAMED = re.compile(r"^Speaker(?: \d+)?$")
+
+
+def _sample(rows: list, speaker: str, rid: str, private: set, notes: dict) -> dict:
+    """A line this voice said, to recognise it by. Never a "keep out" or "go gently" line."""
+    for row in rows:
+        if (row["speaker"] == speaker and (rid, row["i"]) not in private and len(row["words"].split()) >= 4
+                and not row["words"].startswith("(") and not touches(row["words"], notes)):
+            return row
+    return {}
+
+
+def unsure(folder: Path, notes: dict) -> list:
+    """The open questions for one person, from their recordings and their page. Code only:
+    a question is asked wherever the answer would otherwise have to be guessed. Nothing is
+    filled in, and a question the owner sets aside stays set aside."""
+    who = notes["profile"].get("called") or folder.name
+    out = []
+    recs = D._recording_files(folder)
+    texts = D._transcripts(folder)
+    waiting = [p for p in recs if p.name not in texts
+               and D._job_of(p).get("state") not in ("waiting", "working")]
+    if waiting:
+        n = len(waiting)
+        out.append({"id": "transcribe", "kind": "transcribe", "choices": [],
+                    "question": f"{n} recording{'' if n == 1 else 's'} of {who} "
+                                f"{'has' if n == 1 else 'have'} not been typed up into words. Type "
+                                f"{'it' if n == 1 else 'them'} up? Atlas needs the words before it can ask more."})
+    try:                                                    # no sample at all if private lines cannot be told apart
+        private, safe = {(r, i) for r, i, _w in out_lines(folder, notes)}, True
+    except D.Refused:
+        private, safe = set(), False
+    for path in reversed(recs):                             # the oldest recording first
+        if path.name not in texts:
+            continue
+        try:
+            rows = D.lines_of(D._tr()._read_transcript(str(D._inside(texts[path.name][0])))[0])
+        except (D.Refused, ValueError, OSError):
+            continue
+        rid = D._id("r", path.name)
+        title = (notes["recordings"].get(path.name) or {}).get("title") or path.stem
+        for speaker in dict.fromkeys(r["speaker"] for r in rows):
+            if not _UNNAMED.match(speaker):
+                continue
+            row = _sample(rows, speaker, rid, private, notes) if safe else {}
+            question = (f'In "{title}", who is {speaker}?' if speaker != "Speaker" else
+                        f'Atlas could not tell the voices apart in "{title}". If only one person speaks, '
+                        "who is it? Every line gets that name.")
+            out.append({"id": f"speaker:{rid}:{speaker}", "kind": "speaker", "question": question,
+                        "choices": [who], "rec": rid, "speaker": speaker,
+                        "sample": D._words(row.get("words"), 160) if row else "",
+                        "at": row.get("at", 0) if row else 0})
+    basics = [{**row, "kind": row["id"]} for row in missing(folder, notes)]
+    # Whether they are happy to be recorded comes before anything about the recordings.
+    out = [q for q in basics if q["id"] == "consent"] + out + [q for q in basics if q["id"] != "consent"]
+    return [q for q in out if q["id"] not in notes["skipped"]][:UNSURE_MAX]
+
+
+def skip_question(body: dict) -> dict:
+    """"Not sure" or "not now": the question is not asked again."""
+    with D._LOCK:
+        folder, notes = _open(body)
+        qid = body.get("id")
+        if not isinstance(qid, str) or qid not in [q["id"] for q in unsure(folder, notes)]:
+            raise D.Refused("That question is not there any more.", 404)
+        notes["skipped"] = (notes["skipped"] + [qid])[-SKIP_MAX:]
+        D._save_notes(folder, notes)
+    return {"said": "Left alone. Atlas won't ask that again."}
 
 
 def due() -> list:
@@ -1302,6 +1378,7 @@ def view(folder: Path, notes: dict) -> dict:
     return {"profile": {k: str(notes["profile"].get(k) or "") for k in (*ABOUT, "photo")},
             "goal": notes["profile"].get("goal") or "unsure", "notice": notes["profile"].get("notice") is not False,
             "noticed": [r for r in notes["noticed"] if not r.get("gone")],
+            "unsure": unsure(folder, notes),
             "board": notes["board"], "care": notes["care"], "notes": notes["notes"], "sittings": notes["sittings"][:30],
             "files": [{"id": D._id("x", p.name), "name": p.name, "picture": p.suffix.lower() in PICTURES,
                        "bytes": p.stat().st_size, "about": str((notes["files"].get(p.name) or {}).get("about") or ""),
@@ -1311,5 +1388,6 @@ def view(folder: Path, notes: dict) -> dict:
 
 DOS = {"profile": profile_set, "card": card, "care": care, "note": note, "sitting": sitting, "file_set": file_set,
        "page_state": page_state, "plan": plan, "prepare": prepare, "spark": spark,
-       "page_order": page_order, "notice": notice, "checkin": checkin, "final_check": final_check, "finish": finish}
+       "page_order": page_order, "notice": notice, "checkin": checkin, "final_check": final_check, "finish": finish,
+       "skip_question": skip_question}
 SLOW = ("prepare", "spark", "notice")
