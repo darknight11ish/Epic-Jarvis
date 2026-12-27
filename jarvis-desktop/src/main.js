@@ -719,12 +719,16 @@ function paintFold() {
 
 /** Read the PC's choice again; repaint a card that is on screen. */
 async function refreshCardPrefs() {
+  const before = cardFold.prefs;
   try {
     cardFold.prefs = readPrefs(await invoke("get_card_prefs"));
   } catch (error) {
     // Keep what was last known: the default is the short card.
   }
-  if (state.approval) {
+  // Nothing to repaint when the answer is what the card was drawn with.
+  const changed = ["mode", "moreLabel", "lessLabel"]
+    .some((key) => cardFold.prefs[key] !== before[key]);
+  if (changed && state.approval) {
     paintFold();
     syncApprovalButtons();
   }
