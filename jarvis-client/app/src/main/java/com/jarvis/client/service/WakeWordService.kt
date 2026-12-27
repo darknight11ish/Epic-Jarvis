@@ -277,6 +277,8 @@ class WakeWordService : Service() {
             var threshold = if (answeredAtStart) WakeRules.threshold(voice.status.value) else st.wakeLastThreshold
             var outage = !answeredAtStart
             var saidResting = false
+            // The notification says a "Hey Atlas" was not sent; put back once it could be.
+            var saidNotSent = false
             while (running) {
                 // The talk button owns the microphone while it records,
                 // Jarvis Live while it is on on this phone (LiveService), call
@@ -340,6 +342,15 @@ class WakeWordService : Service() {
                             ScheduleNotifier.stopAllRinging(this@WakeWordService)
                         }
                         if (scores.none { it >= threshold }) {
+                            if (saidNotSent && WakeRules.mayPost(
+                                    voice.answered.value,
+                                    voice.status.value,
+                                    JarvisRuntime.stale.value,
+                                ) == null
+                            ) {
+                                saidNotSent = false
+                                goForeground(getString(R.string.wake_listening_text))
+                            }
                             for (score in scores) {
                                 near.step(score, threshold)?.let { best -> noteNearMiss(best, threshold) }
                             }
@@ -378,6 +389,7 @@ class WakeWordService : Service() {
                             // A buzz that says "heard, but not sent", for a phone in a pocket.
                             Haptics.play(HapticCue.ERROR)
                             goForeground(why)
+                            saidNotSent = true
                             spotter.reset()
                             continue
                         }
@@ -450,7 +462,10 @@ class WakeWordService : Service() {
                             // sentence's sound; its owner check still runs).
                             // Recorded like the sentence after "Hey Atlas."
                             // alone, and sent only if it holds speech.
-                            if (cutIn == null && running && voice.askedBack()) {
+                            // Only after a clip that reached the PC: one that
+                            // was not sent leaves the older answer's question
+                            // standing, and this would record again and again.
+                            if (verdict != null && cutIn == null && running && voice.askedBack()) {
                                 rec.startRecording()
                                 val reply = recordUntilPause(
                                     rec,

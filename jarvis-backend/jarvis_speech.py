@@ -4318,7 +4318,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     try:
         text = early.join() if early is not None else _transcribe(samples, sample_rate)
     except Exception as exc:
-        return Heard(True, available=False, wake_heard=wake,
+        # Both apps switch "Hey Atlas" off on available=False, so one failed
+        # attempt on a wake-word clip is not reported that way: there are no
+        # words this time, and listening carries on.
+        return Heard(True, available=wake, wake_heard=wake,
                      reason=f"transcription failed ({type(exc).__name__})",
                      **common, **live_extra)
     # The number is the transcription's OWN length - the delay table must not
