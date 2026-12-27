@@ -815,10 +815,10 @@ const VIEWS = {
   memory: { title: "Memory", sub: "what Atlas has learned about you" },
   history: { title: "History", sub: "your conversations, kept on this PC" },
   faculties: { title: "Model", sub: "models, compute, skills, memory" },
-  tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
   // "My day" (2026-12-27): Today, the morning briefing, the calendar and Coming
   // up, which used to sit among the jobs and coaches on Work.
   myday: { title: "My day", sub: "your cards, briefing, calendar, reminders and to-do list" },
+  tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
   work: { title: "Work", sub: "focus, habits, coaches and quizzes" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for

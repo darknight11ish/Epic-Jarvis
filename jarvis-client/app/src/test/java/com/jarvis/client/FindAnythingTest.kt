@@ -318,8 +318,8 @@ class FindAnythingTest {
             // 145 -> 146 (2026-12-25): `brain.work.stories`, the Story desk, is a real menu on both apps.
             // 146 -> 147 (2026-12-26): `settings.reading-new`, a new settings place.
             // 147 -> 148 (2026-12-27): `brain.tab.tasks`, the Tasks page.
-            // 147 -> 148 (2026-12-27): `brain.tab.myday`, the PC's My day tab.
-            148,
+            // 148 -> 149 (2026-12-27): `brain.tab.myday`, the PC's My day tab, combined.
+            149,
             MenuCatalog.MENUS.size,
         )
         assertTrue(
