@@ -142,7 +142,7 @@ class PhoneCrisisTest {
 
         val spoken = rt.substringAfter("override suspend fun answer(text: String): String? {")
         assertTrue("spoken: before commands, tools and the model",
-            spoken.indexOf("phoneCrisisAnswer(text, spoken = true)") in 0 until spoken.indexOf("phoneLocalCommand(text)"))
+            spoken.indexOf("phoneCrisisAnswer(text, spoken = true)") in 0 until spoken.indexOf("phoneLocalCommand("))
 
         assertTrue("no quick answer while the PC is slow",
             rt.contains("watchForQuickAnswer(message, quick && !com.jarvis.client.offline.PhoneCrisis.crisis(message))"))
