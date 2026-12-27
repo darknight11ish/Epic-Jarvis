@@ -547,7 +547,7 @@ def _raise_security(level: str) -> str:
     "" when nothing changed, or when this PC has no security levels."""
     try:
         import jarvis_security_level as SL
-    except Exception:
+    except ImportError:
         return ""
     try:
         now = SL.level()
@@ -911,6 +911,7 @@ def rename(name: str, new: str) -> str:
         if to in data["custom"] or to in BUILTIN:
             return f"You already have {to.title()} mode. Pick another name."
         data["custom"][to] = data["custom"].pop(slug)
+        data["hidden"] = [to if n == slug else n for n in data["hidden"]]
         if (data.get("active") or {}).get("name") == slug:
             data["active"]["name"] = to
         for rule in data["rules"]:
@@ -1031,7 +1032,7 @@ def _security_available() -> bool:
     try:
         import jarvis_security_level  # noqa: F401
         return True
-    except Exception:
+    except ImportError:
         return False
 
 

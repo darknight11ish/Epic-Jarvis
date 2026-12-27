@@ -246,7 +246,7 @@ private fun ModeEditor(
             }
         }
     }
-    Text("Hold back while this mode is on", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    Text("Tools the AI leaves alone in this mode", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     view.choices["tools_off"].orEmpty().forEach { g ->
         val held = g.id in tools
         Quiet(if (held) "✓ ${g.name}" else g.name,

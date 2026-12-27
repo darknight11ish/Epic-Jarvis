@@ -47919,7 +47919,7 @@ A mode may hold only these (`jarvis_modes.KEYS`); anything else is dropped:
 | `colour` | what both apps mark the mode with | none |
 | `face` | the face both apps draw, put back when the mode ends | none |
 | `preset` | a model preset on this PC, never `cloud` | the model switch's own `switch_model` card; the model stays loaded after the mode ends; a rule never asks for it |
-| `tools_off` | groups of tools the AI model is not offered while the mode is on; the owner's switches are not rewritten | none (only takes away) |
+| `tools_off` | groups of tools the AI model is not offered while the mode is on; the owner's switches are not rewritten, and a command typed in the owner's own words is not stopped by it | none (only takes away) |
 | `security` | `"moderate"` or `"maximum"`, applied only if stricter, never lowered again by a mode; only on a PC with security levels | none (stricter only) |
 
 **A mode never makes Atlas ask less or do more.**

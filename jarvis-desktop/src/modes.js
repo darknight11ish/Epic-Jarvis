@@ -201,7 +201,7 @@ export function openEditor(mode) {
   }
 
   const tools = el("fieldset", "mode-tools");
-  tools.append(el("legend", "", "Hold back while this mode is on"));
+  tools.append(el("legend", "", "Tools the AI leaves alone in this mode"));
   for (const group of view.choices.tools_off) {
     const label = el("label");
     const box = el("input");
