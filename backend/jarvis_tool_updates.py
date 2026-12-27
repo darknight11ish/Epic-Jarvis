@@ -1726,7 +1726,7 @@ def _card_for(item: dict, preview: Optional[dict] = None) -> tuple:
         lines = [
             f"Update the Python package {item['name']} from {item['current']} to "
             f"{item['target']}?",
-            "", f"Risk: {risk_words(item)}",
+            "", f"Risk: {item.get('risk') or risk_words(item)}",
             "", f"Released {item.get('released') or 'on an unknown date'}; "
                 f"{item.get('bump', 'unknown')} change. {adv_words}"]
         lines += _preview_lines(preview)
@@ -1760,6 +1760,12 @@ PREVIEW_UNKNOWN = ("Atlas could not work out in advance whether other packages w
                    "change too.")
 
 
+def _short(rows: list, sep: str = ", ") -> str:
+    """At most eight, so a card stays readable on a phone."""
+    more = len(rows) - 8
+    return sep.join(rows[:8]) + (f"{sep}and {more} more" if more > 0 else "")
+
+
 def _preview_lines(preview: Optional[dict]) -> list:
     if preview is None:
         return []
@@ -1768,10 +1774,10 @@ def _preview_lines(preview: Optional[dict]) -> list:
     others = preview.get("also") or []
     breaks = preview.get("breaks") or []
     lines = ([f"It would also change {len(others)} other package"
-              f"{'s' if len(others) != 1 else ''}: {', '.join(others)}."] if others
+              f"{'s' if len(others) != 1 else ''}: {_short(others)}."] if others
              else ["No other package would change."])
     if breaks:
-        lines.append("Warning, this may break something: " + "; ".join(breaks) + ".")
+        lines.append(f"Warning, this may break something: {_short(breaks, '; ')}.")
     return lines
 
 
@@ -1891,7 +1897,9 @@ def _apply_worker(items: list, gate: Callable, tier_of: Callable, runner: Callab
     try:
         for item in items:
             seen = None
-            if preview is not None and item["kind"] == "python":
+            # Only for a card that can actually be asked.
+            if (preview is not None and item["kind"] == "python"
+                    and tier_of("modify_own_code") == "ask"):
                 try:
                     seen = preview(item)
                 except Exception:

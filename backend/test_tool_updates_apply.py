@@ -227,6 +227,16 @@ card = TU._card_for({"kind": "python", "name": "filelock", "current": "3.0.0",
 check("the card says the risk, what else changes and what may break",
       "Risk: Big version jump" in card and "idna 3.0 to 3.1" in card
       and "may break something" in card and "undo the tool update" in card, card)
+long = TU._preview_lines({"also": [f"p{n} 1 to 2" for n in range(30)], "breaks": []})[0]
+check("a long list of other packages is cut short on the card",
+      "30 other packages" in long and "and 22 more" in long and "p9 1" not in long, long)
+asked = []
+TU._reset_for_tests()
+TU._R_STATE["report"] = report()
+TU.request_apply({"kind": "python"}, gate=yes, tier_of=lambda a: "notify",
+                 spawn=lambda fn: fn(), runner=lambda i: {"ok": True},
+                 preview=lambda i: asked.append(i) or {})
+check("no preview is run for a card that cannot be asked", asked == [])
 check("a model card says it cannot be undone and never claims nothing changes",
       "cannot be undone" in TU._card_for({"kind": "model", "name": "a:1", "current": "1",
                                           "target": "a:1"})[2])
