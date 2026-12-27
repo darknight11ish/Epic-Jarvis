@@ -99,6 +99,7 @@ SCREENS = (
     ('Live badge', 'desktop'),
     ('Welcome', 'desktop'),
     ('Progress box', 'desktop'),
+    ('Screen Notes', 'desktop'),
     ('Settings', 'desktop'),
     ('Show Where', 'desktop'),
     ('Stories', 'desktop'),

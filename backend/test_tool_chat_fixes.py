@@ -462,8 +462,10 @@ for model in ("qwen3.5:9b", "gemma4:26b-a4b-it-qat", "qwen3-coder-30b-a3b-ud-q3-
               "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M", "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g", "medgemma:27b", ""):
     check("not small: %r" % model, not AG8.small_model(model))
 # Every tool as a turn with NO picture has them: picture_look is added only
-# when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15).
-NAMES8 = [n for n in AG8.TOOLS if n != getattr(AG8, "PICTURE_LOOK_TOOL", None)]
+# when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15),
+# and point_on_screen only when the owner asks to be shown (2026-12-26).
+NAMES8 = [n for n in AG8.TOOLS
+          if n not in (getattr(AG8, "PICTURE_LOOK_TOOL", None), getattr(AG8, "POINT_TOOL", None))]
 
 
 def shown8(question, small, conversation=None):

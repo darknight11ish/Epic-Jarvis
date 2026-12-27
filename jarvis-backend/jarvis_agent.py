@@ -16665,7 +16665,9 @@ TOOL_GROUPS = (
       # the same reason: reading a picture is the nearest subject here ("read a
       # file"), and a NEW group's name would cost tokens in more_tools' own enum
       # on every turn. It is offered only on a turn that has a picture anyway.
-      PICTURE_LOOK_TOOL)),
+      # point_on_screen (2026-12-26) sits here for the same reason, and is
+      # offered only when the owner asks to be shown something.
+      PICTURE_LOOK_TOOL, POINT_TOOL)),
     # Its own group: my_spending's group is dropped while no folder is listed,
     # and this needs no folder.
     ("retirement", "a retirement what-if", ("retirement_whatif",)),
