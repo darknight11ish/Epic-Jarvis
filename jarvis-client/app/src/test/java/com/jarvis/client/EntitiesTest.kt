@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -338,5 +339,24 @@ class EntitiesTest {
             dir = dir.parentFile
         }
         error("$rel not found above ${System.getProperty("user.dir")}")
+    }
+
+    @Test
+    fun theNamesUnderAFactAreTheOnesThatNameItByName() {
+        val body = Json.parseToJsonElement(
+            """{"entities":[
+              {"id":2,"name":"priya","kind":"person","aliases":["sister"],"also":["Priyaa",5,""],"fact_ids":[7,9]},
+              {"id":1,"name":"Lisbon","kind":"place","fact_ids":[7]}]}""",
+        ).jsonObject
+        val list = Entities.parse(body)!!
+        assertEquals(listOf("sister"), list[0].aliases)
+        assertEquals(listOf("Priyaa"), list[0].also)
+        val names = Entities.byFact(list)
+        assertEquals(listOf("Lisbon", "priya"), names.getValue(7L).map { it.name })
+        assertEquals(listOf("priya"), names.getValue(9L).map { it.name })
+        assertEquals(null, names[8L])
+        assertEquals("About priya", Entities.aboutTitle("priya"))
+        assertEquals("You call them: sister", Entities.calledLine(list[0].aliases))
+        assertEquals("", Entities.alsoLine(list[1].also))
     }
 }

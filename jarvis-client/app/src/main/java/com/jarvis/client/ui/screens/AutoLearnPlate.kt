@@ -322,6 +322,19 @@ internal fun SavedAutomaticallySection(
         }
     }
 
+    // The names each fact is about (the desktop's "About:" line). Read with the
+    // list; a PC that cannot say leaves the lines out.
+    var names by remember { mutableStateOf<List<com.jarvis.client.net.Entities.Entity>>(emptyList()) }
+    LaunchedEffect(reads, tick) {
+        names = (JarvisRuntime.memoryEntities() as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.Entities.parse(it.value) }.orEmpty()
+    }
+    val namesByFact = remember(names) { com.jarvis.client.net.Entities.byFact(names) }
+    var openName by remember { mutableStateOf<String?>(null) }
+    names.firstOrNull { it.id == openName }?.let { entity ->
+        AboutNameDialog(entity, names, onClose = { openName = null }, onChanged = { reads += 1 })
+    }
+
     Section(AutoLearn.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             val shown = facts
@@ -389,6 +402,22 @@ internal fun SavedAutomaticallySection(
                             Pill(KeptQuiet.MARK, modifier = Modifier.semantics {
                                 contentDescription = KeptQuiet.MARK_NOTE
                             })
+                        }
+                    }
+                    namesByFact[fact.id]?.let { linked ->
+                        FlowRow(verticalArrangement = Arrangement.Center) {
+                            Text(com.jarvis.client.net.Entities.LINKED_LABEL,
+                                style = MaterialTheme.typography.labelSmall, color = chrome.textLo,
+                                modifier = Modifier.align(Alignment.CenterVertically))
+                            linked.forEach { e ->
+                                Quiet(
+                                    e.name,
+                                    modifier = Modifier.semantics {
+                                        contentDescription = com.jarvis.client.net.Entities.aboutTitle(e.name)
+                                    },
+                                    onClick = { openName = e.id },
+                                )
+                            }
                         }
                     }
                     // 2026-12-13: the owner's own words, when the PC kept them.
