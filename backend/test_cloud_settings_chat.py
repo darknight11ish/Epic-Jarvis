@@ -225,6 +225,9 @@ def t_escalation_state_on_is_plain():
           "money is spent" in r and "only when you tap Send it" in r, r)
     check("... and it names the provider the messages would go to", "DeepSeek" in r, r)
     check("... and how to stop it", "turn escalation off" in r, r)
+    r = words("is cloud help on?") or ""
+    check("'cloud help' is the same switch: the real state, not the model's guess",
+          "Escalation is ON" in r, r)
     r = words("will you send things to the cloud by yourself?") or ""
     check("'will you send things to the cloud by yourself?' -> the same real state, "
           "never read as the command to start", "Escalation is ON" in r, r)
