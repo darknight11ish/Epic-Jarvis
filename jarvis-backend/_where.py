@@ -610,10 +610,13 @@ SHIPPED = (
     # jarvis_story_people.py is its other half (profiles and help with asking), and
     # jarvis_story_cover.py builds a book cover prompt the person copies; it sends nothing.
     # jarvis_story_publish.py is help getting family copies printed; it orders nothing.
+    # jarvis_story_typing.py (2026-12-26) types out a photo of a handwritten page with a
+    # model on this PC, and saves the words beside the photo.
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",
     "jarvis_story_publish.py",
+    "jarvis_story_typing.py",
     # The face reacting to what you talk about (2026-12-24): reads Atlas's own
     # finished answer by fixed rules and sends one word, "laugh", "cheer" or
     # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and

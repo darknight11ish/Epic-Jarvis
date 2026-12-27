@@ -245,6 +245,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 17
 .st-thumb { display: flex; align-items: center; justify-content: center; height: 140px; overflow: hidden;
   border-radius: var(--radius-control); background: var(--surface-2); color: var(--text-muted); }
 .st-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.st-file > .st-btn { align-self: flex-start; }
+.st-typed { display: flex; flex-direction: column; gap: 10px; }
+.st-typed-photo img { width: 100%; height: auto; border-radius: var(--radius-control); }
+.st-typed textarea { width: 100%; }
 .st-years { display: flex; flex-direction: column; gap: 4px; border-left: 2px solid var(--border-accent);
   padding-left: 14px; }
 .st-years li { display: flex; gap: 12px; }

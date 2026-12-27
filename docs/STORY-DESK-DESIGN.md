@@ -132,3 +132,13 @@ the folder can read them, including the "go gently" notes. Before a page changes
 - Atlas's normal chat does not know what is on the desk.
 - The older "book draft" from transcripts does not know about Keep out marks; its card says so.
 - Feedback comes from the model on your PC. It will miss things.
+
+## Typing out a handwritten page (2026-12-26)
+
+The owner's ask: digitize handwritten stories, especially cursive, keeping privacy first.
+
+- **On this PC only.** No online reader. If local reading is not good enough, that is reported, not worked around.
+- **The photo is the original.** It is never changed, and the typed words sit beside it as a plain text file.
+- **Read twice, mark the differences.** A model can be wrong without saying so, so its own "[?]" is not enough.
+- **Transcribing, not writing.** The words go into files, never into a story page.
+- **Not measured yet.** Field test scenario 11 measures it on the owner's pages.

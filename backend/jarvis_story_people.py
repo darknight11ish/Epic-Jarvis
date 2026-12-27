@@ -1175,7 +1175,8 @@ def view(folder: Path, notes: dict) -> dict:
             "noticed": [r for r in notes["noticed"] if not r.get("gone")],
             "board": notes["board"], "care": notes["care"], "notes": notes["notes"], "sittings": notes["sittings"][:30],
             "files": [{"id": D._id("x", p.name), "name": p.name, "picture": p.suffix.lower() in PICTURES,
-                       "bytes": p.stat().st_size, "about": str((notes["files"].get(p.name) or {}).get("about") or "")}
+                       "bytes": p.stat().st_size, "about": str((notes["files"].get(p.name) or {}).get("about") or ""),
+                       "typed": p.suffix.lower() in PICTURES and D._typing().typed_file(folder, notes, p.name) is not None}
                       for p in _files(folder)]}
 
 
