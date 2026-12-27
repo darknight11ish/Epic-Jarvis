@@ -59,8 +59,13 @@ fun WhatsNewPopupHost(wait: Boolean) {
                 if (JarvisRuntime.isPaired()) {
                     val shown = JarvisRuntime.whatsNew()
                     if (shown.days.isNotEmpty()) {
-                        days = shown.days
-                        fresh = WhatsNew.unseen(shown.days, JarvisRuntime.settings.whatsNewSeen)
+                        val news = WhatsNew.unseen(shown.days, JarvisRuntime.settings.whatsNewSeen)
+                        // Only ever set, never cleared here: coming back to the
+                        // app must not take down a pop-up still being read.
+                        if (news.isNotEmpty()) {
+                            days = shown.days
+                            fresh = news
+                        }
                         break
                     }
                     // A PC that answered without the dated log is an older one.
