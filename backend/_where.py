@@ -1012,6 +1012,8 @@ SHIPPED = (
     # docs/PAIRING-DESIGN.md phase 1): the check on every request's key,
     # the registry of key hashes, the pairing session and its card
     "jarvis_devices.py",
+    # a browser with no app (an iPad): sign-in page, mesh names, optional https
+    "jarvis_browser.py",
     # "Quiz me on a text" (2026-09-30; quiz.patch): questions from a pasted
     # text, marked by the local model, in memory only.
     "jarvis_quiz.py",

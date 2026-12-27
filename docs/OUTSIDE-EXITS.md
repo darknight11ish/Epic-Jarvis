@@ -33,7 +33,7 @@ drop-in), the same way that drop-in also serves the answer-button routes.
 ## Door A - the backend's own connections (watched by the hook)
 
 Any module that opens a connection from the backend process is covered, including one
-added tomorrow, because the hook is on the socket and not on the module. These 87
+added tomorrow, because the hook is on the socket and not on the module. These 88
 modules import a network library today; `backend/test_outside_exits.py` fails if a new
 one appears that is not named here, so a new door cannot arrive unnoticed. Many of them
 only talk to services on this PC (Ollama, Joplin, the second card) - the hook ignores
@@ -47,6 +47,7 @@ those. The rest are what appears in the list.
 - `jarvis_bench.py`
 - `jarvis_big_coder.py`
 - `jarvis_big_model.py`
+- `jarvis_browser.py`
 - `jarvis_calendar.py`
 - `jarvis_chatbot.py`
 - `jarvis_chatbot_api.py`
