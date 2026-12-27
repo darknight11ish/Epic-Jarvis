@@ -5,14 +5,14 @@ package com.jarvis.client.net
 // - do not edit by hand. Run the generator and commit its output.
 
 /**
- * The 209 features and abilities, in the PC's own five labels,
+ * The 210 features and abilities, in the PC's own five labels,
  * words, example phrases and screen paths (contract/feature-controls.json).
  * Searchable in Settings and drawn with no fake toggles: only a row the
  * contract says is a real switch offers one.
  */
 object FeatureDirectory {
     const val VERSION = 1
-    const val COUNT = 209
+    const val COUNT = 210
 
     data class Row(
         val id: String,
@@ -62,6 +62,7 @@ object FeatureDirectory {
         Row("routines", "Routines you say once", "Talking", "both", "Switchable / Adjustable (Typed & Settings)", "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".", "turn on running routines by name", "turn on running routines by name", "desktop Settings: routines; phone: Settings, Routines", listOf(), listOf("routines_enabled"), false, "", "", "command", true),
         Row("bedtime-work", "Work while you sleep", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "Type or say it in chat or Atlas Live. \"What did you get done\" shows the results, \"read bedtime item 1\" reads one and \"stop the bedtime work\" stops it. Settings, Limits and frequency, \"When you say you're going to bed\", on the PC and the phone.", "turn on Work while you sleep", "turn on Work while you sleep", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
         Row("today", "Today", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "PC: Brain, Work, Today. Phone: Brain, Money and time, Today.", "turn on Today", "turn on Today", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
+        Row("make-your-own", "Make your own", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "On the PC, Everything Atlas can do, then Make your own. On the phone, the first screen, Everything Atlas can do, or Find. Or ask \"what can I build?\"", "turn on Make your own", "turn on Make your own", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "read-only", false),
         Row("widgets", "Widgets you describe", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "Brain, Work, Widgets (desktop); Brain, Widgets and a home-screen slot (phone). The desktop widget itself shows with Alt+Shift+W.", "turn on Widgets you describe", "turn on Widgets you describe", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
         Row("jobs", "Background jobs", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "PC: Brain, Work, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.", "turn on Background jobs", "turn on Background jobs", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
         Row("now", "What Atlas is doing right now", "Talking", "both", "Command-Only (Runs When You Ask — No Switch Needed)", "PC: Brain, Now. Phone: Brain, What Atlas is doing, Doing.", "turn on What Atlas is doing right now", "turn on What Atlas is doing right now", "desktop Settings: All features and abilities; phone: All features and abilities", listOf(), listOf(), false, "", "", "not-a-setting", false),
