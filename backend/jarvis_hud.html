@@ -11435,24 +11435,16 @@ async function apprPoll(){
     if(deadline !== null) el.dataset.deadline = String(deadline);
     el.innerHTML = apprCardHtml(p, Date.now(), APPR.prefs || {mode:"start_short"});
     const yes = el.querySelector(".yes");
-    // A folded card opens on its button. A heavy one cannot be approved until
-    // it has been opened once (the bar and the phone do the same).
+    // A folded card opens on its button (a heavy one is drawn open).
     const more = el.querySelector(".more");
     if(more){
       const full = el.querySelector(".full"), det = el.querySelector(".det");
-      const heavy = !!(p.notice && p.notice.weight === "heavy");
-      if(yes && heavy){ yes.disabled = true; yes.dataset.unread = "1"; yes.title = "Press Explain more first."; }
       more.onclick = () => {
         const open = more.getAttribute("aria-expanded") !== "true";
         more.setAttribute("aria-expanded", String(open));
         more.textContent = open ? more.dataset.less : more.dataset.more;
         if(det) det.hidden = !open;
         if(full) full.hidden = !open;
-        if(open && yes && yes.dataset.unread){
-          delete yes.dataset.unread;
-          // A stale link or a cut-off request still holds it.
-          if(!apprCutOff(p) && yes.dataset.safetySet !== "1"){ yes.disabled = false; yes.title = ""; }
-        }
       };
     }
     // A card with no readable detail draws Refresh where Approve would be
@@ -11550,13 +11542,15 @@ function apprCardHtml(p, now, prefs){
   if(short){
     const moreWords = String(prefs.more_label || "Explain more");
     const lessWords = String(prefs.less_label || "Show less");
+    // A heavy card starts open (the owner's pick of 2026-12-27).
+    const open = notice.weight === "heavy";
     html += `<div class="sum">${apprEscape(short)}</div>`
-      + `<button type="button" class="more" aria-expanded="false" data-more="${apprEscape(moreWords)}" `
-      + `data-less="${apprEscape(lessWords)}">${apprEscape(moreWords)}</button>`
-      + `<div class="full" hidden>${apprEscape(String(notice.full || ""))}</div>`;
+      + `<button type="button" class="more" aria-expanded="${open}" data-more="${apprEscape(moreWords)}" `
+      + `data-less="${apprEscape(lessWords)}">${apprEscape(open ? lessWords : moreWords)}</button>`
+      + `<div class="full"${open ? "" : " hidden"}>${apprEscape(String(notice.full || ""))}</div>`;
   }
   if(described){
-    html += `<div class="det"${short ? " hidden" : ""}>${apprEscape(apprDescribe(p, detail))}</div>`;
+    html += `<div class="det"${short && notice.weight !== "heavy" ? " hidden" : ""}>${apprEscape(apprDescribe(p, detail))}</div>`;
   }else{
     // The blank cheque, said out loud: no body is invented and no yes is
     // offered - the only ways forward are a re-read or a refusal.

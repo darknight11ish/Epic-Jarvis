@@ -59,6 +59,9 @@ do.
 
 ### The one rule to keep
 
+**Replaced 2026-12-27:** a heavy card now starts open on every surface, so no
+"opened at least once" rule is left. The text below is the history.
+
 `jarvis-desktop/src/main.js` also feeds `HeavyGate` (Feasibility I110, "slower
 Approve on risky cards"), which holds a heavy card's Approve grey until
 `#approval-preview` has been in view. `heaviness` currently reads the whole

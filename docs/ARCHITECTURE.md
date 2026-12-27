@@ -4395,8 +4395,10 @@ that keeps it:
   2026-12-27). `GET/POST /api/card-prefs` (`jarvis_card_summary.py`) is one
   choice on the PC that both apps read: the phone folds with `CardSummary.kt`,
   the bar with `card-fold.js`, and the HUD page folds its own cards the same
-  way. A heavy card cannot be approved on any of them until it has been opened
-  once. On the PC the change is made in Settings -> Approval cards or by asking.
+  way. A heavy card (it cannot be undone, leaves the PC or was rushed) starts
+  open on all three, with no tap needed (the owner's pick of 2026-12-27). Its
+  Approve still waits two seconds, and on the PC bar until the whole card has
+  been scrolled into view. On the PC the change is made in Settings -> Approval cards or by asking.
 - **Credentials never appear on a phone card, and the secret hand-off card is
   the HUD's.** The owner-secret hand-off (§8 above, 2026-10-26) is typed into
   the PC's own HUD card and is not a `/api/pending` row at all, so no phone

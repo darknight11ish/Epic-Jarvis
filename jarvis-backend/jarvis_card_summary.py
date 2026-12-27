@@ -83,7 +83,8 @@ CHOICES = (
         "label": "Start short (default)",
         "detail": ("A card shows one line saying what Atlas wants to do, and an \"Explain more\" "
                    "button opens the whole card: exactly what changes, why it matters, and what "
-                   "happens if you say no. Nothing is hidden from you - it is one tap away."),
+                   "happens if you say no. Cards that cannot be undone, leave your PC or were "
+                   "rushed by outside text start open."),
         "default": True,
     },
     {

@@ -208,8 +208,7 @@ export function applyApprovalControls(card, { held = false, descId = "", words =
     if (descId) yes.setAttribute("aria-describedby", descId);
     no.disabled = false; // Deny is never held: stopping only makes Jarvis do less.
   } else if (yes.dataset && yes.dataset.safetySet === "1") {
-    // `data-unread`: a heavy card still folded behind "Explain more".
-    if (!cutoff && yes.dataset.unread !== "1") yes.disabled = false;
+    if (!cutoff) yes.disabled = false;
     yes.title = yes.dataset.safetyTitle || "";
     if (yes.dataset.safetyDesc) yes.setAttribute("aria-describedby", yes.dataset.safetyDesc);
     else yes.removeAttribute("aria-describedby");

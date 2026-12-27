@@ -26579,6 +26579,10 @@ style on the owner's behalf. "Show everything" on its own deliberately stays
 `jarvis_menus.ALL_MENUS_PHRASES` (the older "show me every menu"), which
 `jarvis_quick.match` checks first.
 
+A **heavy** card (`notice.weight: "heavy"`) starts open in both apps and on the
+HUD page whatever the setting says (2026-12-27), so no card has to be opened
+before it can be approved.
+
 ### 127.3 Where the control is, in each app
 
 - **Phone** (`jarvis-client`): the card's own text (`ApprovalCard.kt`), folded by
