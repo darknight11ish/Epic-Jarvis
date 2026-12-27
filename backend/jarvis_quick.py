@@ -47328,7 +47328,7 @@ def _how_jobs_words() -> str:
     parts = []
     if kinds:
         parts.append("The PC's scheduler can set these right now: "
-                     + _self_list(kinds) + ".")
+                     + _self_list(kinds, cap=20) + ".")
     else:
         parts.append("The PC's scheduler is not answering, so I cannot list what it "
                      "can set.")
