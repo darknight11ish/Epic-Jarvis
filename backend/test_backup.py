@@ -4701,7 +4701,10 @@ def t_story_folders_are_copied_locked_and_come_back_into_a_new_folder():
         check("the safety backup before a restore skips them",
               "stories" not in B.backup_now(str(backups), stories=False)["counts"])
         B._story_root = lambda: None
-        newest = sorted(backups.glob("*.stories"))[-1]
+        # Newest by the module's own order: two backups made in one second are
+        # named "-2", "-3", and sorting the file names puts those the wrong way.
+        newest = next(B._stories_beside(backups, r["name"]) for r in B.list_backups(backups)
+                      if B._stories_beside(backups, r["name"]).is_file())
         for _ in range(B.KEEP + 1):
             gone = B.backup_now(str(backups))
         check("backups that cannot copy the stories say so",

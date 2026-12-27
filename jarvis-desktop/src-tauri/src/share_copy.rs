@@ -188,7 +188,7 @@ fn text_file_name(suggested: &str) -> String {
         .take(60)
         .collect();
     let stem = stem.split_whitespace().collect::<Vec<_>>().join(" ");
-    let stem = stem.trim_matches('.').trim();
+    let stem = stem.trim_matches(|c| c == '.' || c == ' ');
     if stem.is_empty() {
         "atlas-copy.txt".to_string()
     } else {
