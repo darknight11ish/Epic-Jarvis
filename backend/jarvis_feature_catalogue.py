@@ -3,7 +3,7 @@
 The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 77dd4460f9ee928254477c7d3cb48cc053f4a611af967231df1a4e6946b01926); the apps' Features pages read their own
+`features/features.json` (sha256 5eca67f424ff1846564d3d0665fa60d772b0b5bef22ab423f70034aafbc73cf0); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "77dd4460f9ee928254477c7d3cb48cc053f4a611af967231df1a4e6946b01926"
+SOURCE_SHA256 = "5eca67f424ff1846564d3d0665fa60d772b0b5bef22ab423f70034aafbc73cf0"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -379,7 +379,7 @@ FEATURES = (
         "group": "Talking",
         "title": "How much Jarvis may interrupt you",
         "what": "The interruption budget, and the day's brief of what needs you.",
-        "where": "PC: Brain, Now, Attention budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
+        "where": "PC: Brain, Now, Interruption budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
         "asks": "Muting is instant, and approves nothing.",
         "limit": "The budget can mute interruptions; it approves nothing and cannot make Jarvis act.",
         "surface": "both",
@@ -484,7 +484,7 @@ FEATURES = (
         "group": "Memory",
         "title": "People and things",
         "what": "The people and things your facts are linked to.",
-        "where": "Brain, Memory, People and things.",
+        "where": "PC: Brain, The memory map. Phone: Brain, Memory, People and things.",
         "asks": "No card to look. Forget on a fact asks first, as it does anywhere.",
         "limit": "The desktop keeps no people-and-things list of its own.",
         "surface": "phone",
@@ -496,7 +496,7 @@ FEATURES = (
         "group": "Memory",
         "title": "Person dossier",
         "what": "One person's dossier: what Jarvis already knows about them, the kept chats and mail that name them, the open to-dos and the next shared event, all read-only.",
-        "where": "PC: Brain, Memory, People and things - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
+        "where": "PC: Brain, The memory map - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
         "asks": "No card: it only reads. Nothing is changed by opening a dossier.",
         "limit": "Opens a person's dossier from People and things on both apps; while App lock or hidden lists are on it shows nothing but one sentence.",
         "surface": "both",

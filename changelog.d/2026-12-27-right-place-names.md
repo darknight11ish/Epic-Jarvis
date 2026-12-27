@@ -1,0 +1,1 @@
+- **The feature list and tutorials name the right places on the PC (2026-12-27).** They sent you to "Attention budget", "Hotkeys" and "Memory, People and things", which are called "Interruption budget", "Shortcuts" and "The memory map" on the PC.
