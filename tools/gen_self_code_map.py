@@ -246,6 +246,8 @@ SUBSYSTEMS = (
             "jarvis_chatbot_grok", "jarvis_chatbot_lechat",
             "jarvis_chatbot_limits", "jarvis_chatbot_local",
             "jarvis_chatbot_metaai", "jarvis_chatbot_perplexity",
+            "jarvis_chatbot_ask", "jarvis_chatbot_chatgpt_plan",
+            "jarvis_chatbot_taught", "jarvis_chatbot_terms",
             "jarvis_chatbot_routes", "jarvis_chatbot_web",
             # The hybrid/cloud settings from chat (2026-11-18): the chosen
             # service, the standing switch and the monthly cap, read from this

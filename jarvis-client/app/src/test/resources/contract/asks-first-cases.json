@@ -3699,6 +3699,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -8936,6 +8954,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -14166,6 +14202,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -19415,6 +19469,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -24661,6 +24733,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -29899,6 +29989,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -35145,6 +35253,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -40383,6 +40509,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -45638,6 +45782,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -50884,6 +51046,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -56137,6 +56317,24 @@
        "windows_hello": false
       },
       {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
+       "windows_hello": false
+      },
+      {
        "action": "raise_attention_budget",
        "confirmations": 1,
        "fixed": false,
@@ -61375,6 +61573,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {

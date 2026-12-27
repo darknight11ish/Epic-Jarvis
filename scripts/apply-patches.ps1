@@ -2584,6 +2584,10 @@ $SHIPPED = @(
     'jarvis_chatbot_grok.py'     # Grok (grok.com): a thin site file
     'jarvis_chatbot_lechat.py'   # Le Chat by Mistral AI (chat.mistral.ai): a thin site file
     'jarvis_chatbot_metaai.py'   # Meta AI (www.meta.ai): a thin site file
+    'jarvis_chatbot_terms.py'    # what each chatbot's terms say, and the warning switch on its card
+    'jarvis_chatbot_taught.py'   # websites the owner teaches Atlas by clicking in the window (py -3 jarvis_chatbot_taught.py teach <address>)
+    'jarvis_chatbot_chatgpt_plan.py' # Sign in with ChatGPT: the chatbot driver on the owner's own Plus or Pro plan
+    'jarvis_chatbot_ask.py'      # "ask Gemini what ..." from chat or Live: the same one card
     'jarvis_chatbot_api.py'      # the API adapters (OpenAI, DeepSeek, Mistral, xAI, OpenRouter, Groq): a key from Credential Manager, sent to that one host only; no key, no conversation
     'jarvis_chatbot_limits.py'   # chatbot-limits.patch: the monthly money limits and the price list, set from the PC's app - a raise is ONE card plus Windows Hello, a lowering and a price correction are not; GET/POST /api/chatbot/money, PC only
     'jarvis_chatbot_local.py'    # "a second AI on this PC": another Ollama model, loopback only, never a cloud model; one card allows only the everyday model, two cards any model on the second card

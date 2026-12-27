@@ -1292,7 +1292,8 @@ def t_money_cap_arithmetic():
     check("only OpenAI's and Anthropic's own words put hidden reasoning inside the cap",
           {pid: API.reasoning_room(p) for pid, p in API.PRESETS.items()}
           == {"openai_api": 0, "deepseek_api": 8000, "mistral_api": 8000, "xai_api": 8000,
-              "openrouter_api": 8000, "groq_api": 8000, "anthropic_api": 0})
+              "openrouter_api": 8000, "groq_api": 8000, "anthropic_api": 0,
+              "gemini_api": 8000, "poe_api": 8000})
 
 
 def t_cap_field_per_service():
@@ -1305,7 +1306,8 @@ def t_cap_field_per_service():
     want = {"openai_api": "max_completion_tokens", "groq_api": "max_completion_tokens",
             "openrouter_api": "max_completion_tokens", "mistral_api": "max_tokens",
             "xai_api": "max_tokens", "deepseek_api": "max_tokens",
-            "anthropic_api": "max_tokens"}
+            "anthropic_api": "max_tokens", "gemini_api": "max_tokens",
+            "poe_api": "max_completion_tokens"}
     check("the field per service", {pid: p.cap_field for pid, p in API.PRESETS.items()}
           == want, {pid: p.cap_field for pid, p in API.PRESETS.items()})
     where = {"openai_api": "openai/openai-python", "groq_api": "groq/groq-python",
@@ -1319,6 +1321,8 @@ def t_cap_field_per_service():
           in API.PRESETS["deepseek_api"].cap_source
           and "2026-10-06" in API.PRESETS["deepseek_api"].cap_source,
           API.PRESETS["deepseek_api"].cap_source)
+    # Poe has no default price (it charges in points): the owner sets one.
+    API._main(["price", "poe", "3", "15"], out=lambda *_a: None)
     for pid, field in want.items():
         if API.PRESETS[pid].protocol != "chat":
             # This suite's fake server speaks Chat Completions only; Claude's
@@ -1526,8 +1530,12 @@ def t_money_prices_and_the_command_line():
     clean()
     point_all(limit=5.0)
     STORE[API.KEY_TARGETS["openai_api"]] = KEY
-    check("every preset's default model has a default price",
-          all(API.price_of(pid, p.model) for pid, p in API.PRESETS.items()))
+    # Poe charges in points, not dollars: no dollar price is guessed for it,
+    # so it is not used until the owner sets one (2026-12-26).
+    check("every preset's default model has a default price, except Poe's",
+          all(API.price_of(pid, p.model) for pid, p in API.PRESETS.items()
+              if pid != "poe_api")
+          and API.price_of("poe_api", API.PRESETS["poe_api"].model) is None)
     check("every preset names where its price is checked",
           all(p.price_page.startswith("https://") for p in API.PRESETS.values()))
     lines = []
@@ -1566,8 +1574,9 @@ def t_money_prices_and_the_command_line():
           and all(p.name in text for p in API.PRESETS.values())
           # Every default but DeepSeek's is still the from-memory guess and
           # says UNVERIFIED; DeepSeek's two are read off its own page and say
-          # where and when instead (docs/ACCOUNT-KEYS-DESIGN.md part C).
-          and text.count("UNVERIFIED") == len(API.PRESETS) - 1
+          # where and when instead (docs/ACCOUNT-KEYS-DESIGN.md part C). So
+          # does Gemini's, and Poe has no default price at all.
+          and text.count("UNVERIFIED") == len(API.PRESETS) - 3
           and "checked against DeepSeek's own price page" in text, text)
     check("... and never the key", KEY not in text and KEY[-10:] not in text)
     # A model the list does not know: no price, not used until one is set.

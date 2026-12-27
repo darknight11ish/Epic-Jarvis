@@ -228,13 +228,13 @@ mod tests {
         assert!(v["saved"].is_null());
     }
 
-    /// The four account secrets are still exactly four, and the six chatbot
-    /// keys are still exactly six: two tables, neither one grown by accident.
+    /// The four account secrets are still exactly four, and the nine chatbot
+    /// keys are still exactly nine: two tables, neither one grown by accident.
     #[test]
-    fn the_two_tables_hold_four_and_six() {
+    fn the_two_tables_hold_four_and_nine() {
         use crate::token_store::{ACCOUNT_SECRET_TARGETS, CHATBOT_API_KEY_TARGETS};
         assert_eq!(ACCOUNT_SECRET_TARGETS.len(), 4);
-        assert_eq!(CHATBOT_API_KEY_TARGETS.len(), 6);
+        assert_eq!(CHATBOT_API_KEY_TARGETS.len(), 9);
         // No name is claimed by both tables: the two pages would then fight
         // over one Credential Manager entry.
         let account: Vec<&str> = ACCOUNT_SECRET_TARGETS.iter().map(|(n, _, _)| *n).collect();

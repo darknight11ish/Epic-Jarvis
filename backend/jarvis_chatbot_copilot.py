@@ -134,7 +134,7 @@ SITE = W.Site(
     sign_in_hosts=SIGN_IN_HOSTS,
     sign_in_paths='',
     chat_address='^/chats/[\\w-]+/?$',
-    terms="Microsoft's terms restrict automated access.",
+    terms="Microsoft's terms say not to use bots to access Copilot.",
     browser_env="JARVIS_COPILOT_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line

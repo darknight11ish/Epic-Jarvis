@@ -18,6 +18,13 @@
       "key_where": "https://platform.deepseek.com/api_keys"
     },
     {
+      "id": "gemini_api",
+      "short": "gemini",
+      "company": "Google",
+      "target": "Jarvis Backend/Google API key",
+      "key_where": "https://aistudio.google.com/apikey"
+    },
+    {
       "id": "groq_api",
       "short": "groq",
       "company": "Groq",
@@ -44,6 +51,13 @@
       "company": "OpenRouter",
       "target": "Jarvis Backend/OpenRouter API key",
       "key_where": "https://openrouter.ai/keys"
+    },
+    {
+      "id": "poe_api",
+      "short": "poe",
+      "company": "Poe",
+      "target": "Jarvis Backend/Poe API key",
+      "key_where": "https://poe.com/api/keys"
     },
     {
       "id": "xai_api",

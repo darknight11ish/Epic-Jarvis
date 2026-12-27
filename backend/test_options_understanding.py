@@ -209,6 +209,9 @@ def t_the_cloud_lane_follows_the_chosen_provider():
     for pid in API.PRESETS:
         API.set_limit(pid, 5.0)
         STORE[API.KEY_TARGETS[pid]] = KEY
+    # Poe has no default price (it charges in points): the owner sets one
+    # before it is used, so this proof sets one too.
+    API._main(["price", "poe", "3", "15"], out=lambda *_a: None)
     real = P.cloud_chosen
     try:
         for pid, preset in API.PRESETS.items():

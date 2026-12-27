@@ -52,6 +52,7 @@ those. The rest are what appears in the list.
 - `jarvis_catch_up.py`
 - `jarvis_chatbot.py`
 - `jarvis_chatbot_api.py`
+- `jarvis_chatbot_chatgpt_plan.py`
 - `jarvis_chatbot_local.py`
 - `jarvis_connect_account.py`
 - `jarvis_conversation_review.py`

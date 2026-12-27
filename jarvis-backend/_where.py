@@ -884,6 +884,13 @@ SHIPPED = (
     "jarvis_chatbot_grok.py",
     "jarvis_chatbot_lechat.py",
     "jarvis_chatbot_metaai.py",
+    # ... the terms-warning switch, the websites the owner teaches, "Sign in
+    # with ChatGPT", and "ask Gemini ..." from chat (2026-12-26). No patch of
+    # their own: jarvis_chatbot.py and jarvis_quick.py load them.
+    "jarvis_chatbot_terms.py",
+    "jarvis_chatbot_taught.py",
+    "jarvis_chatbot_chatgpt_plan.py",
+    "jarvis_chatbot_ask.py",
     # ... its API adapters (OpenAI-style Chat Completions: OpenAI, DeepSeek,
     # Mistral, xAI, OpenRouter, Groq; keys in Credential Manager) and "a
     # second AI on this PC" (another Ollama model, loopback only). No patch

@@ -20163,6 +20163,9 @@ the exact service, host and model. `chatbots[].kind` is `"api"` for these,
 | `openrouter_api` | OpenRouter (API) | `https://openrouter.ai/api/v1` | `openai/gpt-5-mini` | yes - OpenRouterTeam/typescript-sdk |
 | `groq_api` | Groq (API) | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` | yes - groq/groq-python |
 | `anthropic_api` | Claude (Anthropic API) | `https://api.anthropic.com/v1` | `claude-opus-5-6` | yes - Anthropic's own Messages API docs (2026-12-26) |
+| `gemini_api` | Gemini (Google API) | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.8-flash` | yes - Google's OpenAI-compatibility page (2026-12-26). Google uses what is sent on its FREE tier to improve its products; the card says so |
+| `poe_api` | Poe (API) | `https://api.poe.com/v1` | `Claude-Sonnet-4.6` | yes - creator.poe.com (2026-12-26). Charges in points, so it has **no default price**: it is not used until the owner sets one |
+| `custom_api` | the owner's own name for it | `[chatbot] custom_api_url` (https only) | `[chatbot] custom_api_model` | **not checked**: the owner typed it. The key is kept under the host's name, so it is never sent to another address. No default price and no answer-length cap, so the money check assumes the longest answer |
 
 **Claude's own API (2026-12-26, the owner's "Yes, as an option").** The one
 service NOT spoken to as Chat Completions: `Preset.protocol` is `"messages"`,
@@ -20440,8 +20443,7 @@ a promise, not an estimate), asking OpenRouter for its real cost on every
 answer (its "usage accounting" request field, not checked), and checking
 the default prices against each company's price page.
 
-Starting a conversation by saying it ("ask Gemini for me about ...") -
-today only the form starts one; task notes to a running conversation ("ask
+Task notes to a running conversation ("ask
 it about X too"); the two-card version's
 measurements; checking the selectors of every website on the owner's PC (the
 self-checks in §87.4 and §87.5).
@@ -20755,6 +20757,53 @@ phone's Settings, the same row (`net/HandoffMode.kt`,
 `ui/screens/HandoffModePlate.kt`, `JarvisRuntime.setHandoffMode`).
 `tools/gen_handoff_cases.py` carries the words into both apps' contract file so
 neither can drift.
+
+### 87.9 Any chatbot (2026-12-26)
+
+The owner: "I would like Atlas to be able to drive any chatbot of any kind
+including llm chatbots even if it potentially violates terms and conditions. I
+want the user to know that that might be the case, but that is on the user to
+decide." Asked what to build first, he answered "All of the above".
+
+No new route. Every chatbot below is one more id in `chatbots[]` on the same
+`/api/chatbot/*` routes, with the same one card (`chatbot_session`), the same
+limits, the same last check on every message and the same Stop.
+
+**More official routes.** `gemini_api`, `poe_api` and `custom_api` (87.4.1),
+and `chatgpt_plan` (`kind: "api"`, `jarvis_chatbot_chatgpt_plan.py`): Sign in
+with ChatGPT, so a conversation uses the owner's own Plus or Pro plan instead
+of a paid key. The owner signs in once on the PC
+(`py -3 jarvis_chatbot_chatgpt_plan.py sign-in`; OpenAI's own page in his
+browser, PKCE, a callback on `127.0.0.1` only). The refresh token is kept in
+Windows Credential Manager (`Jarvis Backend/ChatGPT plan sign-in`), the access
+token in memory only. `POST https://api.openai.com/v1/responses` with
+`store: false`. It is allowed past the money step of the egress gate by name
+(`plan_usage`, that one module, those two hosts), after the offline, private,
+Lockdown and switch checks: the plan's own limit is the cap. Not tried against
+OpenAI.
+
+**Teach any website** (`jarvis_chatbot_taught.py`, ids `site_<name>`). On the
+PC: `py -3 jarvis_chatbot_taught.py teach <https address> [name]`. A visible
+window opens; the owner clicks the message box, the send button and one reply.
+Atlas then asks the site two sums; only a pass makes it usable. Kept in
+`chatbot/taught-sites.json`; `list`, `check`, `sign-in`, `forget`. Only https
+addresses on the public internet; a send button whose words are pay, buy,
+delete or agree is refused. It stops at every captcha, sign-in, limit and
+block, as the other website adapters do.
+
+**The terms warning.** A website's card says what that company's terms say
+about programs, where they forbid it or do not allow it in so many words
+(`jarvis_chatbot_terms.py`). The owner can switch the warning off, for one
+chatbot or all: one approval card (`chatbot_terms_warning_off`); on again is at
+once. The card itself, the words to be sent and the limits stay.
+
+**Starting one by saying it** (`jarvis_chatbot_ask.py`, chat and Live):
+"ask Gemini what ...", "talk to Claude about ...", "... on the website" or
+"with the API" to choose. An official route is picked first. It raises the
+same card as the form. A private or temporary chat starts nothing. Also:
+"teach a chatbot website at ..." (says which line to run), "forget the ...
+chatbot", "turn off the chatbot terms warning", "what do the chatbots' terms
+say".
 
 ## 88. Projects: projects, life benchmarks and their numbers (added 2026-09-28)
 

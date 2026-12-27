@@ -394,12 +394,82 @@ PRESETS: dict = {p.id: p for p in (
                     "its API is not used to train its models unless you send it feedback or "
                     "choose to allow it, and is deleted within 30 days."),
            protocol="messages"),
+    Preset("gemini_api", "gemini", "Gemini (Google API)", "Google",
+           "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash",
+           "https://aistudio.google.com/apikey",
+           "ai.google.dev/gemini-api/docs/openai (checked 2026-12-26): base URL "
+           "generativelanguage.googleapis.com/v1beta/openai/, /chat/completions, Bearer",
+           price_page="https://ai.google.dev/gemini-api/docs/pricing",
+           cap_field="max_tokens",
+           cap_source=("discuss.ai.google.dev, a forum answer on the OpenAI-compatible "
+                       "address (read 2026-12-26): max_tokens caps thinking plus the answer; "
+                       "Google's own page names no field, so room for thinking is kept"),
+           privacy=("Google's price page (read 2026-12-26) says what you send on the FREE "
+                    "tier is used to improve Google's products; on the paid tier it is "
+                    "not.")),
+    Preset("poe_api", "poe", "Poe (API)", "Poe",
+           "https://api.poe.com/v1", "Claude-Sonnet-4.6",
+           "https://poe.com/api/keys",
+           "creator.poe.com/docs/api (checked 2026-12-26): base URL https://api.poe.com/v1, "
+           "Bearer",
+           note=("Poe passes each message to the company that runs the bot you picked, under "
+                 "that company's terms too. Poe charges in points, not dollars, so the money "
+                 "limit is only as good as the price you set for the bot."),
+           price_page="https://poe.com/api/keys",
+           cap_field="max_completion_tokens",
+           cap_source=("creator.poe.com/docs/external-applications/openai-compatible-api "
+                       "(checked 2026-12-26): max_completion_tokens \"Fully supported\"")),
 )}
+
+#: ONE more service at an address the owner names himself (2026-12-26), for any
+#: company that speaks the same Chat Completions shape. Three lines under
+#: [chatbot] in jarvis-framework.toml, read once when Jarvis starts.
+CUSTOM_ID = "custom_api"
+CUSTOM_URL_KEY = "custom_api_url"
+CUSTOM_NAME_KEY = "custom_api_name"
+
+
+def custom_preset(cfg: dict) -> Optional[Preset]:
+    """The preset for the owner's own address, or None when there is none or it
+    is not a plain https address. No route sets this: it is the PC's file only."""
+    url = str((cfg or {}).get(CUSTOM_URL_KEY) or "").strip().rstrip("/")
+    if not url:
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = (parts.hostname or "").lower()
+        parts.port                       # raises on a port that is not a number
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not host or parts.username or parts.password \
+            or parts.query or parts.fragment:
+        return None
+    if any(host == p.host for p in PRESETS.values()):
+        return None             # a known service: use its own entry
+    name = " ".join(str(cfg.get(CUSTOM_NAME_KEY) or "").split())[:40] or host
+    # The HOST is part of the name the key is kept under (company), so a key
+    # saved for one address is never sent to another.
+    return Preset(CUSTOM_ID, "custom", f"{name} (your own address)", f"Custom {host}",
+                  url, "", f"the site that runs {host}",
+                  "typed by the owner; not checked by Jarvis",
+                  note=(f"{host} is an address you added yourself; Jarvis has not checked who "
+                        "runs it or what its terms say."))
 
 #: The Messages API version every "messages" request names (Anthropic's own
 #: raw HTTP examples, read 2026-12-26). On it, `temperature`, `top_p` and
 #: `top_k` are refused, so none is ever sent.
 ANTHROPIC_VERSION = "2026-10-21"
+
+def _add_custom() -> None:
+    try:
+        found = custom_preset(CB._cfg())
+    except Exception:
+        return
+    if found is not None:
+        PRESETS[CUSTOM_ID] = found
+
+
+_add_custom()
 
 BY_SHORT = {p.short: p.id for p in PRESETS.values()}
 
@@ -728,6 +798,10 @@ DEFAULT_PRICES = {
     ("anthropic_api", "claude-opus-5-6"): (4.00, 20.00),
     ("anthropic_api", "claude-sonnet-5-6"): (2.00, 10.00),
     ("anthropic_api", "claude-haiku-5-5"): (0.10, 0.50),
+    # Google's price page, read 2026-12-26: paid tier, per 1M tokens, the price
+    # that starts 2027-01-01 (half that until then), so the month stops early.
+    ("gemini_api", "gemini-3.8-flash"): (1.50, 7.50),
+    # Poe charges in points: no dollar price is guessed; the owner sets one.
 }
 
 #: The most one answer may be, in word-pieces: the cap sent with every
@@ -2614,6 +2688,9 @@ def ready_for(pid: str) -> str:
     model, problem = model_for(pid)
     if problem:
         return f"{p.name} cannot be used: {problem}."
+    if not model:
+        return (f"{p.name} needs a model: add a {MODEL_KEY(pid)} line under [chatbot] in "
+                f"jarvis-framework.toml, then restart Jarvis.")
     saved = key_saved(pid)
     if saved is None:
         return CANNOT_READ.format(name=p.company)
@@ -3116,6 +3193,9 @@ def verified_price(pid: str, model: str) -> str:
         return (f"checked against DeepSeek's own price page on "
                 f"{DEEPSEEK_PRICES_READ}, worst case (peak, cache miss; off-peak is about "
                 f"half): {PRESETS[pid].price_page}")
+    if pid == "gemini_api" and model == "gemini-3.8-flash":
+        return ("checked against Google's own price page on 2026-12-26, the higher price "
+                f"from 2027-01-01: {PRESETS[pid].price_page}")
     return ""
 
 

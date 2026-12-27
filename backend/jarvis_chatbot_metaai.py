@@ -135,7 +135,7 @@ SITE = W.Site(
     sign_in_hosts=SIGN_IN_HOSTS,
     sign_in_paths='',
     chat_address='^/(?:c|prompt)/[\\w-]+/?$',
-    terms="Meta's terms restrict automated access.",
+    terms="Meta's terms have not been read and may forbid automated access.",
     browser_env="JARVIS_METAAI_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line
