@@ -849,6 +849,22 @@
       "not_a_control": true
     },
     {
+      "id": "search-copy",
+      "title": "Search copy of email, calendar and texts",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on email search",
+      "example_ok": true,
+      "where": "desktop Settings: Reading new things; phone: Settings, Reading new things",
+      "where_desktop": "Reading new things",
+      "where_phone": "Settings, Reading new things",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "reading-new",
       "title": "Read only new or changed things",
       "group": "Memory",

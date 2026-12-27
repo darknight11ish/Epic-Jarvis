@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 208,
+  "feature_count": 209,
   "features": [
     {
       "id": "typing",
@@ -2887,6 +2887,57 @@
         "search_everywhere_files",
         "search_everywhere_notes"
       ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "search-copy",
+      "name": "Search copy of email, calendar and texts",
+      "group": "Memory",
+      "surface": "both",
+      "where": "Settings, Reading new things, on either app, or say \"turn on email search\".",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Search copy of email, calendar and texts",
+        "turn_off": "turn off Search copy of email, calendar and texts",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Settings, Reading new things, on either app, or say \"turn on email search\".",
+        "search": [
+          "search copy of email, calendar and texts"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Settings, Reading new things, on either app, or say \"turn on email search\".",
+        "search": [
+          "search copy of email, calendar and texts"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Each copy is switched in Settings, Reading new things, or by saying \"turn on email search\"; turning one on asks one card.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on email search",
+        "screen_path": "desktop Settings: Reading new things; phone: Settings, Reading new things"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Each copy is switched in Settings, Reading new things, or by saying \"turn on email search\"; turning one on asks one card.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
       "own_intents": [],
       "own_actions": {},
       "label_note": ""
@@ -18668,7 +18719,7 @@
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 109
+      "not-a-setting": 110
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 15
@@ -18686,7 +18737,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 113,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 114,
     "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
