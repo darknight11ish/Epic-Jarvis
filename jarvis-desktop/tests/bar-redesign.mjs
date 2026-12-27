@@ -198,8 +198,8 @@ await check("the mode row is flat 3px plates with mono, uppercase, tracked label
       `#${r.id}'s label is not mono: ${r.font}`);
     assert.equal(r.size, "12px", `#${r.id}'s label is ${r.size}, not the 12px the owner picked`);
     assert.equal(r.casing, "uppercase", `#${r.id}'s label is ${r.casing}, not uppercase`);
-    assert.equal(r.tracking, "1.4px",
-      `#${r.id}'s tracking is ${r.tracking}, not the 0.14em this bar settled on`);
+    assert.equal(r.tracking, "0.72px",
+      `#${r.id}'s tracking is ${r.tracking}, not the 0.06em that keeps 12px words in the row`);
   }
   assert.equal(got.routeRadius, "3px", `the lane badge is ${got.routeRadius}, not a 3px plate`);
   assert.equal(got.routeFont.includes("mono") || /Cascadia|Consolas/.test(got.routeFont), true,
