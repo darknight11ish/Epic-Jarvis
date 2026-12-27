@@ -25858,7 +25858,8 @@ no-second-copy reason as the numbers below):
 | `live_wake_alone_starts` | whether a plain "Hey Atlas" starts Atlas Live (`[live].wake_alone_starts`, on by default; off is the older behaviour: a plain "Hey Atlas" listens for one sentence, and "Hey Atlas, let's talk" still starts Live). Live still starts only from a clip that passed the owner check | neither direction asks - it only changes which words start Live | both |
 | `live_start_words` | the owner's own phrases that start Atlas Live when said after "Hey Atlas", separated by `;` (`[live].start_words`, empty by default; up to 10 phrases of 2 to 8 words; "let's talk" always works too) | neither direction asks - a phrase only adds a sentence that starts Live on the owner's own checked voice | both |
 | `upload_resume` | whether a file being sent from the phone carries on where it stopped after a lost connection, instead of starting again (`[upload].resume`, off by default, 2026-12-26; chat and Atlas Live: "turn on resume uploads") | neither direction asks - the approval card for the file was already answered, and the same file goes to the same folder | both |
-| `file_cleaner` | whether Atlas may clear old pictures from a folder you name, keeping their words first (`[file_cleaner].enabled`, off by default, 2026-12-26; section 269) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `screenshot_search` | whether Atlas reads the words in the pictures in your Screenshots folder so you can search them (`[screenshot_search].enabled`, off by default, 2026-12-26; section 271) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `file_cleaner` | whether Atlas may clear old pictures from a folder you name, keeping their words first (`[file_cleaner].enabled`, off by default, 2026-12-26; section 270) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
 | `file_cleaner_days` | how old a picture must be before the file cleaner offers it, 0 to 3650 days, 30 by default (`[file_cleaner].older_than_days`) | neither direction asks - every clean-up still has its own card | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `live_goes_first` | whether the PC's own background model work (the learning pass, the job queue's heartbeat tick) waits while a Live session is on, so a spoken question never queues behind it (`[live].go_first`, ON by default since 2026-12-19; a missing key is on) | neither direction asks - nothing is dropped, both run after Live ends | both |
@@ -47645,7 +47646,7 @@ PC card "Subscriptions and posts" (`jarvis_my_lists.py`, drop-in `my-lists`, `my
 `backend/jarvis_reading_log.py`; the route is installed by `jarvis_brain_reads` (no patch). Design:
 `docs/READING-ONLY-NEW-DESIGN.md`. **Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
 Same token and origin checks as every route. No approval card: nothing here lets Atlas read more than each source's
-own switch already allows. Today the one source is photo search.
+own switch already allows. The sources are photo search and screenshot search (section 271).
 
 | Call | Body | Answer |
 |---|---|---|
@@ -47759,3 +47760,16 @@ Date, a short code-masked piece of text, with PEEK), going back 14 days on the f
 `/api/reading` also sends `leave_hint` for every source (`""` hides the box). Bulk and no-reply mail is not noted, a
 message that tries to instruct an AI is not summarised, a sensitive line is `held`, and the notes are never put into
 chat recall or saved as facts. In chat: "turn on email notes", "show my email notes", "forget my email notes".
+
+## 271. Screenshot search: find a screenshot by the words in it (2026-12-26, off by default)
+
+`backend/jarvis_screenshot_words.py`, the reading log's second source (section 269). **No new route**: chat and Atlas Live reach it (`jarvis_quick`), `GET`/`POST /api/reading` lists, pauses, reads and forgets it, and its switch is the Limits row `screenshot_search` (`[screenshot_search] enabled`, off; turning it on asks one `raise_a_limit` card).
+
+| said | what happens |
+|---|---|
+| "read my screenshots" | Reads the new and changed pictures in the background. |
+| "search my screenshots for ...", "find the screenshot that says ..." | Up to six pictures: file name, date and the matching line. |
+| "how is the screenshot reading going", "stop reading my screenshots" | What it says. |
+| "forget my screenshot words" | Deletes everything read from them. The pictures are not touched. |
+
+**Which folder:** one called `[screenshot_search] folder_name` ("screenshots") that is on the Folders Jarvis may look in, or sits directly inside one. The words come from the PC's own picture-text reader (`jarvis_ocr`): no model, no graphics card, nothing leaves the PC. Passwords, keys and card numbers are hidden (`jarvis_secrets`) before anything is kept; a picture that cannot be checked keeps nothing. The words are sealed in `reading-log.db`. A line quoted in a reply has any web address cut to the site's name and marks the turn as having read outside text (`my_files`). **Built and tested with stand-ins only: not yet tried on a real PC.**

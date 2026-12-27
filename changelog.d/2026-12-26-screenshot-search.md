@@ -1,0 +1,1 @@
+- **Find a screenshot by what is written in it.** Turn on screenshot search, say "read my screenshots", then "search my screenshots for the parking code". The words are read and kept on your PC, with passwords and card numbers hidden, and "forget my screenshot words" deletes them. Off by default. Not yet tried on a real PC.

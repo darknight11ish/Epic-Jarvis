@@ -1438,6 +1438,21 @@ def set_upload_resume(on: bool, *, peer=None, local=None) -> Outcome:
         "beginning."))
 
 
+def set_screenshot_search(on: bool, *, peer=None, local=None) -> Outcome:
+    """Screenshot word search (2026-12-26): `jarvis_limits.change`, the same
+    function both apps' Limits rows POST to. ON raises that row's one card,
+    OFF is at once."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the screenshot search switch")
+    code, out = JL.change({"key": "screenshot_search", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - screenshot search is on. Say \"read my screenshots\"." if on else
+        "Done - screenshot search is off."))
+
+
 def set_file_cleaner(on: bool, *, peer=None, local=None) -> Outcome:
     """The file cleaner's switch (2026-12-26): `jarvis_limits.change`, the same
     function both apps' Limits rows POST to. ON raises that row's one card,
@@ -4227,6 +4242,11 @@ BOOL_SETTINGS: tuple = (
                 "resuming dropped uploads", "resuming dropped file sends",
                 "carrying on dropped file sends", "carry on dropped sends"),
                None, set_upload_resume),
+    # Screenshot word search (2026-12-26), a Limits row on both apps.
+    BoolSetting("screenshot_search",
+               ("screenshot search", "screenshot word search", "searching my screenshots",
+                "reading my screenshots"),
+               None, set_screenshot_search),
     # The file cleaner (2026-12-26). Its controls are rows in the Limits card
     # on both apps, so section None.
     BoolSetting("file_cleaner",
@@ -9862,6 +9882,7 @@ def explain_setting_words(found: dict) -> str:
 #: On/off rows whose own setter raises an approval card on the way ON (each
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
+    "screenshot_search",
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history", "chat_topic_notes", "email_notes",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
@@ -9890,7 +9911,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people upload_resume helpers_cloud_help file_cleaner
+    memory_people upload_resume helpers_cloud_help file_cleaner screenshot_search
 """.split())
 
 

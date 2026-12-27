@@ -1803,6 +1803,27 @@
     ]
   },
   {
+    "id": "screenshot-search",
+    "group": "Notes and files",
+    "title": "Screenshot search",
+    "what": "Atlas reads the words in the pictures in your Screenshots folder and keeps them on your PC, so you can find a screenshot by what is written in it.",
+    "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+    "asks": "One card when you turn it on. Searching asks nothing.",
+    "limit": "Off until you turn it on. Passwords and card numbers are hidden before anything is kept. A letter or number can be misread. \"Forget my screenshot words\" deletes what was read. Windows only.",
+    "surface": "both",
+    "aliases": [
+      "search my screenshots",
+      "screenshot search",
+      "find a screenshot",
+      "find the screenshot that says",
+      "read my screenshots"
+    ],
+    "covers": [],
+    "gate": [
+      "raise_a_limit"
+    ]
+  },
+  {
     "id": "notion-import",
     "group": "Notes and files",
     "title": "Import a Notion export into an Obsidian vault",

@@ -1104,6 +1104,17 @@ LIMITS: tuple = (
           note="Off by default. When on, a file send that loses its connection "
                "continues where it stopped instead of starting again. The PC "
                "keeps the part it has for 30 minutes."),
+    # SCREENSHOT SEARCH (2026-12-26): jarvis_screenshot_words reads it each time.
+    # OFF by default; turning it ON asks one card (Atlas then reads the words in
+    # the owner's screenshots in the background and keeps them), OFF is at once.
+    Limit("screenshot_search", "screenshot_search", "enabled",
+          "Search the words in my screenshots", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Jarvis read the words in the pictures in your Screenshots "
+                    "folder, also while you are away, and keep them on this PC so you can "
+                    "search them.",
+          note="Off by default. When on, say \"search my screenshots for ...\". "
+               "Forget them any time."),
     # THE FILE CLEANER (2026-12-26): jarvis_file_cleaner reads both keys each
     # time. OFF by default; turning it ON asks one card (it lets Atlas offer to
     # move the owner's own pictures), OFF is at once. Each clean-up still asks

@@ -5013,6 +5013,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _audio_episode_phrase(text)
     if got is not None:
         return got
+    # Screenshot word search (2026-12-26): strict phrases; all on this PC.
+    got = _screenshot_words_phrase(text)
+    if got is not None:
+        return got
     # File cleaner (2026-12-26): strict phrases; ONE card inside jarvis_file_cleaner.
     got = _file_cleaner_phrase(text)
     if got is not None:
@@ -25919,6 +25923,8 @@ CHANGE_BY_ASKING = frozenset({
     "upload_resume",
     # 2026-12-26: the file cleaner's switch: ON asks its one card, OFF is at once.
     "file_cleaner",
+    # 2026-12-26: screenshot search, the same shape.
+    "screenshot_search",
     # 2026-12-20: "search, then book" ([web_tasks] book_after_search). A limits
     # row with loosening "up": ON asks its one card, OFF is at once; its reader
     # reads the same line back.
@@ -52199,6 +52205,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_deep_research(intent.f)
     if n == "helpers":
         return _run_helpers(intent.f)
+    if n == "screenshot_words":
+        return _run_screenshot_words(intent.f)
     if n == "file_cleaner":
         return _run_file_cleaner(intent.f)
     if n == "photo_search":
@@ -53981,6 +53989,9 @@ READ_ONLY_INTENTS = frozenset({
     "chat_notes",
     # Show or forget the email notes: on this PC, never a mail.
     "email_notes",
+    # Screenshot word search by chat (2026-12-26): reads and searches on this PC; "stop" and
+    # "forget" are its own words, nothing for "cancel that".
+    "screenshot_words",
     # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
     # file that is never overwritten; nothing leaves the PC.
     "audio_episode",
@@ -59648,6 +59659,59 @@ _PS_STOP = re.compile(r"^\W*(?:stop|pause)\s+(?:indexing|scanning|describing)\s+
 _PS_STATUS = re.compile(r"^\W*(?:how(?:'s|\s+is)\s+(?:the\s+|my\s+)?photo\s+index(?:ing)?\s+(?:going|doing|coming\s+along)"
                         r"|(?:the\s+)?photo\s+(?:index|search)\s+status|is\s+(?:the\s+|my\s+)?photo\s+index\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
 _PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?photo\s+(?:index|search\s+index|descriptions)\s*[.!]*$", re.I)
+
+
+# Screenshot word search (2026-12-26, jarvis_screenshot_words). Whole sentences only.
+_SHOT_NOUN = r"(?:screen\s*shots?|screen\s*grabs?|screen\s*captures?)"
+_SHOT_FIND = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:search|look)\s+(?:through\s+|in\s+)?(?:my|the)\s+" + _SHOT_NOUN + r"\s+for\s+(.{2,200}?)"
+    r"|(?:find|show|get|pull\s+up)\s+(?:me\s+)?(?:(?:my|the|a|any|that)\s+)?" + _SHOT_NOUN +
+    r"\s+(?:that\s+(?:says?|mentions?|has|have|shows?)|with|about|mentioning|saying|showing|of)\s+(.{2,200}?)"
+    r"|which\s+(?:of\s+my\s+)?" + _SHOT_NOUN + r"\s+(?:says?|mentions?|has|have|shows?)\s+(.{2,200}?)"
+    r")\s*[?.!]*$", re.I)
+_SHOT_READ = re.compile(r"^\W*(?:please\s+)?(?:read|index|scan)\s+(?:all\s+)?(?:my\s+|the\s+)?(?:new\s+)?"
+                      + _SHOT_NOUN + r"\s*[.!]*$", re.I)
+_SHOT_STOP = re.compile(r"^\W*(?:please\s+)?(?:stop|pause)\s+(?:reading|indexing|scanning)\s+(?:my\s+|the\s+)?"
+                      + _SHOT_NOUN + r"\s*[.!]*$", re.I)
+_SHOT_STATUS = re.compile(r"^\W*how(?:'s|\s+is)\s+(?:the\s+|my\s+)?screenshot\s+(?:reading|index(?:ing)?|search)\s+"
+                        r"(?:going|doing|coming\s+along)\s*[?.!]*$", re.I)
+_SHOT_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?"
+                        r"screenshot\s+(?:words|index|text|search\s+index)\s*[.!]*$", re.I)
+
+
+def _screenshot_words_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 260:
+            return None
+        for rx, do in ((_SHOT_READ, "read"), (_SHOT_STOP, "stop"), (_SHOT_STATUS, "status"),
+                       (_SHOT_FORGET, "forget")):
+            if rx.match(head):
+                return Intent("screenshot_words", {"do": do})
+        m = _SHOT_FIND.match(head)
+        if m:
+            query = next((g for g in m.groups() if g), "").strip(" \"'")
+            if query:
+                return Intent("screenshot_words", {"do": "find", "query": query})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_screenshot_words(f: dict) -> Result:
+    """Search, read, stop, status or forget. All on this PC."""
+    try:
+        import jarvis_screenshot_words as SW
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Screenshot search is not on this backend yet.", "screenshot_words",
+                      private=True)
+    f = f or {}
+    said, quotes = SW.chat(f.get("do") or "status", f.get("query") or "")
+    # Words from a picture are somebody else's words: mark the turn as having
+    # read outside text, as when a file is read.
+    return Result(said, "screenshot_words", private=True,
+                  read=["my_files"] if quotes else [])
 
 
 # The file cleaner (2026-12-26): "clean up my Screenshots folder", then "clean up 1 and 3".

@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 198 rows from features/features.json.
+The owner's feature list, as data: 199 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 4ac3a2eddf01c9f17e94da52e122572310bd57a71e68d3de926dbe58c54a7246); the apps' Features pages read their own
+`features/features.json` (sha256 46fcd3f4881a3a745743ab885a2f3ffd33bd2f6ec8472571f4c9b02bfbce329d); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "4ac3a2eddf01c9f17e94da52e122572310bd57a71e68d3de926dbe58c54a7246"
+SOURCE_SHA256 = "46fcd3f4881a3a745743ab885a2f3ffd33bd2f6ec8472571f4c9b02bfbce329d"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1022,6 +1022,18 @@ FEATURES = (
         "limit": "Off until you turn it on. Pictures only, 20 at a time, older than 30 days (you can change that). A picture it cannot read, or with no words, is left alone. It only uses the Recycle Bin and refuses where there is none. Windows only.",
         "surface": "both",
         "aliases": ["clean up my screenshots folder", "file cleaner", "screenshot cleaner", "clean up old screenshots", "delete old screenshots and keep the details"],
+        "covers": [],
+    },
+    {
+        "id": "screenshot-search",
+        "group": "Notes and files",
+        "title": "Screenshot search",
+        "what": "Atlas reads the words in the pictures in your Screenshots folder and keeps them on your PC, so you can find a screenshot by what is written in it.",
+        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+        "asks": "One card when you turn it on. Searching asks nothing.",
+        "limit": "Off until you turn it on. Passwords and card numbers are hidden before anything is kept. A letter or number can be misread. \"Forget my screenshot words\" deletes what was read. Windows only.",
+        "surface": "both",
+        "aliases": ["search my screenshots", "screenshot search", "find a screenshot", "find the screenshot that says", "read my screenshots"],
         "covers": [],
     },
     {

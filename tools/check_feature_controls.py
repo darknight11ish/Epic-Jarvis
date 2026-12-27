@@ -844,8 +844,9 @@ def main(argv=None):
     # 2026-12-26: the quiet chat tools joined as Switchable (four typed
     # switches with the answer buttons), 62 -> 63; 198 features.
     # 2026-12-26: the file cleaner joined as Switchable, 62 -> 63.
+    # 2026-12-26: screenshot search joined as Switchable, 63 -> 64.
     expected_label_counts = {
-        LAB_SWITCH: 63, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_SWITCH: 64, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 111, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

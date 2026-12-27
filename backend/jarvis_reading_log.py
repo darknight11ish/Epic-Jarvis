@@ -645,6 +645,10 @@ def load_sources() -> None:
             importlib.import_module(name)
         except Exception:                                     # noqa: BLE001 - not on this PC
             pass
+    try:
+        import jarvis_screenshot_words                       # noqa: F401 - registers itself
+    except Exception:                                         # noqa: BLE001 - not on this PC
+        pass
 
 
 # --------------------------------------------------------------------------
