@@ -38,11 +38,14 @@ fun PhoneCanScreen(
     val chrome = LocalChrome.current
     val localAiChanges by LocalAiSettings.changes.collectAsState()
     val speechChanges by PhoneSpeechSettings.changes.collectAsState()
-    val setup = remember(localAiChanges, speechChanges) {
+    val cloudChanges by com.jarvis.client.cloud.PhoneOnlyCloudAndroid.changes.collectAsState()
+    val setup = remember(localAiChanges, speechChanges, cloudChanges) {
         PhoneCan.Setup(
             modelOn = LocalAiSettings(SharedPrefsLocalAiFlags(context)).enabled,
             speechChosen = PhoneSpeechSettings(SharedPrefsLocalAiFlags(context)).engine !=
                 PhoneSpeechSettings.Engine.PC_ONLY,
+            cloudOn = com.jarvis.client.cloud.PhoneOnlyCloudAndroid.level(context) !=
+                com.jarvis.client.cloud.PhoneOnlyCloud.Level.OFF,
         )
     }
     Column(modifier.fillMaxSize()) {
@@ -52,7 +55,7 @@ fun PhoneCanScreen(
             Gap(6)
             Secondary("How you like your phone", modifier = Modifier.fillMaxWidth(), onClick = onOpenHowYouLike)
             Gap(6)
-            Secondary("Phone model and speech", modifier = Modifier.fillMaxWidth(), onClick = onOpenLocalAi)
+            Secondary("Phone model, speech and cloud", modifier = Modifier.fillMaxWidth(), onClick = onOpenLocalAi)
             Gap(14)
             for (status in PhoneCan.Status.entries) {
                 val rows = PhoneCan.ALL.filter { it.status(setup) == status }

@@ -7527,7 +7527,12 @@ private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
             .background(accent.copy(alpha = 0.10f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(w.ask(ask.question, ask.route), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        val asks = if (com.jarvis.client.JarvisRuntime.phoneOnlyNow()) {
+            com.jarvis.client.cloud.PhoneOnlyCloud.ask(ask.question, ask.route)
+        } else {
+            w.ask(ask.question, ask.route)
+        }
+        Text(asks, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
         Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         Row {
             Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })

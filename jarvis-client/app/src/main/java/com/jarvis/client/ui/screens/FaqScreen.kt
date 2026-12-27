@@ -63,7 +63,8 @@ private val FAQS = listOf(
         "Can I use Atlas without a PC?",
         "Yes. Choose \"Just this phone\" on the first screen. The phone then keeps your " +
             "reminders, calendar, lists and morning briefing itself, does timers, alarms and " +
-            "notes, and can chat with a model you add to it. Email, your PC's files, Atlas's " +
+            "notes, and can chat with a model you add to it, or a free cloud model if you turn " +
+            "that on. Email, your PC's files, Atlas's " +
             "memory and the other bigger features need Atlas on a PC. In Settings, \"What " +
             "this phone can do\" lists each one.",
     ),

@@ -87,7 +87,6 @@ object PhoneOnlyWords {
 
     const val MODEL_ON = "On. Chat is answered by the model on this phone."
     const val MODEL_OFF = "Off. Reminders, calendar, lists, notes and timers still work."
-    const val NO_CLOUD_YET = "Cloud help isn't built for a phone on its own. Nothing is sent to any cloud."
 
     const val NOTES_ONLY_HERE = "These are only on this phone. Removing Atlas deletes them."
 

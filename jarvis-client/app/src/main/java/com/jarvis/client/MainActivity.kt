@@ -4739,6 +4739,15 @@ class MainActivity : FragmentActivity() {
                     // (docs/ARCHITECTURE.md section 8).
                     Screen.LOCAL_AI -> com.jarvis.client.localai.LocalAiScreen(
                         onBack = { nav.back() },
+                        ownerCheck = { then, stopped ->
+                            ownerCheck(
+                                title = "Send chat to the cloud first",
+                                method = currentSecurity().method,
+                                whatStays = "The cloud setting stays as it was",
+                                onStop = stopped,
+                                then = then,
+                            )
+                        },
                         modifier = root,
                     )
 

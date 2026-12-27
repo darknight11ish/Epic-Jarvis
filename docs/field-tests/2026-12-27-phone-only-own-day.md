@@ -20,3 +20,19 @@ notifications or the screens on a phone.
 | D10 | Read the first screen (fresh install) and "What this phone can do". | Nothing it says works fails to work. | NOT RUN |
 | D11 | With App lock or "Hide memory lists" on, let a reminder come while locked. | The lock screen shows no words. | NOT RUN |
 | D12 | Pair a PC afterwards. | The phone's reminders still ring, and My day is still in Settings. | NOT RUN |
+
+## The cloud choice (needs a free key; not in airplane mode)
+
+Type "turn off phone offline" first.
+
+| Row | What to do | What should happen | Result |
+|---|---|---|---|
+| C1 | Local AI, Cloud help on a fresh install. | "Off" is picked. Nothing is sent. | NOT RUN |
+| C2 | Pick "Ask each time", save a key, turn the phone's model off, ask an everyday question. | A card shows the question. "No" sends nothing; "Send once" answers, labelled with the service. | NOT RUN |
+| C3 | Turn the model on, ask a question, then type "ask the cloud". | The phone answers; then the card shows the same question. | NOT RUN |
+| C4 | Pick "Cloud first". | A sentence about what is sent, then the fingerprint. Cancel leaves it as it was. | NOT RUN |
+| C5 | Ask a question, then a follow-up that needs the first. | Both answered by the cloud; the second says earlier cloud messages went too. | NOT RUN |
+| C6 | Ask "what is in my email" and "remind me tomorrow to call Sam". | Neither goes to the cloud. | NOT RUN |
+| C7 | Airplane mode on, at "Cloud first". | The phone answers, after saying the cloud did not. | NOT RUN |
+| C8 | Type "cloud off". | "The cloud is off. Nothing is sent." and Local AI shows Off. | NOT RUN |
+| C9 | In an Incognito chat at "Cloud first". | Nothing goes to the cloud. | NOT RUN |

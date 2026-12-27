@@ -22,7 +22,8 @@ class PhoneCanTest {
     fun `what needs a PC or is not built says so`() {
         val all = PhoneCan.Setup(modelOn = true, speechChosen = true)
         assertEquals(PhoneCan.Status.NEEDS_PC, status("Email, files and web search", all))
-        assertEquals(PhoneCan.Status.NOT_YET, status("Cloud help", all))
+        assertEquals(PhoneCan.Status.OFF, status("Cloud help", all))
+        assertEquals(PhoneCan.Status.WORKS, status("Cloud help", all.copy(cloudOn = true)))
         assertEquals(PhoneCan.Status.NOT_YET, status("Saved chats", all))
     }
 }

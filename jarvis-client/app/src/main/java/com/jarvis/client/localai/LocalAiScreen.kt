@@ -98,6 +98,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun LocalAiScreen(
     onBack: () -> Unit,
+    /** The fingerprint or PIN check, before the phone-alone cloud is turned up. */
+    ownerCheck: (then: () -> Unit, stopped: (String?) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -566,13 +568,7 @@ fun LocalAiScreen(
             // until the owner turns it on, and every question asks first.
             item(key = "cloud-backup") {
                 if (noPc) {
-                    Plate {
-                        Text(
-                            com.jarvis.client.offline.PhoneOnlyWords.NO_CLOUD_YET,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
-                        )
-                    }
+                    com.jarvis.client.cloud.PhoneOnlyCloudPlate(ownerCheck)
                 } else {
                     com.jarvis.client.cloud.PhoneCloudPlate()
                 }

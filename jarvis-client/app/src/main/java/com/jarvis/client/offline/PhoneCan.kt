@@ -13,11 +13,12 @@ object PhoneCan {
         ADD_MODEL("Add a model"),
         PICK_SPEECH("Choose a speech option"),
         NEEDS_PC("Needs a PC"),
+        OFF("Off until you turn it on"),
         NOT_YET("Not built yet"),
     }
 
-    /** What the phone has set up, which decides two of the answers. */
-    data class Setup(val modelOn: Boolean, val speechChosen: Boolean)
+    /** What the phone has set up, which decides three of the answers. */
+    data class Setup(val modelOn: Boolean, val speechChosen: Boolean, val cloudOn: Boolean = false)
 
     data class Ability(val name: String, val note: String, val status: (Setup) -> Status)
 
@@ -40,7 +41,9 @@ object PhoneCan {
         Ability("Faces, colours and Home screen", "Change how Atlas looks.", always(Status.WORKS)),
         Ability("Memory of you", "Beyond your preferences, nothing is remembered between chats.", always(Status.NOT_YET)),
         Ability("Saved chats", "Chats are gone when the app closes.", always(Status.NOT_YET)),
-        Ability("Cloud help", "Planned. Nothing is sent to any cloud on a phone alone.", always(Status.NOT_YET)),
+        Ability("Cloud help", "A free cloud model, with your own free key. You choose how much it is used.") {
+            if (it.cloudOn) Status.WORKS else Status.OFF
+        },
         Ability("Email, files and web search", "These run on a PC today.", always(Status.NEEDS_PC)),
         Ability("Smart home, weather and news", "These run on a PC today.", always(Status.NEEDS_PC)),
         Ability("Doing things in other apps", "Approval cards come from the PC.", always(Status.NEEDS_PC)),
