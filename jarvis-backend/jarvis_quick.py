@@ -57427,6 +57427,7 @@ _DID_YOU_MEAN_PHRASES = (
     "what preset am i on", "show my to do list", "what version are you",
 )
 _DID_YOU_MEAN_CLOSE = 0.84
+_DID_YOU_MEAN_NEGATION = re.compile(r"\b(?:not|no|never|cannot|cant|dont|wont|\w+n't)\b")
 
 
 def _did_you_mean(text, conversation, now) -> Optional[Result]:
@@ -57436,6 +57437,11 @@ def _did_you_mean(text, conversation, now) -> Optional[Result]:
     said = re.sub(r"[^a-z0-9' ]+", " ", str(text or "").lower())
     said = " ".join(said.split())
     if not 2 <= len(said.split()) <= 7:
+        return None
+    # "what can't you do" is one letter from "what can you do" and asks the
+    # opposite (found 2026-12-27). A "not" is never a typo to smooth over: the
+    # model answers the question as it was asked.
+    if _DID_YOU_MEAN_NEGATION.search(said):
         return None
     scored = []
     for phrase in _DID_YOU_MEAN_PHRASES:
