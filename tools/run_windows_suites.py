@@ -100,6 +100,11 @@ SECONDS = {
 }
 DEFAULT_SECONDS = 7
 
+#: Each of these runs with nothing beside it, after the others. Its screen
+#: checks pass only if the privacy scan finishes inside its own time budget
+#: (jarvis_secrets.BUDGET_S), which a busy runner can miss.
+ALONE = {"test_screen_turn.py"}
+
 
 def weight(name: str) -> int:
     return SECONDS.get(name, DEFAULT_SECONDS)
@@ -175,16 +180,24 @@ def run(names: list, jobs: int, backend: Path, state_root: Path,
             free.put(env)
 
     failed = []
+
+    def report(result) -> None:
+        name, code, text, secs = result
+        body = f"::group::{name}  ({secs:.0f}s, exit {code})\n{text.rstrip()}"
+        if code != 0:
+            failed.append(name)
+            tail = "%0A".join(line for line in text.splitlines()[-15:]
+                              if line.strip())
+            body += f"\n::error title={name} exited {code}::{tail}"
+        say(body + "\n::endgroup::")
+
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-        for future in as_completed([pool.submit(one, n) for n in names]):
-            name, code, text, secs = future.result()
-            body = f"::group::{name}  ({secs:.0f}s, exit {code})\n{text.rstrip()}"
-            if code != 0:
-                failed.append(name)
-                tail = "%0A".join(line for line in text.splitlines()[-15:]
-                                  if line.strip())
-                body += f"\n::error title={name} exited {code}::{tail}"
-            say(body + "\n::endgroup::")
+        for future in as_completed([pool.submit(one, n) for n in names
+                                    if n not in ALONE]):
+            report(future.result())
+    for name in names:
+        if name in ALONE:
+            report(one(name))
     return sorted(failed)
 
 
