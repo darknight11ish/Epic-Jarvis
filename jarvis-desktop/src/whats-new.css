@@ -1,0 +1,39 @@
+/* The "What's new" pop-up. Colours come from theme.css so it follows the theme. */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-window);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.wn { display: flex; flex-direction: column; height: 100%; padding: 20px 22px 16px; }
+.wn h1 { font-size: 20px; margin: 0 0 10px; }
+.wn h2 { font-size: var(--text-md); color: var(--accent); margin: 12px 0 6px; }
+.wn-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.wn ul { list-style: none; margin: 0; padding: 0; }
+.wn li { margin: 0 0 10px; font-size: var(--text-md); line-height: 1.5; }
+.wn-more {
+  display: block;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.wn-detail { margin: 4px 0 0; color: var(--text-muted); }
+.wn-rest { color: var(--text-muted); }
+.wn-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.wn-note { flex: 1; font-size: var(--text-xs); color: var(--text-muted); }
+.wn-close {
+  font: inherit;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
