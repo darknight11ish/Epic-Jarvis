@@ -11,6 +11,10 @@ mode is set up, listing every step; after that the listed steps run by
 themselves. A step that uses the Internet in a way that could expose private
 information asks with its own card every time.
 
+CHANGED 2026-12-27 (the owner): the set-up card covers those Internet steps
+too, until something differs; and a step that does not work stops the ones
+after it until he says (unless he lets it carry on).
+
 A STEP IS ONE OF THE OWNER'S OWN SENTENCES that jarvis_quick answers with no
 AI model - the routines' rule (jarvis_routines.py). What a step may be is a
 CLOSED LIST (`classify`), and anything not on it is refused when the mode is
@@ -20,8 +24,11 @@ set up and again when it runs:
          setting or a tool OFF, lockdown ON, quiet time, a timer, a to-do.
   CARD   turning a listed setting ON: that setting's own card still appears,
          every time. The one card does not cover it.
-  ASK    reaches the Internet (weather, news, the briefing): this module
-         raises its own `schedule_action` card every time.
+  ASK    reaches the Internet (weather, news, the briefing): covered by the
+         set-up card since 2026-12-27 (the owner: get the yes when it is
+         scheduled, pause if something differs). It asks with its own card
+         when the news feeds or weather source changed, the 30 days ran out or
+         Lockdown is on. A mode set up before that asks every time, as before.
 
 So nothing here can send, buy, publish or delete, approve anything, or do a
 thing that needs a fingerprint or Windows Hello: none of those is on the list.
@@ -204,10 +211,28 @@ def does_words(intent) -> str:
 
 def _how_words(intent, how: str) -> str:
     if how == ASK:
-        return f"Asks you with a card each time: it {_ASK_INTENTS[intent.name]}."
+        return (f"Runs by itself: it {_ASK_INTENTS[intent.name]}. This card covers it, "
+                "and it asks again if your news feeds or weather source change.")
     if how == CARD:
         return "Its own approval card appears each time; this card does not cover it."
     return "Runs by itself."
+
+
+def pin_now() -> dict:
+    """Where the Internet steps go, as a fingerprint: the news feeds and the
+    weather source. A change makes those steps ask again."""
+    import jarvis_preapproval as PA
+    try:
+        import jarvis_news
+        news = PA.digest(sorted(jarvis_news.feeds()))
+    except Exception:
+        news = "none"
+    try:
+        import jarvis_home
+        weather = PA.digest(str(jarvis_home.weather_entity()))
+    except Exception:
+        weather = "none"
+    return {"news": news, "weather": weather}
 
 
 def card_text(rule: dict, text: str, now: float) -> str:
@@ -221,7 +246,10 @@ def card_text(rule: dict, text: str, now: float) -> str:
     lines += [
         "",
         "If you say yes, the steps marked \"Runs by itself\" do so every time, with no "
-        "more cards. This is a standing approval for exactly these steps.",
+        "more cards. This is a standing approval for exactly these steps. For an Internet "
+        "step it lasts 30 days, then it asks again.",
+        "If a step does not work, the steps after it wait for you (you can let it carry "
+        "on, under Coming up).",
         CARD_NEVER,
         "A time missed because the PC was off or asleep is skipped.",
         "To change the steps or times, delete it and set it up again: that is a new card. "
@@ -236,7 +264,9 @@ def add(steps: list, rule, sched=None, source: str = "quick") -> dict:
     """Check the steps, then add the job, which WAITS for its one card."""
     sched = sched or S.get()
     check_steps(steps, sched.now())
-    return sched.add_repeat(KIND, rule, "; ".join(steps), source=source)
+    import jarvis_preapproval as PA
+    record = PA.new_record("mode", pin_now(), "", PA.default_allow())
+    return sched.add_repeat(KIND, rule, "; ".join(steps), source=source, record=record)
 
 
 def add_route(body: dict) -> tuple:
@@ -351,8 +381,9 @@ def mode_names_preset(jid: str, preset_id: str, sched=None) -> bool:
     return False
 
 
-def _do(sched, intent, how: str, jid: str) -> str:
-    """Run one step through the code the owner's own words or tap reach."""
+def _do(sched, intent, how: str, jid: str) -> tuple:
+    """Run one step through the code the owner's own words or tap reach.
+    (did it work, the words for it)."""
     if how == RUN and intent.name in ("preset_switch", "settings_choice"):
         got = _preset_for(intent)
         import jarvis_presets
@@ -360,16 +391,40 @@ def _do(sched, intent, how: str, jid: str) -> str:
         # card): the mode's own approved card stands for that tap.
         code, out = jarvis_presets.apply_for_scheduled_mode(got["id"], jid)
         if code in (200, 202) and out.get("ok") is True:
-            return f"Switched to the {got['title']} preset."
-        return str(out.get("error") or out.get("message") or "The preset was not applied.")
+            return True, f"Switched to the {got['title']} preset."
+        return False, str(out.get("error") or out.get("message")
+                          or "The preset was not applied.")
     import jarvis_quick
     result = jarvis_quick.run(intent, sched, sched.now(), conversation=CONVERSATION)
     if result is None:
-        return "Atlas could not do this step."
-    return str(result.reply or "Done.").strip()
+        return False, "Atlas could not do this step."
+    return True, str(result.reply or "Done.").strip()
 
 
-def _approved(sched, jid: str, n: int, step: str, intent) -> str:
+def _covered(sched, jid: str) -> list:
+    """Why this mode's Internet steps must ask this time; [] when its set-up
+    card still covers them (2026-12-27, jarvis_preapproval.py)."""
+    import jarvis_preapproval as PA
+    record = sched.approval(jid)
+    if not record:
+        return ["It was set up before Internet steps could be approved ahead."]
+    why = PA.deviations(record, now=sched.now(), due=None, fp=record.get("fp", ""),
+                        facts=pin_now(), lockdown=S._lockdown())
+    return [sentence for _code, sentence in why]
+
+
+def _repin(sched, jid: str) -> None:
+    """A yes to an Internet step's card after a change covers it from now."""
+    import jarvis_preapproval as PA
+    record = sched.approval(jid)
+    if not record or record.get("damaged"):
+        return
+    fresh = PA.approved(dict(record, pin=pin_now()), now=sched.now(), due=None,
+                        repeats=True)
+    sched._keep_approval(jid, fresh)
+
+
+def _approved(sched, jid: str, n: int, step: str, intent, why: list) -> str:
     """"" when the owner said yes to this run of an ASK step, else why not."""
     if (jid, n) in _ASKING:
         return "skipped: its last card is still waiting"
@@ -377,7 +432,8 @@ def _approved(sched, jid: str, n: int, step: str, intent) -> str:
         "A scheduled mode wants to do one step that uses the Internet.",
         "",
         f"Step: {step}",
-        f"Why it asks: it {_ASK_INTENTS[intent.name]}.",
+        f"What it does: it {_ASK_INTENTS[intent.name]}.",
+        "Why it asks: " + " ".join(why),
         "",
         "If you say yes, it runs once, now. If you say no, only this step is skipped.",
     ])
@@ -400,9 +456,36 @@ def _approved(sched, jid: str, n: int, step: str, intent) -> str:
     return ""
 
 
+def _stopped(sched, jid: str, failed_at: int, rest: list) -> bool:
+    """A step did not work: ask before running the steps after it. True for yes."""
+    if sched._tier_of(S.ACTION_SCHEDULE) != "ask" or (jid, "rest") in _ASKING:
+        return False
+    text = "\n".join([
+        f"A scheduled mode stopped: step {failed_at} did not work.",
+        "",
+        "Still to do:",
+        *[f"{n}. {step}" for n, step in rest],
+        "",
+        "If you say yes, they run once, now. If you say no, they are skipped.",
+    ])
+    asked = sched.now()
+    _ASKING.add((jid, "rest"))
+    try:
+        v = sched._gate(S.ACTION_SCHEDULE, {"what": "run the rest of a scheduled mode",
+                                            "leaves_this_pc": True, "job": jid}, text)
+    except Exception:
+        return False
+    finally:
+        _ASKING.discard((jid, "rest"))
+    return (getattr(v, "allowed", False) is True and getattr(v, "tier", "") == "ask"
+            and getattr(v, "outcome", None) in (None, "approved")
+            and sched.now() - asked <= CARD_LATE)
+
+
 def run(jid: str, sched=None) -> list:
-    """Run one firing of one mode: the steps that need no card of this
-    module's first, then the ones that ask. Returns [(step, words)]."""
+    """Run one firing of one mode. A mode approved ahead (2026-12-27) runs
+    its steps in order and stops at one that does not work. Returns
+    [(step, words)]."""
     sched = sched or S.get()
     job = _live(sched, jid)
     if job is None:
@@ -417,8 +500,29 @@ def run(jid: str, sched=None) -> list:
         return []
     done = []
     later = []
-    for n, step in enumerate(split_text(job.get("text")), 1):
-        if _live(sched, jid) is None:
+    steps = list(enumerate(split_text(job.get("text")), 1))
+    record = sched.approval(jid)
+    stop_on_fail = bool(record) and not (record.get("allow") or {}).get("keep_going")
+    stopped = False
+
+    def one(n, step, intent, how) -> bool:
+        try:
+            ok, words = _do(sched, intent, how, jid)
+        except Exception as exc:
+            ok, words = False, f"failed ({type(exc).__name__})"
+        done.append((n, step, words))
+        return ok
+
+    def after_failure(n: int) -> bool:
+        """True when the rest may run."""
+        rest = [(m, text) for m, text in steps if m > n]
+        if not rest or _stopped(sched, jid, n, rest):
+            return True
+        done.extend((m, text, f"waited: step {n} did not work") for m, text in rest)
+        return False
+
+    for n, step in steps:
+        if _live(sched, jid) is None or stopped:
             break
         try:
             # Checked again at every run: what is allowed is today's list.
@@ -426,26 +530,32 @@ def run(jid: str, sched=None) -> list:
         except Exception:
             done.append((n, step, "skipped: this can no longer be scheduled"))
             continue
-        if how == ASK:
-            later.append((n, step, intent))
+        if how == ASK and not record:
+            later.append((n, step, intent))     # an older mode: asks, last
             continue
-        try:
-            done.append((n, step, _do(sched, intent, how, jid)))
-        except Exception as exc:
-            done.append((n, step, f"failed ({type(exc).__name__})"))
+        if how == ASK:
+            why = _covered(sched, jid)
+            if why:
+                refused = _approved(sched, jid, n, step, intent, why)
+                if not refused and _live(sched, jid) is None:
+                    refused = "skipped: the mode was paused or deleted"
+                if refused:
+                    done.append((n, step, refused))
+                    continue
+                _repin(sched, jid)
+        if not one(n, step, intent, how) and stop_on_fail:
+            stopped = not after_failure(n)
     for n, step, intent in later:
         if _live(sched, jid) is None:
             break
-        why = _approved(sched, jid, n, step, intent)
+        why = _approved(sched, jid, n, step, intent,
+                        [f"it {_ASK_INTENTS[intent.name]}."])
         if not why and _live(sched, jid) is None:
             why = "skipped: the mode was paused or deleted"
         if why:
             done.append((n, step, why))
             continue
-        try:
-            done.append((n, step, _do(sched, intent, ASK, jid)))
-        except Exception as exc:
-            done.append((n, step, f"failed ({type(exc).__name__})"))
+        one(n, step, intent, ASK)
     done.sort(key=lambda d: d[0])
     if done:
         _finish(sched, jid, now, " ".join(f"{n}. {step}: {words}" for n, step, words in done))

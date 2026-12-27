@@ -616,13 +616,39 @@ export function insertDictated(value, start, end, words) {
   return { text, cursor: (before + lead + w).length };
 }
 
-function dictateButton(plate, text, ui) {
+/** The dictation whose microphone is open, or null. */
+let dictating = null;
+
+/** Is a note being dictated right now? A background repaint waits for it. */
+export const isDictating = () => dictating !== null;
+
+/**
+ * Closes the microphone when the button that would have closed it goes away:
+ * Close, another view, or the page itself. Without this the PC kept recording
+ * with nothing on screen to stop it, and every later press said "already
+ * recording".
+ */
+export function dropDictation() {
+  const was = dictating;
+  dictating = null;
+  if (!was || !was.cancel) return;
+  if (was.say) was.say("Dictation stopped. Press Dictate to start again.");
+  Promise.resolve(was.cancel()).catch(() => {});
+}
+
+function dictateButton(plate, text, ui, tidier) {
   const { button } = ui;
   let on = false;
   const b = button("Dictate", async () => {
     if (!on) {
       try {
         await plate.dictate.start();
+        dictating = plate.dictate;
+        // Closed while the microphone was still opening.
+        if (b.isConnected === false) {
+          dropDictation();
+          return;
+        }
         on = true;
         b.textContent = "Done";
         b.setAttribute("aria-pressed", "true");
@@ -632,12 +658,15 @@ function dictateButton(plate, text, ui) {
       return;
     }
     on = false;
+    dictating = null;
     b.disabled = true;
     b.textContent = "Writing it down…";
     b.setAttribute("aria-pressed", "false");
     try {
       const said = await plate.dictate.stop();
-      if (said) {
+      if (said && said.command) {
+        if (tidier) await tidier.run(said.command);
+      } else if (said) {
         const r = insertDictated(text.value, text.selectionStart, text.selectionEnd, said);
         text.value = r.text;
         text.focus();
@@ -808,6 +837,7 @@ function editorTools(plate, text, open, ui) {
  */
 export function renderNotes(container, plate, ui) {
   const { el, row, button } = ui;
+  dropDictation();
   container.replaceChildren();
   if (!plate.view) {
     container.append(el("p", "empty", plate.listError
@@ -868,7 +898,18 @@ export function renderNotes(container, plate, ui) {
     actions.append(save);
     // Dictate (2026-12-10): speak, and the PC's words are put in the box at the
     // cursor. Nothing is saved - Save above is still the note's own card.
-    if (plate.dictate) actions.append(dictateButton(plate, text, ui));
+    // Tidy up (tidy.js): spelling and grammar, shown, with Undo.
+    let tidier = null;
+    if (plate.tidy) {
+      const strip = el("div", "tidy-strip");
+      strip.hidden = true;
+      box.append(strip);
+      tidier = plate.tidy(text, strip);
+      actions.append(button("Tidy up", () => tidier.run(), {
+        title: "Fixes spelling and grammar in the box and shows what changed. Nothing is saved.",
+      }));
+    }
+    if (plate.dictate) actions.append(dictateButton(plate, text, ui, tidier));
     actions.append(button("Open it again", () => plate.onReload(), {
       title: "Reads the note from disk again, throwing away your unsaved words in the box.",
     }));

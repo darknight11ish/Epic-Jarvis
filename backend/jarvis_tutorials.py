@@ -1144,9 +1144,12 @@ CATALOGUE = (
         "minutes": 3,
         "steps": (
             {"title": "The Work tab",
-             "body": "Work is what is happening rather than what has happened: "
-                     "what is coming up, the jobs in flight, and what can be put "
-                     "back. Today is the short version for the day ahead, and "
+             "body": "Work holds focus, habits, quizzes and today's cards. What "
+                     "is coming up, the jobs in flight and what you approved are "
+                     "on the Tasks tab (on your phone, in Jobs and approvals). "
+                     "A change can be put back with the Undo button under the "
+                     "answer that made it. "
+                     "Today is the short version for the day ahead, and "
                      "the morning briefing is the same news said to you once, at "
                      "the time you chose - read out, never a window that steals "
                      "the screen.",
@@ -1157,7 +1160,7 @@ CATALOGUE = (
                      "minutes. Each one shows what step it is on, and each one "
                      "can be stopped. A finished job stays listed until you clear "
                      "it.",
-             "where": "Brain \u2192 Work",
+             "where": "Brain \u2192 Tasks",
              "try": {"desktop": "open-work", "phone": "open-work"}},
             {"title": "What Atlas is doing right now",
              "body": "Now is the live view: the turn running, each tool it "

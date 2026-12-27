@@ -1909,10 +1909,10 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
               // the test passes the real sentence, read out of the backend.
               if (typeof eraseNotClean === "string") {
                 return { ok: true, file_clean: false, note: eraseNotClean,
-                         chat_deleted: args.also_delete_conversation === true };
+                         chat_deleted: args.alsoDeleteConversation === true };
               }
               return { ok: true, file_clean: true,
-                       chat_deleted: args.also_delete_conversation === true };
+                       chat_deleted: args.alsoDeleteConversation === true };
             }
             return { ok: true };
           case "brain_memory_export":

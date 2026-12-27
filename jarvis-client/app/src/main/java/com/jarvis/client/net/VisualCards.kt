@@ -16,7 +16,7 @@ import kotlin.math.floor
  *
  * A visual card is a small CHECKED DESCRIPTION the PC sends - flashcards, a bar
  * or line chart, a flowchart, a quiz or a step-by-step guide (the last two added
- * 2026-12-12) - never code. The phone has no WebView on
+ * 2026-12-12), a checklist or a day plan (2026-12-26) - never code. The phone has no WebView on
  * purpose and this adds none: [com.jarvis.client.ui.parts.VisualCard] draws the
  * card on a Compose canvas from what [check] hands it.
  *
@@ -34,7 +34,8 @@ import kotlin.math.floor
  *
  * A quiz is marked on the phone from the answer number the PC checked, and
  * nothing about the taps is kept or sent anywhere (this is not "Quiz me on a
- * text", which the model marks).
+ * text", which the model marks). Ticks on a checklist or a plan are the same:
+ * they stay on the screen.
  *
  * NOT CONNECTED YET. No route sends a visual card and no screen shows one yet:
  * the PC's [visuals] switch is off and the model call is the next step.
@@ -74,6 +75,8 @@ object VisualCards {
         "try_again" to "Try again",
         "pick_an_answer" to "Tap an answer to check it.",
         "not_saved" to "Your answers stay on this screen and are not saved.",
+        "tick_hint" to "Tap an item to tick it off. Ticks stay on this screen and are not saved.",
+        "done_of" to "{n} of {total} done",
     )
 
     fun word(key: String): String = WORDS.getValue(key)
@@ -83,7 +86,7 @@ object VisualCards {
         word(key).replace("{n}", n.toString()).replace("{total}", total.toString())
 
     // The PC's menu (jarvis_visuals.py), held to it by the shared cases file.
-    val TYPES = listOf("flashcards", "chart", "flowchart", "quiz", "steps")
+    val TYPES = listOf("flashcards", "chart", "flowchart", "quiz", "steps", "checklist", "plan")
     val CHART_KINDS = listOf("bar", "line")
     val SHAPES = listOf("start", "step", "decision", "end")
     val TOP_KEYS = mapOf(
@@ -92,6 +95,8 @@ object VisualCards {
         "flowchart" to listOf("type", "title", "nodes", "edges"),
         "quiz" to listOf("type", "title", "questions"),
         "steps" to listOf("type", "title", "steps"),
+        "checklist" to listOf("type", "title", "items"),
+        "plan" to listOf("type", "title", "items"),
     )
     val REQUIRED = mapOf(
         "flashcards" to listOf("type", "title", "cards"),
@@ -99,6 +104,8 @@ object VisualCards {
         "flowchart" to listOf("type", "title", "nodes", "edges"),
         "quiz" to listOf("type", "title", "questions"),
         "steps" to listOf("type", "title", "steps"),
+        "checklist" to listOf("type", "title", "items"),
+        "plan" to listOf("type", "title", "items"),
     )
     val LIMITS: Map<String, Double> = linkedMapOf(
         "title" to 60.0, "text" to 80.0, "front" to 120.0, "back" to 300.0, "unit" to 12.0,
@@ -107,6 +114,7 @@ object VisualCards {
         "question" to 160.0, "choice" to 80.0, "explain" to 240.0, "choices_min" to 2.0,
         "choices" to 4.0, "questions" to 10.0, "step" to 120.0, "detail" to 300.0,
         "steps_min" to 2.0, "steps" to 12.0,
+        "items" to 20.0, "when" to 24.0,
     )
     private fun limit(key: String): Int = LIMITS.getValue(key).toInt()
 
@@ -134,6 +142,12 @@ object VisualCards {
     /** [detail] is "" when the step has none. */
     data class Step(val text: String, val detail: String)
     data class Steps(override val title: String, val steps: List<Step>) : Visual
+
+    /** [time] is "" on a checklist; [detail] is "" when the item has none. */
+    data class Item(val time: String, val text: String, val detail: String)
+
+    /** A checklist or a day plan ([kind] is "checklist" or "plan"); both are ticked the same way. */
+    data class Checks(override val title: String, val kind: String, val items: List<Item>) : Visual
 
     // ── The check ──────────────────────────────────────────────────────
 
@@ -225,6 +239,20 @@ object VisualCards {
         })
     }
 
+    private fun checks(title: String, kind: String, o: JsonObject): Checks? {
+        val raw = list(o["items"], 1, limit("items")) ?: return null
+        val timed = kind == "plan"
+        val allowed = if (timed) listOf("when", "text", "detail") else listOf("text", "detail")
+        val required = if (timed) listOf("when", "text") else listOf("text")
+        return Checks(title, kind, raw.map { item ->
+            val io = obj(item, allowed, required) ?: return null
+            val time = if (timed) text(io["when"], limit("when")) ?: return null else ""
+            val itemText = text(io["text"], limit("step")) ?: return null
+            val detail = if ("detail" in io) text(io["detail"], limit("detail")) ?: return null else ""
+            Item(time, itemText, detail)
+        })
+    }
+
     /** A visual card exactly as the PC checked it, or null (draw [WORDS] "unreadable"). */
     fun check(e: JsonElement?): Visual? {
         val t = ((e as? JsonObject)?.get("type") as? JsonPrimitive)
@@ -235,6 +263,7 @@ object VisualCards {
         return when (t) {
             "quiz" -> quiz(title, o)
             "steps" -> steps(title, o)
+            "checklist", "plan" -> checks(title, t, o)
             "flashcards" -> {
                 val cards = list(o["cards"], 1, limit("cards")) ?: return null
                 Flashcards(title, cards.map { c ->
@@ -374,5 +403,6 @@ object VisualCards {
         is Flowchart -> "${v.title}: a flowchart of ${v.nodes.size} step${if (v.nodes.size != 1) "s" else ""}"
         is Quiz -> "${v.title}: a quiz of ${v.questions.size} question${if (v.questions.size != 1) "s" else ""}"
         is Steps -> "${v.title}: a guide of ${v.steps.size} steps"
+        is Checks -> "${v.title}: a ${v.kind} of ${v.items.size} item${if (v.items.size != 1) "s" else ""}"
     }
 }

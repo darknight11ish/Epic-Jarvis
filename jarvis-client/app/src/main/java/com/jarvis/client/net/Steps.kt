@@ -23,6 +23,10 @@ import java.time.format.DateTimeFormatter
  */
 object Steps {
 
+    /** Whether a status line says it is waiting (a card, or the model waking
+     *  up) rather than working, so it gets the hourglass. */
+    fun isWaiting(words: String): Boolean = words.startsWith("Waiting") || words.startsWith("Waking")
+
     /** Lines kept. The desktop keeps 300 in a window that can stay open all day. */
     const val KEEP = 100
 

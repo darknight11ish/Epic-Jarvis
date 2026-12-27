@@ -100,8 +100,7 @@ internal fun PipSection(
             Text(
                 "Floating Atlas and this can both be on. While this window is up, the floating face " +
                     "hides itself and comes back when the window closes - one Atlas on screen, and " +
-                    "it is the one showing you something. A bubble lives in Android's own bubble " +
-                    "stack, so a bubble may still be there too.",
+                    "it is the one showing you something.",
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textLo,
             )

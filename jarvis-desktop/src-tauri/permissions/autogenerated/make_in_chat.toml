@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-make-in-chat"
+description = "Enables the make_in_chat command without any pre-configured scope."
+commands.allow = ["make_in_chat"]
+
+[[permission]]
+identifier = "deny-make-in-chat"
+description = "Denies the make_in_chat command without any pre-configured scope."
+commands.deny = ["make_in_chat"]

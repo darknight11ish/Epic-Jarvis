@@ -6,12 +6,12 @@
 
 export const SCHEMA = 1;
 export const COUNTS = {
-  "all": 48,
-  "desktop": 45,
+  "all": 49,
+  "desktop": 46,
   "phone": 3,
   "fallback": 18,
-  "setting": 47,
-  "desktop_setting": 44
+  "setting": 48,
+  "desktop_setting": 45
 };
 export const MARKERS = {
   "begin": "<!-- settings-toggles:begin (tools/gen_settings_cases.py writes these; do not edit) -->",
@@ -899,11 +899,33 @@ export const ROWS = [
     "source": null
   },
   {
+    "id": "adblock-switch",
+    "setting": null,
+    "owner": "desktop",
+    "section": "browser-engine",
+    "order": 41,
+    "indent": 10,
+    "input": "adblock-switch",
+    "input_open": null,
+    "row_id": null,
+    "label_span": "adblock-switch-label",
+    "detail_span": null,
+    "label": "Block ads and trackers",
+    "detail": "",
+    "fallback": false,
+    "checked": false,
+    "hidden": false,
+    "data_live": false,
+    "setting_row": true,
+    "phone_key": null,
+    "source": null
+  },
+  {
     "id": "pc-switch",
     "setting": "pictures",
     "owner": "desktop",
     "section": "pictures",
-    "order": 41,
+    "order": 42,
     "indent": 10,
     "input": "pc-switch",
     "input_open": null,
@@ -925,7 +947,7 @@ export const ROWS = [
     "setting": null,
     "owner": "desktop",
     "section": "start-jarvis",
-    "order": 42,
+    "order": 43,
     "indent": 10,
     "input": "supervise",
     "input_open": null,
@@ -947,7 +969,7 @@ export const ROWS = [
     "setting": null,
     "owner": "desktop",
     "section": "more-options",
-    "order": 43,
+    "order": 44,
     "indent": 10,
     "input": "autostart",
     "input_open": null,
@@ -969,7 +991,7 @@ export const ROWS = [
     "setting": "sandbox_exec",
     "owner": "desktop",
     "section": "sandbox",
-    "order": 44,
+    "order": 45,
     "indent": 10,
     "input": "sbx-switch",
     "input_open": null,
@@ -991,7 +1013,7 @@ export const ROWS = [
     "setting": "handsfree",
     "owner": "desktop",
     "section": "handsfree",
-    "order": 45,
+    "order": 46,
     "indent": 10,
     "input": "hf-enabled",
     "input_open": null,

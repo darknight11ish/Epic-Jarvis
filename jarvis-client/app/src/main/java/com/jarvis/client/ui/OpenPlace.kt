@@ -426,6 +426,8 @@ object OpenPlace {
         "platform-checks" to Where.Go(Screen.CHECKS, null),
         "appearance" to Where.Go(Screen.APPEARANCE, null),
         "face-studio" to Where.Go(Screen.FACE_STUDIO, null),
+        // "Open my tasks" (X-Jarvis-Route open_brain: "tasks", 2026-12-27).
+        "tasks" to Where.Go(Screen.TASKS, null),
         "faces" to Where.Go(Screen.FACE_STUDIO, null),
         "voice-check" to Where.Go(Screen.VOICE_CHECK, null),
         "train-voice" to Where.Go(Screen.VOICE, null),

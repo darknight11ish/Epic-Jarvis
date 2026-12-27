@@ -10,7 +10,7 @@ object ReachWords {
         "Every way to get to Atlas from outside the app. Not one of them sends anything " +
             "or acts until you say so."
 
-    const val HOME_TITLE = "Hold the home button"
+    const val HOME_TITLE = "Hold the home or power button"
     const val MAKE_ASSISTANT = "Make Atlas the assistant"
     const val ASSISTANT_SETTINGS = "Open Android's assistant settings"
     const val SCREEN_SETTING = "Let it read the screen (Security)"
@@ -25,6 +25,28 @@ object ReachWords {
             "On: it opens Atlas with the screen in front, so you can ask about it. " +
                 "\"Show what Atlas sees\" lists what it read."
     }
+
+    const val PANEL_TITLE = "Small panel over other apps"
+    const val PANEL =
+        "Holding the button opens a small Atlas panel instead of the whole app. It never " +
+            "shows over the lock screen and never answers approval cards."
+    const val PANEL_LISTEN_TITLE = "Listen as it opens"
+    const val PANEL_LISTEN = "The microphone starts by itself and stops when you pause."
+
+    const val READS_TITLE = "Atlas reads to you"
+    const val READS =
+        "Atlas reads out loud by itself, so anyone near you hears it. With the phone " +
+            "locked it reads no details."
+    const val CAR_TITLE = "When your car connects"
+    const val CAR = "Reads your brief. Choose your car below."
+    const val HEADPHONES_TITLE = "When your headphones connect"
+    const val HEADPHONES = "Reads what you missed. Choose your headphones below."
+    const val NIGHT_TITLE = "When you plug in at night"
+    const val NIGHT = "Reads what you missed, once, between 9 PM and 4 AM. Not while Do Not Disturb is on."
+    const val PICK_CAR = "Choose your car"
+    const val PICK_HEADPHONES = "Choose your headphones"
+    const val NONE_CONNECTED =
+        "No Bluetooth audio is connected right now. Connect it, then tap here again."
 
     const val SHARE_TITLE = "Share from any app"
     const val SHARE =
@@ -54,6 +76,23 @@ object ReachWords {
     const val WIDGET_TITLE = "Home screen widget"
     const val WIDGET = "A widget on the home screen gets you to Atlas in one tap."
     const val ADD_WIDGET = "Add an Atlas widget"
+
+    const val AUTO_TITLE = "Atlas in Android Auto"
+    const val AUTO =
+        "Play \"Brief me\" or \"What did I miss?\" from the car screen. Passengers hear it, " +
+            "even with the phone locked. It only reads."
+    const val AUTO_HOW =
+        "Also needed once: in Android Auto's settings, tap Version until developer settings " +
+            "appear, then turn on Unknown sources."
+
+    const val NEEDS_PC =
+        "The small panel, reading to you and Android Auto need your PC, so they are not " +
+            "offered while this phone is set up without one."
+
+    const val LOCK_TITLE = "Lock screen"
+    const val LOCK =
+        "Add the \"Atlas counts\" widget to your lock screen to see how many things wait. " +
+            "It shows numbers only, and no other Atlas widget can go there."
 
     const val ICON_TITLE = "Hold the app icon"
     const val ICON = "Touch and hold the Atlas icon for Talk, Live, Note and more."

@@ -3361,7 +3361,8 @@ mod tests {
             .find("lane_record = record_lane_state(backend)")
             .expect("the tool no longer records the model lane");
         let suites = tool
-            .find("_call(run, suites_command(")
+            // The update's own suite run; the checks run later use another line.
+            .find("_call(run, suites_command(repo, workers, backend)")
             .expect("the tool no longer runs the proof suites through the runner");
         let restore_after = tool
             .find("restore_lane_after_suites(backend, lane_record")

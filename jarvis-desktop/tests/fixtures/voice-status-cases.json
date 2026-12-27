@@ -37,7 +37,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -881,7 +882,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -1715,7 +1717,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -2559,7 +2562,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -3403,7 +3407,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "sherpa-onnx:fixture00000",
       "enabled": true,
@@ -4247,7 +4252,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -5102,7 +5108,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,
@@ -5946,7 +5953,8 @@
       },
       "dictate": {
         "available": true,
-        "source": "dictate"
+        "source": "dictate",
+        "tidy": true
       },
       "embedder": "spectral-v1",
       "enabled": true,

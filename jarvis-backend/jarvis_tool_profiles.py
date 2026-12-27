@@ -1787,8 +1787,8 @@ PROFILES: dict = {
 
     "calendar_write": {
         "id": "calendar_write",
-        "title": "Change your Atlas calendar",
-        "what": "Adds, changes or removes ONE event on the Atlas calendar when the "
+        "title": "Change your calendar",
+        "what": "Adds, changes or removes ONE event on the Atlas or Google calendar when the "
                 "owner asks in their own way of putting it. An approval card shows "
                 "everything that will be saved, and nothing is written until the "
                 "owner says yes.",
@@ -1799,10 +1799,10 @@ PROFILES: dict = {
         ],
         "touches": "files",
         "limits": [
-            "The Atlas calendar on this PC only. It never writes to Google Calendar "
-            "or a calendar link",
-            "One event at a time: no bulk change and no delete-all, and a repeating "
-            "event changes or goes as a whole series",
+            "Google Calendar only with the Google sign-in way, under its own card, "
+            "and without repeats or reminders. A calendar link is never changed",
+            "One event at a time: no bulk change and no delete-all. A repeating "
+            "event changes or goes as a whole series, or just one date of it",
             "The short sentences Atlas already understands, like \"add dentist to "
             "my calendar Friday at 3\", are handled without it and without a card",
             "Not in the shipped `[tools].enabled` list",
@@ -3138,7 +3138,7 @@ PROFILES: dict = {
         "id": "feature_guide",
         "title": "Explain one of Jarvis's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
-                "on?\" from the owner's own feature list - 208 rows in 9 groups, "
+                "on?\" from the owner's own feature list - 211 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
                 "counts in this sentence are checked against that module by the "
                 "suite, so they cannot go stale here.",
@@ -3261,12 +3261,13 @@ PROFILES: dict = {
     "show_visual": {
         "id": "show_visual",
         "title": "Picture cards in the answer",
-        "what": "Draws flashcards, a bar or line chart, a flowchart, a quiz or a "
-                "step-by-step guide as a card under the answer, from a checked "
+        "what": "Draws flashcards, a bar or line chart, a flowchart, a quiz, a "
+                "step-by-step guide, a checklist or a plan as a card under the answer, from a checked "
                 "description - never from code the model wrote - and lets you save "
                 "or share it as a file.",
         "gives": [
             "Ask for a chart, flowchart, quiz, guide or flashcards in chat",
+            "Ask for a checklist or a day plan and tick items off on screen",
             "Use facts from memory, notes, the web or your own message in the card",
             "Save or share the card as a web page, picture, spreadsheet or plain text",
         ],

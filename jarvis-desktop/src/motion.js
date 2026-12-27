@@ -27,7 +27,9 @@ export const MOTION_STYLES = Object.freeze(
 export const MOTION_DEFAULT = "standard";
 
 /** The parts that can be switched one by one, in Custom. */
-export const MOTION_AREAS = Object.freeze(["faces", "switches", "pages", "cards"]);
+export const MOTION_AREAS = Object.freeze(["faces", "switches", "pages", "cards",
+  // The six status pictures (status-art.js, the owner, 2026-12-27).
+  "hourglass", "checkmark", "plane", "fill", "padlock", "moon"]);
 
 export const MOTION_INFO = Object.freeze({
   still: Object.freeze({ label: "Still", line: "Nothing moves. Stop and working signs stay on screen." }),
@@ -41,6 +43,8 @@ export const MOTION_INFO = Object.freeze({
 
 export const AREA_LABELS = Object.freeze({
   faces: "Faces", switches: "Switches", pages: "Pages and tabs", cards: "Cards",
+  hourglass: "Waiting hourglass", checkmark: "Done checkmark", plane: "Sending plane",
+  fill: "Download fill", padlock: "Approval padlock", moon: "Quiet-hours moon",
 });
 
 /** Said under the buttons while Windows has animation turned off. */

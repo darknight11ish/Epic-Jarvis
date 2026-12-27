@@ -89,11 +89,11 @@ object PhoneAlarms {
 
     /** A `GET /api/schedule` that succeeded: the copy now matches the PC. */
     @Synchronized
-    fun sync(context: Context, view: Schedule.View) {
+    fun sync(context: Context, view: Schedule.View, elsewhere: List<Pair<String, Double>> = emptyList()) {
         if (!enabled(context) || !unlocked(context)) return
         val now = System.currentTimeMillis()
         val before = entries(context)
-        val plan = PhoneRing.plan(view, now, before)
+        val plan = PhoneRing.plan(view, now, before, elsewhere)
         // An alarm already due is left alone: Android may be delivering it now.
         before.filter { it.atMs > now && it !in plan }.forEach { cancel(context, it) }
         plan.take(PhoneRing.MAX_ARMED).forEach { arm(context, it) }

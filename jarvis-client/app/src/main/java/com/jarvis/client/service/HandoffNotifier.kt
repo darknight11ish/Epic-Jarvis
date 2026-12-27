@@ -8,6 +8,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -36,6 +39,10 @@ import com.jarvis.client.net.Handoff
  * takes a picture or passes on a tap - the screen does, once the owner is
  * looking at it.
  *
+ * A captcha alert may also carry ONE picture of the check (the owner's ask
+ * of 2026-12-27), only when the words are not hidden ([Handoff.wantsPreview]);
+ * the lock-screen version never has it.
+ *
  * Its own id, 0x3202: next to [ChatbotNotifier]'s 0x3200 and 0x3201, below
  * [ApprovalNotifier]'s range.
  */
@@ -54,7 +61,7 @@ object HandoffNotifier {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "A website needs you", NotificationManager.IMPORTANCE_HIGH)
                     .apply {
-                        description = "When a chatbot or support website Atlas is using shows a captcha " +
+                        description = "When a website Atlas is using shows a captcha " +
                             "or a sign-in page, and Atlas waits for you."
                         setShowBadge(true)
                     },
@@ -62,12 +69,31 @@ object HandoffNotifier {
         }
     }
 
-    fun post(context: Context, o: Handoff.Offer, locked: Boolean) {
+    /**
+     * The caller's lock rule, plus M12's: an insecure keyguard draws the
+     * private body on a swipe-only lock screen, so redact there too.
+     */
+    fun mustHide(context: Context, locked: Boolean): Boolean =
+        locked || !com.jarvis.client.platform.DeviceSecure.isSecure(context)
+
+    /** The PC's base64 JPEG as a bitmap small enough for a notification, or null. */
+    fun picture(jpeg: String): Bitmap? = runCatching {
+        val bytes = Base64.decode(jpeg, Base64.DEFAULT)
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
+        val how = BitmapFactory.Options().apply {
+            inSampleSize = 1
+            while (size.outWidth / inSampleSize > PICTURE_MOST_PX) inSampleSize *= 2
+        }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, how)
+    }.getOrNull()
+
+    private const val PICTURE_MOST_PX = 900
+
+    fun post(context: Context, o: Handoff.Offer, locked: Boolean, picture: Bitmap? = null) {
         if (!allowed(context)) return
         ensureChannel(context)
-        // The caller's lock rule, plus M12's: an insecure keyguard draws the
-        // private body on a swipe-only lock screen, so redact there too.
-        val mustHide = locked || !com.jarvis.client.platform.DeviceSecure.isSecure(context)
+        val mustHide = mustHide(context, locked)
         val (title, text) = Handoff.alert(o, mustHide)
         val open = PendingIntent.getActivity(
             context,
@@ -87,7 +113,13 @@ object HandoffNotifier {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(
+                if (picture != null && !mustHide) {
+                    NotificationCompat.BigPictureStyle().bigPicture(picture).setSummaryText(text)
+                } else {
+                    NotificationCompat.BigTextStyle().bigText(text)
+                },
+            )
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOnlyAlertOnce(true)

@@ -20,7 +20,7 @@
  *   - "Use This Personality" sends the personality id alone;
  *   - a custom preset that came from another client keeps the PC's own id
  *     through Use and Delete (a server `custom-x` id is not rewritten);
- *   - a dial pill sends the four dials; the sync switch sends `voice_sync`;
+ *   - a dial pill sends the four dials; the sync switch sends `voiceSync`;
  *   - a custom personality is saved and deleted with the explicit
  *     `confirm: true`, and the delete asks the owner first;
  *   - per-row actions say which personality they act on, `role="list"` is not
@@ -96,7 +96,7 @@ function bridge(payload) {
       if (a.manner !== undefined) p.manner = a.manner;
       if (a.personality !== undefined) p.personality = a.personality;
       if (a.dials !== undefined) p.dials = a.dials;
-      if (a.voice_sync !== undefined) p.voice_sync = a.voice_sync;
+      if (a.voiceSync !== undefined) p.voice_sync = a.voiceSync;
       if (a.custom && a.custom.op === "save") {
         p.custom_personalities = [...(p.custom_personalities || []),
           { ...a.custom, name: a.custom.name, line: a.custom.line,
@@ -211,7 +211,7 @@ await check("the voice-sync switch sends only the switch", async () => {
   await page.waitForTimeout(300);
   const calls = await page.evaluate(() => window.__p.calls);
   await page.close();
-  assert.deepEqual(calls, [{ cmd: "set_manner", args: { voice_sync: false } }]);
+  assert.deepEqual(calls, [{ cmd: "set_manner", args: { voiceSync: false } }]);
 });
 
 /* ── 4. My personalities: save, duplicate, delete with confirm ─────────── */

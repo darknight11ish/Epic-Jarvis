@@ -1768,6 +1768,9 @@ GROUPS = (
                       # Overnight research (jarvis_overnight.py, 2026-12-15): ONE card
                       # names tonight's question; the search runs after it is approved.
                       "overnight_research",
+                      # Bedtime work (jarvis_bedtime.py, 2026-12-27): ONE card names
+                      # every task and search word before a night's work starts.
+                      "bedtime_work",
                       # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
                       "helpers_start", "helpers_start_web", "helpers_read",
                       # Cloud help for one mini agent (2026-12-26): ONE card each time.
@@ -3733,7 +3736,16 @@ def set_tools_enabled(tool: str, on: bool, *, path: Optional[Path] = None) -> di
         def change(text: str) -> str:           # noqa: F811 - one write, both switches
             return rewrite_rea_enabled(first(text), on)
 
-    return _write_tools_change(change, path=path)
+    return _log_switch((tool,), on, _write_tools_change(change, path=path))
+
+
+def _log_switch(tools: tuple, on: bool, done: dict) -> dict:
+    """One log line for a change that was really written, whatever asked for it
+    (a card, the Settings page, "turn on tools for the task") - the history
+    both apps show (jarvis_skill_discovery.tool_history)."""
+    if done.get("changed"):
+        _audit("tools.switch", {"tools": list(tools), "on": bool(on)})
+    return done
 
 
 def set_tools_enabled_many(tools, on: bool, *, path: Optional[Path] = None) -> dict:
@@ -3759,7 +3771,7 @@ def set_tools_enabled_many(tools, on: bool, *, path: Optional[Path] = None) -> d
 
         def change(text: str) -> str:           # noqa: F811 - one write, both switches
             return rewrite_rea_enabled(many(text), on)
-    return _write_tools_change(change, path=path)
+    return _log_switch(names, on, _write_tools_change(change, path=path))
 
 
 _T_LOCK = threading.Lock()

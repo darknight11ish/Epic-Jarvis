@@ -1183,6 +1183,33 @@ export function paintVoicePanel(voiceStatus) {
   paintHeldOut();
   paintOthers();
   paintReplyTimings();
+  paintTidy();
+}
+
+/** "Tidy what I say": one local switch, offered when the PC can tidy. */
+async function paintTidy() {
+  const box = $("vt-tidy-box");
+  const tick = $("vt-tidy");
+  if (!box || !tick) return;
+  const can = !!(status && status.dictate && status.dictate.tidy === true);
+  box.hidden = !can;
+  if (!can) return;
+  if (!tick.dataset.wired) {
+    tick.dataset.wired = "true";
+    tick.addEventListener("change", async () => {
+      try {
+        await invoke("set_tidy_speech", { on: tick.checked });
+      } catch (error) {
+        tick.checked = !tick.checked;
+        announce(String((error && error.message) || error), "assertive");
+      }
+    });
+  }
+  try {
+    tick.checked = (await invoke("get_tidy_speech")) === true;
+  } catch {
+    box.hidden = true;
+  }
 }
 
 /** "How fast is a spoken reply?": the PC's step-by-step numbers, in plain lines. */

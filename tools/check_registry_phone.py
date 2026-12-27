@@ -255,6 +255,13 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/MenuPlaces.kt",
         "must_contain": '"today" to "brain.work.today",',
     },
+    "brain.tab.tasks": {
+        "name": "Tasks (rail tab)",
+        "why": ("A layout difference: the phone has its own Tasks screen (Screen.TASKS), "
+                "reached from Jobs and approvals, and its plates keep their own menu ids."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"tasks" to Where.Go(Screen.TASKS, null),',
+    },
     "brain.tab.tutorials": {
         "name": "Tutorials and the FAQ (rail tab)",
         "why": ("A layout difference: the phone draws the same catalogue as its own "

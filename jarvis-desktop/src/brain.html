@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="board.css" />
     <link rel="stylesheet" href="brain.css" />
+    <link rel="stylesheet" href="tidy.css" />
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="forget-range.css" />
     <link rel="stylesheet" href="retirement.css" />
@@ -37,6 +38,7 @@
     <link rel="stylesheet" href="switches.css" />
     <link rel="stylesheet" href="share-copy.css" />
     <script type="module" src="switches-on.js"></script>
+    <link rel="stylesheet" href="status-art.css" />
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
@@ -88,6 +90,13 @@
                     aria-selected="false" aria-controls="view-myday" tabindex="-1">
               <span class="rail-glyph" aria-hidden="true">☀</span>
               <span class="rail-label">My day</span>
+            </button>
+          </li>
+          <li>
+            <button class="rail-item" role="tab" id="tab-tasks" data-goto="tasks"
+                    aria-selected="false" aria-controls="view-tasks" tabindex="-1">
+              <span class="rail-glyph" aria-hidden="true">☑</span>
+              <span class="rail-label">Tasks</span>
             </button>
           </li>
           <li>
@@ -726,6 +735,63 @@
           </div>
         </section>
 
+        <!-- ── Tasks (2026-12-27): one page for what is running, what is
+             scheduled, what happened and what you approved. The cards are the
+             ones that used to sit on Work; `data-tasks-part` says which of the
+             four parts shows them (brain.css). ── -->
+        <section class="view view-panes" id="view-tasks" role="tabpanel"
+                 aria-labelledby="tab-tasks" data-part="now" hidden>
+          <div class="task-parts" role="group" aria-label="Show">
+            <button type="button" class="task-part" data-part-pick="now" aria-pressed="true">Now</button>
+            <button type="button" class="task-part" data-part-pick="scheduled" aria-pressed="false">Scheduled</button>
+            <button type="button" class="task-part" data-part-pick="history" aria-pressed="false">History</button>
+            <button type="button" class="task-part" data-part-pick="approvals" aria-pressed="false">Approvals</button>
+          </div>
+          <div class="panes">
+            <div class="card card-wide" data-tasks-part="now" id="running-card">
+              <h2>Running now</h2>
+              <div id="running"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="now" id="jobs-card" data-menu-id="brain.work.jobs">
+              <h2>Background jobs</h2>
+              <p class="note">
+                Each job's capability set was frozen when it was created and
+                cannot grow. A job started here begins with no permissions at
+                all: if it needs one it stops and waits for your answer under
+                the job, and an "Allow once" is spent by that one use. A
+                finished job never makes a sound — it adds a notch to the
+                digest.
+              </p>
+              <div id="jobs"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="scheduled" id="tasks-scheduled-card">
+              <h2>Scheduled</h2>
+              <p class="note">Timers, alarms, reminders and repeating jobs are on My day, under Coming up.</p>
+              <div class="row">
+                <button id="tasks-open-myday" class="btn small" type="button">Open My day</button>
+              </div>
+            </div>
+            <div class="card card-wide" data-tasks-part="history" id="task-history-card">
+              <h2>History</h2>
+              <p class="note">What Atlas finished, newest first. Open one for a plain report.</p>
+              <div id="task-history"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="approvals" id="activity-card" data-menu-id="brain.work.activity">
+              <h2>Activity</h2>
+              <p class="note">
+                Past approval cards, read-only: what each one was, whether it
+                was approved, denied or timed out, when, and which device
+                decided it. Nothing here can be undone or reopened from this
+                list.
+              </p>
+              <div id="activity-filters"></div>
+              <div id="activity"></div>
+              <h3 class="subhead">Tool history</h3>
+              <div id="tool-history"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ── Work ───────────────────────────────────────────────────── -->
         <!-- "My day" (the owner's pick of 2026-12-27): what you have on - your
              Today cards, the morning briefing, the calendar, and Coming up
@@ -1009,6 +1075,14 @@
               <p class="note" id="workout-note"></p>
               <div id="workout-body"></div>
             </div>
+            <!-- The door to the Story desk's own window (stories.rs `open_stories`,
+                 the same window the tray opens). Navigation only. -->
+            <div class="card card-wide" id="stories-card" data-menu-id="brain.work.stories">
+              <h2>Story desk</h2>
+              <p class="note">Record your family's stories and write them in your own words. It opens in its own window.</p>
+              <button id="stories-open" class="btn small" type="button">Open the Story desk</button>
+              <p class="note" id="stories-open-note" role="status"></p>
+            </div>
             <div class="card card-wide" id="widgets-card" data-menu-id="brain.work.widgets">
               <h2>Widgets</h2>
               <p class="note" id="widgets-detail">Describe a small widget and Atlas makes a preview: a heading, numbers, short lists, a bar and up to four buttons, from a fixed menu. You see the preview first, and nothing is added until you tap Add. Delete removes one at once.</p>
@@ -1068,29 +1142,6 @@
             <div class="card card-wide" id="retirement-card" data-menu-id="brain.work.retirement" data-menu-group="finance">
               <h2 id="retirement-title">Retirement what-if</h2>
               <div id="retirement-body"></div>
-            </div>
-            <div class="card card-wide" id="jobs-card" data-menu-id="brain.work.jobs">
-              <h2>Background jobs</h2>
-              <p class="note">
-                Each job's capability set was frozen when it was created and
-                cannot grow. A job started here begins with no permissions at
-                all: if it needs one it stops and waits for your answer under
-                the job, and an "Allow once" is spent by that one use. A
-                finished job never makes a sound — it adds a notch to the
-                digest.
-              </p>
-              <div id="jobs"></div>
-            </div>
-            <div class="card card-wide" id="activity-card" data-menu-id="brain.work.activity">
-              <h2>Activity</h2>
-              <p class="note">
-                Past approval cards, read-only: what each one was, whether it
-                was approved, denied or timed out, when, and which device
-                decided it. Nothing here can be undone or reopened from this
-                list.
-              </p>
-              <div id="activity-filters"></div>
-              <div id="activity"></div>
             </div>
           </div>
         </section>

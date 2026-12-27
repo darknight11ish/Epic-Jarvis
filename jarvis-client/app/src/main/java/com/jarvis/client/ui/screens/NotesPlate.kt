@@ -1,9 +1,11 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,13 +16,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.NoteTools
 import com.jarvis.client.net.Notes
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
@@ -173,6 +181,7 @@ internal fun NotesSection(canAct: Boolean) {
             } else {
                 NoteEditor(
                     note = note,
+                    vault = NoteTools.vaultTemplates(view?.notes.orEmpty().map { it.path to it.title }),
                     draft = draft,
                     onDraft = { draft = it },
                     canAct = canAct,
@@ -316,6 +325,7 @@ private fun NoteList(
 @Composable
 private fun NoteEditor(
     note: Notes.Text,
+    vault: List<Pair<String, String>>,
     draft: String,
     onDraft: (String) -> Unit,
     canAct: Boolean,
@@ -343,25 +353,42 @@ private fun NoteEditor(
         ShareCopySheet(ShareCopy.Kind.NOTE, note.path, canAsk = true) { sharing = false }
     }
     Gap(8)
+    // The box's cursor lives here, so the formatting buttons can change the
+    // words at it. The words themselves stay in [draft]: when something else
+    // changes them (dictation, Reload) the cursor goes to the end.
+    var cursor by remember(note.path) { mutableStateOf(TextFieldValue(draft, TextRange(draft.length))) }
+    val box = if (cursor.text == draft) cursor else TextFieldValue(draft, TextRange(draft.length))
+    fun put(edit: NoteTools.Edit) {
+        cursor = TextFieldValue(edit.text, TextRange(edit.start, edit.end))
+        onDraft(edit.text)
+    }
+    NoteButtons(box, onEdit = ::put)
+    Gap(4)
     TextInput(
-        value = draft,
-        onValueChange = onDraft,
+        value = box,
+        onValueChange = {
+            cursor = it
+            if (it.text != draft) onDraft(it.text)
+        },
         label = "Note text",
-        singleLine = false,
         maxLines = 14,
     )
+    NoteTemplates(note, vault, box, onEdit = ::put)
     Gap(4)
     // Speak instead of typing (2026-12-10): the PC writes the words down and
     // they are added at the end of the note text. Nothing is saved by this.
     var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
+    var tidyAsk by remember { mutableStateOf<com.jarvis.client.ui.parts.TidyAsk?>(null) }
     com.jarvis.client.ui.parts.DictateButton(
         onWords = { onDraft(com.jarvis.client.ui.parts.DictateWords.join(draft, it)) },
         onHeard = { heardWords = it },
+        onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
     )
+    com.jarvis.client.ui.parts.TidyBar(draft, onDraft, ask = tidyAsk)
     com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, draft, onDraft)
     Gap(4)
     Text(
-        "${draft.length} character${if (draft.length == 1) "" else "s"}",
+        NoteTools.countLine(draft, box.selection.min, box.selection.max),
         style = MaterialTheme.typography.labelSmall,
         color = chrome.textLo,
     )
@@ -407,6 +434,83 @@ private fun NoteEditor(
         style = MaterialTheme.typography.labelSmall,
         color = chrome.textLo,
     )
+}
+
+/** The formatting buttons, in one row that scrolls sideways. */
+@Composable
+private fun NoteButtons(box: TextFieldValue, onEdit: (NoteTools.Edit) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        NoteTools.TOOLBAR.forEach { button ->
+            Quiet(
+                button.label,
+                modifier = Modifier.semantics { contentDescription = button.name },
+                onClick = {
+                    onEdit(NoteTools.apply(box.text, box.selection.min, box.selection.max, button.action))
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The templates, folded until asked for. The four built-in ones, then any `.md`
+ * note in a "Templates" folder of the vault (read from the PC when picked).
+ * A template is added at the cursor exactly like typing; nothing is saved.
+ */
+@Composable
+private fun NoteTemplates(
+    note: Notes.Text,
+    vault: List<Pair<String, String>>,
+    box: TextFieldValue,
+    onEdit: (NoteTools.Edit) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var shown by remember(note.path) { mutableStateOf(false) }
+    var wrong by remember(note.path) { mutableStateOf<String?>(null) }
+    // A vault template is read after the tap: use the box as it is by then.
+    val now by rememberUpdatedState(box)
+
+    fun add(body: String) {
+        if (body.isEmpty()) {
+            wrong = NoteTools.EMPTY_TEMPLATE
+            return
+        }
+        wrong = null
+        shown = false
+        onEdit(NoteTools.insert(now.text, now.selection.min, now.selection.max, body))
+    }
+
+    Quiet(NoteTools.INSERT_TEMPLATE, onClick = { shown = !shown })
+    if (shown) {
+        NoteTools.TEMPLATES.forEach { template ->
+            Quiet(template.label, onClick = {
+                add(NoteTools.fill(template.body, NoteTools.formatDateTime(), NoteTools.titleOf(note.path)))
+            })
+        }
+        if (vault.isNotEmpty()) {
+            Text(NoteTools.FROM_VAULT, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+            vault.forEach { (path, label) ->
+                Quiet(label, onClick = {
+                    scope.launch {
+                        when (val r = JarvisRuntime.notesRead(path)) {
+                            is ApiResult.Ok -> Notes.readNote(r.value)?.let { add(it.text) } ?: run {
+                                wrong = NoteTools.couldNotRead("the PC's answer did not carry its text")
+                            }
+                            is ApiResult.Failed -> wrong = NoteTools.couldNotRead(
+                                Notes.failure(r.error) ?: JarvisRuntime.noticeFor(r.error),
+                            )
+                        }
+                    }
+                })
+            }
+        }
+        Text(NoteTools.HELP, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    }
+    wrong?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk,
+            modifier = Modifier.liveStatus())
+    }
 }
 
 /**

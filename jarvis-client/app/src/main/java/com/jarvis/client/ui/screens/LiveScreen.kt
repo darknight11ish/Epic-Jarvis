@@ -635,7 +635,7 @@ fun LiveScreen(
                             Gap(10)
                         }
                         Primary(
-                            if (sign.resume) "Resume Live" else "Start Jarvis Live",
+                            if (sign.resume) "Resume Live" else "Start Atlas Live",
                             modifier = Modifier.fillMaxWidth(),
                             busy = busy,
                             onClick = { act { JarvisRuntime.liveStart(resume = sign.resume); null } },

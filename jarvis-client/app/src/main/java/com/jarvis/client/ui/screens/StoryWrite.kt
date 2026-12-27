@@ -215,6 +215,12 @@ internal fun StoryWritePage(
             idle = "Talk it in",
             big = true,
         )
+        // Spelling and grammar only, with Undo (the desktop's page has its own
+        // checker). It never rewrites the writer's words.
+        com.jarvis.client.ui.parts.TidyBar(
+            field.text,
+            { field = TextFieldValue(it, TextRange(it.length)) },
+        )
         Gap(6)
     }
 

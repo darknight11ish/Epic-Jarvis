@@ -45,6 +45,7 @@ import os
 import re
 import secrets
 import threading
+import unicodedata
 from pathlib import Path
 
 import jarvis_story_desk as D
@@ -148,14 +149,36 @@ OFF_LIMITS = ("You noted not to bring this up, so I won't suggest ways to ask. I
 #   The notes file: this module's own corners of it
 # --------------------------------------------------------------------------
 
+#: The story tree a person can choose. "atlas" is the one the seed gives them, as before. "fruit" and
+#: "leafy" ask for any tree of that group, and the seed picks which.
+FRUIT_TREES = {"orange": "Orange", "avocado": "Avocado", "coffee": "Coffee", "blossom": "Cherry blossom"}
+LEAFY_TREES = {"oak": "Oak", "willow": "Willow", "maple": "Maple"}
+TREE_GROUPS = {"fruit": FRUIT_TREES, "leafy": LEAFY_TREES}
+TREE_KINDS = {"atlas": "Let Atlas choose", "fruit": "Any fruit tree", **FRUIT_TREES,
+              "leafy": "Any leafy tree", **LEAFY_TREES}
+
+
+def drawn_kind(picked: str, seed: int) -> str:
+    """The tree to draw for what was picked: the same one every time for the same person."""
+    group = list(TREE_GROUPS.get(picked, {}))
+    return group[seed % len(group)] if group else picked
+
+
+def _rows(names: dict) -> list:
+    return [{"id": k, "name": v} for k, v in names.items()]
+
+
 def tidy(got: dict) -> dict:
     """Fill in what an older or hand-edited notes file does not have."""
     got["order"] = [n for n in got["order"] if isinstance(n, str)] if isinstance(got.get("order"), list) else []
     for key in ("board", "care", "notes", "sittings", "noticed"):
         got[key] = [r for r in got[key] if isinstance(r, dict)] if isinstance(got.get(key), list) else []
+    got["skipped"] = [q for q in got["skipped"] if isinstance(q, str)] if isinstance(got.get("skipped"), list) else []
     for key in ("profile", "files", "pages", "heard"):
         if not isinstance(got.get(key), dict):
             got[key] = {}
+    if got.get("tree_kind") not in TREE_KINDS:
+        got["tree_kind"] = "atlas"
     for row in got["board"]:
         row["col"] = row.get("col") if row.get("col") in COLUMNS else "idea"
         row["tag"] = row.get("tag") if row.get("tag") in TAGS else "other"
@@ -538,6 +561,16 @@ def _done_copy(folder: Path) -> bool:
     return base.is_dir() and any(p.suffix.lower() == ".docx" for p in base.iterdir())
 
 
+#: Words at which a tree is drawn at full size: a short family book, about 48 printed pages.
+FULL_TREE_WORDS = 12000
+
+
+def fullness(words: int) -> float:
+    """0 to 1: how big and full to draw the tree. The square root, so an early chapter shows a
+    lot and a later one still shows."""
+    return round(min(1.0, max(0, words) / FULL_TREE_WORDS) ** 0.5, 3)
+
+
 def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
     """The tree to draw, counted from what is really there. No percent and no deadline."""
     if page_rows is None:
@@ -558,12 +591,17 @@ def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
         stage = n if there else stage
     grown = notes.get("grown") if isinstance(notes.get("grown"), int) else 0
     stage = max(stage, min(grown, len(TREE) - 1))
+    kept = notes.get("grown_words") if isinstance(notes.get("grown_words"), int) else 0
+    longest = max(words, kept)                              # like the stage, it never shrinks once noted
+    seed = int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)
+    picked = notes.get("tree_kind") or "atlas"
     return {"stage": stage, "stages": len(TREE), "name": TREE[stage][0], "say": TREE[stage][1],
             "next": TREE[stage + 1][1] if stage + 1 < len(TREE) else "",
             # What the drawing is made of, so every family tree looks like its own story.
             "roots": len(notes["facts"]) + sum(1 for r in notes["noticed"] if not r.get("gone") and not r.get("wait")),
             "branches": recordings, "leaves": min(400, words // 25), "blossoms": len(heard), "fruit": len(agreed),
-            "seed": int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)}
+            "words": longest, "fullness": fullness(longest), "kind": drawn_kind(picked, seed), "picked": picked,
+            "seed": seed}
 
 
 def checkin_row(folder: Path, notes: dict) -> dict:
@@ -594,7 +632,7 @@ def checkin(body: dict) -> dict:
     files = D._page_files(folder)
     got = tree(folder, notes, len(recs))
     if "every" in body or body.get("done") is True:
-        notes["checkin"], notes["grown"] = kept, got["stage"]
+        notes["checkin"], notes["grown"], notes["grown_words"] = kept, got["stage"], got["words"]
         D._save_notes(folder, notes)
     texts = D._transcripts(folder)
     rows = [D._recording_row(p, notes, texts, measure=False) for p in recs]
@@ -647,6 +685,81 @@ def missing_words(folder: Path, notes: dict) -> str:
             f"Story desk.{after}")
 
 
+# --------------------------------------------------------------------------
+#   Starting from recordings: what Atlas asks instead of guessing
+# --------------------------------------------------------------------------
+
+UNSURE_MAX, SKIP_MAX = 12, 400
+_UNNAMED = re.compile(r"^Speaker(?: \d+)?$")
+
+
+def _sample(rows: list, speaker: str, rid: str, private: set, notes: dict) -> dict:
+    """A line this voice said, to recognise it by. Never a "keep out" or "go gently" line."""
+    for row in rows:
+        if (row["speaker"] == speaker and (rid, row["i"]) not in private and len(row["words"].split()) >= 4
+                and not row["words"].startswith("(") and not touches(row["words"], notes)):
+            return row
+    return {}
+
+
+def unsure(folder: Path, notes: dict) -> list:
+    """The open questions for one person, from their recordings and their page. Code only:
+    a question is asked wherever the answer would otherwise have to be guessed. Nothing is
+    filled in, and a question the owner sets aside stays set aside."""
+    who = notes["profile"].get("called") or folder.name
+    out = []
+    recs = D._recording_files(folder)
+    texts = D._transcripts(folder)
+    waiting = [p for p in recs if p.name not in texts
+               and D._job_of(p).get("state") not in ("waiting", "working")]
+    if waiting:
+        n = len(waiting)
+        out.append({"id": "transcribe", "kind": "transcribe", "choices": [],
+                    "question": f"{n} recording{'' if n == 1 else 's'} of {who} "
+                                f"{'has' if n == 1 else 'have'} not been typed up into words. Type "
+                                f"{'it' if n == 1 else 'them'} up? Atlas needs the words before it can ask more."})
+    try:                                                    # no sample at all if private lines cannot be told apart
+        private, safe = {(r, i) for r, i, _w in out_lines(folder, notes)}, True
+    except D.Refused:
+        private, safe = set(), False
+    for path in reversed(recs):                             # the oldest recording first
+        if path.name not in texts:
+            continue
+        try:
+            rows = D.lines_of(D._tr()._read_transcript(str(D._inside(texts[path.name][0])))[0])
+        except (D.Refused, ValueError, OSError):
+            continue
+        rid = D._id("r", path.name)
+        title = (notes["recordings"].get(path.name) or {}).get("title") or path.stem
+        for speaker in dict.fromkeys(r["speaker"] for r in rows):
+            if not _UNNAMED.match(speaker):
+                continue
+            row = _sample(rows, speaker, rid, private, notes) if safe else {}
+            question = (f'In "{title}", who is {speaker}?' if speaker != "Speaker" else
+                        f'Atlas could not tell the voices apart in "{title}". If only one person speaks, '
+                        "who is it? Every line gets that name.")
+            out.append({"id": f"speaker:{rid}:{speaker}", "kind": "speaker", "question": question,
+                        "choices": [who], "rec": rid, "speaker": speaker,
+                        "sample": D._words(row.get("words"), 160) if row else "",
+                        "at": row.get("at", 0) if row else 0})
+    basics = [{**row, "kind": row["id"]} for row in missing(folder, notes)]
+    # Whether they are happy to be recorded comes before anything about the recordings.
+    out = [q for q in basics if q["id"] == "consent"] + out + [q for q in basics if q["id"] != "consent"]
+    return [q for q in out if q["id"] not in notes["skipped"]][:UNSURE_MAX]
+
+
+def skip_question(body: dict) -> dict:
+    """"Not sure" or "not now": the question is not asked again."""
+    with D._LOCK:
+        folder, notes = _open(body)
+        qid = body.get("id")
+        if not isinstance(qid, str) or qid not in [q["id"] for q in unsure(folder, notes)]:
+            raise D.Refused("That question is not there any more.", 404)
+        notes["skipped"] = (notes["skipped"] + [qid])[-SKIP_MAX:]
+        D._save_notes(folder, notes)
+    return {"said": "Left alone. Atlas won't ask that again."}
+
+
 def due() -> list:
     """People whose check-in is due, for the one place that decides when Atlas speaks up."""
     if not D.root(must=False):
@@ -674,6 +787,9 @@ _WHOSE = r"(?:(?P<mine>my)|(?P<x>[^,.?!]{1,60}?)(?:'s|s'|(?<=[a-z])s))"
 _STORY = _WHOSE + r" (?:life story|story|stories)"
 _OFTEN = r"(?P<often>every week|weekly|every (?:two|2) weeks|every other week|fortnightly|every month|monthly)"
 _ASKS = r"(?:check ?in(?: with me)?|ask me)"
+# "Show me Nana's story as a book" opens the book view; "save it as a PDF" writes the file.
+_ASKING = r"(?:(?:can|could|would|will) you )?(?:please )?"
+_AS_BOOK = r"(?:in|as) (?:a )?(?:real |printed )?book(?: form)?"
 _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
     ("look", r"(?:how(?:'?s| is| are)|how far along is|how far(?: along)? have (?:we|i) got with) " + _STORY
              + r"(?: (?:coming(?: along)?|going|getting on|looking|doing))?(?: so far)?"),
@@ -688,12 +804,25 @@ _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
     ("every", _ASKS + r" (?:about|on) " + _STORY + " " + _OFTEN),
     ("off", r"(?:stop (?:checking ?in(?: with me)?|asking(?: me)?)|(?:don'?t|do not) " + _ASKS + r") (?:about|on) "
             + _STORY + r"(?: anymore| any more)?"),
+    ("book", _ASKING + r"(?:show me|show|preview|let me see|let me look at) " + _STORY + " " + _AS_BOOK),
+    ("book", r"(?:can i see|i want to see|i'd like to see|i would like to see) " + _STORY + " " + _AS_BOOK),
+    ("book", r"what (?:would|will|does) " + _STORY + r" look (?:like )?(?:in|as) (?:a )?(?:real |printed )?book"
+             r"(?: look like)?"),
+    ("book", _ASKING + r"(?:make|turn) " + _STORY + r" (?:in)?to (?:a )?(?:real |printed )?book"),
+    ("book", _ASKING + r"(?:show me|preview) (?:the |a )?book (?:of|for) " + _STORY),
+    ("pdf", _ASKING + r"(?:save|export|make|turn) " + _STORY + r" (?:(?:as|to|into) )?(?:a )?pdf"),
+    ("pdf", _ASKING + r"(?:save|export|make) (?:me )?a pdf (?:of|from) " + _STORY),
 ))
-_SPELT = {"mom": "mum", "mommy": "mum", "mummy": "mum", "daddy": "dad"}
+#: One word for each relative, so "grandma" finds a card that says "grandmother".
+_SPELT = {"mom": "mum", "mommy": "mum", "mummy": "mum", "mama": "mum", "mother": "mum", "daddy": "dad", "father": "dad",
+          "grandmother": "grandma", "granny": "grandma", "gran": "grandma", "grandfather": "grandpa",
+          "grandad": "grandpa", "granddad": "grandpa", "auntie": "aunt"}
 
 
 def _key(words: str) -> str:
-    said = re.sub(r"^(?:my|our) ", "", " ".join(str(words or "").casefold().split()))
+    # Typed without the accent ("Jose") still means "José".
+    plain = re.sub(r"[\u0300-\u036f]", "", unicodedata.normalize("NFKD", str(words or "")))
+    said = re.sub(r"^(?:my|our) ", "", " ".join(plain.casefold().split()))
     return " ".join(_SPELT.get(w, w) for w in said.split())
 
 
@@ -724,6 +853,13 @@ _HELP = re.compile(
     r"(?:(?:(?:(?:my|our) )?" + _KIN + r"(?: life)? (?:stor(?:y|ies)|memoirs?|memories))"
     r"|(?:(?:a|my) (?:family )?memoirs?)|(?:my life story)"
     r"|(?:(?:the )?(?:stories|memories|life story) of (?:my|our) " + _KIN + r"))(?: down)?", re.I)
+#: "How do I record my grandpa?" is the desk's job too, with no word "story" in it.
+_RECORD = re.compile(
+    r"(?:(?:can|could|will|would) you )?(?:please )?(?:help me(?: to)?|i(?:'d| would)? (?:want|like|love) to|how (?:do|can|should) i) "
+    r"(?:record|interview) (?:my|our) " + _KIN + r"(?: talking)?", re.I)
+_WHERE = re.compile(
+    r"where (?:are|is|do you (?:keep|save|put)) (?:my|our|the) (?:family )?(?:story|stories|story desk)(?: files?)?"
+    r"(?: (?:saved|kept|stored))?", re.I)
 ABOUT_DESK = ("The Story desk is made for that: you record them or type, Atlas asks questions and points things out, "
               "and it never writes the story for you. Say \"open the story desk\". On the phone it is under Brain, "
               "Story desk.")
@@ -749,7 +885,13 @@ def hear(text) -> "dict | None":
     said = " ".join(str(text or "").replace("\u2019", "'").split()).strip(" .!?")
     said = re.sub(r"^(?:(?:hey|ok|okay) )?atlas[, ]+", "", said, flags=re.I)
     said = re.sub(r"[, ]+(?:please|thanks|thank you|atlas)$", "", said, flags=re.I)
-    if _HELP.fullmatch(said):
+    if _WHERE.fullmatch(said):
+        try:
+            desk = D.root(must=False)
+        except (D.Refused, OSError):
+            desk = None
+        return {"desk_files": str(desk)} if desk else None
+    if _HELP.fullmatch(said) or _RECORD.fullmatch(said):
         return {"desk_help": True}
     if _FOR_ME.fullmatch(said):
         return {"desk_help": "write"}
@@ -772,7 +914,7 @@ def hear(text) -> "dict | None":
             return None
         # "How is Harry Potter's story going" is for the model. A request to set or
         # stop a check-in is clearly about the desk, so a miss is said.
-        if not found and (what in ("look", "missing") or m.group("mine")):
+        if not found and (what in ("look", "missing", "book", "pdf") or m.group("mine")):
             return None
         often = str(m.groupdict().get("often") or "").lower()
         every = "off" if what == "off" else "month" if "month" in often else \
@@ -780,12 +922,29 @@ def hear(text) -> "dict | None":
         got = {"who": who, "found": found, "every": every}
         if what == "missing":
             got["missing"] = True
+        if what in ("book", "pdf"):
+            got["book"] = what
         return got
     return None
 
 
+def opens_book(heard: dict) -> str:
+    """The person whose book view the app that asked should open, or "" when it should not."""
+    found = heard.get("found") or []
+    if not heard.get("book") or len(found) != 1:
+        return ""
+    try:
+        folder = D._person(found[0][0])
+        return found[0][0] if D._page_files(folder) else ""
+    except (D.Refused, OSError):
+        return ""
+
+
 def answer(heard: dict) -> str:
     """The words to say, all of them written by code: no recording, quote, care note or page text."""
+    if heard.get("desk_files"):
+        return (f"On this PC, in {heard['desk_files']}. Each person has a folder there with their recordings, "
+                "their writing and a notes file. They are ordinary files you own.")
     if heard.get("desk_help"):
         return NOT_FOR_YOU if heard["desk_help"] == "write" else ABOUT_DESK
     found = heard.get("found") or []
@@ -796,6 +955,11 @@ def answer(heard: dict) -> str:
         return f"That could be {', '.join(names[:-1])} or {names[-1]}. Say it again with their full name."
     pid, name, _rel = found[0]
     try:
+        if heard.get("book") == "pdf":
+            return D._book().book_pdf({"person": pid})["said"]
+        if heard.get("book"):
+            got = D._book().book_view(pid)
+            return " ".join([f"Opening {name}'s story as a book: {got['said']}", *got["warnings"]])
         if heard.get("missing"):
             return missing_words(*_open({"person": pid}))
         every = heard.get("every")
@@ -909,12 +1073,17 @@ def chat_plan(args: dict) -> tuple:
             return {"problem": "the Story desk has not been set up on this PC yet. The owner opens it once."}, title
         if what == "person":
             relation = D._words(args.get("relation"), ABOUT["relation"])
+            kind = str(args.get("tree") or "atlas")
+            if kind not in TREE_KINDS:
+                return {"problem": "the story tree can be a fruit tree (orange, avocado, coffee, cherry blossom), "
+                                   "a leafy tree (oak, willow, maple), or left to Atlas."}, title
             if os.path.lexists(D.root() / words):
                 return {"problem": f"there is already a folder called {words}."}, title
             card_words = (f"Add a person to the Story desk, on this PC:\n\nName: {words}\n"
                           + (f"Who they are to you: {relation}\n" if relation else "")
+                          + (f"Their story tree: {TREE_KINDS[kind]}\n" if kind != "atlas" else "")
                           + "\nIt does not mark that they agreed to be recorded, and nothing is recorded.")
-            return {"add": what, "words": words, "relation": relation}, card_words
+            return {"add": what, "words": words, "relation": relation, "tree": kind}, card_words
         folder, _notes_, name = _find_one(args.get("name"))
     except D.Refused as exc:
         return {"problem": exc.said}, title
@@ -931,7 +1100,7 @@ def chat_run(state: dict) -> dict:
     """The card said yes: save exactly what it showed."""
     try:
         if state["add"] == "person":
-            got = D.person_add({"name": state["words"]})
+            got = D.person_add({"name": state["words"], "tree_kind": state.get("tree") or "atlas"})
             if state.get("relation"):
                 profile_set({"person": got["person"], "relation": state["relation"]})
             return {"ok": True, "said": got["said"]}
@@ -1136,6 +1305,7 @@ def finish(body: dict) -> dict:
     with open(target, "xb") as handle:
         handle.write(data)
     notes["grown"] = len(TREE) - 1
+    notes["grown_words"] = tree(folder, notes, len(D._recording_files(folder)))["words"]
     D._save_notes(folder, notes)
     return {"said": f"Finished: {target.name}, in {folder.name}'s \"{FINISHED}\" folder. {name}. "
                     "Atlas sent it nowhere. Printing or sharing it is up to the two of you."}
@@ -1290,6 +1460,9 @@ def choices() -> dict:
             "noticed_kinds": [{"id": k, "name": v} for k, v in NOTICED.items()],
             "every": [{"id": k, "name": v[0]} for k, v in EVERY.items()],
             "tree_stages": [{"name": n, "say": s} for n, s in TREE],
+            "tree_kinds": _rows({"atlas": "Let Atlas choose", "fruit": "Fruit tree", "leafy": "Leafy tree"}),
+            "fruit_trees": _rows({"fruit": TREE_KINDS["fruit"], **FRUIT_TREES}),
+            "leafy_trees": _rows({"leafy": TREE_KINDS["leafy"], **LEAFY_TREES}),
             "went": [{"id": k, "name": v} for k, v in WENT.items()],
             "page_states": [{"id": k, "name": v} for k, v in PAGE_STATES.items()],
             "angles": [{"id": k, "name": v[0], "about": v[1]} for k, v in ANGLES.items()],
@@ -1302,6 +1475,7 @@ def view(folder: Path, notes: dict) -> dict:
     return {"profile": {k: str(notes["profile"].get(k) or "") for k in (*ABOUT, "photo")},
             "goal": notes["profile"].get("goal") or "unsure", "notice": notes["profile"].get("notice") is not False,
             "noticed": [r for r in notes["noticed"] if not r.get("gone")],
+            "unsure": unsure(folder, notes),
             "board": notes["board"], "care": notes["care"], "notes": notes["notes"], "sittings": notes["sittings"][:30],
             "files": [{"id": D._id("x", p.name), "name": p.name, "picture": p.suffix.lower() in PICTURES,
                        "bytes": p.stat().st_size, "about": str((notes["files"].get(p.name) or {}).get("about") or ""),
@@ -1311,5 +1485,6 @@ def view(folder: Path, notes: dict) -> dict:
 
 DOS = {"profile": profile_set, "card": card, "care": care, "note": note, "sitting": sitting, "file_set": file_set,
        "page_state": page_state, "plan": plan, "prepare": prepare, "spark": spark,
-       "page_order": page_order, "notice": notice, "checkin": checkin, "final_check": final_check, "finish": finish}
+       "page_order": page_order, "notice": notice, "checkin": checkin, "final_check": final_check, "finish": finish,
+       "skip_question": skip_question}
 SLOW = ("prepare", "spark", "notice")

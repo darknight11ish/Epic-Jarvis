@@ -179,6 +179,22 @@
     }
   ],
 
+  "tuned_arm64-v8a": {
+    "abi": "arm64-v8a",
+    "path": "app/src/main/jniLibs/arm64-v8a/libjarvis_llama_armv82.so",
+    "arch": "armv8.2-a+dotprod+fp16+i8mm",
+    "size_bytes": 4312832,
+    "sha256": "8277292637bd20f5054f442f7860446c52aece1de15ce1fcdb3eb668fc351b15",
+    "stripped": true,
+    "load_align": "0x4000",
+    "jni_symbols": 8,
+    "built_by": ".github/workflows/native-arm-build.yml (same pinned source and NDK r27c as above)",
+    "workflow_run": "https://github.com/darknight11ish/Epic-Jarvis/actions/runs/52058584205",
+    "commit": "17caa6d5b2dba80711b1a4108f1dc23b96816673",
+    "build_info": "BUILD-INFO-arm64-v8a-armv82.txt",
+    "on_device": "not tried yet"
+  },
+
   "verification": {
     "static": {
       "jni_symbols_expected": 8,

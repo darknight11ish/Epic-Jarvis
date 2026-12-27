@@ -48,10 +48,20 @@ export const ACTIONS = [
   "edit",
   "creator_read",
   "creator_install",
+  "check",
+  "check_add",
+  "check_status",
 ];
 
 /** The actions that raise a card on the PC, and so wait for a live link. */
-export const CARD_ACTIONS = ["install", "enable", "edit", "creator_install"];
+export const CARD_ACTIONS = [
+  "install",
+  "enable",
+  "edit",
+  "creator_install",
+  "check",
+  "check_add",
+];
 
 /** The PC's answer when it has no Creator mode module yet. */
 export const CREATOR_MISSING =

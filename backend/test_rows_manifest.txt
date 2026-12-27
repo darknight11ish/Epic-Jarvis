@@ -64,6 +64,7 @@ bool quiet_recall
 bool read_moment
 bool routines_enabled
 bool sandbox_exec
+bool say_missed_tool
 bool screen_picture
 bool screenshot_search
 bool search_everywhere_chats
@@ -76,6 +77,7 @@ bool second_card_suggest_struggle
 bool show_where_enabled
 bool skip_questions
 bool smartwatch_notifications
+bool steady_tool_picking
 bool story_backup
 bool talk_to_type
 bool timeline_chats
@@ -134,6 +136,7 @@ bool-no-toggle price_radar
 bool-no-toggle product_check
 bool-no-toggle quiet_recall
 bool-no-toggle routines_enabled
+bool-no-toggle say_missed_tool
 bool-no-toggle screenshot_search
 bool-no-toggle search_everywhere_chats
 bool-no-toggle search_everywhere_facts
@@ -145,6 +148,7 @@ bool-no-toggle second_card_suggest_struggle
 bool-no-toggle show_where_enabled
 bool-no-toggle skip_questions
 bool-no-toggle smartwatch_notifications
+bool-no-toggle steady_tool_picking
 bool-no-toggle story_backup
 bool-no-toggle talk_to_type
 bool-no-toggle timeline_chats
@@ -192,6 +196,7 @@ choice live_cloud_voice
 choice live_end_rule
 choice live_finish_wait
 choice live_phone_open_apps
+choice live_slow_answers
 choice live_speak_up
 choice live_speed
 choice memory_total_chars
@@ -244,6 +249,7 @@ number voice_graphics_card_auto
 number voice_on_graphics_card
 number watch_star_floor
 number watch_star_jump
+toggle adblock-switch
 toggle autostart
 toggle be-switch
 toggle br-senders

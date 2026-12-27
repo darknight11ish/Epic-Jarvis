@@ -499,6 +499,11 @@ REQUIRED_CHECKS = ("rust", "frontend", "backend", "backend-windows",
 #: case-insensitively: `darknight11ish/epic-jarvis` is the same repository.
 OWN_REPO = "darknight11ish/Epic-Jarvis"
 
+#: The same repository under its old and its new name (renamed to Atlas,
+#: 2026-12-27). Both are the owner's own, so the floor above and the self-code
+#: rule hold before the rename and after it. `is_own_repo` is the one test.
+OWN_REPO_NAMES = (OWN_REPO, "darknight11ish/Atlas")
+
 #: OWN_REPO's own name, without the owner - how the owner says it when he is not
 #: reading GitHub's "owner/name" form ("Epic-Jarvis", "the Epic-Jarvis repo").
 #: `_check_repo` resolves that name to the full form (2026-11-18).
@@ -2915,9 +2920,15 @@ SELF_CODE_UNREADABLE = (
     "not make it.")
 
 
+def is_own_repo(repo) -> bool:
+    """True when `repo` names the owner's own repository, old name or new."""
+    name = str(repo or "").strip().lower()
+    return name in (own.lower() for own in OWN_REPO_NAMES)
+
+
 def _is_atlas_own_repo(repo: str, worktree: str = "") -> bool:
     """True when this repository holds Atlas's own code (see the note above)."""
-    if str(repo or "").strip().lower() == OWN_REPO.lower():
+    if is_own_repo(repo):
         return True
     if worktree:
         gate = os.path.join(str(worktree), "jarvis-backend", "jarvis_gate.py")
@@ -6175,6 +6186,32 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     )
 
 
+def rerun_is_safe(repo: str, run_id: str, *, fetch: Optional[Callable] = None,
+                  token: Optional[str] = None) -> bool:
+    """True only for a finished, failed run that a pull request from the
+    repository's own branches started. Re-running one of those cannot publish
+    anything; a run on a branch push can (a release is made there). Used by
+    "no cards for low-risk steps". Cannot tell: False, so a card is raised."""
+    try:
+        repo = _check_repo(repo)
+        run_id = _check_number(run_id, "workflow run")
+        token = token if token is not None else _token()
+        if not token:
+            return False
+        doc, err = _read(fetch or _default_fetch,
+                         f"{_repo_path(repo)}/actions/runs/{run_id}",
+                         _headers(token), token)
+        if err or not isinstance(doc, dict):
+            return False
+        head = str((doc.get("head_repository") or {}).get("full_name") or "")
+        return (str(doc.get("status") or "") == "completed"
+                and str(doc.get("conclusion") or "") in ("failure", "timed_out")
+                and str(doc.get("event") or "") == "pull_request"
+                and head.casefold() == repo.casefold())
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
 def plan_create_repo(args: Optional[dict] = None) -> Request:
     """Create ONE new empty repository on the owner's own account.
 
@@ -7278,6 +7315,11 @@ BATCH_NUMBERS_ONLY = ("docs/README.md",)
 #: One generator's own time limit, seconds.
 BATCH_REBUILD_TIMEOUT = 300.0
 
+#: The first line of a batch pull request's text. Merging by itself looks for
+#: it and leaves a batch alone.
+BATCH_INTRO = ("Several pull requests combined by Atlas, so they are tested "
+               "together:")
+
 BATCH_TOUCHES = (
     "This can PUSH one NEW branch to the repository and open ONE pull request "
     "from it, in your name. It merges NOTHING and never turns on auto-merge: "
@@ -7385,8 +7427,7 @@ def plan_batch(args: Optional[dict] = None, *, git: Optional[Callable] = None,
         title = f"Batch of {len(numbers)} pull requests"
     title = _check_pr_title(title)
     body = _check_pr_body("\n".join(
-        ["Several pull requests combined by Atlas, so they are tested "
-         "together:", ""]
+        [BATCH_INTRO, ""]
         + [f"- #{p['number']} {_short(p['title'], 50)} ({p['sha'][:12]})"
            for p in pulls]))
     worktree = os.path.join(scratch_root(), open_pr_folder_name(repo, branch))
@@ -9711,7 +9752,7 @@ def _check_plan(repo: str, base_ref: str, sha: str, fetch: Callable,
     "Nothing was merged."; the cockpit adds nothing (its footer already says it
     only read). `problem kind` is "" when a `plan` was built.
     """
-    if str(repo or "").strip().lower() == OWN_REPO.lower():
+    if is_own_repo(repo):
         return {"mode": "named", "names": tuple(REQUIRED_CHECKS),
                 "runs": runs, "source": "your own Epic-Jarvis repository"}, "", ""
     rules, status, err, said = _raw_read(

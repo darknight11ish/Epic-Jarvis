@@ -172,4 +172,23 @@ class TaskProgressTest {
         assertNull(TaskProgress.homeItem(only))
         assertEquals("Computer control", TaskProgress.homeItem(read(full))?.title)
     }
+
+    @Test fun a_scheduled_run_is_named_from_the_schedule_or_plainly() {
+        val row = read("""{"history": [{"id": "sched_s1_5", "kind": "scheduled", "job": "s1",
+            "title": "A scheduled job", "outcome": "done"}]}""").history[0]
+        assertEquals("s1", row.job)
+        assertEquals("Scheduled: summarize my week",
+            TaskProgress.scheduledTitle("  summarize my week "))
+        assertEquals("A scheduled job", TaskProgress.scheduledTitle(null))
+        assertEquals("A scheduled job", TaskProgress.scheduledTitle(""))
+        assertEquals("Newest answer: Busy week.", TaskProgress.answerLine("Busy week."))
+        assertNull(TaskProgress.answerLine(" "))
+    }
+
+    @Test fun open_my_tasks_is_the_only_route_that_opens_the_tasks_screen() {
+        assertEquals("tasks", TaskProgress.openFromRoute("""{"open_brain": "tasks"}"""))
+        assertNull(TaskProgress.openFromRoute("""{"open_brain": "projects"}"""))
+        assertNull(TaskProgress.openFromRoute("not json"))
+        assertNull(TaskProgress.openFromRoute(null))
+    }
 }

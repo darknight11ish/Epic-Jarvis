@@ -31,6 +31,13 @@ The owner's choice of 2026-09-28 (docs/RESEARCH-AUDIT-2026-09-28.md section
         meta names the conversation; jarvis_chat_log.brief() gives its
         title without opening a message. It deletes nothing.
 
+    GET /api/tools/history
+        (2026-12-27) "Which tools were on, off, used or not used?": every
+        tool with its switch, how often it ran in the last 90 days and the
+        latest on/off changes, read from the log (jarvis_skill_discovery
+        .tool_history). Names, counts and times - no words from any chat.
+        Withheld under App lock or the hidden lists, like the rest.
+
     GET /api/guardian/snapshots?limit=<n>
     GET /api/guardian/diff?path=<file>&sha_before=<sha256>
         (2026-10-18, LM-2A; JARVIS-API section 140) "What did Jarvis change,
@@ -150,6 +157,14 @@ COCKPIT_PATH = "/api/today/cockpit"
 #: chip (Pillar 24-B). Desktop-only: a request from another device is refused
 #: before anything is read (see `handle_get`'s `peer`/`local`).
 SELECTION_PATH = "/api/selection"
+#: "Which tools were on, off, used or not used" (the owner's question of
+#: 2026-12-27): names, counts and times from the log. Never words.
+TOOL_HISTORY_PATH = "/api/tools/history"
+TOOL_HISTORY_DAYS = 90
+TOOL_CHANGES_SHOWN = 30
+TOOL_HISTORY_NOTE = ("Counts what the AI model asked for. Answers that needed no "
+                     "AI model, and changes made by editing the settings file, are "
+                     "not listed.")
 #: One person's dossier (Pillar 16's read-only builder, #540's module), opened
 #: by clicking a person in the apps' "People and things" (LM-4). A GET; the
 #: module is the authority on the answer and on its own privacy rule.
@@ -173,7 +188,7 @@ PHONE_TEXTS_PATH = "/api/phone/texts"
 PATHS = (SEARCH_PATH, FACT_HISTORY_PATH, CONVERSATION_FACTS_PATH, PC_HELP_PATH,
          FACT_CHAT_PATH, COCKPIT_PATH, GUARDIAN_SNAPSHOTS_PATH,
          GUARDIAN_DIFF_PATH, SELECTION_PATH, PEOPLE_DOSSIER_PATH,
-         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH)
+         RECENT_CHANGES_PATH, MESSAGE_PINS_PATH, TEXTS_PATH, TOOL_HISTORY_PATH)
 
 UPDATE = ("This PC's Jarvis is missing part of this feature. Run apply-patches.ps1 on the PC "
           "to update it.")
@@ -611,6 +626,68 @@ def _recent_changes_answer() -> tuple:
                  "source": SOURCE_NAME}
 
 
+def tool_history_view(params, *, history=None, enabled=None, known=None,
+                      label=None, logging=None) -> tuple:
+    """(status, reply) for GET /api/tools/history: every tool with whether it
+    is on, how often it ran in the last 90 days, and the latest on/off changes.
+    The keyword arguments are for tests."""
+    view = _lock_view(params)
+    if view.get("locked"):
+        return 200, {"ok": False, "withheld": True, "why": view.get("why") or "",
+                     "tools": [], "changes": []}
+    try:
+        import jarvis_asks_first as AF
+        if history is None:
+            import jarvis_skill_discovery as SD
+            history = SD.tool_history(TOOL_HISTORY_DAYS)
+        if enabled is None:
+            enabled = AF.tools_enabled_set()
+        if known is None:
+            import jarvis_agent as AG
+            known = [n for n in AG.TOOLS if n not in AG.COMBINED_TOOLS]
+        label = label or AF.tool_label
+        if logging is None:
+            import jarvis_framework as fw
+            logging = fw.logging_enabled() if hasattr(fw, "logging_enabled") else True
+    except Exception as exc:                                 # noqa: BLE001
+        return 503, {"ok": False, "error": f"Tool history is not available on this PC "
+                                           f"({type(exc).__name__})."}
+
+    def members(name: str) -> tuple:
+        """A group switch ("the GitHub tools") in an older log line."""
+        try:
+            if AF.real_tool(name) == AF.GITHUB_TOOLS_GROUP:
+                return tuple(AF.GITHUB_TOOLS)
+            return tuple(AF.tools_many_names(name)) or (AF.real_tool(name),)
+        except Exception:                                    # noqa: BLE001
+            return (name,)
+
+    changes: list = []
+    newest: dict = {}
+    for row in history.get("switches") or []:
+        for name in members(row["tool"]):
+            before = newest.get(name)
+            # One change can be in the log twice: its own line and the card's.
+            if before and before["on"] == row["on"] and row["t"] - before["at"] < 10:
+                continue
+            item = {"at": row["t"], "tool": name, "label": label(name), "on": row["on"]}
+            newest[name] = item
+            changes.append(item)
+    used = history.get("tools") or {}
+    names = list(known) + sorted(n for n in used if n not in set(known))
+    rows = []
+    for name in names:
+        got = used.get(name) or {}
+        rows.append({"tool": name, "label": label(name), "on": name in enabled,
+                     "used": got.get("used", 0), "failed": got.get("failed", 0),
+                     "not_run": got.get("not_run", 0), "last_used": got.get("last_used"),
+                     "changed": (newest.get(name) or {}).get("at")})
+    rows.sort(key=lambda r: (-(r["last_used"] or 0), not r["on"], r["label"].lower()))
+    return 200, {"ok": True, "withheld": False, "days": TOOL_HISTORY_DAYS,
+                 "logging": bool(logging), "note": TOOL_HISTORY_NOTE, "tools": rows,
+                 "changes": changes[::-1][:TOOL_CHANGES_SHOWN]}
+
+
 def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     """(http status, reply) for one of PATHS. Never raises.
 
@@ -621,6 +698,8 @@ def handle_get(path: str, query: str = "", *, peer=None, local=None) -> tuple:
     `jarvis_owner_check.from_this_pc` answers for a request with no peer the
     way it always has.
     """
+    if path == TOOL_HISTORY_PATH:
+        return tool_history_view(parse_qs(query or "", keep_blank_values=True))
     if path == TEXTS_PATH:
         # The skip list, the pause and the schedule - never a message.
         try:

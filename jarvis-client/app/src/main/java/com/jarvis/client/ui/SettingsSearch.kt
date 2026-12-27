@@ -382,7 +382,8 @@ object SettingsSearch {
         ),
         Row(
             key = "browser-engine", title = "Browser without a window",
-            label = "Headless browser; Obscura; read a page; no window",
+            label = "Headless browser; Obscura; read a page; no window; " +
+                "ad blocker; ads and trackers; Block ads and trackers",
             quotes = listOf("Browser without a window (Obscura)"),
             // The section's heading is the words module's own constant, so
             // the quote is looked for there rather than in the plate.
@@ -665,9 +666,16 @@ object SettingsSearch {
         Row(
             key = "reach-atlas", title = "Reach Atlas from anywhere",
             label = "shortcuts to Atlas; open Atlas from another app; assistant; " +
-                "home button; hold the home button; share; share sheet; highlight text; " +
+                "home button; hold the home button; power button; small panel; pop-up; " +
+                "read to me; car; bluetooth; headphones; plug in at night; brief aloud; " +
+                "android auto; lock screen; counts widget; " +
+                "share; share sheet; highlight text; " +
                 "select text; Ask Atlas; tile; widget; app icon",
-            quotes = listOf("Hold the home button", "Share from any app", "Highlight words"),
+            quotes = listOf(
+                "Hold the home or power button", "Small panel over other apps", "Atlas reads to you",
+                "Atlas in Android Auto", "Lock screen",
+                "Share from any app", "Highlight words",
+            ),
             source = JUMP + listOf("net/ReachWords.kt", PLATES + "ReachAtlasPlate.kt"),
         ),
         Row(
@@ -765,7 +773,8 @@ object SettingsSearch {
                 "carry on a dropped file send from your phone; " +
                 "carry on a dropped file send from your phone; " +
                 "clear old screenshots, keeping the details; only clear pictures older than; " +
-                "search the words in my screenshots",
+                "search the words in my screenshots; " +
+                "steadier tool picking; say when a switched-off tool might have helped",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.

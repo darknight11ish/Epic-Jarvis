@@ -385,6 +385,8 @@ data class HomeState(
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
+    /** "This phone is older than your PC" and the like (net/VersionMatch.kt). */
+    val versionNotice: String? = null,
     val streaming: Boolean,
     val face: Face,
     val bindings: Bindings,
@@ -945,7 +947,12 @@ internal fun HomeState.micPressWorksWhileBusy(): Boolean =
  */
 @Composable
 private fun HomeNotice(state: HomeState, actions: HomeActions) {
-    val text = state.notice ?: return
+    val text = state.notice
+    if (text == null) {
+        // One notice at a time: the version one waits for any other to go.
+        state.versionNotice?.let { Notice(it, actions.onDismissVersionNotice) }
+        return
+    }
     val problem = state.noticeProblem
     if (problem == null && SecurityRules.offersLockSettings(text)) {
         Notice(
@@ -1030,6 +1037,7 @@ data class HomeActions(
     val onAmend: suspend (id: String, note: String) -> Unit,
     val onReconnect: () -> Unit,
     val onDismissNotice: () -> Unit,
+    val onDismissVersionNotice: () -> Unit = {},
     val onOpenChecks: () -> Unit,
     /**
      * The standing model line's ONE action (the owner's decision of
@@ -2124,6 +2132,7 @@ private fun ConversationList(
     // which words a card draws.
     val cardMode by com.jarvis.client.JarvisRuntime.cardMode.collectAsState()
     val cardMoreLabel by com.jarvis.client.JarvisRuntime.cardMoreLabel.collectAsState()
+    val cardLook by com.jarvis.client.JarvisRuntime.cardLook.collectAsState()
     LazyColumn(
         state = listState,
         modifier = modifier,
@@ -2166,6 +2175,7 @@ private fun ConversationList(
                     // cosmetic only - it changes which words are drawn.
                     cardMode = cardMode,
                     moreLabel = cardMoreLabel,
+                    cardLook = cardLook,
                     onApprove = { onReset ->
                         val handler = actions.onApproveWithReset
                         if (handler != null) handler(item, onReset) else actions.onApprove(item)
@@ -2551,6 +2561,28 @@ private fun StatusLine(
                 state = state,
                 actions = actions,
                 modelDown = modelDown,
+            )
+        }
+
+        // The moon while quiet hours run on this phone (PhoneQuiet).
+        val quietNow by androidx.compose.runtime.produceState(false) {
+            while (true) {
+                value = com.jarvis.client.JarvisRuntime.phoneQuietNow()
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
+        if (quietNow) {
+            com.jarvis.client.ui.parts.StatusArt(
+                com.jarvis.client.ui.theme.MotionArea.MOON,
+                Modifier.padding(end = 6.dp).semantics { contentDescription = "Quiet hours" },
+            )
+        }
+        // The hourglass while a card waits for the owner's answer.
+        if (linked && !state.stale && state.pending.isNotEmpty()) {
+            com.jarvis.client.ui.parts.StatusArt(
+                com.jarvis.client.ui.theme.MotionArea.HOURGLASS,
+                Modifier.padding(end = 6.dp),
+                colour = chrome.warnMark,
             )
         }
 
@@ -3334,7 +3366,7 @@ private fun ApprovalsOffPlate() {
 @Composable
 private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Boolean) {
     val kinds = HomeStatus.order(
-        notice = state.notice != null,
+        notice = state.notice != null || state.versionNotice != null,
         lockdown = state.lockdown,
         trusted = state.trusted != null,
         approvalsOff = state.approvalsOff,
@@ -4700,6 +4732,10 @@ private fun Reply(
     LaunchedEffect(streaming) {
         if (!streaming) com.jarvis.client.JarvisRuntime.refreshChatTools()
     }
+    // For the done checkmark: only an answer that streamed while shown.
+    var sawStreaming by remember { mutableStateOf(false) }
+    if (streaming) sawStreaming = true
+    val finishedHere = sawStreaming && !streaming
     // The same menu, asked for in words instead of with the chevron (the
     // owner's field test of 2026-11-01: "was this answer right?"). Only a
     // FINISHED answer opens: mid-stream there is no whole answer to mark, to
@@ -4759,6 +4795,15 @@ private fun Reply(
                 // offers to be marked or pinned.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Kicker("Atlas", color = if (streaming) LocalAccent.current else null)
+                    // The checkmark draws itself when an answer watched here
+                    // finishes; an older answer scrolled past has none.
+                    if (!streaming && finishedHere && text.isNotBlank()) {
+                        com.jarvis.client.ui.parts.StatusArt(
+                            com.jarvis.client.ui.theme.MotionArea.CHECKMARK,
+                            Modifier.padding(start = 6.dp),
+                            size = 14.dp,
+                        )
+                    }
                     if (!streaming && text.isNotBlank()) {
                         Spacer(Modifier.weight(1f))
                         MessageActionsButton(
@@ -4779,7 +4824,13 @@ private fun Reply(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        WorkingDots(chrome.textMid)
+                        // Waiting (a card, or the model waking up) is an
+                        // hourglass; working is the turning dots.
+                        if (waiting != null && com.jarvis.client.net.Steps.isWaiting(waiting)) {
+                            com.jarvis.client.ui.parts.StatusArt(com.jarvis.client.ui.theme.MotionArea.HOURGLASS)
+                        } else {
+                            WorkingDots(chrome.textMid)
+                        }
                         Text(
                             // What it is doing or waiting on, when the desktop
                             // says - "Searching the web", "Waiting for your
@@ -6481,9 +6532,16 @@ private fun Composer(
         onSend = actions.onSendKept,
         onRemove = actions.onRemoveKept,
     )
+    // Notes, reminders and phone chats going to the PC, and what synced.
+    com.jarvis.client.ui.parts.PhoneSyncPlate(
+        canSend = state.link == LinkState.CONNECTED && !state.stale,
+    )
     state.phoneOffer?.let {
         com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
     }
+    // Choosing, downloading or testing the phone's model (phonemodel/).
+    val phoneModelCard by com.jarvis.client.JarvisRuntime.phoneModelCard.collectAsState()
+    phoneModelCard?.let { com.jarvis.client.ui.parts.PhoneModelCardView(it) }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
@@ -6784,6 +6842,7 @@ private fun Composer(
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
         var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
+        var tidyAsk by remember { mutableStateOf<com.jarvis.client.ui.parts.TidyAsk?>(null) }
         // Side by side, not a row each: every row here is a row the chat and
         // an approval card do not get. An open voice draft takes its own line.
         FlowRow(
@@ -6793,11 +6852,14 @@ private fun Composer(
             com.jarvis.client.ui.parts.DictateButton(
                 onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
                 onHeard = { heardWords = it },
+                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
             )
             com.jarvis.client.ui.parts.VoiceDraftBar(
                 onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
                 onHeard = { heardWords = it },
+                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
             )
+            com.jarvis.client.ui.parts.TidyBar(text, actions.onDraftChange, ask = tidyAsk)
         }
         com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
@@ -7016,7 +7078,7 @@ private fun VoiceBar(
             .background(chrome.surface1)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        if (state.notice != null) {
+        if (state.notice != null || state.versionNotice != null) {
             HomeNotice(state, actions)
             Gap(8)
         }

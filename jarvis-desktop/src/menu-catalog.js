@@ -404,6 +404,7 @@ export const MENUS = [
     "title": "Approval cards",
     "about": "How much of a card is shown at first: a short summary, or everything.",
     "apps": [
+      "desktop",
       "phone"
     ],
     "area": "settings",
@@ -1370,7 +1371,7 @@ export const MENUS = [
   {
     "id": "settings.skills-menu",
     "title": "Skills",
-    "about": "The skills Jarvis may follow: install one, import your Hermes skills, turn one off and back on, and edit one.",
+    "about": "The skills Jarvis may follow: check one is safe, install one, import your Hermes skills, turn one off and back on, and edit one.",
     "apps": [
       "desktop"
     ],
@@ -1387,7 +1388,8 @@ export const MENUS = [
       "the skills menu",
       "my skills",
       "hermes skills",
-      "install a skill"
+      "install a skill",
+      "check an add-on"
     ]
   },
   {
@@ -1818,6 +1820,25 @@ export const MENUS = [
     "why": "",
     "names": [
       "model"
+    ]
+  },
+  {
+    "id": "brain.tab.tasks",
+    "title": "Tasks",
+    "about": "Running, scheduled, finished and approved.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "brain",
+    "view": "tasks",
+    "kind": "tab",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "A job or a reminder that needs you shows here; it must stay reachable.",
+    "names": [
+      "tasks"
     ]
   },
   {
@@ -2801,10 +2822,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "tasks",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": "brain.tab.tasks",
     "hide": true,
     "collapse": true,
     "why": "",
@@ -2845,10 +2866,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "tasks",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": "brain.tab.tasks",
     "hide": false,
     "collapse": false,
     "why": "On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
@@ -3285,6 +3306,7 @@ export const NEVER_HIDE = [
   "settings.about",
   "settings.notifications",
   "settings.menu-visibility",
+  "brain.tab.tasks",
   "brain.tab.myday",
   "brain.tab.trust",
   "brain.tab.watch",
@@ -3366,6 +3388,7 @@ export const ALIASES = {
   "chatbot driver": "brain.work.chatbot",
   "chatbot keys": "settings.chatbot-api-keys",
   "chatbots": "group.chatbots",
+  "check an add-on": "settings.skills-menu",
   "check for tool updates": "settings.tool-updates",
   "choose a focus preset": "settings.focus-presets",
   "coming up": "brain.work.coming-up",
@@ -3606,6 +3629,7 @@ export const ALIASES = {
   "tags": "brain.history.tags",
   "talk to a chatbot": "brain.work.chatbot",
   "talk to a chatbot for me": "brain.work.chatbot",
+  "tasks": "brain.tab.tasks",
   "theme": "settings.appearance-card",
   "themes": "settings.appearance-card",
   "third card": "settings.second-card.third-card",

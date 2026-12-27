@@ -15,10 +15,12 @@
  * @module jarvis-link
  */
 
+import { readRating } from "./card-risk.js";
 import { fallbackTitle, CARD_TIMED_OUT, countdownWords } from "./card-words.js";
 import { isReplaceCard } from "./replace-confirm.js";
 import { markMigrated, migrated, storeAnimal } from "./animal-shared.js";
 import { loadFaceTuning } from "./face-tuning.js";
+import { playMoment } from "./status-art.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -199,6 +201,10 @@ export function normaliseApproval(row) {
     notice: notice
       ? {
           title: String(notice.title || ""),
+          // "Approval cards read short": the PC's short line and the whole
+          // card's text (`full` is the same words as `body`).
+          summary: String(notice.summary || ""),
+          full: String(notice.full || ""),
           body: String(notice.body || ""),
           weight: String(notice.weight || "heavy"),
         }
@@ -220,6 +226,8 @@ export function normaliseApproval(row) {
     // a missing field is `false` and the card is ordinary; replace-confirm.js
     // owns the older-PC fallback for the three real action names.
     replaces: row.replaces === true,
+    // The PC's risk rating (jarvis_card_risk.py), or null from an older PC.
+    rating: readRating(row.rating),
     // Review ruling 8.1: the PC's own category and words, passed through
     // unchanged so every desktop surface draws the same accurate label.
     replacesKind: typeof row.replaces_kind === "string" ? row.replaces_kind : "",
@@ -986,7 +994,10 @@ export async function decide(id, approved, optionId = null) {
   // `Option<T>` argument is simply absent - no error, just None. See
   // tests/ipc-args.mjs, which fails on a snake_case InvokeArgs key.
   if (optionId !== null && optionId !== undefined) args.optionId = String(optionId);
-  return TAURI.core.invoke("decide_approval", args);
+  const answer = await TAURI.core.invoke("decide_approval", args);
+  // The padlock opens (status-art.js) only once the yes has really landed.
+  if (approved) playMoment("approve");
+  return answer;
 }
 
 /**

@@ -11,6 +11,9 @@ WHAT ONE PRESS DOES (POST /api/stop_all)
     1. A task that is running - computer control, browser control, phone
        control - stops before its next step (jarvis_task_control's own Stop,
        the one the Stop button already uses). A paused task is forgotten.
+       A step waiting for the phone's own app control (jarvis_app_control,
+       which registers a stopper) is ended too, so approving its card
+       afterwards sends nothing.
     2. The chat answer being written now uses no more tools. Every tool call
        it asks for from here on is refused before it reaches the approval
        gate, and one it already asked about is not run even if its card is
@@ -28,7 +31,8 @@ when there was nothing.
 A SMALLER STOP FOR A SPOKEN "STOP" (2026-12-15)
 
     stop_work(), or the route with the body {"scope": "work"}, does only 1
-    and 2 above and closes the headless browser (WORK_STOPPERS). It never
+    and 2 above and closes the headless browser (WORK_STOPPERS, which also
+    holds the phone's app control). It never
     ends focus, Live or screen watching: a bare "stop" is too short to check
     the owner's voice, and the TV can say it. jarvis_speech asks it when the
     stop word is heard and work_running() is true ([voice]
@@ -298,7 +302,7 @@ def stop_all(by: str = "", *, task_control=None) -> dict:
 
 #: The registered stoppers a bare "stop" also calls: work a task drives, not a
 #: mode the owner turned on. Everything else registered is left alone.
-WORK_STOPPERS = ("headless_browser",)
+WORK_STOPPERS = ("headless_browser", "phone_app_control")
 
 #: The sentence a bare "stop" answers when it ended something. The parts that
 #: follow are stop_all()'s own sentences.

@@ -144,7 +144,35 @@ check("unknown step key refused", refused({**ST, "steps": [{"text": "a", "image"
 check("step with a web address refused",
       refused({**ST, "steps": [{"text": "open https://x.test"}, {"text": "b"}]}))
 check("a step that is not an object refused", refused({**ST, "steps": ["a", "b"]}))
-check("the menu lists the five types", V.TYPES == ("flashcards", "chart", "flowchart", "quiz", "steps"))
+check("the menu lists the seven types",
+      V.TYPES == ("flashcards", "chart", "flowchart", "quiz", "steps", "checklist", "plan"))
+
+# checklist and plan (2026-12-26): lists and day plans as tappable cards
+CL = {"type": "checklist", "title": "Packing",
+      "items": [{"text": "Passport"}, {"text": "Charger", "detail": "The white one."}]}
+PL = {"type": "plan", "title": "Saturday",
+      "items": [{"when": "9:00", "text": "Gym"}, {"when": "Afternoon", "text": "=HYPERLINK(1)"}]}
+cl, pl = V.validate(CL), V.validate(PL)
+check("a checklist is accepted", len(cl["items"]) == 2 and "when" not in cl["items"][0]
+      and V.describe(cl) == "Packing: a checklist of 2 items")
+check("a plan is accepted", pl["items"][0]["when"] == "9:00"
+      and V.describe(pl) == "Saturday: a plan of 2 items")
+check("a plan item needs a when", refused({**PL, "items": [{"text": "Gym"}]}))
+check("a checklist item takes no when", refused({**CL, "items": [{"text": "a", "when": "9"}]}))
+check("no items refused", refused({**CL, "items": []}))
+check("21 items refused", refused({**CL, "items": [{"text": "a"}] * 21}))
+check("20 items ok", refused({**CL, "items": [{"text": "a"}] * 20}) is None)
+check("a web address in an item refused", refused({**CL, "items": [{"text": "see https://x.test"}]}))
+for v in (cl, pl):
+    check(f"{v['type']} saves as page, spreadsheet and text",
+          V.FORMATS[v["type"]] == ("page", "table", "text")
+          and all(V.export(v, f)["text"] for f in V.FORMATS[v["type"]]))
+check("a plan's spreadsheet cannot start a formula",
+      "'=HYPERLINK(1)" in V.export(pl, "table")["text"])
+check("a checklist's text has empty boxes", "[ ] Passport" in V.export(cl, "text")["text"])
+check("a small model's args with a list as text are read",
+      V.from_tool_args({"type": "checklist", "title": "x", "items": '[{"text": "a"}]',
+                        "steps": [], "cards": ""})["items"] == [{"text": "a"}])
 
 # --------------------------------------------------------------------------
 # Connected to chat, and saving (2026-12-26)

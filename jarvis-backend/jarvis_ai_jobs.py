@@ -447,6 +447,7 @@ def run(job_id: str, sched=None, now: Optional[float] = None, *, late_words: str
     if job is None or job.get("kind") != KIND:
         return {"ok": False, "answer": "", "why": "that job is gone"}
     now = sched.now() if now is None else now
+    started = sched.now()
     ask = clean_ask(job.get("text") or "")
     outside = needs_outside(ask)
     if not ask or outside:
@@ -474,6 +475,11 @@ def run(job_id: str, sched=None, now: Optional[float] = None, *, late_words: str
         answer = tidy_answer(f"({late_words}) {answer}")
     _keep(job_id, {"at": now, "answer": answer, "ok": ok, "late": bool(late_words)}, sched)
     _audit("ai_job.ran", {"id": job_id, "ok": ok, "late": bool(late_words)})
+    try:
+        import jarvis_task_control
+        jarvis_task_control.record_scheduled(job_id, ok, started, sched.now())
+    except Exception:
+        pass        # history is not worth failing the job over
     # Through the scheduler's own publish when it has one (the same event bus in
     # production; a list in the tests), else straight to the bus.
     publish = getattr(sched, "_publish", None)

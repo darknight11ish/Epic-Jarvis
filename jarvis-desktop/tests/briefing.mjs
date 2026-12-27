@@ -338,6 +338,9 @@ await check("a `schedule` event for a briefing reads it again; in Coming up it i
     { kind: "schedule", id: 9, data: { id: "s00000000b1", kind: "briefing", state: "ready" } }));
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => window.__briefing.reads);
+  await page.locator("#tab-tasks").click();
+  await page.locator('[data-part-pick="scheduled"]').click();
+  await page.waitForTimeout(400);
   const row = await page.locator("#coming-up .row-item").first().innerText();
   await page.close();
   assert.ok(after > before, `${before} -> ${after}`);

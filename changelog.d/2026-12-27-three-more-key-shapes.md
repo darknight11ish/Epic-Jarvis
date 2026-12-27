@@ -1,0 +1,1 @@
+- **Groq, Grok and Tailscale keys are now recognised as secrets:** a chat message holding one stays on your PC, and a code change sent for cloud review has it hidden first. The log file hides them too. A key with no recognisable start, such as a long random string with no label, is still not caught.

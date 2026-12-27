@@ -1212,6 +1212,80 @@ def start_after_chat_card(verdict, *, from_version: Optional[str] = None,
 
 
 # --------------------------------------------------------------------------
+#   An update approved ahead, run at its time (2026-12-27)
+# --------------------------------------------------------------------------
+#
+# The scheduler (jarvis_schedule.py) asks the owner when an update is SCHEDULED,
+# with these three: what to pin, what is true at its time, and the start. Only
+# the scheduler calls `start_scheduled`, and only after its own saved record of
+# that yes still matches (jarvis_preapproval.py).
+
+def pin_for_later() -> tuple:
+    """(pin, "") or (None, one plain sentence). `pin`: {"from", "to"} - "to" is
+    None when nothing is newer yet."""
+    if backend_folder() is None:
+        return None, "I cannot find the Atlas backend folder on this PC."
+    if script_path() is None:
+        return None, ("I cannot find the folder Atlas's updater is in. Fill in the "
+                      "repository folder on the desktop app's Settings, Updates page.")
+    if _tier_of(ACTION) != "ask":
+        return None, "Updating needs your yes, so \u201cdesktop_update\u201d must be \u201cask\u201d."
+    here, there = installed(), published()
+    if not here.get("version"):
+        return None, "I cannot tell which version this PC is on."
+    if not there.get("version"):
+        return None, "I could not read the release page, so I cannot pin a version."
+    newer = compare(here["version"], there["version"])
+    return {"from": here["version"], "to": there["version"] if newer else None}, ""
+
+
+def facts_for(pin: dict) -> dict:
+    """What is true now, for jarvis_preapproval.update_problems."""
+    there = published()
+    version = there.get("version")
+    if not version:
+        return {"problem": "Atlas could not read the release page."}
+    to = pin.get("to")
+    return {"published": version,
+            "newer_than_pin": bool(to and compare(to, version)),
+            "older_than_pin": bool(to and compare(version, to))}
+
+
+def start_scheduled(pin: dict) -> str:
+    """Start the update the owner approved when he scheduled it. The one
+    plain sentence to tell him: started, nothing new, or why not."""
+    here, there = installed().get("version"), published().get("version")
+    if not here or not there:
+        return "Atlas could not check the versions, so it did not update."
+    folder, updater = backend_folder(), script_path()
+    if folder is None or updater is None:
+        return "Atlas did not update: its backend folder or updater could not be found."
+    if not compare(here, there) and not _backend_is_behind(folder, here, there):
+        return "Atlas is already on the newest version ({0}), so nothing was updated.".format(here)
+    if _tier_of(ACTION) != "ask":
+        return "Atlas did not update: your settings no longer let an update be approved."
+    if running(read_state()) or desktop_lock_words():
+        return "Atlas did not update: an update is already running."
+    doc = {"phase": "starting", "pid": None, "from": here, "to": there,
+           "started_at": time.time(), "updated_at": time.time(),
+           "finished_at": None, "request_id": None, "script": str(updater),
+           "backend": str(folder)}
+    try:
+        why = _start_helper(doc)
+    except Exception as exc:                            # noqa: BLE001
+        why = "the update could not be started ({0})".format(type(exc).__name__)
+    try:
+        import jarvis_framework as FW
+        FW.audit_log("update.requested", {"outcome": "failed" if why else "started",
+                                          "to": there, "via": "approved_ahead"})
+    except Exception:                                   # noqa: BLE001
+        pass
+    if why:
+        return "Atlas did not update: {0}.".format(str(why)[:200])
+    return "Updating Atlas to {0} now, as you approved.".format(there)
+
+
+# --------------------------------------------------------------------------
 #   The detached helper - the only part that survives the restart
 # --------------------------------------------------------------------------
 
@@ -2204,21 +2278,30 @@ def missing_ratings(backend, repo) -> dict:
     return {k: newest[k] for k in sorted(newest) if k not in live}
 
 
+def _plain_action(name: str) -> str:
+    """The action in words ("Look at your Story desk"), else its own name."""
+    try:
+        import jarvis_card_words
+        words = jarvis_card_words.SUMMARY.get(name)
+    except Exception:  # noqa: BLE001 - an older install without the words
+        words = None
+    return words[0].upper() + words[1:] if words else name
+
+
 def ratings_card_text(rows: dict) -> str:
     undo_words = {"yes": "easy to undo", "hard": "hard to undo", "no": "cannot be undone"}
     listed = "\n".join(
-        f"* {name}: {undo_words[v]}, "
+        f"* {_plain_action(name)}: {undo_words[v]}, "
         f"{'leaves this PC' if scope == 'outbound' else 'stays on this PC'} - {words}"
         for name, (v, scope, words) in rows.items())
     return (
-        f"Add {len(rows)} missing approval ratings on this PC?\n\n"
-        "A rating tells Atlas how careful to be with one kind of action. Without "
-        "one, Atlas treats the action as the riskiest kind. Adding a rating can "
-        "therefore make its card easier to approve.\n\n"
-        "If you say yes: exactly these are added, no existing rating or setting "
-        "changes, a copy of the file is kept, and they apply the next time Atlas "
-        "starts.\n\n"
-        "If you say no: nothing changes.\n\n" + listed
+        f"Add {len(rows)} missing safety ratings on this PC?\n\n"
+        "A rating says how careful Atlas is with one kind of action. Without one "
+        "it is treated as the riskiest kind, so adding one can make its card "
+        "easier to approve.\n\n" + listed + "\n\n"
+        "Yes: exactly these are added, nothing else changes, a copy of the file "
+        "is kept, and it takes effect the next time Atlas starts.\n"
+        "No: nothing changes."
     )
 
 

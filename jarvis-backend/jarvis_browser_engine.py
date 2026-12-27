@@ -256,13 +256,16 @@ _SIGNIN_ONLY_HINT = re.compile(
 _USER_BOX = re.compile(r"\b(e-?mail|username|user ?name|user id|login|phone|mobile)\b", re.I)
 _CHALLENGE_WORDS = re.compile(
     r"\b(captcha|are you (?:a )?(?:human|robot|bot)|verify (?:that )?you are (?:a )?human|"
-    r"verify(?:ing)? (?:that )?you(?:'re| are) (?:not a |a )?(?:human|robot|bot)|"
+    r"verify(?:ing)? (?:that )?you(?:['’]re| are) (?:not a |a )?(?:human|robot|bot)|"
     r"confirm (?:that )?you are (?:a )?human|just a moment|attention required|"
     r"checking (?:your browser|if the site connection is secure)|unusual traffic|"
     r"enable javascript and cookies to continue|pardon our interruption|human verification|"
     r"(?:robot|bot) check|please (?:wait|stand by) while (?:we|your browser) (?:verif|check)\w*|"
     r"complete the security check|"
-    r"press (?:and|&) hold|not a robot|access denied|request blocked)\b", re.I)
+    r"press (?:and|&) hold|not a robot|access denied|request blocked|"
+    r"slide (?:right )?to verify|slide to complete the puzzle|"
+    r"drag the (?:slider|puzzle piece) to (?:verify|complete|fit|fill)|"
+    r"select all (?:images|squares|pictures) (?:with|containing))\b", re.I)
 #: Weaker phrases, counted only in the title or the very first words of a page (an
 #: article about airport security is not a challenge page).
 _CHALLENGE_WEAK = re.compile(r"\b(security check|one more step)\b", re.I)
@@ -1700,12 +1703,26 @@ def reach_status() -> dict:
 
 
 def handle_get() -> tuple:
-    return 200, view()
+    out = view()
+    # The ad blocker's switch shares this route (jarvis_adblock.py, 2026-12-27):
+    # it is the other setting of Atlas's browser, so neither app needs a new one.
+    try:
+        import jarvis_adblock
+        out = dict(out, adblock=jarvis_adblock.view())
+    except Exception:
+        pass
+    return 200, out
 
 
 def handle_post(body) -> tuple:
     if not isinstance(body, dict):
         return 400, {"error": 'need {"obscura": true|false} or {"mode": "auto|visible|headless"}'}
+    if "adblock" in body:
+        try:
+            import jarvis_adblock
+        except Exception:
+            return 503, {"ok": False, "error": "the ad blocker is not on this PC yet"}
+        return jarvis_adblock.handle_change(body.get("adblock"))
     if "mode" in body:
         out = set_mode(body.get("mode"))
         if out.get("ok") is False:

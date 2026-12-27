@@ -26,6 +26,21 @@ pub(crate) const SWITCH_TRUSTED_FOR: Duration = Duration::from_secs(60);
 /// pressing Ctrl+V.
 pub(crate) const KEYS_UP_WAIT: Duration = Duration::from_secs(2);
 
+/// How long what was typed can still be changed by voice: the PC's own window
+/// (jarvis_polish.WINDOW_S).
+pub(crate) const REDO_WINDOW: Duration = Duration::from_secs(120);
+
+/// The `source` a clip is sent as. With "Tidy what I say" on the words are
+/// tidied first; if something was just typed into this window, a whole spoken
+/// command ("make it shorter") may change it.
+pub(crate) fn talk_source(tidy: bool, typed_here: bool) -> &'static str {
+    match (tidy, typed_here) {
+        (false, _) => "talk_to_type",
+        (true, false) => "talk_to_type_polished",
+        (true, true) => "talk_to_type_polished_redo",
+    }
+}
+
 pub(crate) fn is_tap(held: Duration) -> bool {
     held < TAP
 }
@@ -88,6 +103,8 @@ pub(crate) const NOT_TAKEN: &str = "The program in front did not take the words.
      administrator, Jarvis cannot type into it.";
 pub(crate) const KEYS_REFUSED: &str =
     "Windows would not let Jarvis press Ctrl+V, so nothing was typed.";
+pub(crate) const NOT_FOUND: &str = "Atlas could not find what it typed just before the cursor \
+     in this program, so nothing was changed.";
 #[cfg(not(windows))]
 pub(crate) const NEEDS_WINDOWS: &str = "Talk-to-type needs Windows.";
 pub(crate) const MIC_SLOW: &str = "The microphone was still starting when you let go, so \
@@ -137,6 +154,11 @@ pub(crate) fn words_to_type(reply: &HeardReply) -> Result<String, String> {
     }
     let text = reply.text.trim();
     if text.is_empty() {
+        // A spoken change that could not be made says why in the PC's words.
+        let why = sentence(&reply.reason);
+        if reply.source.ends_with("_redo") && !why.is_empty() {
+            return Err(why);
+        }
         return Err(NOTHING_HEARD.to_string());
     }
     Ok(text.to_string())
@@ -161,6 +183,23 @@ mod tests {
         assert!(is_tap(Duration::from_millis(120)));
         assert!(!is_tap(Duration::from_millis(900)));
         assert!(!is_tap(TAP));
+    }
+
+    #[test]
+    fn the_words_are_tidied_only_when_asked() {
+        assert_eq!(talk_source(false, true), "talk_to_type");
+        assert_eq!(talk_source(true, false), "talk_to_type_polished");
+        assert_eq!(talk_source(true, true), "talk_to_type_polished_redo");
+    }
+
+    #[test]
+    fn a_change_that_could_not_be_made_says_why() {
+        let mut r = reply(true, "");
+        r.source = "talk_to_type_polished_redo".to_string();
+        r.reason = "there is nothing typed in the last two minutes to change".to_string();
+        assert!(words_to_type(&r)
+            .unwrap_err()
+            .starts_with("There is nothing"));
     }
 
     #[test]

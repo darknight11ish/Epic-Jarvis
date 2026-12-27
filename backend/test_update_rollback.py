@@ -416,10 +416,12 @@ def _managed():
 
 
 def _run_update(root, repo, backend, *, fail_suite="", deploy=None, restart=None,
-                restart_state=""):
+                restart_state="", defer=False, later=None, ran=None, pin=None):
     base = T._bounded_handler(repo, backend, patch=False)
 
     def handler(cmd, cwd, on_line, state):
+        if ran is not None:
+            ran.extend(str(part) for part in cmd if str(part).startswith("test_"))
         if fail_suite and any(str(part) == fail_suite for part in cmd):
             on_line(f"FAIL  {fail_suite}")
             return 1
@@ -435,9 +437,11 @@ def _run_update(root, repo, backend, *, fail_suite="", deploy=None, restart=None
     with T._fake_proof_checks():
         code = U.update(repo, backend, "responsive", run=T.FakeRun(handler),
                         say=said.append, clock=lambda: 0.0,
-                        timings_path=root / "timings.json", pin=T._no_pin,
+                        timings_path=root / "timings.json", pin=pin or T._no_pin,
                         deploy=deploy or _journalled_deploy(backend),
-                        restart=restart, restart_fn=restart_fn)
+                        restart=restart, restart_fn=restart_fn, defer=defer,
+                        later_starter=(None if later is None else
+                                       lambda r, b, row, say=print: later.append(row)))
     return code, "\n".join(said)
 
 
@@ -609,6 +613,186 @@ def t_half_an_update_is_never_done():
         check("the plain sentence becomes the phone's reason: " + reason[:30],
               phase == J.FAILED and reason.startswith(("Update undone", "HALF DONE")),
               reason)
+
+
+# ---------------------------------------------------------------------------
+#   The extra checks that run after Atlas is back (2026-12-27)
+# ---------------------------------------------------------------------------
+
+@contextmanager
+def _pin_a(repo, ref=None, say=print, installed=""):
+    yield {"tree": Path(repo), "commit": "a" * 40, "from": "a test", "why": "",
+           "note": ""}
+
+
+def t_the_extra_checks_wait_until_atlas_is_back():
+    root, repo, backend = _managed()
+    (repo / "backend" / "test_one.py").write_text("import one\n", encoding="utf-8")
+    later, ran = [], []
+    code, said = _run_update(root, repo, backend, fail_suite="test_one.py",
+                             defer=True, later=later, ran=ran, pin=_pin_a)
+    check("the update does not run or wait for the extra check",
+          code == 0 and _is_new(backend) and "test_one.py" not in ran
+          and "these run after Atlas is back: test_one.py." in said, said[-900:])
+    check("every safety check still ran before it ended",
+          all(name in ran for name in C.FLOOR_SUITES if (repo / "backend" / name).exists()),
+          ran)
+    check("the extra check is handed on, with its version",
+          later == [{"suites": ["test_one.py"], "commit": "a" * 40,
+                     "version": "0.2.487"}], later)
+
+
+def t_nothing_is_put_off_when_a_failure_would_undo_or_a_safety_check_fails():
+    root, repo, backend = _managed()
+    (repo / "backend" / "test_one.py").write_text("import one\n", encoding="utf-8")
+    logs = backend / "_jarvis-logs"
+    logs.mkdir(exist_ok=True)
+    (logs / "update-settings.json").write_text('{"on_failed_check": "undo"}',
+                                               encoding="utf-8")
+    later, ran = [], []
+    _run_update(root, repo, backend, defer=True, later=later, ran=ran, pin=_pin_a)
+    check("with 'undo on a failed check' the extras run before the end",
+          "test_one.py" in ran and later == [], (ran, later))
+    root, repo, backend = _managed()
+    later = []
+    with patched(installed_desktop_version=lambda: "0.2.487"):
+        code, said = _run_update(root, repo, backend, defer=True, later=later,
+                                 fail_suite="test_gate_unknown_risk.py", pin=_pin_a)
+    check("a safety check still undoes the update, and nothing is started",
+          code == 1 and _is_old(backend) and later == [], said[-600:])
+
+
+def t_an_update_kept_with_a_failed_check_still_owes_the_extra_ones():
+    root, repo, backend = _managed()
+    (repo / "backend" / "test_one.py").write_text("import one\n", encoding="utf-8")
+    later = []
+    code, said = _run_update(root, repo, backend, defer=True, later=later,
+                             fail_suite="test_projects.py", pin=_pin_a)
+    check("kept with a problem, and the extra check is still handed on",
+          code == 1 and _is_new(backend)
+          and [row["suites"] for row in later] == [["test_one.py"]],
+          (later, said[-600:]))
+    R.write_problem(backend, ["projects"], version="0.2.487", commit="a" * 40,
+                    undone=False)
+    U.write_later(backend, {"state": "running", "commit": "a" * 40,
+                            "version": "0.2.487", "suites": ["test_one.py"]})
+
+    def run(cmd, cwd, on_line):
+        on_line("FAIL  test_one.py   1.0s")
+        return 1
+
+    with patched(installed_commit=lambda b: "a" * 40):
+        U.run_later_checks(repo, backend, "a" * 40, say=lambda line: None, run=run,
+                           pin=_pin_a, tell=lambda b: None)
+    check("both failures stay remembered",
+          R._read_dict(backend / R.PROBLEM_REL)["checks"] == ["projects", "one"],
+          R._read_dict(backend / R.PROBLEM_REL))
+
+
+def _late(fail_times=0, *, commit="a" * 40, installed="a" * 40):
+    """Run the late checks with a suite that fails `fail_times` times."""
+    root, repo, backend = _managed()
+    U.write_later(backend, {"state": "running", "commit": "a" * 40,
+                            "version": "0.2.487", "suites": ["test_one.py"]})
+    calls, told = [], []
+
+    def run(cmd, cwd, on_line):
+        calls.append(os.environ.get("OLLAMA_URL"))
+        bad = len(calls) <= fail_times
+        on_line(f"{'FAIL' if bad else 'ok'}    test_one.py   1.0s")
+        return 1 if bad else 0
+
+    with patched(installed_commit=lambda b: installed):
+        code = U.run_later_checks(repo, backend, commit, say=lambda line: None,
+                                  run=run, pin=_pin_a, tell=told.append)
+    problem = R._read_dict(backend / R.PROBLEM_REL)
+    return code, U.read_later(backend), problem, told, calls
+
+
+def t_late_checks_report_a_failure_and_only_a_real_one():
+    code, doc, problem, told, calls = _late(0)
+    check("passing extras are recorded and nothing is reported",
+          code == 0 and doc["state"] == "passed" and not problem and not told, doc)
+    check("no late check can reach the model",
+          calls == [U.LATER_NO_MODEL_URL], calls)
+    code, doc, problem, told, calls = _late(1)
+    check("one that fails once and then passes is not a failure",
+          code == 0 and doc["state"] == "passed" and len(calls) == 2 and not problem,
+          (doc, calls))
+    code, doc, problem, told, calls = _late(2)
+    check("one that fails twice is kept, remembered and reported",
+          code == 1 and doc["state"] == "failed" and problem["checks"] == ["one"]
+          and problem["undone"] is False and len(told) == 1
+          and "Settings, under Updates" in doc["plain"], (doc, problem))
+    code, doc, problem, told, calls = _late(2, installed="b" * 40)
+    check("a result for a version no longer installed is dropped",
+          code == 0 and not problem and not told, (doc, problem))
+
+
+def t_an_undone_update_is_never_said_to_be_kept():
+    root, repo, backend = _managed()
+    with patched(installed_desktop_version=lambda: "0.2.487"):
+        _run_update(root, repo, backend, pin=_pin_a)
+    record = R.read_record(backend)
+    commit = str(record.get("commit") or "")
+    U.write_later(backend, {"state": "failed", "commit": commit,
+                            "version": "0.2.487", "suites": ["test_one.py"],
+                            "plain": "an extra check failed, the update was kept"})
+    R.write_problem(backend, ["one"], version="0.2.487", commit=commit,
+                    undone=False)
+    with patched(installed_desktop_version=lambda: "0.2.487"):
+        ok = U.undo_update(backend, record, "you asked for it",
+                           say=lambda line: None)
+    problem = R._read_dict(backend / R.PROBLEM_REL)
+    check("the late result is forgotten, so no notice can say 'kept'",
+          ok and commit and not U.later_path(backend).exists(), (ok, commit))
+    check("the remembered problem now says it was undone",
+          problem.get("undone") is True and problem.get("checks") == ["one"]
+          and "was kept" not in problem.get("plain", ""), problem)
+
+
+def t_a_check_the_runner_skips_by_name_did_not_fail():
+    root, repo, backend = _managed()
+    U.write_later(backend, {"state": "running", "commit": "a" * 40,
+                            "version": "0.2.487",
+                            "suites": ["test_one.py", "test_two.py"]})
+    said, told = [], []
+
+    def run(cmd, cwd, on_line):
+        on_line("ok    test_one.py   1.0s")
+        on_line("skip  test_two.py                       needs the owner's x.py")
+        return 0
+
+    with patched(installed_commit=lambda b: "a" * 40):
+        code = U.run_later_checks(repo, backend, "a" * 40, say=said.append,
+                                  run=run, pin=_pin_a, tell=told.append)
+    check("nothing is reported as failed",
+          code == 0 and U.read_later(backend)["state"] == "passed" and not told,
+          said)
+    check("but it is not called a pass of all of them",
+          "1 could not run here" in said[-1], said[-1:])
+
+
+def t_late_checks_run_at_once_when_they_cannot_be_started():
+    root, repo, backend = _managed()
+    ran = []
+
+    def popen(argv, **kw):
+        raise OSError("no new processes")
+
+    started = U.start_later_checks(
+        repo, backend, {"suites": ["test_one.py"], "commit": "a" * 40},
+        say=lambda line: None, popen=popen,
+        inline=lambda r, b, commit, say=print: ran.append(commit))
+    check("they run here instead, so none is dropped",
+          started is False and ran == ["a" * 40], ran)
+    seen = []
+    started = U.start_later_checks(
+        repo, backend, {"suites": ["test_one.py"], "commit": "a" * 40},
+        say=lambda line: None, popen=lambda argv, **kw: seen.append(argv))
+    check("normally they start in a process of their own",
+          started is True and "--later-checks" in seen[0]
+          and U.read_later(backend)["state"] == "running", seen)
 
 
 if __name__ == "__main__":

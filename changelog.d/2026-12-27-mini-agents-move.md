@@ -1,0 +1,1 @@
+- **Mini agents never look frozen.** On the PC and the phone, a working one bounces and reads its page, a waiting one breathes, sways and looks about, a finished one gives a little hop now and then, and a stuck one shakes its head. "Calm", Atlas's still setting and your system's reduced motion keep them still, as before. Not yet seen on a real screen.

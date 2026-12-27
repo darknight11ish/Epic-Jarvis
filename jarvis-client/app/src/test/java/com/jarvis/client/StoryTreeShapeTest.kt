@@ -65,6 +65,64 @@ class StoryTreeShapeTest {
     }
 
     @Test
+    fun aLongerStoryMakesABiggerFullerTree() {
+        // words in one, two and three long chapters, then a full book
+        val sizes = listOf(35, 1500, 3000, 4500, 12000).map { kotlin.math.sqrt(it / 12000.0).coerceAtMost(1.0) }
+        for (seed in seeds) {
+            for (stage in 3..7) {
+                var top = 400.0
+                var painted = 0
+                for (fullness in sizes) {
+                    val scene = StoryTreeShape.build(tree(stage, seed).copy(fullness = fullness), stage.toDouble())
+                    val wood = scene.groups.first { it.name == "wood" }.shapes.flatMap { points(it) }
+                    val now = wood.minOf { it[1] }
+                    val count = scene.groups.sumOf { it.shapes.size }
+                    assertTrue("stage $stage seed $seed fullness $fullness is no taller", now < top - 1)
+                    assertTrue("stage $stage seed $seed fullness $fullness has less on it", count >= painted)
+                    top = now
+                    painted = count
+                }
+            }
+        }
+        for (f in listOf(0.0, 0.05, 0.5)) {
+            for (i in 1..70) {
+                assertTrue(StoryTreeShape.height(i / 10.0, f) >= StoryTreeShape.height((i - 1) / 10.0, f) - 1e-9)
+            }
+        }
+    }
+
+    @Test
+    fun aChosenTreeLooksLikeWhatWasChosen() {
+        val fruitTrees = listOf("orange", "avocado", "coffee", "blossom")
+        val kinds = fruitTrees + listOf("oak", "willow", "maple")
+        fun hasFruit(kind: String, stage: Int) = StoryTreeShape.build(tree(stage, fruit = 0).copy(kind = kind), stage.toDouble())
+            .groups.any { it.name.startsWith("fruit") && it.shapes.isNotEmpty() }
+        for (kind in fruitTrees) assertTrue("$kind in leaf has fruit", hasFruit(kind, 5) && !hasFruit(kind, 3))
+        for (kind in listOf("atlas", "oak", "willow", "maple")) assertTrue(kind, !hasFruit(kind, 7))
+        assertEquals(kinds.size, kinds.map { StoryTreeShape.build(tree().copy(kind = it), 7.0) }.distinct().size)
+        for (other in listOf("atlas", "", "pine")) {
+            assertEquals(StoryTreeShape.build(tree(), 7.0), StoryTreeShape.build(tree().copy(kind = other), 7.0))
+        }
+        for (kind in kinds) {
+            for (seed in seeds) {
+                for (stage in 0..7) {
+                    val t = full(seed).copy(kind = kind)
+                    val scene = StoryTreeShape.build(t, stage.toDouble())
+                    for (s in scene.groups.flatMap { it.shapes }) {
+                        for ((x, y) in points(s)) {
+                            assertTrue("$kind seed $seed stage $stage at $x,$y", x in 0.0..400.0 && y in 0.0..400.0)
+                        }
+                    }
+                    val big = scene.groups.sumOf { it.shapes.size }
+                    val little = StoryTreeShape.build(t, stage.toDouble(), small = true).groups.sumOf { it.shapes.size }
+                    assertTrue("$kind stage $stage: $big", big < 1500)
+                    assertTrue("small $kind stage $stage: $little", little < 750)
+                }
+            }
+        }
+    }
+
+    @Test
     fun oneLimbForEachRecordingAndFruitOnlyForAgreedPages() {
         fun crowns(n: Int) = StoryTreeShape.build(tree(branches = n), 7.0).groups.count { it.name.startsWith("crown") }
         assertEquals(6, crowns(5)) // five limbs and the top

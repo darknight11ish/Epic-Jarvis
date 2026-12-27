@@ -654,6 +654,18 @@ def _is_draft(args: dict, request: Any) -> bool:
     return body.get("draft", args.get("draft")) is True
 
 
+def _rerun_is_safe(request: Any) -> bool:
+    """Whether the run behind this call is one a re-run cannot publish or
+    release from. Asked of GitHub at the moment of the yes-less run."""
+    try:
+        import jarvis_github
+        return jarvis_github.rerun_is_safe(
+            str(getattr(request, "repo", "") or ""),
+            str(getattr(request, "number", "") or ""))
+    except Exception:                                   # noqa: BLE001
+        return False                                    # cannot tell: ask
+
+
 def _low_risk(name: str, args: dict, request: Any, tier: str, job: str,
               secret: bool, private: bool) -> Optional[dict]:
     """Re-running a test, or opening a draft pull request (nothing is merged)."""
@@ -673,10 +685,19 @@ def _low_risk(name: str, args: dict, request: Any, tier: str, job: str,
         # that read anything private asks as usual.
         if private:
             return None
-    elif not rerun:
+    elif not rerun or not _rerun_is_safe(request):
         return None
     return {"run": True, "grant_id": "skip-low-risk", "kind": write["kind"],
             "line": _said(write) + SKIP_MARK}
+
+
+def _merges_itself(repo: str) -> bool:
+    try:
+        import jarvis_github
+        return str(repo).casefold() in {r.casefold()
+                                        for r in jarvis_github.auto_merge_repos()}
+    except Exception:                                   # noqa: BLE001
+        return True                                     # cannot tell: warn
 
 
 def job_lines(name: str, request: Any) -> str:
@@ -698,9 +719,13 @@ def job_lines(name: str, request: Any) -> str:
              "inside the locked box; without it they still ask), and push"
              + ("" if number else
                 " and open the pull request as a draft") )
+    merges = "It never merges."
+    if number and _merges_itself(repo):
+        merges = ("Merging by itself is on for this project, so what Atlas pushes "
+                  "can reach the main branch once its checks pass.")
     return ("ONE CARD FOR THE WHOLE JOB (your setting): a yes also lets Atlas "
             f"{steps}, for {where} only, without more cards, for up to 60 "
-            "minutes. It never merges. Changing an existing test or the files that set "
+            f"minutes. {merges} Changing an existing test or the files that set "
             "up GitHub's own runs asks again, and "
             "so does anything else. Say 'stop the GitHub job' to end it early.")
 
@@ -797,13 +822,17 @@ SWITCH_WORDS = {
         "it: changing files in Atlas's copy, running the project's checks (only "
         "inside the locked box), pushing, and opening a draft pull request. It is "
         "for one repository and one pull request or new branch, for up to an "
-        "hour, and it never merges. Each step is still listed as it happens.\n\n"
+        "hour, and it never merges. If merging by itself is also on for that "
+        "project, a pushed fix can merge once its checks pass. Each step is "
+        "still listed as it happens.\n\n"
         "You can turn it off at any time, and it stops at once."),
     "skip_low_risk": (
         "no cards for low-risk GitHub steps",
         "Turn on NO CARDS FOR LOW-RISK GITHUB STEPS?\n\n"
-        "With this on, Atlas re-runs a failed test, and opens a DRAFT pull "
-        "request, without asking. A draft is a proposal: nothing is merged. "
+        "With this on, Atlas re-runs a failed check on a pull request from "
+        "your own project (never a run on the main branch, which can publish "
+        "a release), and opens a DRAFT pull request, without asking. A draft "
+        "is a proposal: nothing is merged. "
         "Pushing a draft's branch usually starts the project's tests. A draft "
         "whose words could include something private from the chat still asks. "
         "Each one is listed as it happens.\n\n"
@@ -817,7 +846,8 @@ MERGE_CARD = (
     "not a draft or on hold, it merges into the main branch, every check on it "
     "has finished and passed (at least one must have passed, not only been "
     "skipped), and GitHub says it can merge. That includes changes Atlas "
-    "pushed to your pull requests. It works while no app is open, and each merge is listed in your "
+    "pushed to your pull requests, but not a batch Atlas combined, which "
+    "waits for your own merge card. It works while no app is open, and each merge is listed in your "
     "news. A project with weak tests can merge a broken change.\n\n"
     "You can turn it off at any time, and it stops at once.\n\n"
     "Repository: {repo}")

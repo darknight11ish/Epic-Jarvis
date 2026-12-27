@@ -65,5 +65,7 @@ object PickUp {
     }
 
     /** The one line Home shows. */
-    fun words(title: String): String = "Pick up where we left off: “$title”?"
+    // A title that already ends a sentence needs no second mark.
+    fun words(title: String): String =
+        "Pick up where we left off: “$title”" + if (title.lastOrNull()?.let { it in "?.!" } == true) "" else "?"
 }

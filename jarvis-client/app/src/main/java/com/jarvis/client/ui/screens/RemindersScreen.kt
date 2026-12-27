@@ -192,6 +192,20 @@ internal fun RemindersScreen(
         }
     }
 
+    /** One allowance of one approved-ahead job (2026-12-27). */
+    fun allow(job: Schedule.Job, key: String, on: Boolean?, minutes: Int?) {
+        busyId = job.id
+        said = null
+        scope.launch {
+            try {
+                val (_, sentence) = JarvisRuntime.scheduleAllow(job.id, key, on, minutes)
+                said = sentence
+            } finally {
+                busyId = null
+            }
+        }
+    }
+
     /**
      * ONE button of ONE part of a routine (2026-11-03): the same `answer` verb a
      * reminder's own question uses, with the part's index added - one part, one
@@ -525,6 +539,7 @@ internal fun RemindersScreen(
                                     onSaid = { s -> said = s },
                                     onAnswer = { p, b -> answer(job, p, b) },
                                     onEdit = { editing = it },
+                                    onAllow = { k, on, m -> allow(job, k, on, m) },
                                 ) { a -> act(job, a) }
                             }
                             // "Also on my phone": the one line saying what it

@@ -1,0 +1,411 @@
+{
+  "line": "Make Atlas yours. Build what you can imagine.",
+  "intro": "Say what you want. Atlas shows you how to build it, or says plainly what is in the way.",
+  "honest": "Atlas runs on the AI models on your own PC, and you can add a cloud one with your own key. Your PC and phone have limits, and anything risky still waits for your yes on a card.",
+  "title": "Make your own",
+  "open": "Make your own",
+  "ask": "What would you like Atlas to do?",
+  "show": "Show me how",
+  "named": 10,
+  "examples_title": "Try one of these",
+  "how_label": "How",
+  "needs_label": "Good to know",
+  "blocked_label": "In the way",
+  "try_label": "Try saying",
+  "send": "Put it in the chat box",
+  "send_note": "Nothing is sent until you press send.",
+  "max_idea": 300,
+  "examples": [
+    "Make me a widget showing my next 3 reminders and a 10-minute timer button.",
+    "When I say study time, focus for 30 minutes then add review notes to the to-do list.",
+    "Make me a personality like a grumpy but caring mechanic."
+  ],
+  "chips": [
+    "A widget for my reminders",
+    "One phrase for study time",
+    "A new personality"
+  ],
+  "fillers": [
+    "i would like to",
+    "i would like",
+    "i want to",
+    "i want",
+    "i need",
+    "can you",
+    "could you",
+    "please",
+    "make me",
+    "make",
+    "build me",
+    "build",
+    "create me",
+    "create",
+    "set up",
+    "give me"
+  ],
+  "ways": [
+    {
+      "id": "widget",
+      "title": "A widget",
+      "words": [
+        "widget",
+        "widgets",
+        "home screen",
+        "at a glance",
+        "tile"
+      ],
+      "names": [
+        "widget",
+        "widgets"
+      ],
+      "how": "Say what it should show. Atlas drafts it and shows a preview under Brain, Widgets. Tap Add to keep it.",
+      "needs": "Needs Atlas on your PC. A widget picks from a fixed set of things, such as reminders, timers, your to-do list and free disk space.",
+      "example": "Make me a widget showing my next 3 reminders and a 10-minute timer button.",
+      "starters": [
+        "make me a widget",
+        "make a widget",
+        "create a widget"
+      ],
+      "box": "make me a widget showing {idea}",
+      "drop": [
+        "a widget that shows",
+        "a widget showing",
+        "a widget with",
+        "a widget for",
+        "a widget of",
+        "a widget",
+        "widget",
+        "showing"
+      ]
+    },
+    {
+      "id": "routine",
+      "title": "A routine",
+      "words": [
+        "when i say",
+        "routine",
+        "routines",
+        "one command",
+        "all at once",
+        "shortcut"
+      ],
+      "names": [
+        "routine",
+        "routines",
+        "when i say"
+      ],
+      "how": "Say \"when I say\", a name, then the steps. Say the name later to run them.",
+      "needs": "Each step has to be something Atlas already does. A step that needs your yes still asks every time.",
+      "example": "When I say study time, focus for 30 minutes then add review notes to the to-do list.",
+      "starters": [
+        "when i say"
+      ],
+      "box": "",
+      "drop": []
+    },
+    {
+      "id": "personality",
+      "title": "A personality",
+      "words": [
+        "personality",
+        "personalities",
+        "persona",
+        "talk like",
+        "talks like",
+        "sound like",
+        "speak like",
+        "act like",
+        "tone",
+        "character"
+      ],
+      "names": [
+        "personality",
+        "personalities",
+        "persona"
+      ],
+      "how": "Describe it. Atlas drafts it on your PC. Say \"save it\" to keep it.",
+      "needs": "Needs Atlas on your PC. It changes how Atlas talks, never what it is allowed to do.",
+      "example": "Make me a personality like a grumpy but caring mechanic.",
+      "starters": [
+        "make me a personality",
+        "make a personality",
+        "create a personality"
+      ],
+      "box": "make me a personality like {idea}",
+      "drop": [
+        "a personality that talks like",
+        "a personality like",
+        "a personality that",
+        "a personality",
+        "talks like",
+        "talk like",
+        "sound like",
+        "speak like",
+        "act like"
+      ]
+    },
+    {
+      "id": "watch",
+      "title": "An alert",
+      "words": [
+        "tell me when",
+        "let me know when",
+        "notify me when",
+        "alert me when",
+        "watch for",
+        "keep an eye on"
+      ],
+      "names": [
+        "tell me when",
+        "let me know when",
+        "notify me when",
+        "alert me when"
+      ],
+      "how": "Say \"tell me when\" and what to watch for.",
+      "needs": "Atlas can only watch what it can reach, such as email you have connected.",
+      "example": "Tell me when an email from Alex arrives.",
+      "starters": [
+        "tell me when"
+      ],
+      "box": "tell me when {idea}",
+      "drop": [
+        "tell me when",
+        "let me know when",
+        "notify me when",
+        "alert me when"
+      ]
+    },
+    {
+      "id": "reminder",
+      "title": "A reminder or timer",
+      "words": [
+        "remind",
+        "reminds",
+        "reminder",
+        "reminders",
+        "alarm",
+        "timer",
+        "every day at",
+        "every morning",
+        "every night",
+        "every week"
+      ],
+      "names": [],
+      "how": "Ask in plain words, once or repeating.",
+      "needs": "It goes off on the PC while Atlas is running, and on the phone from its own copy.",
+      "example": "Remind me every day at 9pm to stretch.",
+      "starters": [
+        "remind me",
+        "set a timer",
+        "set an alarm"
+      ],
+      "box": "",
+      "drop": []
+    },
+    {
+      "id": "tracker",
+      "title": "A tracker",
+      "words": [
+        "track",
+        "tracker",
+        "tracking",
+        "keep track",
+        "log my",
+        "count my",
+        "how much i spend"
+      ],
+      "names": [
+        "tracker",
+        "keep track"
+      ],
+      "how": "Say \"keep track of\" and what to count. Log entries in your own words.",
+      "needs": "It stays on your PC.",
+      "example": "Keep track of how much I spend on gas.",
+      "starters": [
+        "keep track of",
+        "track my",
+        "start tracking"
+      ],
+      "box": "keep track of my {idea}",
+      "drop": [
+        "keep track of my",
+        "keep track of",
+        "a tracker for",
+        "a tracker",
+        "track my",
+        "track",
+        "my"
+      ]
+    },
+    {
+      "id": "look",
+      "title": "A new look or voice",
+      "words": [
+        "face",
+        "faces",
+        "theme",
+        "themes",
+        "colour",
+        "color",
+        "voice",
+        "voices",
+        "wake word",
+        "appearance",
+        "avatar"
+      ],
+      "names": [],
+      "how": "Open Settings. Appearance has faces, the Face studio and themes. Voice has the voice Atlas speaks with.",
+      "needs": "The wake word is \"Hey Atlas\".",
+      "example": "",
+      "starters": [],
+      "box": "",
+      "drop": []
+    },
+    {
+      "id": "model",
+      "title": "A different AI model",
+      "words": [
+        "model",
+        "models",
+        "llm",
+        "llms",
+        "cloud",
+        "ai model",
+        "gpt",
+        "claude",
+        "gemini",
+        "deepseek",
+        "openrouter",
+        "ollama",
+        "smarter"
+      ],
+      "names": [],
+      "how": "Under Brain, Model, switch between the models on your PC or install one by name. Cloud help is a separate switch with your own key.",
+      "needs": "A model has to fit your graphics cards. Cloud help is off until you set it up, has a monthly limit, and private things stay on your PC.",
+      "example": "",
+      "starters": [],
+      "box": "",
+      "drop": []
+    },
+    {
+      "id": "skill",
+      "title": "A skill",
+      "words": [
+        "skill",
+        "skills",
+        "teach atlas",
+        "teach you",
+        "instructions for"
+      ],
+      "names": [
+        "skill",
+        "skills"
+      ],
+      "how": "Under Settings, Skills, add one from a folder or a .zip, or edit one you have.",
+      "needs": "Each one asks on a card first. A risky one is set aside.",
+      "example": "",
+      "starters": [],
+      "box": "",
+      "drop": []
+    },
+    {
+      "id": "app",
+      "title": "A small app or script",
+      "words": [
+        "app",
+        "apps",
+        "program",
+        "script",
+        "game",
+        "code",
+        "website",
+        "tool",
+        "automate"
+      ],
+      "names": [
+        "app",
+        "apps",
+        "script",
+        "game",
+        "website",
+        "program"
+      ],
+      "how": "Start a project under Brain, Projects, and ask for it there. Atlas writes it, and asks before it builds or installs anything.",
+      "needs": "Needs your PC. An Android app needs the Android tools set up and installs over a cable, not from the Play Store.",
+      "example": "",
+      "starters": [],
+      "box": "Help me plan how to build this: {idea}. Say plainly what is in the way.",
+      "drop": []
+    }
+  ],
+  "other": {
+    "id": "other",
+    "title": "Something new",
+    "words": [],
+    "names": [],
+    "how": "No ready-made builder fits this one. Ask Atlas to plan it with you, or to write it as code in a project.",
+    "needs": "It may not be possible yet. Atlas will say what is missing.",
+    "example": "",
+    "starters": [],
+    "box": "Help me plan how to build this: {idea}. Say plainly what is in the way.",
+    "drop": []
+  },
+  "blocked": [
+    {
+      "id": "platform",
+      "words": [
+        "iphone",
+        "ipad",
+        "ios",
+        "apple watch",
+        "macbook",
+        "mac",
+        "linux"
+      ],
+      "why": "Atlas runs on a Windows 11 PC and an Android phone, not on Apple devices or Linux."
+    },
+    {
+      "id": "no_card",
+      "words": [
+        "without asking",
+        "without approval",
+        "without my approval",
+        "without a card",
+        "without permission",
+        "auto approve",
+        "approve itself",
+        "approve everything",
+        "approve all"
+      ],
+      "why": "Anything risky waits for your yes on a card. There is no approve-all."
+    },
+    {
+      "id": "money",
+      "words": [
+        "buy",
+        "buys",
+        "buying",
+        "purchase",
+        "purchases",
+        "pay",
+        "pays",
+        "paying",
+        "order food"
+      ],
+      "why": "Atlas does not pay on its own. It can get a purchase ready, ask you, and leave the paying to you."
+    },
+    {
+      "id": "public",
+      "words": [
+        "play store",
+        "app store",
+        "from anywhere",
+        "public link",
+        "public website",
+        "tunnel",
+        "publish"
+      ],
+      "why": "Atlas opens no public link to your PC, and apps it builds do not go to an app store."
+    }
+  ]
+}

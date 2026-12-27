@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
+import com.jarvis.client.data.ContactsLookup
 import com.jarvis.client.data.ScreenedCall
 import com.jarvis.client.data.UnknownCallerStore
 import com.jarvis.client.data.UnknownCallers
@@ -23,7 +24,9 @@ import com.jarvis.client.data.UnknownCallers
  *
  * Android binds this only after the owner gave Atlas the "Caller ID and spam"
  * role on Android's own screen, and then only for numbers that are not in the
- * owner's contacts. It answers within Android's few-second limit, from the
+ * owner's contacts - unless Atlas also holds the contacts permission, when it
+ * is handed every call and checks the number itself
+ * ([ContactsLookup.isContact]). It answers within Android's few-second limit, from the
  * stored choice alone: it never answers, rejects or records the call, and it
  * sends nothing anywhere. When the choice is Off, every call rings as usual.
  */
@@ -32,7 +35,10 @@ class AtlasCallScreener : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         val store = UnknownCallerStore(this)
         val incoming = details.callDirection == Call.Details.DIRECTION_INCOMING
-        val (keep, silence) = UnknownCallers.decide(store.mode(), incoming)
+        val mode = store.mode()
+        val known = incoming && mode != UnknownCallers.Mode.OFF &&
+            ContactsLookup.isContact(this, details.handle?.schemeSpecificPart)
+        val (keep, silence) = UnknownCallers.decide(mode, incoming, known)
         val response = CallResponse.Builder()
             .setDisallowCall(false)
             .setRejectCall(false)
