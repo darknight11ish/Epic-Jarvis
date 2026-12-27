@@ -751,6 +751,20 @@
       "snoozable": false,
       "kind_module": "jarvis_trash",
       "states": {}
+    },
+    "reading_look": {
+      "listed": false,
+      "tag": "reading check",
+      "snoozable": false,
+      "kind_module": "jarvis_reading_log",
+      "states": {}
+    },
+    "reading_notice": {
+      "listed": false,
+      "tag": "reading news",
+      "snoozable": false,
+      "kind_module": "jarvis_reading_log",
+      "states": {}
     }
   },
   "states": {

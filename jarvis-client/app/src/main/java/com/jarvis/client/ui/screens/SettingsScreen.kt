@@ -130,51 +130,52 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "chat-fullness" to 7,
     "learning" to 8,
     "search-everywhere" to 9,
-    "routines" to 10,
-    "setup-questionnaire" to 11,
+    "reading-new" to 10,
+    "routines" to 11,
+    "setup-questionnaire" to 12,
     // ── What Atlas may do ──
-    "asks-first" to 12,
-    "reach" to 13,
-    "app-control" to 14,
-    "web-search" to 15,
-    "docker" to 16,
-    "browser-engine" to 17,
-    "handoff" to 18,
-    "handoff-front" to 19,
-    "email-sending" to 20,
-    "folders" to 21,
-    "files" to 22,
-    "protection" to 23,
-    "screen-look" to 24,
-    "sandbox" to 25,
+    "asks-first" to 13,
+    "reach" to 14,
+    "app-control" to 15,
+    "web-search" to 16,
+    "docker" to 17,
+    "browser-engine" to 18,
+    "handoff" to 19,
+    "handoff-front" to 20,
+    "email-sending" to 21,
+    "folders" to 22,
+    "files" to 23,
+    "protection" to 24,
+    "screen-look" to 25,
+    "sandbox" to 26,
     // ── Security, devices and backups ──
-    "security" to 26,
-    "devices" to 27,
-    "backup" to 28,
-    "phone-backup" to 29,
+    "security" to 27,
+    "devices" to 28,
+    "backup" to 29,
+    "phone-backup" to 30,
     // ── Notifications ──
-    "watch-notify" to 30,
-    "phone-notify" to 31,
-    "jarvis-notify" to 32,
+    "watch-notify" to 31,
+    "phone-notify" to 32,
+    "jarvis-notify" to 33,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 33,
-    "animal-options" to 33,
-    "approval-cards" to 34,
-    "edit-hud" to 35,
-    "menu-visibility" to 36,
-    "reach-atlas" to 37,
-    "floating-avatar" to 38,
-    "pip-mode" to 39,
-    "quick-tiles" to 40,
-    "screen-rate" to 41,
+    "appearance-card" to 34,
+    "animal-options" to 34,
+    "approval-cards" to 35,
+    "edit-hud" to 36,
+    "menu-visibility" to 37,
+    "reach-atlas" to 38,
+    "floating-avatar" to 39,
+    "pip-mode" to 40,
+    "quick-tiles" to 41,
+    "screen-rate" to 42,
     // ── AI model, limits and the rest ──
-    "model-lane" to 42,
-    "on-device-model" to 43,
-    "limits" to 44,
-    "calendar" to 45,
-    "all-features" to 46,
+    "model-lane" to 43,
+    "on-device-model" to 44,
+    "limits" to 45,
+    "calendar" to 46,
+    "all-features" to 47,
 )
 
 /**
@@ -796,6 +797,13 @@ fun SettingsScreen(
             // every hideable row (MenuVisibilityTest).
             if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
                 MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
+            }
+
+            // "Reading new things" (2026-12-26, jarvis_reading_log.py): what
+            // Atlas reads in the background on the PC, when, and what happens
+            // then (ReadingNewPlate.kt). No card; held only by the link.
+            if (drawn("reading-new")) if (menus.shows("settings.reading-new")) item(key = "reading-new") {
+                MenuFrame(menus, "settings.reading-new") { ReadingNewSection(canAct = canAct) }
             }
 
             // "Routines" (2026-12-13, jarvis_routines.py): the routines the

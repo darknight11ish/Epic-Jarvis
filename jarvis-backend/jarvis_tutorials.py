@@ -514,7 +514,7 @@ CATALOGUE = (
     },
     {
         "id": "documents-and-search",
-        "version": 2,
+        "version": 3,
         "section": "pc",
         "title": "Documents, folders and search",
         "why": "Which folders Jarvis may read, and what it does with them.",
@@ -538,6 +538,12 @@ CATALOGUE = (
                      "your screen only, and nothing is read aloud. You can leave "
                      "any of the four places out.",
              "where": "Settings → Search everywhere"},
+            {"title": "Reading only new things",
+             "body": "Jarvis keeps a list of what it has already read in the "
+                     "background, so reading again costs only what is new or "
+                     "changed. You choose when it looks, and you can leave "
+                     "folders out.",
+             "where": "Settings → Reading new things"},
             {"title": "Bringing in a Notion export",
              "body": "The same page takes the .zip Notion makes. Jarvis unzips "
                      "it into a new folder inside a folder you choose, and the "
