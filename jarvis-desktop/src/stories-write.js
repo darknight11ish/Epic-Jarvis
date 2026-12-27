@@ -862,6 +862,7 @@ async function savePage() {
     if (reply.ok) {
       page.sha = reply.sha;
       page.saved = text;
+      W.countsStale = true;
       W.dirty = W.text.value !== text;
       saveNote(W.dirty ? "Saving soon..." : "Saved");
       if (W.dirty) scheduleSave();
@@ -1470,7 +1471,15 @@ S.on("openpage", () => { wanted(); });
 
 S.on("tab", (name) => {
   if (name !== "listen" && name !== "write") stopReading();
-  if (name !== "write") savePage();
+  // Word counts and the tree are read from the PC, so read them again after a
+  // page was saved. Not while still writing: that would redraw around the words.
+  if (name !== "write") {
+    savePage().then(() => {
+      if (!W.countsStale) return;
+      W.countsStale = false;
+      S.reload();
+    });
+  }
   requestAnimationFrame(grow);
 });
 window.addEventListener("resize", grow);
