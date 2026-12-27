@@ -151,6 +151,7 @@ exact wording and exact refusal shapes - read it before changing either.
 from __future__ import annotations
 
 import contextvars
+import functools
 import re
 import threading
 import uuid
@@ -163,6 +164,7 @@ from typing import Callable, Optional
 _LEAD_ARTICLE = re.compile(r"^(?:the|my|a|an)\s+")
 
 
+@functools.lru_cache(maxsize=8192)
 def _bare(words: str) -> str:
     return _LEAD_ARTICLE.sub("", " ".join(str(words or "").split()))
 
@@ -4745,6 +4747,7 @@ _SETTING_NOISE = frozenset({
 })
 
 
+@functools.lru_cache(maxsize=8192)
 def _setting_words(words: str) -> str:
     """`words` lower-cased, punctuation dropped, filler removed - the one form
     the alias table and the model's own wording are both compared in."""
