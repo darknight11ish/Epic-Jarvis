@@ -708,6 +708,7 @@ CORE_OWNER_WORDED = (
     ('What is Routines you say once?', 'routines'),
     ('What is Today?', 'today'),
     ('What is Widgets you describe?', 'widgets'),
+    ('What is Make your own?', 'make-your-own'),
     ('What is Background jobs?', 'jobs'),
     ('What is What Atlas is doing right now?', 'now'),
     ('What is How much Jarvis may interrupt you?', 'attention-budget'),

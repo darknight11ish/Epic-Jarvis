@@ -1591,6 +1591,57 @@
       "label_note": ""
     },
     {
+      "id": "make-your-own",
+      "name": "Make your own",
+      "group": "Talking",
+      "surface": "both",
+      "where": "On the PC, Everything Atlas can do, then Make your own. On the phone, the first screen, Everything Atlas can do, or Find. Or ask \"what can I build?\"",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Make your own",
+        "turn_off": "turn off Make your own",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Everything Atlas can do, then Make your own.",
+        "search": [
+          "Make your own"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Everything Atlas can do, Find, or the first screen.",
+        "search": [
+          "make your own"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Make your own",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "read-only",
+        "owner": "none-needed",
+        "reason": "An information or navigation page - it shows facts or opens a place. There is no setting here to change.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "widgets",
       "name": "Widgets you describe",
       "group": "Talking",

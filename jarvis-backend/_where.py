@@ -2433,6 +2433,9 @@ SHIPPED = (
     # The phone's notes, reminders and chats handed back to the PC (2026-12-27).
     # Routes ride on jarvis_setup.install() - no patch.
     "jarvis_phone_sync.py",
+    # "Make your own": how to build an idea, or what is in the way (the owner's
+    # ask, 2026-12-27) - no patch.
+    "jarvis_make_your_own.py",
     "jarvis_bench.py"
 )
 

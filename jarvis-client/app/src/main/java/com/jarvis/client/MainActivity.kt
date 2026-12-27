@@ -4864,6 +4864,16 @@ class MainActivity : FragmentActivity() {
                     // the PC.
                     Screen.FEATURES -> FeaturesScreen(
                         onBack = { nav.back() },
+                        onOpenMake = { nav.go(Screen.MAKE) },
+                        modifier = root,
+                    )
+
+                    // "Make your own" (the owner's ask, 2026-12-27). Its one
+                    // button puts a sentence in the chat box, unsent, the same
+                    // way "Ask Atlas about this" does.
+                    Screen.MAKE -> com.jarvis.client.ui.screens.MakeScreen(
+                        onBack = { nav.back() },
+                        onUse = { JarvisRuntime.askInChat.value = it },
                         modifier = root,
                     )
 

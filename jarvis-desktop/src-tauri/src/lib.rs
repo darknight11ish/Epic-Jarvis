@@ -1736,6 +1736,7 @@ pub fn run() {
             // "Everything Atlas can do" (2026-10-08): the whole feature set,
             // read-only, opened from Settings and the tray.
             commands::open_features,
+            commands::make_in_chat,
             // The Story desk (stories.rs): one window for a family's recordings
             // and pages. Only that window holds the first three.
             share_copy::share_copy_preview,

@@ -662,6 +662,62 @@ pub async fn open_features(app: AppHandle) -> Result<(), String> {
     crate::windows::show_features(&app)
 }
 
+/// "Make your own"'s "Put it in the chat box" (make.html, the owner's ask of
+/// 2026-12-27): opens the chat window and puts ONE sentence in its box. Like
+/// `brain_ask_about_update` it sends nothing and raises no card; the owner
+/// reads it and presses Send, and the sentence then takes its normal road.
+///
+/// `async` for the same reason [`open_features`] is: showing the window may
+/// build it.
+#[tauri::command]
+pub async fn make_in_chat(app: AppHandle, text: String) -> Result<(), String> {
+    use tauri::Emitter;
+    let words = make_chat_words(&text)?;
+    crate::windows::show_hud(&app)?;
+    app.emit_to(crate::HUD_LABEL, crate::events::PREFILL_CHAT, words)
+        .map_err(|e| format!("could not put that in the chat box: {e}"))
+}
+
+/// The most the chat box takes from this page; the box itself keeps 400.
+const MAKE_CHAT_MAX_CHARS: usize = 400;
+
+/// The page's sentence as one plain line, or why not.
+pub(crate) fn make_chat_words(text: &str) -> Result<String, String> {
+    let line = text
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>();
+    if line.is_empty() {
+        return Err("there is nothing to put in the chat box".to_string());
+    }
+    if line.chars().count() > MAKE_CHAT_MAX_CHARS {
+        return Err("that is too long for the chat box".to_string());
+    }
+    Ok(line)
+}
+
+#[cfg(test)]
+mod make_chat_tests {
+    use super::make_chat_words;
+
+    #[test]
+    fn a_sentence_is_kept_as_one_line() {
+        assert_eq!(
+            make_chat_words("  make me a widget\n showing reminders ").unwrap(),
+            "make me a widget showing reminders"
+        );
+    }
+
+    #[test]
+    fn nothing_and_too_much_are_refused() {
+        assert!(make_chat_words("   ").is_err());
+        assert!(make_chat_words(&"x".repeat(401)).is_err());
+    }
+}
+
 /// Which version of the first-run walkthrough is on screen now.
 ///
 /// Raise this by one whenever `onboarding.html` changes in a way the owner

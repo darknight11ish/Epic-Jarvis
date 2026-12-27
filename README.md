@@ -2,6 +2,8 @@
 
 **Atlas carries the load, and keeps your world at home.** A private AI assistant for one person, running on your own Windows 11 PC and Android phone.
 
+**Make Atlas yours. Build what you can imagine.** Say what you want as a widget, a routine, a personality or a small app; Atlas shows how to build it, or says what is in the way. It runs on models on your own PC, and you can add a cloud model with your own key.
+
 You talk to it by voice ("Hey Atlas") or by typing. The model runs on your own graphics card through [Ollama](https://ollama.com/), your memory stays in your own folders, the phone reaches the PC only over a private network, and anything risky waits for your yes on an approval card.
 
 > **Atlas is in alpha.** Things may break or change. The plan is to wipe all of Atlas's memory when it leaves alpha, so don't count on it keeping what you tell it yet.
