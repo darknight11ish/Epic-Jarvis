@@ -96,6 +96,17 @@ RULES = (
                               "Atlas Live may go to an online AI, after a card every time."),),
        why_asks=r"(?:send|share|upload)\b.{0,40}\b(?:my|our)\b.{0,30}\b(?:data|memory|memories|email|emails|files|facts)\b.{0,30}\b(?:cloud|online|anywhere|company|companies|internet)"
                 r"|(?:memory|memories|data|files|facts)\b.{0,20}\bstay\b.{0,20}\b(?:pc|computer|local)"),
+    _r("screenshots_local", "fixed", "Screenshots never go to a cloud model",
+       "Atlas reads your screenshots only on your own phone or PC. Neither the pictures nor "
+       "the words read from them are sent to a cloud model or an online service, and no card "
+       "can approve it.",
+       "So what is in your screenshots is not scanned by a company.",
+       "you", "You said on 27 December 2026 that you don't want your screenshots scanned by "
+       "a cloud model.", _KEEP,
+       ("backend/jarvis_screenshot_lock.py", "screenshots, and words read from them, never leave this PC"),
+       r"screen ?shots?",
+       changed=(("2026-12-27", "You said screenshots are never to be scanned by a cloud model."),),
+       why_asks=r"(?:send|upload|share|scan|read)\b.{0,30}\bscreen ?shots?\b.{0,30}\b(?:cloud|online|internet|company)"),
     _r("no_tunnel", "fixed", "Never open to the public internet",
        "Your phone reaches your PC only over your own private network, Tailscale or "
        "NordVPN Meshnet. Atlas never makes a public link to itself.",
