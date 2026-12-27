@@ -1741,7 +1741,7 @@ async function decide(approved, optionId = null) {
 function setCaptureTarget(target) {
   state.captureTarget = target;
   dom.captureTarget.dataset.target = target;
-  dom.captureTarget.textContent = (TARGETS[target] || TARGETS.logseq).prefix;
+  dom.captureTarget.textContent = (TARGETS[target] || TARGETS.logseq).name;
   const where = {
     logseq: "the Logseq journal",
     joplin: "Joplin",

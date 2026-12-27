@@ -196,7 +196,7 @@ await check("the mode row is flat 3px plates with mono, uppercase, tracked label
     assert.equal(r.border, "1px", `#${r.id} lost its 1px plate border`);
     assert.match(r.font, /Cascadia|IBM Plex Mono|JetBrains Mono|Consolas|monospace/i,
       `#${r.id}'s label is not mono: ${r.font}`);
-    assert.equal(r.size, "10px", `#${r.id}'s label is ${r.size}, not the HUD's 10px`);
+    assert.equal(r.size, "12px", `#${r.id}'s label is ${r.size}, not the 12px the owner picked`);
     assert.equal(r.casing, "uppercase", `#${r.id}'s label is ${r.casing}, not uppercase`);
     assert.equal(r.tracking, "1.4px",
       `#${r.id}'s tracking is ${r.tracking}, not the 0.14em this bar settled on`);

@@ -1185,6 +1185,10 @@ body {
 .widget-bar .route-pill { min-width: max-content; }
 .widget-bar .quick-actions { gap: 2px; }
 .widget-bar .quick-actions .icon-btn:not(.pin-btn):not(.toggle-btn):not(#btn-settings) { padding-inline: 4px; min-width: 0; }
+/* The note buttons say the app's name (Logseq, Joplin, Obsidian), not the
+   "#log" you can type (the owner's pick, 2026-12-27). In the plain UI face, so
+   all three still fit on the 320px bar. */
+#btn-quick-log, #btn-quick-joplin, #btn-quick-obs { font-family: var(--font-ui); }
 .widget-bar:has(.quick-actions #btn-quick-log:not([hidden]) ~ #btn-quick-joplin:not([hidden])) .status-indicator .val,
 .widget-bar:has(.quick-actions #btn-quick-log:not([hidden]) ~ #btn-quick-obs:not([hidden])) .status-indicator .val,
 .widget-bar:has(.quick-actions #btn-quick-joplin:not([hidden]) ~ #btn-quick-obs:not([hidden])) .status-indicator .val { display: none; }
