@@ -385,6 +385,8 @@ data class HomeState(
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
+    /** "This phone is older than your PC" and the like (net/VersionMatch.kt). */
+    val versionNotice: String? = null,
     val streaming: Boolean,
     val face: Face,
     val bindings: Bindings,
@@ -945,7 +947,12 @@ internal fun HomeState.micPressWorksWhileBusy(): Boolean =
  */
 @Composable
 private fun HomeNotice(state: HomeState, actions: HomeActions) {
-    val text = state.notice ?: return
+    val text = state.notice
+    if (text == null) {
+        // One notice at a time: the version one waits for any other to go.
+        state.versionNotice?.let { Notice(it, actions.onDismissVersionNotice) }
+        return
+    }
     val problem = state.noticeProblem
     if (problem == null && SecurityRules.offersLockSettings(text)) {
         Notice(
@@ -1030,6 +1037,7 @@ data class HomeActions(
     val onAmend: suspend (id: String, note: String) -> Unit,
     val onReconnect: () -> Unit,
     val onDismissNotice: () -> Unit,
+    val onDismissVersionNotice: () -> Unit = {},
     val onOpenChecks: () -> Unit,
     /**
      * The standing model line's ONE action (the owner's decision of
@@ -3334,7 +3342,7 @@ private fun ApprovalsOffPlate() {
 @Composable
 private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Boolean) {
     val kinds = HomeStatus.order(
-        notice = state.notice != null,
+        notice = state.notice != null || state.versionNotice != null,
         lockdown = state.lockdown,
         trusted = state.trusted != null,
         approvalsOff = state.approvalsOff,
@@ -7016,7 +7024,7 @@ private fun VoiceBar(
             .background(chrome.surface1)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        if (state.notice != null) {
+        if (state.notice != null || state.versionNotice != null) {
             HomeNotice(state, actions)
             Gap(8)
         }

@@ -153,6 +153,30 @@ fun buildVersionName(): String {
     return if (run != null) "${parts[0]}.${parts[1]}.$run" else base
 }
 
+/**
+ * Every `/api/...` address written as a text in this app's Kotlin, comment
+ * lines left out. The same rule as `backend/test_match.py`, which checks the
+ * PC serves every one of them - change both together. `/api/v1/` is left out:
+ * those belong to a cloud model service, not to the PC.
+ */
+fun phoneRoutes(): List<String> {
+    val literal = Regex("[\"'](/api/[A-Za-z0-9_\\-/]*)")
+    val comment = listOf("*", "//", "/*")
+    return layout.projectDirectory.dir("src/main/java").asFileTree
+        .matching { include("**/*.kt") }
+        .files
+        .flatMap { file ->
+            providers.fileContents(layout.projectDirectory.file(file.absolutePath))
+                .asText.get().lineSequence()
+                .filterNot { line -> comment.any { line.trimStart().startsWith(it) } }
+                .flatMap { line -> literal.findAll(line).map { it.groupValues[1].trimEnd('/') } }
+                .toList()
+        }
+        .filter { it.startsWith("/api/") && !it.startsWith("/api/v1/") }
+        .distinct()
+        .sorted()
+}
+
 /** When [gitSha]'s commit was made, in seconds since 1970, or 0 when git cannot say. */
 fun gitCommitTime(): Long = runCatching {
     providers.exec {
@@ -214,6 +238,15 @@ android {
         // When that commit was made, in seconds. A release published before
         // it is older than this build, not newer. 0 when unknown.
         buildConfigField("long", "GIT_COMMIT_TIME", "${gitCommitTime()}L")
+        // Every /api/ address this app can call. Sent to the PC after each
+        // connection so it can say if it is older than this phone
+        // (net/VersionMatch.kt). Read from the sources, so it is never a list
+        // somebody has to remember to update.
+        buildConfigField(
+            "String[]",
+            "PHONE_ROUTES",
+            phoneRoutes().joinToString(", ", "new String[]{", "}") { "\"$it\"" },
+        )
     }
 
     // The shared debug key, at keystore/debug.keystore - written there by CI from

@@ -51,6 +51,11 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getString(KEY_PC_BOOT, null)
         set(value) = prefs.edit { putString(KEY_PC_BOOT, value) }
 
+    /** The phone/PC version notice the owner dismissed (net/VersionMatch.kt). */
+    var dismissedVersionNotice: String?
+        get() = prefs.getString(KEY_VERSION_NOTICE, null)
+        set(value) = prefs.edit { putString(KEY_VERSION_NOTICE, value) }
+
     /** Forgotten deliberately on a stale resume, so a replay cannot be attempted. */
     fun clearResumePoint() = prefs.edit { remove(KEY_LAST_EVENT) }
 
@@ -760,6 +765,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_HOST = "host"
         const val KEY_LAST_EVENT = "last_event_id"
         const val KEY_PC_BOOT = "pc_boot"
+        const val KEY_VERSION_NOTICE = "version_notice_dismissed"
         const val KEY_BARGE_IN = "barge_in"
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"

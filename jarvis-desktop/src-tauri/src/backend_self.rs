@@ -454,6 +454,41 @@ pub fn worth_saying(state: SyncState, newer_on_offer: bool) -> bool {
     }
 }
 
+/// Whether the phone and this PC are on the same Atlas, as the backend heard it
+/// from the phone (`jarvis_match.py`, docs/JARVIS-API.md section 285).
+pub const MATCH_PATH: &str = "/api/match";
+
+/// The sentence to show from a `GET /api/match` answer; `None` when the two
+/// agree, or the answer says nothing readable.
+pub fn match_words(doc: &serde_json::Value) -> Option<String> {
+    let words = doc.get("words")?.as_str()?.trim();
+    (!words.is_empty()).then(|| words.to_string())
+}
+
+/// One read of `GET /api/match`. Any failure (including a backend too old to
+/// have the route) is `None`: the handshake above already speaks about that.
+async fn read_match(app: &AppHandle) -> Option<serde_json::Value> {
+    let base = commands_base(app).ok()?;
+    let headers = crate::commands::jarvis_headers(app).ok()?;
+    let client = reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        .connect_timeout(TIMEOUT)
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .ok()?;
+    let response = client
+        .get(format!("{base}{MATCH_PATH}"))
+        .headers(headers)
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    response.json::<serde_json::Value>().await.ok()
+}
+
 /// Keeps reading the two versions while the app runs. The start-up read alone
 /// missed the case that happened (2026-12-25): the backend was updated from the
 /// phone while this app stayed open. Reads only: it approves, starts and
@@ -462,8 +497,23 @@ pub fn spawn_step_watch(app: &AppHandle) {
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
         let mut said = false;
+        // The phone sentence last shown: a Windows notification the owner
+        // closes stays closed until the sentence changes.
+        let mut phone_said = None::<String>;
         loop {
             tokio::time::sleep(WATCH_EVERY).await;
+            if let Some(doc) = read_match(&handle).await {
+                let words = match_words(&doc);
+                if let Some(words) = words.as_ref().filter(|w| phone_said.as_ref() != Some(*w)) {
+                    crate::commands::notify(&handle, "Atlas versions don't match", words);
+                    crate::push_to_hud_main(
+                        &handle,
+                        "notice",
+                        &serde_json::json!({ "words": words }),
+                    );
+                }
+                phone_said = words;
+            }
             let sync = read(&handle).await;
             // A run in flight, or no answer, changes nothing on screen.
             if sync.running
@@ -518,6 +568,15 @@ fn commands_base(app: &AppHandle) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_phone_notice_is_said_only_when_there_are_words() {
+        let older = serde_json::json!({"ok": true, "which": "phone_older", "words": "Update it."});
+        assert_eq!(match_words(&older).as_deref(), Some("Update it."));
+        let same = serde_json::json!({"ok": true, "which": "", "words": ""});
+        assert_eq!(match_words(&same), None);
+        assert_eq!(match_words(&serde_json::json!({"ok": true})), None);
+    }
 
     #[test]
     fn ordinary_versions_parse_with_or_without_a_leading_v() {

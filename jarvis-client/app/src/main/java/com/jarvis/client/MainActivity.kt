@@ -2266,6 +2266,7 @@ class MainActivity : FragmentActivity() {
         val deciding by JarvisRuntime.deciding.collectAsState()
         val attention by JarvisRuntime.attention.collectAsState()
         val notice by JarvisRuntime.notice.collectAsState()
+        val versionNotice by JarvisRuntime.versionNotice.collectAsState()
         // Whether the last POST of the shared face/colours landed - null until
         // one is tried. The Appearance screen's own paragraph says whether the
         // desktop has them (finding A1), and a flow rather than `.value`
@@ -5306,6 +5307,7 @@ class MainActivity : FragmentActivity() {
                             pending = pending,
                             attention = attention,
                             notice = notice,
+                            versionNotice = versionNotice,
                             streaming = streaming,
                             followUps = followUps,
                             pcWait = pcWait,
@@ -5906,6 +5908,7 @@ class MainActivity : FragmentActivity() {
                                     scope.launch { JarvisRuntime.refreshAll() }
                                 },
                                 onDismissNotice = { JarvisRuntime.clearNotice() },
+                                onDismissVersionNotice = { JarvisRuntime.dismissVersionNotice() },
                                 onOpenChecks = { nav.go(Screen.CHECKS) },
                                 onOpenInbox = { nav.go(Screen.INBOX) },
                                 onOpenBrain = { nav.go(Screen.BRAIN) },
