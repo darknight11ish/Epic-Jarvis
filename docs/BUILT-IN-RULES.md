@@ -113,9 +113,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.
-- 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 23 December 2026, A new AI model needs your yes: You allowed the phone to browse the list of new models.
 - 23 December 2026, The phone may do more than it used to: You allowed the model list, memory map editing and deep settings on the phone.
 - 22 December 2026, Private things stay on your PC: You allowed one exception: an email or file result in Atlas Live may go to an online AI, after a card every time.

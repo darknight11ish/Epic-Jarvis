@@ -1540,6 +1540,18 @@
      "name": "Reading your calendar"
     },
     {
+     "id": "calendar_write",
+     "name": "Adding, changing and removing Atlas calendar events (one card each)"
+    },
+    {
+     "id": "story_look",
+     "name": "Looking at your Story desk"
+    },
+    {
+     "id": "story_add",
+     "name": "Adding a person, idea or note to your Story desk (one card each)"
+    },
+    {
      "id": "email_check",
      "name": "Reading your email"
     },
@@ -1710,6 +1722,10 @@
     {
      "id": "feature_guide",
      "name": "Explaining and checking one of Jarvis's own features (read-only)"
+    },
+    {
+     "id": "show_visual",
+     "name": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
     },
     {
      "id": "setup_quiz",

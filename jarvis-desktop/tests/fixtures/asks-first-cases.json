@@ -507,6 +507,24 @@
        "windows_hello": false
       },
       {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
        "action": "story_add",
        "confirmations": 1,
        "fixed": false,
@@ -1360,6 +1378,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -1738,6 +1774,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -2705,6 +2759,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -3442,6 +3514,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -4191,7 +4281,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -4242,6 +4333,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -4448,6 +4540,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -4688,6 +4788,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -5209,6 +5317,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -5759,6 +5871,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -6615,6 +6745,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -6993,6 +7141,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -7960,6 +8126,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -8697,6 +8881,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -9446,7 +9648,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -9497,6 +9700,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -9703,6 +9907,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -9943,6 +10155,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -10460,6 +10680,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -11010,6 +11234,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -11866,6 +12108,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -12244,6 +12504,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -13211,6 +13489,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -13948,6 +14244,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -14697,7 +15011,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -14748,6 +15063,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -14954,6 +15270,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -15194,6 +15518,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -15719,6 +16051,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -16272,6 +16608,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -17128,6 +17482,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -17506,6 +17878,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -18474,6 +18864,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -19212,6 +19620,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -19961,7 +20387,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -20012,6 +20439,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -20218,6 +20646,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -20458,6 +20894,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -20983,6 +21427,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -21536,6 +21984,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -22392,6 +22858,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -22770,6 +23254,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -23738,6 +24240,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -24476,6 +24996,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -25225,7 +25763,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -25276,6 +25815,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -25482,6 +26022,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -25722,6 +26270,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -26247,6 +26803,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -26797,6 +27357,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -27653,6 +28231,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -28031,6 +28627,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -28998,6 +29612,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -29735,6 +30367,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -30484,7 +31134,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -30535,6 +31186,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -30741,6 +31393,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -30981,6 +31641,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -31506,6 +32174,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -32058,6 +32730,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -32914,6 +33604,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -33292,6 +34000,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -34259,6 +34985,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -34996,6 +35740,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -35745,7 +36507,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -35796,6 +36559,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -36002,6 +36766,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -36242,6 +37014,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -36767,6 +37547,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -37317,6 +38101,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -38173,6 +38975,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -38551,6 +39371,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -39518,6 +40356,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -40255,6 +41111,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -41019,7 +41893,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -41070,6 +41945,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -41276,6 +42152,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -41516,6 +42400,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -42037,6 +42929,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -42587,6 +43483,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -43443,6 +44357,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -43821,6 +44753,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -44788,6 +45738,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -45525,6 +46493,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -46284,7 +47270,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -46335,6 +47322,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -46541,6 +47529,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -46781,6 +47777,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -47302,6 +48306,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -47854,6 +48862,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -48710,6 +49736,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -49088,6 +50132,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -50055,6 +51117,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -50792,6 +51872,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -51541,7 +52639,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -51592,6 +52691,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -51798,6 +52898,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -52038,6 +53146,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -52563,6 +53679,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -53120,6 +54240,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -53976,6 +55114,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -54354,6 +55510,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -55322,6 +56496,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -56060,6 +57252,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -56809,7 +58019,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -56860,6 +58071,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -57066,6 +58278,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -57306,6 +58526,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -57831,6 +59059,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -58381,6 +59613,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
        "windows_hello": false
       },
       {
@@ -59237,6 +60487,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -59615,6 +60883,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -60582,6 +61868,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -61319,6 +62623,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clear Atlas's temporary files",
+       "windows_hello": false
+      },
+      {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
        "windows_hello": false
       },
       {
@@ -62068,7 +63390,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -62119,6 +63442,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -62325,6 +63649,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -62565,6 +63897,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -63090,6 +64430,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -63190,6 +64534,7 @@
   "protect_from_jarvis",
   "github_search",
   "send_file_to_phone",
+  "calendar_write",
   "story_add",
   "vault_read",
   "vault_write",
@@ -63222,6 +64567,7 @@
   "propose_plan",
   "change_setting",
   "feature_guide",
+  "show_visual",
   "project_read",
   "review_changes",
   "check_records",

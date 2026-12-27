@@ -117,9 +117,9 @@ it is one `apply-patches.ps1` copies in.
 | 206 | `offers` | When Atlas speaks up by itself: GET/POST /api/offers. At a pause after an answer an app asks once, and gets one offer or nothing: a short question about a feature the owner has been using, or a tool that fits what they just said. One a day for everything together, quiet at the wrong moments. A button only types words into the chat for the owner; nothing is changed here. |
 | 207 | `loose-ends` | one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, things from your chats). Nothing on it runs or approves anything. |
 | 208 | `story-desk` | the Story desk: your family's recordings, transcripts, profiles and pages, kept on this PC: GET/POST /api/stories. Atlas asks questions and points things out, and never writes the story. |
+| 209 | `send-copy` | Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted. |
 | 209 | `view-copy` | locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing. |
 | 210 | `my-lists` | the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere. |
-| 209 | `send-copy` | Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted. |
 
 ## What stays in the core
 
