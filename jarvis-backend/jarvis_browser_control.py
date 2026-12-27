@@ -3937,11 +3937,14 @@ def _challenge_look(page) -> dict:
     return out
 
 
-def _check_shows(look: dict) -> bool:
-    """Would this look at a page still show a check with no element scan?"""
+def _check_shows(look: dict) -> str:
+    """What a look with no element scan still sees of a check: "captcha", "box"
+    (only an unanswered tick box) or ""."""
     seen = {k: (look or {}).get(k)
             for k in ("url", "title", "challenge_text", "text", "widgets")}
-    return _owner_challenge(seen) == "captcha" or "box" in (seen.get("widgets") or ())
+    if _owner_challenge(seen) == "captcha":
+        return "captcha"
+    return "box" if "box" in (seen.get("widgets") or ()) else ""
 
 
 #: The sign-in page addresses a saved website login may be typed on. The other
@@ -4096,7 +4099,7 @@ def _mark_waiting(session: str, code: str, url: str = "",
         if look is not None:
             # A check can be solved without the address changing. Look again at
             # the same address only when a plain look can see this one.
-            _WAITING[session]["same_url"] = code == "captcha" and _check_shows(look)
+            _WAITING[session]["same_url"] = _check_shows(look) if code == "captcha" else ""
     try:
         import jarvis_handoff as HO
         HO.offer()
@@ -4118,11 +4121,13 @@ def _still_waiting(session: str, row: dict) -> bool:
         if page is None or page.is_closed():
             return False
         if page.url == row["url"]:
-            if not row.get("same_url"):
+            before = row.get("same_url")
+            if not before:
                 return True
-            return _check_shows({"url": page.url, **_challenge_look(page)})
+            now = _check_shows({"url": page.url, **_challenge_look(page)})
+            return now == "captcha" or now == before
         seen = {"url": page.url, **_challenge_look(page)}
-        if not _owner_challenge(seen) and "box" not in seen["widgets"]:
+        if not _owner_challenge(seen):
             return False
         row["same_url"] = _check_shows(seen)
         row["url"] = page.url

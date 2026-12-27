@@ -154,6 +154,15 @@ def solved_in_place():
     check("a check only the element list saw still waits at the same address",
           len(waiting()) == 1)
     B._clear_waiting("t2")
+    page.frames = [Frame("https://www.google.com/recaptcha/api2/anchor?size=normal", 304, 78)]
+    page.query_selector = lambda selector: None
+    page.answered = False
+    page.evaluate = lambda script: page.answered if "response" in script else page.text
+    B._mark_waiting("t2", "captcha", page.url,
+                    {"url": page.url, "challenge_text": page.text, "widgets": ["box"]})
+    check("an unanswered tick box keeps the tab waiting", len(waiting()) == 1)
+    page.answered = True
+    check("ticked, it stops waiting", waiting() == [])
     B._sessions.pop("t2")
 
 
