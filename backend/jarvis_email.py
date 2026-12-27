@@ -558,6 +558,16 @@ class Box:
             raise RuntimeError(f"SEARCH failed: {status}")
         return [u.decode("ascii", "replace") for u in (data[0] or b"").split()]
 
+    def fetch_full(self, uid: str, limit: int) -> Optional[bytes]:
+        """One whole message, at most `limit` bytes, without marking it read
+        (the search copy, jarvis_index)."""
+        status, msg_data = self.conn.uid("FETCH", uid, "(BODY.PEEK[]<0.%d>)" % int(limit))
+        if status != "OK" or not msg_data:
+            return None
+        parts = [item[1] for item in msg_data
+                 if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], bytes)]
+        return b"".join(parts) or None
+
     def fetch(self, uid: str) -> Optional[bytes]:
         """Headers and a short preview of one message, or None."""
         status, msg_data = self.conn.uid("FETCH", uid, _FETCH_ITEM)

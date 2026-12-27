@@ -67,7 +67,7 @@ LOOK_KIND = "reading_look"
 NOTICE_KIND = "reading_notice"
 
 #: Modules that register a source when imported. A missing one is skipped.
-SOURCE_MODULES = ("jarvis_photo_search", "jarvis_chat_notes", "jarvis_mail_notes")
+SOURCE_MODULES = ("jarvis_photo_search", "jarvis_chat_notes", "jarvis_mail_notes", "jarvis_index")
 NOTES_PATH = "/api/chat-notes"
 MAIL_PATH = "/api/email-notes"
 #: path -> the module that answers it.

@@ -96,4 +96,13 @@ class PhoneTextsTest {
         assertTrue(PhoneTexts.answerBody("r", true, "", rows, searched = true).contains("searched"))
         assertFalse(PhoneTexts.answerBody("r", true, "", rows).contains("searched"))
     }
+
+    @Test fun theSearchCopyTakesTheOldestNewTextsFirst() {
+        val rows = (1..40).map { PhoneTexts.Row("Sam", "5550101", "note $it", it.toDouble(), false) }
+        val request = PhoneTexts.Request("r", 0.0, 30, "", emptyList(), 0.0, oldest = true)
+        assertEquals(30, PhoneTexts.pick(rows, request).size)
+        assertEquals(1.0, PhoneTexts.pick(rows, request).first().at, 0.0)
+        assertEquals(40.0, PhoneTexts.pick(rows, request.copy(oldest = false)).last().at, 0.0)
+        assertTrue(PhoneTexts.answerBody("r", true, "", rows, oldest = true).contains("oldest"))
+    }
 }

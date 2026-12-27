@@ -390,6 +390,7 @@ INTERNAL = {
 LESSON_EXEMPT = {
     # Reading texts (2026-12-26): one phone switch; the chat words are the lesson.
     "read-texts": "one switch on the phone, then ask in your own words; its own section says how",
+    "search-copy": "one switch each with a card, then ask in your own words; the Reading new things card says how",
     "chat-tools": "a few named buttons in an answer's own menu; each says what it does",
     # Share a copy (2026-12-26): the screen itself says what leaves and that
     # Atlas sends nothing.

@@ -47759,7 +47759,8 @@ PC card "Subscriptions and posts" (`jarvis_my_lists.py`, drop-in `my-lists`, `my
 `backend/jarvis_reading_log.py`; the route is installed by `jarvis_brain_reads` (no patch). Design:
 `docs/READING-ONLY-NEW-DESIGN.md`. **Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
 Same token and origin checks as every route. No approval card: nothing here lets Atlas read more than each source's
-own switch already allows. The sources are photo search and screenshot search (section 282).
+own switch already allows. The sources are photo search, screenshot search (section 282), chat topic notes,
+email notes and the search copy (below).
 
 | Call | Body | Answer |
 |---|---|---|
@@ -47779,6 +47780,18 @@ everything remembered and made from that source, the owner's corrections too; bo
 with AES-GCM under its own key in Windows Credential Manager; items and fingerprints are keyed hashes.
 `reading-log.json` holds the three settings, paused sources and left-out folders.
 
+**Search copy (added 2026-12-27, `backend/jarvis_index.py`):** three more sources, `mail-index`,
+`calendar-index` and `texts-index`, each off until one `search_index_on` card (turning off is at once). They show
+in the same Settings card on both apps with no app change. The copy sits in `reading-log.db` (sealed, never in a
+backup). Email: headers and body text (codes, passwords and card numbers hidden, attachments never read, about
+4,000 characters), 300 messages a look, deleted messages leave. Calendar: the next 365 days of the Atlas calendar
+and Google or the private link. Texts: only new ones, through `texts_request` with `"oldest": true` (the phone
+answers with the oldest texts after `since` and `"oldest": true`); deleted texts stay until Forget. No model reads
+the copy. "find emails about X", "search my calendar for X" and "find texts about X" answer from it when it is on
+and has something, and an answer quoting email or texts marks the chat as having read outside text. "turn on
+email search" / "turn off calendar search" change a switch. Files are already searched by Folders Atlas may look
+in, which re-reads only changed files.
+
 **In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
 "set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
 
@@ -47792,7 +47805,7 @@ Code: `backend/jarvis_texts.py`, phone `net/PhoneTexts.kt` and
 - **The switch is on the phone** (Settings, Reading texts), off by default, and
   needs Android's `READ_SMS`. The PC cannot turn it on.
 - **Event `texts_request`** (on `/api/events`): `{"id", "since" (seconds),
-  "limit" (1-30), "contact", "skip": [names or numbers], "expires"}`.
+  "limit" (1-30), "contact", "about", "oldest", "skip": [names or numbers], "expires"}`.
 - **`POST /api/phone/texts`**: `{"id", "ok", "why" ("off", "permission",
   "failed" or ""), "messages": [{"from", "number", "body", "at", "out"}]}`,
   at most 128 KiB. Taken only while the PC is waiting for that id (404

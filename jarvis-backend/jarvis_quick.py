@@ -56623,6 +56623,16 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     # (jarvis_texts.py, the owner's decision of 2026-12-26). Plain code, no
     # model; a reply that quotes texts marks the chat as having read outside
     # text, so it stays on this PC and nothing in it is learned.
+    # The search copy of email, calendar and texts (jarvis_index.py): only when
+    # it is on, so otherwise the sentence goes where it went before.
+    try:
+        import jarvis_index
+        _found = jarvis_index.answer(text, private=private)
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        _found = None
+    if _found is not None:
+        return Result(_found[0], "search_copy", private=True,
+                      read=["search_copy"] if _found[1] else [])
     try:
         import jarvis_texts
         _texts = jarvis_texts.answer(text, sched=sched, private=private)

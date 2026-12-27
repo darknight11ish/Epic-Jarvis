@@ -325,6 +325,8 @@ TITLES = {
     "chat_notes_on": "keep topic notes from your saved chats",
     # jarvis_mail_notes.py (2026-12-26): notes about new email
     "email_notes_on": "keep short notes on your new email",
+    # jarvis_index.py (2026-12-27): the search copy of email, calendar and texts
+    "search_index_on": "keep a searchable copy on this PC",
     "chat_tag_suggest": "file one chat under a tag it suggests",
     # jarvis_forget_range.py (2026-09-28): ONE card for a whole time frame
     "memory_forget_range": "forget what it learned and delete chats from the days you chose",
@@ -714,6 +716,7 @@ SUMMARY = {
     "chat_tags_suggest_on": "read old chats at night to suggest tags",
     "chat_notes_on": "read your saved chats to keep topic notes",
     "email_notes_on": "read your new email to keep short notes",
+    "search_index_on": "copy your items so you can search them",
     "chat_tag_suggest": "file one chat under a suggested tag",
     "memory_forget_range": "forget the days you chose",
     "user_profile_manage": "change your profile",

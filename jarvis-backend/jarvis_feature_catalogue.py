@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 208 rows from features/features.json.
+The owner's feature list, as data: 209 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 736d015d0533d08d1a37e38f2a2d5415b85c5335eddd0986e9e8fe5677180632); the apps' Features pages read their own
+`features/features.json` (sha256 cdfff4753e457b73121b8c7b9eece020e5544baff0a8eec2667d2c1632a32b93); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "736d015d0533d08d1a37e38f2a2d5415b85c5335eddd0986e9e8fe5677180632"
+SOURCE_SHA256 = "cdfff4753e457b73121b8c7b9eece020e5544baff0a8eec2667d2c1632a32b93"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -638,6 +638,18 @@ FEATURES = (
         "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
         "surface": "both",
         "covers": ["settings.search-everywhere", "documents-and-search"],
+    },
+    {
+        "id": "search-copy",
+        "group": "Memory",
+        "title": "Search copy of email, calendar and texts",
+        "what": "Atlas keeps a locked list on your PC of your emails' words, your coming events and your texts, and reads only what is new or changed. Then \"find emails about the dentist\", \"search my calendar for swim\" and \"find texts about the lease\" answer from the list. Files are already searched this way through Folders Atlas may look in.",
+        "where": "Settings, Reading new things, on either app, or say \"turn on email search\".",
+        "asks": "Off by default. Each one asks one approval card. Turning it off is instant.",
+        "limit": "No AI model reads the copy. Email keeps about the first 4,000 characters, never attachments. A text deleted on the phone stays until you press Forget. Not yet tried on your mailbox or phone.",
+        "surface": "both",
+        "aliases": ["email search", "search copy", "running index"],
+        "covers": [],
     },
     {
         "id": "reading-new",

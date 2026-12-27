@@ -1057,6 +1057,19 @@
     "lesson_id": "documents-and-search"
   },
   {
+    "id": "search-copy",
+    "group": "Memory",
+    "title": "Search copy of email, calendar and texts",
+    "what": "Atlas keeps a locked list on your PC of your emails' words, your coming events and your texts, and reads only what is new or changed. Then \"find emails about the dentist\", \"search my calendar for swim\" and \"find texts about the lease\" answer from the list. Files are already searched this way through Folders Atlas may look in.",
+    "where": "Settings, Reading new things, on either app, or say \"turn on email search\".",
+    "asks": "Off by default. Each one asks one approval card. Turning it off is instant.",
+    "limit": "No AI model reads the copy. Email keeps about the first 4,000 characters, never attachments. A text deleted on the phone stays until you press Forget. Not yet tried on your mailbox or phone.",
+    "surface": "both",
+    "covers": [],
+    "aliases": ["email search", "search copy", "running index"],
+    "gate": ["search_index_on"]
+  },
+  {
     "id": "reading-new",
     "group": "Memory",
     "title": "Read only new or changed things",

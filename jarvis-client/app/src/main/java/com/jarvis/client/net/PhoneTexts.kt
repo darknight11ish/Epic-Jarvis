@@ -65,6 +65,8 @@ object PhoneTexts {
         val expires: Double,
         /** A topic to search for, or "" to read the newest. */
         val about: String = "",
+        /** True for the PC's search copy: the oldest texts after [since], not the newest. */
+        val oldest: Boolean = false,
     )
 
     data class Row(
@@ -88,6 +90,7 @@ object PhoneTexts {
                 .orEmpty(),
             expires = (obj["expires"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
             about = text(obj, "about"),
+            oldest = (obj["oldest"] as? JsonPrimitive)?.booleanOrNull ?: false,
         )
     }
 
@@ -138,17 +141,28 @@ object PhoneTexts {
             (request.contact.isBlank() || skipped(row.from, row.number, listOf(request.contact))) &&
             (request.about.isBlank() || mentions(row.body, request.about))
 
-    /** The newest [Request.limit] wanted rows, oldest first, codes hidden. */
+    /**
+     * The newest [Request.limit] wanted rows (the oldest ones when [Request.oldest]), oldest
+     * first, codes hidden.
+     */
     fun pick(rows: List<Row>, request: Request): List<Row> =
         rows.filter { wanted(it, request) }
             .sortedBy { it.at }
-            .takeLast(request.limit)
+            .let { if (request.oldest) it.take(request.limit) else it.takeLast(request.limit) }
             .map { it.copy(body = NotificationRedactor.redact(it.body).take(MAX_BODY)) }
 
-    fun answerBody(id: String, ok: Boolean, why: String, rows: List<Row>, searched: Boolean = false): String =
+    fun answerBody(
+        id: String,
+        ok: Boolean,
+        why: String,
+        rows: List<Row>,
+        searched: Boolean = false,
+        oldest: Boolean = false,
+    ): String =
         buildJsonObject {
             put("id", id)
             if (searched) put("searched", true)
+            if (oldest) put("oldest", true)
             put("ok", ok)
             put("why", why)
             putJsonArray("messages") {

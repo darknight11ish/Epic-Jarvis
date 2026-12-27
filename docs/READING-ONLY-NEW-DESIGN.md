@@ -161,6 +161,16 @@ These are ideas to borrow. The design does not need any new library.
 
 Not included: the story work (another session owns it), and reading phone text messages. Your 26 September decision about reading phone notifications says never text messages, so that needs a new decision first.
 
+## Search copy of email, calendar and texts (built 2026-12-27)
+
+The owner picked "All of the above" for what a running index should cover first (email, calendar, texts
+and files). Three more sources of the reading log: `jarvis_index.py` (JARVIS-API section 278). Files were
+already covered by folder search. Each is off until one card; no AI model reads the copy. This reverses "not
+included: phone text messages" below, for texts only and only when both the phone's reading switch and the
+copy are on. Not built: watching the mailbox for new mail as it arrives (it looks hourly at best), calendar
+change feeds (the list of events is fetched whole and only changed ones are rewritten), and noticing a text
+deleted on the phone.
+
 ## Build order
 
 One pull request (one batch of code changes) each, in this order:

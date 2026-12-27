@@ -839,6 +839,10 @@ chat_notes_on = "ask"
 # Notes about new email (jarvis_mail_notes.py): turning them on lets the
 # local model read new mail. Always a card. Each read still follows email_read.
 email_notes_on = "ask"
+# A search copy of email, calendar and texts on this PC (jarvis_index.py):
+# turning one on keeps their words here. Always a card. Email reads still
+# follow email_read.
+search_index_on = "ask"
 chat_tag_suggest = "ask"
 
 # --- Picture mode for "Look at this" and "Watch with me" (2026-09-29) -----

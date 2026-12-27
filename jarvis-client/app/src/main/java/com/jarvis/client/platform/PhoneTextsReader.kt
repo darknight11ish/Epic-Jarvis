@@ -35,13 +35,15 @@ object PhoneTextsReader {
             Telephony.Sms.DATE,
             Telephony.Sms.TYPE,
         )
-        val most = if (request.about.isBlank()) MAX_SCAN else MAX_SCAN_SEARCH
+        val most = if (request.about.isBlank() && !request.oldest) MAX_SCAN else MAX_SCAN_SEARCH
+        // The search copy walks forward from "since"; everything else wants the newest first.
+        val order = if (request.oldest) "ASC" else "DESC"
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI,
             projection,
             "${Telephony.Sms.DATE} > ?",
             arrayOf((request.since * 1000).toLong().toString()),
-            "${Telephony.Sms.DATE} DESC",
+            "${Telephony.Sms.DATE} $order",
         )?.use { c ->
             var seen = 0
             while (c.moveToNext() && seen < most && rows.size < request.limit) {

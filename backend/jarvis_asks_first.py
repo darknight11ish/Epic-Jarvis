@@ -1457,7 +1457,7 @@ HARD_LIMITS = frozenset({
     # The PAY card (jarvis_web_tasks.py part 5, 2026-12-20): one card per
     # payment, never a standing yes.
     "browser_pay_saved_card",
-    "chat_tags_suggest_on", "chat_tag_suggest", "chat_notes_on", "email_notes_on",
+    "chat_tags_suggest_on", "chat_tag_suggest", "chat_notes_on", "email_notes_on", "search_index_on",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
     "storage_cleanup", "file_cleanup_recycle", "pair_device", "unretire_shared_key",
@@ -1529,7 +1529,7 @@ MUST_ASK = frozenset({
     "restore_backup", "check_tool_updates", "desktop_update", "run_plan",
     "phone_notifications_read",
     "browser_form_submit", "use_site_login", "browser_pay_saved_card", "topic_loosen",
-    "referee_tick", "chat_tags_suggest_on", "chat_notes_on", "email_notes_on",
+    "referee_tick", "chat_tags_suggest_on", "chat_notes_on", "email_notes_on", "search_index_on",
     "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
@@ -1977,7 +1977,7 @@ GROUPS = (
         # page must name it because a card can.
         "vault_put",
         "better_voice_enable", "watch_notifications_enable", "phone_notifications_read",
-        "topic_loosen", "chat_tags_suggest_on", "chat_tag_suggest", "chat_notes_on", "email_notes_on",
+        "topic_loosen", "chat_tags_suggest_on", "chat_tag_suggest", "chat_notes_on", "email_notes_on", "search_index_on",
         # The chatbot API money limits (chatbot-limits.patch, 2026-10-06): both
         # act on a Settings card, which is why they sit in this group rather
         # than beside spend_money. The page must name them because a card can:

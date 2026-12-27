@@ -221,8 +221,9 @@ def mentions(body: str, about: str) -> bool:
     return bool(want) and all(any(h == w or (len(w) >= 4 and h.startswith(w)) for h in have) for w in want)
 
 
-def fetch(*, since: float = 0.0, contact: str = "", about: str = "", publish: Optional[Callable] = None,
-          ready: Optional[Callable] = None, wait: float = WAIT_SECONDS) -> dict:
+def fetch(*, since: float = 0.0, contact: str = "", about: str = "", oldest: bool = False,
+          publish: Optional[Callable] = None, ready: Optional[Callable] = None,
+          wait: float = WAIT_SECONDS) -> dict:
     """Ask the phone once. {"ok": True, "messages": [...]} or {"ok": False,
     "why": a plain sentence}. Never raises."""
     doc = load()
@@ -238,7 +239,8 @@ def fetch(*, since: float = 0.0, contact: str = "", about: str = "", publish: Op
     try:
         (publish or _publish_default)(EVENT, {
             "id": rid, "since": float(since), "limit": MAX_MESSAGES,
-            "contact": contact[:MAX_NAME_CHARS], "about": about[:MAX_TOPIC_CHARS], "skip": doc["skip"],
+            "contact": contact[:MAX_NAME_CHARS], "about": about[:MAX_TOPIC_CHARS], "oldest": oldest,
+            "skip": doc["skip"],
             "expires": time.time() + wait + 60.0})
         done.wait(wait)
     except Exception as exc:                                # noqa: BLE001
@@ -306,7 +308,9 @@ def phone_answer(body) -> tuple:
                          "at": at, "out": m.get("out") is True})
         rows.sort(key=lambda r: r["at"])
         # "searched": the phone looked through its whole store for the topic itself.
-        waiting[1] = {"ok": True, "messages": rows, "searched": body.get("searched") is True}
+        # "oldest": the phone sent the OLDEST texts after `since`, for the search copy.
+        waiting[1] = {"ok": True, "messages": rows, "searched": body.get("searched") is True,
+                      "oldest": body.get("oldest") is True}
     waiting[0].set()
     return 200, {"ok": True}
 
