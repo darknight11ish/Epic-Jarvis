@@ -1388,7 +1388,8 @@ export const MENUS = [
       "my skills",
       "hermes skills",
       "install a skill",
-      "check an add-on"
+      "check an add-on",
+      "self-test a skill"
     ]
   },
   {
@@ -3545,6 +3546,7 @@ export const ALIASES = {
   "second voice program": "settings.voicestudio",
   "security": "settings.security",
   "security settings": "settings.security",
+  "self-test a skill": "settings.skills-menu",
   "sending email": "settings.email-sending",
   "server address": "settings.connection",
   "set up jarvis": "settings.first-run",

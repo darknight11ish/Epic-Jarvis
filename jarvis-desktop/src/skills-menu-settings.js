@@ -99,6 +99,10 @@ const el = {
   checkZip: $("sk-check-zip"),
   checkWords: $("sk-check-words"),
   checkAdd: $("sk-check-add"),
+  tryName: $("sk-try-name"),
+  tryAsk: $("sk-try-ask"),
+  tryGo: $("sk-try"),
+  tryWords: $("sk-try-words"),
 };
 
 let view = null;
@@ -195,7 +199,11 @@ function skillRow(skill) {
   rm.type = "button";
   rm.disabled = busy;
   rm.addEventListener("click", () => remove(skill.name));
-  buttons.append(off, edit, rm);
+  const test = node("button", "btn small", "Self-test");
+  test.type = "button";
+  test.disabled = busy;
+  test.addEventListener("click", () => selfTest(skill.name, ""));
+  buttons.append(test, off, edit, rm);
   li.append(buttons);
   return li;
 }
@@ -219,7 +227,12 @@ function offRow(skill) {
   rm.type = "button";
   rm.disabled = busy;
   rm.addEventListener("click", () => removeOff(skill.name));
-  buttons.append(on, rm);
+  // A new add-on arrives turned off, so it can be tried before turning it on.
+  const test = node("button", "btn small", "Self-test");
+  test.type = "button";
+  test.disabled = busy;
+  test.addEventListener("click", () => selfTest(skill.name, ""));
+  buttons.append(test, on, rm);
   li.append(buttons);
   return li;
 }
@@ -695,7 +708,43 @@ async function checkPicked(pick) {
   await runCheck("check", chosen.path);
 }
 
+/* ── Self-test (2026-12-27, `jarvis_tool_trial.py`) ────────────────────── */
+
+async function selfTest(name, asked) {
+  if (!live()) {
+    say(WAITING_LINK, "bad");
+    return;
+  }
+  if (!name) {
+    say("Type a skill or tool to test.", "bad");
+    return;
+  }
+  el.tryWords.replaceChildren();
+  const show = (out) => {
+    const words = String(out.words || out.why || "No answer came back.");
+    el.tryWords.replaceChildren(
+      ...words.split("\n").filter(Boolean).map((row) => node("p", "note", row)),
+    );
+  };
+  const out = await working("Testing. This can take a minute or two.", async () => {
+    let answer = await ask("try", { name, text: asked });
+    for (let i = 0; answer.state === "working" && i < 450; i += 1) {
+      show(answer);
+      await new Promise((done) => setTimeout(done, 2000));
+      answer = await ask("try_status");
+    }
+    return answer;
+  });
+  if (!out) return;
+  show(out);
+  say("");
+  if (out.headline || out.words) announce(String(out.headline || out.words));
+  el.tryWords.scrollIntoView?.({ block: "nearest" });
+}
+
 if (el.section) {
+  el.tryGo?.addEventListener("click", () =>
+    selfTest(el.tryName.value.trim(), el.tryAsk.value.trim()));
   el.checkGo?.addEventListener("click", () => runCheck("check", el.checkSource.value.trim()));
   el.checkFolder?.addEventListener("click", () => checkPicked("pick_folder"));
   el.checkZip?.addEventListener("click", () => checkPicked("pick_zip"));

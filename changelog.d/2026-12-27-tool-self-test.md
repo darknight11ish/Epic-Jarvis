@@ -1,0 +1,1 @@
+- **Self-test a skill or tool (2026-12-27).** On the PC and the phone, or by saying "self-test the weather skill", Atlas tries a few requests and reports which tools it reached for. Sums, your saved facts, notes, reminders and to-dos are really looked up; everything else is pretend, so nothing is sent or changed. Not yet tried on your PC or phone.

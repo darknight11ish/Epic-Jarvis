@@ -161,9 +161,10 @@ _NOT_A_MEMBER = re.compile(r"^(?:[A-Za-z]:|[\\/]|.*(?:^|[\\/])\.\.(?:[\\/]|$))")
 
 #: Routes this module answers. Nothing here duplicates `GET /api/skills` or
 #: `POST /api/skills/decide` - those already exist and both apps use them.
-GET_ROUTES = ("/api/skills/menu", "/api/skills/check")
+GET_ROUTES = ("/api/skills/menu", "/api/skills/check", "/api/skills/try")
 POST_ROUTES = ("/api/skills/install", "/api/skills/import/scan",
-               "/api/skills/state", "/api/skills/edit", "/api/skills/check")
+               "/api/skills/state", "/api/skills/edit", "/api/skills/check",
+               "/api/skills/try")
 
 _NO_SKILLS = ("jarvis_skills.py is not beside this file, so there is no skill "
               "library to open")
@@ -1494,6 +1495,9 @@ def handle_get(route: str, query: str = "") -> tuple:
     if route == "/api/skills/check":
         import jarvis_addon_check
         return 200, jarvis_addon_check.status()
+    if route == "/api/skills/try":
+        import jarvis_tool_trial
+        return 200, jarvis_tool_trial.status()
     return 404, {"error": "no such read"}
 
 
@@ -1512,6 +1516,9 @@ def handle_post(route: str, body: Any) -> tuple:
     if route == "/api/skills/check":
         import jarvis_addon_check
         return jarvis_addon_check.request(body)
+    if route == "/api/skills/try":
+        import jarvis_tool_trial
+        return jarvis_tool_trial.request(body)
     return 404, {"error": "no such command"}
 
 

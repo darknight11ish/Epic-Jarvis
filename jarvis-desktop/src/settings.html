@@ -4856,6 +4856,24 @@
           <div id="sk-check-words"></div>
           <button class="btn small" id="sk-check-add" type="button" hidden>Add it (turned off)</button>
 
+          <h3 class="subhead">Self-test a skill or tool</h3>
+          <!-- "Does Atlas use it properly?" (2026-12-27, jarvis_tool_trial.py,
+               /api/skills/try). Four read-only look-ups on this PC really run;
+               everything else is pretend. No card: nothing can be changed. -->
+          <p class="note">Atlas tries a few requests with it. Only sums, your saved facts, notes, reminders and to-dos are really looked up; everything else is pretend, so nothing is sent or changed.</p>
+          <label class="field">
+            <span>Skill or tool name</span>
+            <input id="sk-try-name" type="text" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>A request to try (optional)</span>
+            <input id="sk-try-ask" type="text" autocomplete="off">
+          </label>
+          <div class="row">
+            <button class="btn small" id="sk-try" type="button">Self-test</button>
+          </div>
+          <div id="sk-try-words"></div>
+
           <h3 class="subhead">Creator mode - things waiting</h3>
           <!-- Creator mode (2026-11-09, Wave 13; the owner's ruling that its
                scope is "Plug-ins and skills"). ONE waiting folder on this PC

@@ -124,6 +124,12 @@ class SkillsTest {
     }
 
     @Test
+    fun aSelfTestSendsTheNameAndTheRequest() {
+        val body = obj(Skills.tryBody(" weather ", "rain?"))
+        assertEquals(setOf("name", "ask"), body.keys)
+    }
+
+    @Test
     fun theStateBodyIsTheDesktopsAndNeverRemoves() {
         val body = obj(Skills.stateBody("weather", false))
         assertEquals(setOf("name", "on"), body.keys)

@@ -1355,6 +1355,10 @@ SHIPPED = (
     # and the adapted copy the market import installs - code left out, other
     # apps' tool names swapped. Its routes ride on jarvis_skill_menu's.
     "jarvis_addon_check.py",
+    # "Self-test the weather skill" (jarvis_tool_trial.py, 2026-12-27): pretend
+    # runs with real look-ups for four on-PC read-only tools only. Its routes
+    # ride on jarvis_skill_menu's.
+    "jarvis_tool_trial.py",
     # The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5):
     # ONE clearly-labelled opt-in for fiction and role-play that is never the
     # everyday assistant and never a default, AND the abliterated models

@@ -74,6 +74,9 @@ const CREATOR_INSTALL_PATH: &str = "/api/creator/install";
 /// `jarvis_addon_check.py`): POST starts a check or adds a checked market
 /// skill, GET reads how it went - a card can take a long time to answer.
 const CHECK_PATH: &str = "/api/skills/check";
+/// Self-test one skill or tool (2026-12-27, `jarvis_tool_trial.py`): pretend
+/// runs with real look-ups for four read-only tools on the PC. No card.
+const TRY_PATH: &str = "/api/skills/try";
 
 /// What a backend without `jarvis_skill_menu.py` is told. The same sentence the
 /// Settings card shows, so the window and the page cannot drift.
@@ -273,6 +276,18 @@ pub(crate) fn plan(
             Ok(Plan::Post(CHECK_PATH, body_out, SCAN_TIMEOUT))
         }
         "check_status" => Ok(Plan::Get(CHECK_PATH.to_string(), READ_TIMEOUT)),
+        "try" => {
+            let tool = text(name);
+            if tool.is_empty() {
+                return Err("Name a skill or tool to test.".to_string());
+            }
+            Ok(Plan::Post(
+                TRY_PATH,
+                serde_json::json!({ "name": tool, "ask": text(body) }),
+                WRITE_TIMEOUT,
+            ))
+        }
+        "try_status" => Ok(Plan::Get(TRY_PATH.to_string(), READ_TIMEOUT)),
         other => Err(format!("There is no such skills action ({other}).")),
     }
 }
@@ -374,7 +389,7 @@ fn stale(app: &AppHandle) -> bool {
     app.state::<crate::stream::StreamState>().link().stale
 }
 
-/// The skills menu and Creator mode: one command, fifteen actions, all of them
+/// The skills menu and Creator mode: one command, seventeen actions, all of them
 /// the PC's.
 #[tauri::command]
 pub async fn skills_menu(
@@ -425,7 +440,7 @@ pub async fn skills_menu(
             let body = response.text().await.unwrap_or_default();
             if action.starts_with("creator_") {
                 creator_answer(status, &body)
-            } else if action == "check_status" {
+            } else if action == "check_status" || action == "try_status" {
                 change_answer(status, &body)
             } else {
                 menu_answer(status, &body)
@@ -480,6 +495,8 @@ mod tests {
             "check",
             "check_add",
             "check_status",
+            "try",
+            "try_status",
         ] {
             assert!(
                 plan(

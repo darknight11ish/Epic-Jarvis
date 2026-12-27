@@ -153,7 +153,56 @@ internal fun SkillsSection(data: JsonObject?, menu: JsonObject? = null, fallback
             }
             Gap(12)
             AddonCheckBlock()
+            Gap(12)
+            SelfTestBlock()
         }
+    }
+}
+
+/** "Does Atlas use it properly?" - the desktop's "Self-test a skill or tool". */
+@Composable
+private fun SelfTestBlock() {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var ask by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var said by remember { mutableStateOf<String?>(null) }
+
+    Text("Self-test a skill or tool", style = MaterialTheme.typography.labelSmall, color = chrome.textHi)
+    Text(
+        "Atlas tries a few requests with it. Only sums, your saved facts, notes, reminders and " +
+            "to-dos are really looked up on the PC; everything else is pretend.",
+        style = MaterialTheme.typography.labelSmall,
+        color = chrome.textLo,
+    )
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it.take(64) },
+        label = { Text("Skill or tool name") },
+        singleLine = true,
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = ask,
+        onValueChange = { ask = it.take(400) },
+        label = { Text("A request to try (optional)") },
+        singleLine = true,
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Quiet("Self-test", enabled = !busy && name.isNotBlank(), onClick = {
+        busy = true
+        said = "Testing. This can take a minute or two."
+        scope.launch {
+            said = JarvisRuntime.selfTest(name, ask)
+            busy = false
+        }
+    })
+    said?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textHi,
+            modifier = Modifier.liveStatus())
     }
 }
 

@@ -65,6 +65,18 @@ object Skills {
         )
     }
 
+    /**
+     * Self-test one skill or tool (`jarvis_tool_trial.py`, 2026-12-27): POST
+     * starts it, GET reads how it went. Pretend runs with real look-ups for
+     * four read-only tools on the PC, so there is no card.
+     */
+    const val TRY_PATH = "/api/skills/try"
+
+    fun tryBody(name: String, ask: String): String = buildJsonObject {
+        put("name", name.trim())
+        put("ask", ask.trim())
+    }.toString()
+
     /** Turn one skill off or back on. */
     const val STATE_PATH = "/api/skills/state"
 

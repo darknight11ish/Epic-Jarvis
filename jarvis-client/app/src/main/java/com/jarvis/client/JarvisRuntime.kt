@@ -17030,6 +17030,32 @@ object JarvisRuntime {
     }
 
     /**
+     * Self-tests one skill or tool ([com.jarvis.client.net.Skills.TRY_PATH])
+     * and waits for the PC's plain-words report. Nothing on the PC can be
+     * changed by it.
+     */
+    suspend fun selfTest(name: String, ask: String): String {
+        actionBlocker()?.let { return it }
+        val path = com.jarvis.client.net.Skills.TRY_PATH
+        var out = when (val r = api.goalsWrite(path, com.jarvis.client.net.Skills.tryBody(name, ask))) {
+            is ApiResult.Ok ->
+                if (r.value.code == 404) return "Your PC's Atlas cannot self-test yet."
+                else com.jarvis.client.net.Skills.readCheck(r.value.body)
+            is ApiResult.Failed -> return describe(r.error)
+        }
+        var tries = 0
+        while (out.working && tries < 450) {
+            delay(2_000)
+            tries += 1
+            out = when (val r = api.probe(path)) {
+                is ApiResult.Ok -> com.jarvis.client.net.Skills.readCheck(r.value)
+                is ApiResult.Failed -> return describe(r.error)
+            }
+        }
+        return out.words
+    }
+
+    /**
      * Turns one skill off or back on ([com.jarvis.client.net.Skills]), the
      * same `POST /api/skills/state` the desktop's Skills card sends. OFF is
      * immediate and deletes nothing; ON makes the PC scan it again and raise

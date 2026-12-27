@@ -51,6 +51,8 @@ export const ACTIONS = [
   "check",
   "check_add",
   "check_status",
+  "try",
+  "try_status",
 ];
 
 /** The actions that raise a card on the PC, and so wait for a live link. */
