@@ -50,7 +50,8 @@ import kotlin.math.sqrt
 /**
  * The story tree: a seed that grows into a tree as a person's story does. The picture is made of
  * their own story (roots, a limb for each recording, leaves for words, blossom for pages read to
- * them, fruit for agreed pages) and is the same for the same tree and seed every time.
+ * them, fruit for agreed pages) and is the same for the same tree and seed every time. The stage says
+ * which parts the tree has; its fullness (from how long the story is) says how big they are.
  *
  * It is the recipe of the desktop's story-tree.js, line for line - change both. A new stage grows
  * into place once, then the crown sways a little. With Android's "Remove animations", the Motion
@@ -218,6 +219,9 @@ object StoryTreeShape {
     private val ROOTS = doubleArrayOf(6.0, 16.0, 34.0, 46.0, 56.0, 64.0, 68.0, 74.0)
     private val HILL = doubleArrayOf(0.0, 0.0, 0.1, 0.35, 0.6, 0.85, 0.95, 1.0)
 
+    /** How much of the growth past stage 2 the shortest story gets. */
+    private const val LEAST = 0.3
+
     private class Palette(
         val sky: Long, val orb: Long, val orbHalo: Long, val star: Long, val far: Long, val grass: Long,
         val grassD: Long, val grassL: Long, val soil: Long, val soilD: Long, val soilL: Long, val pebble: Long,
@@ -291,7 +295,14 @@ object StoryTreeShape {
     }
 
     /** How high the trunk stands at growth [g]. */
-    fun height(g: Double): Double = at(HEIGHT, g)
+    fun height(g: Double, fullness: Double = 1.0): Double = grown(HEIGHT, g, share(fullness))
+
+    private fun share(fullness: Double) =
+        LEAST + (1 - LEAST) * (if (fullness.isFinite()) clamp(fullness, 0.0, 1.0) else 1.0)
+
+    /* A table's number at growth [g], with everything past stage 2 cut down to [k] of itself. */
+    private fun grown(table: DoubleArray, g: Double, k: Double) =
+        if (g <= 2) at(table, g) else table[2] + (at(table, g) - table[2]) * k
 
     /** Degrees a crown group leans at [time] seconds. */
     fun sway(turn: Int, time: Double): Float {
@@ -579,8 +590,9 @@ object StoryTreeShape {
         val rr = stream(4)
         val known = tree.roots.coerceIn(0, 40)
         val nRoots = (3 + (known + 1) / 2).coerceIn(3, 9)
-        val reach = at(ROOTS, g)
-        val baseW = at(WIDTH, g)
+        val part = share(tree.fullness)
+        val reach = grown(ROOTS, g, part)
+        val baseW = grown(WIDTH, g, part)
         val start = lerp(345.0, GROUND - 3, smooth(g))
         for (i in 0 until nRoots) {
             val side = if (i % 2 == 0) -1 else 1
@@ -699,7 +711,7 @@ object StoryTreeShape {
 
         // the trunk
         group("wood")
-        val tall = at(HEIGHT, g)
+        val tall = grown(HEIGHT, g, part)
         val wide = baseW
         val green = 1 - smooth((g - 2) / 1.1) // a soft stem turns to bark
         val tw = stream(6)
@@ -886,9 +898,9 @@ object StoryTreeShape {
         }
 
         // the canopy: soft masses behind, then every leaf, blossom and fruit
-        val radius = at(CLUMP, g)
+        val radius = grown(CLUMP, g, part)
         val written = tree.leaves.coerceIn(0, 400)
-        val total = floor(at(LEAVES, g) + written * 0.3 * smooth((g - 2.5) / 2.5) + 0.5)
+        val total = floor((at(LEAVES, g) + written * 0.3 * smooth((g - 2.5) / 2.5)) * part + 0.5)
         val owners = nMain + 1
         val thin = if (small) 0.34 else 1.0
         val nLeaf = floor(total * thin + 0.5).toInt()
@@ -940,7 +952,7 @@ object StoryTreeShape {
         // in blossom the whole crown is dusted too; a grown tree keeps only a little
         val full = smooth((g - 5.1) / 0.9)
         val fading = smooth(g - 6.1)
-        val dust = floor((if (small) 45 else 84) * full * (1 - 0.72 * fading) + 0.5).toInt()
+        val dust = floor((if (small) 45 else 84) * full * (1 - 0.72 * fading) * part + 0.5).toInt()
         val flowers = ArrayList<Flower>()
         // a cluster of four for every page read to them
         if (clumps.isNotEmpty() && bloomS > 0) {

@@ -307,6 +307,15 @@ style = zipfile.ZipFile(made[0]).read("word/styles.xml").decode("utf-8") if made
 check("one finished copy, in the owner's order, in big type for reading aloud", code == 200 and len(made) == 1
       and xml.index("bicycle") < xml.index("warm") and 'w:val="36"' in style and "sent it nowhere" in out["said"], out)
 check("the finished copy makes a grown tree, and it stays grown", me()["tree"]["stage"] == 7 and me()["tree"]["next"] == "")
+short = me()["tree"]
+check("a short finished story is a small grown tree", short["words"] < 100 and short["fullness"] < 0.2, short)
+put(g2, "# Two\n\n" + "The bread was warm. " * 400)
+longer = me()["tree"]
+check("a longer story makes a fuller tree", longer["words"] > 1500 and longer["fullness"] > 0.3, longer)
+do("checkin", person=P, done=True)
+put(g2, "# Two\n\nThe bread was warm.")
+check("once noted, the tree's size never shrinks", me()["tree"]["fullness"] == longer["fullness"], me()["tree"])
+check("a full book is full size and no more", W.fullness(12000) == W.fullness(10 ** 7) == 1.0 and W.fullness(0) == 0)
 check("the editor's advice follows the page's stage", D.view({"what": "page", "person": P, "page": G})[1]
       ["editor"]["stage"] == "Done")
 k = do("note", person=P, words="Ask about the radio", mine=True)[1]["note"]

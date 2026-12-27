@@ -538,6 +538,16 @@ def _done_copy(folder: Path) -> bool:
     return base.is_dir() and any(p.suffix.lower() == ".docx" for p in base.iterdir())
 
 
+#: Words at which a tree is drawn at full size: a short family book, about 48 printed pages.
+FULL_TREE_WORDS = 12000
+
+
+def fullness(words: int) -> float:
+    """0 to 1: how big and full to draw the tree. The square root, so an early chapter shows a
+    lot and a later one still shows."""
+    return round(min(1.0, max(0, words) / FULL_TREE_WORDS) ** 0.5, 3)
+
+
 def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
     """The tree to draw, counted from what is really there. No percent and no deadline."""
     if page_rows is None:
@@ -558,11 +568,14 @@ def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
         stage = n if there else stage
     grown = notes.get("grown") if isinstance(notes.get("grown"), int) else 0
     stage = max(stage, min(grown, len(TREE) - 1))
+    kept = notes.get("grown_words") if isinstance(notes.get("grown_words"), int) else 0
+    longest = max(words, kept)                              # like the stage, it never shrinks once noted
     return {"stage": stage, "stages": len(TREE), "name": TREE[stage][0], "say": TREE[stage][1],
             "next": TREE[stage + 1][1] if stage + 1 < len(TREE) else "",
             # What the drawing is made of, so every family tree looks like its own story.
             "roots": len(notes["facts"]) + sum(1 for r in notes["noticed"] if not r.get("gone") and not r.get("wait")),
             "branches": recordings, "leaves": min(400, words // 25), "blossoms": len(heard), "fruit": len(agreed),
+            "words": longest, "fullness": fullness(longest),
             "seed": int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)}
 
 
@@ -594,7 +607,7 @@ def checkin(body: dict) -> dict:
     files = D._page_files(folder)
     got = tree(folder, notes, len(recs))
     if "every" in body or body.get("done") is True:
-        notes["checkin"], notes["grown"] = kept, got["stage"]
+        notes["checkin"], notes["grown"], notes["grown_words"] = kept, got["stage"], got["words"]
         D._save_notes(folder, notes)
     texts = D._transcripts(folder)
     rows = [D._recording_row(p, notes, texts, measure=False) for p in recs]
@@ -1136,6 +1149,7 @@ def finish(body: dict) -> dict:
     with open(target, "xb") as handle:
         handle.write(data)
     notes["grown"] = len(TREE) - 1
+    notes["grown_words"] = tree(folder, notes, len(D._recording_files(folder)))["words"]
     D._save_notes(folder, notes)
     return {"said": f"Finished: {target.name}, in {folder.name}'s \"{FINISHED}\" folder. {name}. "
                     "Atlas sent it nowhere. Printing or sharing it is up to the two of you."}

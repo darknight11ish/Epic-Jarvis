@@ -57,6 +57,8 @@ object StoryDesk {
     data class Tree(
         val stage: Int, val stages: Int, val name: String, val say: String, val next: String, val roots: Int,
         val branches: Int, val leaves: Int, val blossoms: Int, val fruit: Int, val seed: Long,
+        /** 0 to 1, from how long the story is. 1, the full-sized tree, when the PC does not say. */
+        val fullness: Double = 1.0,
     )
 
     /** [every] is "off", "week", "two" or "month". [days] since the last one, or null. */
@@ -512,6 +514,7 @@ object StoryDesk {
     fun tree(o: JsonObject?) = Tree(
         o.int("stage"), o.int("stages").takeIf { it > 0 } ?: 8, o.str("name"), o.str("say"), o.str("next"),
         o.int("roots"), o.int("branches"), o.int("leaves"), o.int("blossoms"), o.int("fruit"), o.long("seed"),
+        (o?.get("fullness") as? JsonPrimitive)?.doubleOrNull ?: 1.0,
     )
 
     fun checkinRow(o: JsonObject?) = CheckinRow(

@@ -5,7 +5,9 @@
  *
  * `tree` is what the PC sends (jarvis_story_people.tree): stage 0-7, name, say, seed and the
  * counts roots (things known), branches (recordings), leaves (words), blossoms (pages read to
- * them), fruit (pages agreed). The drawing is the same for the same tree and seed every time.
+ * them), fruit (pages agreed), and fullness (0 to 1, from how long the story is). The stage says
+ * which parts the tree has; fullness says how big and full they are. The drawing is the same for
+ * the same tree and seed every time.
  *
  * Plain SVG built with createElementNS: no innerHTML, no style attributes, no libraries.
  * `animate` grows it from the stage last seen (or `from`) and then lets it sway a little.
@@ -27,6 +29,11 @@
   const CLUMP = [0, 0, 8, 23, 28, 32, 34, 36];
   const ROOTS = [6, 16, 34, 46, 56, 64, 68, 74];
   const HILL = [0.0, 0.0, 0.1, 0.35, 0.6, 0.85, 0.95, 1];
+
+  /* How much of the growth past a seedling-with-a-recording (stage 2) the shortest story gets. */
+  const LEAST = 0.3;
+  /* 1, the full-sized tree, when the PC does not say (an older one). */
+  const share = (fullness) => LEAST + (1 - LEAST) * (Number.isFinite(fullness) ? clamp(fullness, 0, 1) : 1);
 
   const PALETTES = {
     light: {
@@ -97,6 +104,8 @@
   };
   const n1 = (v) => Math.round(v * 10) / 10;
   const count = (v, most) => clamp(Math.floor(Number(v) || 0), 0, most);
+  /* A table's number at growth g, with everything past stage 2 cut down to `k` of itself. */
+  const grown = (table, g, k) => (g <= 2 ? at(table, g) : table[2] + (at(table, g) - table[2]) * k);
 
   /* A cubic curve as four [x, y] points. */
   function bez(c, t) {
@@ -281,8 +290,9 @@
     const rr = stream(4);
     const known = count(tree && tree.roots, 40);
     const nRoots = clamp(3 + Math.ceil(known / 2), 3, 9);
-    const reach = at(ROOTS, g);
-    const baseW = at(WIDTH, g);
+    const part = share(tree && tree.fullness);
+    const reach = grown(ROOTS, g, part);
+    const baseW = grown(WIDTH, g, part);
     const start = lerp(345, GROUND - 3, smooth(g));
     for (let i = 0; i < nRoots; i += 1) {
       const side = i % 2 === 0 ? -1 : 1;
@@ -366,7 +376,7 @@
 
     /* -- the trunk -- */
     group("wood");
-    const H = at(HEIGHT, g);
+    const H = grown(HEIGHT, g, part);
     const W = baseW;
     const green = 1 - smooth((g - 2) / 1.1);          // a soft stem turns to bark
     const tw = stream(6);
@@ -512,9 +522,9 @@
     }
 
     /* -- the canopy: soft masses behind, then every leaf, blossom and fruit -- */
-    const radius = at(CLUMP, g);
+    const radius = grown(CLUMP, g, part);
     const words = count(tree && tree.leaves, 400);
-    const total = Math.round(at(LEAVES, g) + Math.min(words, 400) * 0.3 * smooth((g - 2.5) / 2.5));
+    const total = Math.round((at(LEAVES, g) + Math.min(words, 400) * 0.3 * smooth((g - 2.5) / 2.5)) * part);
     const owners = nMain + 1;
     const fill = small ? 0.34 : 1;
     const nLeaf = Math.round(total * fill);
@@ -558,7 +568,7 @@
     // in blossom the whole crown is dusted too; a grown tree keeps only a little
     const full = smooth((g - 5.1) / 0.9);
     const fading = smooth(g - 6.1);
-    const dust = Math.round((small ? 45 : 84) * full * (1 - 0.72 * fading));
+    const dust = Math.round((small ? 45 : 84) * full * (1 - 0.72 * fading) * part);
     const flowers = [];
     // a cluster of four for every page read to them
     for (let page = 0; page < nBloom && clumps.length && bloomS > 0; page += 1) {
@@ -838,5 +848,6 @@
     running.set(svg, requestAnimationFrame(step));
   }
 
-  window.StoryTree = Object.freeze({ draw, build, label, path: toD, height: (g) => at(HEIGHT, g) });
+  const height = (g, fullness) => grown(HEIGHT, g, share(fullness));
+  window.StoryTree = Object.freeze({ draw, build, label, path: toD, height });
 })();

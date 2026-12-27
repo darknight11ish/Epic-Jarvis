@@ -65,6 +65,33 @@ class StoryTreeShapeTest {
     }
 
     @Test
+    fun aLongerStoryMakesABiggerFullerTree() {
+        // words in one, two and three long chapters, then a full book
+        val sizes = listOf(35, 1500, 3000, 4500, 12000).map { kotlin.math.sqrt(it / 12000.0).coerceAtMost(1.0) }
+        for (seed in seeds) {
+            for (stage in 3..7) {
+                var top = 400.0
+                var painted = 0
+                for (fullness in sizes) {
+                    val scene = StoryTreeShape.build(tree(stage, seed).copy(fullness = fullness), stage.toDouble())
+                    val wood = scene.groups.first { it.name == "wood" }.shapes.flatMap { points(it) }
+                    val now = wood.minOf { it[1] }
+                    val count = scene.groups.sumOf { it.shapes.size }
+                    assertTrue("stage $stage seed $seed fullness $fullness is no taller", now < top - 1)
+                    assertTrue("stage $stage seed $seed fullness $fullness has less on it", count >= painted)
+                    top = now
+                    painted = count
+                }
+            }
+        }
+        for (f in listOf(0.0, 0.05, 0.5)) {
+            for (i in 1..70) {
+                assertTrue(StoryTreeShape.height(i / 10.0, f) >= StoryTreeShape.height((i - 1) / 10.0, f) - 1e-9)
+            }
+        }
+    }
+
+    @Test
     fun oneLimbForEachRecordingAndFruitOnlyForAgreedPages() {
         fun crowns(n: Int) = StoryTreeShape.build(tree(branches = n), 7.0).groups.count { it.name.startsWith("crown") }
         assertEquals(6, crowns(5)) // five limbs and the top

@@ -77,7 +77,7 @@ check("everything stays inside the picture and is a real number", () => {
   for (const seed of SEEDS) {
     for (const counts of [{}, FULL, { roots: 0, branches: 0, leaves: 0, blossoms: 0, fruit: 0 }, { branches: 1 }]) {
       for (let g = 0; g <= 7; g += 0.5) {
-        for (const s of shapes(tree(7, { seed, ...counts }), g)) {
+        for (const s of [1, 0].flatMap((fullness) => shapes(tree(7, { seed, fullness, ...counts }), g))) {
           assert.ok(s.op >= 0 && s.op <= 1, `opacity ${s.op}`);
           for (const [x, y] of points(s)) {
             assert.ok(Number.isFinite(x) && Number.isFinite(y), `not a number in ${s.part}`);
@@ -99,6 +99,31 @@ check("it only grows: height and the trunk top never go back", () => {
       top = now;
     }
   }
+});
+check("a longer story makes a bigger, fuller tree at the same stage", () => {
+  // words in one, two and three long chapters, then a full book
+  const sizes = [35, 1500, 3000, 4500, 12000].map((w) => Math.min(1, Math.sqrt(w / 12000)));
+  for (const seed of SEEDS) {
+    for (let s = 3; s <= 7; s += 1) {
+      let top = 400, painted = 0;
+      for (const fullness of sizes) {
+        const all = shapes(tree(s, { seed, fullness }), s);
+        const now = Math.min(...all.filter((x) => x.part === "wood").flatMap(points).map((p) => p[1]));
+        assert.ok(now < top - 1, `stage ${s} seed ${seed} fullness ${fullness} is no taller`);
+        assert.ok(all.length >= painted, `stage ${s} seed ${seed} fullness ${fullness} has less on it`);
+        top = now;
+        painted = all.length;
+      }
+    }
+  }
+});
+check("a short story only ever grows from stage to stage", () => {
+  for (const f of [0, 0.05, 0.5]) {
+    for (let g = 0.1; g <= 7; g += 0.1) assert.ok(T.height(g, f) >= T.height(g - 0.1, f) - 1e-9, `${g} ${f}`);
+  }
+});
+check("a tree from an older PC, with no fullness, is drawn full size", () => {
+  assert.deepEqual(shapes(tree(6), 6), shapes(tree(6, { fullness: 1 }), 6));
 });
 check("one main branch for each recording, and fruit only for agreed pages", () => {
   const crowns = (n) => plain(T.build(tree(7, { branches: n }), 7, {})).groups
