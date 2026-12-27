@@ -33,6 +33,21 @@ object ReachWords {
     const val PANEL_LISTEN_TITLE = "Listen as it opens"
     const val PANEL_LISTEN = "The microphone starts by itself and stops when you pause."
 
+    const val READS_TITLE = "Atlas reads to you"
+    const val READS =
+        "Atlas reads out loud by itself, so anyone near you hears it. With the phone " +
+            "locked it only says how many things there are."
+    const val CAR_TITLE = "When your car connects"
+    const val CAR = "Reads your brief. Choose your car below."
+    const val HEADPHONES_TITLE = "When your headphones connect"
+    const val HEADPHONES = "Reads what you missed. Choose your headphones below."
+    const val NIGHT_TITLE = "When you plug in at night"
+    const val NIGHT = "Reads what you missed, once, between 9 PM and 4 AM. Not while Do Not Disturb is on."
+    const val PICK_CAR = "Choose your car"
+    const val PICK_HEADPHONES = "Choose your headphones"
+    const val NO_PAIRED = "No paired Bluetooth devices found. Pair it in Android's settings first."
+    const val NEARBY_NEEDED = "Atlas needs the Nearby devices permission to list your paired devices."
+
     const val SHARE_TITLE = "Share from any app"
     const val SHARE =
         "Tap Share, then Atlas. For words, Atlas may also be in the top row of the share " +

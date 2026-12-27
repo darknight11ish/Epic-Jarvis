@@ -18,6 +18,11 @@ object PhoneExtrasCommand {
     private val NAMES: List<Pair<PhoneExtras.Switch, String>> = listOf(
         PhoneExtras.Switch.PANEL to "(?:the )?(?:atlas |small |pop-?up )(?:panel|pop-?up)|(?:the )?pop-?up",
         PhoneExtras.Switch.PANEL_LISTEN to "(?:the )?panel listening|listening (?:as|when) the panel opens",
+        PhoneExtras.Switch.CAR_BRIEF to "(?:the )?car brief|(?:the )?brief when (?:my|the) car connects",
+        PhoneExtras.Switch.HEADPHONES_MISSED to
+            "(?:the )?headphones? catch-?up|(?:the )?catch-?up when (?:my )?headphones connect",
+        PhoneExtras.Switch.NIGHT_MISSED to
+            "(?:the )?(?:night|plug-?in) catch-?up|(?:the )?catch-?up when i plug in(?: at night)?",
     )
 
     /** What the sentence asks, or null for anything else. */
@@ -55,5 +60,10 @@ object PhoneExtrasCommand {
         PhoneExtras.Switch.PANEL ->
             "It works once Atlas is this phone's assistant (Settings, Reach Atlas from anywhere)."
         PhoneExtras.Switch.PANEL_LISTEN -> ""
+        PhoneExtras.Switch.CAR_BRIEF ->
+            "Choose your car in Settings, Reach Atlas from anywhere. Anyone in the car hears it."
+        PhoneExtras.Switch.HEADPHONES_MISSED ->
+            "Choose your headphones in Settings, Reach Atlas from anywhere."
+        PhoneExtras.Switch.NIGHT_MISSED -> "It reads once, between 9 PM and 4 AM."
     }
 }

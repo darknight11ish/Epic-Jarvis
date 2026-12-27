@@ -1061,6 +1061,82 @@ object JarvisRuntime {
         )
     }
 
+    /**
+     * The car's or headphones' Bluetooth connecting ([com.jarvis.client.data.PhoneTriggers]).
+     * Registered for the life of the process, which the link's own service
+     * keeps alive. Exported because Android's Bluetooth sends this from its
+     * own process; it is a protected broadcast, so no app can fake it.
+     */
+    private fun watchBluetooth(app: Context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+                if (intent?.action != android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED) return
+                val device = intent.getParcelableExtra(
+                    android.bluetooth.BluetoothDevice.EXTRA_DEVICE,
+                    android.bluetooth.BluetoothDevice::class.java,
+                ) ?: return
+                com.jarvis.client.data.PhoneTriggers.kindFor(
+                    device.address, settings.triggerCar.value, settings.triggerHeadphones.value,
+                )?.let { runTrigger(it) }
+            }
+        }
+        runCatching {
+            app.registerReceiver(
+                receiver,
+                android.content.IntentFilter(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED),
+                Context.RECEIVER_EXPORTED,
+            )
+        }
+    }
+
+    /** When each trigger last read, this run of the app. */
+    private val triggerLast = java.util.concurrent.ConcurrentHashMap<com.jarvis.client.data.PhoneTriggers.Kind, Long>()
+
+    /** One of the phone's own triggers fired. Reads only; sends and changes nothing. */
+    fun runTrigger(kind: com.jarvis.client.data.PhoneTriggers.Kind) {
+        if (!::settings.isInitialized || !settings.extraOn(kind.switch)) return
+        scope.launch { readTrigger(kind) }
+    }
+
+    private suspend fun readTrigger(kind: com.jarvis.client.data.PhoneTriggers.Kind) {
+        val rules = com.jarvis.client.data.PhoneTriggers
+        val app = appContext ?: return
+        if (!isPaired() || phoneOnlyNow() || liveOnHere()) return
+        val now = SystemClock.elapsedRealtime()
+        if (!rules.due(kind, now, triggerLast[kind])) return
+        if (kind == com.jarvis.client.data.PhoneTriggers.Kind.NIGHT) {
+            if (!rules.isNight(java.time.LocalTime.now().hour)) return
+            // Do Not Disturb at night means quiet. (The car is left out: a
+            // phone's driving mode turns Do Not Disturb on by itself.)
+            val filter = app.getSystemService(android.app.NotificationManager::class.java)
+                ?.currentInterruptionFilter
+            if (filter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL) return
+        } else {
+            // Give the car or headphones a moment to take the sound.
+            delay(4_000L)
+        }
+        startStream()
+        kotlinx.coroutines.withTimeoutOrNull(20_000L) { link.first { it == LinkState.CONNECTED } } ?: return
+        val missed = kind != com.jarvis.client.data.PhoneTriggers.Kind.CAR
+        val answer = api.briefingNow(missed = missed)
+        val body = (answer as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return
+        val view = if (missed) {
+            com.jarvis.client.net.Briefing.readMissed(body)
+        } else {
+            com.jarvis.client.net.Briefing.parse(body)
+        }
+        val brief = view?.briefing ?: return
+        // Asked again now, not at the trigger: the phone may have locked since.
+        val full = !screenLocked() &&
+            !appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) &&
+            !settings.security.value.privateLists
+        if (voice.speakerBusy() || _readingAloud.value || !settings.extraOn(kind.switch)) return
+        val pieces = com.jarvis.client.voice.ReadAloud.sentences(rules.spoken(kind, brief, full))
+        if (pieces.isEmpty()) return
+        triggerLast[kind] = now
+        speakAloud(pieces)
+    }
+
     /** A typed question from a screen that may close before the answer (the assistant panel). */
     fun sendTypedChatSoon(words: String) {
         scope.launch { sendTypedChat(words) }
@@ -1730,9 +1806,11 @@ object JarvisRuntime {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: android.content.Intent?) {
                 _charging.value = intent?.action == android.content.Intent.ACTION_POWER_CONNECTED
+                if (_charging.value) runTrigger(com.jarvis.client.data.PhoneTriggers.Kind.NIGHT)
             }
         }
         _charging.value = com.jarvis.client.platform.PowerWatch.battery(app)?.second == true
+        watchBluetooth(app)
         runCatching {
             app.registerReceiver(
                 receiver,

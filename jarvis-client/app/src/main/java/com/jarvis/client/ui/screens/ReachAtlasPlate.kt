@@ -1,9 +1,14 @@
 package com.jarvis.client.ui.screens
 
+import android.Manifest
 import android.app.StatusBarManager
+import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.R
 import com.jarvis.client.data.PhoneExtras
+import com.jarvis.client.data.PhoneTriggers
 import com.jarvis.client.net.ReachWords
 import com.jarvis.client.platform.PlatformReadiness
 import com.jarvis.client.service.LiveTileService
@@ -106,6 +112,8 @@ internal fun ReachAtlasSection(
                 }
             }
 
+            ReadsToYou(extras)
+
             Way(ReachWords.SHARE_TITLE, ReachWords.SHARE)
             Way(ReachWords.SELECT_TITLE, ReachWords.SELECT)
 
@@ -133,6 +141,86 @@ internal fun ReachAtlasSection(
         }
     }
 }
+
+/** The phone's own triggers ([PhoneTriggers]): three switches and two device pickers. */
+@Composable
+private fun ReadsToYou(extras: Set<PhoneExtras.Switch>) {
+    val settings = JarvisRuntime.settings
+    val car by settings.triggerCar.collectAsState()
+    val headphones by settings.triggerHeadphones.collectAsState()
+
+    Way(ReachWords.READS_TITLE, ReachWords.READS)
+    Gap(6)
+    fun set(switch: PhoneExtras.Switch): (Boolean) -> Unit = { settings.setExtra(switch, it) }
+    SwitchRow(
+        title = ReachWords.CAR_TITLE,
+        detail = ReachWords.CAR,
+        checked = PhoneExtras.Switch.CAR_BRIEF in extras,
+        onChange = set(PhoneExtras.Switch.CAR_BRIEF),
+    )
+    if (PhoneExtras.Switch.CAR_BRIEF in extras) {
+        DevicePicker(ReachWords.PICK_CAR, car) { settings.setTriggerCar(it) }
+    }
+    SwitchRow(
+        title = ReachWords.HEADPHONES_TITLE,
+        detail = ReachWords.HEADPHONES,
+        checked = PhoneExtras.Switch.HEADPHONES_MISSED in extras,
+        onChange = set(PhoneExtras.Switch.HEADPHONES_MISSED),
+    )
+    if (PhoneExtras.Switch.HEADPHONES_MISSED in extras) {
+        DevicePicker(ReachWords.PICK_HEADPHONES, headphones) { settings.setTriggerHeadphones(it) }
+    }
+    SwitchRow(
+        title = ReachWords.NIGHT_TITLE,
+        detail = ReachWords.NIGHT,
+        checked = PhoneExtras.Switch.NIGHT_MISSED in extras,
+        onChange = set(PhoneExtras.Switch.NIGHT_MISSED),
+    )
+}
+
+/** Picks one paired Bluetooth device. Android's permission is asked for on the first tap. */
+@Composable
+private fun DevicePicker(
+    label: String,
+    chosen: PhoneTriggers.Device?,
+    onPick: (PhoneTriggers.Device) -> Unit,
+) {
+    val context = LocalContext.current
+    var listed by remember { mutableStateOf<List<PhoneTriggers.Device>?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+
+    fun show() {
+        val devices = pairedDevices(context)
+        listed = devices
+        note = if (devices.isEmpty()) ReachWords.NO_PAIRED else null
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) show() else note = ReachWords.NEARBY_NEEDED
+    }
+
+    Gap(4)
+    Secondary(chosen?.let { "$label (${it.name})" } ?: label, modifier = Modifier.fillMaxWidth()) {
+        val allowed = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+        if (allowed) show() else ask.launch(Manifest.permission.BLUETOOTH_CONNECT)
+    }
+    listed?.forEach { device ->
+        Gap(4)
+        Secondary(device.name, modifier = Modifier.fillMaxWidth()) {
+            onPick(device)
+            listed = null
+        }
+    }
+    note?.let { Note(it) }
+    Gap(6)
+}
+
+/** The phone's paired Bluetooth devices, or none if Android will not say. */
+private fun pairedDevices(context: Context): List<PhoneTriggers.Device> = runCatching {
+    context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
+        .map { PhoneTriggers.Device(it.address, it.name?.takeIf { n -> n.isNotBlank() } ?: it.address) }
+        .sortedBy { it.name.lowercase() }
+}.getOrDefault(emptyList())
 
 @Composable
 private fun Way(title: String, words: String) {

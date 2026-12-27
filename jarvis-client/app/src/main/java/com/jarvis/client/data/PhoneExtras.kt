@@ -16,5 +16,14 @@ object PhoneExtras {
 
         /** The panel starts listening as it opens. */
         PANEL_LISTEN("assist_panel_listen", "listening as the panel opens"),
+
+        /** Read the brief when the car's Bluetooth connects ([PhoneTriggers]). */
+        CAR_BRIEF("trigger_car_brief", "the brief when your car connects"),
+
+        /** Read what was missed when the headphones connect. */
+        HEADPHONES_MISSED("trigger_headphones_missed", "the catch-up when your headphones connect"),
+
+        /** Read what was missed when plugged in at night. */
+        NIGHT_MISSED("trigger_night_missed", "the catch-up when you plug in at night"),
     }
 }

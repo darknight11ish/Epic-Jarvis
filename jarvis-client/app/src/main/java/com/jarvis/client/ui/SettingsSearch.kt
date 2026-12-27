@@ -660,10 +660,11 @@ object SettingsSearch {
             key = "reach-atlas", title = "Reach Atlas from anywhere",
             label = "shortcuts to Atlas; open Atlas from another app; assistant; " +
                 "home button; hold the home button; power button; small panel; pop-up; " +
+                "read to me; car; bluetooth; headphones; plug in at night; brief aloud; " +
                 "share; share sheet; highlight text; " +
                 "select text; Ask Atlas; tile; widget; app icon",
             quotes = listOf(
-                "Hold the home or power button", "Small panel over other apps",
+                "Hold the home or power button", "Small panel over other apps", "Atlas reads to you",
                 "Share from any app", "Highlight words",
             ),
             source = JUMP + listOf("net/ReachWords.kt", PLATES + "ReachAtlasPlate.kt"),
