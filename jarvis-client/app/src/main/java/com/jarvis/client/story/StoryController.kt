@@ -284,9 +284,9 @@ class StoryController(
 
     /** The new person's id is `StoryDesk.madeId(answer.body, "person")`. */
     suspend fun addPerson(
-        name: String, form: String? = null, share: String? = null, consent: String? = null,
+        name: String, form: String? = null, share: String? = null, consent: String? = null, treeKind: String? = null,
     ): StoryDesk.Answer = busily {
-        val a = post(StoryDesk.personAddBody(name, form, share, consent))
+        val a = post(StoryDesk.personAddBody(name, form, share, consent, treeKind))
         if (a.ok) loadDesk()
         a
     }
@@ -317,8 +317,8 @@ class StoryController(
 
     suspend fun setPerson(
         personId: String, form: String? = null, share: String? = null, consent: String? = null,
-        asked: String? = null,
-    ) = change(personId, StoryDesk.personSetBody(personId, form, share, consent, asked), alsoDesk = true)
+        asked: String? = null, treeKind: String? = null,
+    ) = change(personId, StoryDesk.personSetBody(personId, form, share, consent, asked, treeKind), alsoDesk = true)
 
     suspend fun setProfile(
         personId: String, called: String? = null, relation: String? = null, born: String? = null,

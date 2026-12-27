@@ -57,6 +57,12 @@ object StoryDesk {
     data class Tree(
         val stage: Int, val stages: Int, val name: String, val say: String, val next: String, val roots: Int,
         val branches: Int, val leaves: Int, val blossoms: Int, val fruit: Int, val seed: Long,
+        /** 0 to 1, from how long the story is. 1, the full-sized tree, when the PC does not say. */
+        val fullness: Double = 1.0,
+        /** The tree to draw: "orange", "oak" and so on, or "atlas" for one of its own from the seed. */
+        val kind: String = "atlas",
+        /** What they chose: a tree, "fruit" or "leafy" for any of that group, or "atlas". */
+        val picked: String = "atlas",
     )
 
     /** [every] is "off", "week", "two" or "month". [days] since the last one, or null. */
@@ -83,6 +89,9 @@ object StoryDesk {
         val eyes: List<Choice> = emptyList(), val printSizes: List<Choice> = emptyList(),
         val bindings: List<Choice> = emptyList(), val coverArtFrom: List<Choice> = emptyList(),
         val peopleAnswers: List<Choice> = emptyList(),
+        /** The story tree choices: the groups, then the trees in each. Empty from an older PC. */
+        val treeKinds: List<Choice> = emptyList(), val fruitTrees: List<Choice> = emptyList(),
+        val leafyTrees: List<Choice> = emptyList(),
     )
 
     /** "Through other eyes": what such a reader might wonder, and a question to ask. */
@@ -348,6 +357,8 @@ object StoryDesk {
             treeStages = o.rows("tree_stages") { Titled(it.str("name"), listOf(it.str("say"))) },
             eyes = choices(o, "eyes"), printSizes = choices(o, "print_sizes"), bindings = choices(o, "bindings"),
             coverArtFrom = choices(o, "cover_art_from"), peopleAnswers = choices(o, "people_answers"),
+            treeKinds = choices(o, "tree_kinds"), fruitTrees = choices(o, "fruit_trees"),
+            leafyTrees = choices(o, "leafy_trees"),
         )
     }
 
@@ -558,6 +569,8 @@ object StoryDesk {
     fun tree(o: JsonObject?) = Tree(
         o.int("stage"), o.int("stages").takeIf { it > 0 } ?: 8, o.str("name"), o.str("say"), o.str("next"),
         o.int("roots"), o.int("branches"), o.int("leaves"), o.int("blossoms"), o.int("fruit"), o.long("seed"),
+        (o?.get("fullness") as? JsonPrimitive)?.doubleOrNull ?: 1.0, o.str("kind").ifEmpty { "atlas" },
+        o.str("picked").ifEmpty { "atlas" },
     )
 
     fun checkinRow(o: JsonObject?) = CheckinRow(
@@ -643,20 +656,24 @@ object StoryDesk {
 
     fun setupBody(folder: Int) = body("setup") { put("folder", folder) }
 
-    fun personAddBody(name: String, form: String?, share: String?, consent: String?) = body("person_add") {
-        put("name", name)
-        opt("form", form)
-        opt("share", share)
-        opt("consent", consent)
-    }
-
-    fun personSetBody(person: String, form: String?, share: String?, consent: String?, asked: String?) =
-        body("person_set", person) {
+    fun personAddBody(name: String, form: String?, share: String?, consent: String?, treeKind: String? = null) =
+        body("person_add") {
+            put("name", name)
             opt("form", form)
             opt("share", share)
             opt("consent", consent)
-            opt("asked", asked)
+            opt("tree_kind", treeKind)
         }
+
+    fun personSetBody(
+        person: String, form: String?, share: String?, consent: String?, asked: String?, treeKind: String? = null,
+    ) = body("person_set", person) {
+        opt("tree_kind", treeKind)
+        opt("form", form)
+        opt("share", share)
+        opt("consent", consent)
+        opt("asked", asked)
+    }
 
     fun profileBody(
         person: String, called: String?, relation: String?, born: String?, place: String?, about: String?,

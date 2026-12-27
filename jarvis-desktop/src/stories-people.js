@@ -71,7 +71,8 @@ function redraw(box, ...nodes) {
 function input(key, value, attrs = {}, options) {
   const { tag = options ? "select" : "input", ...rest } = attrs;
   const node = el(tag, { ...rest, "data-k": key, id: `st-k-${key}` });
-  if (options) node.append(...options.map((o) => el("option", { value: o.id }, o.name)));
+  const option = (o) => el("option", { value: o.id }, o.name);
+  if (options) node.append(...options.map((o) => (o.group ? el("optgroup", { label: o.group }, o.list.map(option)) : option(o))));
   node.value = drafts.has(key) ? drafts.get(key) : value || "";
   const note = () => drafts.set(key, node.value);
   node.addEventListener("input", note);
@@ -184,13 +185,23 @@ function garden(people) {
 
 /* ---- the rail and first run ------------------------------------------- */
 
+/** The story tree choices, grouped. Empty for an older PC, and then nothing is asked. */
+function treeChoices(d) {
+  if (!d.tree_kinds || !d.fruit_trees || !d.leafy_trees) return [];
+  return [...d.tree_kinds.filter((k) => k.id === "atlas"),
+    { group: "Fruit tree", list: d.fruit_trees }, { group: "Leafy tree", list: d.leafy_trees }];
+}
+
 function addPersonForm(key) {
   const name = line(`${key}-name`, "", 60, { autocomplete: "off" });
+  const kinds = treeChoices(desk());
+  const tree = kinds.length ? input(`${key}-tree`, "atlas", {}, kinds) : null;
   const save_ = async () => {
-    const res = await S.do({ do: "person_add", name: name.value });
+    const res = await S.do({ do: "person_add", name: name.value, ...(tree ? { tree_kind: tree.value } : {}) });
     S.say(res);
     if (res.ok) {
       drafts.delete(`${key}-name`);
+      drafts.delete(`${key}-tree`);
       opened.delete("add");
       await S.refresh();
       await S.openPerson(res.person);
@@ -198,6 +209,7 @@ function addPersonForm(key) {
   };
   name.addEventListener("keydown", (e) => e.key === "Enter" && save_());
   return el("div", { class: "st-stack" }, S.box("Their name", name),
+    tree ? S.box("Their story tree", tree) : null,
     btn("Add this person", save_, "st-btn st-primary"));
 }
 
@@ -404,6 +416,7 @@ function settingsCard(p) {
     p.consent_on && p.consent !== "unasked" ? quiet(`Set on ${when(p.consent_on)}.`) : null,
     pick("share", "Who may see the stories", d.shares, p.share),
     pick("form", "What shape the story takes", d.forms, p.form),
+    treeChoices(d).length ? pick("tree_kind", "Story tree", treeChoices(d), (p.tree && p.tree.picked) || "atlas") : null,
     tip ? el("p", { class: "st-tip" }, tip) : null);
 }
 

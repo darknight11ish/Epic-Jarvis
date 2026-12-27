@@ -307,6 +307,33 @@ style = zipfile.ZipFile(made[0]).read("word/styles.xml").decode("utf-8") if made
 check("one finished copy, in the owner's order, in big type for reading aloud", code == 200 and len(made) == 1
       and xml.index("bicycle") < xml.index("warm") and 'w:val="36"' in style and "sent it nowhere" in out["said"], out)
 check("the finished copy makes a grown tree, and it stays grown", me()["tree"]["stage"] == 7 and me()["tree"]["next"] == "")
+short = me()["tree"]
+check("a short finished story is a small grown tree", short["words"] < 100 and short["fullness"] < 0.2, short)
+put(g2, "# Two\n\n" + "The bread was warm. " * 400)
+longer = me()["tree"]
+check("a longer story makes a fuller tree", longer["words"] > 1500 and longer["fullness"] > 0.3, longer)
+do("checkin", person=P, done=True)
+put(g2, "# Two\n\nThe bread was warm.")
+check("once noted, the tree's size never shrinks", me()["tree"]["fullness"] == longer["fullness"], me()["tree"])
+check("Atlas chooses the tree unless someone picks one", me()["tree"]["kind"] == "atlas")
+do("person_set", person=P, tree_kind="willow")
+check("a chosen tree is kept and sent with the drawing", me()["tree"]["kind"] == "willow"
+      and me()["tree"]["picked"] == "willow", me()["tree"])
+got = W.choices()
+check("the choices come grouped: fruit, leafy, or Atlas's own",
+      [k["id"] for k in got["tree_kinds"]] == ["atlas", "fruit", "leafy"]
+      and [k["id"] for k in got["fruit_trees"]] == ["fruit", "orange", "avocado", "coffee", "blossom"]
+      and [k["id"] for k in got["leafy_trees"]] == ["leafy", "oak", "willow", "maple"], got["fruit_trees"])
+do("person_set", person=P, tree_kind="fruit")
+drawn = me()["tree"]
+check("any fruit tree draws one fruit tree, the same every time", drawn["picked"] == "fruit"
+      and drawn["kind"] in W.FRUIT_TREES and me()["tree"]["kind"] == drawn["kind"], drawn)
+check("any leafy tree stays leafy", all(W.drawn_kind("leafy", s) in W.LEAFY_TREES for s in range(9))
+      and {W.drawn_kind("fruit", s) for s in range(9)} == set(W.FRUIT_TREES))
+do("person_set", person=P, tree_kind="willow")
+check("a tree that is not on the list is refused", do("person_set", person=P, tree_kind="pine")[0] != 200
+      and me()["tree"]["kind"] == "willow")
+check("a full book is full size and no more", W.fullness(12000) == W.fullness(10 ** 7) == 1.0 and W.fullness(0) == 0)
 check("the editor's advice follows the page's stage", D.view({"what": "page", "person": P, "page": G})[1]
       ["editor"]["stage"] == "Done")
 k = do("note", person=P, words="Ask about the radio", mine=True)[1]["note"]

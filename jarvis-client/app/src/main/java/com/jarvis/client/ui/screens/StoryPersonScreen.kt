@@ -524,6 +524,7 @@ private fun ProfileSection(story: StoryController, desk: StoryDesk.Desk, p: Stor
         desk.forms.firstOrNull { it.id == p.form }?.let {
             Text(it.about, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
         }
+        TreeChoice("Story tree", desk, p.tree.picked) { scope.launch { story.setPerson(p.id, treeKind = it) } }
     }
     if (editing) {
         var called by rememberSaveable { mutableStateOf(prof.called) }

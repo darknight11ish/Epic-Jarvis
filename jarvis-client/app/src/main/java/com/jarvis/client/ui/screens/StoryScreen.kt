@@ -198,6 +198,7 @@ private fun AddPersonSheet(
     var name by rememberSaveable { mutableStateOf("") }
     var form by rememberSaveable { mutableStateOf("other") }
     var consent by rememberSaveable { mutableStateOf("unasked") }
+    var treeKind by rememberSaveable { mutableStateOf("atlas") }
     StorySheet("Add a person", onClose) {
         StoryMessage(story)
         StoryBox(story, "new-person", name, { name = it }, label = "Their name")
@@ -208,9 +209,10 @@ private fun AddPersonSheet(
         }
         Text("Are they happy to be recorded?", style = MaterialTheme.typography.labelLarge)
         StoryChips(desk.consents, consent) { consent = it }
+        TreeChoice("Their story tree", desk, treeKind) { treeKind = it }
         Primary("Add", modifier = Modifier.fillMaxWidth(), enabled = name.isNotBlank()) {
             scope.launch {
-                val a = story.addPerson(name.trim(), form, consent = consent)
+                val a = story.addPerson(name.trim(), form, consent = consent, treeKind = treeKind)
                 val id = StoryDesk.madeId(a.body, "person")
                 if (a.ok && id.isNotEmpty()) onAdded(id)
             }
@@ -268,6 +270,17 @@ private fun StartFromRecordingsSheet(
 }
 
 // ----------------------------------------------------------- shared parts ----
+
+/** Which story tree: a group first, then one of its trees. Nothing is shown for an older PC. */
+@Composable
+internal fun TreeChoice(title: String, desk: StoryDesk.Desk, picked: String, onPick: (String) -> Unit) {
+    if (desk.treeKinds.isEmpty()) return
+    val trees = listOf(desk.fruitTrees, desk.leafyTrees).firstOrNull { list -> list.any { it.id == picked } }
+    Text(title, style = MaterialTheme.typography.labelLarge)
+    // a group's own id ("fruit") means "any of these", and is the first chip of its row
+    StoryChips(desk.treeKinds, trees?.firstOrNull()?.id ?: picked, onPick)
+    if (trees != null) StoryChips(trees, picked, onPick)
+}
 
 /** The PC's last sentence, as it came. */
 @Composable

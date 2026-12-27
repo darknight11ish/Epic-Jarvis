@@ -148,6 +148,25 @@ OFF_LIMITS = ("You noted not to bring this up, so I won't suggest ways to ask. I
 #   The notes file: this module's own corners of it
 # --------------------------------------------------------------------------
 
+#: The story tree a person can choose. "atlas" is the one the seed gives them, as before. "fruit" and
+#: "leafy" ask for any tree of that group, and the seed picks which.
+FRUIT_TREES = {"orange": "Orange", "avocado": "Avocado", "coffee": "Coffee", "blossom": "Cherry blossom"}
+LEAFY_TREES = {"oak": "Oak", "willow": "Willow", "maple": "Maple"}
+TREE_GROUPS = {"fruit": FRUIT_TREES, "leafy": LEAFY_TREES}
+TREE_KINDS = {"atlas": "Let Atlas choose", "fruit": "Any fruit tree", **FRUIT_TREES,
+              "leafy": "Any leafy tree", **LEAFY_TREES}
+
+
+def drawn_kind(picked: str, seed: int) -> str:
+    """The tree to draw for what was picked: the same one every time for the same person."""
+    group = list(TREE_GROUPS.get(picked, {}))
+    return group[seed % len(group)] if group else picked
+
+
+def _rows(names: dict) -> list:
+    return [{"id": k, "name": v} for k, v in names.items()]
+
+
 def tidy(got: dict) -> dict:
     """Fill in what an older or hand-edited notes file does not have."""
     got["order"] = [n for n in got["order"] if isinstance(n, str)] if isinstance(got.get("order"), list) else []
@@ -157,6 +176,8 @@ def tidy(got: dict) -> dict:
     for key in ("profile", "files", "pages", "heard"):
         if not isinstance(got.get(key), dict):
             got[key] = {}
+    if got.get("tree_kind") not in TREE_KINDS:
+        got["tree_kind"] = "atlas"
     for row in got["board"]:
         row["col"] = row.get("col") if row.get("col") in COLUMNS else "idea"
         row["tag"] = row.get("tag") if row.get("tag") in TAGS else "other"
@@ -539,6 +560,16 @@ def _done_copy(folder: Path) -> bool:
     return base.is_dir() and any(p.suffix.lower() == ".docx" for p in base.iterdir())
 
 
+#: Words at which a tree is drawn at full size: a short family book, about 48 printed pages.
+FULL_TREE_WORDS = 12000
+
+
+def fullness(words: int) -> float:
+    """0 to 1: how big and full to draw the tree. The square root, so an early chapter shows a
+    lot and a later one still shows."""
+    return round(min(1.0, max(0, words) / FULL_TREE_WORDS) ** 0.5, 3)
+
+
 def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
     """The tree to draw, counted from what is really there. No percent and no deadline."""
     if page_rows is None:
@@ -559,12 +590,17 @@ def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
         stage = n if there else stage
     grown = notes.get("grown") if isinstance(notes.get("grown"), int) else 0
     stage = max(stage, min(grown, len(TREE) - 1))
+    kept = notes.get("grown_words") if isinstance(notes.get("grown_words"), int) else 0
+    longest = max(words, kept)                              # like the stage, it never shrinks once noted
+    seed = int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)
+    picked = notes.get("tree_kind") or "atlas"
     return {"stage": stage, "stages": len(TREE), "name": TREE[stage][0], "say": TREE[stage][1],
             "next": TREE[stage + 1][1] if stage + 1 < len(TREE) else "",
             # What the drawing is made of, so every family tree looks like its own story.
             "roots": len(notes["facts"]) + sum(1 for r in notes["noticed"] if not r.get("gone") and not r.get("wait")),
             "branches": recordings, "leaves": min(400, words // 25), "blossoms": len(heard), "fruit": len(agreed),
-            "seed": int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)}
+            "words": longest, "fullness": fullness(longest), "kind": drawn_kind(picked, seed), "picked": picked,
+            "seed": seed}
 
 
 def checkin_row(folder: Path, notes: dict) -> dict:
@@ -595,7 +631,7 @@ def checkin(body: dict) -> dict:
     files = D._page_files(folder)
     got = tree(folder, notes, len(recs))
     if "every" in body or body.get("done") is True:
-        notes["checkin"], notes["grown"] = kept, got["stage"]
+        notes["checkin"], notes["grown"], notes["grown_words"] = kept, got["stage"], got["words"]
         D._save_notes(folder, notes)
     texts = D._transcripts(folder)
     rows = [D._recording_row(p, notes, texts, measure=False) for p in recs]
@@ -1015,12 +1051,17 @@ def chat_plan(args: dict) -> tuple:
             return {"problem": "the Story desk has not been set up on this PC yet. The owner opens it once."}, title
         if what == "person":
             relation = D._words(args.get("relation"), ABOUT["relation"])
+            kind = str(args.get("tree") or "atlas")
+            if kind not in TREE_KINDS:
+                return {"problem": "the story tree can be a fruit tree (orange, avocado, coffee, cherry blossom), "
+                                   "a leafy tree (oak, willow, maple), or left to Atlas."}, title
             if os.path.lexists(D.root() / words):
                 return {"problem": f"there is already a folder called {words}."}, title
             card_words = (f"Add a person to the Story desk, on this PC:\n\nName: {words}\n"
                           + (f"Who they are to you: {relation}\n" if relation else "")
+                          + (f"Their story tree: {TREE_KINDS[kind]}\n" if kind != "atlas" else "")
                           + "\nIt does not mark that they agreed to be recorded, and nothing is recorded.")
-            return {"add": what, "words": words, "relation": relation}, card_words
+            return {"add": what, "words": words, "relation": relation, "tree": kind}, card_words
         folder, _notes_, name = _find_one(args.get("name"))
     except D.Refused as exc:
         return {"problem": exc.said}, title
@@ -1037,7 +1078,7 @@ def chat_run(state: dict) -> dict:
     """The card said yes: save exactly what it showed."""
     try:
         if state["add"] == "person":
-            got = D.person_add({"name": state["words"]})
+            got = D.person_add({"name": state["words"], "tree_kind": state.get("tree") or "atlas"})
             if state.get("relation"):
                 profile_set({"person": got["person"], "relation": state["relation"]})
             return {"ok": True, "said": got["said"]}
@@ -1242,6 +1283,7 @@ def finish(body: dict) -> dict:
     with open(target, "xb") as handle:
         handle.write(data)
     notes["grown"] = len(TREE) - 1
+    notes["grown_words"] = tree(folder, notes, len(D._recording_files(folder)))["words"]
     D._save_notes(folder, notes)
     return {"said": f"Finished: {target.name}, in {folder.name}'s \"{FINISHED}\" folder. {name}. "
                     "Atlas sent it nowhere. Printing or sharing it is up to the two of you."}
@@ -1396,6 +1438,9 @@ def choices() -> dict:
             "noticed_kinds": [{"id": k, "name": v} for k, v in NOTICED.items()],
             "every": [{"id": k, "name": v[0]} for k, v in EVERY.items()],
             "tree_stages": [{"name": n, "say": s} for n, s in TREE],
+            "tree_kinds": _rows({"atlas": "Let Atlas choose", "fruit": "Fruit tree", "leafy": "Leafy tree"}),
+            "fruit_trees": _rows({"fruit": TREE_KINDS["fruit"], **FRUIT_TREES}),
+            "leafy_trees": _rows({"leafy": TREE_KINDS["leafy"], **LEAFY_TREES}),
             "went": [{"id": k, "name": v} for k, v in WENT.items()],
             "page_states": [{"id": k, "name": v} for k, v in PAGE_STATES.items()],
             "angles": [{"id": k, "name": v[0], "about": v[1]} for k, v in ANGLES.items()],

@@ -60,10 +60,13 @@ const GET_KEYS: [&str; 5] = ["person", "rec", "page", "file", "from"];
 /// Every verb, with the only keys (beside `do`) that travel with it.
 const DOS: &[(&str, &[&str])] = &[
     ("setup", &["folder"]),
-    ("person_add", &["name", "form", "share", "consent"]),
+    (
+        "person_add",
+        &["name", "form", "share", "consent", "tree_kind"],
+    ),
     (
         "person_set",
-        &["person", "form", "share", "consent", "asked"],
+        &["person", "form", "share", "consent", "asked", "tree_kind"],
     ),
     (
         "profile",

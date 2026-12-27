@@ -446,7 +446,8 @@ def person_add(body: dict) -> dict:
 
 
 def _settle(notes: dict, body: dict) -> None:
-    for key, choices in (("form", FORMS), ("share", SHARES), ("consent", CONSENTS)):
+    for key, choices in (("form", FORMS), ("share", SHARES), ("consent", CONSENTS),
+                         ("tree_kind", _who().TREE_KINDS)):
         if key in body:
             if body[key] not in choices:
                 raise Refused("That is not one of the choices.")

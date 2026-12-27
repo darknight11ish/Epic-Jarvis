@@ -8868,16 +8868,18 @@ TOOLS: dict = {
         gate_lookup_name=lambda args: STORY_GATE_ACTION),
     STORY_ADD_TOOL: Tool(
         STORY_ADD_TOOL,
-        "Add a person, an idea card or a note to the Story desk, using only words the "
-        "owner said. The owner approves it on a card first. Never write the story, "
-        "invent a name, date or fact, or say someone agreed to be recorded.",
+        "Add a person, idea or note to the Story desk, in the owner's words only. A card "
+        "asks first. Never write the story, invent facts, or say someone agreed to be "
+        "recorded.",
         {"type": "object", "properties": {
             "add": {"type": "string", "enum": ["person", "idea", "note"]},
             "name": {"type": "string", "description": "whose story (idea, note)"},
-            "words": {"type": "string", "description": "the new person's name, or the idea or "
-                                                      "note in the owner's words"},
+            "words": {"type": "string", "description": "new person's name, or the idea or note"},
             "relation": {"type": "string", "description": "person: who they are to the owner"},
-            "theirs": {"type": "boolean", "description": "idea: it was their idea, not the owner's"}},
+            "theirs": {"type": "boolean", "description": "idea: theirs, not the owner's"},
+            "tree": {"type": "string", "enum": ["atlas", "fruit", "orange", "avocado", "coffee", "blossom",
+                                                "leafy", "oak", "willow", "maple"],
+                     "description": "person: only a tree the owner named"}},
          "required": ["add", "words"]},
         _prepare_story_add, _run_story_add),
     "email_check": Tool(
