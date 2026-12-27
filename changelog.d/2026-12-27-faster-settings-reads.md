@@ -1,0 +1,1 @@
+- **Faster settings reads:** Atlas copies its settings much faster, so instant commands that change something answer sooner and the PC update's slowest check takes less time.
