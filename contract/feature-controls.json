@@ -5260,7 +5260,7 @@
       "name": "Things left half done",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Ask in chat. Say \"loose ends\". If Atlas does not know it, turn on the loose-ends plug-in first.",
+      "where": "Ask in chat. Say \"loose ends\".",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -5271,7 +5271,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Ask in chat. Say \"loose ends\". If Atlas does not know it, turn on the loose-ends plug-in first.",
+        "location": "Ask in chat. Say \"loose ends\".",
         "search": [
           "Things left half done"
         ],
@@ -5279,7 +5279,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Ask in chat. Say \"loose ends\". If Atlas does not know it, turn on the loose-ends plug-in first.",
+        "location": "Ask in chat. Say \"loose ends\".",
         "search": [
           "things left half done"
         ],

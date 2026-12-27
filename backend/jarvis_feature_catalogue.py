@@ -3,7 +3,7 @@
 The owner's feature list, as data: 224 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 542b19f2c8dd5ccf2ae71e2c741833a2262954f8a48fcc0ee3b8c3d06c7bcbbc); the apps' Features pages read their own
+`features/features.json` (sha256 878d284c07303dc43103716c674082142cf2ccf8ec0a18d8f7e00dfa9b4bc911); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "542b19f2c8dd5ccf2ae71e2c741833a2262954f8a48fcc0ee3b8c3d06c7bcbbc"
+SOURCE_SHA256 = "878d284c07303dc43103716c674082142cf2ccf8ec0a18d8f7e00dfa9b4bc911"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2410,7 +2410,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Things left half done",
         "what": "One quiet list of things that stopped half way, such as a card that timed out, a failed job or a stalled goal.",
-        "where": "Ask in chat. Say \"loose ends\". If Atlas does not know it, turn on the loose-ends plug-in first.",
+        "where": "Ask in chat. Say \"loose ends\".",
         "asks": "No card: nothing on the list runs or approves anything.",
         "limit": "It never notifies you by itself. Old items fade after two weeks.",
         "surface": "both",
@@ -2436,7 +2436,7 @@ FEATURES = (
         "what": "Moves, resizes or hides the cards on the PC's and phone's screens when you ask.",
         "where": "Ask in chat. Say, for example, \"move the approvals card to the top\".",
         "asks": "No card, and there is an Undo.",
-        "limit": "The approvals, emergency stop, voice controls and Atlas bar cards can be moved but never hidden.",
+        "limit": "Approvals and the emergency stop can be moved but never hidden. So can the PC's voice controls and Atlas bar, and the phone's Live card.",
         "surface": "both",
         "aliases": ["card layout"],
         "covers": [],
@@ -2445,7 +2445,7 @@ FEATURES = (
         "id": "virus-check",
         "group": "The PC itself",
         "title": "Scan a file with Windows Defender",
-        "what": "Asks Windows Defender to check one file and tells you what it said.",
+        "what": "Asks Windows Defender to check the newest file in your Downloads folder and tells you what it said.",
         "where": "Ask in chat. Say \"scan the latest download\".",
         "asks": "No card.",
         "limit": "\"Clean\" means Defender found nothing, not that the file is safe. If Defender is not available, Atlas says so.",
