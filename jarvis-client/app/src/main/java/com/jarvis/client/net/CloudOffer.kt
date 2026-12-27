@@ -117,7 +117,39 @@ object CloudOffer {
     /** What the card needs for ONE offered question: its exact words, whether
      *  the PC held it, what a session yes would cover, and whether it is the quiet offer (send the failed
      *  local answer back with the yes). */
-    data class Card(val words: String, val held: Boolean, val sessionKind: String? = null, val quiet: Boolean = false)
+    data class Card(
+        val words: String,
+        val held: Boolean,
+        val sessionKind: String? = null,
+        val quiet: Boolean = false,
+        /** "wrong" or "code_twice" when the PC gives a reason (`offer_why`). */
+        val why: String? = null,
+        /** The kind of cloud help, told back to the PC when the offer shows. */
+        val kind: String = "second_try",
+    )
+
+    /** `offer_why` on a gate-"offer" route: "wrong" or "code_twice", else null. */
+    fun whyFromHeader(header: String?): String? =
+        offerField(header, "offer_why")?.takeIf { it == "wrong" || it == "code_twice" }
+
+    /** The offered kind; a quiet offer (or none named) is a second try. */
+    fun kindFromHeader(header: String?): String = offerField(header, "kind") ?: "second_try"
+
+    private fun offerField(header: String?, key: String): String? {
+        if (header.isNullOrBlank()) return null
+        val obj = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }
+            .getOrNull() ?: return null
+        if (obj.str("gate") != "offer") return null
+        return obj.str(key)?.takeIf { it.isNotBlank() }
+    }
+
+    /** One plain line saying why; the same words as the desktop. */
+    fun label(why: String?, held: Boolean, failedWords: String?): String = when {
+        why == "wrong" -> "You said that wasn't right. A cloud model could try your question."
+        why == "code_twice" -> "This code has failed twice on this PC. A cloud model could try it."
+        !held && !failedWords.isNullOrEmpty() -> "$failedWords A cloud model could try it."
+        else -> LABEL
+    }
 
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

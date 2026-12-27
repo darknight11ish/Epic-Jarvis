@@ -659,6 +659,8 @@ SHIPPED = (
     "jarvis_cloud_check.py",
     # A cloud setting for each kind of help, and "yes for this session" (2026-12-19).
     "jarvis_cloud_kinds.py",
+    # When a cloud help offer is shown, and what changed about cloud help (2026-12-27).
+    "jarvis_cloud_offers.py",
     "jarvis_job_check.py",
     "jarvis_repo_rating.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big

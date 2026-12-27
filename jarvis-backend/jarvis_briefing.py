@@ -1433,6 +1433,20 @@ def _lessons_section(now: float) -> Optional[dict]:
 MAX_GOAL_ITEMS = 3
 
 
+def _cloud_section(now: float) -> Optional[dict]:
+    """What changed about cloud help, and last month's use, each said once
+    (jarvis_cloud_offers, 2026-12-27). None when there is nothing new."""
+    try:
+        import jarvis_cloud_offers as OF
+        lines = OF.brief_lines(now)
+    except Exception:
+        return None
+    if not lines:
+        return None
+    return _section("cloud", "Cloud help", "ok",
+                    "What's new with cloud help.", lines)
+
+
 def _overnight_section(now: float) -> Optional[dict]:
     """"Overnight results" (jarvis_overnight, 2026-12-15): how many answers came back
     from overnight research since the owner last looked, and the questions, numbered
@@ -1721,6 +1735,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     lessons = _lessons_section(now)
     if lessons is not None:
         sections.append(lessons)
+    cloud = _cloud_section(now)
+    if cloud is not None:
+        sections.append(cloud)
     approvals_n = 0
     for s in sections:
         if s.get("key") == "approvals" and s.get("state") == "ok":

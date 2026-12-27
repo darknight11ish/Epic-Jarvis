@@ -46440,6 +46440,37 @@ list?", "take Priya off the never-send list".
 A phone used with no PC keeps the last list it read and cannot edit it. Not
 field-tested.
 
+### When cloud help is offered (added 2026-12-27)
+
+Offers are only a button: nothing is sent until a tap. Kept in
+`cloud-offers.json` on the PC (counts and dates, never a word of a message).
+
+* At most `a_day` offers a day (default 3, 0 to 20; 0 is none). The apps report
+  each offer actually shown.
+* A kind shown 5 times in a row without a tap stops being offered until "Offer
+  again" or a tap.
+* "That's wrong" (and close wordings) offers the question before it, and code
+  that failed twice on this PC is offered; `offer_why` is `wrong` or
+  `code_twice` in `X-Jarvis-Route`. The apps show these even when the answer
+  passes its check, and put one plain line under the answer saying why.
+* Asking for the cloud ("send this to the cloud"), a send held because of a
+  private detail, and Atlas Live's own taps are never limited.
+* A turn whose offer was held back has `gate: "offers_paused"` with the reason.
+
+`help` on `GET /api/cloud/kinds` gains `offers`: `{a_day, choices, shown_today,
+paused[{kind, words}], limits[], news[], month}`. `POST /api/cloud/kinds` takes
+`{"kind": "offers_a_day", "level": "3"}`, `{"kind": "offers_resume", "level":
+<kind>|"all"}`, `{"kind": "offers_news", "level": "seen"}` and `{"kind":
+"offers_shown", "level": <kind>}`. All are instant: they change how often a
+button shows, not what may be sent.
+
+**What the owner is told.** A plain list of what cloud help can't do (the
+settings card and "what can't cloud help do?"); a line for each change to the
+rules, once, in the morning briefing and on the card ("Got it"); and last
+month's offers and sends in the first briefing of a new month. **In chat:**
+"offer the cloud at most once a day", "stop offering cloud help", "offer cloud
+help again", "what's new with cloud help", "cloud help this month".
+
 ## Phone quiet hours (added 2026-12-13)
 
 **No new route.** The phone follows the PC's own quiet-hours window - the

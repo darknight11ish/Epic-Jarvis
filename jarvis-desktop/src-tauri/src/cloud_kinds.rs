@@ -245,6 +245,24 @@ pub async fn cloud_check(app: AppHandle, text: String) -> Result<serde_json::Val
     answer(status, &body)
 }
 
+/// A cloud offer was shown, so the PC can stay quiet after 3 a day
+/// (`POST /api/cloud/kinds` with `offers_shown`; nothing is sent to a cloud).
+#[tauri::command]
+pub async fn cloud_offer_shown(app: AppHandle, kind: String) -> Result<serde_json::Value, String> {
+    let body = kind_body("offers_shown", Some(&kind), None, None)?;
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .post(format!("{base}{KINDS_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let text = response.text().await.unwrap_or_default();
+    answer(status, &text)
+}
+
 /// `GET /api/cloud/never-send`.
 #[tauri::command]
 pub async fn cloud_never(app: AppHandle) -> Result<serde_json::Value, String> {

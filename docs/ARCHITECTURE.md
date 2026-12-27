@@ -3190,6 +3190,10 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   (2026-12-27). The list lives on the PC; both apps edit it, and the phone
   keeps a copy so its own cloud help obeys it. With no PC the phone cannot
   edit it. Atlas Live's spoken audio cannot be searched for those words.
+- **Cloud help offers are on both apps** (2026-12-27): how often, "offer
+  again", what changed and what it can't do, on each app's Cloud help card,
+  and the reason line under an answer. A phone with no PC does not count
+  offers.
 - **Dots on tabs are the phone's** (2026-12-19, one of the Claude Duet ideas
   the owner chose). They mark Home's tabs row (`TabDots.kt`), and the desktop
   has no tabs row to mark: its waiting cards already show in the bar, the HUD,

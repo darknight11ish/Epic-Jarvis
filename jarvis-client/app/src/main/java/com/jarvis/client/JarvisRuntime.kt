@@ -4811,6 +4811,16 @@ object JarvisRuntime {
         return if (code in 200..299) CloudHelp.checkedOf(body) else null
     }
 
+    private var reportedOffer = ""
+
+    /** A cloud offer was shown, once per answer (nothing goes to a cloud). */
+    fun cloudOfferShown(kind: String, answer: String) {
+        val key = "$kind ${answer.hashCode()}"
+        if (key == reportedOffer) return
+        reportedOffer = key
+        scope.launch { api.setCloudHelp(CloudHelp.body("offers_shown", level = kind)) }
+    }
+
     /** ONE word added (at once) or removed (the PC raises its card). */
     fun changeCloudNeverNow(add: String? = null, remove: String? = null) {
         if (_cloudHelpBusy.value) return

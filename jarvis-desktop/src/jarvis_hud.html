@@ -8758,11 +8758,23 @@ let SEND_INFLIGHT = null;
  *  and card as the Jarvis bar and the phone: nothing leaves until "Send it". */
 function offerCloud(node, route, question){
   const bubble = node && node.closest(".msg");
-  if(!bubble || !route || route.gate !== "offer" || route.show_words !== true || !route.offer) return;
+  // Shown when the PC holds a send (the words first), or gives a reason
+  // (`offer_why`: you said the answer before was wrong, or code failed twice).
+  const why = route && ["wrong", "code_twice"].includes(route.offer_why) ? route.offer_why : "";
+  if(!bubble || !route || route.gate !== "offer" || (route.show_words !== true && !why) || !route.offer) return;
+  if(why === "wrong"){
+    const asked = S.messages.filter(m => m.role === "user" && typeof m.content === "string");
+    if(asked.length > 1) question = asked[asked.length - 2].content;
+  }
+  if(route.show_words !== true) cloudOfferShown(route.kind || "second_try");
   const box = document.createElement("div");
   box.className = "answer-cloud-offer";
   const label = document.createElement("p");
-  label.textContent = "A cloud model could give this one a second look.";
+  label.textContent = why === "wrong"
+    ? "You said that wasn't right. A cloud model could try your question."
+    : why === "code_twice"
+      ? "This code has failed twice on this PC. A cloud model could try it."
+      : "A cloud model could give this one a second look.";
   const row = document.createElement("div");
   row.className = "answer-choices";
   const mk = (t, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", fn); return b; };
@@ -8855,6 +8867,20 @@ function offerCloud(node, route, question){
   box.append(label, row, card, micro);
   bubble.appendChild(box);
   $("log").scrollTop = $("log").scrollHeight;
+}
+/** A cloud offer was shown, so the PC can stay quiet after 3 a day. */
+function cloudOfferShown(kind){
+  const tauri = window.__TAURI__;
+  if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+    // Spelled `__TAURI__.core.invoke(` for tools/check_invoke_grants.py.
+    Promise.resolve(window.__TAURI__.core.invoke("cloud_offer_shown", { kind })).catch(() => {});
+    return;
+  }
+  jfetch("/api/cloud/kinds", {
+    method: "POST",
+    headers: {"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+    body: JSON.stringify({ kind: "offers_shown", level: kind })
+  }).catch(() => {});
 }
 /** What the PC says is private in a card's words (`POST /api/cloud/check`,
  *  2026-12-27). null when it cannot be asked; sending is checked anyway. */

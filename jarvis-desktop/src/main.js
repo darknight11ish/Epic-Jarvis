@@ -915,6 +915,15 @@ const state = {
    *  local answer fails its check. Its "Send it" sends that failed answer
    *  back so the PC re-checks it before anything leaves. */
   cloudOfferQuiet: false,
+  /** Why the offer is made (`offer_why`: "wrong" or "code_twice"), its kind,
+   *  and whether the PC has been told it was shown (2026-12-27). */
+  cloudOfferWhy: null,
+  cloudOfferKind: null,
+  cloudOfferReported: false,
+  /** The question before this one: what "that's wrong" is about. */
+  previousPrompt: "",
+  /** The last answer stopped at the length limit. */
+  lastCutShort: false,
   /** Was the answer on screen asked with thinking on (2026-12-12)? Then its
    *  local second try is used up and "Think harder and try again" is not
    *  offered again for it. */
@@ -2254,6 +2263,23 @@ function cloudOfferFromRoute(route) {
     state.cloudOffer = route.offer_if_failed;
     state.cloudOfferQuiet = true;
   }
+  state.cloudOfferWhy = state.cloudOffer && ["wrong", "code_twice"].includes(route?.offer_why)
+    ? route.offer_why : null;
+  state.cloudOfferKind = state.cloudOffer
+    ? (typeof route?.kind === "string" && route.kind) || "second_try" : null;
+  state.cloudOfferReported = false;
+}
+
+/** One plain line saying why the cloud is offered. */
+function cloudOfferReason(verdict) {
+  if (state.cloudOfferWhy === "wrong") {
+    return "You said that wasn't right. A cloud model could try your question.";
+  }
+  if (state.cloudOfferWhy === "code_twice") {
+    return "This code has failed twice on this PC. A cloud model could try it.";
+  }
+  if (!state.cloudOfferHeld && !verdict.ok) return `${verdict.words} A cloud model could try it.`;
+  return "A cloud model could give this one a second look.";
 }
 
 /**
@@ -4891,6 +4917,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
       ? { prompt: state.lastPrompt, buffer: state.buffer }
       : null;
   renderPreviousAnswer();
+  // "That's wrong" asks about the question before it, not about itself.
+  if (state.cloudOfferWhy !== "wrong") state.previousPrompt = state.lastPrompt;
   state.lastPrompt = message;
   state.lastThought = Boolean(think);
   paintYouLine(message);
@@ -5293,10 +5321,19 @@ function paintCloudOffer() {
   // only LOOKED hard is shown when the local answer FAILED its quick check
   // (cloud-check.js, the same rule as the PC's), or when the owner asked for
   // the cloud (a held send). A good local answer simply stands.
-  const worth = state.cloudOfferHeld
-    || !answerVerdict(state.lastPrompt, state.buffer, "").ok;
+  const verdict = answerVerdict(state.lastPrompt, state.buffer,
+    state.lastCutShort ? "length" : "");
+  const worth = state.cloudOfferHeld || Boolean(state.cloudOfferWhy) || !verdict.ok;
   const show = Boolean(state.cloudOffer) && state.phase === "done" && worth;
   dom.answerCloudOffer.hidden = !show;
+  const label = dom.answerCloudOffer.querySelector(".answer-cloud-offer-label");
+  if (label && show) label.textContent = cloudOfferReason(verdict);
+  // The PC counts offers really shown, so it can stay quiet (3 a day).
+  if (show && !state.cloudOfferHeld && !state.cloudOfferReported) {
+    state.cloudOfferReported = true;
+    Promise.resolve(invoke("cloud_offer_shown", { kind: state.cloudOfferKind }))
+      .catch(() => {});
+  }
   // The local second try (2026-12-12): under a FAILED answer, once.
   if (dom.answerThinkAgain) {
     dom.answerThinkAgain.hidden = !(state.phase === "done" && !state.lastThought
@@ -5312,7 +5349,8 @@ function tryCloudModel() {
   // The words come first (2026-12-11): this tap only OPENS the card that shows
   // the exact text; "Send it" below is the owner's yes for this one question.
   if (!state.lastPrompt || !dom.cloudConfirm) return;
-  dom.cloudConfirmWords.value = state.lastPrompt;
+  dom.cloudConfirmWords.value = state.cloudOfferWhy === "wrong" && state.previousPrompt
+    ? state.previousPrompt : state.lastPrompt;
   paintCloudCheck(null);
   runCloudCheck();
   dom.cloudConfirmNotSent.textContent = "Not sent: " + NOT_SENT.join(", ") + ".";
@@ -5492,6 +5530,7 @@ function finishStream(phase, statusText) {
   // card says it is not the whole answer, instead of looking finished.
   const cutShort = state.turnCutShort && phase !== "error" && !statusText;
   state.turnCutShort = false;
+  state.lastCutShort = Boolean(cutShort);
   if (cutShort && state.buffer.trim()) {
     state.buffer += "\n\n_(Answer cut short: it reached the length limit. Ask \"go on\" for the rest.)_";
   }

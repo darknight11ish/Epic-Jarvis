@@ -74,17 +74,38 @@ await check("a plain answer (no offer) never shows the cloud-offer block", async
   assert.equal(s.hidden, true);
 });
 
-await check("gate 'offer' with a lane shows the fixed wording, word for word with the phone", async () => {
+await check("gate 'offer' with a lane says why, word for word with the phone", async () => {
   const page = await K.open(browser, base, "index.html",
     { chatReplies: [[routeChunk(OFFERED.header), ...pumpLines(failBody)]] }, { width: 750, height: 700 });
   await ask(page);
   const s = await state(page);
   await page.close();
   assert.equal(s.hidden, false);
-  assert.equal(s.label, "A cloud model could give this one a second look.");
+  // The line under the answer says why (2026-12-27): the failed check's own
+  // words. CloudOffer.label on the phone says the same.
+  assert.match(s.label, /\. A cloud model could try it\.$/);
   assert.equal(s.button, "Try the cloud model");
   assert.equal(s.dismiss, "Not now");
   assert.equal(s.micro, "Sends only this question - nothing else from this conversation.");
+});
+
+await check("\"that's wrong\" offers the question before it, and the PC is told once", async () => {
+  const wrong = { gate: "offer", offer: "jarvis-escalate", offer_why: "wrong", kind: "second_try",
+    lane: "jarvis-local", reason: "you said the answer before was not right" };
+  const page = await K.open(browser, base, "index.html",
+    { chatReplies: [[routeChunk(PLAIN.header), ...pumpLines(okBody)],
+      [routeChunk(JSON.stringify(wrong)), ...pumpLines(okBody)]] }, { width: 750, height: 700 });
+  await ask(page, "why is the sky blue");
+  await ask(page, "that's wrong");
+  const s = await state(page);
+  assert.equal(s.hidden, false, "shown even though the answer passed its check");
+  assert.match(s.label, /^You said that wasn't right\./);
+  await page.locator("#cloud-offer-try").click();
+  assert.equal(await page.locator("#cloud-confirm-words").inputValue(), "why is the sky blue");
+  const shown = await page.evaluate(() =>
+    window.__calls.filter(([c]) => c === "cloud_offer_shown").map(([, a]) => a));
+  await page.close();
+  assert.deepEqual(shown, [{ kind: "second_try" }]);
 });
 
 await check("an older backend without `where` still offers (the fixture's own second case)", async () => {

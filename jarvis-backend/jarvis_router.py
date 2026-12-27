@@ -728,6 +728,11 @@ class Decision:
     #: `cloud_yes` alone still keeps an easy question here. OMITTED from
     #: `as_dict()` when empty, so an ordinary route detail is unchanged.
     offer_if_failed: str = ""
+    #: Why an offer is made when it is not just a hard question (2026-12-27):
+    #: "wrong" (you said the answer before was not right - the apps send the
+    #: question before this one) or "code_twice". The apps show such an offer
+    #: even when this answer passes its check. OMITTED when empty.
+    offer_why: str = ""
 
     def as_dict(self) -> dict:
         detail = asdict(self)
@@ -741,6 +746,8 @@ class Decision:
             detail.pop("session_ok", None)
         if not detail.get("offer_if_failed"):
             detail.pop("offer_if_failed", None)
+        if not detail.get("offer_why"):
+            detail.pop("offer_why", None)
         return detail
 
 
@@ -1265,6 +1272,15 @@ def note_keep_local(query, conversation: str = "") -> str:
 
 _OFFERED: dict = {}
 _OFFER_SECONDS = 600.0
+
+
+def _offers(fn, *args, default=None):
+    """jarvis_cloud_offers, when it is there: how often to offer."""
+    try:
+        import jarvis_cloud_offers as OF
+        return getattr(OF, fn)(*args)
+    except Exception:
+        return default
 
 
 def _note_offer(conversation) -> None:
@@ -2045,7 +2061,12 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # easy-looking part is not held back by this "worth it?" pre-gate. It is
     # not a privacy rule; every gate above has run.
     tapped_card = owner_said_yes is True and _had_offer(conversation)
-    if c < threshold and not fallback and not asked and not answer_failed and not tapped_card:
+    # "That's wrong" (2026-12-27): the answer before was not right, so the
+    # cloud may be offered for that question. Never sent without a tap.
+    complained = bool(not asked and owner_said_yes is not True
+                      and _offers("is_complaint", query, default=False))
+    if (c < threshold and not fallback and not asked and not answer_failed
+            and not tapped_card and not complained):
         d = local_decision("complexity", f"complexity {c} is under the threshold")
         # The quiet offer (2026-12-12): name a lane the app may offer IF the
         # local answer then fails its check. Only when the budget has room, so
@@ -2055,7 +2076,8 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             room = (budget or Budget.load()).allows_cloud()
         except Exception:
             room = False
-        if room and lanes and is_local_lane(d.lane, local_model):
+        if (room and lanes and is_local_lane(d.lane, local_model)
+                and _offers("may_offer", "second_try", default=(True, ""))[0]):
             d.offer_if_failed = lanes[0]
         return d
 
@@ -2070,7 +2092,8 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # this gate existed; a module that fails reads as "ask_me".
     kind_rule = _kind_rule(query, conversation=conversation,
                            coding=_coding_for_kind(query, local_model, coding),
-                           answer_failed=bool(answer_failed), fallback=fallback)
+                           answer_failed=bool(answer_failed) or complained,
+                           fallback=fallback)
     if kind_rule.get("refuse_gate"):
         d = local_decision(kind_rule["refuse_gate"], kind_rule["refuse_why"])
         d.kind = str(kind_rule.get("kind") or "")
@@ -2085,7 +2108,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # The lead-in both the offer and the escalation reason use. The fallback's
     # own sentence says WHY a turn under the threshold is here at all, in the
     # route header the owner can read.
-    if answer_failed:
+    if complained:
+        lead = "you said the answer before was not right"
+    elif answer_failed:
         lead = f"{answer_failed[:-1] if answer_failed.endswith('.') else answer_failed}"
     elif fallback:
         lead = (f"complexity {c} is under the threshold, but this coding turn "
@@ -2102,13 +2127,18 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # for the cloud in the message (`explicit_escalation`) still passes gate 4
     # and is offered with its words shown, unless the caller already showed them.
     clicked = owner_said_yes is True
-    session = False if clicked else bool(kind_rule.get("session"))
+    session = False if (clicked or complained) else bool(kind_rule.get("session"))
     # A kind at "ask_me" goes only on the owner's own ask.
     own_ask_only = kind_rule.get("level") == "ask_me"
     if own_ask_only:
         session = False
     kind = str(kind_rule.get("kind") or "")
     if not (clicked or session or asked):
+        may, why_not = _offers("may_offer", kind, default=(True, ""))
+        if not may:
+            return local_decision("offers_paused",
+                                  f"{lead}: answered on this PC; no cloud offer "
+                                  f"because {why_not}")
         d = local_decision(
             "offer", f"{lead}: {lane} could answer this, but the cloud is used "
                      f"only when you say yes for this question")
@@ -2116,6 +2146,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         _note_offer(conversation)
         d.kind = kind
         d.session_ok = bool(kind_rule.get("session_ok"))
+        d.offer_why = "wrong" if complained else "code_twice" if fallback else ""
         return d
     # A click is made on the card that shows these exact words, so it is never
     # "automatic" and never held again - even when the words say "send this to
@@ -2165,6 +2196,8 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
                f"question in this chat (Ask once per chat)")
     if clicked:
         _note_tap(conversation, kind)
+    if clicked or session:
+        _offers("note", kind, "taken")
     _router_yes(lane)
     return Decision(lane, why, "escalate", c,
                     inject_memory=False, tainted=conversation_tainted, auto=auto,

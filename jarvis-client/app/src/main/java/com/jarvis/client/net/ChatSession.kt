@@ -119,6 +119,9 @@ class ChatSession(
     /** The last question as it was asked, for "Try again" ([retryLast]). Memory only. */
     @Volatile private var lastAsked: Triple<String, String, String?>? = null
 
+    /** The question before [lastAsked]: what "that's wrong" is about. */
+    @Volatile private var askedBefore: String = ""
+
     /** Whether [lastAsked] was said in Jarvis Live, so the cloud offer's tap
      *  goes out as the same Live question ([tryCloudForLast]). */
     @Volatile private var lastAskedLive = false
@@ -934,6 +937,7 @@ class ChatSession(
         // Kept for "Try again" under a failure: the same words, with the same
         // tag (a pasted question stays pasted) and the same shared text. A
         // picture is not kept - it is sent once.
+        if (_cloudCard.value?.why != "wrong") askedBefore = lastAsked?.first.orEmpty()
         lastAsked = Triple(message, provenance, shared)
         lastAskedLive = live
         // Set as the old reply is cleared, before anything can fail below:
@@ -1226,10 +1230,13 @@ class ChatSession(
                         _cloudOffer.value = loudLane ?: quietLane
                         _cloudCard.value = if (_cloudOffer.value == null) null else
                             CloudOffer.Card(
-                                lastAsked?.first.orEmpty(),
+                                askedBefore.takeIf { CloudOffer.whyFromHeader(routeHeader) == "wrong" && it.isNotBlank() }
+                                    ?: lastAsked?.first.orEmpty(),
                                 held = loudLane != null && CloudOffer.heldFromHeader(routeHeader),
                                 sessionKind = if (loudLane != null) CloudOffer.sessionKindFromHeader(routeHeader) else null,
                                 quiet = quietLane != null,
+                                why = CloudOffer.whyFromHeader(routeHeader),
+                                kind = CloudOffer.kindFromHeader(routeHeader),
                             )
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                         // A quick answer that changed something names its
@@ -1674,6 +1681,7 @@ class ChatSession(
         _error.value = null
         _problem.value = null
         lastAsked = null
+        askedBefore = ""
         _waiting.value = null
         _answerNote.value = null
         _usedIds.value = emptyList()

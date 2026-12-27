@@ -842,6 +842,28 @@ export function cloudHelpOf(payload) {
     moved: cloudText(help.moved),
     money: cloudText(help.money),
     lockdown: help.lockdown === true,
+    offers: cloudOffersOf(help.offers),
+  };
+}
+
+/** `help.offers` (2026-12-27): how often cloud help is offered, what it
+ *  can't do and what changed. null from an older PC. */
+export function cloudOffersOf(offers) {
+  if (!offers || typeof offers !== "object" || !Number.isInteger(offers.a_day)) return null;
+  const lines = (items) => (Array.isArray(items) ? items : []).map(cloudText).filter(Boolean);
+  const choices = (Array.isArray(offers.choices) ? offers.choices : [])
+    .filter((n) => Number.isInteger(n) && n >= 0);
+  if (!choices.includes(offers.a_day)) choices.push(offers.a_day);
+  choices.sort((a, b) => a - b);
+  return {
+    aDay: offers.a_day,
+    choices,
+    paused: (Array.isArray(offers.paused) ? offers.paused : [])
+      .filter((p) => p && typeof p.kind === "string")
+      .map((p) => ({ kind: p.kind, words: cloudText(p.words) || p.kind })),
+    limits: lines(offers.limits),
+    news: lines(offers.news),
+    month: cloudText(offers.month),
   };
 }
 
@@ -1611,6 +1633,7 @@ export function mountHudPresets(options = {}) {
       help.lockdown ? "Lockdown is on, so nothing is sent." : ""]) {
       if (words) part.appendChild(el(doc, "p", "hud-presets-empty", words));
     }
+    if (help.offers) part.appendChild(renderCloudOffers(help.offers));
     if (!help.rows.length) return part;
     part.appendChild(el(doc, "p", "hud-presets-head", "Advanced"));
     part.appendChild(el(doc, "p", "hud-presets-empty",
@@ -1640,6 +1663,54 @@ export function mountHudPresets(options = {}) {
       part.appendChild(pick("hud-cloud-route", "Code goes to", help.routes, help.codeRoute,
         (route) => { setCloudKind("code", { route }, "where code goes"); }));
     }
+    return part;
+  }
+
+  /** How often cloud help is offered, what changed and what it can't do. */
+  function renderCloudOffers(offers) {
+    const part = el(doc, "div", "hud-cloud-offers");
+    if (offers.news.length) {
+      part.appendChild(el(doc, "p", "hud-presets-head", "New in cloud help"));
+      for (const line of offers.news) part.appendChild(el(doc, "p", "hud-presets-empty", line));
+      const got = el(doc, "button", "hud-presets-item", "Got it");
+      got.type = "button";
+      got.id = "hud-cloud-news-seen";
+      got.addEventListener("click", () => { setCloudKind("offers_news", { level: "seen" }, "that"); });
+      part.appendChild(got);
+    }
+    const wrap = el(doc, "label", "hud-presets-check");
+    const select = doc.createElement("select");
+    select.id = "hud-cloud-offers";
+    for (const n of offers.choices) {
+      const o = doc.createElement("option");
+      o.value = String(n);
+      o.textContent = n === 0 ? "Never" : `Up to ${n} a day`;
+      if (n === offers.aDay) o.selected = true;
+      select.appendChild(o);
+    }
+    select.addEventListener("change", () => {
+      setCloudKind("offers_a_day", { level: select.value }, "how often it is offered");
+    });
+    wrap.htmlFor = select.id;
+    wrap.appendChild(el(doc, "span", "", "Offer cloud help"));
+    wrap.appendChild(select);
+    part.appendChild(wrap);
+    for (const paused of offers.paused) {
+      const line = el(doc, "div", "hud-presets-check");
+      line.appendChild(el(doc, "span", "", `Stopped offering for ${paused.words}: you passed it over.`));
+      const again = el(doc, "button", "hud-presets-item", "Offer again");
+      again.type = "button";
+      again.addEventListener("click", () => {
+        setCloudKind("offers_resume", { level: paused.kind }, paused.words);
+      });
+      line.appendChild(again);
+      part.appendChild(line);
+    }
+    if (offers.month) part.appendChild(el(doc, "p", "hud-presets-empty", offers.month));
+    const limits = doc.createElement("details");
+    limits.appendChild(el(doc, "summary", "", "What cloud help can't do"));
+    for (const line of offers.limits) limits.appendChild(el(doc, "p", "hud-presets-empty", line));
+    part.appendChild(limits);
     return part;
   }
 

@@ -76,10 +76,15 @@ internal fun CloudSecondLook(
             checked = JarvisRuntime.cloudCheck(words)
         }
     }
+    // The PC counts offers really shown, so it can stay quiet (3 a day).
+    LaunchedEffect(offer, answer) {
+        if (card != null && !card.held) JarvisRuntime.cloudOfferShown(card.kind, answer)
+    }
     Gap(6)
     if (!confirming) {
         Text(
-            CloudOffer.LABEL,
+            CloudOffer.label(card?.why, card?.held == true,
+                CloudCheck.verdict(answer).let { if (it.ok) null else it.words }),
             style = MaterialTheme.typography.labelSmall,
             color = chrome.textLo,
         )
@@ -147,4 +152,5 @@ internal fun CloudSecondLook(
 /** An offer that only LOOKED earned is shown when the local answer failed its
  *  quick check, or when the PC held the send so it could be shown. */
 internal fun cloudWorthShowing(card: CloudOffer.Card?, answerAtMs: Long?, answer: String): Boolean =
-    card != null && (card.held || (answerAtMs != null && !CloudCheck.verdict(answer).ok))
+    card != null && (card.held ||
+        (answerAtMs != null && (card.why != null || !CloudCheck.verdict(answer).ok)))

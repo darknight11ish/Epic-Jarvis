@@ -1,0 +1,1 @@
+- **2026-12-27 — Cloud help learns when to offer:** asked how adaptive cloud help should be, the owner chose "All of the above": learn when to offer, and tell him its limits and changes (a plain list, a notice when the rules change, a monthly summary). It never sends by itself; offers are a button, at most 3 a day by default. Rules: none.

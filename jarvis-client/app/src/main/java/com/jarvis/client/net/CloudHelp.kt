@@ -60,7 +60,53 @@ object CloudHelp {
         val moved: String,
         val money: String,
         val lockdown: Boolean,
+        /** null from an older PC. */
+        val offers: Offers? = null,
     )
+
+    /** How often cloud help is offered, what changed and what it can't do. */
+    data class Offers(
+        val aDay: Int,
+        val choices: List<Int>,
+        /** (kind, words) for each kind that stopped being offered. */
+        val paused: List<Pair<String, String>>,
+        val limits: List<String>,
+        val news: List<String>,
+        val month: String,
+    )
+
+    fun offersOf(el: JsonElement?): Offers? {
+        val o = el as? JsonObject ?: return null
+        val aDay = (o["a_day"] as? JsonPrimitive)?.takeIf { !it.isString }?.contentOrNull?.toIntOrNull()
+            ?: return null
+        fun lines(key: String) = (o[key] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { s -> s.isNotBlank() } }
+        val choices = (o["choices"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() }
+        return Offers(
+            aDay = aDay,
+            choices = (choices + aDay).filter { it >= 0 }.distinct().sorted(),
+            paused = (o["paused"] as? JsonArray).orEmpty().mapNotNull { item ->
+                val p = item as? JsonObject ?: return@mapNotNull null
+                val kind = p.text("kind") ?: return@mapNotNull null
+                kind to (p.text("words") ?: kind)
+            },
+            limits = lines("limits"),
+            news = lines("news"),
+            month = o.text("month").orEmpty(),
+        )
+    }
+
+    const val NEWS_TITLE = "New in cloud help"
+    const val GOT_IT = "Got it"
+    const val OFFER_TITLE = "Offer cloud help"
+    const val OFFER_AGAIN = "Offer again"
+    const val LIMITS_TITLE = "What cloud help can't do"
+
+    /** The words for one "how often" choice, the same as the desktop's. */
+    fun aDayWords(n: Int): String = if (n == 0) "Never" else "Up to $n a day"
+
+    fun pausedWords(words: String): String = "Stopped offering for $words: you passed it over."
 
     /** What `POST /api/cloud/check` says about a send card's words. */
     data class Checked(
@@ -143,6 +189,7 @@ object CloudHelp {
             moved = help.text("moved").orEmpty(),
             money = help.text("money").orEmpty(),
             lockdown = (help["lockdown"] as? JsonPrimitive)?.booleanOrNull == true,
+            offers = offersOf(help["offers"]),
         )
     }
 

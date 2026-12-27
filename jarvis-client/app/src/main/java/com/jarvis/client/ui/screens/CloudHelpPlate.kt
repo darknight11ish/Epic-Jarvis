@@ -90,6 +90,7 @@ internal fun CloudHelpSection(canAct: Boolean) {
         )
     }
     CloudNeverSection(canAct, busy)
+    help.offers?.let { CloudOffersSection(it, canAct, busy) }
     if (help.rows.isEmpty()) return
 
     Gap(8)
@@ -115,6 +116,44 @@ internal fun CloudHelpSection(canAct: Boolean) {
                 CloudPick(route.words, "", help.codeRoute == route.id, open(null, route.id)) {
                     JarvisRuntime.changeCloudHelpNow("code", route = route.id)
                 }
+            }
+        }
+    }
+}
+
+/** How often cloud help is offered, what changed and what it can't do. */
+@Composable
+private fun CloudOffersSection(offers: CloudHelp.Offers, canAct: Boolean, busy: Boolean) {
+    val chrome = LocalChrome.current
+    var limits by remember { mutableStateOf(false) }
+    fun send(kind: String, value: String) = JarvisRuntime.changeCloudHelpNow(kind, level = value)
+    if (offers.news.isNotEmpty()) {
+        Gap(8)
+        Kicker(CloudHelp.NEWS_TITLE, Modifier.semantics { heading() })
+        offers.news.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textHi) }
+        Quiet(CloudHelp.GOT_IT, enabled = canAct && !busy) { send("offers_news", "seen") }
+    }
+    Gap(8)
+    Kicker(CloudHelp.OFFER_TITLE, Modifier.semantics { heading() })
+    Column(Modifier.fillMaxWidth().selectableGroup()) {
+        offers.choices.forEach { n ->
+            CloudPick(CloudHelp.aDayWords(n), "", offers.aDay == n, canAct && !busy) {
+                send("offers_a_day", n.toString())
+            }
+        }
+    }
+    offers.paused.forEach { (kind, words) ->
+        Text(CloudHelp.pausedWords(words), style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        Quiet(CloudHelp.OFFER_AGAIN, enabled = canAct && !busy) { send("offers_resume", kind) }
+    }
+    if (offers.month.isNotEmpty()) {
+        Text(offers.month, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    }
+    if (offers.limits.isNotEmpty()) {
+        Quiet(CloudHelp.LIMITS_TITLE, color = chrome.textMid) { limits = !limits }
+        if (limits) {
+            offers.limits.forEach {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
             }
         }
     }

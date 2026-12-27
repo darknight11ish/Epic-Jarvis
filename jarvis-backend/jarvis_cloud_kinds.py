@@ -570,6 +570,11 @@ def help_state() -> dict:
         "lockdown": False,
     }
     try:
+        import jarvis_cloud_offers as OF
+        out["offers"] = OF.state()
+    except Exception:                                       # noqa: BLE001
+        pass
+    try:
         import jarvis_chatbot_api as API
         if service in API.PRESETS:
             out["service_name"] = API.PRESETS[service].company
@@ -1061,6 +1066,12 @@ def set_kind(kind, *, level=None, route=None, amount=None, gate_check=None) -> t
     Looser means: a level toward "offer", ANY change of a code route (the
     code would go to a different company), or the amount "full". Several
     changes in one call raise at most one card."""
+    if str(kind).startswith("offers_"):
+        try:
+            import jarvis_cloud_offers as OF
+        except Exception:                                   # noqa: BLE001
+            return 400, {"ok": False, "error": "This PC can't change cloud help offers."}
+        return OF.change(kind, str(level or ""))
     if kind == HELP_KIND:
         if route is not None or amount is not None:
             return 400, {"ok": False, "error": "cloud help takes a level only"}

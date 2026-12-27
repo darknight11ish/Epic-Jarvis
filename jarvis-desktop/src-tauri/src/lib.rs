@@ -1766,6 +1766,7 @@ pub fn run() {
             cloud_kinds::hud_cloud_kind,
             cloud_kinds::cloud_session_yes,
             cloud_kinds::cloud_check,
+            cloud_kinds::cloud_offer_shown,
             cloud_kinds::cloud_never,
             cloud_kinds::cloud_never_change,
             // The Settings page's "Startup preset" row (2026-11-22): ONE preset

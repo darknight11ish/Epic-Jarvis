@@ -622,6 +622,8 @@ def answer(shape: str) -> str:
         return _what_it_does_words()
     if shape == "never_list":
         return _never_list_words()
+    if shape in ("limits", "news", "month"):
+        return _offers_words(shape)
     return ""
 
 
@@ -778,6 +780,8 @@ def change_words(kind: str, status, body, *, provider: str = "") -> str:
     provider and the standing switch runners in jarvis_quick.py already keep.
     """
     body = body if isinstance(body, dict) else {}
+    if kind.startswith("offers_"):
+        return str(body.get("message") or body.get("error") or "Nothing was changed.")
     if kind == "never_kind":
         return ("Names and contact details are already asked about before anything goes "
                 "to a cloud AI. To block a particular one, say \"never send Priya to "
@@ -981,7 +985,67 @@ def _change_never(raw: str) -> Optional[dict]:
     return None
 
 
+# When offers are made, what cloud help can't do, and what changed (2026-12-27).
+_Q_LIMITS = re.compile(
+    r"what\s+(?:can'?t|can\s+not|cannot)\s+cloud\s+help\s+do\??"
+    r"|what\s+(?:are|is)\s+(?:the\s+)?(?:limits?|limitations)\s+of\s+cloud\s+help\??")
+_Q_NEWS = re.compile(
+    r"(?:what(?:'s|\s+is)\s+new|what(?:'s|\s+has)?\s+changed)\s+(?:with|in|about)\s+"
+    r"cloud\s+help\??")
+_Q_MONTH = re.compile(
+    r"(?:how\s+(?:much|often)\s+(?:did|have)\s+i\s+use(?:d)?\s+cloud\s+help"
+    r"(?:\s+this\s+month)?|cloud\s+help\s+this\s+month)\??")
+_OFFERS_SHAPES = (
+    re.compile(r"(?:please\s+)?offer\s+(?:me\s+)?(?:the\s+)?cloud(?:\s+help)?\s+(?:at\s+most\s+)?"
+               r"(?P<n>\d{1,2}|once|twice)(?:\s+times?)?\s+a\s+day[.!]?", re.I),
+    re.compile(r"(?:please\s+)?(?:stop|don'?t)\s+offer(?:ing)?\s+(?:me\s+)?(?:the\s+)?"
+               r"cloud(?:\s+help)?[.!]?", re.I),
+    re.compile(r"(?:please\s+)?(?:start\s+)?offer(?:ing)?\s+(?:me\s+)?cloud\s+help\s+again[.!]?",
+               re.I),
+)
+
+
+def _change_offers(raw: str) -> Optional[dict]:
+    text = " ".join(str(raw or "").replace("\u2019", "'").split())
+    text = re.sub(r"^(?:hey\s+)?atlas[,:]?\s+", "", text, flags=re.I)
+    often, stop, again = _OFFERS_SHAPES
+    m = often.fullmatch(text)
+    if m:
+        n = {"once": "1", "twice": "2"}.get(m.group("n").lower(), m.group("n"))
+        return {"kind": "offers_a_day", "word": n}
+    if stop.fullmatch(text):
+        return {"kind": "offers_a_day", "word": "0"}
+    if again.fullmatch(text):
+        return {"kind": "offers_resume", "word": "all"}
+    return None
+
+
+def change_offers(kind: str, word: str) -> tuple:
+    try:
+        import jarvis_cloud_offers as OF
+        return OF.change(kind, word)
+    except Exception:                                       # noqa: BLE001
+        return 400, {"ok": False, "error": "This PC can't change cloud help offers."}
+
+
+def _offers_words(shape: str) -> str:
+    try:
+        import jarvis_cloud_offers as OF
+        got = OF.state()
+    except Exception:                                       # noqa: BLE001
+        return "This PC can't read that right now."
+    if shape == "limits":
+        return "What cloud help can't do:\n" + "\n".join(f"- {x}" for x in got["limits"])
+    if shape == "news":
+        lines = got["news"] or [line for _v, line in OF.NEWS][-2:]
+        return "Lately in cloud help:\n" + "\n".join(f"- {x}" for x in lines)
+    return got["month"] or "No cloud help offers or sends this month."
+
+
 _Q_QUESTION_SHAPES = (
+    ("limits", _Q_LIMITS),
+    ("news", _Q_NEWS),
+    ("month", _Q_MONTH),
     ("never_list", _Q_NEVER),
     ("settings", _Q_SETTINGS),
     ("what_it_does", _Q_WHAT_IT_DOES),
@@ -1187,6 +1251,10 @@ def prompt(normalized: str, raw: str = "") -> Optional[dict]:
         for shape, rx in _Q_QUESTION_SHAPES:
             if rx.fullmatch(form):
                 return {"intent": ANSWER, "shape": shape}
+    offers = _change_offers(raw or normalized)
+    if offers is not None:
+        offers["intent"] = CHANGE
+        return offers
     never = _change_never(raw or normalized)
     if never is not None:
         never["intent"] = CHANGE
