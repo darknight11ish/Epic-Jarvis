@@ -108,6 +108,15 @@ def make_server():
                 self.send_header("Location", f"http://127.0.0.1:{port}/foreign")
                 self.end_headers()
                 return
+            if path == "/tracker.js":
+                body = (b"document.body.insertAdjacentHTML('beforeend',"
+                        b"'<p>the article, at last, with plenty of words in it</p>');")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/javascript")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path == "/file.bin":
                 body = b"x" * 64
                 self.send_response(200)
@@ -128,6 +137,8 @@ def make_server():
     port = server.server_address[1]
     pages["/chat"] = CHAT.replace("{PORT}", str(port)).replace("{LONG}", LONG_TEXT)
     pages["/modal"] = MODAL
+    pages["/walled"] = (f'<!doctype html><title>Walled</title><body>'
+                        f'<script src="http://127.0.0.1:{port}/tracker.js"></script></body>')
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, port
 
@@ -482,6 +493,37 @@ def t_a_kept_sign_in_round_trips_through_a_real_browser():
           [c["value"] for c in B._jar_get("keep2")] == ["made-up"])
 
 
+def t_ads_are_blocked_and_a_broken_site_is_fixed():
+    """2026-12-27, jarvis_adblock: the real browser really blocks the listed
+    address, reports it, and one reload without blocking is kept only for a
+    page that was broken by it."""
+    import tempfile
+
+    import jarvis_adblock as AB
+    folder = Path(tempfile.mkdtemp())
+    hosts, where = AB.BLOCKED_HOSTS, AB._config_dir
+    AB.BLOCKED_HOSTS = (f"127.0.0.1:{port}/tracker",)
+    AB._config_dir = lambda: folder
+    try:
+        look = B._default_act(B.Step(session="ads", url="", role="", name="",
+                                     action="navigate", value=BASE + "/walled", why="t"))
+        check("the page loads", look is None)
+        page = B._sessions["ads"]
+        said = [e for e in B._drain("ads") if e.get("kind") == "adblock"]
+        check("Atlas says it turned blocking off for that site", len(said) == 1, str(said))
+        check("only that site", AB.off_sites_among(["localhost"]) == ["localhost"])
+        check("and the page now works", "the article" in page.inner_text("body"))
+        AB.forget_site("localhost")
+        AB.set_site("localhost", True)
+        B._default_act(B.Step(session="ads", url="", role="", name="", action="navigate",
+                              value=BASE + "/walled?again", why="t"))
+        check("with the owner's switch on, the tracker is really blocked",
+              "the article" not in page.inner_text("body"))
+    finally:
+        AB.BLOCKED_HOSTS, AB._config_dir = hosts, where
+        B.close("ads")
+
+
 TESTS = (t_the_reader_sees_what_a_person_sees, t_a_fixed_modal_hides_what_is_behind_it,
          t_ambiguity_is_reported_and_within_resolves_it, t_a_real_chat_round_trip,
          t_the_page_settles_before_the_next_step, t_read_page_is_clean_capped_and_continues,
@@ -494,7 +536,8 @@ TESTS = (t_the_reader_sees_what_a_person_sees, t_a_fixed_modal_hides_what_is_beh
          t_a_popup_to_a_foreign_site_is_blocked_too, t_a_foreign_iframe_is_not_blocked,
          t_a_crash_stops_the_run, t_a_page_that_moved_on_its_own_stops_the_run,
          t_a_secret_is_typed_but_never_returned, t_a_secret_with_no_store_types_nothing,
-         t_a_kept_sign_in_round_trips_through_a_real_browser)
+         t_a_kept_sign_in_round_trips_through_a_real_browser,
+         t_ads_are_blocked_and_a_broken_site_is_fixed)
 
 
 if __name__ == "__main__":

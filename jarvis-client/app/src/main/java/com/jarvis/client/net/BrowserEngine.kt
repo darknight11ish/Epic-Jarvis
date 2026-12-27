@@ -1,9 +1,13 @@
 package com.jarvis.client.net
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * The windowless browser (Obscura) setting (docs/JARVIS-API.md section 97; the
@@ -108,6 +112,55 @@ object BrowserEngine {
     )
 
     fun enabledBody(on: Boolean): String = "{\"obscura\":$on}"
+
+    /** One website's own ad blocking switch. [block] false: Atlas or the owner turned it off there. */
+    data class AdSite(val site: String, val block: Boolean, val by: String, val why: String) {
+        /** "example.com: not blocked (Atlas: the page came up blank)". */
+        val words: String
+            get() = "$site: " + (if (block) "blocked" else "not blocked") +
+                " (" + (if (by == "atlas") "Atlas: $why" else "you") + ")"
+    }
+
+    /**
+     * Ads and trackers in Atlas's visible browser (backend/jarvis_adblock.py),
+     * sent under "adblock" in the same answer. The PC gives every word.
+     */
+    data class AdBlock(
+        val on: Boolean,
+        val line: String,
+        val title: String,
+        val detail: String,
+        val switch: String,
+        val sites: List<AdSite>,
+    )
+
+    /** Null when this PC has no ad blocker yet - then nothing is drawn for it. */
+    fun adBlock(status: JsonObject?): AdBlock? {
+        val ads = status?.get("adblock") as? JsonObject ?: return null
+        val on = ads.flag("on") ?: return null
+        val sites = (ads["sites"] as? JsonArray).orEmpty().mapNotNull { row ->
+            val obj = row as? JsonObject ?: return@mapNotNull null
+            val site = obj.text("site")
+            if (site.isEmpty()) return@mapNotNull null
+            AdSite(site, obj.flag("block") != false, obj.text("by"), obj.text("why"))
+        }
+        return AdBlock(on, ads.text("line"), ads.text("title"), ads.text("detail"), ads.text("switch"), sites)
+    }
+
+    fun adBlockBody(on: Boolean): String =
+        buildJsonObject { putJsonObject("adblock") { put("on", on) } }.toString()
+
+    /** [block] null forgets the website. Null when [site] is not one website. */
+    fun adSiteBody(site: String, block: Boolean?): String? {
+        val name = site.trim()
+        if (name.length > 200 || '.' !in name || name.any { it.isWhitespace() }) return null
+        return buildJsonObject {
+            putJsonObject("adblock") {
+                put("site", name)
+                put("block", block)
+            }
+        }.toString()
+    }
 
     /** The body for one mode, or null when it is not one of the three. */
     fun modeBody(mode: String): String? =

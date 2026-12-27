@@ -382,7 +382,8 @@ object SettingsSearch {
         ),
         Row(
             key = "browser-engine", title = "Browser without a window",
-            label = "Headless browser; Obscura; read a page; no window",
+            label = "Headless browser; Obscura; read a page; no window; " +
+                "ad blocker; ads and trackers; Block ads and trackers",
             quotes = listOf("Browser without a window (Obscura)"),
             // The section's heading is the words module's own constant, so
             // the quote is looked for there rather than in the plate.

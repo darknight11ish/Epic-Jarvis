@@ -1700,12 +1700,26 @@ def reach_status() -> dict:
 
 
 def handle_get() -> tuple:
-    return 200, view()
+    out = view()
+    # The ad blocker's switch shares this route (jarvis_adblock.py, 2026-12-27):
+    # it is the other setting of Atlas's browser, so neither app needs a new one.
+    try:
+        import jarvis_adblock
+        out = dict(out, adblock=jarvis_adblock.view())
+    except Exception:
+        pass
+    return 200, out
 
 
 def handle_post(body) -> tuple:
     if not isinstance(body, dict):
         return 400, {"error": 'need {"obscura": true|false} or {"mode": "auto|visible|headless"}'}
+    if "adblock" in body:
+        try:
+            import jarvis_adblock
+        except Exception:
+            return 503, {"ok": False, "error": "the ad blocker is not on this PC yet"}
+        return jarvis_adblock.handle_change(body.get("adblock"))
     if "mode" in body:
         out = set_mode(body.get("mode"))
         if out.get("ok") is False:

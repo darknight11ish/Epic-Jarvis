@@ -75,7 +75,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `there are 45 desktop toggles and 3 phone rows`() {
+    fun `there are 46 desktop toggles and 3 phone rows`() {
         // The number this work was briefed with was 19, which is the count of
         // rows spelled exactly `<label class="toggle">` - it misses the seven
         // that also carry a label id. Pinned here so it cannot quietly move.
@@ -98,18 +98,19 @@ class SettingsCatalogTest {
         // running" and "Show the model servers' windows", two more (41 to 43).
         // "Look up old pages in the web archive" (2026-12-21): 43 to 44.
         // "Start web search by itself" (Docker, 2026-12-23): 44 to 45.
-        assertEquals(45, rows.count { it.s("owner") == "desktop" })
+        // "Block ads and trackers" (2026-12-27): 45 to 46.
+        assertEquals(46, rows.count { it.s("owner") == "desktop" })
         assertEquals(3, rows.count { it.s("owner") == "phone" })
-        assertEquals(48, rows.size)
-        assertEquals(48, doc["counts"]!!.jsonObject.i("all"))
-        assertEquals(45, doc["counts"]!!.jsonObject.i("desktop"))
+        assertEquals(49, rows.size)
+        assertEquals(49, doc["counts"]!!.jsonObject.i("all"))
+        assertEquals(46, doc["counts"]!!.jsonObject.i("desktop"))
         assertEquals(3, doc["counts"]!!.jsonObject.i("phone"))
     }
 
     @Test
-    fun `every order is unique and the desktop rows run 1 to 45`() {
+    fun `every order is unique and the desktop rows run 1 to 46`() {
         val desktop = rows.filter { it.s("owner") == "desktop" }.map { it.i("order") }
-        assertEquals((1..45).toList(), desktop)
+        assertEquals((1..46).toList(), desktop)
         assertEquals(rows.size, SettingsCatalog.ROWS.map { it.id }.toSet().size)
     }
 

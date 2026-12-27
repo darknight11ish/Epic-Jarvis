@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +57,8 @@ internal fun BrowserEngineSection(canAct: Boolean = false) {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    var ads by remember { mutableStateOf<BrowserEngine.AdBlock?>(null) }
+    var adsSaid by remember { mutableStateOf<String?>(null) }
 
     val queue by JarvisRuntime.pending.collectAsState()
     val cardWaiting = BrowserEngine.cardWaiting(queue.map { it.action })
@@ -71,6 +74,7 @@ internal fun BrowserEngineSection(canAct: Boolean = false) {
         when (val r = JarvisRuntime.browserEngineSettings()) {
             is ApiResult.Ok -> {
                 panel = BrowserEngine.panel(r.value)
+                ads = BrowserEngine.adBlock(r.value)
                 unsupported = false
                 readError = null
             }
@@ -127,6 +131,98 @@ internal fun BrowserEngineSection(canAct: Boolean = false) {
                 )
             }
         }
+        val blocker = ads
+        if (!unsupported && blocker != null) {
+            Gap(8)
+            Plate {
+                AdBlockBody(
+                    ads = blocker,
+                    said = adsSaid,
+                    busy = busy,
+                    canAct = canAct,
+                    onSend = { body, loosens ->
+                        busy = true
+                        adsSaid = null
+                        scope.launch {
+                            try {
+                                adsSaid = JarvisRuntime.setAdBlocking(body, loosens)
+                            } finally {
+                                busy = false
+                                reads += 1
+                            }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Ads and trackers: the switch, the websites with their own switch, and a box to add one. */
+@Composable
+private fun AdBlockBody(
+    ads: BrowserEngine.AdBlock,
+    said: String?,
+    busy: Boolean,
+    canAct: Boolean,
+    onSend: (String, Boolean) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    var typed by remember { mutableStateOf("") }
+    Text(ads.title, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+    Text(ads.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    Gap(8)
+    SwitchRow(
+        title = ads.switch,
+        detail = ads.line,
+        checked = ads.on,
+        // Turning blocking off waits for a fresh link; turning it on never does.
+        enabled = !busy && (!ads.on || canAct),
+        onChange = { want -> onSend(BrowserEngine.adBlockBody(want), !want) },
+    )
+    ads.sites.forEach { row ->
+        Gap(6)
+        Text(row.words, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Quiet(
+                if (row.block) "Turn off here" else "Block here again",
+                enabled = !busy && (!row.block || canAct),
+                onClick = {
+                    BrowserEngine.adSiteBody(row.site, !row.block)?.let { onSend(it, row.block) }
+                },
+            )
+            Quiet(
+                "Remove from list",
+                enabled = !busy,
+                onClick = { BrowserEngine.adSiteBody(row.site, null)?.let { onSend(it, false) } },
+            )
+        }
+    }
+    Gap(8)
+    OutlinedTextField(
+        value = typed,
+        onValueChange = { typed = it.take(200) },
+        label = { Text("Turn blocking off for one website") },
+        supportingText = { Text("Like example.com") },
+        singleLine = true,
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val body = BrowserEngine.adSiteBody(typed, false)
+    Quiet(
+        "Turn off there",
+        enabled = canAct && !busy && body != null,
+        onClick = {
+            body?.let {
+                typed = ""
+                onSend(it, true)
+            }
+        },
+    )
+    said?.let {
+        Gap(4)
+        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk,
+            modifier = Modifier.liveStatus())
     }
 }
 
