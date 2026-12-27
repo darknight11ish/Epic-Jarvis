@@ -1697,7 +1697,7 @@
       "name": "How much Jarvis may interrupt you",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Now, Interruption budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
+      "where": "PC: Brain, Now, Attention budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -2137,7 +2137,7 @@
       "name": "People and things",
       "group": "Memory",
       "surface": "phone",
-      "where": "PC: Brain, The memory map. Phone: Brain, Memory, People and things.",
+      "where": "Brain, Memory, People and things.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2148,7 +2148,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "PC: Brain, The memory map. Phone: Brain, Memory, People and things.",
+        "location": "Brain, Memory, People and things.",
         "search": [
           "People and things"
         ],
@@ -2156,7 +2156,7 @@
       },
       "phone": {
         "section": null,
-        "location": "PC: Brain, The memory map. Phone: Brain, Memory, People and things.",
+        "location": "Brain, Memory, People and things.",
         "search": [
           "people and things"
         ],
@@ -2188,7 +2188,7 @@
       "name": "Person dossier",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, The memory map - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
+      "where": "PC: Brain, Memory, People and things - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3969,7 +3969,7 @@
      "name": "Story desk",
      "group": "Notes and files",
      "surface": "both",
-     "where": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+     "where": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
      "control": {
       "type": "refused",
       "setting_keys": [],
@@ -3980,7 +3980,7 @@
      },
      "desktop": {
       "section": null,
-      "location": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+      "location": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
       "search": [
        "Story desk"
       ],
@@ -3988,7 +3988,7 @@
      },
      "phone": {
       "section": null,
-      "location": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+      "location": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
       "search": [
        "story desk"
       ],

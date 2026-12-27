@@ -3,7 +3,7 @@
 The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 5eca67f424ff1846564d3d0665fa60d772b0b5bef22ab423f70034aafbc73cf0); the apps' Features pages read their own
+`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "5eca67f424ff1846564d3d0665fa60d772b0b5bef22ab423f70034aafbc73cf0"
+SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -379,7 +379,7 @@ FEATURES = (
         "group": "Talking",
         "title": "How much Jarvis may interrupt you",
         "what": "The interruption budget, and the day's brief of what needs you.",
-        "where": "PC: Brain, Now, Interruption budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
+        "where": "PC: Brain, Now, Attention budget. The brief appears in the Jarvis bar. Phone: Brain, the Attention budget line below the headings.",
         "asks": "Muting is instant, and approves nothing.",
         "limit": "The budget can mute interruptions; it approves nothing and cannot make Jarvis act.",
         "surface": "both",
@@ -484,7 +484,7 @@ FEATURES = (
         "group": "Memory",
         "title": "People and things",
         "what": "The people and things your facts are linked to.",
-        "where": "PC: Brain, The memory map. Phone: Brain, Memory, People and things.",
+        "where": "Brain, Memory, People and things.",
         "asks": "No card to look. Forget on a fact asks first, as it does anywhere.",
         "limit": "The desktop keeps no people-and-things list of its own.",
         "surface": "phone",
@@ -496,7 +496,7 @@ FEATURES = (
         "group": "Memory",
         "title": "Person dossier",
         "what": "One person's dossier: what Jarvis already knows about them, the kept chats and mail that name them, the open to-dos and the next shared event, all read-only.",
-        "where": "PC: Brain, The memory map - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
+        "where": "PC: Brain, Memory, People and things - click a person's name. Phone: Brain, What Jarvis knows about you, People and things - tap a person's name.",
         "asks": "No card: it only reads. Nothing is changed by opening a dossier.",
         "limit": "Opens a person's dossier from People and things on both apps; while App lock or hidden lists are on it shows nothing but one sentence.",
         "surface": "both",
@@ -881,7 +881,7 @@ FEATURES = (
         "group": "Notes and files",
         "title": "Story desk",
         "what": "Record your family's stories, listen back with Atlas beside you, and write them in your own words. Each person has a page with a board of ideas, what to go gently with, notes, files and recordings. Atlas asks questions and points things out. It never writes the story. It can also help you describe a book cover, as words you copy into a picture tool.",
-        "where": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+        "where": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
         "asks": "One approval card for each transcript, clean copy, speaker names or draft book. Ask the person before recording them; the desk will not record until you say they said yes.",
         "limit": "Everything stays on this PC, in a folder you listed. Anyone who can open that folder can read it. \"Family is here\" is a tidy view, not a lock. No family voice is ever copied. It has not been tried on your PC or phone yet.",
         "surface": "both",
