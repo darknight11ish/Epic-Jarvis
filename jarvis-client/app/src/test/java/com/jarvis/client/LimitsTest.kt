@@ -495,7 +495,9 @@ class LimitsTest {
         // 44 since 2026-12-26: "Reading new things" (its own Settings row, at 10).
         // 42, not 41: "Run routines by name" (its own Settings row, at 10) sits above it too.
         // 45 since 2026-12-26: "Reading new things" and "Reach Atlas from anywhere" both sit above it.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 45"))
+        // 46 since 2026-12-27: the seven headings of that day moved rows about;
+        // this one is under "Model and updates".
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 46"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

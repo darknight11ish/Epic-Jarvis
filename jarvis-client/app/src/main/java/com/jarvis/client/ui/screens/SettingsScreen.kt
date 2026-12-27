@@ -118,65 +118,66 @@ import kotlinx.coroutines.launch
  */
 private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "search" to SettingsJump.SEARCH_KEY_INDEX,
-    // ── Talking and learning ──
-    "voice" to 2,
-    "handsfree" to 3,
-    "live" to 4,
-    "manner" to 5,
-    "prompt-coach" to 6,
-    "idle-new" to 7,
+    // ── Start and devices ──
+    "setup-questionnaire" to 2,
+    // The welcome setup is drawn inside the setup-questionnaire row.
+    "welcome-setup" to 2,
+    "devices" to 3,
+    // ── Talk and voice ──
+    "voice" to 4,
+    "handsfree" to 5,
+    "live" to 6,
+    "manner" to 7,
+    "prompt-coach" to 8,
+    "idle-new" to 9,
     // "How full is this chat" (2026-12-13): its own registry id, drawn inside
     // the idle-new item (MenuPlaces.SETTINGS_ALIAS maps it to that row).
-    "chat-fullness" to 7,
-    "learning" to 8,
-    "search-everywhere" to 9,
-    "reading-new" to 10,
+    "chat-fullness" to 9,
+    "learning" to 10,
+    // ── Daily help ──
     "routines" to 11,
-    "setup-questionnaire" to 12,
-    // The welcome setup is drawn inside the setup-questionnaire row.
-    "welcome-setup" to 12,
+    "reading-new" to 12,
+    "search-everywhere" to 13,
+    "calendar" to 14,
+    "watch-notify" to 15,
+    "phone-notify" to 16,
+    "jarvis-notify" to 17,
     // ── What Atlas may do ──
-    "asks-first" to 13,
-    "reach" to 14,
-    "app-control" to 15,
-    "web-search" to 16,
-    "docker" to 17,
-    "browser-engine" to 18,
-    "handoff" to 19,
-    "handoff-front" to 20,
-    "email-sending" to 21,
-    "folders" to 22,
-    "files" to 23,
-    "protection" to 24,
-    "screen-look" to 25,
-    "sandbox" to 26,
-    // ── Security, devices and backups ──
-    "security" to 27,
-    "devices" to 28,
-    "backup" to 29,
-    "phone-backup" to 30,
-    // ── Notifications ──
-    "watch-notify" to 31,
-    "phone-notify" to 32,
-    "jarvis-notify" to 33,
-    // ── How it looks ──
+    "asks-first" to 18,
+    "reach" to 19,
+    "app-control" to 20,
+    "web-search" to 21,
+    "docker" to 22,
+    "browser-engine" to 23,
+    "handoff" to 24,
+    "handoff-front" to 25,
+    "email-sending" to 26,
+    "folders" to 27,
+    "files" to 28,
+    "protection" to 29,
+    "screen-look" to 30,
+    "sandbox" to 31,
+    // ── Look ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 34,
-    "animal-options" to 34,
-    "approval-cards" to 35,
-    "edit-hud" to 36,
-    "menu-visibility" to 37,
-    "reach-atlas" to 38,
-    "floating-avatar" to 39,
-    "pip-mode" to 40,
-    "quick-tiles" to 41,
-    "screen-rate" to 42,
-    // ── AI model, limits and the rest ──
-    "model-lane" to 43,
-    "on-device-model" to 44,
-    "limits" to 45,
-    "calendar" to 46,
+    "appearance-card" to 32,
+    "animal-options" to 32,
+    "approval-cards" to 33,
+    "edit-hud" to 34,
+    "menu-visibility" to 35,
+    "reach-atlas" to 36,
+    "floating-avatar" to 37,
+    "pip-mode" to 38,
+    "quick-tiles" to 39,
+    "screen-rate" to 40,
+    // ── Safety and backups ──
+    "security" to 41,
+    "backup" to 42,
+    "phone-backup" to 43,
+    // ── Model and updates ──
+    "model-lane" to 44,
+    "on-device-model" to 45,
+    "limits" to 46,
     "all-features" to 47,
 )
 
@@ -600,7 +601,82 @@ fun SettingsScreen(
                 }
             }
 
-            settingsHeading(SettingsJump.TALKING)
+            settingsHeading(SettingsJump.START)
+
+            // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
+            // JARVIS-API section 147): the PC's twenty-five questions in seven
+            // sections, its read-only plan and one progress line, drawn by
+            // SetupQuestionnairePlate.kt. It is NOT a hideable menu: no menu id
+            // exists for it (registering one is a backend change), and the
+            // desktop card has no menu id either - so, like "What asks first"
+            // and "App control", the row is always drawn. It applies nothing
+            // and records no progress: the changes and the card's own state are
+            // the PC's (docs/ARCHITECTURE.md section 8).
+            if (drawn("setup-questionnaire")) item(key = "setup-questionnaire") {
+                // The welcome setup (2026-12-26; JARVIS-API section 275): the scan,
+                // presets as jobs, downloads and tests, drawn in the same row so
+                // no new menu id is needed (WelcomeSetupPlate.kt).
+                Column {
+                    // Start here: the PC's models first, then how Atlas behaves.
+                    WelcomeSetupSection()
+                    SetupQuestionnaireSection()
+                }
+            }
+
+            // Every device with its own key (docs/PAIRING-DESIGN.md section 7.2),
+            // shown only when the PC reports pairing (section 5.5).
+            //
+            // "Pair with your PC" lives in this card (2026-10-28). The owner
+            // reported a phone that would not pair and a Settings screen with
+            // nothing to reconnect to the PC with - correctly: this card held
+            // only "Unpair & clear the token", which takes the pairing AWAY.
+            // The pairing screen is drawn only while `!paired || repairing`,
+            // so a phone still holding a token (after the PC's key was
+            // rotated, or the address moved) never saw it again. The card now
+            // offers the way back, in BOTH branches, because the branch that
+            // used to say "does not have a device list yet" is also the branch
+            // a phone with no reachable PC lands in.
+            if (menus.shows("settings.devices")) if (drawn("devices")) if (menus.shows("settings.devices")) item(key = "devices") {
+                MenuFrame(menus, "settings.devices") {
+                    val version by com.jarvis.client.JarvisRuntime.version.collectAsState()
+                    if (version?.can("pairing") == true) {
+                        DevicesSection(onPair = onPairWithPc)
+                        ClipboardSection()
+                    } else {
+                        Section("Devices") {
+                            Plate {
+                                // Two different reasons for no list, and they
+                                // used to read as one: not reached at all, or
+                                // reached a PC too old to serve it. Devices
+                                // .notShown picks; the pair button is drawn
+                                // either way.
+                                Text(
+                                    com.jarvis.client.net.Devices.notShown(version != null),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.textLo,
+                                )
+                                onPairWithPc?.let { pair ->
+                                    Gap(10)
+                                    Primary(
+                                        text = com.jarvis.client.net.Devices.PAIR_BUTTON,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = pair,
+                                    )
+                                    Gap(4)
+                                    Text(
+                                        com.jarvis.client.net.Devices.PAIR_HELP,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textMid,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                com.jarvis.client.watch.AppleWatchEntry() // APPLE-WATCH-BRIDGE
+            }
+
+            settingsHeading(SettingsJump.TALK)
 
             if (menus.shows("settings.voice")) if (drawn("voice")) if (menus.shows("settings.voice")) item(key = "voice") {
                 MenuFrame(menus, "settings.voice") {
@@ -791,22 +867,7 @@ fun SettingsScreen(
                 }
             }
 
-            // "Search everywhere" (2026-12-13, jarvis_search_everywhere.py):
-            // which of the owner's own places one "search everywhere for ..."
-            // looks in, one switch per place the PC sent
-            // (SearchEverywherePlate.kt). At once both ways, no card; held only
-            // by the link. Behind its own `menus.shows(...)` and MenuFrame like
-            // every hideable row (MenuVisibilityTest).
-            if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
-                MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
-            }
-
-            // "Reading new things" (2026-12-26, jarvis_reading_log.py): what
-            // Atlas reads in the background on the PC, when, and what happens
-            // then (ReadingNewPlate.kt). No card; held only by the link.
-            if (drawn("reading-new")) if (menus.shows("settings.reading-new")) item(key = "reading-new") {
-                MenuFrame(menus, "settings.reading-new") { ReadingNewSection(canAct = canAct) }
-            }
+            settingsHeading(SettingsJump.DAILY)
 
             // "Routines" (2026-12-13, jarvis_routines.py): the routines the
             // owner saved by chat or Atlas Live, each with a Delete, and the
@@ -817,24 +878,78 @@ fun SettingsScreen(
                 MenuFrame(menus, "settings.routines") { RoutinesSection(canAct = canAct) }
             }
 
-            // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
-            // JARVIS-API section 147): the PC's twenty-five questions in seven
-            // sections, its read-only plan and one progress line, drawn by
-            // SetupQuestionnairePlate.kt. It is NOT a hideable menu: no menu id
-            // exists for it (registering one is a backend change), and the
-            // desktop card has no menu id either - so, like "What asks first"
-            // and "App control", the row is always drawn. It applies nothing
-            // and records no progress: the changes and the card's own state are
-            // the PC's (docs/ARCHITECTURE.md section 8).
-            if (drawn("setup-questionnaire")) item(key = "setup-questionnaire") {
-                // The welcome setup (2026-12-26; JARVIS-API section 275): the scan,
-                // presets as jobs, downloads and tests, drawn in the same row so
-                // no new menu id is needed (WelcomeSetupPlate.kt).
-                Column {
-                    // Start here: the PC's models first, then how Atlas behaves.
-                    WelcomeSetupSection()
-                    SetupQuestionnaireSection()
+            // "Reading new things" (2026-12-26, jarvis_reading_log.py): what
+            // Atlas reads in the background on the PC, when, and what happens
+            // then (ReadingNewPlate.kt). No card; held only by the link.
+            if (drawn("reading-new")) if (menus.shows("settings.reading-new")) item(key = "reading-new") {
+                MenuFrame(menus, "settings.reading-new") { ReadingNewSection(canAct = canAct) }
+            }
+
+            // "Search everywhere" (2026-12-13, jarvis_search_everywhere.py):
+            // which of the owner's own places one "search everywhere for ..."
+            // looks in, one switch per place the PC sent
+            // (SearchEverywherePlate.kt). At once both ways, no card; held only
+            // by the link. Behind its own `menus.shows(...)` and MenuFrame like
+            // every hideable row (MenuVisibilityTest).
+            if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
+                MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
+            }
+
+            // "Atlas Calendar" (2026-10-29): the one switch that turns the
+            // feature on or off for BOTH apps and the home-screen widget. On by
+            // default, because the owner asked for a calendar built into
+            // Jarvis; OFF hides rather than deletes (CalendarSettingsPlate.kt).
+            // It is NOT a hideable menu - no menu id exists for it and none is
+            // invented here - so, like "What asks first" and "App control", the
+            // row is always drawn.
+            if (drawn("calendar")) item(key = "calendar") { CalendarSettingsSection(canAct = canAct) }
+
+            if (menus.shows("settings.watch-notify")) if (drawn("watch-notify")) if (menus.shows("settings.watch-notify")) item(key = "watch-notify") { MenuFrame(menus, "settings.watch-notify") { WatchNotifySection(canAct = canAct) } }
+
+            if (menus.shows("settings.phone-notify")) if (drawn("phone-notify")) if (menus.shows("settings.phone-notify")) item(key = "phone-notify") {
+                MenuFrame(menus, "settings.phone-notify") {
+                    PhoneNotificationsSection(
+                        canAct = canAct,
+                        notificationAccessGranted = notificationAccessGranted,
+                        onOpenNotificationAccess = onOpenNotificationAccess,
+                    )
                 }
+            }
+
+            // "Notifications from Jarvis" (the owner's decision of 2026-10-09,
+            // after docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1): the PC's
+            // Notifications card owns which kinds Jarvis sends and when it stays
+            // quiet; on the phone those same kinds are Android's own per-app
+            // switches, so this row points at Android's screen instead of
+            // building a second copy that would then have to agree with it.
+            // Deliberately not a menu and not hideable - it is a way in, like
+            // the "Open Android's notification access" button in the row above -
+            // which is why "jarvis-notify" is one of MenuVisibilityTest's
+            // deliberately-not-menus keys.
+            //
+            // Filtered by the search box like every other row (`drawn` above):
+            // being listed in SettingsSearch.ROWS is not the same thing as
+            // being hidden by a search, and this row had the index entry
+            // without the guard (found during the rebase, 2026-10-09).
+            if (drawn("jarvis-notify")) item(key = "jarvis-notify") {
+                NotificationsFromJarvisSection(onOpen = onOpenNotificationSettings)
+                // The PC's own Notifications card, right under the paragraph
+                // that ends "Which kinds your PC sends at all is the PC's own
+                // Notifications card." (2026-10-10, the parity audit's GAP 1-6):
+                // seven rows, read and written through the same limits route the
+                // desktop's card now uses, in the PC's own words - every one of
+                // which says "(on your PC)" so the two halves of this row can
+                // never be mistaken for each other.
+                //
+                // Inside THIS item rather than a new row of its own, because the
+                // value rows themselves already exist in the limits table (and
+                // in "Limits and how often Jarvis does things"): this card is
+                // where they belong on the phone, and giving it a new item key
+                // would move every index below it for no gain.
+                PcNotifySection(canAct = canAct)
+                // Quote notifications (2026-12-12): part of "how Atlas
+                // notifies you", so it sits here rather than under a new key.
+                QuotesSection(canAct = canAct)
             }
 
             settingsHeading(SettingsJump.ALLOWED)
@@ -929,153 +1044,7 @@ fun SettingsScreen(
                 MenuFrame(menus, "settings.sandbox") { SandboxSection(canAct = canAct) }
             }
 
-            settingsHeading(SettingsJump.SAFETY)
-
-            if (drawn("security")) item(key = "security") {
-                // The phone's Offline switch (2026-12-26, offline/PhoneOffline.kt):
-                // this phone's own choice, drawn with Security so it needs no row
-                // key of its own. Off unless the owner turns it on.
-                com.jarvis.client.offline.PhoneOfflineSection()
-                Gap(12)
-                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
-                // list, drawn with the Security row so it needs no row key of its own.
-                OutsideLogSection()
-                Gap(12)
-                Section("Security") {
-                    Plate {
-                        Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-                        Gap(10)
-                        Secondary(
-                            "Lock and fingerprint settings",
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = onOpenSecurity,
-                        )
-                    }
-                }
-            }
-
-            // Every device with its own key (docs/PAIRING-DESIGN.md section 7.2),
-            // shown only when the PC reports pairing (section 5.5).
-            //
-            // "Pair with your PC" lives in this card (2026-10-28). The owner
-            // reported a phone that would not pair and a Settings screen with
-            // nothing to reconnect to the PC with - correctly: this card held
-            // only "Unpair & clear the token", which takes the pairing AWAY.
-            // The pairing screen is drawn only while `!paired || repairing`,
-            // so a phone still holding a token (after the PC's key was
-            // rotated, or the address moved) never saw it again. The card now
-            // offers the way back, in BOTH branches, because the branch that
-            // used to say "does not have a device list yet" is also the branch
-            // a phone with no reachable PC lands in.
-            if (menus.shows("settings.devices")) if (drawn("devices")) if (menus.shows("settings.devices")) item(key = "devices") {
-                MenuFrame(menus, "settings.devices") {
-                    val version by com.jarvis.client.JarvisRuntime.version.collectAsState()
-                    if (version?.can("pairing") == true) {
-                        DevicesSection(onPair = onPairWithPc)
-                        ClipboardSection()
-                    } else {
-                        Section("Devices") {
-                            Plate {
-                                // Two different reasons for no list, and they
-                                // used to read as one: not reached at all, or
-                                // reached a PC too old to serve it. Devices
-                                // .notShown picks; the pair button is drawn
-                                // either way.
-                                Text(
-                                    com.jarvis.client.net.Devices.notShown(version != null),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = chrome.textLo,
-                                )
-                                onPairWithPc?.let { pair ->
-                                    Gap(10)
-                                    Primary(
-                                        text = com.jarvis.client.net.Devices.PAIR_BUTTON,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        onClick = pair,
-                                    )
-                                    Gap(4)
-                                    Text(
-                                        com.jarvis.client.net.Devices.PAIR_HELP,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = chrome.textMid,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                com.jarvis.client.watch.AppleWatchEntry() // APPLE-WATCH-BRIDGE
-            }
-
-            if (menus.shows("settings.backup")) if (drawn("backup")) if (menus.shows("settings.backup")) item(key = "backup") { MenuFrame(menus, "settings.backup") { BackupSection(canAct = canAct) } }
-
-            // "Phone settings backup" (2026-11-13, the copy-over wave): the
-            // phone's OWN settings, not the PC's - so the row sits right under
-            // "Backups" where the owner would look, and says plainly which is
-            // which. Always drawn and never menu-hidden: restoring is the one
-            // way back onto a wiped phone, and there is no menu id for a
-            // phone-only preference (MenuVisibilityTest lists it as such).
-            if (drawn("phone-backup")) item(key = "phone-backup") {
-                PhoneBackupSection(
-                    busy = backupBusy,
-                    line = backupLine,
-                    lineIsWarning = backupLineIsWarning,
-                    onSave = onSavePhoneBackup ?: {},
-                    onRestore = onRestorePhoneBackup ?: {},
-                )
-            }
-
-            settingsHeading(SettingsJump.NOTIFICATIONS)
-
-            if (menus.shows("settings.watch-notify")) if (drawn("watch-notify")) if (menus.shows("settings.watch-notify")) item(key = "watch-notify") { MenuFrame(menus, "settings.watch-notify") { WatchNotifySection(canAct = canAct) } }
-
-            if (menus.shows("settings.phone-notify")) if (drawn("phone-notify")) if (menus.shows("settings.phone-notify")) item(key = "phone-notify") {
-                MenuFrame(menus, "settings.phone-notify") {
-                    PhoneNotificationsSection(
-                        canAct = canAct,
-                        notificationAccessGranted = notificationAccessGranted,
-                        onOpenNotificationAccess = onOpenNotificationAccess,
-                    )
-                }
-            }
-
-            // "Notifications from Jarvis" (the owner's decision of 2026-10-09,
-            // after docs/SETTINGS-COVERAGE-AUDIT-2026-10-09.md's GAP 1): the PC's
-            // Notifications card owns which kinds Jarvis sends and when it stays
-            // quiet; on the phone those same kinds are Android's own per-app
-            // switches, so this row points at Android's screen instead of
-            // building a second copy that would then have to agree with it.
-            // Deliberately not a menu and not hideable - it is a way in, like
-            // the "Open Android's notification access" button in the row above -
-            // which is why "jarvis-notify" is one of MenuVisibilityTest's
-            // deliberately-not-menus keys.
-            //
-            // Filtered by the search box like every other row (`drawn` above):
-            // being listed in SettingsSearch.ROWS is not the same thing as
-            // being hidden by a search, and this row had the index entry
-            // without the guard (found during the rebase, 2026-10-09).
-            if (drawn("jarvis-notify")) item(key = "jarvis-notify") {
-                NotificationsFromJarvisSection(onOpen = onOpenNotificationSettings)
-                // The PC's own Notifications card, right under the paragraph
-                // that ends "Which kinds your PC sends at all is the PC's own
-                // Notifications card." (2026-10-10, the parity audit's GAP 1-6):
-                // seven rows, read and written through the same limits route the
-                // desktop's card now uses, in the PC's own words - every one of
-                // which says "(on your PC)" so the two halves of this row can
-                // never be mistaken for each other.
-                //
-                // Inside THIS item rather than a new row of its own, because the
-                // value rows themselves already exist in the limits table (and
-                // in "Limits and how often Jarvis does things"): this card is
-                // where they belong on the phone, and giving it a new item key
-                // would move every index below it for no gain.
-                PcNotifySection(canAct = canAct)
-                // Quote notifications (2026-12-12): part of "how Atlas
-                // notifies you", so it sits here rather than under a new key.
-                QuotesSection(canAct = canAct)
-            }
-
-            settingsHeading(SettingsJump.LOOKS)
+            settingsHeading(SettingsJump.LOOK)
 
                         if (menus.shows("settings.appearance-card")) if (drawn("appearance")) if (menus.shows("settings.appearance-card")) item(key = "appearance") {
                 MenuFrame(menus, "settings.appearance-card") {
@@ -1232,7 +1201,50 @@ fun SettingsScreen(
                 }
             }
 
-            settingsHeading(SettingsJump.REST)
+            settingsHeading(SettingsJump.SAFETY)
+
+            if (drawn("security")) item(key = "security") {
+                // The phone's Offline switch (2026-12-26, offline/PhoneOffline.kt):
+                // this phone's own choice, drawn with Security so it needs no row
+                // key of its own. Off unless the owner turns it on.
+                com.jarvis.client.offline.PhoneOfflineSection()
+                Gap(12)
+                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
+                // list, drawn with the Security row so it needs no row key of its own.
+                OutsideLogSection()
+                Gap(12)
+                Section("Security") {
+                    Plate {
+                        Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        Gap(10)
+                        Secondary(
+                            "Lock and fingerprint settings",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpenSecurity,
+                        )
+                    }
+                }
+            }
+
+            if (menus.shows("settings.backup")) if (drawn("backup")) if (menus.shows("settings.backup")) item(key = "backup") { MenuFrame(menus, "settings.backup") { BackupSection(canAct = canAct) } }
+
+            // "Phone settings backup" (2026-11-13, the copy-over wave): the
+            // phone's OWN settings, not the PC's - so the row sits right under
+            // "Backups" where the owner would look, and says plainly which is
+            // which. Always drawn and never menu-hidden: restoring is the one
+            // way back onto a wiped phone, and there is no menu id for a
+            // phone-only preference (MenuVisibilityTest lists it as such).
+            if (drawn("phone-backup")) item(key = "phone-backup") {
+                PhoneBackupSection(
+                    busy = backupBusy,
+                    line = backupLine,
+                    lineIsWarning = backupLineIsWarning,
+                    onSave = onSavePhoneBackup ?: {},
+                    onRestore = onRestorePhoneBackup ?: {},
+                )
+            }
+
+            settingsHeading(SettingsJump.MODEL)
 
             // "The local model" (2026-10-31, the owner's screenshot): the
             // automatic-restart sentence and its switch moved here from the top
@@ -1276,15 +1288,6 @@ fun SettingsScreen(
                 TodoCarryoverSection(canAct = canAct)
             }
 
-            // "Atlas Calendar" (2026-10-29): the one switch that turns the
-            // feature on or off for BOTH apps and the home-screen widget. On by
-            // default, because the owner asked for a calendar built into
-            // Jarvis; OFF hides rather than deletes (CalendarSettingsPlate.kt).
-            // It is NOT a hideable menu - no menu id exists for it and none is
-            // invented here - so, like "What asks first" and "App control", the
-            // row is always drawn.
-            if (drawn("calendar")) item(key = "calendar") { CalendarSettingsSection(canAct = canAct) }
-
             // "All features and abilities" (2026-10-22): the phone directory of
             // all 140 features in the PC's own five labels (FeatureDirectory.kt
             // is generated from contract/feature-controls.json;
@@ -1292,6 +1295,7 @@ fun SettingsScreen(
             // what every searchable row carries: a search hides the other cards
             // instead of leaving this one behind (SettingsSearchTest holds it).
             if (drawn("all-features")) item(key = "all-features") { FeatureDirectorySection() }
+
             item(key = "tail") { Gap(24) }
         }
     }

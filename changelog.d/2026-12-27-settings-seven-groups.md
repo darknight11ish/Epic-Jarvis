@@ -1,0 +1,1 @@
+- **Settings is in seven groups, the same on the PC and the phone (2026-12-27).** Start and devices, Talk and voice, Daily help, What Atlas may do, Look, Safety and backups, Model and updates. No setting was added or removed. Not yet seen on a PC or a phone.

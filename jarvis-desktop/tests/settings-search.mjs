@@ -114,8 +114,9 @@ await check("typing filters the cards, and puts the page's heading away with the
   assert.deepEqual(await bands(page), [],
     "a group heading is still drawn in the middle of a ranked list");
   await type(page, "");
-  assert.deepEqual(await bands(page), ["What Atlas does"],
-    "the page's heading did not come back when the box was cleared");
+  assert.deepEqual(await bands(page), ["Start and devices", "Talk and voice", "Daily help",
+    "What Atlas may do", "Look", "Safety and backups", "Model and updates"],
+    "the page's headings did not come back when the box was cleared");
   await page.close();
 });
 

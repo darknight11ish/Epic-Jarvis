@@ -32635,14 +32635,14 @@ PAIR_DEVICE_WORDS = (
 #: The answer each matched thing gets. Keys are `_pair_thing_kind`'s words.
 #: "Where do I turn on signed approvals?" (2026-12-06 field test): the phone's
 #: Settings search could not find the row and the model said it was not sure the
-#: setting exists. It does, on the PHONE (Settings, "Security, devices and
-#: backups", the Devices list, then "Signed approvals"); the PC only shows each
+#: setting exists. It does, on the PHONE (Settings, "Start and devices",
+#: the Devices list, then "Signed approvals"); the PC only shows each
 #: phone's state on its Devices card. Words only - nothing is turned on, no key
 #: is registered and no card is raised by saying this; the one card that
 #: registers a key stays PC-only with Windows Hello.
 SIGNED_APPROVALS_WORDS = (
     "Signed approvals is a setting on the phone, not on this PC. On the phone: "
-    "open Atlas, Settings, \"Security, devices and backups\", then scroll down "
+    "open Atlas, Settings, \"Start and devices\", then scroll down "
     "past the list of devices to \"Signed approvals\" and press \"Turn on signed "
     "approvals\". A card then appears on this PC, and only you can approve it "
     "here, with Windows Hello. After that, that phone approves risky cards with "

@@ -107,12 +107,13 @@ class SettingsJumpTest {
             }
         }
         val declared = mapOf(
-            "TALKING" to SettingsJump.TALKING,
+            "START" to SettingsJump.START,
+            "TALK" to SettingsJump.TALK,
+            "DAILY" to SettingsJump.DAILY,
             "ALLOWED" to SettingsJump.ALLOWED,
+            "LOOK" to SettingsJump.LOOK,
             "SAFETY" to SettingsJump.SAFETY,
-            "NOTIFICATIONS" to SettingsJump.NOTIFICATIONS,
-            "LOOKS" to SettingsJump.LOOKS,
-            "REST" to SettingsJump.REST,
+            "MODEL" to SettingsJump.MODEL,
         )
         assertEquals("the screen draws the headings in GROUPS' order",
             SettingsJump.GROUPS, under.keys.map { declared.getValue(it) })
@@ -120,11 +121,17 @@ class SettingsJumpTest {
     }
 
     @Test
-    fun `six headings, with words of their own, and keys that are no row's key`() {
+    fun `seven headings, with words of their own, and keys that are no row's key`() {
         val groups = SettingsJump.GROUPS
-        assertEquals(6, groups.size)
-        assertEquals(6, groups.map { it.id }.toSet().size)
-        assertEquals(6, groups.map { it.title }.toSet().size)
+        // The owner's names (2026-12-27), the desktop page's own.
+        assertEquals(
+            listOf(
+                "Start and devices", "Talk and voice", "Daily help", "What Atlas may do",
+                "Look", "Safety and backups", "Model and updates",
+            ),
+            groups.map { it.title },
+        )
+        assertEquals(7, groups.map { it.id }.toSet().size)
         val rowKeys = SettingsJump.ENTRIES.map { it.key }.toSet() +
             setOf(SettingsJump.SEARCH_KEY, SettingsJump.LIST_KEY, SettingsJump.TAIL_KEY)
         for (g in groups) {
