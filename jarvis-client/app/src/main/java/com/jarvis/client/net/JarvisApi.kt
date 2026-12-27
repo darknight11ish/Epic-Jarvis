@@ -3324,6 +3324,13 @@ class JarvisApi(
         postWrite(AsksFirst.TOOLS_PATH, AsksFirst.githubModeOffBody())
 
     /**
+     * One GitHub shortcut row (2026-12-26), on the same tool route. Only a body
+     * [AsksFirst.githubPrefBody] made is sent: off, or the plain-words switch.
+     */
+    suspend fun githubPrefWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TOOLS_PATH, body)
+
+    /**
      * File history (2026-12-12, [FileHistory]; docs/JARVIS-API.md section
      * 140): one READ of the guardian's snapshots or one diff, the status and
      * body kept raw so an older PC's `not_this_pc` refusal reads as "update the

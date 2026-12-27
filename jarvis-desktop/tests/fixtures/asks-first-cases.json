@@ -4117,6 +4117,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -9324,6 +9354,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -14526,6 +14586,36 @@
      "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
+    },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
     },
     "groups": [
      {
@@ -19743,6 +19833,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -24959,6 +25079,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -30169,6 +30319,36 @@
      "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
+    },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
     },
     "groups": [
      {
@@ -35382,6 +35562,36 @@
      "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
+    },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
     },
     "groups": [
      {
@@ -40609,6 +40819,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -45826,6 +46066,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -51034,6 +51304,36 @@
      "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
+    },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
     },
     "groups": [
      {
@@ -56255,6 +56555,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -61465,6 +61795,36 @@
      "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
+    },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
     },
     "groups": [
      {

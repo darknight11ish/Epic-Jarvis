@@ -1779,6 +1779,113 @@ def save_switch(name: str, on: bool) -> str:
     return _write_prefs({name: bool(on)})
 
 
+_FULL_NAME = re.compile(r"(?:(?:https?://)?(?:www\.)?github\.com/)?"
+                        r"([A-Za-z0-9][A-Za-z0-9_.-]{0,99})/([A-Za-z0-9_.-]{1,100}?)"
+                        r"(?:\.git)?/?", re.I)
+
+
+def clean_repo_name(text) -> str:
+    """"owner/name" from what a person typed (a github.com address is fine),
+    or ""."""
+    m = _FULL_NAME.fullmatch(str(text or "").strip().rstrip("."))
+    if not m or m.group(2) in (".", "..") or m.group(1) in (".", ".."):
+        return ""
+    return f"{m.group(1)}/{m.group(2)}"
+
+
+def save_account_login(login: str) -> None:
+    """The GitHub account the saved token belongs to (jarvis_connect_account
+    asked GitHub). Only used to decide whose project is the default one."""
+    login = str(login or "").strip()
+    if re.fullmatch(r"[A-Za-z0-9-]{1,39}", login):
+        _write_prefs({"login": login})
+
+
+#: "Set up GitHub" (2026-12-26): when it asked for the token, saving it puts
+#: up the next card (the GitHub tools). Once, within a quarter of an hour.
+_SETUP_DUE = [0.0]
+
+
+def expect_setup() -> None:
+    _SETUP_DUE[0] = time.monotonic() + 900
+
+
+def offer_tools_after_setup() -> str:
+    """The second step of "set up GitHub": one card for the GitHub tools.
+    "" when no setup asked for it."""
+    due, _SETUP_DUE[0] = _SETUP_DUE[0], 0.0
+    if time.monotonic() > due:
+        return ""
+    try:
+        import jarvis_asks_first as AF
+        code, out = AF.request_tool_enable({"tool": AF.GITHUB_TOOLS_GROUP,
+                                            "enabled": True}, here=True)
+    except Exception:                       # noqa: BLE001 - the words stand
+        return ""
+    if code == 202:
+        return ("One more card is up, to turn on the GitHub tools. Then say "
+                "\"set up GitHub\" to see what is left.")
+    if code == 200:
+        return "The GitHub tools are already on."
+    return str(out.get("error") or "")
+
+
+def chosen_main_repo() -> str:
+    """The project the owner chose as their main one, or ""."""
+    return clean_repo_name(_read_prefs().get("main_repo"))
+
+
+def main_repo() -> str:
+    """Whose project "my pull requests" means: the chosen one; else Atlas's own
+    when the saved token is that account's (or not yet known); else "" (ask)."""
+    chosen = chosen_main_repo()
+    if chosen:
+        return chosen
+    login = str(_read_prefs().get("login") or "")
+    if not login or login.casefold() == OWN_REPO.split("/")[0].casefold():
+        return OWN_REPO
+    return ""
+
+
+def set_main_repo(value: str, *, fetch: Optional[Callable] = None) -> tuple:
+    """Choose (or, with "", forget) the main project. -> (status, body). It
+    only decides what "my project" means when reading; every change still names
+    its project on the card."""
+    if not str(value or "").strip():
+        problem = _write_prefs({"main_repo": ""})
+        if problem:
+            return 500, {"ok": False, "error": problem}
+        return 200, {"ok": True, "said": "Forgot your main project.",
+                     "main_repo": main_repo()}
+    repo = clean_repo_name(value)
+    if not repo:
+        return 400, {"ok": False, "error": (
+            "Say the project as owner/name, as in its GitHub address "
+            "(github.com/owner/name). Pasting the whole address works too.")}
+    note = ""
+    try:
+        token = _token()
+    except Exception:                        # noqa: BLE001 - no store is "no"
+        token = ""
+    if token:
+        fetch = fetch or _default_fetch
+        doc, err = _read(fetch, _repo_path(repo), _headers(token), token)
+        if err or not isinstance(doc, dict):
+            return 404, {"ok": False, "error": (
+                f"I could not open {repo} with your GitHub token, so I did not "
+                f"save it. {err} Check the spelling, or give the token access to "
+                "that project on GitHub.")}
+        repo = clean_repo_name(doc.get("full_name")) or repo
+    else:
+        note = " I could not check it, because no GitHub token is saved yet."
+    problem = _write_prefs({"main_repo": repo})
+    if problem:
+        return 500, {"ok": False, "error": problem}
+    return 200, {"ok": True, "main_repo": repo,
+                 "said": (f"Your main project is now {repo}. \"My pull requests\" "
+                          f"means that one.{note}")}
+
+
 def save_auto_merge(repo: str, on: bool) -> str:
     """Add or remove one project. "" when saved. Does no asking."""
     keep = [r for r in auto_merge_repos() if r.casefold() != repo.casefold()]
@@ -2318,6 +2425,9 @@ _OWN_REPO_SELF = re.compile(
     r"|\bthis\s+(?:project'?s\s+)?(?:github\s+)?(?:repositor(?:y|ies)|repos?)\b"
     r"|\bour\s+(?:github\s+)?(?:repositor(?:y|ies)|repos?)\b",
     re.I)
+#: "my main project": the one the owner chose (2026-12-26).
+_MAIN_REPO_WORDS = re.compile(r"\bmy\s+main\s+(?:github\s+)?(?:project|repo(?:sitory)?)\b",
+                              re.I)
 #: A repository named IN FULL inside a sentence the model copied from the
 #: request ("the PRs on some-other-org/widgets"). When one is there it is the
 #: repository that was asked for, so it is never replaced by OWN_REPO.
@@ -2352,8 +2462,10 @@ def repo_from_words(text) -> str:
         # owner's own full name is the same repository in any case; any OTHER
         # full name is left to the caller exactly as it was given.
         return OWN_REPO if named[0].lower() == OWN_REPO.lower() else ""
-    if _OWN_REPO_WORD.search(low) or _OWN_REPO_SELF.search(low):
+    if _OWN_REPO_WORD.search(low):
         return OWN_REPO
+    if _OWN_REPO_SELF.search(low) or _MAIN_REPO_WORDS.search(low):
+        return main_repo()
     return ""
 
 

@@ -409,4 +409,17 @@ class AsksFirstTest {
         assertTrue(AsksFirst.missing(ApiError.NotFound))
         assertTrue(AsksFirst.missing(ApiError.NotAvailable))
     }
+
+    @Test
+    fun githubShortcutRowsOnlyTurnOffFromThePhone() {
+        val off = AsksFirst.GithubPref("github_pref:job_card", "t", "l", on = false, waiting = false)
+        assertEquals(null, AsksFirst.githubPrefButton(off))
+        assertEquals(null, AsksFirst.githubPrefBody(off))
+        assertEquals("""{"tool":"github_pref:job_card","enabled":false}""",
+            AsksFirst.githubPrefBody(off.copy(on = true)))
+        val words = off.copy(id = AsksFirst.GITHUB_PREF_EXPLAIN)
+        assertEquals("""{"tool":"github_pref:explain","enabled":true}""",
+            AsksFirst.githubPrefBody(words))
+        assertEquals(null, AsksFirst.githubPrefButton(words.copy(waiting = true)))
+    }
 }

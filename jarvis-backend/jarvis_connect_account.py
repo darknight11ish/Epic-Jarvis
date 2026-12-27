@@ -918,6 +918,12 @@ def _verify_github(values: Dict[str, str]) -> Tuple[bool, str]:
         login = str((json.loads(body) or {}).get("login") or "")
     except Exception:                       # noqa: BLE001 - an unreadable body is fine
         login = ""
+    if login:
+        try:
+            import jarvis_github
+            jarvis_github.save_account_login(login)
+        except Exception:                   # noqa: BLE001 - older backend
+            pass
     return True, ("GitHub accepted the token" +
                   (f" (signed in as {login})" if login else ""))
 
@@ -1382,7 +1388,13 @@ def save_card(card_id: str, values: object, *,
             "still WINS over what was just saved - clear it (and start Atlas again) "
             "to use this value instead.")
     if svc.id == "github" and ok:
-        receipt["note"] = (receipt.get("note", "") + " " + GITHUB_NEXT_STEP).strip()
+        step = GITHUB_NEXT_STEP
+        try:
+            import jarvis_github
+            step = jarvis_github.offer_tools_after_setup() or step
+        except Exception:                   # noqa: BLE001 - older backend
+            pass
+        receipt["note"] = (receipt.get("note", "") + " " + step).strip()
     # The record a LATER chat turn reads (2026-11-08). A failed write is not a
     # failed save: the value is in Credential Manager, and the chat says it has
     # no record rather than pretending there is one.

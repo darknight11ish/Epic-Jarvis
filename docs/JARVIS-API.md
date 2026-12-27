@@ -47773,3 +47773,24 @@ chat recall or saved as facts. In chat: "turn on email notes", "show my email no
 | "forget my screenshot words" | Deletes everything read from them. The pictures are not touched. |
 
 **Which folder:** one called `[screenshot_search] folder_name` ("screenshots") that is on the Folders Jarvis may look in, or sits directly inside one. The words come from the PC's own picture-text reader (`jarvis_ocr`): no model, no graphics card, nothing leaves the PC. Passwords, keys and card numbers are hidden (`jarvis_secrets`) before anything is kept; a picture that cannot be checked keeps nothing. The words are sealed in `reading-log.db`. A line quoted in a reply has any web address cut to the site's name and marks the turn as having read outside text (`my_files`). **Built and tested with stand-ins only: not yet tried on a real PC.**
+
+## 269. GitHub shortcuts, your main project and one-step setup (added 2026-12-26)
+
+`GET /api/asks_first`'s `tools` object carries `github_prefs`: `title`, `note`
+(where the main project stands and how to change it) and `rows`, each with `id`
+(`github_pref:explain`, `github_pref:job_card`, `github_pref:skip_low_risk` or
+`github_pref:auto_merge:owner/name`), `title`, `line`, `on`, `can_turn_on` and
+`waiting`. Both apps draw the rows in the PC's words; a PC without the object
+draws nothing.
+
+Switching a row goes through `POST /api/asks_first/tools {"tool": <row id>,
+"enabled": bool}`, the route `github_mode` already uses, so there is no new
+route or Tauri command. Off is instant from either app. Turning a shortcut on is
+one `change_own_config` card and is taken from the PC only (403 from a phone);
+merging by itself is turned on only in chat, where the project is named. The
+explanation row is words only and may be switched from either app.
+
+The rest is in chat: "set up GitHub" (token card, then the tools card, then the
+main project), "my main project is owner/name" (what "my pull requests" reads;
+writes still name their project on the card), and the three shortcuts' own
+sentences.
