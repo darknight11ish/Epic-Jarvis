@@ -2626,6 +2626,7 @@ $SHIPPED = @(
     'jarvis_face_ask.py'         # the Face studio in everyday words (2026-12-24): changes and reads every face option, the animal switches and the calm colors, typed and in Atlas Live; no route, no card
     # --- pairing a phone by QR code, a key per device (2026-09-28, devices.patch) ---
     'jarvis_devices.py'          # devices.patch: every request's key checked (a device key never falls back to the shared one), the registry of key hashes, ONE pairing at a time, the pair_device card (PC only, Windows Hello), Remove and Retire
+    'jarvis_browser.py'          # a browser with no app (an iPad): the sign-in page, mesh names, and https only if the owner made a certificate
     # --- "Share a copy" (2026-12-26) ---
     'jarvis_send_copy.py'        # one chat, note, project summary or story page, line by line with private things marked, saved or copied by the owner; pasted replies kept encrypted. GET/POST /api/share/*, its own install(), called by plugins/ready/send-copy - no patch, no card, nothing sent
     # --- "Quiz me on a text" (2026-09-30, quiz.patch) ---

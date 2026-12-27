@@ -1012,6 +1012,8 @@ SHIPPED = (
     # docs/PAIRING-DESIGN.md phase 1): the check on every request's key,
     # the registry of key hashes, the pairing session and its card
     "jarvis_devices.py",
+    # a browser with no app (an iPad): sign-in page, mesh names, optional https
+    "jarvis_browser.py",
     # "Share a copy" of one thing and "Paste a reply" (2026-12-26): GET/POST
     # /api/share/*, its own install(), called by plugins/ready/send-copy
     "jarvis_send_copy.py",
