@@ -2310,6 +2310,21 @@ OVERNIGHT_RISK = Repair(
     why="without this row the overnight research card is classified as an unclassified action",
 )
 
+#: Bedtime work (jarvis_bedtime.py, 2026-12-27): its one card row and the
+#: no-standing-rule entry, the same shape as the rows above.
+BEDTIME_RISK = Repair(
+    name="bedtime-work-risk",
+    filename="jarvis_gate.py",
+    probes=('"bedtime_work": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-27): bedtime work, one card a night.\n"
+        '    "bedtime_work": ("no", "outbound", "lets Atlas work through the tasks printed on the card while you are away, for up to 6 hours: it sends only the search words printed there to your chosen web search provider, and writes drafts and summaries with the AI model on this PC; where the card says so it downloads your pull request, edits a copy on this PC and runs its checks only inside the locked box; nothing is sent, pushed, bought or changed"),\n'
+    ),
+    why="without this row the bedtime work card is classified as an unclassified action",
+)
+
 #: Helpers (jarvis_helpers.py, 2026-12-19): the ONE per-job card's risk row and its
 #: `_NO_RULE_FROM_DENIAL` entry. The base carries both at the end of jarvis_gate.py; a live
 #: install predates them, so without the row the card reads "Unclassified action", and
@@ -2353,6 +2368,21 @@ HELPERS_CLOUD_NO_RULE = Repair(
     ),
     why="without this entry a denial would offer to remember 'no' as a standing "
         "rule that stops Atlas ever offering cloud help again",
+)
+
+BEDTIME_NO_RULE = Repair(
+    name="bedtime-work-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"bedtime_work",  # jarvis_bedtime.py: a denial answers that one night',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-27): a denied bedtime card\n"
+        "    # answers that ONE night, never a standing rule.\n"
+        '    "bedtime_work",  # jarvis_bedtime.py: a denial answers that one night (2026-12-27)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops bedtime work for good",
 )
 
 HELPERS_NO_RULE = Repair(
@@ -3189,7 +3219,7 @@ STORY_LOOK_TOOL_ACTION = Repair(
 
 REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
-                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, BEDTIME_RISK, BEDTIME_NO_RULE, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

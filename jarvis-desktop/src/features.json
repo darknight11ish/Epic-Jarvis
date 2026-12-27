@@ -521,6 +521,24 @@
     "lesson_id": "timers-reminders"
   },
   {
+    "id": "bedtime-work",
+    "group": "Talking",
+    "title": "Work while you sleep",
+    "what": "Say \"I'm going to bed, get as much done as you can without me\" and Jarvis works through your to-do list, your goals' next steps and your ready project tasks: research, summaries and drafts. You choose how far it goes: Safe prep, Prep plus code (it also tries your failing pull requests in a copy on the PC) or Just a list.",
+    "where": "Type or say it in chat or Atlas Live. \"What did you get done\" shows the results, \"read bedtime item 1\" reads one and \"stop the bedtime work\" stops it. Settings, Limits and frequency, \"When you say you're going to bed\", on the PC and the phone.",
+    "asks": "One approval card a night, listing every task and every word it would search the web for. Choosing Prep plus code asks one card too. Pushing a fix in the morning asks its own card.",
+    "limit": "Nothing is sent, pushed, bought or changed while you are away, and calls, payments and errands are listed as yours. It stops after 6 hours, on standby, or when Atlas restarts. Drafts come from the model on the PC, so check them.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "bedtime work",
+      "work while i sleep"
+    ],
+    "gate": [
+      "bedtime_work"
+    ]
+  },
+  {
     "id": "today",
     "group": "Talking",
     "title": "Today",

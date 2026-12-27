@@ -398,6 +398,7 @@ LESSON_EXEMPT = {
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.
     "story-desk": "the desk's own screen says what to do at each step; no lesson yet",
+    "bedtime-work": "one sentence starts it and its card and results say what to do; no lesson yet",
     "picture-cards": "you ask in your own words and the card has its own buttons; no lesson yet",
     "view-copy": "the card on History says what to do at each step; no lesson yet",
     # The job helper and the stress test (2026-12-27): each is one chat sentence.

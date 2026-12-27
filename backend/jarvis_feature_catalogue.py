@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 208 rows from features/features.json.
+The owner's feature list, as data: 209 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
+`features/features.json` (sha256 7b5de3a41fe4c869530a9131c3ed1575c9443ce8f46c7b83546fb7adfef2b2c1); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
+SOURCE_SHA256 = "7b5de3a41fe4c869530a9131c3ed1575c9443ce8f46c7b83546fb7adfef2b2c1"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -328,6 +328,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["routine", "my routines", "when i say"],
         "covers": ["settings.routines", "timers-reminders"],
+    },
+    {
+        "id": "bedtime-work",
+        "group": "Talking",
+        "title": "Work while you sleep",
+        "what": "Say \"I'm going to bed, get as much done as you can without me\" and Jarvis works through your to-do list, your goals' next steps and your ready project tasks: research, summaries and drafts. You choose how far it goes: Safe prep, Prep plus code (it also tries your failing pull requests in a copy on the PC) or Just a list.",
+        "where": "Type or say it in chat or Atlas Live. \"What did you get done\" shows the results, \"read bedtime item 1\" reads one and \"stop the bedtime work\" stops it. Settings, Limits and frequency, \"When you say you're going to bed\", on the PC and the phone.",
+        "asks": "One approval card a night, listing every task and every word it would search the web for. Choosing Prep plus code asks one card too. Pushing a fix in the morning asks its own card.",
+        "limit": "Nothing is sent, pushed, bought or changed while you are away, and calls, payments and errands are listed as yours. It stops after 6 hours, on standby, or when Atlas restarts. Drafts come from the model on the PC, so check them.",
+        "surface": "both",
+        "aliases": ["bedtime work", "work while i sleep"],
+        "covers": [],
     },
     {
         "id": "today",

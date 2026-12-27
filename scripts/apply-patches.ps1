@@ -3589,6 +3589,7 @@ $SHIPPED = @(
     'jarvis_habit_offers.py'     # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
     'jarvis_ai_news.py'          # AI news from sources the owner trusts (2026-12-21); off by default
     'jarvis_learned_week.py'     # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
+    'jarvis_bedtime.py'          # bedtime work: safe prep, prep plus code or just a list, behind one card (2026-12-27)
     'jarvis_overnight.py'        # overnight research: ask tonight behind one card, the searches run before standby, read the answer in the morning (2026-12-15)
     'jarvis_homework.py'         # the homework loop: the routing replay, the honest explanation, the merge gate that names the seven checks
     'jarvis_task_limits.py'      # what Atlas expects of a coding task, and what a check really proved

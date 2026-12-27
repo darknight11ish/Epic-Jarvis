@@ -47,6 +47,10 @@
       "title": "Atlas wants to add to today's Obsidian daily note"
     },
     {
+      "action": "bedtime_work",
+      "title": "Atlas wants to work on your tasks while you are away"
+    },
+    {
       "action": "better_voice_enable",
       "title": "Atlas wants to turn on the better custom voice"
     },
@@ -956,6 +960,18 @@
         "full": "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed. nothing has happened yet.",
         "body": "adds one entry to the end of today's Obsidian daily note on this PC; nothing already there is changed. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "bedtime_work",
+      "notice": {
+        "title": "Atlas wants to work on your tasks while you are away",
+        "summary": "Atlas wants to work on your tasks while you are away.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

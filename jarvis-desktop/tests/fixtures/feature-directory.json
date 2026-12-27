@@ -433,6 +433,22 @@
       "not_a_control": true
     },
     {
+      "id": "bedtime-work",
+      "title": "Work while you sleep",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Work while you sleep",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "today",
       "title": "Today",
       "group": "Talking",
