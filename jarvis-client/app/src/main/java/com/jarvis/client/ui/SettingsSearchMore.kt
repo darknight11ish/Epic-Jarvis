@@ -45,6 +45,7 @@ internal object SettingsSearchMore {
             "Make Atlas's voice on a graphics card; " +
             "Let Atlas pick the graphics card for its voice when it's faster; " +
             "Check for things running late between briefings; " +
+            "When you say you're going to bed; " +
             "Cloud help for mini agents; Mini agents for one job; " +
             "Minutes each mini agent may work; Tool rounds each mini agent may take; " +
             "How Atlas picks between the quick model and the big model; " +
