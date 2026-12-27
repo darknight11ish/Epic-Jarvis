@@ -480,7 +480,8 @@ object SettingsSearch {
             key = "security", title = "Security",
             label = "password; fingerprint; face unlock; PIN; pattern; Atlas PIN; Atlas pattern; unlock; " +
                 "privacy; screenshots; screen capture; swipe; " +
-                "Lock and fingerprint settings; App lock; screen lock; approvals",
+                "Lock and fingerprint settings; App lock; screen lock; approvals; " +
+                "offline; no internet; stop using the internet",
             // The names the Security screen prints, in the order it draws them
             // (SecurityScreen.kt: app-lock, live-end, approvals, private,
             // method). "Hide memory lists and chat history" is the switch the
@@ -497,12 +498,13 @@ object SettingsSearch {
                 "Hide memory lists and chat history",
                 "What counts as you",
                 "Fingerprint also works",
+                "Offline: Atlas uses no internet from this phone",
             ),
             quotes = listOf("Lock and fingerprint settings"),
             // The switches are DRAWN in SecurityScreen.kt, which is the file
             // their `title = "..."` literals live in - the same reason the
             // browser row names net/BrowserEngine.kt for its heading.
-            source = SCREEN + listOf(PLATES + "SecurityScreen.kt"),
+            source = SCREEN + listOf(PLATES + "SecurityScreen.kt", "offline/PhoneOffline.kt"),
         ),
         Row(
             key = "devices", title = "Devices",
@@ -579,7 +581,8 @@ object SettingsSearch {
         Row(
             key = "appearance", title = "Appearance",
             label = "dark mode; light mode; font; text size; colors; background; glow; corners; spacing; thumbs under answers; tabs row; face colours; face editor; animations; frame rate; battery; sharpness; pet; screen transitions; needs you card; " +
-                "Theme; colours; face; face studio; animal options; sharpness; frame rate",
+                "Theme; colours; face; face studio; animal options; sharpness; frame rate; " +
+                "simple home; a simpler home screen",
             // The screen's own "More options" fold (AppearanceScreen.kt) plus
             // the face editor it draws (FaceEditor.kt). The device cards these
             // switches belong to are what makes "Follow the system" and
@@ -596,12 +599,15 @@ object SettingsSearch {
                 "Rest to save battery",
                 // The button on this card ("face studio" found nothing).
                 "Face studio",
+                "Simple Home",
             ),
             quotes = listOf(
                 "Theme, the reactor's face, the animal options, and how it all looks.",
                 "Pair with your desktop first - Appearance shares the face and ",
             ),
-            source = SCREEN + listOf(PLATES + "AppearanceScreen.kt", PLATES + "FaceEditor.kt"),
+            source = SCREEN + listOf(
+                PLATES + "AppearanceScreen.kt", PLATES + "FaceEditor.kt", PLATES + "SimpleHome.kt",
+            ),
         ),
         Row(
             // "Approval cards" (the owner's request of 2026-10-09: "a more simple
