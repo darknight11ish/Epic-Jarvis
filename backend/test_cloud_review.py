@@ -1176,6 +1176,15 @@ def t_own_pull_requests():
         check("switched off while the card waited: nothing is sent",
               len(r.cards) == 1 and r.reqs == [], CR.pr_review_words(14))
 
+        r = fresh()
+        _set_route(KINDS.OWN_REPO_ROUTE)
+        many = [{"filename": f"backend/f{i}.py", "patch": "@@ -1 +1,2 @@\n old\n+new"}
+                for i in range(3)] + [{"filename": "art.png"}]
+        fetch, calls = _github(files=many)
+        plan = CR.plan_pr_review(16, fetch=fetch, token="tok")
+        check("the card says when not every file was read",
+              "only 3 of its 4 files were read" in plan["card"], plan.get("why", ""))
+
         r = fresh(verdict=NO)
         _set_route(KINDS.OWN_REPO_ROUTE)
         fetch, calls = _github()

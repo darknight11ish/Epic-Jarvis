@@ -1989,10 +1989,12 @@ def plan_pr_review(number, *, fetch: Optional[Callable] = None, token: Optional[
         if not diff:
             return _refused("no_diff", note or f"GitHub gave no diff to read for #{n}. "
                                                "Nothing was sent.")
-        task = f"Review pull request #{n}: {_clean(doc.get('title'), 120)}"
+        # The "not every file" note goes before the title: the packet shortens
+        # a long task line from its end.
         total = doc.get("changed_files")
-        if isinstance(total, int) and total > len(names):
-            task += f" (only {len(names)} of its {total} files were read)"
+        part = (f" (only {len(names)} of its {total} files were read)"
+                if isinstance(total, int) and total > len(names) else "")
+        task = f"Review pull request #{n}{part}: {_clean(doc.get('title'), 120)}"
         plan = plan_cloud_review({"diff": diff, "files": names, "repo": repo, "pr": str(n),
                                   "task": task, "explicit": True}, api=api, egress=egress)
         if plan.get("offer") and plan.get("id"):
