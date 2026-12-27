@@ -513,6 +513,9 @@ def t_ads_are_blocked_and_a_broken_site_is_fixed():
         check("Atlas says it turned blocking off for that site", len(said) == 1, str(said))
         check("only that site", AB.off_sites_among(["localhost"]) == ["localhost"])
         check("and the page now works", "the article" in page.inner_text("body"))
+        check("a page nobody has touched may be reloaded", B._untouched("ads", page))
+        page.mouse.click(5, 5)
+        check("a page somebody clicked in may not", not B._untouched("ads", page))
         AB.forget_site("localhost")
         AB.set_site("localhost", True)
         B._default_act(B.Step(session="ads", url="", role="", name="", action="navigate",

@@ -57,8 +57,15 @@ class Page:
         self.typed = False
         self.needs_no_blocking = needs_no_blocking
         self.main_frame = self
+        self.frames = [self]
+        self.watching = True
+        self.touched = False
+        self.init_scripts = []
         cdp = self.cdp
         self.context = type("C", (), {"new_cdp_session": lambda _s, p: cdp})()
+
+    def add_init_script(self, js):
+        self.init_scripts.append(js)
 
     def on(self, name, fn):
         self.handlers[name] = fn
@@ -81,6 +88,8 @@ class Page:
                     "controls": 4}
         if js == B._TYPED_INTO_JS:
             return self.typed
+        if js == B._WATCHED_JS:
+            return [self.watching, self.touched]
         return True
 
     def get_by_role(self, role, name=None, exact=False):
@@ -186,7 +195,42 @@ def t_a_missing_button():
     page.typed = True
     check("never reloads a page with typing on it",
           not B._unblock_for_missing("m", [("button", "Book")]) and page.loads == 1)
+
+    def refused(name, change):
+        reset()
+        page = Page(needs_no_blocking=True)
+        B._sessions["m"] = page
+        open_(page, session="m")
+        change(page)
+        check(name, not B._unblock_for_missing("m", [("button", "Book")]) and page.loads == 1)
+
+    class Frame:                      # a chat widget with words typed in it
+        def evaluate(self, js):
+            return [True, True]
+    refused("a rich-text box or React field that was typed into", lambda p: setattr(p, "touched", True))
+    refused("words typed in a frame", lambda p: p.frames.append(Frame()))
+    refused("after Atlas clicked on it", lambda p: B._ads["m"].__setitem__("acted", True))
+    refused("after the page moved on", lambda p: setattr(p, "url", "https://www.example.com/step2"))
+    refused("when it cannot be checked", lambda p: setattr(p, "watching", False))
     B._sessions.pop("m", None)
+
+
+class Redirecting(Page):
+    """short.link/x lands on example.com, which is blank while blocked."""
+
+    def goto(self, url, **kw):
+        super().goto("https://www.example.com/landed", **kw)
+
+
+def t_a_redirect_switches_off_the_site_it_lands_on():
+    reset()
+    said = open_(Redirecting("blank"), url="https://short.link/x", session="r")
+    check("the landed site is off, not the link's",
+          A.off_sites_among(["example.com", "short.link"]) == ["example.com"], str(said))
+    page = Redirecting("blank")
+    said = open_(page, url="https://short.link/x", session="r2")
+    check("next time nothing is said and nothing is blocked there", said == [] and page.cdp.urls == [],
+          str(said) + str(page.loads))
 
 
 def t_the_window_the_owner_uses_blocks_nothing():

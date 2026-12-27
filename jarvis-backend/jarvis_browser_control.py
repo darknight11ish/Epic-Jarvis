@@ -1284,7 +1284,21 @@ _BROKEN_JS = r"""() => ({
   controls: document.querySelectorAll(
     'a[href],button,input,select,textarea,[role=button]').length
 })"""
-# Has anything been typed or chosen here? A reload would throw it away.
+# Has a person (or Atlas's keyboard) done anything in this document? A reload
+# would throw it away. Typed boxes alone are not enough: a rich-text box, a
+# chat widget in a frame or a page that copies what you type into the box's own
+# default all look untouched (_untouched). The name is random for each run so a
+# site cannot look for it.
+_WATCH_MARK = "__w" + _secrets.token_hex(6)
+_WATCH_INPUT_JS = """(() => {
+  window.%(m)s = window.%(m)s || {touched: false};
+  const touch = e => { if (e.isTrusted) window.%(m)s.touched = true; };
+  for (const k of ['input', 'change', 'keydown', 'pointerdown', 'paste', 'drop'])
+    window.addEventListener(k, touch, true);
+})()""" % {"m": _WATCH_MARK}
+_WATCHED_JS = "() => [!!window.%(m)s, !!(window.%(m)s && window.%(m)s.touched)]" % {
+    "m": _WATCH_MARK}
+# Has anything been typed or chosen here? A second look, beside the watch above.
 _TYPED_INTO_JS = r"""() => Array.from(document.querySelectorAll('input,textarea,select')).some(
   e => e.tagName === 'SELECT'
     ? Array.from(e.options).some(o => o.selected !== o.defaultSelected) && e.selectedIndex > 0
@@ -1455,6 +1469,18 @@ def _page_broken(session: str, page) -> Optional[str]:
 def _open_address(session: str, page, url: str, *, timeout_ms: int = _NAV_TIMEOUT_MS) -> None:
     """Open one address with ads and trackers blocked, and if that visibly
     broke it, once more without - keeping that only if it helped."""
+    try:
+        _load_with_blocking(session, page, url, timeout_ms)
+    finally:
+        # Where Atlas's own load ended up, with nothing done on it yet
+        # (_untouched): the only page a later plan may reload.
+        state = _ads.get(session)
+        if state:
+            state["loaded"] = getattr(page, "url", "")
+            state["acted"] = False
+
+
+def _load_with_blocking(session: str, page, url: str, timeout_ms: int) -> None:
     ab = _adblock()
 
     def go(off: bool) -> None:
@@ -1481,7 +1507,16 @@ def _open_address(session: str, page, url: str, *, timeout_ms: int = _NAV_TIMEOU
     why = _page_broken(session, page)
     if not why:
         return
-    if not ab.may_turn_off(url):
+    # After a redirect the switch that matters is the one of the site the page
+    # is on, not of the address that was asked for.
+    landed = page.url if str(page.url).startswith(("http://", "https://")) else url
+    if not ab.blocking_for(landed):
+        # Already off there, but the old site's list was still in force while
+        # it loaded: load it again with nothing blocked.
+        go(True)
+        _apply_blocking(session, page, landed)
+        return
+    if not ab.may_turn_off(landed):
         tell(f"this page may be broken by ad blocking ({why}), and blocking is kept on for "
              "it because you set it that way")
         return
@@ -1490,8 +1525,27 @@ def _open_address(session: str, page, url: str, *, timeout_ms: int = _NAV_TIMEOU
     _ads.get(session, {})["blocked"] = blocked     # judge the reload the same way
     still = _page_broken(session, page)
     if not still:
-        tell(ab.turn_off_by_atlas(url, why))
-    _apply_blocking(session, page, url)            # the switch as it now stands
+        tell(ab.turn_off_by_atlas(landed, why))
+    _apply_blocking(session, page, landed)         # the switch as it now stands
+
+
+def _untouched(session: str, page) -> bool:
+    """May this page be reloaded without losing anything? Only if Atlas's own
+    navigate loaded it, Atlas has done nothing on it since, and nobody has
+    typed, clicked, pasted or dropped anything in it or in any frame of it.
+    Anything that cannot be checked means no."""
+    state = _ads.get(session) or {}
+    if state.get("acted") or not state.get("loaded") or state.get("loaded") != page.url:
+        return False
+    try:
+        main = page.main_frame
+        for frame in page.frames:
+            watching, touched = frame.evaluate(_WATCHED_JS)
+            if touched or (frame == main and not watching):
+                return False
+        return not page.evaluate(_TYPED_INTO_JS)
+    except Exception:
+        return False
 
 
 def _wire_page(session: str, page) -> None:
@@ -1579,6 +1633,10 @@ def _wire_page(session: str, page) -> None:
     page.on("close", lambda *_: _record(session, {"kind": "closed"}))
     page.on("framenavigated", on_nav)
     page.on("requestfailed", on_request_failed)
+    try:                    # before the first load, so every frame gets it
+        page.add_init_script(_WATCH_INPUT_JS)
+    except Exception:
+        pass
 
 
 def _make_guard(session: str):
@@ -1925,8 +1983,8 @@ def _probe(page) -> list:
 def _unblock_for_missing(session: str, missing: list) -> bool:
     """A control the plan needs is not on the page and something was blocked:
     reload without blocking and see whether it appears. True if the page was
-    reloaded (so it must be read again). Never reloads a page with anything
-    typed into it."""
+    reloaded (so it must be read again). Only a page nothing has happened on
+    since Atlas loaded it is ever reloaded (_untouched)."""
     ab = _adblock()
     page = _sessions.get(session)
     state = _ads.get(session)
@@ -1935,7 +1993,7 @@ def _unblock_for_missing(session: str, missing: list) -> bool:
         return False
     try:
         url = page.url
-        if not ab.may_turn_off(url) or page.evaluate(_TYPED_INTO_JS):
+        if not ab.may_turn_off(url) or not _untouched(session, page):
             return False
         _apply_blocking(session, page, url, off=True, manual=True)
         page.goto(url, wait_until="domcontentloaded", timeout=_NAV_TIMEOUT_MS)
@@ -2092,6 +2150,8 @@ def _default_act(step: Step) -> Optional[str]:
         _settle(page, "scroll")
         return None
     locator = _locate(page, step)
+    if step.action in ("click", "type", "select") and step.session in _ads:
+        _ads[step.session]["acted"] = True      # never reload over this
     if step.action == "click":
         # no_wait_after: a click that leaves the fence is answered with a 204
         # (see _make_guard), a navigation Playwright never sees finish - with
