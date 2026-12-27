@@ -2578,7 +2578,13 @@ object JarvisRuntime {
             var seen = _pending.value.map { it.id }.toSet()
             _pending.collect { items ->
                 val ids = items.map { it.id }.toSet()
-                if (com.jarvis.client.ui.Haptics.appVisible && (ids - seen).isNotEmpty()) {
+                val newInterrupts = items.filter { it.id !in seen }.map { it.shouldInterrupt }
+                if (com.jarvis.client.ui.Haptics.appVisible &&
+                    com.jarvis.client.service.ApprovalNotificationPolicy.arrivalNeedsHaptic(
+                        newInterrupts,
+                        com.jarvis.client.service.ApprovalNotifier.loudChannelVibrates(app),
+                    )
+                ) {
                     com.jarvis.client.ui.Haptics.play(com.jarvis.client.ui.HapticCue.APPROVAL_NEEDED)
                 }
                 seen = ids
@@ -2662,6 +2668,14 @@ object JarvisRuntime {
                 (schedule() as? ApiResult.Ok)
                     ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
                     ?.let { view -> runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view) } }
+                // The "Coming up soon" nudge reads a saved copy of that list,
+                // which only its screen wrote: a deleted or moved item could
+                // still be announced. Refreshed here once the screen made one.
+                if (com.jarvis.client.data.UpcomingCache.load(app) != null) {
+                    (upcoming() as? ApiResult.Ok)
+                        ?.let { com.jarvis.client.net.Upcoming.parse(it.value) }
+                        ?.let { com.jarvis.client.data.UpcomingCache.save(app, it) }
+                }
             }
         }
         widgetJob = scope.launch {

@@ -212,6 +212,9 @@ async fn check(app: &AppHandle) -> DriftReport {
     }
 }
 
+/// The last difference the startup look raised a toast about.
+const DRIFT_ANNOUNCED: &str = "visual_spec.announced_drift";
+
 /// The startup look. Spawned and forgotten, same as `update::spawn_startup_check` -
 /// a slow or unreachable endpoint must not hold up the window, the tray or
 /// the event stream.
@@ -228,13 +231,25 @@ pub fn spawn_startup_check(app: &AppHandle) {
         // looked identical, which is the failure mode a checker can least
         // afford.
         crate::logfile::log(&format!("[jarvis] visual spec: {}", report.summary()));
+        if report.matches == Some(true) {
+            commands::forget_said(&handle, DRIFT_ANNOUNCED);
+        }
         if report.matches == Some(false) {
             // Told, not acted upon - the same shape update.rs uses for a
             // newer version: name the finding, point at where to look.
             // Nothing here edits either spec. Drift is the one outcome that
             // interrupts; the rest stay in the log.
-            commands::notify(
+            // Once per difference: the same toast came back at every start
+            // for as long as the two stayed apart. A new build or a new PC
+            // spec is a new difference.
+            commands::notify_once(
                 &handle,
+                DRIFT_ANNOUNCED,
+                &format!(
+                    "{}@{}",
+                    report.server_sha256.as_deref().unwrap_or("unknown"),
+                    handle.package_info().version
+                ),
                 "Atlas look spec disagrees with the server",
                 "This app's built-in look spec differs from what the backend is serving. \
                  See docs/CROSS-CLIENT-CONTRACT-REPLY-2.md.",

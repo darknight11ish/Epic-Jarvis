@@ -1450,6 +1450,52 @@ pub fn notify(app: &AppHandle, title: &str, body: &str) {
     }
 }
 
+/// [`notify`], but only when this news is new: `value` is compared with what
+/// was last said under `key` (kept in the settings store), so a finding that
+/// still holds at the next start is not announced again. A store that cannot
+/// be opened announces rather than staying quiet.
+pub fn notify_once(app: &AppHandle, key: &str, value: &str, title: &str, body: &str) {
+    use tauri_plugin_store::StoreExt;
+    let store = app.store(SETTINGS_STORE).ok();
+    let said = store
+        .as_ref()
+        .and_then(|s| s.get(key))
+        .and_then(|v| v.as_str().map(str::to_string));
+    if !is_news(said.as_deref(), value) {
+        return;
+    }
+    if let Some(store) = &store {
+        store.set(key, serde_json::Value::String(value.to_string()));
+        let _ = store.save();
+    }
+    notify(app, title, body);
+}
+
+/// Forgets what [`notify_once`] last said under `key`, so the same finding
+/// is announced again if it comes back after being fixed.
+pub fn forget_said(app: &AppHandle, key: &str) {
+    use tauri_plugin_store::StoreExt;
+    if let Ok(store) = app.store(SETTINGS_STORE) {
+        if store.delete(key) {
+            let _ = store.save();
+        }
+    }
+}
+
+fn is_news(said: Option<&str>, now: &str) -> bool {
+    said != Some(now)
+}
+
+#[cfg(test)]
+mod notify_once_tests {
+    #[test]
+    fn the_same_news_is_said_once() {
+        assert!(super::is_news(None, "0.3.1"));
+        assert!(!super::is_news(Some("0.3.1"), "0.3.1"));
+        assert!(super::is_news(Some("0.3.1"), "0.3.2"));
+    }
+}
+
 /// The longest body a Windows toast is given. The full words stay where the
 /// notice came from, in the app.
 const TOAST_BODY_MAX: usize = 200;
