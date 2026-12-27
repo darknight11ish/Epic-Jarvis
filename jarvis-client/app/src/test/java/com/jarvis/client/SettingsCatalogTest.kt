@@ -215,7 +215,8 @@ class SettingsCatalogTest {
         // 43 since the five personality touches joined (2026-12-13); 45 with
         // the two 2026-12-14 desktop rows.
         // 46 with the web archive switch (2026-12-21).
-        assertEquals(47, SettingsCatalog.SETTING_ROWS.size)
+        // 48 with "Block ads and trackers" (2026-12-27).
+        assertEquals(48, SettingsCatalog.SETTING_ROWS.size)
         // ...and it is hidden, because it is the spending screen's accept-all
         // control rather than a preference.
         assertTrue(rows.first { it.s("id") == "spd-accept" }.b("hidden"))
