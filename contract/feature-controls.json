@@ -3969,7 +3969,7 @@
      "name": "Story desk",
      "group": "Notes and files",
      "surface": "both",
-     "where": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+     "where": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
      "control": {
       "type": "refused",
       "setting_keys": [],
@@ -3980,7 +3980,7 @@
      },
      "desktop": {
       "section": null,
-      "location": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+      "location": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
       "search": [
        "Story desk"
       ],
@@ -3988,7 +3988,7 @@
      },
      "phone": {
       "section": null,
-      "location": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
+      "location": "PC: the tray menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
       "search": [
        "story desk"
       ],

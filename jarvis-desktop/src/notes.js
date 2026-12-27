@@ -616,6 +616,26 @@ export function insertDictated(value, start, end, words) {
   return { text, cursor: (before + lead + w).length };
 }
 
+/** The dictation whose microphone is open, or null. */
+let dictating = null;
+
+/** Is a note being dictated right now? A background repaint waits for it. */
+export const isDictating = () => dictating !== null;
+
+/**
+ * Closes the microphone when the button that would have closed it goes away:
+ * Close, another view, or the page itself. Without this the PC kept recording
+ * with nothing on screen to stop it, and every later press said "already
+ * recording".
+ */
+export function dropDictation() {
+  const was = dictating;
+  dictating = null;
+  if (!was || !was.cancel) return;
+  if (was.say) was.say("Dictation stopped. Press Dictate to start again.");
+  Promise.resolve(was.cancel()).catch(() => {});
+}
+
 function dictateButton(plate, text, ui) {
   const { button } = ui;
   let on = false;
@@ -623,6 +643,12 @@ function dictateButton(plate, text, ui) {
     if (!on) {
       try {
         await plate.dictate.start();
+        dictating = plate.dictate;
+        // Closed while the microphone was still opening.
+        if (b.isConnected === false) {
+          dropDictation();
+          return;
+        }
         on = true;
         b.textContent = "Done";
         b.setAttribute("aria-pressed", "true");
@@ -632,6 +658,7 @@ function dictateButton(plate, text, ui) {
       return;
     }
     on = false;
+    dictating = null;
     b.disabled = true;
     b.textContent = "Writing it down…";
     b.setAttribute("aria-pressed", "false");
@@ -808,6 +835,7 @@ function editorTools(plate, text, open, ui) {
  */
 export function renderNotes(container, plate, ui) {
   const { el, row, button } = ui;
+  dropDictation();
   container.replaceChildren();
   if (!plate.view) {
     container.append(el("p", "empty", plate.listError
