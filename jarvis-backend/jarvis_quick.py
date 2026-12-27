@@ -2274,7 +2274,13 @@ def _cw_google_run(state: dict, now: float, verdict) -> dict:
     if do == "add":
         code, out = G.create_event(dict(state["fields"]), gate=gate)
     elif do == "change":
-        code, out = G.update_event(dict(state["fields"], event_id=state["id"]), gate=gate)
+        # Only what changes is sent. A title or place that stays is left alone, so
+        # one longer than what Atlas read is never written back cut short.
+        fields = dict(state["fields"], event_id=state["id"])
+        for key in ("summary", "where"):
+            if fields.get(key) == str((state.get("before") or {}).get(key) or "")[:300]:
+                del fields[key]
+        code, out = G.update_event(fields, gate=gate)
     else:
         code, out = G.delete_event({"event_id": state["id"]}, gate=gate)
     if code != 200 or not isinstance(out, dict) or not out.get("ok"):

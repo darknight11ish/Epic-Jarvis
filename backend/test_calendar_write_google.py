@@ -109,6 +109,8 @@ def t_change_and_remove():
     out = Q.calendar_write_run(state, now=now, verdict=YES)
     check("... and patches that one event", out.get("ok") is True and SENT[0][:2] == ("PATCH", "g1"),
           (out, SENT))
+    check("... and leaves the title and place alone, however long they are",
+          "summary" not in SENT[0][2] and "location" not in SENT[0][2], SENT)
     SENT.clear()
     state, card = plan(now, do="remove", calendar="google", title="dentist")
     check("a removal is asked first", state.get("do") == "remove"
