@@ -11575,11 +11575,12 @@ function apprCardHtml(p, now, prefs){
   const risk = p.risk && typeof p.risk === "object" ? p.risk : null;
   // One card on every screen (card-words.js): the label, then the PC's own
   // title for it - never the code name, and no tier word ("ask") to decode.
-  // `raisedMarker` marks where a top-placed rating goes; it is removed below.
-  const raisedMarker = "<!--rating-->";
+  // `ratingSlot` marks where a top-placed rating goes; it is removed below.
+  // Not an HTML comment: inside a script that would change the script's CSP hash.
+  const ratingSlot = "<rating-slot>";
   let html =
     `<div class="hdr"><span class="tier"><svg class="needs-yes-hand" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V3.5M7.5 8V2.5M10 8V3M12.5 9V4.5M3 7l2 2M12.5 9c0 3-1.8 5-4.3 5S5 12.2 3 7"/></svg>Needs your yes</span></div>`
-    + `<div class="who">${apprEscape(apprTitle(p))}</div>` + raisedMarker;
+    + `<div class="who">${apprEscape(apprTitle(p))}</div>` + ratingSlot;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
               || "Tier raised - something Atlas read tried to rush you")}</b>`
@@ -11624,7 +11625,7 @@ function apprCardHtml(p, now, prefs){
   if(rating){
     // Where the person put it (Settings, Approval cards): the top, or here.
     if(apprOption(prefs, "rating_place") === "bottom") html += rating;
-    else html = html.replace(raisedMarker, () => rating);
+    else html = html.replace(ratingSlot, () => rating);
   }
   // Deny on the left, Approve on the right: the same order on every screen.
   // A card with no readable detail has NO Approve to press (2026-11-18) - it
@@ -11638,7 +11639,7 @@ function apprCardHtml(p, now, prefs){
     html += `<button class="refresh">${apprEscape(APPR_REFRESH)}</button>`;
   }
   html += `</div>`;
-  return html.replace(raisedMarker, "");
+  return html.replace(ratingSlot, "");
 }
 
 /* A heavy card, or one rated High, is drawn open (card-fold.js mustStayOpen). */
