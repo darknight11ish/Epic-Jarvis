@@ -60,9 +60,10 @@ await check("Stop during a voice answer: nothing queued behind it is ever played
     chatReplies: [[delta("One. "), delta("Two. "), delta("Three, the tail"), ...filler(300)]],
     speakDelayMs: 20,
   });
-  // A clip lasts 400 ms, long enough that the answer is still open and Two
-  // is made ahead while One plays - the state the owner presses Stop in.
-  await K.slowSpeaker(page, 400);
+  // A clip lasts 4 s, so One is still playing when Stop is pressed even on a
+  // busy machine (400 ms was not enough in CI). The answer is still open and
+  // Two is made ahead - the state the owner presses Stop in.
+  await K.slowSpeaker(page, 4000);
   await holdAndRelease(page);
   await K.until(page, "the answer to have started speaking", async () =>
     (await K.speechLog(page)).includes("play One."));
@@ -70,7 +71,8 @@ await check("Stop during a voice answer: nothing queued behind it is ever played
     askedFor(await K.speechLog(page), "Two."));
   const before = await K.speechLog(page);
   await page.locator("#stop").click();
-  await page.waitForTimeout(2000);
+  // Longer than a clip, so a bar that did not stop would have played Two.
+  await page.waitForTimeout(4500);
   const log = await K.speechLog(page);
   // Everything written down after the click: nothing may be asked for, and
   // nothing may be played, from here on.
