@@ -36,8 +36,8 @@ import okhttp3.Request
  * share a connection pool, a timeout tuned for the tailnet, or anything a
  * later change to JarvisApi might add to every request (the token rides
  * on each request there today, not on the client, but that is one refactor
- * away). No redirects: the one address in [UpdateCheck.URL] is the only
- * place this ever connects. No cookies and no cache, which is OkHttp's
+ * away). No redirects: the check connects only to [UpdateCheck.URL], or to
+ * [UpdateCheck.RENAMED_URL] when the first says the repository has moved. No cookies and no cache, which is OkHttp's
  * default when none is set.
  */
 class UpdateChecker(
@@ -225,9 +225,16 @@ class UpdateChecker(
         }
     }
 
+    /** The check, asked again at the repository's new name if it has been renamed. */
     private fun fetch(): UpdateCheck.Fetched {
+        val first = fetchFrom(UpdateCheck.URL)
+        val moved = first is UpdateCheck.Fetched.Http && UpdateCheck.hasMoved(first.code)
+        return if (moved) fetchFrom(UpdateCheck.RENAMED_URL) else first
+    }
+
+    private fun fetchFrom(url: String): UpdateCheck.Fetched {
         val request = Request.Builder()
-            .url(UpdateCheck.URL)
+            .url(url)
             .get()
             // GitHub's documented media type. No token, no header that says
             // which phone or which owner is asking.

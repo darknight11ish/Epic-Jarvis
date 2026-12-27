@@ -258,6 +258,22 @@ class UpdateCheckTest {
         assertTrue(UpdateCheck.RELEASE_PAGE.startsWith(UpdateCheck.REPO_URL))
     }
 
+    @Test
+    fun `updates keep working after the repository is renamed to Atlas`() {
+        assertEquals(
+            "https://api.github.com/repos/darknight11ish/Atlas/releases/tags/client-latest",
+            UpdateCheck.RENAMED_URL,
+        )
+        // GitHub answers the old name with a redirect; only then is the new one asked.
+        for (code in listOf(301, 302, 307, 308)) assertTrue(UpdateCheck.hasMoved(code))
+        for (code in listOf(200, 304, 403, 404, 500)) assertFalse(UpdateCheck.hasMoved(code))
+        // Renamed, GitHub lists the files under the new name.
+        val renamed = "https://github.com/darknight11ish/Atlas/releases/download/client-latest/jarvis-client-4cc383c.apk"
+        assertEquals(renamed, found(withBody("## What's changed\n\n- one", url = renamed)).downloadUrl)
+        assertFalse(UpdateCheck.isReleaseDownload("https://github.com/someone-else/Atlas/releases/download/client-latest/x.apk"))
+        assertFalse(UpdateCheck.isReleaseDownload("https://github.com/darknight11ish/Atlas-other/releases/download/client-latest/x.apk"))
+    }
+
     // ------------------- the changelog, the download and the digest ----
     // The owner's request of 2026-10-11: "install an update button ... check
     // github ... download if i press download, and will show a simple

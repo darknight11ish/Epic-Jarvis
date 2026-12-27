@@ -326,6 +326,18 @@ def t_the_owners_own_repository_is_named_in_his_own_words():
               GH.repo_from_words(junk) != OWN, GH.repo_from_words(junk))
 
 
+def t_the_renamed_repository_is_still_the_owners_own():
+    for name in ("darknight11ish/Epic-Jarvis", "darknight11ish/Atlas",
+                 "DarkNight11ish/atlas"):
+        check(f"{name!r} is the owner's own repository", GH.is_own_repo(name))
+        plan, kind, _why = GH._check_plan(name, "main", HEAD_SHA, None, {}, "", [])
+        check(f"... and {name!r} keeps the seven required checks",
+              kind == "" and plan.get("names") == tuple(GH.REQUIRED_CHECKS), plan)
+    for name in ("someone-else/Atlas", "darknight11ish/Atlas-other", "Atlas", ""):
+        check(f"{name!r} is not the owner's own repository",
+              not GH.is_own_repo(name))
+
+
 # --------------------------------------------------------------------------
 #   2. Every READ planner gets the FULL name from the bare one; writes do NOT
 # --------------------------------------------------------------------------
@@ -1111,6 +1123,7 @@ def main() -> int:
     try:
         with NoSocket():
             t_the_owners_own_repository_is_named_in_his_own_words()
+            t_the_renamed_repository_is_still_the_owners_own()
             t_a_bare_owner_name_reaches_every_read_planner()
             t_the_owners_exact_sentence_reads_his_own_pull_requests()
             t_the_read_tiers_are_auto_in_the_shipped_config()

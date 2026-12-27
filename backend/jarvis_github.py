@@ -499,6 +499,11 @@ REQUIRED_CHECKS = ("rust", "frontend", "backend", "backend-windows",
 #: case-insensitively: `darknight11ish/epic-jarvis` is the same repository.
 OWN_REPO = "darknight11ish/Epic-Jarvis"
 
+#: The same repository under its old and its new name (renamed to Atlas,
+#: 2026-12-27). Both are the owner's own, so the floor above and the self-code
+#: rule hold before the rename and after it. `is_own_repo` is the one test.
+OWN_REPO_NAMES = (OWN_REPO, "darknight11ish/Atlas")
+
 #: OWN_REPO's own name, without the owner - how the owner says it when he is not
 #: reading GitHub's "owner/name" form ("Epic-Jarvis", "the Epic-Jarvis repo").
 #: `_check_repo` resolves that name to the full form (2026-11-18).
@@ -2915,9 +2920,15 @@ SELF_CODE_UNREADABLE = (
     "not make it.")
 
 
+def is_own_repo(repo) -> bool:
+    """True when `repo` names the owner's own repository, old name or new."""
+    name = str(repo or "").strip().lower()
+    return name in (own.lower() for own in OWN_REPO_NAMES)
+
+
 def _is_atlas_own_repo(repo: str, worktree: str = "") -> bool:
     """True when this repository holds Atlas's own code (see the note above)."""
-    if str(repo or "").strip().lower() == OWN_REPO.lower():
+    if is_own_repo(repo):
         return True
     if worktree:
         gate = os.path.join(str(worktree), "jarvis-backend", "jarvis_gate.py")
@@ -9711,7 +9722,7 @@ def _check_plan(repo: str, base_ref: str, sha: str, fetch: Callable,
     "Nothing was merged."; the cockpit adds nothing (its footer already says it
     only read). `problem kind` is "" when a `plan` was built.
     """
-    if str(repo or "").strip().lower() == OWN_REPO.lower():
+    if is_own_repo(repo):
         return {"mode": "named", "names": tuple(REQUIRED_CHECKS),
                 "runs": runs, "source": "your own Epic-Jarvis repository"}, "", ""
     rules, status, err, said = _raw_read(
