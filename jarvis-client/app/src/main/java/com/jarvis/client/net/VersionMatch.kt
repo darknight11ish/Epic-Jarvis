@@ -9,7 +9,7 @@ import kotlinx.serialization.json.booleanOrNull
 
 /**
  * Whether this phone and the PC are on the same Atlas (the owner's question of
- * 2026-12-27; docs/JARVIS-API.md section 285; backend/jarvis_match.py).
+ * 2026-12-27; docs/JARVIS-API.md section 286; backend/jarvis_match.py).
  *
  * The version numbers are NOT compared: the phone's "0.2.N" and the desktop's
  * "0.2.M" count different build runs, so the bigger one means nothing. What

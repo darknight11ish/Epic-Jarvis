@@ -47902,7 +47902,7 @@ anywhere.** Every route needs the normal origin and key checks AND the
   owner attaches them as a file.
 - `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.
 
-## 285. Phone and PC on different versions (added 2026-12-27)
+## 286. Phone and PC on different versions (added 2026-12-27)
 
 `jarvis_match.py`; its routes ride on `jarvis_setup.install()`. Version numbers
 are **not** compared: the phone's and the desktop's "0.2.N" count different

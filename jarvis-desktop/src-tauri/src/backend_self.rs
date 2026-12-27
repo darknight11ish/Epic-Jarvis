@@ -455,7 +455,7 @@ pub fn worth_saying(state: SyncState, newer_on_offer: bool) -> bool {
 }
 
 /// Whether the phone and this PC are on the same Atlas, as the backend heard it
-/// from the phone (`jarvis_match.py`, docs/JARVIS-API.md section 285).
+/// from the phone (`jarvis_match.py`, docs/JARVIS-API.md section 286).
 pub const MATCH_PATH: &str = "/api/match";
 
 /// The sentence to show from a `GET /api/match` answer; `None` when the two
