@@ -314,6 +314,20 @@ def t_targets():
     other = Plan()
     other.window = "Some other window"
     check("a different window marks nothing", SW.mark_targets(other, publish=sent, **w) == 0)
+    other.window = "Notepad"
+    check("part of a title is not the window", SW.mark_targets(other, publish=sent, **w) == 0)
+    twice = Plan()
+    twice.steps = [Step("Save"), Step("Save", "type")]
+    check("two steps on one button share a mark",
+          SW.mark_targets(twice, publish=sent, **w) == 1)
+    note = SW.notes_view()["marks"][0]["note"]
+    check("the shared mark names both steps", note == "click, then 2: type", note)
+    save = next(c for c in TREE if c["name"] == "Save")
+    doubled = dict(w, tree=lambda s: list(TREE) + [dict(save)])
+    only_save = Plan()
+    only_save.steps = [Step("Save")]
+    check("two buttons with one name are not marked",
+          SW.mark_targets(only_save, publish=sent, **doubled) == 0)
     code, out = SW.handle_post(SW.PATH, {"targets": False}, )
     check("the route turns it off and takes marks away",
           code == 200 and out["targets"] is False and SW.notes_view()["marks"] == [])

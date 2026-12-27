@@ -46,9 +46,10 @@ GET /api/screen-notes, which holds them in memory only, until they expire.
 
 SHOW TARGETS BEFORE CLICKING (Skydive part 3, 2026-12-26): a third switch,
 OFF by default. While the approval card for a `control_computer` job (typed or
-spoken) waits, the controls its steps name are marked with their step numbers,
-and that job runs with Hands off on. Named controls only: nothing is ever
-clicked by a spot picked from a picture.
+spoken) waits, the controls its steps name are marked with their step numbers
+(only one with exactly that name, in the window with exactly that title), and
+that job runs with Hands off on, so the owner's mouse or key pauses it. Named
+controls only: nothing is ever clicked by a spot picked from a picture.
 
 FROM THE PHONE: refused in one sentence. The outline is on the PC's own screen,
 and a phone asking would read what is on a screen nobody may be looking at.
@@ -212,8 +213,9 @@ def targets_enabled() -> bool:
 def targets_switch_words(on: bool) -> str:
     if on:
         return ("Show targets before clicking is on: when I ask to click or type for you, I "
-                "mark each target on your screen while the card waits, and touching your "
-                "mouse or keys stops the job.")
+                "mark up to four of the buttons on your screen while the card waits. While "
+                "the job runs, touching your mouse or keys pauses it, and Esc twice stops "
+                "it.")
     return "Show targets before clicking is off."
 
 
@@ -742,14 +744,26 @@ def _show_marks(marks: list, seconds: int, *, publish=None,
 TARGET_SECONDS = 30
 
 
+def _same_name(name) -> str:
+    return " ".join(str(name or "").split()).casefold()
+
+
+def _only_named(name, controls: list) -> Optional[dict]:
+    """The one control whose name is exactly `name`, or None. None too when two
+    share the name: a mark must never sit on a button the job may not press."""
+    want = _same_name(name)
+    hits = [c for c in controls if want and _same_name(c.get("name")) == want]
+    return hits[0] if len(hits) == 1 and _usable(hits[0]) else None
+
+
 def mark_targets(plan, *, window: Optional[Callable] = None, tree: Optional[Callable] = None,
                  never=None, publish: Optional[Callable] = None,
                  refusal: Optional[Callable] = None, on: Optional[bool] = None,
                  clock: Callable[[], float] = time.time) -> int:
     """Mark the controls a UI-control plan names, numbered like the card's
-    steps. Only when the window behind Atlas IS the plan's window; otherwise,
-    or for a control it cannot find, nothing is marked. Returns how many.
-    Never raises."""
+    steps, at most MAX_MARKS. Only when the window behind Atlas has exactly the
+    plan's title, and only a control whose name no other control shares;
+    otherwise nothing is marked for it. Returns how many marks. Never raises."""
     try:
         if not (targets_enabled() if on is None else bool(on)):
             return 0
@@ -758,8 +772,7 @@ def mark_targets(plan, *, window: Optional[Callable] = None, tree: Optional[Call
             return 0
         window = window or _behind_snapshot
         snap = window()
-        title = str((snap or {}).get("title") or "").lower()
-        if str(plan.window or "").lower() not in title or not plan.window:
+        if not plan.window or _same_name((snap or {}).get("title")) != _same_name(plan.window):
             return 0
         _app, controls, bad = _read_window(window=lambda: snap, tree=tree, never=never,
                                            refusal=refusal)
@@ -767,10 +780,17 @@ def mark_targets(plan, *, window: Optional[Callable] = None, tree: Optional[Call
             return 0
         marks = []
         for n, s in enumerate(steps, 1):
-            got, _ = best(str(s.control or ""), controls)
-            if got is not None and len(marks) < MAX_MARKS:
-                marks.append({"n": n, "shape": "box", "note": clean_note(s.action),
-                              **outline_of(got)})
+            got = _only_named(s.control, controls)
+            if got is None:
+                continue
+            at = outline_of(got)
+            # Two steps on one control (click, then type) share one mark, so
+            # their notes do not cover each other.
+            again = next((k for k in marks if all(k[x] == at[x] for x in at)), None)
+            if again is not None:
+                again["note"] = clean_note("%s, then %d: %s" % (again["note"], n, s.action))
+            elif len(marks) < MAX_MARKS:
+                marks.append({"n": n, "shape": "box", "note": clean_note(s.action), **at})
         if not marks:
             return 0
         sent, _nid = _show_marks(marks, TARGET_SECONDS, publish=publish, clock=clock)

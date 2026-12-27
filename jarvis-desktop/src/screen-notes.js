@@ -21,7 +21,8 @@ export function layout(mark, scale, pageHeight) {
   const gap = arrow ? 34 : 6;
   return {
     box,
-    note: { left: box.left, top: below ? box.top + box.height + gap : box.top - gap - 28 },
+    // Over the mark, the note hangs upward from `top`, however many lines it has.
+    note: { left: box.left, top: below ? box.top + box.height + gap : box.top - gap, above: !below },
     arrow: arrow ? { left: box.left, top: below ? box.top + box.height : box.top - 32, up: below } : null,
   };
 }
@@ -55,10 +56,18 @@ export function draw(doc, data, scale, pageHeight) {
     n.textContent = String(m.n);
     note.append(n, doc.createTextNode(String(m.note || "")));
     place(note, at.note);
+    if (at.note.above) note.style.transform = "translateY(-100%)";
     doc.body.append(note);
   }
 }
 
 if (typeof document !== "undefined" && globalThis.__ATLAS_NOTES__) {
-  draw(document, globalThis.__ATLAS_NOTES__, globalThis.devicePixelRatio || 1, globalThis.innerHeight);
+  // Drawn again when the window gets its size or moves to a screen with
+  // another scale, which can happen after this script first runs.
+  const paint = () => {
+    document.body.replaceChildren();
+    draw(document, globalThis.__ATLAS_NOTES__, globalThis.devicePixelRatio || 1, globalThis.innerHeight);
+  };
+  paint();
+  globalThis.addEventListener("resize", paint);
 }
