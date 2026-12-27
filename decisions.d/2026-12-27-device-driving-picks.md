@@ -1,0 +1,1 @@
+- **2026-12-27 — Driving Windows and Android:** For one job across several apps the owner chose one approval card per job. Whether it runs in the background or on screen depends on the task, the owner's saved preference and what they say in that request. Design only: `docs/DEVICE-DRIVING-DESIGN.md`. Rules: none.
