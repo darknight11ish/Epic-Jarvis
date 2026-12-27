@@ -62,6 +62,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.selection.toggleable
@@ -699,6 +701,62 @@ fun TextInput(
     singleLine: Boolean = true,
     maxLines: Int = 6,
 ) {
+    FieldFrame(value.isEmpty(), modifier, label, placeholder, supportingText, supportingColor) {
+            textStyle, cursor, focus ->
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            textStyle = textStyle,
+            cursorBrush = cursor,
+            visualTransformation = if (password) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            singleLine = singleLine,
+            maxLines = if (singleLine) 1 else maxLines,
+            modifier = focus,
+        )
+    }
+}
+
+/**
+ * The same box, for a field whose cursor or selection the screen needs to know
+ * (the note editor's formatting buttons change the words at the cursor).
+ */
+@Composable
+fun TextInput(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    maxLines: Int = 6,
+) {
+    FieldFrame(value.text.isEmpty(), modifier, label, null, null, null) { textStyle, cursor, focus ->
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            textStyle = textStyle,
+            cursorBrush = cursor,
+            singleLine = false,
+            maxLines = maxLines,
+            modifier = focus,
+        )
+    }
+}
+
+@Composable
+private fun FieldFrame(
+    empty: Boolean,
+    modifier: Modifier,
+    label: String?,
+    placeholder: String?,
+    supportingText: String?,
+    supportingColor: Color?,
+    field: @Composable (TextStyle, SolidColor, Modifier) -> Unit,
+) {
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
     val radii = LocalRadii.current
@@ -726,26 +784,15 @@ fun TextInput(
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
-            if (value.isEmpty() && placeholder != null) {
+            if (empty && placeholder != null) {
                 Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = chrome.textLo)
             }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                textStyle = LocalTextStyle.current.merge(
+            field(
+                LocalTextStyle.current.merge(
                     MaterialTheme.typography.bodyLarge.copy(color = chrome.textHi),
                 ),
-                cursorBrush = SolidColor(accent),
-                visualTransformation = if (password) {
-                    PasswordVisualTransformation()
-                } else {
-                    VisualTransformation.None
-                },
-                keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions,
-                singleLine = singleLine,
-                maxLines = if (singleLine) 1 else maxLines,
-                modifier = Modifier
+                SolidColor(accent),
+                Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focused = it.isFocused },
             )
