@@ -616,7 +616,7 @@ export function insertDictated(value, start, end, words) {
   return { text, cursor: (before + lead + w).length };
 }
 
-function dictateButton(plate, text, ui) {
+function dictateButton(plate, text, ui, tidier) {
   const { button } = ui;
   let on = false;
   const b = button("Dictate", async () => {
@@ -637,7 +637,9 @@ function dictateButton(plate, text, ui) {
     b.setAttribute("aria-pressed", "false");
     try {
       const said = await plate.dictate.stop();
-      if (said) {
+      if (said && said.command) {
+        if (tidier) await tidier.run(said.command);
+      } else if (said) {
         const r = insertDictated(text.value, text.selectionStart, text.selectionEnd, said);
         text.value = r.text;
         text.focus();
@@ -868,7 +870,18 @@ export function renderNotes(container, plate, ui) {
     actions.append(save);
     // Dictate (2026-12-10): speak, and the PC's words are put in the box at the
     // cursor. Nothing is saved - Save above is still the note's own card.
-    if (plate.dictate) actions.append(dictateButton(plate, text, ui));
+    // Tidy up (tidy.js): spelling and grammar, shown, with Undo.
+    let tidier = null;
+    if (plate.tidy) {
+      const strip = el("div", "tidy-strip");
+      strip.hidden = true;
+      box.append(strip);
+      tidier = plate.tidy(text, strip);
+      actions.append(button("Tidy up", () => tidier.run(), {
+        title: "Fixes spelling and grammar in the box and shows what changed. Nothing is saved.",
+      }));
+    }
+    if (plate.dictate) actions.append(dictateButton(plate, text, ui, tidier));
     actions.append(button("Open it again", () => plate.onReload(), {
       title: "Reads the note from disk again, throwing away your unsaved words in the box.",
     }));

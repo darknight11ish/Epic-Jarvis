@@ -2021,7 +2021,8 @@ def status() -> dict:
         # PC understands `source=dictate`. An older PC lacks the key, and the
         # apps then do not offer the dictate button (an unknown source there
         # is treated as push-to-talk).
-        "dictate": {"available": True, "source": "dictate"},
+        # `tidy` (2026-12-27): it also has POST /api/tidy and `dictate_polished`.
+        "dictate": {"available": True, "source": "dictate", "tidy": _can_tidy()},
         # "Finished, or only paused?" - see _turn_state().
         "turn": _turn_state(),
         # Jarvis Live (2026-09-28): whether this PC has it, and the session.
@@ -2092,8 +2093,23 @@ _TALK_TYPE_SOURCES = (SOURCE_TALK_TYPE, SOURCE_TALK_POLISHED, SOURCE_TALK_POLISH
 #: for the phone's own mic (`mic=phone`, the 2026-11-02 request), run for the
 #: desktop mic. A clip that names no microphone is checked (fail closed).
 SOURCE_DICTATE = "dictate"
+#: Dictation with "Tidy what I say" on (2026-12-27): everything SOURCE_DICTATE
+#: does, then this PC's model tidies the words first (jarvis_polish.polish).
+#: A WHOLE utterance that is an edit command ("make it shorter") is not put in
+#: the box: `command` names it, and the app changes the box's own words through
+#: POST /api/tidy.
+SOURCE_DICTATE_POLISHED = "dictate_polished"
+_DICTATE_SOURCES = (SOURCE_DICTATE, SOURCE_DICTATE_POLISHED)
 TALK_TYPE_OFF_REASON = ("talk-to-type is switched off on this PC - turn it on in "
                         "Settings, Voice (it shows you an approval card first)")
+
+
+def _can_tidy() -> bool:
+    try:
+        import jarvis_polish
+        return hasattr(jarvis_polish, "handle_post")
+    except Exception:                                       # noqa: BLE001
+        return False
 
 
 def _talk_type_on() -> bool:
@@ -2731,6 +2747,9 @@ class Heard:
     #: Empty for every other source; an older app ignores both.
     lead: str = ""
     words: list = field(default_factory=list)
+    #: `dictate_polished` only: the whole utterance was this edit command
+    #: ("shorter", "undo", ...), so there are no words to put in the box.
+    command: str = ""
 
     def as_dict(self) -> dict:
         """What /api/voice/utterance sends back - assuming, as the desktop's
@@ -2870,7 +2889,7 @@ QUICK_MESSAGE_MIC = "phone"
 def _is_quick_message(source: str, mic: str) -> bool:
     """Is this the phone's mic press - the one surface with no owner check?
     See `QUICK_MESSAGE_SOURCE` and `_QuickMessage`."""
-    return (str(source or "") in (QUICK_MESSAGE_SOURCE, SOURCE_DICTATE)
+    return (str(source or "") in (QUICK_MESSAGE_SOURCE,) + _DICTATE_SOURCES
             and str(mic or "") == QUICK_MESSAGE_MIC)
 
 
@@ -3842,7 +3861,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         refused, check_only = _live_refusal(mic, source)
         if refused is not None:
             return refused
-    talk_type = source in _TALK_TYPE_SOURCES or source == SOURCE_DICTATE
+    talk_type = source in _TALK_TYPE_SOURCES or source in _DICTATE_SOURCES
     if source in _TALK_TYPE_SOURCES and not _talk_type_on():
         # Before the WAV is even read: with the owner's switch off, a
         # talk-to-type clip is not checked, not transcribed, not kept.
@@ -4406,7 +4425,19 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 return Heard(True, text=done["text"], engine=engine, reason=done["reason"],
                              polished=done["polished"], rewrite=done["rewrite"],
                              replaces_chars=done["replaces_chars"], **quiet)
-        if source == SOURCE_DICTATE:
+        if source == SOURCE_DICTATE_POLISHED:
+            try:
+                import jarvis_polish
+                command = jarvis_polish.parse_command(cleaned)
+                if command:
+                    return Heard(True, text="", engine=engine, command=command, **quiet)
+                done = jarvis_polish.polish(cleaned)
+                typed, lead, words = _tap_to_fix(done["text"])
+                return Heard(True, text=typed, engine=engine, lead=lead, words=words,
+                             polished=done["polished"], **quiet)
+            except Exception:
+                pass        # the plainly cleaned words, as `dictate` gives them
+        if source in _DICTATE_SOURCES:
             typed, lead, words = _tap_to_fix(cleaned)
             return Heard(True, text=typed, engine=engine, lead=lead, words=words, **quiet)
         return Heard(True, text=finish_dictation(cleaned), engine=engine, **quiet)

@@ -246,6 +246,9 @@ permissions = [
   # clip (GET /api/voice/moment).
   "allow-get-voice-flow",
   "allow-get-voice-moment",
+  # "Tidy up" on the chat box, and a spoken "make it shorter" (tidy.rs): the
+  # box's own words to this PC's model and back. Nothing is saved.
+  "allow-tidy-text",
   # Tap-to-fix after Dictate (voice_fixes.rs): save the one word the owner
   # tapped. Reading the whole list is Settings' (`voice-words`).
   "allow-voice-fix",
@@ -635,6 +638,9 @@ permissions = [
 identifier = "settings-surface"
 description = "Read and write the connection settings, backend supervision, the log location and whether Jarvis starts with Windows. Privileged: keep this to the settings window."
 permissions = [
+  # "Tidy what I say" (tidy.rs): one local switch.
+  "allow-get-tidy-speech",
+  "allow-set-tidy-speech",
   # The global accelerators. A write, and a privileged-feeling one — it binds
   # keys machine-wide — so it sits with the other settings-only powers rather
   # than with the read-only sets. `hotkeys.rs` refuses a binding with no
@@ -1624,6 +1630,8 @@ permissions = [
 identifier = "brain-dictate"
 description = "Dictate into the notes box: start, stop (words come back, source fixed to dictate) or cancel the push-to-talk microphone."
 permissions = [
+  # "Tidy up" on the notes box (tidy.rs).
+  "allow-tidy-text",
   "allow-brain-dictate-start",
   "allow-brain-dictate-stop",
   "allow-brain-dictate-cancel",

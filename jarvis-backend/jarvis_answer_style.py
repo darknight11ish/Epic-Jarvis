@@ -541,6 +541,14 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                                    read_body=read_body)
     except Exception:                             # noqa: BLE001 - never costs the drop-in
         pass
+    # "Tidy up" for Atlas's own text boxes (jarvis_polish.py, 2026-12-27):
+    # POST /api/tidy, with the same token and origin checks.
+    try:
+        import jarvis_polish
+        jarvis_polish.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
+                              read_body=read_body)
+    except Exception:                             # noqa: BLE001 - never costs the drop-in
+        pass
     # "What left this PC" (jarvis_outside_log.py, 2026-12-21) rides on this same
     # drop-in: its socket hook starts here, so it watches from the first
     # connection this process makes, and it adds one read-only route.

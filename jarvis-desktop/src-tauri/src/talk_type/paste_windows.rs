@@ -70,7 +70,10 @@ use windows::Win32::System::Ole::{
     CF_BITMAP, CF_DSPBITMAP, CF_DSPENHMETAFILE, CF_DSPMETAFILEPICT, CF_DSPTEXT, CF_ENHMETAFILE,
     CF_METAFILEPICT, CF_OWNERDISPLAY, CF_PALETTE, CF_UNICODETEXT,
 };
-use windows::Win32::UI::Accessibility::{CUIAutomation, IUIAutomation};
+use windows::Win32::UI::Accessibility::{
+    CUIAutomation, IUIAutomation, IUIAutomationTextPattern, IUIAutomationTextRange,
+    TextPatternRangeEndpoint_Start, TextUnit_Character, UIA_TextPatternId,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
     KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_V,
@@ -177,6 +180,81 @@ fn uia_password_box() -> Option<bool> {
         let _ = tx.send(answer);
     });
     rx.recv_timeout(UIA_TIMEOUT).ok().flatten()
+}
+
+/// Selects `old` where it stands just before the text cursor, so the next
+/// paste replaces it (a spoken "make it shorter"). True only when the program
+/// let UI Automation read the text there AND it is exactly `old`; otherwise
+/// nothing is selected and nothing should be pasted. No key is pressed and
+/// the clipboard is not touched.
+pub(crate) fn select_typed(old: &str) -> bool {
+    let want: Vec<char> = old.chars().filter(|c| *c != '\r').collect();
+    if want.is_empty() {
+        return false;
+    }
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        // SAFETY: COM is initialised on this new thread and balanced below;
+        // every COM object is created and dropped inside `ask`, before
+        // CoUninitialize.
+        let answer = unsafe {
+            let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let ask = || -> windows::core::Result<bool> {
+                let automation: IUIAutomation =
+                    CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
+                let element = automation.GetFocusedElement()?;
+                let pattern: IUIAutomationTextPattern =
+                    element.GetCurrentPatternAs(UIA_TextPatternId)?;
+                let selection = pattern.GetSelection()?;
+                if selection.Length()? != 1 {
+                    return Ok(false);
+                }
+                let caret = selection.GetElement(0)?;
+                // Something the owner selected is never replaced.
+                if !caret.GetText(-1)?.is_empty() {
+                    return Ok(false);
+                }
+                let range = caret.Clone()?;
+                let read = |range: &IUIAutomationTextRange| -> windows::core::Result<Vec<char>> {
+                    Ok(range
+                        .GetText(-1)?
+                        .to_string()
+                        .chars()
+                        .filter(|c| *c != '\r')
+                        .collect())
+                };
+                range.MoveEndpointByUnit(
+                    TextPatternRangeEndpoint_Start,
+                    TextUnit_Character,
+                    -(want.len() as i32),
+                )?;
+                let mut got = read(&range)?;
+                // Some programs count a line break as two characters.
+                let mut more = want.iter().filter(|c| **c == '\n').count();
+                while got.len() < want.len() && more > 0 {
+                    range.MoveEndpointByUnit(
+                        TextPatternRangeEndpoint_Start,
+                        TextUnit_Character,
+                        -1,
+                    )?;
+                    got = read(&range)?;
+                    more -= 1;
+                }
+                if got != want {
+                    return Ok(false);
+                }
+                range.Select()?;
+                Ok(true)
+            };
+            let out = ask().unwrap_or(false);
+            if init.is_ok() {
+                CoUninitialize();
+            }
+            out
+        };
+        let _ = tx.send(answer);
+    });
+    rx.recv_timeout(UIA_TIMEOUT).unwrap_or(false)
 }
 
 /// The older Windows way: a classic edit box with the `ES_PASSWORD` style

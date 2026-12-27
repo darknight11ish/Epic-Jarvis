@@ -246,6 +246,7 @@ import { nextSpeechPiece } from "./speech-pieces.js";
 import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
 import { createTapWords } from "./tap-words.js";
+import { createTidy } from "./tidy.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
@@ -2753,6 +2754,7 @@ function sendHeldWords() {
   if (!words) return;
   pushPromptHistory(words, tag);
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(state.boxTag, "clear");
   autoGrowPrompt();
   send(words, tag);
@@ -3985,6 +3987,7 @@ function answerTypedDecision(approved) {
  */
 function clearConsumedPrompt() {
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(state.boxTag, "clear");
   autoGrowPrompt();
 }
@@ -7118,6 +7121,7 @@ async function dismiss() {
   abortStream();
   closeApproval();
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(state.boxTag, "clear");
   autoGrowPrompt();
   syncNoteChip();
@@ -7202,6 +7206,7 @@ function submitCurrentPrompt() {
     if (shouldAskOnTheSide(true, planRunning(), sideQuestionBusy()) && panel) {
       pushPromptHistory(value.trim(), state.boxTag);
       dom.prompt.value = "";
+      tidier?.reset();
       state.boxTag = boxTagAfter(state.boxTag, "clear");
       autoGrowPrompt();
       askOnTheSide(value.trim(), panel);
@@ -7215,6 +7220,7 @@ function submitCurrentPrompt() {
   const tag = state.boxTag;
   pushPromptHistory(value.trim(), tag);
   dom.prompt.value = "";
+  tidier?.reset();
   state.boxTag = boxTagAfter(tag, "clear");
   autoGrowPrompt();
   send(value, tag);
@@ -7526,6 +7532,18 @@ const tapWords = $("heard-words")
     })
   : null;
 
+/** "Tidy up" for the chat box, and a spoken "make it shorter" (tidy.js). */
+const tidier = $("tidy") && $("tidy-strip")
+  ? createTidy({
+      invoke: invokeStrict,
+      box: $("prompt"),
+      strip: $("tidy-strip"),
+      say: (words) => announce(words),
+      onChange: () => $("prompt").dispatchEvent(new Event("input", { bubbles: true })),
+    })
+  : null;
+if (tidier) $("tidy").addEventListener("click", () => tidier.run());
+
 /** How dictated words meet what is already typed. */
 function joinDictated(existing, words) {
   const w = String(words || "").trim();
@@ -7541,6 +7559,7 @@ async function showDictateIfOffered() {
     // may not read the whole voice status, only Settings may.
     const flow = await invokeStrict("get_voice_flow");
     dom.dictate.hidden = !(flow && flow.dictate === true);
+    if ($("tidy")) $("tidy").hidden = !(flow && flow.tidy === true);
   } catch {
     dom.dictate.hidden = true;
   }
@@ -7557,6 +7576,8 @@ async function toggleDictate() {
         announce(heard.reason || "That did not sound like you, so nothing was written.", "assertive");
         return;
       }
+      // The whole clip was "make it shorter" or the like: change the box.
+      if (heard.command) { await tidier?.run(heard.command); return; }
       const text = String(heard.text || "").trim();
       if (!text) { announce("Nothing was heard."); return; }
       $("prompt").value = joinDictated($("prompt").value, text);

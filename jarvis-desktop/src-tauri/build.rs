@@ -1550,6 +1550,10 @@ fn main() {
             "get_voice_flow",
             "voice_fixes",
             "voice_fix",
+            // "Tidy up" and "Tidy what I say" (tidy.rs).
+            "get_tidy_speech",
+            "set_tidy_speech",
+            "tidy_text",
             "get_voice_moment",
             // The HUD's mic button. Shows the quickbar with push-to-talk
             // ready; records nothing. The one command the HUD holds.
