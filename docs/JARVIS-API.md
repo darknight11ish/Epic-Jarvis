@@ -20138,7 +20138,7 @@ so a card and its conversation always name the same model.
 
 **Keys (rule 3).** Windows Credential Manager, one entry per service
 (`Jarvis Backend/OpenAI API key`, `.../DeepSeek API key`, `.../Mistral AI
-API key`, `.../xAI API key`, `.../OpenRouter API key`, `.../Groq API key`),
+API key`, `.../xAI API key`, `.../OpenRouter API key`, `.../Groq API key`, `.../Anthropic API key`),
 through the same `jarvis_token_store` code as the web-search keys. Entered
 on the PC only, one line in PowerShell in Jarvis's folder (the key is
 pasted at a hidden prompt):
