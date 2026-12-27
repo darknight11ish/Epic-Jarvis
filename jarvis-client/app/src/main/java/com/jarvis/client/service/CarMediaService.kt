@@ -51,6 +51,9 @@ class CarMediaService : MediaBrowserService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var session: MediaSession? = null
     private var reading: Job? = null
+
+    /** The last start Android delivered and not yet ended, or null. */
+    private var started: Int? = null
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
 
@@ -72,7 +75,12 @@ class CarMediaService : MediaBrowserService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Started only so a read goes on with the app behind; see [play].
         foreground()
-        if (reading?.isActive != true) leaveForeground()
+        if (reading?.isActive == true) {
+            started = startId
+        } else {
+            leaveForeground()
+            stopSelf(startId)
+        }
         return START_NOT_STICKY
     }
 
@@ -84,10 +92,21 @@ class CarMediaService : MediaBrowserService() {
         super.onDestroy()
     }
 
-    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot? =
-        if (CarMediaRules.mayBrowse(clientPackageName, packageName)) BrowserRoot(CarMediaRules.ROOT, null) else null
+    override fun onGetRoot(
+        clientPackageName: String,
+        clientUid: Int,
+        rootHints: Bundle?,
+    ): MediaBrowserService.BrowserRoot? =
+        if (CarMediaRules.mayBrowse(clientPackageName, packageName)) {
+            MediaBrowserService.BrowserRoot(CarMediaRules.ROOT, null)
+        } else {
+            null
+        }
 
-    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowser.MediaItem>>) {
+    override fun onLoadChildren(
+        parentId: String,
+        result: MediaBrowserService.Result<MutableList<MediaBrowser.MediaItem>>,
+    ) {
         val items = if (parentId != CarMediaRules.ROOT) emptyList() else CarMediaRules.ITEMS.map { (id, title) ->
             MediaBrowser.MediaItem(
                 MediaDescription.Builder().setMediaId(id).setTitle(title).build(),
@@ -110,6 +129,7 @@ class CarMediaService : MediaBrowserService() {
         state(PlaybackState.STATE_BUFFERING)
         runCatching { startForegroundService(Intent(this, CarMediaService::class.java)) }
         reading = scope.launch {
+            val mine = coroutineContext[Job]
             var problem: String? = "Atlas can't reach your PC."
             try {
                 val words = JarvisRuntime.carWords(missed = item.first == CarMediaRules.MISSED)
@@ -127,13 +147,19 @@ class CarMediaService : MediaBrowserService() {
                     }
                 }
             } finally {
-                dropFocus()
-                state(
-                    if (problem == null) PlaybackState.STATE_STOPPED else PlaybackState.STATE_ERROR,
-                    problem,
-                )
-                leaveForeground()
-                stopSelf()
+                // A newer press owns the player, the focus and the notification.
+                if (reading == null || reading === mine) {
+                    // Stopped on purpose is not an error.
+                    if (mine?.isCancelled == true) problem = null
+                    dropFocus()
+                    state(
+                        if (problem == null) PlaybackState.STATE_STOPPED else PlaybackState.STATE_ERROR,
+                        problem,
+                    )
+                    leaveForeground()
+                    started?.let { stopSelf(it) }
+                    started = null
+                }
             }
         }
     }
@@ -159,8 +185,11 @@ class CarMediaService : MediaBrowserService() {
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { change ->
-                // A call, directions or other music takes over: stop, don't talk over it.
-                if (change <= 0) stopReading()
+                // A call or other music takes over: stop. A short direction
+                // that only asks us to be quieter does not end the brief.
+                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                    stopReading()
+                }
             }
             .build()
         focus = request
@@ -173,22 +202,28 @@ class CarMediaService : MediaBrowserService() {
     }
 
     /** Plays one clip from memory and returns when it ends. */
-    private suspend fun playClip(wav: ByteArray) = suspendCancellableCoroutine { done ->
+    private suspend fun playClip(wav: ByteArray) {
         val next = MediaPlayer()
-        fun end() {
-            if (done.isActive) done.resume(Unit)
+        try {
+            suspendCancellableCoroutine<Unit> { done ->
+                fun end() {
+                    if (done.isActive) done.resume(Unit)
+                }
+                runCatching {
+                    next.setAudioAttributes(attributes)
+                    next.setDataSource(Clip(wav))
+                    next.setOnCompletionListener { end() }
+                    next.setOnErrorListener { _, _, _ -> end(); true }
+                    next.setOnPreparedListener { it.start() }
+                    player = next
+                    next.prepareAsync()
+                }.onFailure { end() }
+            }
+        } finally {
+            runCatching { next.release() }
+            if (player === next) player = null
         }
-        runCatching {
-            next.setAudioAttributes(attributes)
-            next.setDataSource(Clip(wav))
-            next.setOnCompletionListener { end() }
-            next.setOnErrorListener { _, _, _ -> end(); true }
-            next.setOnPreparedListener { it.start() }
-            player = next
-            next.prepareAsync()
-        }.onFailure { end() }
-        done.invokeOnCancellation { releasePlayer() }
-    }.also { releasePlayer() }
+    }
 
     private class Clip(private val bytes: ByteArray) : MediaDataSource() {
         override fun getSize(): Long = bytes.size.toLong()
