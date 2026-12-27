@@ -18544,7 +18544,7 @@ def _github_fix_write_grant(watch, name: str, action: str, args=None):
     """
     if name != "github_fix_and_push" or action != GITHUB_MODE_GRANT_ACTION:
         return None
-    if _lockdown_on():
+    if _lockdown_on() or _level_maximum():
         return None
     # A change to a test that already exists is NEVER covered (the owner's
     # "Only on a card", 2026-12-15): it always raises its own card.

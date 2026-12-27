@@ -41,6 +41,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Making me ask less needs a checked yes.** Making me stricter happens at once. Making me ask less takes one card that you check with Windows Hello on the PC or your fingerprint or PIN on the phone. Turning Lockdown off is done on the PC.  
   *Who and when:* You chose on 26 September 2026 that this is done on the PC only. On 13 December 2026 you let the phone ask too, with a checked card.  
   *Change it:* You can ask in chat to loosen a line; you still have to approve the card.
+- **You can choose how much I ask.** There are three security levels: Minimal, Moderate and Maximum. Moderate is your own settings. No level lets me send, pay, delete, add a skill or plug-in or change an account without your yes. Raising the level happens at once; lowering it takes one approval card.  
+  *Who and when:* You asked for the three levels on 26 December 2026.  
+  *Change it:* Pick a level in Settings, What asks first, or ask me to raise it.
 - **Scheduled modes run on one approval.** For a scheduled mode, one card lists every step and the steps it marks then run by themselves. Steps that use the Internet still ask each time. This is the only standing approval of this kind.  
   *Who and when:* You decided it on 22 December 2026.  
   *Change it:* Delete the schedule to stop it. Loosening it further needs your decision.
@@ -114,6 +117,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 ## What changed, newest first
 
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Planned, not built yet.
+- 26 December 2026, You can choose how much I ask: The three levels were added.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.
 - 23 December 2026, A new AI model needs your yes: You allowed the phone to browse the list of new models.
 - 23 December 2026, The phone may do more than it used to: You allowed the model list, memory map editing and deep settings on the phone.

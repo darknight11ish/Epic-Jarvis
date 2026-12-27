@@ -1121,6 +1121,15 @@ def github_mode_escalation() -> bool:
     except Exception:
         return False
     try:
+        # Security level Maximum (jarvis_security_level.py): no standing yes.
+        import jarvis_security_level
+        if jarvis_security_level.maximum():
+            return False
+    except ImportError:
+        pass
+    except Exception:
+        return False
+    try:
         return bool(jarvis_presets.github_mode_on())
     except Exception:
         return False

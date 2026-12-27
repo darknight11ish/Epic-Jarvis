@@ -1190,6 +1190,10 @@ def set_github_mode(on, *, gate_check=None, tier_of=None, conversation_id: str =
                      "message": ("Full GitHub mode is already on." if want else
                                  "Full GitHub mode is already off."),
                      "github_mode": github_mode_view()}
+    if want and _level_maximum():
+        return 409, {"ok": False, "on": False, "changed": False, "card": False,
+                     "error": "Your security level is Maximum, so full GitHub mode stays "
+                              "off. Nothing was changed."}
     if want:
         t = tier_of(GITHUB_MODE_ACTION)
         if t != "ask":
@@ -1215,7 +1219,7 @@ def set_github_mode(on, *, gate_check=None, tier_of=None, conversation_id: str =
                                      "GitHub question stays on this PC, and every file "
                                      "still asks."),
                          "github_mode": github_mode_view()}
-        if guard is not None and guard():
+        if (guard is not None and guard()) or _level_maximum():
             return 200, {"ok": False, "on": False, "changed": False, "card": True,
                          "outcome": "withdrawn",
                          "message": "The card was withdrawn before it was answered, so "
@@ -2650,6 +2654,9 @@ def loosen_card(action: str) -> str:
     phrase = phrase[:1].lower() + phrase[1:]
     loose = LOOSE[action]
     after = " and tell you afterwards" if loose == "notify" else ""
+    if _level_forces(action):
+        after += (". Your security level is Maximum, so this also makes this one item an "
+                  "exception to it")
     extra = NOTE_ROW.get(action) or (
         NOTE_NOTE if action in ("append_obsidian_daily", "append_logseq_journal",
                                 "create_joplin_note") else (

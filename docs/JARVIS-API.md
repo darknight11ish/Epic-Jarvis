@@ -47640,3 +47640,33 @@ with AES-GCM under its own key in Windows Credential Manager; items and fingerpr
 
 **In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
 "set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
+
+## 279. Security levels (added 2026-12-26)
+
+`backend/jarvis_security_level.py`. No new route, approval action or patch. **Built and tested with stand-ins only: not
+yet tried on the owner's PC or phone.**
+
+`GET /api/asks_first` gains `"level"`:
+`{"level": "minimal"|"moderate"|"maximum", "label", "title", "detail", "flexible", "why", "choices": [{"id", "label",
+"says", "current", "lower"}], "waiting": {"level", "said"}|null, "last": {"outcome", "message"}|null}`.
+
+`POST /api/asks_first/tier {"action": "security_level", "level": <id>}`:
+
+- A **higher** level is at once (200), with no card. It withdraws waiting cards that would loosen something, and on
+  Maximum ends trusted mode.
+- A **lower** level raises ONE `loosen_what_asks_first` card (202), so Windows Hello on the PC or the phone's own
+  fingerprint. Either app may ask. Refused under Lockdown (409). Held by both apps on a stale link.
+
+| | Minimal | Moderate (default) | Maximum |
+|---|---|---|---|
+| Lights, plugs and fans you name | no card | your switch | card |
+| What asks first's loosenable items, and reading a named site | your settings | your settings | ask |
+| Web search | your settings | your settings | every search asks |
+| Trusted mode, "searches in this chat", full GitHub mode | allowed | allowed | off |
+| Plug-in program starts | as today | as today | card at every start |
+| Sending, paying, deleting, adding | one yes | your settings | two yeses |
+| Small cards approved on the PC | your settings | your settings | Windows Hello too |
+
+A level never rewrites the settings file and never makes a line looser. A choice on one item (What asks first, the
+lights switch, app notes) wins over the level until the level changes. Kept in `security_level.json`; a file that
+cannot be read counts as Maximum. Chat and Atlas Live ("set security level to maximum") raise it and never lower it.

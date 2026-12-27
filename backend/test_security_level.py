@@ -209,6 +209,15 @@ def t_maximum_elsewhere():
                            gate_check=lambda *a, **k: Verdict("approved"),
                            start=lambda f: None)
     check("Maximum: trusted mode stays off", "Maximum" in said, said)
+    code, out = AF.set_github_mode(True, gate_check=lambda *a: Verdict("approved"),
+                                   tier_of=lambda a: "ask")
+    check("Maximum: full GitHub mode stays off", code == 409 and "Maximum" in out["error"],
+          str((code, out)))
+    fresh(SL.MAXIMUM)
+    check("loosening one item on Maximum says it is an exception",
+          "exception" in AF.loosen_card("calendar_read"))
+    check("every two-yes action has card words to read",
+          all(AP.has_written_title(a) for a in SL.TWO_YES_ACTIONS))
 
 
 def t_chat():

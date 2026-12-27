@@ -21,7 +21,8 @@ THE THREE LEVELS
               * lights, plugs and fans always get a card; an app note is
                 always asked about;
               * every web search asks;
-              * no trusted mode, and no "searches in this chat" approval;
+              * no trusted mode, no "searches in this chat" approval, and full
+                GitHub mode gives no standing yes;
               * a plug-in program asks at every start;
               * sending, paying, deleting and adding take two yeses
                 (TWO_YES_ACTIONS);
@@ -114,7 +115,7 @@ SAYS = {
               "home asks first, so the morning briefing and \"tell me when\" leave them out. "
               "Every web search and every light asks. Plug-ins ask at every start. Sending, "
               "paying, deleting and adding things take two yeses. On the PC, small cards "
-              "ask Windows Hello too. Trusted mode stays off."),
+              "ask Windows Hello too. Trusted mode and full GitHub mode stay off."),
 }
 FLEXIBLE = ("You can still change one item in the list below. That choice stays until you "
             "change the level.")

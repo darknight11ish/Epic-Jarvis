@@ -329,6 +329,17 @@ RULES = (
        why_asks=r"(?:turn off|switch off|disable)\b.{0,14}\block ?down|stop asking\b.{0,20}\b(?:from|on) (?:my |the )?phone",
        changed=(("2026-12-13", "The phone may now ask to loosen what asks first, with a "
                                "checked card."),)),
+    _r("security_level", "asking", "You can choose how much I ask",
+       "There are three security levels: Minimal, Moderate and Maximum. Moderate is your "
+       "own settings. No level lets me send, pay, delete, add a skill or plug-in or change "
+       "an account without your yes. Raising the level happens at once; lowering it takes "
+       "one approval card.",
+       "So you can turn my caution up in one step, and nobody can quietly turn it down.",
+       "you", "You asked for the three levels on 26 December 2026.",
+       "Pick a level in Settings, What asks first, or ask me to raise it.",
+       ("decisions.d/2026-12-26-security-levels.md", "Three security levels"),
+       r"(?:security )?levels?|minimal security|moderate security|maximum security",
+       changed=(("2026-12-26", "The three levels were added."),)),
     _r("scheduled", "asking", "Scheduled modes run on one approval",
        "For a scheduled mode, one card lists every step and the steps it marks then run "
        "by themselves. Steps that use the Internet still ask each time. This is the only "

@@ -3996,7 +3996,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -9222,7 +9222,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -14444,7 +14444,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -19713,7 +19713,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -24985,7 +24985,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -30220,7 +30220,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -35455,7 +35455,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -40685,7 +40685,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -45917,7 +45917,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -51147,7 +51147,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -56388,7 +56388,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -61626,7 +61626,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -66899,7 +66899,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -72134,7 +72134,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
@@ -77364,7 +77364,7 @@
       "id": "maximum",
       "label": "Maximum",
       "lower": false,
-      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode stays off."
+      "says": "Asks about almost everything. Reading your calendar, email, notes, files and home asks first, so the morning briefing and \"tell me when\" leave them out. Every web search and every light asks. Plug-ins ask at every start. Sending, paying, deleting and adding things take two yeses. On the PC, small cards ask Windows Hello too. Trusted mode and full GitHub mode stay off."
      }
     ],
     "detail": "How much Atlas asks before it acts. At every level, sending, paying, deleting, adding a skill or plug-in and changing an account still need your yes. Raising the level happens at once. Lowering it needs one approval card.",
