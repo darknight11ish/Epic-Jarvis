@@ -64,6 +64,8 @@ object CloudHelp {
         val offers: Offers? = null,
         /** Which tool groups may be asked about (empty from an older PC). */
         val groups: List<Group> = emptyList(),
+        /** The PC's cloud log, newest first; no words are in it. */
+        val log: List<String> = emptyList(),
     )
 
     data class Group(val id: String, val label: String, val on: Boolean, val warning: String)
@@ -75,6 +77,11 @@ object CloudHelp {
             Group(id, g.text("label") ?: id, (g["on"] as? JsonPrimitive)?.booleanOrNull == true,
                 g.text("warning").orEmpty())
         }
+
+    const val LOG_TITLE = "Cloud log"
+    const val LOG_HOW = "Each send or stop: time, company, why and cost. Never your words."
+    const val LOG_EMPTY = "Nothing yet."
+    const val LOG_PHONE = "On this phone"
 
     const val GROUPS_TITLE = "What tools found"
     const val GROUPS_HOW =
@@ -209,6 +216,8 @@ object CloudHelp {
             lockdown = (help["lockdown"] as? JsonPrimitive)?.booleanOrNull == true,
             offers = offersOf(help["offers"]),
             groups = groupsOf(help["extra"]),
+            log = ((help["log"] as? JsonObject)?.get("lines") as? JsonArray).orEmpty()
+                .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { s -> s.isNotBlank() } },
         )
     }
 

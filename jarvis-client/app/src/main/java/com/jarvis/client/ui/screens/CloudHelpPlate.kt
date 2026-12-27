@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +94,7 @@ internal fun CloudHelpSection(canAct: Boolean) {
     CloudNeverSection(canAct, busy)
     help.offers?.let { CloudOffersSection(it, canAct, busy) }
     if (help.groups.isNotEmpty()) CloudGroupsSection(help.groups, canAct, busy)
+    CloudLogSection(help.log)
     if (help.rows.isEmpty()) return
 
     Gap(8)
@@ -120,6 +122,32 @@ internal fun CloudHelpSection(canAct: Boolean) {
                 }
             }
         }
+    }
+}
+
+/** What went to a cloud AI and what was stopped: the PC's lines, then the phone's. */
+@Composable
+private fun CloudLogSection(pcLines: List<String>) {
+    val chrome = LocalChrome.current
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    Gap(8)
+    Quiet(CloudHelp.LOG_TITLE, color = chrome.textMid) { open = !open }
+    if (!open) return
+    Text(CloudHelp.LOG_HOW, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    val time = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
+    val phone = remember(open) {
+        com.jarvis.client.cloud.PhoneCloudAndroid.cloudLog(context).reversed()
+            .map { com.jarvis.client.cloud.PhoneCloudLog.line(it) { at -> time.format(java.util.Date(at)) } }
+    }
+    if (pcLines.isEmpty() && phone.isEmpty()) {
+        Text(CloudHelp.LOG_EMPTY, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    }
+    pcLines.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textHi) }
+    if (phone.isNotEmpty()) {
+        Gap(4)
+        Text(CloudHelp.LOG_PHONE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        phone.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textHi) }
     }
 }
 

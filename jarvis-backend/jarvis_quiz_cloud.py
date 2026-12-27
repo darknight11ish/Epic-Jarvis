@@ -599,13 +599,24 @@ def parse_marks(text, wanted: list) -> list:
     return sorted(out, key=lambda x: x["n"])
 
 
+def _cloud_purpose(name: str):
+    """Names the send in the cloud log (jarvis_cloud_log), when it is there."""
+    try:
+        import jarvis_cloud_log as CL
+        return CL.purpose(name)
+    except Exception:
+        import contextlib
+        return contextlib.nullcontext()
+
+
 def _exchange(r: dict, lane: dict, message: str) -> tuple:
     """(reply text, cost words). The one network conversation, through the chatbot
     driver's own adapter. Raises the adapter's ApiUnavailable (plain words)."""
     api = _api()
     preset = api.PRESETS[lane["id"]]
     factory = _dep("adapter", lambda preset, model: api.ApiChatbot(preset, model))
-    ad = factory(preset, lane["model"])
+    with _cloud_purpose("quiz grading"):
+        ad = factory(preset, lane["model"])
     why = _egress_refusal(api.request_url(preset), message, "quiz_cloud")
     if why:
         raise CloudError("egress_blocked", why=why)

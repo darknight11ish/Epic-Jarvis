@@ -526,6 +526,23 @@ class PhoneCloudBackup(
     }
 }
 
+/**
+ * The phone's own lines in the cloud log (2026-12-27): when the free cloud was
+ * asked with no PC. Time, company and whether it went; never a word.
+ */
+object PhoneCloudLog {
+    const val KEEP = 30
+
+    data class Entry(val at: Long, val company: String, val answered: Boolean)
+
+    fun add(list: List<Entry>, entry: Entry): List<Entry> = (list + entry).takeLast(KEEP)
+
+    /** "14:05 - sent to Google, free" - [clock] formats the time. */
+    fun line(entry: Entry, clock: (Long) -> String): String =
+        "${clock(entry.at)} - sent to ${entry.company}" +
+            if (entry.answered) ", free" else " (no answer), free"
+}
+
 /** The switch, and the first-use choice of which answers first. Both phone-only. */
 class PhoneCloudSettings(private val store: com.jarvis.client.localai.LocalAiFlagStore) {
 

@@ -663,6 +663,8 @@ SHIPPED = (
     "jarvis_cloud_offers.py",
     # Cloud help for what a tool group found, one card each time (2026-12-27).
     "jarvis_cloud_extra.py",
+    # What went to a cloud AI and what was stopped; no words kept (2026-12-27).
+    "jarvis_cloud_log.py",
     "jarvis_job_check.py",
     "jarvis_repo_rating.py",
     # The automatic read-aloud switch (2026-11-07): ON by default, so the big

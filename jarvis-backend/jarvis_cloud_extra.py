@@ -341,6 +341,15 @@ def pending(conversation) -> bool:
         return str(conversation or "") in _SEEN
 
 
+def _blocked(why: str) -> None:
+    """A line in the cloud log: the gate's fixed words, never the chat's."""
+    try:
+        import jarvis_cloud_log as CL
+        CL.record("blocked", CL.BLOCK_WHY.get(why, "kept on this PC"))
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
 def ask(conversation, messages, *, gate_check=None, send=None) -> Optional[str]:
     """"Ask the cloud about that": the words for the chat, or None when this
     chat used no tool (the sentence then goes the normal way)."""
@@ -350,6 +359,7 @@ def ask(conversation, messages, *, gate_check=None, send=None) -> Optional[str]:
     if not entry:
         return None
     if entry["never"]:
+        _blocked("screen")
         return ("Nothing was sent: this chat has your screen, a picture or your memory in "
                 "it, which never goes to a cloud AI.")
     on, readable = read_on()
@@ -357,6 +367,7 @@ def ask(conversation, messages, *, gate_check=None, send=None) -> Optional[str]:
         return "Nothing was sent: the cloud settings for tools could not be read."
     off = sorted(LABELS[g] for g in entry["groups"] if not on.get(g))
     if off:
+        _blocked("kind_never")
         names = " and ".join(off)
         return (f"Nothing was sent: asking the cloud is off for {names}. Turn it on in the "
                 "Cloud help settings if you want that.")
@@ -374,6 +385,8 @@ def ask(conversation, messages, *, gate_check=None, send=None) -> Optional[str]:
                 "Ask for a shorter part first.")
     why = _refusal(text)
     if why:
+        _blocked("never_send" if "never-send" in why else "cloud_off" if "Off" in why
+                 else "secret")
         return f"Nothing was sent: {why}."
     pid, why = _service(entry["groups"])
     if why:
@@ -421,7 +434,9 @@ def _send(pid: str, groups: set, text: str, gate_check) -> str:
                                    "cloud_extra")
         if not decision.allowed:
             return f"Nothing was sent: {decision.words}"
-        adapter = API.ApiChatbot(preset, model)
+        import jarvis_cloud_log as CL
+        with CL.purpose("a tool's answer"):
+            adapter = API.ApiChatbot(preset, model)
         deadline = time.monotonic() + REPLY_SECONDS
         try:
             adapter.open()

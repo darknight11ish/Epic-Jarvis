@@ -42,3 +42,17 @@ class CloudOffersTest {
         assertNull(CloudHelp.offersOf(null))
     }
 }
+
+/** The phone's own cloud log lines (2026-12-27): no words in them. */
+class PhoneCloudLogTest {
+    @Test
+    fun aLineSaysWhoAndWhenAndNothingElse() {
+        val entry = com.jarvis.client.cloud.PhoneCloudLog.Entry(5L, "Google", true)
+        assertEquals("then - sent to Google, free", com.jarvis.client.cloud.PhoneCloudLog.line(entry) { "then" })
+        val full = (1..40).fold(emptyList<com.jarvis.client.cloud.PhoneCloudLog.Entry>()) { list, i ->
+            com.jarvis.client.cloud.PhoneCloudLog.add(list, entry.copy(at = i.toLong()))
+        }
+        assertEquals(30, full.size)
+        assertEquals(40L, full.last().at)
+    }
+}

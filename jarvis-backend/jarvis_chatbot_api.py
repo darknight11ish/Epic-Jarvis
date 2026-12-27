@@ -1167,7 +1167,13 @@ def note_answer_spend(row: dict) -> Optional[float]:
         if ct is None and pt is None:
             return None                 # nothing was measured, so nothing to write
         exact = row.get("token_source") in ("usage", "ollama") and pt is not None
-        return record_spend(pid, model, int(pt or 0), int(ct or 0), guessed=not exact)
+        used = record_spend(pid, model, int(pt or 0), int(ct or 0), guessed=not exact)
+        try:
+            import jarvis_cloud_log as CL
+            CL.record("sent", "a chat question", PRESETS[pid].company, used)
+        except Exception:
+            pass
+        return used
     except Exception:
         return None
 
@@ -1685,6 +1691,11 @@ class ApiChatbot(CB.Adapter):
         self._private = _in_private_turn()
 
     # ---- the interface ----------------------------------------------------
+        try:                                          # the cloud log
+            import jarvis_cloud_log as CL
+            self._log_purpose = CL.current("a chatbot conversation")
+        except Exception:
+            self._log_purpose = "a chatbot conversation"
 
     def open(self) -> None:
         why = endpoint_problem(self._url(), self.preset)
@@ -1882,6 +1893,7 @@ class ApiChatbot(CB.Adapter):
                                                               seconds=int(wait)),
                                      "rate_limited")
             if status != 200:
+                self._cloud_log(None)             # the words reached the service
                 raise ApiUnavailable(status_words(status, self.preset, self.model),
                                      f"http_{status}")
             return self._parse(body, messages)
@@ -1973,6 +1985,15 @@ class ApiChatbot(CB.Adapter):
         with self._lock:
             self._usage["dollars"] = round(self._usage["dollars"] + float(got or 0.0), 8)
             self._usage["cost"] = dollars(self._usage["dollars"])
+        self._cloud_log(got)
+
+    def _cloud_log(self, cost) -> None:
+        """One line in the cloud log: company, why and cost, never a word."""
+        try:
+            import jarvis_cloud_log as CL
+            CL.record("sent", self._log_purpose, self.preset.company, cost)
+        except Exception:
+            pass
 
 
 REFUSED = ("{name} declined to answer this one (its own safety check). Nothing more was "

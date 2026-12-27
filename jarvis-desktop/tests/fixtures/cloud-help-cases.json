@@ -125,6 +125,9 @@
           "readable": true
         },
         "lockdown": false,
+        "log": {
+          "lines": []
+        },
         "mode": "each_time",
         "modes": [
           {
@@ -493,6 +496,9 @@
           "readable": true
         },
         "lockdown": false,
+        "log": {
+          "lines": []
+        },
         "mode": "off",
         "modes": [
           {
@@ -861,6 +867,9 @@
           "readable": true
         },
         "lockdown": false,
+        "log": {
+          "lines": []
+        },
         "mode": "once_per_chat",
         "modes": [
           {

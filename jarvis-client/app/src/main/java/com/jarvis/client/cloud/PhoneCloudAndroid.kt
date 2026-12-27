@@ -54,6 +54,29 @@ object PhoneCloudAndroid {
         prefs(context).edit().putString(NEVER_KEY, org.json.JSONArray(words).toString()).apply()
     }
 
+    private const val LOG_KEY = "cloud_log"
+
+    /** The phone's own cloud sends, oldest first. */
+    fun cloudLog(context: Context): List<PhoneCloudLog.Entry> = runCatching {
+        val array = org.json.JSONArray(prefs(context).getString(LOG_KEY, "[]"))
+        (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            PhoneCloudLog.Entry(o.getLong("at"), o.getString("company"), o.getBoolean("answered"))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun noteSend(context: Context, company: String, answered: Boolean) {
+        val list = PhoneCloudLog.add(
+            cloudLog(context), PhoneCloudLog.Entry(System.currentTimeMillis(), company, answered),
+        )
+        val array = org.json.JSONArray()
+        list.forEach {
+            array.put(org.json.JSONObject().put("at", it.at).put("company", it.company)
+                .put("answered", it.answered))
+        }
+        prefs(context).edit().putString(LOG_KEY, array.toString()).apply()
+    }
+
     /** The first service that would be tried now, or null when none is ready. */
     fun firstUsable(context: Context): CloudRoute? {
         val k = keys(context)
@@ -96,7 +119,11 @@ object PhoneCloudAndroid {
             roster,
             { k.has(it.id) },
             { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q), pcOffline, neverSend(context)) },
-            client::send,
+            { permit ->
+                client.send(permit).also {
+                    noteSend(context, permit.route.name, it is CloudOutcome.Answered)
+                }
+            },
         ).answer(question)
         grant.spend()
         return result

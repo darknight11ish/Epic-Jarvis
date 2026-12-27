@@ -1559,6 +1559,16 @@ def _base_result(plan: Optional[dict], **kw) -> dict:
     return out
 
 
+def _cloud_purpose(name: str):
+    """Names the send in the cloud log (jarvis_cloud_log), when it is there."""
+    try:
+        import jarvis_cloud_log as CL
+        return CL.purpose(name)
+    except Exception:
+        import contextlib
+        return contextlib.nullcontext()
+
+
 def _exchange(plan: dict, api_mod, adapter: Optional[Callable],
               reply_seconds: float) -> tuple:
     """(reply text, usage dict, cost words). One ApiChatbot conversation."""
@@ -1576,8 +1586,9 @@ def _exchange(plan: dict, api_mod, adapter: Optional[Callable],
         ad = adapter(preset, model)
     else:
         try:
-            ad = api_mod.ApiChatbot(preset, model,
-                                    http_timeout=min(HTTP_TIMEOUT, max(0.05, reply_seconds)))
+            with _cloud_purpose("code review"):
+                ad = api_mod.ApiChatbot(preset, model,
+                                        http_timeout=min(HTTP_TIMEOUT, max(0.05, reply_seconds)))
         except Exception as exc:                                # noqa: BLE001
             raise CloudReviewError("provider_unavailable",
                                    f"DeepSeek could not be started ({type(exc).__name__}); "

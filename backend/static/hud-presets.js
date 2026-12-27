@@ -844,6 +844,8 @@ export function cloudHelpOf(payload) {
     lockdown: help.lockdown === true,
     offers: cloudOffersOf(help.offers),
     extra: cloudGroupsOf(help.extra),
+    log: (help.log && Array.isArray(help.log.lines) ? help.log.lines : [])
+      .map(cloudText).filter(Boolean),
   };
 }
 
@@ -1644,6 +1646,7 @@ export function mountHudPresets(options = {}) {
     }
     if (help.offers) part.appendChild(renderCloudOffers(help.offers));
     if (help.extra.length) part.appendChild(renderCloudGroups(help.extra));
+    part.appendChild(renderCloudLog(help.log));
     if (!help.rows.length) return part;
     part.appendChild(el(doc, "p", "hud-presets-head", "Advanced"));
     part.appendChild(el(doc, "p", "hud-presets-empty",
@@ -1674,6 +1677,18 @@ export function mountHudPresets(options = {}) {
         (route) => { setCloudKind("code", { route }, "where code goes"); }));
     }
     return part;
+  }
+
+  /** What went to a cloud AI and what was stopped: no words are kept. */
+  function renderCloudLog(lines) {
+    const box = doc.createElement("details");
+    box.className = "hud-cloud-log";
+    box.appendChild(el(doc, "summary", "", "Cloud log"));
+    box.appendChild(el(doc, "p", "hud-presets-empty",
+      "Each send or stop: time, company, why and cost. Never your words."));
+    if (!lines.length) box.appendChild(el(doc, "p", "hud-presets-empty", "Nothing yet."));
+    for (const line of lines) box.appendChild(el(doc, "p", "hud-presets-empty", line));
+    return box;
   }
 
   /** Which tool groups Atlas may ask to send (one card per send). */

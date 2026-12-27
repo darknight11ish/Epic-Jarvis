@@ -3194,6 +3194,8 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   again", what changed and what it can't do, on each app's Cloud help card,
   and the reason line under an answer. A phone with no PC does not count
   offers.
+- **The cloud log is on both apps** (2026-12-27). The PC keeps its lines; the
+  phone adds the lines for its own free cloud, which only it can know.
 - **Tool-group cloud switches are on both apps** (2026-12-27, the owner's
   "D"). The send itself is a PC approval card, so "ask the cloud about that"
   works the same from either app. A phone used with no PC has no tools to ask

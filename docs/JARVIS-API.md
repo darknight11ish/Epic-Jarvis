@@ -46494,6 +46494,22 @@ on, private, warning}]}`. `POST /api/cloud/kinds` takes `{"kind":
 "extra_<group>", "level": "on"|"off"}`. **In chat:** "turn on cloud help for
 email", "turn off cloud help for the web". Not field-tested.
 
+### The cloud log (added 2026-12-27)
+
+The owner's "A log screen": every send or block with time, company, why and
+cost, **no words**. Kept in `cloud-log.json` on the PC (at most 300 lines, 90
+days). A send is written where its money is counted (`jarvis_chatbot_api`), or
+when Atlas Live uses its free cloud. A block is written when the cloud was asked
+for (a tap or "send this to the cloud") and refused, or a tool-group send is
+refused. "Why" is one of a fixed list of phrases, never a reason that could
+quote the owner.
+
+`help` on `GET /api/cloud/kinds` gains `log`: `{lines: [words]}`, newest first,
+30 at most. Both apps show it under Cloud help; the phone also lists its own
+free-cloud sends (made with no PC). **In chat:** "what did you send to the
+cloud?", "show the cloud log". A send that got no answer at all may not be
+listed by the PC. Not field-tested.
+
 ## Phone quiet hours (added 2026-12-13)
 
 **No new route.** The phone follows the PC's own quiet-hours window - the

@@ -575,6 +575,11 @@ def help_state() -> dict:
     except Exception:                                       # noqa: BLE001
         pass
     try:
+        import jarvis_cloud_log as CL
+        out["log"] = CL.state()
+    except Exception:                                       # noqa: BLE001
+        pass
+    try:
         import jarvis_cloud_extra as CX
         out["extra"] = CX.state()
     except Exception:                                       # noqa: BLE001

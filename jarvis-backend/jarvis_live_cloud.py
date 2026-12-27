@@ -880,6 +880,15 @@ def live_lane_service(now: Optional[float] = None, key_saved=None) -> tuple:
     return str(svc["pid"]), str(svc["model"])
 
 
+def _log_free(name: str) -> None:
+    """One line in the cloud log for a free Live question (jarvis_cloud_log)."""
+    try:
+        import jarvis_cloud_log as CL
+        CL.record("sent", "Atlas Live", name, 0)
+    except Exception:                                           # noqa: BLE001
+        pass
+
+
 def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
           now: Optional[float] = None, key_saved=None) -> dict:
     """`jarvis_router.choose()`'s Live gate: {"go", "offer", "gate", "why"}.
@@ -922,6 +931,7 @@ def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
             if owner_said_yes and setting("approval") == "once_per_session" and session:
                 grant_session(session, now)
             _CLOUD_TOOLS.set(True)
+            _log_free(name)
             out.update(gate="live_cloud_tools",
                        why=(f"Live's free cloud brain ({name}) asks for the tools and "
                             "this PC runs them; only the question's words and the "
@@ -934,6 +944,7 @@ def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
             return out
         if owner_said_yes and setting("approval") == "once_per_session" and session:
             grant_session(session, now)
+        _log_free(name)
         out.update(go=True, gate="escalate",
                    why=(f"Live's free cloud brain ({name}) answers this; only the "
                         "words of this one question leave this PC"))

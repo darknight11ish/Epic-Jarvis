@@ -622,6 +622,12 @@ def answer(shape: str) -> str:
         return _what_it_does_words()
     if shape == "never_list":
         return _never_list_words()
+    if shape == "log":
+        try:
+            import jarvis_cloud_log as CL
+            return CL.words()
+        except Exception:                                   # noqa: BLE001
+            return "This PC can't read the cloud log right now."
     if shape in ("limits", "news", "month"):
         return _offers_words(shape)
     return ""
@@ -1063,7 +1069,14 @@ def _offers_words(shape: str) -> str:
     return got["month"] or "No cloud help offers or sends this month."
 
 
+_Q_LOG = re.compile(
+    r"(?:what|which)\s+(?:have\s+you|did\s+you)\s+(?:sen[dt])\s+(?:to\s+)?(?:the\s+)?cloud"
+    r"(?:\s+(?:today|lately|recently|this\s+week))?\??"
+    r"|(?:show(?:\s+me)?|read(?:\s+me)?)\s+(?:the\s+|my\s+)?cloud\s+log\.?")
+
+
 _Q_QUESTION_SHAPES = (
+    ("log", _Q_LOG),
     ("limits", _Q_LIMITS),
     ("news", _Q_NEWS),
     ("month", _Q_MONTH),
