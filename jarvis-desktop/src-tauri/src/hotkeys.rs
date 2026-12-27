@@ -385,9 +385,18 @@ fn attempt_and_record(app: &AppHandle) -> AltSpaceStatus {
 /// It never waits, never panics and never blocks setup: a refused hotkey must
 /// not stop the tray, the event stream or the windows from coming up. The tray
 /// stays the fallback, exactly as before this change.
-pub fn start_alt_space_watch(app: &AppHandle, bound: &[Bound]) {
+///
+/// `settled` runs once, when it is known whether the summon key was bound:
+/// at once, or after the last retry.
+pub fn start_alt_space_watch(
+    app: &AppHandle,
+    bound: &[Bound],
+    settled: impl FnOnce(&AppHandle, bool) + Send + 'static,
+) {
     if turned_off(app).contains_key(SUMMON_ID) {
         let _ = app.emit(ALT_SPACE_EVENT, &current_status(app));
+        // Turned off on purpose: nothing to warn about for this key.
+        settled(app, true);
         return;
     }
     let verdict = bound.iter().find(|b| b.id == SUMMON_ID);
@@ -422,22 +431,27 @@ pub fn start_alt_space_watch(app: &AppHandle, bound: &[Bound]) {
     if status.registered {
         let status = state.replace(status);
         let _ = app.emit(ALT_SPACE_EVENT, &status);
+        settled(app, true);
         return;
     }
     let status = state.replace(status);
     let _ = app.emit(ALT_SPACE_EVENT, &status);
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
+        let mut registered = false;
         for delay in RETRY_DELAYS_MS {
             tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
             if turned_off(&handle).contains_key(SUMMON_ID) {
+                registered = true; // off now: no warning about it
                 break;
             }
             let next = attempt_and_record(&handle);
             if next.registered {
+                registered = true;
                 break;
             }
         }
+        settled(&handle, registered);
     });
 }
 
