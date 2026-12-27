@@ -1,4 +1,4 @@
-**Newest handoff (2026-12-15): [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md).** The September notes below are older.
+**Newest handoff (2026-12-27): [HANDOFF-2026-12-27.md](HANDOFF-2026-12-27.md).** Before that: [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md). The September notes below are older.
 
 # Handoff — Android client, 15 September 2026
 
