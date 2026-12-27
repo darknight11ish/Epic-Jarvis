@@ -1036,6 +1036,9 @@ object JarvisRuntime {
         com.jarvis.client.offline.PhoneToolsCommand.command(text)?.let { return phoneToolsCommand(it) }
         text?.let { com.jarvis.client.offline.speech.PhoneSpeechCommand.parse(it) }?.let { return phoneSpeechCommand(it) }
         com.jarvis.client.localai.LocalAiCommand.command(text)?.let { return localAiCommand(it) }
+        com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let { asked ->
+            phoneChatsCommand(asked)?.let { return it }
+        }
         com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
         com.jarvis.client.offline.PhoneOfflineCommand.command(text)?.let { return phoneOfflineCommand(it) }
         com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { return connectedHelpCommand(it) }
@@ -1044,6 +1047,48 @@ object JarvisRuntime {
         // to the PC, whose own tools and cards own these jobs.
         if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
         return null
+    }
+
+    /** The sentences about the chats this phone keeps; null when the PC should answer. */
+    private fun phoneChatsCommand(asked: com.jarvis.client.offline.PhoneChatsCommand.Ask): String? {
+        val w = com.jarvis.client.offline.PhoneChatsWords
+        val app = appContext ?: return null
+        val chats = com.jarvis.client.offline.PhoneChatsAndroid
+        return when (asked) {
+            is com.jarvis.client.offline.PhoneChatsCommand.Ask.Keep -> {
+                chats.settings(app).keep = asked.on
+                if (asked.on) w.SAID_ON else w.SAID_OFF
+            }
+            com.jarvis.client.offline.PhoneChatsCommand.Ask.State -> w.stateLine(chats.settings(app).keep)
+            com.jarvis.client.offline.PhoneChatsCommand.Ask.Clear -> w.SAID_CLEAR
+            is com.jarvis.client.offline.PhoneChatsCommand.Ask.Search -> {
+                // "search my chats" is the PC's while there is one to ask.
+                if (!asked.onlyPhone && !phoneOnlyNow() && _link.value == LinkState.CONNECTED) return null
+                val notes = runCatching {
+                    com.jarvis.client.offline.PhoneToolsAndroid.notes(app).all()
+                }.getOrDefault(emptyList())
+                val hits = com.jarvis.client.offline.PhoneChats.search(asked.query, chats.store(app).all(), notes)
+                val format = java.time.format.DateTimeFormatter.ofPattern("MMM d")
+                w.found(hits) { at ->
+                    format.format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()))
+                }
+            }
+        }
+    }
+
+    /** Keeps one of the phone's own answers on this phone (offline/PhoneChats.kt). */
+    private fun keepPhoneChat(question: String, answer: String, picture: Boolean) {
+        val app = appContext ?: return
+        // Incognito chats are never kept, and questions about the saved chats
+        // themselves would only fill the list with copies of it.
+        if (chat.temporary.value || !com.jarvis.client.offline.PhoneChatsAndroid.settings(app).keep) return
+        if (com.jarvis.client.offline.PhoneChatsCommand.command(question) != null) return
+        val asked = if (picture) "[Photo] $question" else question
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val kept = com.jarvis.client.offline.PhoneChatsAndroid.store(app)
+                .add(asked, answer, System.currentTimeMillis())
+            if (kept) com.jarvis.client.offline.PhoneChatsAndroid.changed()
+        }
     }
 
     /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
@@ -2201,6 +2246,7 @@ object JarvisRuntime {
         // section 18.1): read from the last handshake, when it is asked.
         val chatSession = ChatSession(
             jarvisApi,
+            onPhoneAnswer = { question, answer, picture -> keepPhoneChat(question, answer, picture) },
             canTemporary = { can(com.jarvis.client.net.TemporaryChat.CAPABILITY) },
             canPrivate = { can(com.jarvis.client.net.TemporaryChat.PRIVATE_CAPABILITY) },
             // "A new conversation starts after ..." (Settings, this phone only):
@@ -14174,6 +14220,16 @@ object JarvisRuntime {
         // "Just this phone": no PC to try first, so straight to the phone's own answers.
         if (!fromPcWait && phoneOnlyNow()) {
             return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito)
+        }
+        // Sentences about the chats this phone keeps are answered here
+        // (offline/PhoneChats.kt); nothing is sent.
+        if (!fromPcWait && picture == null && attachment == null && shared == null) {
+            com.jarvis.client.offline.PhoneChatsCommand.command(message)?.let { asked ->
+                phoneChatsCommand(asked)?.let { line ->
+                    chat.showPhoneAnswer(message, line)
+                    return line
+                }
+            }
         }
         val start = readAloudWatch()
         var header: String? = null

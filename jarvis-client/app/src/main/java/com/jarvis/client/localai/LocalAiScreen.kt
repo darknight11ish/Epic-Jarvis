@@ -408,6 +408,11 @@ fun LocalAiScreen(
                 )
             }
             if (showMore) {
+            item(key = "phone-chats") {
+                // What this phone answered by itself (offline/PhoneChats.kt).
+                com.jarvis.client.ui.screens.PhoneChatsPlate()
+            }
+
             item(key = "connected-help") {
                 // The phone's model helping while the PC IS connected
                 // (2026-12-19): key facts and quick answers, both off by default.

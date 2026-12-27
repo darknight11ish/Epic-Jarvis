@@ -86,6 +86,9 @@ class ChatSession(
     /** The chat on screen was replaced by [newConversation] (not by the idle
      *  wait inside [send], where the new question may be a spoken one). */
     private val onOtherChat: () -> Unit = {},
+    /** The phone answered by itself ([showPhoneAnswer]): kept on this phone
+     *  (offline/PhoneChats.kt) unless the chat is Incognito. */
+    private val onPhoneAnswer: (question: String, answer: String, picture: Boolean) -> Unit = { _, _, _ -> },
 ) {
 
     /**
@@ -1548,6 +1551,7 @@ class ChatSession(
             ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null, picture = picture), answer)
         }
         lastTurnAt = System.currentTimeMillis()
+        onPhoneAnswer(question, answer, picture)
     }
 
     /**

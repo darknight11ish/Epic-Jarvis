@@ -4575,7 +4575,11 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    Screen.HISTORY -> HistoryScreen(
+                    // "Just this phone": History is the phone's own saved chats.
+                    Screen.HISTORY -> if (phoneOnlyMode) com.jarvis.client.ui.screens.PhoneChatsScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                    ) else HistoryScreen(
                         // Only turning the switch ON waits for this - rule 4.
                         canAct = link == LinkState.CONNECTED && !stale,
                         onBack = { nav.back() },
