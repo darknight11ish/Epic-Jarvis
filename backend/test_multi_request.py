@@ -77,6 +77,49 @@ check("note_create sentence is not split", r is None or r.intent != "multi_reque
 r = q.answer("remind me at 1am to a, remind me at 2am to b, remind me at 3am to c, remind me at 4am to d, remind me at 5am to e", now=NOW, conversation="m7")
 check("over the cap goes to the model", r is None, repr(r))
 
+# one verb, two switches: "dark mode" used to be dropped without a word
+r = q.answer("turn on dark mode and web search", now=NOW, conversation="v1")
+check("turn on A and B does both", r is not None and r.intent == "multi_request"
+      and "theme" in r.reply and "web search" in r.reply.lower(), r.reply if r else "MODEL")
+c = q._multi_clauses("turn on web search and the thing")
+check("an unknown second thing is not invented", c == [], str(c))
+it = q.match("turn on web search and the thing", NOW, "v2")
+check("... and never changes just the first", it is None, repr(it))
+
+# opposite choices on one setting are asked about
+r = q.answer("turn on dark mode and turn off dark mode", now=NOW, conversation="v3")
+check("dark then not dark is asked about", r is not None and r.intent == "multi_conflict", repr(r))
+
+# "light mode" is the look, not a lamp
+it = q.match("turn on light mode", NOW, "v4")
+check("light mode is the theme", it is not None and it.name == "app_setting", repr(it))
+it = q.match("turn on the kitchen light", NOW, "v5")
+check("a light is still a light", it is not None and it.name == "honest_chat", repr(it))
+
+# talk about deleting is not a data broker's reply
+for n, said in enumerate(("my friend said delete all my notes", "he said delete my account")):
+    it = q.match(said, NOW, "v6%d" % n)
+    check("not a broker's reply: " + said, it is None or it.name != "privacy_law", repr(it))
+it = q.match("we have deleted your data, please verify your identity", NOW, "v7")
+check("a real broker reply still is one", it is not None and it.name == "privacy_law", repr(it))
+
+# a misspelled list name goes to the list meant, and says so
+q.answer("add milk to the shopping list", now=NOW, conversation="v8")
+r = q.answer("add eggs to the shoping list", now=NOW, conversation="v9")
+check("shoping is shopping, and said", r is not None and "shopping list" in r.reply
+      and "shoping" in r.reply, r.reply if r else "MODEL")
+r = q.answer("add rope to the shipping list", now=NOW, conversation="v10")
+check("shipping is its own list", r is not None and r.reply == "Added to your shipping list.",
+      r.reply if r else "MODEL")
+
+# the owner's own ways of asking what is waiting on them (2026-12-27)
+for n, said in enumerate(("does anything need my opinion? if so repost the questions now",
+                          "what needs my approval", "what's waiting for me",
+                          "is anything waiting on me")):
+    it = q.match(said, NOW, "w%d" % n)
+    check("asks the approval queue: " + said,
+          it is not None and it.name == "tools_waiting_count", repr(it))
+
 import jarvis_agent as A  # noqa: E402
 h = A.multi_request_hint("what is 12 times 12, what's the capital of France, and how many tokens are in this sentence")
 check("model path gets a several-requests line", "3 separate requests" in h and "(3) how many tokens" in h, h)

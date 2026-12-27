@@ -15809,7 +15809,10 @@ def _settings_adjust(s: str, said: Optional[str] = None) -> Optional[Intent]:
             exact_row = R.find_number_setting(name)
             if exact_row is not None and exact_row.is_switch():
                 return Intent("settings_limit", {"key": exact_row.key, "value": on})
-            setting = R.find_bool_setting_words(name)
+            # "X and Y" names two things. The tolerant matcher would find one
+            # of them inside the words and drop the other without a word.
+            if not re.search(r"\band\b", name):
+                setting = R.find_bool_setting_words(name)
         if setting is not None:
             return Intent("settings_bool", {"key": setting.key, "on": on})
         # One of Live's on/off rows in the limits table (2026-12-12), by one of
@@ -23508,6 +23511,9 @@ _PRIVACY_REPLY_ACTION = re.compile(
     r"verify|locate)|could not (?:find|locate)|no (?:record|information) "
     r"(?:of|found))\b")
 
+#: The request words that are also everyday words.
+_PRIVACY_PLAIN_DELETE = re.compile(r"\b(?:delet(?:e|ed|ion)|remove[ds]?)\b")
+
 #: Alias sets for the place resolver, keyed by a lower-case fragment of the
 #: engine's own place NAME. Only aliases people really say; the name itself is
 #: always accepted, and a caller's exact key resolves too (never a key matched
@@ -23712,6 +23718,12 @@ def _privacy_looks_like_broker_reply(text: str) -> bool:
     # has no broker in it) but is not enough on its own: "where did I put my
     # passport" is a lost-object question, not a broker's reply. The sentence
     # must also say or do something - a reply verb or a second-person action.
+    # A bare "delete"/"removed" is everyday talk: "my friend said delete all my
+    # notes" was answered as a broker's reply (2026-12-27). On its own it now
+    # needs the second-person wording a company writes.
+    if not (_PRIVACY_BROKER_WORD.search(low) or _PRIVACY_ID_WORD.search(low)
+            or _PRIVACY_REQUEST_WORD.search(_PRIVACY_PLAIN_DELETE.sub(" ", low))):
+        return bool(_PRIVACY_REPLY_ACTION.search(low))
     return bool(_PRIVACY_REPLY_WORD.search(low)
                 or _PRIVACY_REPLY_ACTION.search(low))
 
@@ -24467,7 +24479,7 @@ _PROTECT_ADD = re.compile(
 _LIGHTS = re.compile(
     r"turn\s+(?:on|off)\s+(?:the\s+|my\s+|a\s+)?(?:living\s+room|kitchen|bedroom|"
     r"office|hall|front\s+room|lounge|dining\s+room|bathroom)?\s*"
-    r"(?:light|lights|lamp|lamps|plug|plugs|fan|fans)\b.*")
+    r"(?:light(?!\s+(?:mode|theme)\b)|lights|lamp|lamps|plug|plugs|fan|fans)\b.*")
 _PHONE_TIMER = re.compile(
     r"(?:what|which)\s+(?:timer|timers|alarm|alarms)\s+(?:is|are)\s+(?:on|set\s+on)\s+"
     r"my\s+phone\b.*"
@@ -51887,6 +51899,18 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
+    # "add milk to the shoping list" (2026-12-27): that used to start a second
+    # list called "shoping" without a word. The list meant is used, and said.
+    if n in ("todo_add", "todo_list", "todo_done", "todo_remove", "todo_note"):
+        meant = _list_meant(f.get("list"), sched)
+        if meant:
+            res = run(Intent(n, dict(f, list=meant)), sched, now, conversation, seen=seen,
+                      temporary=temporary, peer=peer, local=local, messages=messages,
+                      desktop=desktop, client_surface=client_surface, live=live,
+                      project=project)
+            if res is not None:
+                res.reply += ' (I read "%s" as your %s.)' % (f["list"], _list_words(meant))
+            return res
     # Routines you say once (2026-12-13): each step runs through `_answer_one`
     # with this turn's own arguments, so it is handed all of them.
     if n in ("routine_save", "routine_list", "routine_show", "routine_delete", "routine_run"):
@@ -53582,6 +53606,35 @@ def _list_words(key) -> str:
     return _lower(S.list_title(key))
 
 
+def _one_slip(a: str, b: str) -> bool:
+    """One letter missed, one letter extra, or two neighbours swapped. A changed
+    letter does not count: "shipping" is a different list from "shopping"."""
+    if a == b or a[:1] != b[:1] or min(len(a), len(b)) < 5:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return (len(diff) == 2 and diff[1] == diff[0] + 1
+                and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    short, long = sorted((a, b), key=len)
+    return len(long) == len(short) + 1 and any(
+        long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def _list_meant(key, sched):
+    """The list a misspelled name means ("shoping" -> "shopping"), or None.
+    Never renames a list the owner already has."""
+    if not key:
+        return None
+    try:
+        names = [lst["name"] for lst in sched.lists()]
+    except Exception:                       # noqa: BLE001 - a scheduler with no lists()
+        return None
+    if key in names:
+        return None
+    near = {n for n in names + ["shopping"] if _one_slip(key, n)}
+    return near.pop() if len(near) == 1 else None
+
+
 def _add_to_list(f: dict, key: str, sched) -> Result:
     """One or more items on a named list. Items already there are not added
     twice, and "cancel that" takes back only the ones added now."""
@@ -55131,10 +55184,46 @@ _MULTI_THAT_LIST = re.compile(
 _MULTI_NAMED_LIST = re.compile(r"\b(?:my|the|our)\s+(to-?\s?do|[a-z'-]+)\s+list\b", re.I)
 
 
+#: "turn on dark mode and web search": one verb, two switches. It used to reach
+#: the settings reader whole, which found "web search" inside the words, changed
+#: that alone and dropped "dark mode" without saying so (2026-12-27).
+_MULTI_SHARED_VERB = re.compile(
+    r"(?P<verb>(?:please\s+)?(?:turn|switch)\s+(?:on|off)|(?:please\s+)?(?:enable|disable))\s+"
+    r"(?P<a>.+?)\s+and\s+(?P<b>.+?)(?:\s+please)?[.!]?", re.I)
+_MULTI_SWITCH_KINDS = frozenset({"app_setting", "settings_bool", "settings_choice",
+                                   "settings_tool", "settings_limit"})
+
+
+def _multi_shared_verb(part: str) -> list:
+    """The two sentences "turn on A and B" means, when A and B are each a
+    switch of their own; otherwise the part unchanged."""
+    m = _MULTI_SHARED_VERB.fullmatch(part)
+    if m is None:
+        return [part]
+    two = ["%s %s" % (m.group("verb"), m.group(k).strip(" ,")) for k in ("a", "b")]
+    seen = []
+    for one in two:
+        try:
+            it = match(one)
+        except Exception:                       # noqa: BLE001 - never a failed turn
+            it = None
+        if it is None or it.name not in _MULTI_SWITCH_KINDS:
+            return [part]
+        seen.append((it.name, str(sorted((it.f or {}).items()))))
+    if seen[0] == seen[1]:
+        return [part]
+    # A sentence with a deliberate answer of its own keeps it: "turn off the
+    # app lock and the prompt coach" refuses the lock and says why.
+    whole = _match(part, time.time())
+    if whole is not None and whole.name == "settings_not_by_asking":
+        return [part]
+    return two
+
+
 def _multi_expand(parts: list) -> list:
     """Parts rewritten so each one can be read on its own."""
     out, named = [], None
-    for p in parts:
+    for p in [q for part in parts for q in _multi_shared_verb(part)]:
         m = _MULTI_KINDS.fullmatch(p)
         if m:
             out.extend("what %s do i have" % k.lower()
@@ -55153,8 +55242,13 @@ def _multi_conflict(intents: list) -> Optional[str]:
     """Two clauses that ask for opposite things on the same switch. Returns the
     question to ask, or None. Nothing has run when this is asked."""
     seen = {}
+    chosen = {}
     for it in intents:
         key = (it.name, str((it.f or {}).get("key") or (it.f or {}).get("name") or ""))
+        if it.name in ("app_setting", "settings_choice") and key[1] and "value" in it.f:
+            if chosen.setdefault(key, it.f["value"]) != it.f["value"]:
+                return ("You asked for two different %s settings in one message, so I have "
+                        "changed nothing. Which one do you want?" % key[1].replace("_", " "))
         if not key[1] or "on" not in (it.f or {}):
             continue
         if key in seen and seen[key] != bool(it.f["on"]):
@@ -58648,7 +58742,16 @@ _TOOLQ2_WAITING = re.compile(
     r"\s+(?:are\s+)?(?:waiting|pending|queued)"
     r"(?:\s+for\s+(?:my|your|a)\s+(?:yes|approval|ok))?$"
     r"|is\s+anything\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$"
-    r"|what\s+is\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$")
+    r"|what\s+is\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$"
+    # The owner's own wording (2026-12-27): these went to the AI model, which
+    # cannot read the approval queue.
+    r"|(?:is\s+)?(?:does\s+)?anything\s+(?:waiting\s+(?:on|for)\s+me"
+    r"|needs?\s+my\s+(?:yes|approval|ok|opinion))(?:\s*\?\s*if\s+so\b.*)?$"
+    r"|(?:what|which)(?:\s+is|'s)?\s+waiting\s+on\s+me$"
+    # "what's waiting for me" arrives without its "for me" (`_TAIL` takes it).
+    r"|what(?:\s+is|'s)\s+waiting$"
+    r"|what(?:\s+is|'s)?\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$"
+    r"|what\s+needs\s+my\s+(?:yes|approval|ok|opinion)$")
 
 #: "which tool can add a reminder" / "what tool is able to check my email". The
 #: task words are scored against the tool dossiers' own titles and what-lines, so
@@ -59103,11 +59206,18 @@ def _run_tools_waiting_count(intent: Intent) -> Result:
                       "approved.", intent.name)
     if not waiting:
         return Result("No tool is waiting for your yes right now - the approval "
-                      "queue is empty. Nothing was approved.", intent.name)
+                      "queue is empty. That covers approval cards only, not a "
+                      "question I asked in chat. Nothing was approved.", intent.name)
     actions = []
     for row in waiting[:5]:
         if isinstance(row, dict):
-            actions.append(str(row.get("action") or "an action"))
+            # The card's own title ("Atlas wants to delete a file"), never the
+            # internal action name. A title never quotes the card's contents.
+            try:
+                title = str(gate.notice_for(row).get("title") or "")
+            except Exception:               # noqa: BLE001 - an older gate
+                title = ""
+            actions.append(title or str(row.get("action") or "an action"))
     n = len(waiting)
     said = (f"{n} approval card{'' if n == 1 else 's'} "
             f"{'is' if n == 1 else 'are'} waiting for your yes right now")
