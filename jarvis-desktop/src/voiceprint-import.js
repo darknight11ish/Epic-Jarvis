@@ -172,11 +172,14 @@ export function mountImport(root, {
     }
   };
 
-  const refresh = async () => {
+  /** `quiet` on the first look: an older PC, or one reached from here that
+   *  is not this computer, refuses - which is nothing to report until the
+   *  owner presses a button. */
+  const refresh = async ({ quiet = false } = {}) => {
     try {
       draw(parseImport(await call("voiceprint_import_status")));
     } catch (e) {
-      words.textContent = problemWords(e);
+      if (!quiet) words.textContent = problemWords(e);
     }
   };
 
@@ -193,6 +196,6 @@ export function mountImport(root, {
   files.addEventListener("click", () => pick("files"));
   chats.addEventListener("click", () => pick("chats"));
 
-  refresh();
+  refresh({ quiet: true });
   return { refresh, syncLive };
 }

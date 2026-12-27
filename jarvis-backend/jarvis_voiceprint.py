@@ -433,10 +433,12 @@ def strip_entities(text: str) -> tuple:
         here, offset = offset, offset + len(token)
         if not token.strip():
             out.append(token)
-            if "\n" in token and any(out):
+            if "\n" in token:
+                # A line of three or more words reads as a sentence. A shorter
+                # one keeps the old rule, so a list of names is still stripped.
                 if offset in signature:
                     start = False
-                else:
+                elif len(s[offset:].split("\n", 1)[0].split()) >= 3:
                     start = True
             continue
         bare = token.strip(".,;:!?()[]\"'")
