@@ -75,6 +75,8 @@ READERS = {
                                     "(topics='all')"),
     "jarvis_sensitive.py": ("all", "saved_topic(): the topic a saved fact was saved with - "
                                    "only makes an answer MORE careful"),
+    "jarvis_cloud_check.py": ("all", "the check before words go to a cloud AI reads saved "
+                              "people's names on this PC, only to catch them; none is sent"),
     "jarvis_chatbot.py": ("all", "the leak check reads saved facts to keep them OUT of a web "
                                  "chat"),
     "jarvis_search_everywhere.py": ("use", "one search everywhere: saved facts through "

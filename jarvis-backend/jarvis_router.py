@@ -1658,25 +1658,18 @@ def _offline_mode() -> bool:
         return False
     return jarvis_offline.on()
 
-
-def _log_blocks(fn):
+def _log_block(gate: str) -> None:
     """Cloud asked for (a tap or "send this to the cloud") and refused: one
     line in the cloud log, with the gate's fixed words - never the message."""
-    @functools.wraps(fn)
-    def wrapped(query, *args, **kwargs):
-        decision = fn(query, *args, **kwargs)
-        try:
-            import jarvis_cloud_log as CL
-            why = CL.BLOCK_WHY.get(decision.gate)
-            if why and (kwargs.get("owner_said_yes") is True or explicit_escalation(query)):
-                CL.record("blocked", why)
-        except Exception:
-            pass
-        return decision
-    return wrapped
+    try:
+        import jarvis_cloud_log as CL
+        why = CL.BLOCK_WHY.get(gate)
+        if why:
+            CL.record("blocked", why)
+    except Exception:
+        pass
 
 
-@_log_blocks
 def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
            has_image: bool = False, conversation_tainted: bool = False,
            budget: Optional[Budget] = None, tainted: Optional[bool] = None,
@@ -1819,6 +1812,8 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         # the cloud answers, so "Nothing was sent" would be false there.
         if asked and gate != "live_cloud_tools":
             _hold_ask(query, gate, why)
+        if asked or owner_said_yes is True:
+            _log_block(gate)
         d = Decision(local, why, gate, c,
                      inject_memory=local_is_local,
                      tainted=conversation_tainted)

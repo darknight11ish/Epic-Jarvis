@@ -1033,20 +1033,14 @@ def cloud_card(i: int, offer: dict, packet: dict) -> tuple:
     return words, detail, text
 
 
-def _cloud_purpose(name: str):
-    """Names the send in the cloud log (jarvis_cloud_log), when it is there."""
-    try:
-        import jarvis_cloud_log as CL
-        return CL.purpose(name)
-    except Exception:
-        import contextlib
-        return contextlib.nullcontext()
-
-
 def _cloud_send(offer: dict, text: str) -> str:
     """ONE request through jarvis_chatbot_api's own adapter. Raises with plain words."""
     import jarvis_chatbot_api as API
-    with _cloud_purpose("a mini agent"):
+    try:                                        # named in the cloud log
+        import jarvis_cloud_log as CL
+        with CL.purpose("a mini agent"):
+            bot = API.ApiChatbot(API.PRESETS[offer["pid"]], offer["model"])
+    except ImportError:
         bot = API.ApiChatbot(API.PRESETS[offer["pid"]], offer["model"])
     try:
         bot.open()
