@@ -199,6 +199,86 @@ TU.report_path().write_text("not json", encoding="utf-8")
 TU._R_STATE["loaded"] = False
 check("a damaged report file reads as no report", TU.last_report() is None)
 
+
+# 6. risks and major changes, in plain words (2026-12-27)
+check("a 0.x package moving its second number is a big jump",
+      TU._bump_kind("0.3.1", "0.6.1") == "major")
+check("a date as a version has no size; only its last part is a small fix",
+      TU._bump_kind("2026.10.19", "2027.1.2") == "unknown"
+      and TU._bump_kind("2026.11.1", "2026.11.2") == "patch")
+big = {"bump": "major", "advisories": ["A"], "target_advisories": ["B"], "yanked": True}
+w = TU.risk_words(big)
+check("risk words name the big jump, both security notes and a withdrawn release",
+      "could stop working" in w and "1 known security problem" in w
+      and "newer version also" in w and "withdrawn" in w, w)
+check("an unknown size is treated as big", TU.is_big({"bump": "unknown"})
+      and not TU.is_big({"bump": "patch"}))
+
+rep = report()
+rep["groups"][0]["items"][0]["installed"] = False
+TU._reset_for_tests()
+check("a package that is not installed here is never offered for update",
+      [i["name"] for i in TU.updatable_items(rep)] == ["qwen3:8b"])
+
+card = TU._card_for({"kind": "python", "name": "filelock", "current": "3.0.0",
+                     "target": "4.0.0", "bump": "major", "advisories": []},
+                    {"also": ["idna 3.0 to 3.1"], "breaks": ["x needs filelock<4, "
+                                                            "but it would become 4.0.0"]})[2]
+check("the card says the risk, what else changes and what may break",
+      "Risk: Big version jump" in card and "idna 3.0 to 3.1" in card
+      and "may break something" in card and "undo the tool update" in card, card)
+check("a model card says it cannot be undone and never claims nothing changes",
+      "cannot be undone" in TU._card_for({"kind": "model", "name": "a:1", "current": "1",
+                                          "target": "a:1"})[2])
+
+pv = TU._default_preview(
+    {"kind": "python", "name": "filelock", "target": "4.0.0"},
+    plan=lambda i: [("filelock", "4.0.0"), ("idna", "3.1"), ("newdep", "1.0")],
+    freeze=lambda: {"filelock": "3.0.0", "idna": "3.0", "user": "1.0"},
+    requires=lambda: {"user": ["filelock<4", "idna>=2", "other; extra == 'x'"],
+                      "filelock": ["nothing<1"]})
+check("the preview lists the other packages and the newly broken requirement",
+      pv["also"] == ["idna 3.0 to 3.1", "newdep 1.0 (new)"] and len(pv["breaks"]) == 1
+      and "user needs filelock<4" in pv["breaks"][0], pv)
+check("a preview that cannot be worked out says so",
+      TU._default_preview({"name": "x", "target": "1"}, plan=lambda i: 1 / 0)["error"]
+      == TU.PREVIEW_UNKNOWN)
+out, ran, seen = run({"kind": "python"}, yes)
+check("a fake runner never starts a real pip preview",
+      "other package" not in seen[0][2])
+TU._reset_for_tests()
+TU._R_STATE["report"] = report()
+seen2 = []
+TU.request_apply({"kind": "python"}, gate=lambda a, d, p: seen2.append(p) or no(a, d, p),
+                 tier_of=lambda a: "ask", spawn=lambda fn: fn(), runner=lambda i: {"ok": True},
+                 preview=lambda i: {"also": [], "breaks": []})
+check("an injected preview reaches the card", "No other package would change" in seen2[0])
+
+items = [{"name": "numpy", "current": "1.0", "latest": "2.0", "outdated": True,
+          "target": "2.0", "bump": "major"}]
+TU._reset_for_tests()
+TU._R_STATE["report"] = {"checked_at": time.time(), "summary": "s", "groups": [
+    {"ecosystem": "Python packages", "items": items},
+    {"ecosystem": "Rust crates", "items": [{"name": "windows", "outdated": True}]}]}
+for text in ("what are the risks of updating my tools?", "is it safe to update numpy",
+             "will updating my tools break anything", "is it ok to update ollama"):
+    i = Q.match(text)
+    check(f"chat: {text!r} -> tool_updates_risks", i is not None
+          and i.name == "tool_updates_risks", i)
+for text in ("is it safe to update my phone", "will updating windows break anything"):
+    i = Q.match(text)
+    check(f"chat: {text!r} is not claimed", i is None or i.name != "tool_updates_risks", i)
+r = Q.run(Q.match("what are the risks of updating my tools"), None, time.time())
+check("the answer names the big jump and the cards to come",
+      "could break part of Atlas: numpy 1.0 to 2.0" in r.reply and "card" in r.reply, r.reply)
+check("the report in words flags the big one",
+      "could break things" in Q._tool_updates_words(TU.last_report()))
+
+import jarvis_ollama_update as OU  # noqa: E402
+check("an Ollama card says how big the jump is",
+      "big version jump" in OU.card_text({"size": 0, "version": "0.9.0"}, "0.8.2")
+      and "small fix" in OU.card_text({"size": 0, "version": "0.8.3"}, "0.8.2"))
+
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILED)} failed")
 if FAILED:
     print("failed: " + "; ".join(FAILED))

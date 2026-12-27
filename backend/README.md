@@ -14821,6 +14821,8 @@ own apply/reverse.
   `media.patch` belongs to an already-merged feature this work did not
   touch, so it is written down here rather than fixed in passing.
 
+**Risks and major changes (2026-12-27).** Outdated rows carry a plain-words `risk`; a package this PC does not have is never offered for update; each update card says the risk and, for a Python package, what else pip would change and what that may break (a dry run that runs no package code). Ask "what are the risks of updating my tools?" in chat. docs/JARVIS-API.md section 53.6.
+
 # The character block, and checking it: `jarvis_agent.py`, `jarvis_profiles.py`, `jarvis-primary.Modelfile`, `tools/tool_eval/`, `selftest.py` (2026-09-27)
 
 Feasibility ideas I129 ("Character block; fix the rules allowance"),
