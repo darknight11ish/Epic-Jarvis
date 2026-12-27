@@ -1967,6 +1967,31 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             d.offer_if_failed = lanes[0]
         return d
 
+    # GATE 4a - ASKED BEFORE (2026-12-27, the owner's pick: saved cloud answers
+    # that really get reused). The same question already has a saved cloud
+    # answer on this PC, so it is answered here and the cloud is not offered or
+    # sent to on a standing switch. The owner's own ask - the click or the
+    # phrase in the message - still goes to the cloud, and so does an answer
+    # that just failed its check. A module that is missing changes nothing.
+    if owner_said_yes is not True and not asked and not answer_failed:
+        try:
+            import jarvis_cloud_lessons as _lessons
+            saved = _lessons.has_match(query)
+        except Exception:
+            saved = False
+        if saved:
+            # The same gate word as an easy question, so both apps treat it the
+            # same way: nothing is offered unless the answer here fails.
+            d = local_decision("complexity", "you asked this before, and a cloud answer "
+                                             "to it is saved on this PC")
+            try:
+                room = (budget or Budget.load()).allows_cloud()
+            except Exception:
+                room = False
+            if room and lanes and is_local_lane(d.lane, local_model):
+                d.offer_if_failed = lanes[0]
+            return d
+
     # GATE 4b - THE KIND'S OWN SETTING (2026-12-19, the owner's picks 1A and
     # 2A). Each kind of cloud help - a hard question, a second try, a code
     # review, debugging, planning, research, long writing - has its own level
