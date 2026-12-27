@@ -49,7 +49,8 @@ object SkySettings {
     /** The PC's words for the phone, used only when an older PC's answer lacks them. */
     const val PLACE_PHONE =
         "Your town is typed in Settings, Animal options - here on this phone, or on the " +
-            "PC. Nothing is sent anywhere by typing it."
+            "PC. Typing it sends nothing online. It is the same town Web search has; \"near me\" " +
+            "searches use it only while that is on there."
     const val PLACE_NONE =
         "No town yet, so there is no sun or moon to show. Type your town here, or on the " +
             "PC, in Settings, Animal options."

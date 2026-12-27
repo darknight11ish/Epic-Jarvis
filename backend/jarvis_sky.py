@@ -45,6 +45,17 @@ LOCATION IS PRIVATE (rule 1)
     to this PC over the pairing link, never anywhere else. Forgetting it is
     at once, from either app.
 
+ONE TOWN (the owner's pick of 2026-12-27)
+  * The town kept here is the one town Atlas has. Web search's "near me"
+    (jarvis_search.py) used to keep its own; it now reads this one, and
+    setting or forgetting the town in either place, or by chat, changes both.
+  * Sharing the town shares no permission. A search carries it only while
+    "Use my town in near me searches" is on there, and Open-Meteo is sent a
+    position only after its own card, for that position.
+  * Web search takes any town's name; the sky knows only the towns in its
+    list. A town it does not know shows no sun or moon and says so. Typing
+    that town's position here gives the sky a place and keeps the name.
+
 THE WEATHER'S TWO SOURCES
   * "home_assistant": the owner's own Home Assistant weather device - the same
     device, environment variables and read the morning briefing uses
@@ -134,13 +145,19 @@ SHOW_DETAIL = ("The real sun and moon for your town - sunrise and sunset, and th
                "(full, waxing, waning) - worked out on your own devices. Nothing goes online "
                "for it. For the animal and robot faces; the others are not changed.")
 PLACE_LABEL = "Your town"
-PLACE_DETAIL = ("Type it here, or on the PC. Jarvis finds it in a list of towns it carries and "
+_ONE_TOWN = ("It is the same town Web search has; \"near me\" searches use it only while that is "
+             "on there.")
+PLACE_DETAIL = ("Type it here, or on the PC. Atlas finds it in a list of towns it carries and "
                 "keeps only a rough position (about 11 km). Not found? Type the position "
-                "instead, like 39.7, -105.0.")
+                "instead, like 39.7, -105.0. " + _ONE_TOWN)
 PLACE_PHONE = ("Your town is typed in Settings, Animal options - here on this phone, or on the "
-               "PC. Nothing is sent anywhere by typing it.")
+               "PC. Typing it sends nothing online. " + _ONE_TOWN)
 PLACE_NONE = ("No town yet, so there is no sun or moon to show. Type your town here, or on the "
               "PC, in Settings, Animal options.")
+#: The town is saved, but the list the sky uses does not have it.
+UNKNOWN_TOWN = ("Your town is {town}, but it is not in the list of towns Atlas carries, so there is "
+                "no sun or moon to show. Type its position here, like 39.7, -105.0, and the name "
+                "stays.")
 FORGET_LABEL = "Forget my town"
 WEATHER_LABEL = "Weather behind the face"
 WEATHER_DETAIL = "Rain, snow or wind behind the face. Off by default."
@@ -316,7 +333,7 @@ def _from_this_pc(peer, local) -> bool:
 # --------------------------------------------------------------------------
 
 _S_LOCK = threading.RLock()
-DEFAULTS = {"show": False, "place": None, "weather": "off", "open_meteo_for": ""}
+DEFAULTS = {"show": False, "town": "", "place": None, "weather": "off", "open_meteo_for": ""}
 
 
 def _round1(x: float) -> float:
@@ -337,26 +354,65 @@ def _clean_place(p) -> Optional[dict]:
     return {"name": name, "lat": _round1(lat), "lon": _round1(lon)}
 
 
-def load() -> dict:
-    """The settings, checked. A damaged or missing file is the defaults
-    (off, no town, no weather) - never a guess that sends anything."""
+def _search():
+    """Web search, or None where it is not installed."""
+    try:
+        import jarvis_search
+        return jarvis_search
+    except Exception:
+        return None
+
+
+def _town_name(text) -> str:
+    """`text` as a town's name both places accept, or ""."""
+    WS = _search()
+    if WS is None or not isinstance(text, str) or parse_position(text) is not None:
+        return ""
+    town, problem = WS.clean_town(text)
+    return "" if problem else town
+
+
+def _read() -> tuple:
+    """(the file's own dict, why it could not be read)."""
     try:
         doc = json.loads(settings_path().read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return dict(DEFAULTS, why="")
+        return {}, ""
     except Exception as exc:
-        return dict(DEFAULTS, why=f"the sky settings could not be read ({type(exc).__name__}), "
-                                  f"so they are off")
+        return {}, (f"the sky settings could not be read ({type(exc).__name__}), "
+                    f"so they are off")
     if not isinstance(doc, dict):
-        return dict(DEFAULTS, why="the sky settings are damaged, so they are off")
-    src = doc.get("weather") if doc.get("weather") in SOURCES else "off"
+        return {}, "the sky settings are damaged, so they are off"
+    return doc, ""
+
+
+def _one_town(doc: dict) -> tuple:
+    """(town, place). A file from before 2026-12-27 has no "town": the one Web
+    search kept is used then. Where the two name different towns, Web search's
+    wins - it is the one "what is my town?" answered - except that a town the
+    list does not know keeps the sky's own place."""
     place = _clean_place(doc.get("place"))
+    if isinstance(doc.get("town"), str):
+        return " ".join(doc["town"].split())[:MAX_PLACE_CHARS], place
+    WS = _search()
+    old = WS.old_town() if WS is not None else ""
+    if old:
+        return old, _place_for(old, place) or place
+    return (_town_name(place["name"]) if place else ""), place
+
+
+def load() -> dict:
+    """The settings, checked. A damaged or missing file is the defaults
+    (off, no town, no weather) - never a guess that sends anything."""
+    doc, why = _read()
+    src = doc.get("weather") if doc.get("weather") in SOURCES else "off"
+    town, place = _one_town(doc)
     om_for = str(doc.get("open_meteo_for") or "")
     # Open-Meteo only ever for the position its card named.
     if src == "open_meteo" and (place is None or om_for != position_key(place)):
         src = "off"
-    return {"show": doc.get("show") is True, "place": place, "weather": src,
-            "open_meteo_for": om_for, "why": ""}
+    return {"show": doc.get("show") is True, "town": town, "place": place, "weather": src,
+            "open_meteo_for": om_for, "why": why}
 
 
 def _save(**changes) -> dict:
@@ -370,6 +426,22 @@ def _save(**changes) -> dict:
         tmp.write_text(json.dumps(dict(cur, changed=time.time()), indent=1), encoding="utf-8")
         os.replace(tmp, p)
         return load()
+
+
+def adopt_town() -> bool:
+    """Write Web search's old town into this file, once. True when this file
+    now holds the town, so the old copy may go."""
+    with _S_LOCK:
+        doc, why = _read()
+        if why:
+            return False
+        if isinstance(doc.get("town"), str):
+            return True
+        s = _save()
+    if doc.get("weather") == "open_meteo" and s["weather"] == "off" and \
+            doc.get("open_meteo_for") == position_key(_clean_place(doc.get("place"))):
+        _say_moved()
+    return True
 
 
 def position_key(place: Optional[dict]) -> str:
@@ -453,16 +525,28 @@ def parse_position(text: str) -> Optional[dict]:
     return {"lat": lat, "lon": lon}
 
 
+def _place_for(town: str, now: Optional[dict]) -> Optional[dict]:
+    """Where the list puts `town`, or None. `now` is kept when it is one of the
+    towns of that name ("Springfield", with the one in Illinois already set)."""
+    got = find_place(town)
+    if not got["ok"]:
+        return None
+    if now and position_key(now) in got["all"]:
+        return now
+    return got["place"]
+
+
 def find_place(text) -> dict:
-    """{"ok": True, "place": {name, lat, lon}, "also": [labels]} or
-    {"ok": False, "error": a sentence}. Never a network call."""
+    """{"ok": True, "place": {name, lat, lon}, "also": [labels], "all": [the
+    position_key of every match]} or {"ok": False, "error": a sentence}.
+    Never a network call."""
     if not isinstance(text, str) or not text.strip():
         return {"ok": False, "error": "Type your town, or its position like 39.7, -105.0."}
     raw = " ".join(text.split())[:MAX_PLACE_CHARS]
     pos = parse_position(raw)
     if pos is not None:
         p = _clean_place({"name": f"{_round1(pos['lat']):.1f}, {_round1(pos['lon']):.1f}", **pos})
-        return {"ok": True, "place": p, "also": []}
+        return {"ok": True, "place": p, "also": [], "all": [position_key(p)]}
     idx = _index()
     town, _, rest = raw.partition(",")
     key = _fold(town)
@@ -503,7 +587,8 @@ def find_place(text) -> dict:
     best = found[0]
     p = _clean_place({"name": _label(best, idx), "lat": best[3], "lon": best[4]})
     also = [_label(r, idx) for r in found[1:4]]
-    return {"ok": True, "place": p, "also": also}
+    return {"ok": True, "place": p, "also": also,
+            "all": [position_key({"lat": _round1(r[3]), "lon": _round1(r[4])}) for r in found]}
 
 
 # --------------------------------------------------------------------------
@@ -866,16 +951,27 @@ def outside(clock: Optional[Callable[[], float]] = None) -> dict:
     return {**w["now"], TEMP: w["temp"]}
 
 
+def _shown_name(s: dict) -> str:
+    """The place's name; with the town's own name first when the owner gave a
+    town the list does not know a place by hand."""
+    town, name = s["town"], s["place"]["name"]
+    if not town or find_place(town)["ok"]:
+        return name
+    return town if parse_position(name) else f"{town} - the sky uses {name}"
+
+
 def view(*, here: bool = True) -> dict:
     s = load()
     place = s["place"]
     return {
         "available": True, "title": TITLE,
         "show": s["show"], "show_label": SHOW_LABEL, "show_detail": SHOW_DETAIL,
-        "place": dict(place) if place else None,
+        "town": s["town"],
+        "place": dict(place, name=_shown_name(s)) if place else None,
         "place_label": PLACE_LABEL,
         "place_detail": PLACE_DETAIL if here else PLACE_PHONE,
-        "place_none": PLACE_NONE, "forget_label": FORGET_LABEL,
+        "place_none": UNKNOWN_TOWN.format(town=s["town"]) if s["town"] else PLACE_NONE,
+        "forget_label": FORGET_LABEL,
         "can_set_place": True,
         "weather": weather_view(s),
         "why": s.get("why", ""),
@@ -1025,6 +1121,53 @@ def request_weather(src, *, gate: Optional[Callable] = None,
                  "view": view(here=here)}
 
 
+def _say_moved() -> None:
+    with _P_LOCK:
+        _P_STATE["last"].clear()
+        _P_STATE["last"].update(outcome="moved", why="", at=time.time(),
+                                message=LAST_WORDS["moved"])
+
+
+def _put_town(town: str, place: Optional[dict]) -> bool:
+    """Save the one town and its place. A waiting Open-Meteo card is withdrawn,
+    and Open-Meteo goes off unless this is the position it was approved for.
+    True when it went off. Raises when it could not be saved."""
+    with _S_LOCK:
+        s = load()
+        moved = s["weather"] == "open_meteo" and position_key(place) != s["open_meteo_for"]
+        changes = {"town": town, "place": place}
+        if moved:
+            changes.update(weather="off", open_meteo_for="")
+        _withdraw_pending()
+        _save(**changes)
+    if moved and place is not None:
+        _say_moved()
+    return moved
+
+
+def set_town(town: str) -> str:
+    """The town, set from Web search or by chat (jarvis_search.set_town, which
+    has checked it). Returns what it means for the sky, in words. Raises when
+    it could not be saved."""
+    got = find_place(town)
+    with _S_LOCK:
+        s = load()
+        # The same name again keeps a place the owner gave it by hand.
+        place = s["place"] if town == s["town"] else _place_for(town, s["place"])
+        moved = _put_town(town, place)
+    _audit("sky.place.set", {"moved_open_meteo_off": moved, "known": place is not None})
+    _ring()
+    if place is None:
+        said = ("The sun and moon cannot use it: it is not in the list of towns Atlas carries. "
+                "Type its position in Settings, Animal options, to show them.")
+    else:
+        said = f"The sun and moon use {place['name']}."
+        others = [a for a in got.get("also", []) if a != place["name"]]
+        if others:
+            said += " Also found: " + "; ".join(others) + "."
+    return said + (" " + LAST_WORDS["moved"] if moved else "")
+
+
 def request_place(text, *, here: bool) -> tuple:
     """Set the town. The owner's decision of 2026-10-29: it may be typed from
     either app, so `here` no longer refuses a caller - it stays in the
@@ -1035,47 +1178,47 @@ def request_place(text, *, here: bool) -> tuple:
     if not got["ok"]:
         return 400, {"ok": False, "error": got["error"]}
     place = got["place"]
-    with _S_LOCK:
-        s = load()
-        moved = s["weather"] == "open_meteo" and position_key(place) != s["open_meteo_for"]
-        changes = {"place": place}
-        if moved:
-            changes.update(weather="off", open_meteo_for="")
-        _withdraw_pending()
-        try:
-            _save(**changes)
-        except Exception as exc:
-            return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
-    if moved:
-        with _P_LOCK:
-            _P_STATE["last"].clear()
-            _P_STATE["last"].update(outcome="moved", why="", at=time.time(),
-                                    message=LAST_WORDS["moved"])
+    WS = _search()
+    try:
+        with _S_LOCK:
+            before = load()["town"]
+            if parse_position(text) is None:
+                town = _town_name(place["name"]) or _town_name(text)
+            else:
+                # A position for a town the list does not know keeps its name.
+                town = before if before and not find_place(before)["ok"] else ""
+            moved = _put_town(town, place)
+        if WS is not None:
+            WS.drop_old_town()
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     _audit("sky.place.set", {"moved_open_meteo_off": moved})
     said = f"Set to {place['name']}."
     if got["also"]:
         said += (" Also found: " + "; ".join(got["also"]) + ". To pick another, add its state "
                  "or country after a comma.")
+    if WS is not None and WS.settings()["near_me"]:
+        said += (" \"Near me\" searches use your town too." if town else
+                 " \"Near me\" searches need a town's name, so they add none now.")
     if moved:
         said += " " + LAST_WORDS["moved"]
     return 200, {"ok": True, "said": said, "view": view(here=here)}
 
 
 def forget_place(*, here: bool) -> tuple:
-    """At once, from either app: less is known, never more."""
-    with _S_LOCK:
-        s = load()
-        changes = {"place": None}
-        if s["weather"] == "open_meteo":
-            changes.update(weather="off", open_meteo_for="")
-        _withdraw_pending()
-        try:
-            _save(**changes)
-        except Exception as exc:
-            return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    """At once, from either app: less is known, never more. Web search's copy
+    of the switch goes off with it, so a town typed here later is not sent."""
+    try:
+        _put_town("", None)
+        WS = _search()
+        if WS is not None:
+            WS.drop_old_town(forgotten=True)
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     _audit("sky.place.forget", {})
-    return 200, {"ok": True, "said": "Forgotten. There is no sun or moon to show until you "
-                                     "type a town again.", "view": view(here=here)}
+    return 200, {"ok": True, "said": "Forgotten. Atlas has no town now: there is no sun or moon to "
+                                     "show, and \"near me\" searches add none.",
+                 "view": view(here=here)}
 
 
 def handle_post(body, *, here: bool, deps: Optional[Deps] = None) -> tuple:
@@ -1195,6 +1338,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
     _ARMED = True
+    try:
+        # The town Web search kept for itself before 2026-12-27 comes here once.
+        _search().drop_old_town()
+    except Exception:
+        pass        # read from the old place until it can be written
     s = load()
     return (f"  sky        Sun, moon and weather: sun and moon {'on' if s['show'] else 'off'}, "
             f"weather {s['weather'].replace('_', ' ')}")

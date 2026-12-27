@@ -17321,7 +17321,7 @@ The owner chose this group on 2026-09-28, from
 
 Two options for the animal faces, both off until switched on: the real sun
 and moon for your town behind the animal, and rain, snow or wind. You type
-your town once on the PC (Settings, "Animal options");
+your town once (Settings, "Animal options", or Web search: it is one town);
 the PC finds it in a list of towns it carries and keeps only a rough
 position. Nothing goes online for the sun and moon - each app works them out
 itself. The weather comes from your own Home Assistant, or from Open-Meteo

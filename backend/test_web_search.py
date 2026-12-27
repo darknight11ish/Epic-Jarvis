@@ -178,6 +178,7 @@ def reset(**settings):
     p = WS.settings_path()
     if p.exists():
         p.unlink()
+    p.with_name("sky.json").unlink(missing_ok=True)       # the one town is kept there
     if settings:
         p.parent.mkdir(parents=True, exist_ok=True)
         base = {"provider": "searxng", "searxng_url": WS.DEFAULT_SEARXNG_URL,
@@ -1297,7 +1298,7 @@ def t_settings_and_the_card_to_ask_less():
     check("no file: SearXNG on this PC, asking only when private things could slip in",
           s == {"provider": "searxng", "searxng_url": "http://127.0.0.1:8888",
                 "ask_every_time": False, "enabled": True, "archive": True,
-                "read_pages": True, "town": "", "why": ""}, s)
+                "read_pages": True, "town": "", "near_me": False, "why": ""}, s)
     WS.settings_path().parent.mkdir(parents=True, exist_ok=True)
     WS.settings_path().write_text("{nope", encoding="utf-8")
     s = WS.settings()
@@ -1816,6 +1817,103 @@ def t_near_me_town():
     check("... removed by chat", WS.settings()["town"] == "")
 
 
+def t_one_town_for_both_places():
+    """The owner's pick of 2026-12-27: one saved town, two separate consents."""
+    import jarvis_quick as Q
+    import jarvis_sky as SK
+    near = lambda: WS.with_town("pizza near me", "pizza near me", False)
+    say = lambda words: Q._run_town(Q._town_intent(words)).reply
+    raw = lambda: json.loads(WS.settings_path().read_text(encoding="utf-8"))
+
+    reset()
+    SK.request_place("Denver", here=True)
+    check("a town typed for the sky shows in Web search",
+          WS.view()["town"] == "Denver, Colorado, United States", WS.view()["town"])
+    check("... but is not sent until \"near me\" is on", near() == "pizza near me", near())
+    check("the status says so", "do not add it" in say("what is my town?"), say("what is my town?"))
+    code, out = WS.handle_settings({"near_me": True})
+    check("switched on: sent in those searches", code == 200 and "near Denver" in near(), out)
+    code, out = SK.request_place("Boston", here=False)
+    check("on, a new town typed for the sky is the one sent, and it says so",
+          "near Boston" in near() and "Near me" in out["said"], out["said"])
+    said = say("set my town to Flint, MI")
+    check("by chat: both places change", WS.settings()["town"] == "Flint, MI"
+          and "Michigan" in SK.view()["place"]["name"] and "Michigan" in said, said)
+    say("stop using my town in near me searches")
+    check("off by chat: kept, not sent", near() == "pizza near me"
+          and WS.settings()["town"] == "Flint, MI" and SK.view()["place"])
+    say("use my town in near me searches")
+    check("... and on again", "near Flint, MI" in near(), near())
+    SK.forget_place(here=True)
+    check("forgotten in one place is forgotten in both, and \"near me\" goes off",
+          WS.settings()["town"] == "" and WS.settings()["near_me"] is False and not SK.view()["place"])
+    SK.request_place("Denver", here=True)
+    check("... so a town typed for the sky afterwards is not sent", near() == "pizza near me")
+    say("forget my town")
+    check("... nor \"near me\" switched on with no town",
+          WS.handle_settings({"near_me": True})[0] == 409)
+
+    reset()
+    said = say("set my town to Tinyplaceville, WA")
+    v = SK.view()
+    check("a town the sky does not know: saved, and the sky says it cannot use it",
+          "cannot use it" in said and v["place"] is None and "Tinyplaceville" in v["place_none"], (said, v["place_none"]))
+    SK.request_place("48.1, -121.9", here=True)
+    v = SK.view()
+    check("its position gives the sky a place and keeps the name",
+          v["place"]["name"] == "Tinyplaceville, WA" and v["place"]["lat"] == 48.1
+          and WS.settings()["town"] == "Tinyplaceville, WA", v["place"])
+    SK.request_place("Denver", here=True)
+    SK.request_place("48.1, -121.9", here=True)
+    check("a position after a town the list knows replaces it, and is never searched for",
+          WS.settings()["town"] == "" and near() == "pizza near me", WS.settings()["town"])
+
+    # Open-Meteo's yes is for one position, whoever moves the town.
+    reset()
+    SK.request_place("Denver", here=True)
+    SK._save(weather="open_meteo", open_meteo_for="39.7,-105.0")
+    said = say("set my town to Denver")
+    check("the same place by chat leaves Open-Meteo on", SK.load()["weather"] == "open_meteo", said)
+    said = say("set my town to Boston")
+    check("another town by chat switches Open-Meteo off, and says so",
+          SK.load()["weather"] == "off" and "switched off" in said, said)
+
+    # What was saved before there was one town.
+    def before(town, place, **sky):
+        reset(**({"town": town} if town else {}))
+        if place:
+            doc = {"show": True, "place": SK.find_place(place)["place"], **sky}
+            SK.settings_path().write_text(json.dumps(doc), encoding="utf-8")
+
+    before("Everett, WA", None)
+    check("only Web search's: both places have it, still sent",
+          "near Everett, WA" in near() and "Washington" in SK.view()["place"]["name"])
+    before(None, "Denver")
+    check("only the sky's: both places have it, still not sent",
+          WS.settings()["town"].startswith("Denver") and near() == "pizza near me")
+    before("Springfield", "Springfield, Illinois")
+    check("the same name in both: the sky keeps the one it had",
+          "Illinois" in SK.view()["place"]["name"], SK.view()["place"])
+    before("Tinyplaceville", "Everett, WA")
+    check("Web search's is not in the list: its name, and the sky's own place",
+          WS.settings()["town"] == "Tinyplaceville"
+          and SK.view()["place"]["name"].startswith("Tinyplaceville - the sky uses Everett"), SK.view()["place"])
+    before("Boston", "Denver", weather="open_meteo", open_meteo_for="39.7,-105.0")
+    check("two different towns: Web search's wins, and Open-Meteo is not sent it",
+          "Massachusetts" in SK.view()["place"]["name"] and SK.load()["weather"] == "off")
+    WS.handle_settings({"archive": False})
+    check("saving another setting carries the town over and leaves one copy",
+          "town" not in raw() and raw()["near_me"] is True and "near Boston" in near()
+          and json.loads(SK.settings_path().read_text(encoding="utf-8"))["town"] == "Boston", raw())
+    check("... and the sky says why Open-Meteo is off",
+          "switched off" in SK.view()["weather"]["last"]["message"])
+    before("Boston", None)
+    SK.settings_path().write_text("{nope", encoding="utf-8")
+    WS.handle_settings({"archive": False})
+    check("a damaged sky file: Web search's copy is not lost", raw().get("town") == "Boston", raw())
+    SK._reset_for_tests()
+
+
 def t_a_chat_search_reads_pages():
     reset()
     gates, told, summary, seen = _turn()
@@ -2216,7 +2314,7 @@ if __name__ == "__main__":
                t_choosing_a_provider_tests_it_first_and_keeps_the_old_one,
                t_test_search_reports_plainly, t_no_card_for_the_owners_own_question,
                t_a_card_when_private_things_could_slip_in, t_only_a_person_s_yes_runs_it,
-               t_the_top_pages_are_read, t_near_me_town, t_a_chat_search_reads_pages,
+               t_the_top_pages_are_read, t_near_me_town, t_one_town_for_both_places, t_a_chat_search_reads_pages,
                t_refusals_that_never_ask, t_recalled_memory_is_read_off_the_facts_block,
                t_saved_facts_ask_only_when_repeated_or_sensitive, t_when_in_doubt_it_asks,
                t_the_word_comparison, t_recalled_facts_are_read_off_the_block,

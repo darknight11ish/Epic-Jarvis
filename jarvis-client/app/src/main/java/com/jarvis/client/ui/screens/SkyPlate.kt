@@ -155,8 +155,7 @@ internal fun SkySection() {
                         Gap(6)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Found by your PC, in the list of towns it carries - nothing is " +
-                                    "sent anywhere by typing it.",
+                                "Found by your PC, in the list of towns it carries.",
                                 style = MaterialTheme.typography.labelSmall, color = chrome.textLo,
                                 modifier = Modifier.weight(1f),
                             )

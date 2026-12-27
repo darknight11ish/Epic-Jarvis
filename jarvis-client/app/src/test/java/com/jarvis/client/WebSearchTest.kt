@@ -146,6 +146,7 @@ class WebSearchTest {
     fun theTownForNearMeIsOneChange() {
         assertEquals("""{"town":"Flint, MI"}""", WebSearch.townBody("  Flint, MI "))
         assertEquals("""{"town":""}""", WebSearch.townBody(""))
+        assertEquals("""{"near_me":false}""", WebSearch.nearMeBody(false))
         assertNull(WebSearch.townBody("x".repeat(WebSearch.TOWN_MAX + 1)))
     }
 }

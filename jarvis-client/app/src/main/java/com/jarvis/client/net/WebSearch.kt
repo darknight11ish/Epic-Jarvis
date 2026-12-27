@@ -99,8 +99,12 @@ object WebSearch {
     const val ADDRESS_SAVE = "Save address"
     const val TOWN_LABEL = "Your town"
     const val TOWN_DETAIL =
-        "Added to \"near me\" searches, so the search service you chose sees it in those searches. " +
-            "Never added to other searches or in a temporary chat. Leave it empty to remove it."
+        "The same town the sun and moon use, so changing it here changes both. Saving it here turns " +
+            "on \"near me\" below. Leave it empty to forget it in both places."
+    const val NEAR_ME_LABEL = "Use my town in \"near me\" searches"
+    const val NEAR_ME_DETAIL =
+        "The search service you chose sees your town in those searches. Never added to other " +
+            "searches or in a temporary chat."
     const val TOWN_SAVE = "Save town"
     const val TOWN_MAX = 60
     const val KEYS_TITLE = "Keys"
@@ -156,10 +160,14 @@ object WebSearch {
         val askLabel: String,
         val askDetail: String,
         val keyEntry: String,
-        /** The town for "near me" searches; null from an older PC, so it is not shown. */
+        /** The one town, the sky's too; null from an older PC, so it is not shown. */
         val town: String?,
         val townLabel: String,
         val townDetail: String,
+        /** Whether "near me" searches use the town; null from an older PC, so it is not shown. */
+        val nearMe: Boolean?,
+        val nearMeLabel: String,
+        val nearMeDetail: String,
         val waiting: Boolean,
         val last: String,
     )
@@ -209,6 +217,9 @@ object WebSearch {
             town = (body["town"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim(),
             townLabel = body.text("town_label") ?: TOWN_LABEL,
             townDetail = body.text("town_detail") ?: TOWN_DETAIL,
+            nearMe = body.flag("near_me"),
+            nearMeLabel = body.text("near_me_label") ?: NEAR_ME_LABEL,
+            nearMeDetail = body.text("near_me_detail") ?: NEAR_ME_DETAIL,
             waiting = body.flag("waiting") == true,
             last = (body["last"] as? JsonObject)?.text("message") ?: "",
         )
@@ -243,7 +254,10 @@ object WebSearch {
         return JsonObject(mapOf("searxng_url" to JsonPrimitive(u))).toString()
     }
 
-    /** ONE change: the town for "near me" searches; empty removes it. */
+    /** ONE change: whether "near me" searches use the town. */
+    fun nearMeBody(on: Boolean): String = JsonObject(mapOf("near_me" to JsonPrimitive(on))).toString()
+
+    /** ONE change: the one town, here and for the sky; empty forgets it. */
     fun townBody(town: String): String? {
         val t = town.trim()
         if (t.length > TOWN_MAX) return null

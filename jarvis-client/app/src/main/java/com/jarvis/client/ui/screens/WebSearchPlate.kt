@@ -268,6 +268,22 @@ internal fun WebSearchSection(canAct: Boolean) {
                                     // Read back what the PC saved.
                                     town = null
                                 })
+                            // With no town there is nothing to switch.
+                            v.nearMe?.takeIf { saved.isNotEmpty() }?.let { on ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(v.nearMeLabel, style = MaterialTheme.typography.titleSmall,
+                                        color = chrome.textHi, modifier = Modifier.weight(1f))
+                                    Spacer(Modifier.width(8.dp))
+                                    Toggle(
+                                        checked = on,
+                                        onCheckedChange = { want -> change(WebSearch.nearMeBody(want)) },
+                                        enabled = canAct && !busy,
+                                        modifier = Modifier.semantics { contentDescription = v.nearMeLabel },
+                                    )
+                                }
+                                Text(v.nearMeDetail, style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textLo)
+                            }
                         }
                     }
 

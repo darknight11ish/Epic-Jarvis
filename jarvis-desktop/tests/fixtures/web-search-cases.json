@@ -24,6 +24,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "brave",
    "providers": [
     {
@@ -115,7 +118,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""
@@ -144,6 +147,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": null,
    "providers": [
     {
@@ -235,7 +241,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": "the web search settings file is damaged, so Jarvis does not know which search you chose and searches nothing. Choose a search again in Settings, Web search, to rewrite it"
@@ -264,6 +270,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "searxng",
    "providers": [
     {
@@ -355,7 +364,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""
@@ -384,6 +393,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "duckduckgo",
    "providers": [
     {
@@ -475,7 +487,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""
@@ -504,6 +516,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "exa",
    "providers": [
     {
@@ -595,7 +610,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""
@@ -625,6 +640,9 @@
       "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
      }
     ],
+    "near_me": false,
+    "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+    "near_me_label": "Use my town in \"near me\" searches",
     "ok": true,
     "provider": "searxng",
     "providers": [
@@ -718,7 +736,7 @@
     "searxng_url": "http://192.168.1.20:8888",
     "test_query": "wikipedia",
     "town": "",
-    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
     "town_label": "Your town",
     "waiting": false,
     "why": ""
@@ -758,6 +776,9 @@
       "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
      }
     ],
+    "near_me": false,
+    "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+    "near_me_label": "Use my town in \"near me\" searches",
     "ok": true,
     "provider": "searxng",
     "providers": [
@@ -851,7 +872,7 @@
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
     "town": "",
-    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
     "town_label": "Your town",
     "waiting": false,
     "why": ""
@@ -890,6 +911,9 @@
       "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
      }
     ],
+    "near_me": false,
+    "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+    "near_me_label": "Use my town in \"near me\" searches",
     "ok": true,
     "provider": "searxng",
     "providers": [
@@ -983,7 +1007,7 @@
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
     "town": "",
-    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
     "town_label": "Your town",
     "waiting": false,
     "why": ""
@@ -1023,6 +1047,9 @@
       "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
      }
     ],
+    "near_me": false,
+    "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+    "near_me_label": "Use my town in \"near me\" searches",
     "ok": true,
     "provider": "duckduckgo",
     "providers": [
@@ -1116,7 +1143,7 @@
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
     "town": "",
-    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
     "town_label": "Your town",
     "waiting": false,
     "why": ""
@@ -1147,6 +1174,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "searxng",
    "providers": [
     {
@@ -1238,7 +1268,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""
@@ -1267,6 +1297,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "searxng",
    "providers": [
     {
@@ -1358,7 +1391,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""
@@ -1387,6 +1420,9 @@
      "why": "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025."
     }
    ],
+   "near_me": false,
+   "near_me_detail": "The search service you chose sees your town in those searches. Never added to other searches or in a temporary chat.",
+   "near_me_label": "Use my town in \"near me\" searches",
    "provider": "tavily",
    "providers": [
     {
@@ -1478,7 +1514,7 @@
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
    "town": "",
-   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_detail": "The same town the sun and moon use, so changing it here changes both. Saving it here turns on \"near me\" below. Leave it empty to forget it in both places.",
    "town_label": "Your town",
    "waiting": false,
    "why": ""

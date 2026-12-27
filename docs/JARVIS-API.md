@@ -9527,11 +9527,19 @@ warning card, or with `"read_pages": false` in `web-search.json` (there is
 no switch in the apps yet).
 
 **"Near me" and the town** (the owner, 2026-12-22: "Type it once").
-`GET /api/search` adds `town`, `town_label`, `town_detail`;
+Since 2026-12-27 there is ONE town, kept in `sky.json` and shared with the
+sun and moon (section 89.2): set or forgotten in either place, or by chat,
+it changes in both. `GET /api/search` adds `town`, `town_label`,
+`town_detail`, `near_me`, `near_me_label`, `near_me_detail`;
 `POST /api/search/settings {"town": "..."}` saves it (immediate, no card;
-up to 60 letters, numbers, spaces, commas, full stops, hyphens; `""` removes
-it). Chat: "set my town to ...", "forget my town", "what town do you use".
-`jarvis_search.with_town` adds it to a chat search only when the owner's own
+up to 60 letters, numbers, spaces, commas, full stops, hyphens; `""` forgets
+it) and turns `near_me` on. `{"near_me": true | false}` says whether these
+searches use the town (immediate; 409 with no town). A town typed for the sky
+does not turn it on, and forgetting the town turns it off. Chat: "set my town
+to ...", "forget my town", "what town do you use", "use my town in near me
+searches", "stop using my town in near me searches".
+`jarvis_search.with_town` adds it to a chat search only while `near_me` is on
+and only when the owner's own
 newest message asks for something near them ("near me", "nearby", "the
 nearest ..."), never in a temporary chat, and never to scheduled searches.
 The search service sees it in those searches, and a search card shows the
@@ -21721,6 +21729,7 @@ away.
 ```
 {"available": true, "title": "Sun, moon and weather",
  "show": bool, "show_label", "show_detail",
+ "town": "" | "Denver, Colorado, United States",
  "place": null | {"name": "Denver, Colorado, United States", "lat": 39.7, "lon": -105.0},
  "place_label", "place_detail" (words for the app asking; the phone's invite it to type one too),
  "place_none", "forget_label", "can_set_place": bool (true on both apps since 2026-10-29),
@@ -21747,6 +21756,17 @@ US, Canada, the UK, Ireland, Australia and New Zealand, 50,000 or more
 elsewhere, and every capital; about 16,000. Accents and "Saint"/"St." are
 ignored; "Portland" means the bigger one, and "Portland, Maine" or "Portland,
 ME" picks; a town not in the list says so and suggests typing the position.
+
+**One town (2026-12-27).** `sky.json`'s `town` is the one name, and the view
+carries it as `town`; Web search reads it (section 23). A town saved in Web
+search or by chat that the list does not know leaves `place` null, and
+`place_none` says so by name; typing its position then sets the place and
+keeps the name. A position typed when there is no such name leaves `town`
+empty: a position is never put into a search. Values saved before: only one
+set, both places take it; both set, Web search's wins (Open-Meteo goes off if
+that moves the position), except that a name the list does not know keeps the
+sky's own place. `near_me` starts on only where Web search had a town.
+
 **No geocoding service is ever asked.** Only the position rounded to 0.1
 degree (about 11 km) is kept, in `<config dir>/sky.json`, beside the name as
 the list spells it. It is never written to the log or the audit log (counts

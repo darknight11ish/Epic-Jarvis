@@ -103,7 +103,7 @@ pub(crate) fn change_answer(status: u16, body: &str) -> Result<serde_json::Value
     Err(backend_refusal(status, body))
 }
 
-/// The body of ONE change. Exactly one of the five; a provider must be one
+/// The body of ONE change. Exactly one of them; a provider must be one
 /// of the six; an address is text of a sane length (the PC decides whether
 /// it is the owner's own network); `enabled` is the web search on/off switch
 /// (off at once, on through ONE approval card).
@@ -114,13 +114,15 @@ pub(crate) fn setting_body(
     enabled: Option<bool>,
     archive: Option<bool>,
     town: Option<&str>,
+    near_me: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let given = provider.is_some() as u8
         + searxng_url.is_some() as u8
         + ask_every_time.is_some() as u8
         + enabled.is_some() as u8
         + archive.is_some() as u8
-        + town.is_some() as u8;
+        + town.is_some() as u8
+        + near_me.is_some() as u8;
     if given != 1 {
         return Err("Change one setting at a time.".to_string());
     }
@@ -146,6 +148,9 @@ pub(crate) fn setting_body(
     }
     if let Some(on) = enabled {
         return Ok(serde_json::json!({ "enabled": on }));
+    }
+    if let Some(on) = near_me {
+        return Ok(serde_json::json!({ "near_me": on }));
     }
     if let Some(on) = archive {
         return Ok(serde_json::json!({ "archive": on }));
@@ -199,6 +204,7 @@ pub async fn get_web_search(app: AppHandle) -> Result<serde_json::Value, String>
 /// on, raises an approval card on the PC; nothing else asks. Held on a stale
 /// link.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn set_web_search(
     app: AppHandle,
     provider: Option<String>,
@@ -207,6 +213,7 @@ pub async fn set_web_search(
     enabled: Option<bool>,
     archive: Option<bool>,
     town: Option<String>,
+    near_me: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let body = setting_body(
         provider.as_deref(),
@@ -215,6 +222,7 @@ pub async fn set_web_search(
         enabled,
         archive,
         town.as_deref(),
+        near_me,
     )?;
     if stale(&app) {
         return Err(STALE.to_string());
@@ -349,7 +357,7 @@ mod tests {
     #[test]
     fn exactly_one_change_per_request() {
         assert_eq!(
-            setting_body(Some("exa"), None, None, None, None, None).unwrap(),
+            setting_body(Some("exa"), None, None, None, None, None, None).unwrap(),
             serde_json::json!({"provider": "exa"})
         );
         assert_eq!(
@@ -359,43 +367,48 @@ mod tests {
                 None,
                 None,
                 None,
+                None,
                 None
             )
             .unwrap(),
             serde_json::json!({"searxng_url": "http://127.0.0.1:8888"})
         );
         assert_eq!(
-            setting_body(None, None, Some(false), None, None, None).unwrap(),
+            setting_body(None, None, Some(false), None, None, None, None).unwrap(),
             serde_json::json!({"ask_every_time": false})
         );
-        assert!(setting_body(None, None, None, None, None, None).is_err());
+        assert!(setting_body(None, None, None, None, None, None, None).is_err());
         assert_eq!(
-            setting_body(None, None, None, None, None, Some(" Flint, MI ")).unwrap(),
+            setting_body(None, None, None, None, None, Some(" Flint, MI "), None).unwrap(),
             serde_json::json!({"town": "Flint, MI"})
         );
-        assert!(setting_body(Some("exa"), None, Some(true), None, None, None).is_err());
+        assert!(setting_body(Some("exa"), None, Some(true), None, None, None, None).is_err());
         assert_eq!(
-            setting_body(Some("brave"), None, None, None, None, None).unwrap(),
+            setting_body(Some("brave"), None, None, None, None, None, None).unwrap(),
             serde_json::json!({"provider": "brave"})
         );
         assert_eq!(
-            setting_body(Some("deepseek"), None, None, None, None, None).unwrap(),
+            setting_body(Some("deepseek"), None, None, None, None, None, None).unwrap(),
             serde_json::json!({"provider": "deepseek"})
         );
-        assert!(setting_body(Some("whoogle"), None, None, None, None, None).is_err());
+        assert!(setting_body(Some("whoogle"), None, None, None, None, None, None).is_err());
         assert_eq!(
-            setting_body(None, None, None, Some(false), None, None).unwrap(),
+            setting_body(None, None, None, Some(false), None, None, None).unwrap(),
             serde_json::json!({"enabled": false})
         );
         assert_eq!(
-            setting_body(None, None, None, Some(true), None, None).unwrap(),
+            setting_body(None, None, None, Some(true), None, None, None).unwrap(),
             serde_json::json!({"enabled": true})
         );
-        assert!(setting_body(None, None, Some(true), Some(true), None, None).is_err());
-        assert!(setting_body(None, Some(&"x".repeat(201)), None, None, None, None).is_err());
+        assert!(setting_body(None, None, Some(true), Some(true), None, None, None).is_err());
+        assert!(setting_body(None, Some(&"x".repeat(201)), None, None, None, None, None).is_err());
         assert_eq!(
-            setting_body(None, None, None, None, Some(false), None).unwrap(),
+            setting_body(None, None, None, None, Some(false), None, None).unwrap(),
             serde_json::json!({"archive": false})
+        );
+        assert_eq!(
+            setting_body(None, None, None, None, None, None, Some(true)).unwrap(),
+            serde_json::json!({"near_me": true})
         );
     }
 }

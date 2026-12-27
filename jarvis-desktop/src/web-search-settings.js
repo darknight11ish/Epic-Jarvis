@@ -23,7 +23,7 @@
  * @module web-search-settings
  */
 
-import { announce, currentLink, linkWords, onLink, onQueue } from "./jarvis-link.js";
+import { announce, currentLink, linkWords, onEvent, onLink, onQueue } from "./jarvis-link.js";
 import {
   OFF_LINE,
   WAITING_CARD,
@@ -71,6 +71,9 @@ const ws = {
   town: $("ws-town"),
   townNote: $("ws-town-note"),
   townSave: $("ws-town-save"),
+  nearMe: $("ws-near-me"),
+  nearMeLabel: $("ws-near-me-label"),
+  nearMeDetail: $("ws-near-me-detail"),
   keyEntry: $("ws-key-entry"),
   keys: $("ws-keys"),
   enabled: $("ws-enabled"),
@@ -237,6 +240,12 @@ function paint() {
   say(ws.townNote, view.townDetail);
   ws.townSave.textContent = TOWN_SAVE;
   ws.townSave.dataset.live = "true";
+  // With no town there is nothing to switch.
+  ws.nearMe.closest("label").hidden = view.nearMe === null || !view.town;
+  ws.nearMe.checked = view.nearMe === true;
+  ws.nearMe.dataset.live = "true";
+  ws.nearMeLabel.textContent = view.nearMeLabel;
+  ws.nearMeDetail.textContent = view.nearMeDetail;
   say(ws.keyEntry, view.keyEntry);
   paintKeys();
   ws.enabled.checked = view.enabled;
@@ -356,6 +365,7 @@ async function runTest() {
 if (ws.section) {
   ws.addressSave.addEventListener("click", () => change({ searxngUrl: ws.address.value }));
   ws.townSave.addEventListener("click", () => change({ town: ws.town.value }));
+  ws.nearMe.addEventListener("change", () => change({ nearMe: ws.nearMe.checked }));
   ws.ask.addEventListener("change", () => {
     const on = ws.ask.checked;
     // Shown as it really is until the PC says otherwise: turning it off
@@ -377,6 +387,9 @@ onLink(() => syncButtons());
 // A card answered (or expired): "Ask before every web search" may have
 // changed. onQueue also delivers the current queue at once - the first read.
 onQueue(() => load());
+// The town is the sky's too (Animal options, or the phone): the PC rings `sky`
+// when it changes.
+onEvent((frame) => { if (frame && frame.kind === "sky" && !busy) load(); });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) load();
 });

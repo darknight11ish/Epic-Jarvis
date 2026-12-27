@@ -1630,7 +1630,9 @@ that is not sensitive reaches the words unasked only if it is REWORDED
 **"Near me"** (the owner, 2026-12-22). The town the owner typed once (desktop
 or phone Settings, or by chat) is added to a chat search only when their own
 message asks for something near them. It leaves the PC inside those search
-words and no others. See docs/JARVIS-API.md section 23.
+words and no others. Since 2026-12-27 it is the same saved town as the sun and
+moon's; the consents stay apart: `near_me` for searches, one card per position
+for Open-Meteo. See docs/JARVIS-API.md section 23.
 
 **Reading the top results** (the owner, 2026-12-22). A chat search also opens its
 first 2 results with no card of their own, so those two websites see this PC's

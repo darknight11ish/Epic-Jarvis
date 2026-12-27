@@ -354,11 +354,11 @@ def settings() -> dict:
     except FileNotFoundError:
         return {"provider": DEFAULT_PROVIDER, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": False, "enabled": True, "archive": True,
-                "read_pages": True, "town": "", "why": ""}
+                "read_pages": True, "town": _town(), "near_me": False, "why": ""}
     except OSError as exc:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
-                "town": "", "why": f"the web search settings file could not be read "
+                "town": _town(), "near_me": False, "why": f"the web search settings file could not be read "
                        f"({type(exc).__name__}), so Jarvis searches nothing"}
     try:
         doc = json.loads(raw)
@@ -367,7 +367,7 @@ def settings() -> dict:
     except Exception:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
-                "town": "", "why": _DAMAGED}
+                "town": _town(), "near_me": False, "why": _DAMAGED}
     provider = doc.get("provider", DEFAULT_PROVIDER)
     url = doc.get("searxng_url", DEFAULT_SEARXNG_URL)
     ask = doc.get("ask_every_time", False)
@@ -392,14 +392,51 @@ def settings() -> dict:
     read_pages = doc.get("read_pages", True)
     if not isinstance(read_pages, bool):
         read_pages, why = False, why or _DAMAGED
-    # The owner's town, for "near me" searches. Anything odd reads as none.
-    town, problem = clean_town(doc.get("town", ""))
+    # Whether "near me" searches use the town. A file from before 2026-12-27
+    # kept a town of its own instead, and having one meant yes.
+    near_me = doc.get("near_me")
+    if not isinstance(near_me, bool):
+        near_me = bool(clean_town(doc.get("town", ""))[0])
     return {"provider": provider, "searxng_url": url, "ask_every_time": ask,
             "enabled": enabled, "archive": archive, "read_pages": read_pages,
-            "town": "" if problem else town, "why": why}
+            "town": _town(), "near_me": near_me, "why": why}
+
+
+def _town() -> str:
+    """The one town Atlas has, "" for none (jarvis_sky.py keeps it)."""
+    try:
+        import jarvis_sky
+        return str(jarvis_sky.load().get("town") or "")
+    except Exception:
+        return ""
+
+
+def old_town() -> str:
+    """The town this file kept for itself before 2026-12-27, or ""."""
+    try:
+        doc = json.loads(settings_path().read_text(encoding="utf-8"))
+        return clean_town(doc.get("town", ""))[0]
+    except Exception:
+        return ""
+
+
+def drop_old_town(*, forgotten: bool = False) -> None:
+    """The town was changed: take the old copy out of this file. `forgotten`
+    also turns "near me" off. Writes nothing when there is nothing to change."""
+    if old_town() or (forgotten and settings()["near_me"]):
+        _save(**({"near_me": False} if forgotten else {}))
 
 
 def _save(**changes) -> dict:
+    # The old copy of the town goes only once jarvis_sky.py holds it.
+    old = old_town()
+    if old:
+        try:
+            import jarvis_sky
+            if jarvis_sky.adopt_town():
+                old = ""
+        except Exception:
+            pass
     with _SETTINGS_LOCK:
         cur = settings()
         # A damaged file's provider stays unknown (null) until the owner
@@ -410,7 +447,9 @@ def _save(**changes) -> dict:
                "enabled": cur["enabled"],
                "archive": cur["archive"],
                "read_pages": cur["read_pages"],
-               "town": cur["town"]}
+               "near_me": cur["near_me"]}
+        if old:
+            new["town"] = old
         new.update(changes)
         new["changed"] = time.time()
         p = settings_path()
@@ -2205,15 +2244,19 @@ def read_top(results, *, seconds: float = READ_SECONDS) -> list:
 # --------------------------------------------------------------------------
 #   "Near me" (the owner, 2026-12-22: "Type it once")
 # --------------------------------------------------------------------------
-# The owner types a town once; it is kept in web-search.json and added to a
-# chat search only when their own newest message asks for something near
-# them. The search service sees it in those searches, and only those. Never in
+# The owner types a town once; jarvis_sky.py keeps it, for the sun and moon
+# too (one town since 2026-12-27). It is added to a chat search only while
+# `near_me` here is on, and only when their own newest message asks for
+# something near them. Typing a town in Web search or by chat turns it on, as
+# saving one here always did; a town typed for the sky does not. The search service sees it in those searches, and only those. Never in
 # a temporary (Incognito) chat. Never guessed from anything.
 
 TOWN_LABEL = "Your town"
-TOWN_DETAIL = ("Added to \"near me\" searches, so the search service you chose sees it in "
-               "those searches. Never added to other searches or in a temporary chat. Leave "
-               "it empty to remove it.")
+TOWN_DETAIL = ("The same town the sun and moon use, so changing it here changes both. Saving it "
+               "here turns on \"near me\" below. Leave it empty to forget it in both places.")
+NEAR_ME_LABEL = "Use my town in \"near me\" searches"
+NEAR_ME_DETAIL = ("The search service you chose sees your town in those searches. Never added to "
+                  "other searches or in a temporary chat.")
 TOWN_MAX = 60
 _TOWN_OK = re.compile(r"(?:[^\W_]|[ ,.'\u2019-])+\Z")
 
@@ -2239,18 +2282,42 @@ def clean_town(text) -> tuple:
 
 
 def set_town(text) -> tuple:
-    """Save, change or ("" ) remove the town. Immediate: the owner typed it."""
+    """Save, change or ("" ) remove the one town. Immediate: the owner typed
+    it. Saving one here also turns "near me" on."""
     town, why = clean_town(text)
     if why:
         return 400, {"ok": False, "error": f"That town was not saved: {why}."}
     try:
-        _save(town=town)
+        import jarvis_sky
+        if town:
+            sky = jarvis_sky.set_town(town)
+            _save(near_me=True)
+        else:
+            code, out = jarvis_sky.forget_place(here=True)
+            if code != 200:
+                return code, {"ok": False, "error": out["error"]}
+            jarvis_sky.publish("sky", {"changed": True})
     except Exception as exc:
         return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     _audit("web_search.town", {"set": bool(town)})
     said = (f"Saved. \"Near me\" searches will add {town}, so the search service will see it "
-            f"in those searches." if town else
-            "Removed. \"Near me\" searches no longer add a town.")
+            f"in those searches. {sky}" if town else out["said"])
+    return 200, {"ok": True, "waiting": False, "said": said, **view()}
+
+
+def set_near_me(on: bool) -> tuple:
+    """Whether "near me" searches use the town. At once either way: it is the
+    owner's own switch, and its words say who sees the town."""
+    if on and not _town():
+        return 409, {"ok": False, "error": "Type your town first."}
+    try:
+        _save(near_me=on)
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    _audit("web_search.near_me", {"on": on})
+    said = (f"\"Near me\" searches will add {_town()}, so the search service will see it in "
+            f"those searches." if on else
+            "\"Near me\" searches no longer add your town. The sun and moon still use it.")
     return 200, {"ok": True, "waiting": False, "said": said, **view()}
 
 
@@ -2262,7 +2329,8 @@ def with_town(query, own_words: str, temporary: bool, s: Optional[dict] = None):
         return query
     if not own_words or not _NEAR_ME.search(own_words):
         return query
-    town = (s if s is not None else settings()).get("town") or ""
+    s = s if s is not None else settings()
+    town = (s.get("town") or "") if s.get("near_me") is True else ""
     first = town.split(",")[0].strip().lower()
     if not first or re.search(rf"\b{re.escape(first)}\b", query.lower()):
         return query
@@ -2348,6 +2416,9 @@ def view() -> dict:
         "town": s["town"],
         "town_label": TOWN_LABEL,
         "town_detail": TOWN_DETAIL,
+        "near_me": s["near_me"],
+        "near_me_label": NEAR_ME_LABEL,
+        "near_me_detail": NEAR_ME_DETAIL,
         "key_entry": KEY_ENTRY,
         "test_query": TEST_QUERY,
         **card_state(),
@@ -2367,19 +2438,25 @@ def handle_settings(body) -> tuple:
        {"enabled": false}          immediate (web search off)
        {"enabled": true}           202, ONE approval card (ACTION_ENABLE)
        {"archive": true|false}     immediate (the web-archive switch)
-       {"town": "name"}            immediate; "" removes it"""
+       {"town": "name"}            immediate; "" forgets it (the sky's too)
+       {"near_me": true|false}     immediate ("near me" searches use the town)"""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request must be a JSON object"}
     keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive",
-                        "town")
+                        "town", "near_me")
             if k in body]
     if len(keys) != 1:
         return 400, {"ok": False, "error": ('send exactly one of {"provider": ...}, '
                                             '{"searxng_url": ...}, {"ask_every_time": ...} '
-                                            '{"enabled": ...}, {"archive": ...} or {"town": ...}')}
+                                            '{"enabled": ...}, {"archive": ...}, {"town": ...} or '
+                                            '{"near_me": ...}')}
     k = keys[0]
     if k == "town":
         return set_town(body["town"])
+    if k == "near_me":
+        if not isinstance(body["near_me"], bool):
+            return 400, {"ok": False, "error": "near_me must be true or false"}
+        return set_near_me(body["near_me"])
     if k == "archive":
         if not isinstance(body["archive"], bool):
             return 400, {"ok": False, "error": "archive must be true or false"}

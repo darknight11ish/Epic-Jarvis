@@ -27147,13 +27147,18 @@ def _offline_mode_intent(s: str) -> Optional["Intent"]:
     return None
 
 
-# The town added to "near me" searches (jarvis_search.py, the owner's "Type it
-# once", 2026-12-22). Read from the raw words so the name keeps its capitals.
+# The one town Atlas has (jarvis_sky.py keeps it; the owner's "Type it once",
+# 2026-12-22, and one town for both places, 2026-12-27), and whether "near me"
+# searches use it (jarvis_search.py). Read from the raw words so the name keeps its capitals.
 _TOWN_SET = re.compile(r"(?:set|change|update)\s+my\s+(?:home\s+)?town\s+(?:to|as)\s+(.+)", re.I)
 _TOWN_CLEAR = re.compile(r"(?:forget|remove|delete|clear)\s+my\s+(?:saved\s+|home\s+)?town", re.I)
 _TOWN_ASK = re.compile(r"(?:what(?:'s|\s+is)|which\s+is)\s+my\s+(?:saved\s+)?town"
                        r"|what\s+town\s+do\s+you\s+(?:use|have)(?:\s+for\s+me)?"
                        r"(?:\s+for\s+near\s+me\s+searches)?", re.I)
+
+
+_TOWN_NEAR = re.compile(r"(?:(use|add)|(?:stop\s+(?:using|adding)|(?:do\s+not|don't)\s+(?:use|add)))"
+                        r"\s+my\s+town\s+(?:in|for|to)\s+\"?near\s+me\"?\s+searches", re.I)
 
 
 def _town_intent(raw: str) -> Optional["Intent"]:
@@ -27167,6 +27172,9 @@ def _town_intent(raw: str) -> Optional["Intent"]:
         return Intent("town_set", {"town": ""})
     if _TOWN_ASK.fullmatch(t):
         return Intent("town_status")
+    m = _TOWN_NEAR.fullmatch(t)
+    if m:
+        return Intent("town_set", {"near_me": bool(m.group(1))})
     return None
 
 
@@ -27176,13 +27184,25 @@ def _run_town(intent: "Intent") -> "Result":
     except Exception:
         return Result("Web search is not on this PC yet. Updating Atlas brings it.", intent.name)
     if intent.name == "town_set":
-        _code, out = WS.set_town(intent.f.get("town", ""))
+        _code, out = (WS.set_near_me(intent.f["near_me"]) if "near_me" in intent.f
+                      else WS.set_town(intent.f.get("town", "")))
         return Result(str(out.get("said") or out.get("error") or ""), intent.name)
-    town = WS.settings().get("town")
-    return Result(f"Your town for \"near me\" searches is {town}. To remove it, say "
-                  f"\"forget my town\"." if town else
-                  "No town is saved. Say \"set my town to\" and its name, and \"near me\" "
-                  "searches will use it.", intent.name)
+    s = WS.settings()
+    town = s.get("town")
+    if not town:
+        return Result("No town is saved. Say \"set my town to\" and its name, and \"near me\" "
+                      "searches and the sun and moon will use it.", intent.name)
+    try:
+        import jarvis_sky as SK
+        place = SK.load()["place"]
+        sky = (" The sun and moon use it too." if place else
+               " The sun and moon cannot: it is not in the list of towns I carry.")
+    except Exception:
+        sky = ""
+    near = ("\"Near me\" searches add it." if s.get("near_me") else
+            "\"Near me\" searches do not add it.")
+    return Result(f"Your town is {town}. {near}{sky} To remove it, say \"forget my town\".",
+                  intent.name)
 
 
 def _offline_on() -> bool:

@@ -289,6 +289,7 @@ toggle voice-one-moment
 toggle ws-archive
 toggle ws-ask
 toggle ws-enabled
+toggle ws-near-me
 toggle-id br-senders
 toggle-id notif-alarms
 toggle-id notif-briefing

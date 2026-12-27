@@ -13497,6 +13497,16 @@
       "in_phone_catalog": false
     },
     {
+      "id": "ws-near-me",
+      "label": "Use my town in \"near me\" searches",
+      "section": "web-search",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
       "id": "spd-accept",
       "label": "",
       "section": "spending",
