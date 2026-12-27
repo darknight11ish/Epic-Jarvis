@@ -431,6 +431,14 @@ def prepare_plan(args: dict, job: str) -> tuple:
         return {"problem": str(exc)}, ""
     goal = _words((args or {}).get("job"))[:200] or "a GitHub job"
     card = ["Approve this job's GitHub writes with ONE yes?", "", f"Job: {goal}", ""]
+    try:
+        import jarvis_github
+        if jarvis_github.explain_level() == jarvis_github.EXPLAIN_BEGINNER:
+            card[1:1] = ["", "IN PLAIN WORDS: one yes covers the GitHub changes listed "
+                             "below, so you are not asked about each one. Anything not "
+                             "listed still asks."]
+    except Exception:                                   # noqa: BLE001 - older backend
+        pass
     with _LOCK:
         live = STORE.get(f"job:{job}", _now()) is not None
         old = list(_PLANS.get(job) or []) if live else []

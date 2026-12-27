@@ -5617,6 +5617,17 @@ def set_card_mode(mode: str, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_github_explain(value: str, *, peer=None, local=None) -> Outcome:
+    """How much GitHub cards explain (the owner, 2026-12-26). Words only: no
+    card either way, and it changes nothing about what asks."""
+    try:
+        import jarvis_github as GH
+        code, out = GH.set_explain_level(value)
+    except (ImportError, AttributeError):
+        return _missing("the GitHub explanation setting")
+    return _say(code, out)
+
+
 # --------------------------------------------------------------------------
 #   Settings with MORE THAN TWO choices (2026-10-22, the owner's "every
 #   function or feature ... can be turned on, off or adjusted by typing").
@@ -6929,6 +6940,16 @@ CHOICE_SETTINGS: tuple = (
         set_background_redo,
         "what happens to old items when a better model can read them: only when you ask, at night, "
         "or never"),
+    # GitHub cards: plain words for a beginner, or without them (2026-12-26).
+    ChoiceSetting(
+        "github_explain",
+        ("github explanations", "the github explanations", "how github is explained",
+         "github help level", "the github help level"),
+        None, {"beginner": "beginner", "simple": "beginner", "full": "beginner",
+               "on": "beginner", "experienced": "experienced", "expert": "experienced",
+               "short": "experienced", "off": "experienced"},
+        set_github_explain,
+        "whether GitHub cards start with a plain explanation (beginner) or not (experienced)"),
     # Model auto-pick's override and its return time (2026-12-13). The values
     # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
     # The ONE model-pick setting (the owner's pick, 2026-12-19).
@@ -8211,6 +8232,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # key its list maps to the value), never a second wording here.
             import jarvis_answer_style as AS
             return _option_words(setting, AS.current())
+        if key == "github_explain":
+            import jarvis_github as GH
+            return _option_words(setting, GH.explain_level())
         if key == "update_check_failure":
             import jarvis_update as UP
             return _option_words(setting, UP.update_preferences()["on_failed_check"])
