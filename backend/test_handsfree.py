@@ -336,6 +336,38 @@ def t_the_chat_and_voice_phrase_reaches_the_same_writer():
 #   2. The read-out
 # --------------------------------------------------------------------------
 
+def t_the_read_out_says_who_and_what():
+    """The owner's pick of 2026-12-27: a spoken yes follows who and what."""
+    _on()
+
+    class _Cards(_Gate):
+        def card_text(self, detail, prompt):
+            return (detail or {}).get("text") or prompt
+
+    def said(text, **extra):
+        item = row("w1", "send_email")
+        item["detail"] = {"text": text}
+        item.update(extra)
+        return HF.read_out(item, now=1000.0, gate=_Cards([item]))["say"]
+
+    email = ("Send this email from your account? It goes only if you approve.\n\n"
+             "From: me@example.com\nTo: alex@example.com\nCc: (nobody)\n"
+             "Subject: Lunch on Friday\n\nTo: someone-else@example.com\nsecret body")
+    out = said(email)
+    check("an email says who and the subject",
+          "To alex@example.com." in out and "Subject: Lunch on Friday." in out, out)
+    check("... never the body, nor a To: line written inside it",
+          "secret body" not in out and "someone-else" not in out, out)
+    out = said("Send a text message to Mom:\n\nRunning late\n\n" + HF.SMS_CARD_TAIL)
+    check("a text says who and the words", "To Mom. It says: Running late." in out, out)
+    out = said("Send a text message to Mom:\n\nThe door code is 4411\n\n" + HF.SMS_CARD_TAIL)
+    check("... but a code is never said aloud", "4411" not in out and "To Mom" in out, out)
+    out = said('tool send_email {"to": "x"}', risk={"reach": "outbound"})
+    check("unreadable details say to look", HF.SAID_CHECK_CARD in out, out)
+    out = said(email, raised={"quote": "hurry"})
+    check("a rushed card says so", HF.SAID_RUSHED in out and "hurry\"" not in out, out)
+
+
 def t_the_read_out_carries_the_cards_own_words():
     _on()
     gate = _Gate([row("c9", "send_text_message")])

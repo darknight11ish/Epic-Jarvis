@@ -54781,8 +54781,9 @@ def _set_at_plain(kind: str, w: When, text: str, sched, now: float, n: str,
         # answer says when it next goes off, as the card used to.
         if steps:
             return _routine_result(j, sched, now, n, what, kind)
-        return Result(S.repeat_set_words(j, now), n, [j["id"]], made=[j["id"]], what=what,
-                      nouns=(kind,))
+        said = S.repeat_set_words(j, now).replace(
+            ". Next: ", _said_back(kind, j.get("text")) + ". Next: ", 1)
+        return Result(said, n, [j["id"]], made=[j["id"]], what=what, nouns=(kind,))
     if w.passed:
         return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
     try:
@@ -54793,10 +54794,27 @@ def _set_at_plain(kind: str, w: When, text: str, sched, now: float, n: str,
     if steps:
         return _routine_result(j, sched, now, n, what, kind)
     if w.at - now < 3600 and kind == "reminder" and not w.default_time:
-        return Result(f"{noun} set for {S.clock(w.at)}, in {S.length_words(w.at - now)}.",
+        return Result(f"{noun} set for {S.clock(w.at)}, in {S.length_words(w.at - now)}"
+                      f"{_said_back(kind, j.get('text'))}.",
                       n, [j["id"]], made=[j["id"]], what=what, nouns=(kind,))
-    return Result(f"{noun} set for {S.when_words(w.at, now)}.", n, [j["id"]],
-                  made=[j["id"]], what=what, nouns=(kind,))
+    return Result(f"{noun} set for {S.when_words(w.at, now)}{_said_back(kind, j.get('text'))}.",
+                  n, [j["id"]], made=[j["id"]], what=what, nouns=(kind,))
+
+
+#: A reminder's own words, said back with the time (the owner's pick,
+#: 2026-12-27): "Reminder set for 18:00 today: call Mum." A misheard "call Tom"
+#: is then caught at once. Cut at this many characters.
+_SAID_BACK_MAX = 90
+
+
+def _said_back(kind: str, text) -> str:
+    """": <the words>" for a reminder that has words of its own, else ""."""
+    words = " ".join(str(text or "").split()).rstrip(" .!?")
+    if kind != "reminder" or not words or words.lower() in ("your reminder", "reminder"):
+        return ""
+    if len(words) > _SAID_BACK_MAX:
+        words = words[:_SAID_BACK_MAX].rsplit(" ", 1)[0] + "..."
+    return ": " + words
 
 
 def _routine_result(j: dict, sched, now: float, n: str, what: str,

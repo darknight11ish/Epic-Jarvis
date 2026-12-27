@@ -938,13 +938,13 @@ def t_acting_and_the_replies():
     r = Q.answer("add 5 minutes to the timer", sched=w.s, now=w.clock.t)
     check("add time", r.reply == "Added 5 minutes. 12 minutes 30 seconds left.", r.reply)
     r = Q.answer("remind me to call Mum at 6pm", sched=w.s, now=now)
-    check("a reminder: the reply says when, not the words",
-          r.reply == "Reminder set for 18:00 today." and "Mum" not in r.reply, r.reply)
+    check("a reminder: the reply says when and the words (2026-12-27)",
+          r.reply == "Reminder set for 18:00 today: call Mum.", r.reply)
     job = w.s.job(r.ids[0])
     check("... and keeps the owner's own words, capitals and all", job["text"] == "call Mum")
     r = Q.answer("remind me every weekday at 7 to take my pills", sched=w.s, now=now)
     check("a repeat is set up at once, no card, and says its next three times (2026-09-26)",
-          r.reply.startswith("Reminder set up, every weekday (Monday to Friday) at 07:00. Next: ")
+          r.reply.startswith("Reminder set up, every weekday (Monday to Friday) at 07:00: take my pills. Next: ")
           and r.reply.endswith("Delete it under Coming up to stop it.")
           and r.reply.count(" and ") == 1 and "approval card" not in r.reply
           and w.cards == [] and w.s.job(r.ids[0])["state"] == "active", r.reply)
@@ -983,13 +983,13 @@ def t_the_phone_phrasing_sets_the_claimed_reminder():
     w = World(now, name="phone-remind")
     for text, minutes, reply in (
             ("remind in 2 minutes to drink water", 2,
-             "Reminder set for 12:02, in 2 minutes."),
+             "Reminder set for 12:02, in 2 minutes: drink water."),
             ("remind me in 2 minutes to drink water", 2,
-             "Reminder set for 12:02, in 2 minutes."),
+             "Reminder set for 12:02, in 2 minutes: drink water."),
             ("in 10 minutes remind me to drink water", 10,
-             "Reminder set for 12:10, in 10 minutes."),
+             "Reminder set for 12:10, in 10 minutes: drink water."),
             ("in 10 minutes remind to drink water", 10,
-             "Reminder set for 12:10, in 10 minutes.")):
+             "Reminder set for 12:10, in 10 minutes: drink water.")):
         r = Q.answer(text, sched=w.s, now=now)
         check(f"{text!r}: the quick path answers, without the model", r is not None)
         if r is None:
