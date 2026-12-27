@@ -757,13 +757,7 @@ await check("several tools, one card: only ticked OFF rows are sent, PC and live
   assert.match(js, /invoke\("set_tools_enabled_many", \{ tools: ids \}\)/);
 });
 
-if (fails.length) {
-  console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
-  process.exit(1);
-}
-console.log("\nWhat asks first: the PC's words, stricter at once, looser on the PC only");
-
-test("GitHub shortcut rows come from the PC, and only turn on from it", () => {
+await check("GitHub shortcut rows come from the PC, and only turn on from it", async () => {
   const pc = readAsksFirst(C.pc_shipped).tools.githubPrefs;
   assert.deepEqual(pc.rows.map((r) => r.id),
     ["github_pref:explain", "github_pref:job_card", "github_pref:skip_low_risk"]);
@@ -776,3 +770,9 @@ test("GitHub shortcut rows come from the PC, and only turn on from it", () => {
     false, "off is always possible");
   assert.equal(githubPrefSwitchView({ ...job, waiting: true }, true).disabled, true);
 });
+
+if (fails.length) {
+  console.log(`\n${fails.length} failed: ${fails.join(", ")}`);
+  process.exit(1);
+}
+console.log("\nWhat asks first: the PC's words, stricter at once, looser on the PC only");
