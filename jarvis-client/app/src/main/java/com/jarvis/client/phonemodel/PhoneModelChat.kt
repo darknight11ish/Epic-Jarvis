@@ -117,6 +117,7 @@ class PhoneModelChat(
         val card = fresh()
         if (card is PhoneModelCard.WhichDevice && PhoneModelCommand.deviceReply(text) != null) return true
         if (card is PhoneModelCard.Offer && PhoneModelCommand.isDownloadYes(text)) return true
+        if (card is PhoneModelCard.Needs && PhoneModelCommand.needReply(text) != null) return true
         if (followUp(text, card) != null) return true
         return PhoneModelCommand.command(text) != null
     }
@@ -140,6 +141,7 @@ class PhoneModelChat(
             }
         }
         if (card is PhoneModelCard.Offer && PhoneModelCommand.isDownloadYes(text)) return startDownload(card)
+        if (card is PhoneModelCard.Needs) PhoneModelCommand.needReply(text)?.let { return suggest(it) }
         val ask = followUp(text, card) ?: PhoneModelCommand.command(text) ?: return null
         if (ask.device == PhoneModelCommand.Device.UNCLEAR && !host.phoneOnly()) {
             show(PhoneModelCard.WhichDevice(text))

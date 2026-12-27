@@ -115,7 +115,7 @@ object PhoneModelWords {
         }
         val measured = speed?.let { String.format(Locale.UK, " Measured here before: %.1f tokens per second.", it) } ?: ""
         return "${entry.title}: ${entry.line}$measured It would use ${size(entry.bytes)} of your " +
-            "${size(freeBytes)} free. ${entry.licence}. Nothing downloads until you tap Download.$other"
+            "${size(freeBytes)} free. ${entry.licence}. Nothing downloads until you tap Download or say \"download it\".$other"
     }
 
     fun alreadyHere(fileName: String): String = "$fileName is already on this phone."

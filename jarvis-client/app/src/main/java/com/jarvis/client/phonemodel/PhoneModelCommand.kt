@@ -236,6 +236,18 @@ object PhoneModelCommand {
         }
     }
 
+    private val NEED_REPLY = listOf(
+        Need.FAST to Regex("""^(?:for )?(?:(?:quick|fast|faster) (?:replies|answers)|speed)$"""),
+        Need.BEST to Regex("""^(?:for )?(?:(?:better|the best|smarter) (?:answers|replies)|quality)$"""),
+        Need.SMALL to Regex("""^(?:for )?(?:(?:save|saving) (?:space|storage)|(?:the )?smallest)$"""),
+    )
+
+    /** "quick replies", "better answers" or "save space", answering "what matters most?". */
+    fun needReply(text: String?): Need? {
+        val said = tidy(text)
+        return NEED_REPLY.firstOrNull { it.second.matches(said) }?.first
+    }
+
     private val DOWNLOAD_YES = Regex("""^(?:(?:yes|yeah|yep|sure) )?(?:(?:go ahead and )?download it|download)$""")
 
     /** "download it" / "yes, download it": only means anything while an offer is on screen. */

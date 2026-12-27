@@ -90,6 +90,21 @@ class PhoneModelChatTest {
     }
 
     @Test
+    fun whatMattersCanBeSaidInsteadOfTapped() = runBlocking {
+        val host = FakeHost()
+        val chat = chat(host)
+        assertEquals(false, chat.claims("better answers"))
+        chat.answer("help me choose a model for my phone")
+        assertTrue(chat.claims("better answers"))
+        chat.answer("better answers")
+        assertEquals(
+            RecommendedModels.LFM25_2_6B,
+            (chat.card.value as PhoneModelCard.Offer).entry,
+        )
+        assertTrue(host.downloads.isEmpty())
+    }
+
+    @Test
     fun aDownloadSentenceStillWaitsForTheTapOrDownloadIt() = runBlocking {
         val host = FakeHost()
         val chat = chat(host)
