@@ -54,6 +54,7 @@ bool pictures
 bool pr_worker
 bool price_radar
 bool product_check
+bool job_helper
 bool prompt_coach
 bool quiet_recall
 bool read_moment
@@ -119,6 +120,7 @@ bool-no-toggle phone_notifications
 bool-no-toggle pr_worker
 bool-no-toggle price_radar
 bool-no-toggle product_check
+bool-no-toggle job_helper
 bool-no-toggle quiet_recall
 bool-no-toggle routines_enabled
 bool-no-toggle search_everywhere_chats

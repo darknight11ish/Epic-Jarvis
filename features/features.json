@@ -1810,6 +1810,43 @@
     ]
   },
   {
+    "id": "job-helper",
+    "group": "Notes and files",
+    "title": "Job helper",
+    "what": "Keeps your resume and a list of jobs you applied to on this PC, checks a tailored resume against your own for anything made up, and reminds you which applications are due a follow-up.",
+    "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+    "asks": "Turning it on raises one approval card. Turning it off is instant and keeps what you saved.",
+    "limit": "Off until you turn it on. It never applies, sends or signs anything, and a tailored resume is only ever a draft you check yourself.",
+    "surface": "both",
+    "gate": [
+      "change_own_config"
+    ],
+    "aliases": [
+      "resume helper",
+      "job hunt",
+      "job search helper",
+      "tailor my resume"
+    ],
+    "covers": []
+  },
+  {
+    "id": "decision-lab",
+    "group": "Notes and files",
+    "title": "Stress-test a decision",
+    "what": "Give it one decision and it answers with three options, the case against, ways it could go wrong, and a plan.",
+    "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+    "asks": "No card: it only reads your open goals and asks the model on your PC.",
+    "limit": "Advice from the small model on your PC, so it can be wrong. With no model it gives a plain checklist and says so. Nothing is saved or sent.",
+    "surface": "both",
+    "aliases": [
+      "decision lab",
+      "pre-mortem",
+      "red team a decision",
+      "stress test a decision"
+    ],
+    "covers": []
+  },
+  {
     "id": "spending",
     "group": "Money and health",
     "title": "Spending summaries",

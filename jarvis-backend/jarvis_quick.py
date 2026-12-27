@@ -4508,7 +4508,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "Is this job real?" with a link or the post's words pasted in (2026-12-06):
     # a fixed local check, so a private chat gets the same honest answer.
     # The job helper's tracker and resume vault (2026-12-09): strict phrases only,
-    # fixed local words; read BEFORE the "is this job real" check, because a pasted posting often says "legit" or "scam". Off until `[jobs] enabled` is "on".
+    # fixed local words; read BEFORE the "is this job real" check, because a pasted posting often says "legit" or "scam". Off until the job helper is switched on.
     # Reading ONE job page behind ONE approval card (2026-12-11): explicit phrases that carry an
     # https address. A bare "check this job: <link>" keeps its older, pasted-words-only answer.
     got = _job_page_phrase(text)
@@ -4566,6 +4566,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
     got = _job_hunt_phrase(text)
+    if got is not None:
+        return got
+    # The Decision lab (2026-12-27): "stress-test this decision: ...". It must NAME a
+    # decision, a choice or a pre-mortem, so "stress test my graphics card" is not ours.
+    got = _decision_phrase(text)
     if got is not None:
         return got
     # Google Tasks by chat (2026-12-10): strict phrases that NAME "google tasks",
@@ -20849,8 +20854,8 @@ _CALENDAR_ACCESS = re.compile(
     r"|do\s+you\s+have\s+access\s+to\s+(?:my|the)\s+(?:calendar|calendars|schedule)\b.*")
 _JOBS_DOOR = re.compile(
     r"(?:start|create|make|begin|run|queue)\s+(?:me\s+)?(?:a\s+|an\s+)?"
-    r"(?:background\s+|long\s+)?job\b.*"
-    r"|(?:start|create)\s+(?:a\s+)?(?:background\s+)?(?:job|long job)\b.*")
+    r"(?:background\s+|long\s+)?job\b(?!\s+(?:helper|hunt|search)\b).*"
+    r"|(?:start|create)\s+(?:a\s+)?(?:background\s+)?(?:job|long job)\b(?!\s+(?:helper|hunt|search)\b).*")
 _SPENDING = re.compile(
     r"how\s+much\s+(?:did|have|do)\s+i\s+spend\b.*"
     r"|(?:my\s+)?spending\s+(?:summary|summaries|report|total)\b.*"
@@ -24858,6 +24863,7 @@ CHANGE_BY_ASKING = frozenset({
     "big_model_deep_questions",
     "price_radar",  # 2026-11-27: its switch exists; OFF instant, ON its one card
     "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
+    "job_helper",  # 2026-12-27: OFF instant, ON one card from the registry; reads back
     "pr_worker",  # 2026-12-15: OFF instant, ON its one pr_worker_enable card; reads back
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
@@ -50393,6 +50399,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_chat_fullness(messages)
     if n == "homework_loop":
         return _run_homework(intent, messages=messages, live=live)
+    if n == "decision_lab":
+        return _run_decision_lab(intent.f)
     # The measured self-facts and the six hard safety sentences (2026-11-06).
     # Each is a fixed answer from the module that owns the value: no model, no
     # card, no write. A private chat's gate decides about the self-facts on its
@@ -52698,6 +52706,9 @@ READ_ONLY_INTENTS = frozenset({
     # The job helper's tracker and vault by chat (2026-12-09): a local file the
     # owner asked for in words, no card, nothing for "cancel that" to take back.
     "job_hunt",
+    # The Decision lab (2026-12-27): reads open goals, asks the model on this PC and writes
+    # nothing, so it takes nothing away from "cancel that".
+    "decision_lab",
     # Progress updates to the phone by chat (2026-12-11): a status line or ONE fixed test line to the
     # owner's own server; nothing for "cancel that" to take back.
     "phone_updates",
@@ -57843,6 +57854,71 @@ _JH_PROFILE = re.compile(
 _JH_RANK = re.compile(r"^\W*(?:rank|shortlist|sort)\s+these\s+(?:jobs|postings|posts)\s*[:\-]\s*(.{20,})$", re.I | re.S)
 _JH_FIND = re.compile(r"^\W*(?:find|search\s+for|look\s+for)\s+(?:me\s+)?(?:some\s+|new\s+)?jobs(?:\s+for\s+me)?\W*$", re.I)
 _JH_FORGET = re.compile(r"^\W*(?:forget|delete|remove)\s+my\s+(?:saved\s+|master\s+)?(?:resume|cv)\W*$", re.I)
+
+
+#: "Stress-test this decision: ...", "red-team my choice to ...", "do a pre-mortem on ...".
+_DECISION_ASK = re.compile(
+    r"^\s*(?:(?:can|could|would)\s+you\s+|please\s+|hey\s+(?:atlas|jarvis)[,\s]+)?"
+    r"(?:(?:stress[\s-]*test|red[\s-]*team)\s+(?:(?:this|my|the|a|that)\s+)?(?:decision|choice)"
+    r"|(?:(?:do|run)\s+(?:me\s+)?(?:a\s+)?)?pre[\s-]?mortem(?=\s+(?:on|for|of)\b|\s*[:\-]|\s*[.?!]*\s*$))"
+    r"(?:\s+(?:on|for|of|about)\b)?\s*(?:[:,]|-(?=\s))?\s*(?P<what>.*?)\s*[.?!]*\s*(?:please\s*)?$",
+    re.IGNORECASE | re.DOTALL)
+DECISION_WHICH = ("Tell me the decision in the same sentence, like \"stress-test this decision: "
+                  "buy the new monitor now\".")
+
+
+def _decision_phrase(text) -> Optional[Intent]:
+    m = _DECISION_ASK.match(str(text or ""))
+    if not m:
+        return None
+    what = " ".join(m.group("what").split()).rstrip(",;: ")
+    return Intent("decision_lab", {"decision": what})
+
+
+def _decision_words(r: dict) -> str:
+    """The brief as plain text."""
+    pick = r.get("recommendation")
+    out = [f"Stress test: {r.get('decision', '')}", ""]
+    for n, option in enumerate(r.get("options") or []):
+        mark = " (my pick)" if n == pick else ""
+        out.append(f"{n + 1}. {option.get('what', '')}{mark}")
+        out.append(f"   For: {'; '.join(option.get('pros') or [])}")
+        out.append(f"   Against: {'; '.join(option.get('cons') or [])}")
+    out += ["", str(r.get("recommendation_sentence") or ""), "", "The case against:"]
+    out += [f"- {line}" for line in r.get("counter_arguments") or []]
+    out += ["", "How it could go wrong:"]
+    out += [f"- {m.get('what', '')} ({m.get('likelihood', '')}, {m.get('impact', '')} impact)"
+            for m in r.get("failure_modes") or []]
+    out += ["", "Plan:"]
+    out += [f"{n}. {step}" for n, step in enumerate(r.get("plan") or [], 1)]
+    return "\n".join(out)
+
+
+def _run_decision_lab(f: dict) -> Result:
+    """Run the Decision lab on this PC's own model. Reads open goals (left out while App
+    lock or "Hide memory lists" is on); writes nothing, sends nothing, raises no card."""
+    decision = str((f or {}).get("decision") or "")
+    if not decision:
+        return Result(DECISION_WHICH, "decision_lab")
+    try:
+        import jarvis_decision_lab as D
+        hidden, _words = _calendar_hidden()
+        reader = (lambda: []) if hidden else None
+        call = None if D._STATE["call"] is not None else D.default_call
+        r = D.premortem(decision, mode="one_pass", call=call, goals_reader=reader)
+        note = ""
+        if not r.get("ok") and r.get("reason") in ("model_unavailable", "unreadable",
+                                                    "brief_rejected"):
+            r = D.premortem(decision, mode="deterministic", goals_reader=reader)
+            note = ("The model on this PC did not give a usable answer, so this is the plain "
+                    "checklist version.\n\n")
+    except Exception as exc:                                  # noqa: BLE001
+        return Result(f"I could not run the stress test ({type(exc).__name__}).",
+                      "decision_lab")
+    if not r.get("ok"):
+        return Result(str(r.get("message") or "I could not run the stress test."),
+                      "decision_lab", private=True)
+    return Result(note + _decision_words(r), "decision_lab", private=True)
 
 
 def _job_hunt_phrase(text) -> Optional[Intent]:

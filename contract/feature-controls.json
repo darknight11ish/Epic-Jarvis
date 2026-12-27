@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 196,
+  "feature_count": 198,
   "features": [
     {
       "id": "typing",
@@ -4166,6 +4166,57 @@
       "own_intents": [],
       "own_actions": {},
       "label_note": "typed control works; no phone Settings location"
+    },
+    {
+     "id": "decision-lab",
+     "name": "Stress-test a decision",
+     "group": "Notes and files",
+     "surface": "both",
+     "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+     "control": {
+      "type": "refused",
+      "setting_keys": [],
+      "turn_on": "turn on Stress-test a decision",
+      "turn_off": "turn off Stress-test a decision",
+      "adjust": [],
+      "intent": "feature_switch_refused"
+     },
+     "desktop": {
+      "section": null,
+      "location": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+      "search": [
+       "Stress-test a decision"
+      ],
+      "found": true
+     },
+     "phone": {
+      "section": null,
+      "location": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+      "search": [
+       "stress-test a decision"
+      ],
+      "found": false
+     },
+     "status": "not-a-setting",
+     "owner": "none-needed",
+     "reason": "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.",
+     "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+     "label_evidence": {
+      "example_phrase": "turn on Stress-test a decision",
+      "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+     },
+     "command": {
+      "status": "not-a-setting",
+      "reason_code": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.",
+      "settings_gap": null,
+      "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+     },
+     "own_keys": [],
+     "own_intents": [],
+     "own_actions": {},
+     "label_note": ""
     },
     {
       "id": "github-watchlist",
@@ -10503,6 +10554,68 @@
       "label_note": ""
     },
     {
+     "id": "job-helper",
+     "name": "Job helper",
+     "group": "Notes and files",
+     "surface": "both",
+     "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+     "control": {
+      "type": "title",
+      "setting_keys": [
+       "job_helper"
+      ],
+      "turn_on": "turn on the job helper",
+      "turn_off": "turn off the job helper",
+      "adjust": [],
+      "intent": "settings_bool"
+     },
+     "desktop": {
+      "section": null,
+      "location": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+      "search": [
+       "Job helper"
+      ],
+      "found": false
+     },
+     "phone": {
+      "section": null,
+      "location": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+      "search": [
+       "job helper"
+      ],
+      "found": false
+     },
+     "status": "planned",
+     "owner": "setup-ui",
+     "reason": "The typed switch is real - 'turn on the job helper' raises ONE approval card and turning it off is instant - but neither app draws a job helper Settings control yet; both list it only in the All-features directory.",
+     "label": "Switchable / Adjustable (Typed & Settings)",
+     "label_evidence": {
+      "example_phrase": "turn on the job helper",
+      "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+     },
+     "command": {
+      "status": "switch",
+      "reason_code": "command",
+      "owner": "voiceprint-wiring",
+      "reason": "",
+      "settings_gap": {
+       "controls": [
+        "job_helper"
+       ],
+       "desktop": "setup-ui",
+       "phone": "setup-ui",
+       "reason": "The typed switch is real, but neither app draws a job helper control yet."
+      },
+      "label_source": "Switchable / Adjustable (Typed & Settings)"
+     },
+     "own_keys": [
+      "job_helper"
+     ],
+     "own_intents": [],
+     "own_actions": {},
+     "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on)."
+    },
+    {
       "id": "product-check",
       "name": "Check a product's reviews",
       "group": "Money and health",
@@ -11668,6 +11781,24 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed switch works but neither app draws a price-radar Settings card yet, so asking is the switch's only control"
+    },
+    {
+     "key": "job_helper",
+     "names": [
+      "job helper",
+      "the job helper",
+      "job search helper",
+      "job hunt helper",
+      "resume helper"
+     ],
+     "section": null,
+     "desktop_row": null,
+     "turn_on": "turn on job helper",
+     "turn_off": "turn off job helper",
+     "resolved": true,
+     "status": "planned",
+     "owner": "setup-ui",
+     "reason": "typed switch works but neither app draws a job helper Settings card yet, so asking is the switch's only control"
     },
     {
       "key": "product_check",
@@ -14116,6 +14247,13 @@
       "status": "planned",
       "owner": "Session B",
       "reason": "typed control works; no phone Settings location"
+    },
+    {
+     "kind": "feature",
+     "id": "decision-lab",
+     "status": "not-a-setting",
+     "owner": "none-needed",
+     "reason": "A sentence in a chat: one decision, one answer. There is nothing to turn on or off."
     },
     {
       "kind": "feature",
@@ -17592,14 +17730,14 @@
       "open-only": 2
     },
     "Switchable / Adjustable (Typed & Settings)": {
-      "planned": 31,
+      "planned": 32,
       "enforced": 28,
       "pc-only": 2
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 106,
-    "Switchable / Adjustable (Typed & Settings)": 61,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 107,
+    "Switchable / Adjustable (Typed & Settings)": 62,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2

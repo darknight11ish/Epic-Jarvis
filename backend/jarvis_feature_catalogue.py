@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 198 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 a6b2f3e5cc38c28366d5a21b1cf3f22c71ed2734bddd299d6c6dae34ad58182c); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "a6b2f3e5cc38c28366d5a21b1cf3f22c71ed2734bddd299d6c6dae34ad58182c"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1036,6 +1036,30 @@ FEATURES = (
         "limit": "Only pictures in a folder Jarvis may look in. A PDF takes at most 20 pictures of at most 100 MB each and 65,535 pixels a side; its page size follows each picture's own DPI, with no paper size, margins or page numbers. A picture with transparency saved as JPEG is flattened onto white, and the card says so. HEIC from a phone is not read - save it as JPEG first.",
         "surface": "both",
         "aliases": ["make a pdf from pictures", "convert an image to pdf", "convert a picture to another format", "change an image format"],
+        "covers": [],
+    },
+    {
+        "id": "job-helper",
+        "group": "Notes and files",
+        "title": "Job helper",
+        "what": "Keeps your resume and a list of jobs you applied to on this PC, checks a tailored resume against your own for anything made up, and reminds you which applications are due a follow-up.",
+        "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+        "asks": "Turning it on raises one approval card. Turning it off is instant and keeps what you saved.",
+        "limit": "Off until you turn it on. It never applies, sends or signs anything, and a tailored resume is only ever a draft you check yourself.",
+        "surface": "both",
+        "aliases": ["resume helper", "job hunt", "job search helper", "tailor my resume"],
+        "covers": [],
+    },
+    {
+        "id": "decision-lab",
+        "group": "Notes and files",
+        "title": "Stress-test a decision",
+        "what": "Give it one decision and it answers with three options, the case against, ways it could go wrong, and a plan.",
+        "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+        "asks": "No card: it only reads your open goals and asks the model on your PC.",
+        "limit": "Advice from the small model on your PC, so it can be wrong. With no model it gives a plain checklist and says so. Nothing is saved or sent.",
+        "surface": "both",
+        "aliases": ["decision lab", "pre-mortem", "red team a decision", "stress test a decision"],
         "covers": [],
     },
     {

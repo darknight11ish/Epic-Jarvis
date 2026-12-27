@@ -3443,6 +3443,20 @@ def set_wifi_auto_reconnect(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the job helper (jarvis_job_hunt.py, 2026-12-27) -----------------------
+
+def set_job_helper(on: bool, *, peer=None, local=None) -> Outcome:
+    """The job helper's ONE switch. This setter raises no card of its own, so turning it
+    ON in chat gets the registry's one `change_own_config` card; OFF is at once."""
+    try:
+        import jarvis_job_hunt as JH
+        JH.set_enabled(bool(on))
+    except Exception:
+        return _missing("the job helper")
+    return _say(200, {"message": "Done. The job helper is on." if on else
+                      "Done. The job helper is off. What you saved is kept."})
+
+
 # --- the price and flight radar (jarvis_price_radar.py, 2026-11-27) --------
 
 def set_price_radar(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4306,6 +4320,12 @@ BOOL_SETTINGS: tuple = (
                ("price radar", "flight radar", "price and flight radar",
                 "flight price radar"),
                None, set_price_radar),
+    # The job helper's one switch (2026-12-27): no page draws it yet, so
+    # `section` is None, like the radar's and the product check's.
+    BoolSetting("job_helper",
+               ("job helper", "the job helper", "job search helper", "job hunt helper",
+                "resume helper"),
+               None, set_job_helper),
     # The product check's one switch (2026-12-03, the owner's choice). OFF at
     # once; ON is ONE `product_check_enable` card, decided by the module's own
     # `request_enabled`. `section` is None for the same reason as the radar:
@@ -9634,7 +9654,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people
+    memory_people job_helper
 """.split())
 
 

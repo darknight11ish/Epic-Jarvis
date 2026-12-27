@@ -392,6 +392,9 @@ LESSON_EXEMPT = {
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.
     "story-desk": "the desk's own screen says what to do at each step; no lesson yet",
+    # The job helper and the stress test (2026-12-27): each is one chat sentence.
+    "job-helper": "said in chat, and each answer says what to say next; no lesson yet",
+    "decision-lab": "one chat sentence, and the answer explains itself; no lesson yet",
     # Watching a video together (2026-12-23): its block and its one card say what to do.
     "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
