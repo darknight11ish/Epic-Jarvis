@@ -16518,8 +16518,9 @@ then sends:
 
 **The status.** `GET /api/voice/live` (and every `live` event) carries
 `errands: {working, waiting, ready, items: [{id, state, device, age_s,
-heard}], max}` - ids, states and counts, **never the question or the
-answer**. `waiting` is a working errand that a card raised since it started is
+heard}], max, slow, slow_s}` - ids, states and counts, **never the question or
+the answer** (`slow` and `slow_s` are the slow-answer choice and its seconds,
+below). `waiting` is a working errand that a card raised since it started is
 waiting on (cards that cannot be read claim nothing). Both apps word it with
 ONE rule (`jarvis_live_errands.work`; desktop `live-errands.js liveWork`,
 phone `LiveErrands.work`), held to `live-errand-cases.json`
@@ -16545,6 +16546,24 @@ time, so a Live question asked while an errand's model call runs waits its
 turn. An errand is given up after 10 minutes. Not measured on the owner's PC
 or phone yet. The phone's persistent stream (63.7, switched off) does not
 start errands.
+
+**Slow answers (added 2026-12-26).** The owner's pick: "All of them should be
+built with ask me as the default". `jarvis_live_cloud`'s `slow` setting
+(Settings, under Atlas Live; or tell Atlas, the settings row
+`live_slow_answers`) says what happens when a Live answer has given no words
+after `slow_s` seconds (10): `ask` (the default) says "This is taking a while.
+Should I keep working on it in the background while we talk?" and a yes moves
+it, a no ("I'll wait") keeps waiting; `hand_off` says "This is taking a while,
+so I'll keep working on it in the background and tell you when it's done." and
+moves it; `said` waits as before, so only "in the background, ..." starts an
+errand. Moving it: the app lets go of that answer (the PC stops making it) and
+starts an errand with the same question, so the answer starts again on the PC.
+A card waiting on the owner is not slowness, and a full errand list moves
+nothing. Both apps follow `jarvis_live_errands.slow_step` and `slow_reply`
+(desktop `liveSlowStep`/`liveSlowReply`, phone `LiveErrands.slowStep`/
+`slowReply`), held to the `slow` part of `live-errand-cases.json`. Toward
+`hand_off` the setting raises the usual Live settings card. Not measured on the
+owner's PC or phone yet.
 
 ### 63.3 `POST /api/voice/utterance?source=live`
 

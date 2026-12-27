@@ -349,6 +349,9 @@ import {
   ERRAND_SAY,
   errandsToFetch,
   liveErrandAction,
+  liveSlow,
+  liveSlowReply,
+  liveSlowStep,
   liveWork,
 } from "./live-errands.js";
 // The approval clock's own second-level ticker (2026-10-08 cohesion audit,
@@ -1419,6 +1422,10 @@ const live = {
   // The PC's fixed "could not answer" line for the turn in flight, or "".
   failSay: "",
   slowTimer: null,
+  // Slow Live answers (2026-12-26): the timer for the PC's `slow` choice and
+  // whether this answer was already asked about.
+  slowTurnTimer: null,
+  slowOffered: false,
   duckTimer: null,
   lastQuestion: "",
   pending: null,
@@ -8440,8 +8447,11 @@ function liveBeforeSend(isLive, provenance) {
       turnMark: state.turnMark,
     }
     : null;
+  clearTimeout(live.slowTurnTimer);
+  live.slowOffered = false;
   if (state.liveTurn) {
     live.slowTimer = setTimeout(liveSlowFirstAnswer, LIVE_SLOW_MS);
+    live.slowTurnTimer = setTimeout(liveSlowCheck, liveSlow(live.status).seconds * 1000);
     // The answer comes into this bar: shown (without taking the keyboard)
     // if it was hidden (live.rs `live_act` "show"; the review's #10).
     invoke("live_act", { action: "show" });
@@ -8496,6 +8506,7 @@ function liveSlowFirstAnswer() {
 
 function liveAnswerArrived() {
   clearTimeout(live.slowTimer);
+  clearTimeout(live.slowTurnTimer);
   live.thinking = false;
   live.flashUntil = 0;
   if (live.explaining) {
@@ -8537,6 +8548,8 @@ function liveSideTalk() {
 
 function liveTurnFinished(spokenAnswer) {
   clearTimeout(live.slowTimer);
+  clearTimeout(live.slowTurnTimer);
+  live.slowOffered = false;
   const wasLive = state.liveTurn;
   state.liveTurn = false;
   live.keep = null;
@@ -8547,9 +8560,53 @@ function liveTurnFinished(spokenAnswer) {
   paintLive();
   const next = live.pending;
   live.pending = null;
-  if (next && liveOnHere()) {
+  if (next && next.errand) {
+    // A slow answer moved to the background: the same question, as an errand.
+    liveErrandStart(next.text, { quiet: next.quiet });
+  } else if (next && liveOnHere()) {
     setTimeout(() => liveSend(next.text, next.privacy, next.failSay), 0);
   }
+}
+
+/* Slow Live answers (the owner's pick of 2026-12-26, "All of them should be
+   built with ask me as the default"; live-errands.js liveSlowStep, the PC's
+   `slow` setting under Atlas Live in Settings, also changed by telling Atlas).
+   After the PC's seconds with no words yet: "ask" says "Should I keep working
+   on it in the background while we talk?" and a yes moves it; "hand_off"
+   moves it at once; "said" waits as before. Moving it lets go of this answer
+   (the PC stops making it) and asks the same question as an errand. A card on
+   screen is not slowness: the answer is waiting on the owner. */
+function liveSlowCheck() {
+  if (!state.liveTurn || !state.inFlight || !liveOnHere()) return;
+  const { choice, seconds } = liveSlow(live.status);
+  const cardShown = liveCardHolds();
+  const working = Number(live.status && live.status.errands && live.status.errands.working) || 0;
+  const step = liveSlowStep(choice, seconds, {
+    wordsCame: state.chunks > 0 || live.sounded,
+    offered: live.slowOffered,
+    cardShown,
+    working,
+  });
+  if (step === "ask") {
+    live.slowOffered = true;
+    sayAside(ERRAND_SAY.slow_ask);
+  } else if (step === "hand_off") {
+    liveSlowMove({ say: true });
+  } else if (cardShown) {
+    // Looked at again once the card is decided and the answer is still slow.
+    live.slowTurnTimer = setTimeout(liveSlowCheck, seconds * 1000);
+  }
+}
+
+/** Lets go of the slow answer in flight and asks the same question as an errand. */
+function liveSlowMove({ say }) {
+  const question = String(live.lastQuestion || "").trim();
+  if (!question || !state.inFlight) return;
+  clearTimeout(live.slowTurnTimer);
+  live.slowOffered = false;
+  live.pending = { errand: true, text: question, quiet: say };
+  if (say) sayAside(ERRAND_SAY.slow_moved);
+  abortStream();
 }
 
 function liveSend(text, privacy, failSay = "") {
@@ -8576,6 +8633,18 @@ function liveAsk(text, heard) {
   playHeardSound();
   const privacy = privacyFromHeard(heard);
   const failSay = liveFailSay(heard);
+  if (state.inFlight && live.slowOffered && !live.sounded) {
+    // The owner's answer to "Should I keep working on it in the background?"
+    const said = liveSlowReply(text);
+    if (said === "move") {
+      liveSlowMove({ say: false });
+      return;
+    }
+    if (said === "wait") {
+      sayAside(ERRAND_SAY.slow_wait);
+      return;
+    }
+  }
   if (state.inFlight) {
     // Still answering the last one. Before any sound, a second thought
     // joins it; after, it waits for this answer to wind up.
@@ -8664,7 +8733,7 @@ function liveHeard(heard) {
    fixed "done" line while Live is on here (the answer itself is on screen,
    so no private-answer rule is stepped round by reading it aloud); when Live
    is not on here, stream.rs shows the toast instead. */
-async function liveErrandStart(text) {
+async function liveErrandStart(text, { quiet = false } = {}) {
   live.thinking = false;
   if (!text) return;
   try {
@@ -8672,7 +8741,8 @@ async function liveErrandStart(text) {
       action: "errand", text, conversationId: state.conversationId,
     });
     if (out && typeof out.id === "string") live.errands.set(out.id, text);
-    if (out && out.say) sayAside(out.say);
+    // `quiet`: a slow answer moved on its own already said so.
+    if (out && out.say && !(quiet && out.ok !== false)) sayAside(out.say);
   } catch (error) {
     // Held on a stale link, or the PC refused it: said, never silent.
     const words = String((error && error.message) || error || ERRAND_SAY.failed);

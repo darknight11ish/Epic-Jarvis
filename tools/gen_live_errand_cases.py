@@ -18,6 +18,9 @@ is small and must be the SAME on both:
            answer: the app starts it and listens again
   words    the fixed lines the apps say and show (the PC's own SAY, SEEN,
            NOTICE and STOP_BUTTON), so neither app can drift from them
+  slow     slow Live answers (2026-12-26): when an app asks "Should I keep
+           working on it in the background?" or moves the answer itself
+           (slow_step), and how it reads the owner's answer (slow_reply)
 
 The desktop reads jarvis-desktop/tests/fixtures/live-errand-cases.json
 (tests/live-errands.mjs); the phone reads the same bytes from
@@ -122,6 +125,44 @@ def build() -> dict:
         "statuses": S,
         "work": work,
         "reply": reply,
+        "slow": slow(),
+    }
+
+
+def slow() -> dict:
+    """Slow Live answers (2026-12-26): when each app asks or moves an answer
+    on its own, and how it reads the owner's answer to "Should I keep working
+    on it in the background?"."""
+    steps = []
+    for choice in ("said", "ask", "hand_off", "bogus", None):
+        for waited in (5, 9.9, 10, 25):
+            steps.append({"choice": choice, "waited_s": waited, "words_came": False,
+                          "offered": False, "card_shown": False, "working": 0})
+    for choice in ("ask", "hand_off"):
+        for flag in ("words_came", "offered", "card_shown"):
+            steps.append({"choice": choice, "waited_s": 15, "words_came": flag == "words_came",
+                          "offered": flag == "offered", "card_shown": flag == "card_shown",
+                          "working": 0})
+        for working in (1, 2, 3):
+            steps.append({"choice": choice, "waited_s": 15, "words_came": False,
+                          "offered": False, "card_shown": False, "working": working})
+    for c in steps:
+        c["want"] = E.slow_step(c["choice"], c["waited_s"], words_came=c["words_came"],
+                                offered=c["offered"], card_shown=c["card_shown"],
+                                working=c["working"])
+    replies = ["Yes.", "yeah", "Okay", "ok go ahead", "Sure, thanks", "Um, yes please",
+               "Atlas, keep going please", "In the background.", "Yes, in the background",
+               "Hand it off", "Do it in the background", "carry on", "Yes \u2019 go ahead",
+               "No.", "Nope", "No thanks, Atlas", "I'll wait", "I\u2019ll wait", "Wait here",
+               "so um no", "Not now", "", "   ", "please", "What's the weather in Paris?",
+               "Tell me about Rome instead", "yes but also check my calendar for tomorrow please",
+               "no I meant the other one", "background music please"]
+    return {
+        "seconds": E.SLOW_SECONDS,
+        "choices": list(E.SLOW_CHOICES),
+        "default": E.SLOW_DEFAULT,
+        "step": steps,
+        "reply": [{"text": t, "want": E.slow_reply(t)} for t in replies],
     }
 
 

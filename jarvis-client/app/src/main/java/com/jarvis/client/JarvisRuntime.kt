@@ -2206,6 +2206,14 @@ object JarvisRuntime {
             },
             // "Say 'One moment' if I'm kept waiting" (Checks), read when a
             // tool starts during a spoken question.
+            // Slow Live answers (2026-12-26): the PC's choice, from Live's status,
+            // and the errand that a moved answer becomes.
+            liveSlow = { com.jarvis.client.voice.LiveErrands.slowOf(_liveStatus.value) },
+            liveErrandsWorking = {
+                ((_liveStatus.value?.get("errands") as? JsonObject)?.get("working") as? JsonPrimitive)
+                    ?.takeIf { !it.isString }?.content?.toIntOrNull() ?: 0
+            },
+            onLiveSlowMove = { question, quiet -> scope.launch { liveErrandStart(question, quiet) } },
             oneMoment = { clientSettings.oneMoment.value },
             // "Play a short sound when I finish speaking" (Checks), read
             // each time the "I heard you" sound would play.
@@ -13335,7 +13343,7 @@ object JarvisRuntime {
         java.util.concurrent.ConcurrentHashMap<String, Boolean>(),
     )
 
-    private suspend fun liveErrandStart(text: String) {
+    private suspend fun liveErrandStart(text: String, quiet: Boolean = false) {
         val rules = com.jarvis.client.voice.LiveErrands
         val body = rules.startBody(text, chat.conversationIdNow()) ?: return
         actionBlocker()?.let {
@@ -13348,7 +13356,8 @@ object JarvisRuntime {
                 (json?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
                     ?.let { liveErrands[it] = text.trim() }
                 val say = (json?.get("say") as? JsonPrimitive)?.takeIf { it.isString }?.content
-                voice.sayLine(say ?: rules.SAY.getValue("failed"))
+                // `quiet`: a slow answer moved on its own already said so.
+                if (!(quiet && r.value.first == 200)) voice.sayLine(say ?: rules.SAY.getValue("failed"))
             }
             is ApiResult.Failed -> voice.sayLine(rules.SAY.getValue("failed"))
         }
