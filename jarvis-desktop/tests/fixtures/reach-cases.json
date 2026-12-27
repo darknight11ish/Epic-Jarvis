@@ -216,7 +216,7 @@
     {
      "asks": "-",
      "id": "chatbot_api",
-     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API) and Groq (API). Keys are added on the PC only.",
+     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API), Groq (API) and Claude (Anthropic API). Keys are added on the PC only.",
      "name": "Chatbot conversations with a key (API)",
      "on": false,
      "state": "not_set_up",
@@ -563,7 +563,7 @@
     {
      "asks": "-",
      "id": "chatbot_api",
-     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API) and Groq (API). Keys are added on the PC only.",
+     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API), Groq (API) and Claude (Anthropic API). Keys are added on the PC only.",
      "name": "Chatbot conversations with a key (API)",
      "on": false,
      "state": "not_set_up",
@@ -906,7 +906,7 @@
     {
      "asks": "-",
      "id": "chatbot_api",
-     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API) and Groq (API). Keys are added on the PC only.",
+     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API), Groq (API) and Claude (Anthropic API). Keys are added on the PC only.",
      "name": "Chatbot conversations with a key (API)",
      "on": false,
      "state": "not_set_up",
@@ -2024,7 +2024,7 @@
     {
      "asks": "-",
      "id": "chatbot_api",
-     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API) and Groq (API). Keys are added on the PC only.",
+     "line": "Not set up: no key is saved on this PC for ChatGPT (OpenAI API), DeepSeek (API), Mistral (API), Grok (xAI API), OpenRouter (API), Groq (API) and Claude (Anthropic API). Keys are added on the PC only.",
      "name": "Chatbot conversations with a key (API)",
      "on": false,
      "state": "not_set_up",

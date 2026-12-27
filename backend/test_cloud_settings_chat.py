@@ -400,7 +400,8 @@ def t_unknown_provider_is_refused_with_the_list_and_no_card():
     write_json(CHOICE, {"provider": "deepseek_api"})
     cards = []
     P._gate = lambda *a, **k: cards.append(a) or Verdict(True, "approved")
-    got = Q.match("change my cloud provider to anthropic", now=0)
+    # Not "anthropic": Claude's own API is a service here since 2026-12-26.
+    got = Q.match("change my cloud provider to cohere", now=0)
     check("an unknown provider name reaches the cloud-settings change",
           got is not None and got.name == "cloud_settings_change"
           and got.f.get("kind") == "provider", None if got is None else got)

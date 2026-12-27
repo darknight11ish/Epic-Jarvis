@@ -209,7 +209,8 @@ def t_the_view_names_every_service_and_says_where_each_price_came_from():
     wipe()
     arm()
     body = read_view()
-    check("all six API services are listed", len(body["services"]) == 6, len(body["services"]))
+    check("all seven API services are listed (Claude's own API joined on 2026-12-26)",
+          len(body["services"]) == 7, len(body["services"]))
     check("the ids are the ones a key is saved under",
           [r["service"] for r in body["services"]] == list(API.BY_SHORT)
           or sorted(r["service"] for r in body["services"]) == sorted(API.BY_SHORT),

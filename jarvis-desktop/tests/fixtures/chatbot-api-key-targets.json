@@ -4,6 +4,13 @@
   "rule": "Jarvis Backend/{company} API key",
   "targets": [
     {
+      "id": "anthropic_api",
+      "short": "claude",
+      "company": "Anthropic",
+      "target": "Jarvis Backend/Anthropic API key",
+      "key_where": "https://platform.claude.com/keys/api-keys"
+    },
+    {
       "id": "deepseek_api",
       "short": "deepseek",
       "company": "DeepSeek",

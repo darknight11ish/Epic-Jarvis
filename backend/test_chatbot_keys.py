@@ -96,7 +96,8 @@ def t_every_target_is_the_python_sides_own():
     check("it names the one-line rule they are built by",
           doc.get("rule") == "Jarvis Backend/{company} API key", doc.get("rule"))
     rows = doc["targets"]
-    check("all six presets are listed", len(rows) == len(API.PRESETS) == 6,
+    check("all seven presets are listed (Claude's own API joined on 2026-12-26)",
+          len(rows) == len(API.PRESETS) == 7,
           f"{len(rows)} rows, {len(API.PRESETS)} presets")
     check("every listed id is a real preset",
           all(r["id"] in API.PRESETS for r in rows),

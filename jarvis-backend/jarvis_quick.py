@@ -18544,7 +18544,7 @@ def _api_key_route_words() -> tuple:
                 API.LIMIT_LINE.format(short="<service>", amount=5))
     except Exception:                       # noqa: BLE001 - no API module, fixed words
         return ("OpenAI (openai), DeepSeek (deepseek), Mistral AI (mistral), "
-                "xAI (xai), OpenRouter (openrouter), Groq (groq)",
+                "xAI (xai), OpenRouter (openrouter), Groq (groq), Anthropic (claude)",
                 "py -3 jarvis_chatbot_api.py key <service>",
                 "py -3 jarvis_chatbot_api.py limit <service> 5")
 
@@ -21877,9 +21877,9 @@ _CLOUD_HAVE_KEY = re.compile(
     # the options-understanding audit's B6 half): before this the plain saved
     # question matched nothing and went to the local model.
     r"(?:do|did)\s+you\s+(?:have|got|get|keep|store)\s+(?:my\s+|the\s+|a\s+)?"
-    r"(?:openai|deepseek|mistral|xai|openrouter|groq|cloud)?\s*(?:api\s+)?keys?\b.*"
+    r"(?:openai|deepseek|mistral|xai|openrouter|groq|claude|anthropic|cloud)?\s*(?:api\s+)?keys?\b.*"
     r"|(?:is|are)\s+(?:my|the|a)\s+"
-    r"(?:openai|deepseek|mistral|xai|openrouter|groq|cloud)?\s*"
+    r"(?:openai|deepseek|mistral|xai|openrouter|groq|claude|anthropic|cloud)?\s*"
     r"(?:api\s+)?keys?\s+(?:saved|stored|set|added)\b.*")
 _CLOUD_USING = re.compile(
     r"(?:are|is)\s+(?:you|jarvis)\s+(?:using|on)\s+the\s+cloud\b.*")
@@ -21915,8 +21915,8 @@ _CLOUD_PROVIDER = re.compile(
 # written until the yes), so this adds no second way to change it - only a
 # second door to the one that exists. VIEWING is read-only.
 #
-# The six services are this tree's own (`jarvis_chatbot_api.PRESETS`); there is
-# no Anthropic service in it, so no word for one is offered here.
+# The services are this tree's own (`jarvis_chatbot_api.PRESETS`); Anthropic
+# (Claude's own API) joined them on 2026-12-26.
 _CLOUD_PROVIDER_WORDS = (
     ("openai", "openai_api"), ("open ai", "openai_api"),
     ("chatgpt", "openai_api"), ("chat gpt", "openai_api"),
@@ -21925,6 +21925,7 @@ _CLOUD_PROVIDER_WORDS = (
     ("openrouter", "openrouter_api"), ("open router", "openrouter_api"),
     ("groq", "groq_api"),
     ("xai", "xai_api"), ("x ai", "xai_api"), ("grok", "xai_api"),
+    ("anthropic", "anthropic_api"), ("claude", "anthropic_api"),
 )
 #: "cloud providers", "api services", "providers" on their own - the OBJECT a
 #: list or change question is about.
@@ -21941,6 +21942,10 @@ _CLOUD_SWITCH_TO = re.compile(
     r"^(?:switch|change|move|use|choose|pick|set|make)\s+(?:me\s+)?"
     r"(?:over\s+)?(?:to\s+)?(?:the\s+)?(?:"
     + "|".join(re.escape(word) for word, _pid in _CLOUD_PROVIDER_WORDS) + r")\b")
+#: The one bare form that switches to Claude: the whole sentence is the switch.
+_CLOUD_SWITCH_TO_CLAUDE = re.compile(
+    r"(?:switch|change|move)\s+(?:me\s+)?(?:over\s+)?to\s+(?:the\s+)?"
+    r"(?:claude|anthropic)(?:'s)?(?:\s+api)?")
 _CLOUD_CAN_USE = re.compile(
     r"\b(?:can|could|may)\s+i\s+(?:use|switch\s+to|choose|pick|try)\b")
 _CLOUD_ONE_AT_A_TIME = re.compile(
@@ -22011,6 +22016,14 @@ def _cloud_provider_prompt(s: str) -> Optional[Intent]:
         or bool(_CLOUD_SWITCH_TO.match(text)))
     if changing and mentions:
         unique = list(dict.fromkeys(mentions))
+        # "use claude to review this" asks for Claude's help with ONE thing,
+        # not a new cloud service (2026-12-26): people say Claude's name far
+        # more often than the other services'. Only a sentence that names the
+        # provider/service, or is exactly "switch to claude", changes it.
+        if unique == ["anthropic_api"] \
+                and not _CLOUD_PROVIDER_CHANGE_OBJECT.search(text) \
+                and not _CLOUD_SWITCH_TO_CLAUDE.fullmatch(text):
+            return None
         if len(unique) > 1:
             # "use mistral instead of deepseek" names the wanted one first.
             if re.search(r"\b(?:instead\s+of|rather\s+than|not)\b", text):
@@ -22346,7 +22359,7 @@ def _run_cloud_provider_list() -> Result:
     head = (f"The chosen cloud service is {chosen_company}. " if chosen_company else
             "No cloud service is chosen on this PC right now. ")
     return Result(
-        head + "One at a time, the six are: " + "; ".join(parts) + ". "
+        head + "One at a time, the services are: " + "; ".join(parts) + ". "
         "To change it say for example \"use mistral as my cloud provider\", or "
         "pick the Cloud row in the Presets menu - either way ONE approval card "
         "asks first and nothing switches until you approve it. A service needs "
@@ -22362,9 +22375,9 @@ def _run_cloud_provider_ask() -> Result:
         names = ", ".join(f"{p.company} ({p.short})" for p in API.PRESETS.values())
     except Exception:                                       # noqa: BLE001
         names = ("OpenAI (openai), DeepSeek (deepseek), Mistral AI (mistral), "
-                 "xAI (xai), OpenRouter (openrouter), Groq (groq)")
+                 "xAI (xai), OpenRouter (openrouter), Groq (groq), Anthropic (claude)")
     return Result(
-        "Which cloud service? The six are " + names + ". One at a time. Say for "
+        "Which cloud service? The services are " + names + ". One at a time. Say for "
         "example \"use mistral as my cloud provider\" - ONE approval card asks "
         "first, and nothing switches until you approve it. The Cloud row in the "
         "Presets menu does the same. A service needs its key saved first: "

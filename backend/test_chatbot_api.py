@@ -1287,10 +1287,12 @@ def t_money_cap_arithmetic():
     cap, _, fits = API.reply_cap("groq_api", "openai/gpt-oss-20b", 0.004, 300, 1)
     check("Groq: $0.004 pays for 8,000 of room but not 256 more: refused",
           (cap, fits) == (0, False), cap)
-    check("only OpenAI's own words put hidden reasoning inside the cap",
+    # Anthropic's own docs say "only max_tokens is a hard limit", thinking
+    # inside it (2026-12-26, Claude's own API joined the presets).
+    check("only OpenAI's and Anthropic's own words put hidden reasoning inside the cap",
           {pid: API.reasoning_room(p) for pid, p in API.PRESETS.items()}
           == {"openai_api": 0, "deepseek_api": 8000, "mistral_api": 8000, "xai_api": 8000,
-              "openrouter_api": 8000, "groq_api": 8000})
+              "openrouter_api": 8000, "groq_api": 8000, "anthropic_api": 0})
 
 
 def t_cap_field_per_service():
@@ -1302,7 +1304,8 @@ def t_cap_field_per_service():
     point_all()
     want = {"openai_api": "max_completion_tokens", "groq_api": "max_completion_tokens",
             "openrouter_api": "max_completion_tokens", "mistral_api": "max_tokens",
-            "xai_api": "max_tokens", "deepseek_api": "max_tokens"}
+            "xai_api": "max_tokens", "deepseek_api": "max_tokens",
+            "anthropic_api": "max_tokens"}
     check("the field per service", {pid: p.cap_field for pid, p in API.PRESETS.items()}
           == want, {pid: p.cap_field for pid, p in API.PRESETS.items()})
     where = {"openai_api": "openai/openai-python", "groq_api": "groq/groq-python",
@@ -1317,6 +1320,11 @@ def t_cap_field_per_service():
           and "2026-10-06" in API.PRESETS["deepseek_api"].cap_source,
           API.PRESETS["deepseek_api"].cap_source)
     for pid, field in want.items():
+        if API.PRESETS[pid].protocol != "chat":
+            # This suite's fake server speaks Chat Completions only; Claude's
+            # own Messages API sends max_tokens too, proved against its own
+            # reply shape in test_chatbot_claude_api.py.
+            continue
         SRV.reset()
         STORE[API.KEY_TARGETS[pid]] = KEY
         a = CB.ADAPTERS[pid].factory()

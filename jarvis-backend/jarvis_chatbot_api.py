@@ -274,6 +274,17 @@ class Preset:
     #: keep nothing (OpenRouter's per-request `provider.zdr`). It can only
     #: narrow where a message goes, never widen it.
     zero_retention: bool = False
+    #: How the service is spoken to. "chat" is the Chat Completions shape every
+    #: service above shares (<base>/chat/completions, `Authorization: Bearer`).
+    #: "messages" is Anthropic's own Messages API (<base>/messages, its own
+    #: `x-api-key` and `anthropic-version` headers, `system` outside the
+    #: messages, `content` as a list of blocks), spoken to directly and never
+    #: through a compatibility shim (2026-12-26, the owner's "Yes, as an
+    #: option"). Only ApiChatbot speaks "messages": a cloud LANE, which relays
+    #: the Chat Completions stream as it is, refuses such a service
+    #: (`lane_service`), so the chat's quick cloud answers stay on this PC
+    #: while it is chosen, and say so.
+    protocol: str = "chat"
 
     @property
     def host(self) -> str:
@@ -360,7 +371,35 @@ PRESETS: dict = {p.id: p for p in (
            cap_field="max_completion_tokens",
            cap_source=("groq/groq-python src/groq/types/chat/completion_create_params.py "
                        "(checked 2026-09-28)")),
+    # Claude's own API (2026-12-26, the owner's "Yes, as an option": cloud help
+    # may go straight to Claude's API, off until he adds his own key, with the
+    # same card and privacy checks, paid to Anthropic for what he uses). The
+    # address, headers and body are Anthropic's own Messages API docs (raw
+    # HTTP, platform.claude.com/docs, read 2026-12-26); the price is its
+    # pricing page (read 2026-12-26): Claude Opus 5.6, $4 in / $20 out per 1M.
+    Preset("anthropic_api", "claude", "Claude (Anthropic API)", "Anthropic",
+           "https://api.anthropic.com/v1", "claude-opus-5-6",
+           "https://platform.claude.com/keys/api-keys",
+           ("platform.claude.com/docs Messages API, raw HTTP: POST /v1/messages "
+            "(checked 2026-12-26)"),
+           note=("Claude's API answers cloud help, second opinions and chatbot "
+                 "conversations. While it is the chosen service, the chat's quick cloud "
+                 "answers stay on this PC: they need one of the other services."),
+           price_page="https://platform.claude.com/docs/en/about-claude/pricing",
+           cap_field="max_tokens",
+           cap_source=("platform.claude.com/docs \"Extended thinking\" (checked 2026-12-26): "
+                       "\"only max_tokens is a hard limit\" - thinking counts inside it"),
+           reasoning="inside",
+           privacy=("Anthropic's privacy pages (read 2026-12-26) say what you send through "
+                    "its API is not used to train its models unless you send it feedback or "
+                    "choose to allow it, and is deleted within 30 days."),
+           protocol="messages"),
 )}
+
+#: The Messages API version every "messages" request names (Anthropic's own
+#: raw HTTP examples, read 2026-12-26). On it, `temperature`, `top_p` and
+#: `top_k` are refused, so none is ever sent.
+ANTHROPIC_VERSION = "2026-10-21"
 
 BY_SHORT = {p.short: p.id for p in PRESETS.values()}
 
@@ -566,7 +605,10 @@ def request_url(preset: Preset) -> str:
     open: the chatbot conversation and the quiz's cloud send both build their
     request through this (2026-11-16).
     """
-    return str(preset.base_url).rstrip("/") + "/chat/completions"
+    base = str(preset.base_url).rstrip("/")
+    if preset.protocol == "messages":
+        return base + "/messages"
+    return base + "/chat/completions"
 
 
 class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
@@ -680,6 +722,12 @@ DEFAULT_PRICES = {
     ("xai_api", "grok-4.6"): (3.00, 15.00),
     ("openrouter_api", "openai/gpt-5-mini"): (0.25, 2.00),  # UNVERIFIED
     ("groq_api", "openai/gpt-oss-20b"): (0.10, 0.50),       # UNVERIFIED
+    # Anthropic's pricing page, read 2026-12-26 (platform.claude.com/docs/en/
+    # about-claude/pricing): base input and output, per 1M tokens. Hidden
+    # thinking is billed as output, inside max_tokens.
+    ("anthropic_api", "claude-opus-5-6"): (4.00, 20.00),
+    ("anthropic_api", "claude-sonnet-5-6"): (2.00, 10.00),
+    ("anthropic_api", "claude-haiku-5-5"): (0.10, 0.50),
 }
 
 #: The most one answer may be, in word-pieces: the cap sent with every
@@ -1673,6 +1721,8 @@ class ApiChatbot(CB.Adapter):
             # pinned host or to nothing.
             raise ApiUnavailable(f"Jarvis will not send your {self.preset.company} key "
                                  f"there: {why or 'no key'}.", "pinned")
+        if self.preset.protocol == "messages":
+            return _messages_request(url, self.model, messages, self._cap, self._key)
         payload = {"model": self.model, "messages": messages, "stream": False}
         if self.preset.cap_field and self._cap > 0:
             # The hard stop: the service itself will not write past this.
@@ -1772,6 +1822,8 @@ class ApiChatbot(CB.Adapter):
             got = None
         if not isinstance(got, dict):
             raise ApiUnavailable(UNREADABLE.format(name=self.name), "unreadable")
+        if self.preset.protocol == "messages":
+            got = messages_as_chat(got)
         use = got.get("usage")
         counts = {}
         if isinstance(use, dict):
@@ -1783,6 +1835,11 @@ class ApiChatbot(CB.Adapter):
                         counts[k] = v
         text = _content(got)
         self._count_money(use, counts, messages or [], text)
+        if _finish_reason(got) == "refusal":
+            # Claude's own safety check declined it (HTTP 200, stop_reason
+            # "refusal"). Counted above, because it is billed; never shown as
+            # an answer, and never sent again to another model.
+            raise ApiUnavailable(REFUSED.format(name=self.name), "refused")
         # Cut short by the cap Jarvis sent: "length" is the finish reason
         # OpenAI's, Groq's, Mistral's and OpenRouter's own code name for it
         # (xAI's grok-build has a Length reason too). Without a cap sent, a
@@ -1842,6 +1899,83 @@ class ApiChatbot(CB.Adapter):
         with self._lock:
             self._usage["dollars"] = round(self._usage["dollars"] + float(got or 0.0), 8)
             self._usage["cost"] = dollars(self._usage["dollars"])
+
+
+REFUSED = ("{name} declined to answer this one (its own safety check). Nothing more was "
+           "sent.")
+
+
+def _messages_request(url: str, model: str, messages: list, cap: int,
+                      key: str) -> urllib.request.Request:
+    """One Messages API request (protocol "messages"): Anthropic's own shape.
+
+    A "system" message goes in the top-level `system` field (the Messages API
+    has no system role inside `messages`); every other message keeps its role
+    and its text. `max_tokens` is REQUIRED there, so the cap Jarvis worked out
+    is always sent, and MOST_REPLY_TOKENS when none was. Nothing else is sent:
+    no temperature (refused on this API version), no tools, no stream, no
+    fallback to another model (the money limit prices one known model)."""
+    system, rest = [], []
+    for m in messages or []:
+        if not isinstance(m, dict):
+            continue
+        role, text = m.get("role"), _text_of(m.get("content"))
+        if role == "system":
+            if text.strip():
+                system.append(text)
+        elif role in ("user", "assistant"):
+            rest.append({"role": role, "content": text})
+    payload = {"model": model, "max_tokens": int(cap) if cap and cap > 0 else MOST_REPLY_TOKENS,
+               "messages": rest}
+    if system:
+        payload["system"] = "\n\n".join(system)
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    return urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json", "Accept": "application/json",
+        "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION})
+
+
+#: Messages API stop_reason -> the Chat Completions finish reason the rest of
+#: this module reads ("length" is the one that marks a cap cut).
+_STOP_AS_FINISH = {"end_turn": "stop", "stop_sequence": "stop", "max_tokens": "length",
+                   "tool_use": "tool_calls", "refusal": "refusal", "pause_turn": "stop"}
+
+
+def messages_as_chat(got: dict) -> dict:
+    """A Messages API reply in the Chat Completions shape the rest of this
+    module already reads, so the money count, the cut-off note and the empty
+    checks stay ONE code path. Only `text` blocks become the answer; thinking
+    blocks are never shown. Usage: every input token Anthropic bills (plain,
+    cache writes and cache reads, counted at the full input price - the
+    cautious direction for a limit) and its output tokens, thinking included."""
+    if not isinstance(got, dict) or got.get("type") == "error":
+        return {}
+    blocks = got.get("content")
+    text = None
+    if isinstance(blocks, list):
+        parts = [b.get("text") for b in blocks
+                 if isinstance(b, dict) and b.get("type") == "text"
+                 and isinstance(b.get("text"), str)]
+        text = "".join(parts)
+    out = {"choices": [{"index": 0, "message": {"role": "assistant", "content": text},
+                        "finish_reason": _STOP_AS_FINISH.get(str(got.get("stop_reason") or ""),
+                                                             "stop")}]}
+    use = got.get("usage")
+    if isinstance(use, dict):
+        def n(k):
+            v = use.get(k)
+            return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+        ins = [n(k) for k in ("input_tokens", "cache_creation_input_tokens",
+                              "cache_read_input_tokens")]
+        conv = {}
+        if ins[0] is not None:
+            conv["prompt_tokens"] = sum(v for v in ins if v is not None)
+        if n("output_tokens") is not None:
+            conv["completion_tokens"] = n("output_tokens")
+        if len(conv) == 2:
+            conv["total_tokens"] = conv["prompt_tokens"] + conv["completion_tokens"]
+        out["usage"] = conv
+    return out
 
 
 def _finish_reason(got: dict) -> str:
@@ -2752,6 +2886,8 @@ def cloud_lane(lane: str, *, chars: int = LANE_ASSUMED_CHARS, messages: int = 1)
     if not pid:
         return None                 # not a cloud lane: nothing may be sent
     p = PRESETS[pid]
+    if not lane_speaks_chat(pid):
+        return None                 # see LANE_NOT_CHAT: answered on this PC
     chars, messages = max(0, int(chars)), max(1, int(messages))
     why = ready_for(pid)
     cap = 0
@@ -2805,6 +2941,23 @@ LANE_NOT_PAID = ("The cloud lane cannot be paid for on this PC: the message coul
 #: names no service, so the turn is answered on this PC and nothing is sent.
 LANE_UNKNOWN = ('The lane "{lane}" is not one this PC knows, so nothing is sent to a cloud '
                 'service; this answer stays on this PC.')
+
+#: Said while the chosen service is spoken to another way than Chat
+#: Completions (Claude's Messages API, 2026-12-26). A lane relays the Chat
+#: Completions stream as it is, so it cannot go there: the turn is answered on
+#: this PC, and cloud help, second opinions and chatbot conversations still go
+#: to that service through ApiChatbot.
+LANE_NOT_CHAT = ("{name} answers cloud help, second opinions and chatbot conversations, "
+                 "but not the chat's quick cloud answers, so this answer stays on this PC. "
+                 "Choosing one of the other cloud services in the Presets menu would send "
+                 "it.")
+
+
+def lane_speaks_chat(pid: str) -> bool:
+    """Whether a cloud lane can be sent to this service: only a "chat"
+    (Chat Completions) service can carry the relayed stream. Never raises."""
+    p = PRESETS.get(str(pid or ""))
+    return bool(p is not None and p.protocol == "chat")
 
 
 def _lane_egress_refusal(lane: str, url: str) -> str:
@@ -2863,6 +3016,8 @@ def lane_state(lane: str) -> dict:
             # names no service, so there is no address, no key and no model -
             # the caller answers on this PC.
             state["problem"] = LANE_UNKNOWN.format(lane=state["lane"])
+        elif not lane_speaks_chat(pid):
+            state["problem"] = LANE_NOT_CHAT.format(name=PRESETS[pid].name)
         else:
             how = cloud_lane(state["lane"])
             no = _lane_egress_refusal(state["lane"], how["url"]) if how else ""
@@ -2901,7 +3056,8 @@ def lane_status() -> dict:
         if not lane:
             continue
         pid, model = lane_service(lane)
-        why = ready_for(pid)
+        why = ready_for(pid) or ("" if lane_speaks_chat(pid)
+                                 else LANE_NOT_CHAT.format(name=PRESETS[pid].name))
         info = CB.ADAPTERS.get(pid)
         lanes.append({
             "lane": lane, "pid": pid, "model": model,

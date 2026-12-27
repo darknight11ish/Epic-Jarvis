@@ -20162,6 +20162,26 @@ the exact service, host and model. `chatbots[].kind` is `"api"` for these,
 | `xai_api` | Grok (xAI API) | `https://api.x.ai/v1` | `grok-4.6` | host yes (xai-sdk-python); the `/v1/chat/completions` path seen in xAI's own client (xai-org/grok-build), **not** in its API reference (blocked) |
 | `openrouter_api` | OpenRouter (API) | `https://openrouter.ai/api/v1` | `openai/gpt-5-mini` | yes - OpenRouterTeam/typescript-sdk |
 | `groq_api` | Groq (API) | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` | yes - groq/groq-python |
+| `anthropic_api` | Claude (Anthropic API) | `https://api.anthropic.com/v1` | `claude-opus-5-6` | yes - Anthropic's own Messages API docs (2026-12-26) |
+
+**Claude's own API (2026-12-26, the owner's "Yes, as an option").** The one
+service NOT spoken to as Chat Completions: `Preset.protocol` is `"messages"`,
+so `ApiChatbot` sends Anthropic's own Messages API request - `POST
+<base>/messages`, the key in `x-api-key`, `anthropic-version: 2026-10-21`,
+`{"model", "max_tokens", "messages"}` with any system text in `system`, and
+nothing else (no temperature, no stream, no fallback to another model) - and
+reads the answer from its `text` blocks only; a `refusal` stop ends in plain
+words (`code: "refused"`) and is never shown as an answer. Its usage counts
+cache writes and reads at the full input price, the cautious direction for a
+limit. Prices: Anthropic's pricing page, read 2026-12-26 (Opus 5.6 $4 / $20,
+Sonnet 5.6 $2 / $10, Haiku 5.5 $0.10 / $0.50 per million). It answers cloud
+help, second opinions, quizzes and chatbot conversations; a chat cloud LANE
+relays the Chat Completions stream as it is, so while Claude is the chosen
+service the lane is refused (`lane_state().problem` is `LANE_NOT_CHAT`) and
+the turn is answered on this PC. It is also the code route
+`anthropic_direct` (`jarvis_cloud_kinds.ROUTES`). Off until the owner saves
+his own key: `py -3 jarvis_chatbot_api.py key claude`, or Settings, Chatbot
+API keys.
 
 The default models are a cheap first choice, **not checked against any
 price list**. `<id>_model = "..."` under `[chatbot]` in
@@ -20170,7 +20190,7 @@ so a card and its conversation always name the same model.
 
 **Keys (rule 3).** Windows Credential Manager, one entry per service
 (`Jarvis Backend/OpenAI API key`, `.../DeepSeek API key`, `.../Mistral AI
-API key`, `.../xAI API key`, `.../OpenRouter API key`, `.../Groq API key`),
+API key`, `.../xAI API key`, `.../OpenRouter API key`, `.../Groq API key`, `.../Anthropic API key`),
 through the same `jarvis_token_store` code as the web-search keys. Entered
 on the PC only, one line in PowerShell in Jarvis's folder (the key is
 pasted at a hidden prompt):
@@ -46236,7 +46256,7 @@ cannot be read makes every kind `ask_me` until it is saved again.
 **Code.** `code_review`, `debugging` and `planning` carry code and never go to
 DeepSeek. Each has a `route` - `openrouter_zdr` (OpenRouter; every OpenRouter
 request now carries `"provider": {"zdr": true}`) or `openai_direct` (OpenAI's
-own API) - and an `amount` - `slice` (only the failing test and the functions
+own API) or `anthropic_direct` (Claude's own API, 2026-12-26) - and an `amount` - `slice` (only the failing test and the functions
 it touches) or `full` (the whole change, redacted). A code kind reaches the
 cloud only while the service chosen in the Presets menu IS its route's
 service; otherwise the route says `gate: "kind_route"` and gives the reason.

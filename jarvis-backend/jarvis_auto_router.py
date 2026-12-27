@@ -384,6 +384,11 @@ def budget_allows(lane: str, next_chars: int = 0) -> tuple:
         return False, f"no service is configured for {lane}"
     if not pid or not model:
         return False, f"no service is configured for {lane}"
+    speaks = getattr(api, "lane_speaks_chat", None)
+    if speaks is not None and not speaks(pid):
+        # Claude's Messages API (2026-12-26) cannot carry a lane: see
+        # jarvis_chatbot_api.LANE_NOT_CHAT.
+        return False, api.LANE_NOT_CHAT.format(name=api.PRESETS[pid].name)
     try:
         why, _cap = api.money_check(pid, model, next_chars=int(max(0, next_chars)),
                                     next_messages=1)
