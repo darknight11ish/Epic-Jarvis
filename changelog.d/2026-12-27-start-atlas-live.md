@@ -1,0 +1,1 @@
+- **The phone's Live button says "Start Atlas Live".** It still used the old name.
