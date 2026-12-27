@@ -255,6 +255,7 @@ import { ANIMAL_FACES } from "./custom-voices.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
+import { detailWords } from "./card-body-words.js";
 import { HeavyGate, isHeavy } from "./heavy-approve.js";
 import { DEFAULT_PREFS, foldPlan, readPrefs } from "./card-fold.js";
 import {
@@ -2905,6 +2906,17 @@ async function refreshNoteTargets() {
  * and truncated to 4000 characters by the gate — so it can arrive as an object,
  * as a string that no longer parses, or not at all. All three are drawn.
  */
+/** The card's data details in words, or "" to show it as before. */
+function approvalWords(approval) {
+  const detail = approval.detail;
+  if (typeof detail === "string") return detailWords(detail);
+  if (!detail || typeof detail !== "object") return "";
+  // A diff, a command and the PC's own prose are shown as they are.
+  const own = ["diff", "command", "cmd", "preview", "content", "body", "text", "summary"];
+  if (own.some((key) => typeof detail[key] === "string" && detail[key].trim())) return "";
+  return detailWords(detail);
+}
+
 function approvalPreview(approval) {
   const detail = approval.detail;
 
@@ -3122,6 +3134,13 @@ function refreshApproval(approval) {
     const pre = document.createElement("pre");
     pre.className = "approval-verbatim";
     pre.textContent = approvalPlainText(approval);
+    dom.approvalPreview.replaceChildren(pre);
+  } else if (approvalWords(approval)) {
+    // Details that arrived as data are said in words, never drawn as code.
+    // textContent, like the email: nothing in them is interpreted.
+    const pre = document.createElement("pre");
+    pre.className = "approval-verbatim";
+    pre.textContent = approvalWords(approval);
     dom.approvalPreview.replaceChildren(pre);
   } else {
     dom.approvalPreview.innerHTML = renderMarkdown(approvalPreview(approval));

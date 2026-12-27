@@ -12043,11 +12043,14 @@ function apprDescribe(p, detail){
   // jarvis_agent's cards carry the whole plan, every step, as {"text": ...}.
   if(d && typeof d.text === "string" && d.text.trim()) return d.text;
   if(d && d.tool){
-    return `${d.tool}\n${d.args || ""}`;
+    const args = d.args && typeof d.args === "object" ? apprDetailWords(d.args) : (d.args || "");
+    return `${d.tool}\n${args}`;
   }
   if(d && d.prompt) return d.prompt;
   if(p.prompt) return p.prompt;
-  return detail || "(no detail)";
+  // Data is said in words, never drawn as code (the owner's pick, 2026-12-27).
+  const words = d && typeof d === "object" ? apprDetailWords(detail) : "";
+  return words || detail || "(no detail)";
 }
 
 /* Whether a card's own `detail` can be read in words - the desktop's one copy
