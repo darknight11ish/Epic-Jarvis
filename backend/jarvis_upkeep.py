@@ -126,7 +126,7 @@ def tidy(*, git: Optional[Callable] = None, fetch: Optional[Callable] = None,
 
         run(["push", "origin", "HEAD:refs/heads/" + branch], "pushing the branch", auth=True)
         body = {"title": TITLE, "head": branch, "base": "main",
-                "body": "Atlas did the records chore with plain code (tools/tidy_records.py); "
+                "body": "Atlas did the records chore with plain code; "
                         "no AI model was used.\n\n" + "\n".join("- " + c for c in commits)}
         import json
         status, text = fetch("POST", GH.GITHUB_API + "/repos/{0}/pulls".format(REPO),
