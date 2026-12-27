@@ -1,0 +1,1 @@
+- **Settings search on the PC ranks typed words the same as pasted ones (2026-12-27).** From the second letter on, results landed after whatever the letter before had moved to the top, so typing "update" could leave Updates out of the first five. They now appear best first. Checked with a simulation of the ordering; the new screen test has not run yet.

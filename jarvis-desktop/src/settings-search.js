@@ -555,8 +555,16 @@ export function mountSettingsSearch(doc = document) {
     const bar = doc.getElementById("menus-hidden-bar");
     // Results begin where the cards begin: after the search box, jump list,
     // note and hidden-menus bar, and above every card that is not a match.
-    const anchor = bar ? bar.nextSibling : originalOrder[0]?.node || main.firstChild;
-    for (const unit of ranked) main.insertBefore(unit.node, anchor);
+    // Each one goes after the one before it, starting from something a search
+    // never moves. Taking "whatever follows the bar" as the landing spot was
+    // wrong from the second keystroke on, because by then that was a card the
+    // last search had moved there itself, so typed words ranked differently
+    // from pasted ones.
+    let after = bar || originalOrder[0]?.prev || null;
+    for (const unit of ranked) {
+      main.insertBefore(unit.node, after ? after.nextSibling : main.firstChild);
+      after = unit.node;
+    }
     moved = true;
   }
 
