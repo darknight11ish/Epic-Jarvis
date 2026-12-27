@@ -2441,6 +2441,15 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     except Exception as exc:
         welcome += (f"\n  phone sync NOT ON ({type(exc).__name__}) - phone items stay on the phone"
                     "\n             until jarvis_phone_sync.py is back: run apply-patches.ps1 again")
+    # The phone-and-PC version check (jarvis_match.py, 2026-12-27) rides on the
+    # same ONE call, for the same reason: no patch of its own.
+    try:
+        import jarvis_match
+        welcome += "\n" + jarvis_match.install(Handler, origin_ok=origin_ok,
+                                               token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        welcome += (f"\n  match      NOT ON ({type(exc).__name__}) - phone and PC versions are"
+                    "\n             not compared until jarvis_match.py is back")
     get0 = getattr(Handler, "do_GET", None)
     post0 = getattr(Handler, "do_POST", None)
 

@@ -533,7 +533,7 @@ SUBSYSTEMS = (
                    "NordVPN Meshnet, and the older app kept for reference.",
         "modules": (
             "jarvis_android_control", "jarvis_android_builder", "jarvis_phone_apps",
-            "jarvis_phone_notifications", "jarvis_devices", "jarvis_find_phone",
+            "jarvis_phone_notifications", "jarvis_devices", "jarvis_match", "jarvis_find_phone",
             "jarvis_token_store", "jarvis_browser",
         ),
         "paths": ("jarvis-client/*", "jarvis-android/*", "server/*",

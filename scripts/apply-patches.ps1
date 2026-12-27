@@ -3116,6 +3116,9 @@ $SHIPPED = @(
 # The welcome setup (2026-12-26): scan, presets as jobs, downloads and each job's
 # own tests. Its routes ride on jarvis_setup.install(), so no patch of its own.
 'jarvis_welcome.py'
+# Phone and PC version check (2026-12-27): GET/POST /api/match. Rides on
+# jarvis_setup.install() as well, so no patch of its own.
+'jarvis_match.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and

@@ -1817,6 +1817,8 @@ SHIPPED = (
     # jarvis_setup.install() - the ONE call setup.patch already makes - so no
     # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_welcome.py",
+    # Phone and PC version check (2026-12-27): rides on jarvis_setup.install().
+    "jarvis_match.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card

@@ -3271,11 +3271,63 @@ object JarvisRuntime {
                 // A new handshake may be a different (or upgraded) server:
                 // ask it about the appearance route afresh.
                 appearanceRoute = null
+                phoneOlderByHello = com.jarvis.client.net.VersionMatch
+                    .unknownCapabilities(result.value.capabilities.keys).isNotEmpty()
+                scope.launch { checkVersionMatch() }
                 scope.launch { readTrusted() }
             }
             is ApiResult.Failed -> _notice.value = describe(result.error, handshake = true)
         }
         return result
+    }
+
+    // ----------------------------------------------- phone and PC match ----
+
+    @Volatile private var phoneOlderByHello = false
+    /** Sticky until the app restarts: the card that showed it may be answered. */
+    @Volatile private var phoneOlderByCard = false
+    @Volatile private var pcOlder = false
+    private val _versionNotice = MutableStateFlow<String?>(null)
+
+    /** "This phone is older than your PC" and the like, until dismissed. */
+    val versionNotice: StateFlow<String?> = _versionNotice.asStateFlow()
+
+    private fun versionSide() = com.jarvis.client.net.VersionMatch.side(
+        phoneOlder = phoneOlderByHello || phoneOlderByCard,
+        pcOlder = pcOlder,
+    )
+
+    /** What was dismissed: the same mismatch stays quiet, an updated app asks again. */
+    private fun versionDismissKey() = "${versionSide()}|${BuildConfig.VERSION_NAME}"
+
+    /**
+     * Tells the PC what this app can call and hears whether the PC is older
+     * ([com.jarvis.client.net.VersionMatch]). A PC with no such route is older.
+     * Any other failure leaves what was known.
+     */
+    private suspend fun checkVersionMatch() {
+        when (val r = api.versionMatch(phoneOlderByHello || phoneOlderByCard)) {
+            is ApiResult.Ok -> {
+                com.jarvis.client.net.VersionMatch.pcOlder(r.value)?.let { pcOlder = it }
+                // The PC answered and the two agree: a later mismatch is new.
+                if (versionSide() == com.jarvis.client.net.VersionMatch.Side.SAME) {
+                    settings.dismissedVersionNotice = null
+                }
+            }
+            is ApiResult.Failed -> if (r.error == ApiError.NotFound) pcOlder = true
+        }
+        publishVersionNotice()
+    }
+
+    private fun publishVersionNotice() {
+        val words = com.jarvis.client.net.VersionMatch.words(versionSide())
+        _versionNotice.value =
+            words?.takeIf { settings.dismissedVersionNotice != versionDismissKey() }
+    }
+
+    fun dismissVersionNotice() {
+        settings.dismissedVersionNotice = versionDismissKey()
+        _versionNotice.value = null
     }
 
     /**
@@ -7783,6 +7835,12 @@ object JarvisRuntime {
                 if (!pendingReadOrder.applyIfLatest(generation) { applyQueueRead(read.value) }) {
                     return
                 }
+                // A card with parts this app cannot show: the PC is newer.
+                if (!phoneOlderByCard && read.value.items.any { it.unknownFields.isNotEmpty() }) {
+                    phoneOlderByCard = true
+                    publishVersionNotice()
+                    scope.launch { checkVersionMatch() }
+                }
                 // The success path's one suspending follow-up. It runs after
                 // the guarded write, and only for a read that was applied.
                 if (read.value.items.isNotEmpty()) refreshCardPrefs()
@@ -8512,6 +8570,11 @@ object JarvisRuntime {
         val expiry = item.expiresAtMs
         if (expiry != null && nowMs >= expiry) {
             return "That request expired. Ask the desktop to raise it again."
+        }
+        // Approve only, never Deny: a yes to something this app cannot show
+        // is not a yes (net/VersionMatch.kt).
+        if (approve && item.unknownFields.isNotEmpty()) {
+            return com.jarvis.client.net.VersionMatch.CARD_PAUSED
         }
         return null
     }
@@ -10074,6 +10137,10 @@ object JarvisRuntime {
         settings.clearResumePoint()
         com.jarvis.client.net.KeyRefusal.clear()
         _pending.value = emptyList()
+        phoneOlderByHello = false
+        phoneOlderByCard = false
+        pcOlder = false
+        _versionNotice.value = null
         appContext?.let { com.jarvis.client.service.EventService.stop(it) }
         val said = com.jarvis.client.net.Devices.unpairSaid(removedOnPc)
         _notice.value = said

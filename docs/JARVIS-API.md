@@ -48075,3 +48075,25 @@ nothing from an Incognito chat.
 
 A PC without this route answers 404: the phone keeps everything and says to
 update Atlas on the PC.
+
+## 286. Phone and PC on different versions (added 2026-12-27)
+
+`jarvis_match.py`; its routes ride on `jarvis_setup.install()`. Version numbers
+are **not** compared: the phone's and the desktop's "0.2.N" count different
+build runs.
+
+- `POST /api/match` `{"routes": ["/api/...", ...], "phone_older": bool}` - the
+  phone, after each connection. `routes` is every address its build can call;
+  answer `{ok, pc_older, missing: [...]}`, where `missing` is what the code
+  installed on the PC does not serve. A 404 (no such route) also means the PC is
+  older. 400 for anything that is not a list of `/api/` addresses.
+- `GET /api/match` - `{ok, which: ""|"phone_older"|"pc_older"|"both", words}`,
+  for the desktop's notice. A phone heard from in the last day counts; one that
+  asked `/api/version` more than five minutes ago and never reported is older.
+  Kept in memory only.
+
+The phone decides it is older when `/api/version` names a capability it does not
+know, or a waiting card carries a field it does not know. **Approve on such a
+card is paused on the phone; Deny, Stop everything and Lockdown never are.** A
+new capability or card field must be added to `net/VersionMatch.kt`
+(`backend/test_match.py` fails until it is).

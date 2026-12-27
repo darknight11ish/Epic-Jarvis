@@ -1,5 +1,6 @@
 package com.jarvis.client.net
 
+import com.jarvis.client.BuildConfig
 import android.util.Log
 import com.jarvis.client.call.CallRecordRules
 import com.jarvis.client.data.AppControl
@@ -467,6 +468,14 @@ class JarvisApi(
 
     suspend fun version(): ApiResult<VersionInfo> =
         get("/api/version", VersionInfo.serializer())
+
+    /**
+     * `POST /api/match` ([VersionMatch]): which of this phone's addresses the PC
+     * does not serve. A PC too old to know the route answers
+     * [ApiError.NotFound], which also means older.
+     */
+    suspend fun versionMatch(phoneOlder: Boolean): ApiResult<JsonObject> =
+        postForJob(VersionMatch.PATH, VersionMatch.body(BuildConfig.PHONE_ROUTES.toList(), phoneOlder))
 
     suspend fun status(): ApiResult<StatusInfo> =
         get("/api/status", StatusInfo.serializer())

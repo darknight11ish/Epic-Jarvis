@@ -1,0 +1,1 @@
+- **Atlas says when the phone and the PC are on different versions** - the phone shows a notice naming the older side and how to update it, and the PC shows a Windows notification and a chat line. If the phone is older and an approval card carries details it cannot show, Approve is paused on the phone (Deny still works; approve on the PC or update the phone).
