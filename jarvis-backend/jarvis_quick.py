@@ -61320,8 +61320,10 @@ def _run_file_cleaner(f: dict) -> Result:
         return Result("The file cleaner is not on this backend yet.", "file_cleaner",
                       private=True)
     f = f or {}
-    return Result(FC.chat(f.get("do") or "status", f.get("words") or ""), "file_cleaner",
-                  private=True)
+    do = f.get("do") or "status"
+    # The lists show dates, amounts and order numbers read from pictures.
+    return Result(FC.chat(do, f.get("words") or ""), "file_cleaner",
+                  private=True, read=[] if do == "pick" else ["my_files"])
 
 
 # Reading new things (2026-12-26, jarvis_reading_log): the few sentences the
@@ -61411,11 +61413,18 @@ def _run_email_notes(f: dict) -> Result:
         import jarvis_mail_notes as MN
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Email notes are not on this backend yet.", "email_notes", private=True)
+    read = []
     try:
-        said = MN.forget() if (f or {}).get("do") == "forget" else MN.spoken_list()
+        if (f or {}).get("do") == "forget":
+            said = MN.forget()
+        else:
+            # The notes are words from emails, so the chat counts as having
+            # read one.
+            read = ["email_check"] if MN.quotes_notes() else []
+            said = MN.spoken_list()
     except Exception as exc:                                 # noqa: BLE001
         said = f"The email notes could not be read ({type(exc).__name__})."
-    return Result(said, "email_notes", private=True)
+    return Result(said, "email_notes", private=True, read=read)
 
 
 def _run_photo_search(f: dict) -> Result:
