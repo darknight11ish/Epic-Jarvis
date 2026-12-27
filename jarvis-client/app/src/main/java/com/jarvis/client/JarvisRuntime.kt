@@ -2688,6 +2688,15 @@ object JarvisRuntime {
                 (schedule() as? ApiResult.Ok)
                     ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
                     ?.let { view -> runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view) } }
+                // The quiet "coming up" nudge reads the phone's own copy of
+                // that list, which only its screen used to write - so a day
+                // after it was last opened the nudge went silent. Kept fresh
+                // here, once the owner has opened that screen.
+                if (com.jarvis.client.data.UpcomingCache.load(app) != null) {
+                    (upcoming() as? ApiResult.Ok)
+                        ?.let { com.jarvis.client.net.Upcoming.parse(it.value) }
+                        ?.let { com.jarvis.client.data.UpcomingCache.save(app, it) }
+                }
             }
         }
         widgetJob = scope.launch {
