@@ -8870,6 +8870,8 @@ object JarvisRuntime {
         com.jarvis.client.net.ScreenLook.drop()
         // ...and this phone's own Watch with me, if it is running.
         com.jarvis.client.net.ScreenWatch.requestStop()
+        // ...and a step in another app that is waiting on its card.
+        com.jarvis.client.service.AppControlExecutor.stop()
         val result = api.stopEverything()
         // A PC that could not be reached: the plain words and their button
         // (Try again, or Check the connection settings), like every failure.

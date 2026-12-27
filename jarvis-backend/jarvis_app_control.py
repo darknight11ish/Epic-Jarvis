@@ -916,6 +916,48 @@ def _finish(run: dict, state: str, reason: str = "", now: Optional[float] = None
 _TERMINAL = ("done", "stopped", "denied", "timed_out", "refused", "failed")
 
 
+#: What a run stopped by "Stop everything" says, to the phone and on the PC.
+STOPPED_ALL = "stopped by Stop everything"
+STOPPED_ALL_SAID = "The step waiting for your phone will not run."
+
+
+def _stop_all_stopper() -> Optional[str]:
+    """"Stop everything" and a bare spoken "stop" (jarvis_stop_all.py): end
+    the one run whose step has not been handed out yet. Its card may still be
+    on screen; approving it then sends nothing. A step already sent to the
+    phone is left to finish, because saying it stopped would not be true."""
+    with _LOCK:
+        run = _RUN
+        if run is None or run["state"] not in ("pending", "approved"):
+            return None
+        _finish(run, "stopped", STOPPED_ALL)
+    return STOPPED_ALL_SAID
+
+
+def _register_stopper() -> None:
+    try:
+        import jarvis_stop_all
+        jarvis_stop_all.register("phone_app_control", _stop_all_stopper)
+    except Exception:
+        pass
+
+
+def _stop_mark() -> Optional[int]:
+    try:
+        import jarvis_stop_all
+        return jarvis_stop_all.generation()
+    except Exception:
+        return None
+
+
+def _stopped_since(mark: Optional[int]) -> bool:
+    try:
+        import jarvis_stop_all
+        return jarvis_stop_all.stopped_since(mark)
+    except Exception:
+        return False
+
+
 def _read_tier(tier_of: Callable[[str], str]) -> str:
     """The gate's tier for this action, or a plain "unreadable (...)"."""
     try:
@@ -1014,6 +1056,7 @@ def stage_run(doc, *, gate: Optional[Callable] = None, spawn: Optional[Callable]
                "card_requested": _now() if now is None else now}
         _RUN = run
         _RUNS[rid] = run
+    _register_stopper()
     _audit("app_control.requested", audit_detail(plan, "requested"))
 
     def work():
@@ -1493,6 +1536,9 @@ def plan_round(body, *, gate: Optional[Callable] = None,
         return 422, {"ok": False, "error": MODEL_FAILED}
     prompt = planner_prompt(want, snapshot, app_name)
     ask_fn = ask or (lambda text: _ask_local(text, url, model))
+    # The model can take a while, and there is no run yet for a stopper to
+    # end: a "Stop everything" pressed meanwhile means no card at all.
+    mark = _stop_mark()
     try:
         answer = ask_fn(prompt)
     except Exception:
@@ -1518,6 +1564,9 @@ def plan_round(body, *, gate: Optional[Callable] = None,
                                                    "refused", "proposal"))
         return 422, {"ok": False,
                      "error": BAD_PROPOSAL.format(why=_closed_world(error))}
+    if _stopped_since(mark):
+        _audit("app_control.planned", audit_detail(plan, "planned", "stopped"))
+        return 409, {"ok": False, "status": "stopped", "error": STOPPED_ALL}
     _audit("app_control.planned", audit_detail(plan, "planned", "card"))
     code, out = stage_run(doc, gate=gate, spawn=spawn,
                           tier_of=lambda _a: "ask", taint=lambda: False,
