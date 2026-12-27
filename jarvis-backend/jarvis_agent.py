@@ -17427,7 +17427,7 @@ TOOL_HINTS = {
                           # Spoken (2026-12-13): "if I save five hundred a month
                           # from age thirty five, what do I have at sixty five?"
                           r"\bsave\b[\s\S]{0,40}\ba\s+(?:month|year)\b"),
-    "home_read": (r"\bhome\b", r"\blights?\b", r"\blamp\b", r"\bliving room\b",
+    "home_read": (r"\bhow(?:'s| is) the house\b", r"\bhome\b", r"\blights?\b", r"\blamp\b", r"\bliving room\b",
                   r"\bdoor\b", r"\blocked\b", r"\bthermostat\b",
                   r"\bsensor\b", r"\bgarage\b", r"\bkitchen\b", r"\bhall\b", r"\bstate\b"),
     "home_control": (r"\bturn\b.*\boff\b", r"\bturn\b.*\bon\b", r"\bswitch\b", r"\bdim\b",
