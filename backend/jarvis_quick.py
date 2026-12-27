@@ -24877,6 +24877,7 @@ CHANGE_BY_ASKING = frozenset({
     "hands_off_enabled",
     # Show me where to click (2026-12-13, jarvis_show_where.py).
     "show_where_enabled",
+    "point_on_screen_enabled",
     # 2026-12-13: the shorter tool list's switch ([tools] full_list_fallback).
     # A limits row with loosening "none": instant both ways, no card, nothing
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads

@@ -29,7 +29,7 @@ const check = (name, fn) => {
 
 check("the switch is read as the PC sent it", () => {
   assert.deepEqual(readShowWhere({ ok: true, enabled: false, seconds: 8 }),
-                   { available: true, enabled: false, said: "" });
+                   { available: true, enabled: false, point: null, said: "" });
   assert.equal(readShowWhere({ enabled: true, said: "On." }).said, "On.");
 });
 
@@ -80,6 +80,24 @@ check("both commands are granted to the Settings window, in build.rs and lib.rs"
   const html = read("src/settings.html");
   assert.ok(html.includes('<section class="card" id="show-where" aria-label="Show me where to click settings">'));
   assert.ok(html.includes('src="show-where-settings.js"'));
+});
+
+const { layout } = await import("../src/screen-notes.js");
+
+check("the notes page draws every note as text and places arrows", () => {
+  const under = layout({ x: 200, y: 100, w: 80, h: 40, shape: "box" }, 2, 600);
+  assert.deepEqual(under.box, { left: 100, top: 50, width: 40, height: 20 });
+  assert.equal(under.arrow, null);
+  assert.ok(under.note.top > 70);
+  const over = layout({ x: 10, y: 560, w: 40, h: 30, shape: "arrow" }, 1, 600);
+  assert.ok(over.note.top < 560 && over.arrow.up === false);
+  assert.ok(!read("src/screen-notes.js").includes("innerHTML"));
+});
+
+check("the screen_notes event reaches Rust, and pointing has its own switch", () => {
+  assert.ok(read("src-tauri/src/stream.rs").includes('"screen_notes" => crate::show_where::on_notes_event'));
+  assert.equal(readShowWhere({ enabled: true }).point, null);
+  assert.equal(readShowWhere({ enabled: true, point: false }).point, false);
 });
 
 if (fails.length) {

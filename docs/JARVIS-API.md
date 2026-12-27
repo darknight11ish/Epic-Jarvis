@@ -45479,6 +45479,8 @@ Outlines one control in the program the owner was just using, so the owner can p
 - **`GET /api/show-where`** -> `{"ok": true, "enabled": bool, "seconds": 8}`. **`POST /api/show-where`** `{"enabled": bool}` -> the same plus `said`; 400 otherwise. At once, **no card**. The route never finds or draws.
 - **Settings:** the PC's Show me where to click card. No phone row: the phone changes the switch by asking.
 - **Tests:** `backend/test_show_where.py`, `jarvis-desktop/tests/show-where.mjs`, two Rust unit tests in `show_where.rs`. **Not field-tested on the real PC.**
+
+**Pointing and notes on screen (Skydive part 2, 2026-12-26).** A second switch on the same card, **off by default**: `GET /api/show-where` also answers `"point": bool`, and `POST` takes exactly one of `{"enabled": bool}` or `{"point": bool}`. When on, the model tool `point_on_screen {marks: [{what, shape: box|circle|arrow, note}]}` (at most 4, note cut to 90 characters) is offered for a message that asks to be shown something, never from the phone. It reads the window behind Atlas under the same pause rules as the outline, clicks nothing and raises no card. Event `screen_notes`: `{"state": "show", "id", "count", "seconds"}` or `{"state": "clear"}`, never a word. **`GET /api/screen-notes`** -> `{"ok": true, "id", "marks": [{n, x, y, w, h, shape, note}], "seconds"}`, or an empty list once expired (20 seconds) or with the switch off. "Hide the outline" clears them too.
 ## Quote notifications (added 2026-12-12)
 
 The owner's own list of quotes, one at a time on the phone, at the times he chooses. In `backend/jarvis_quotes.py` (installed by the ready plug-in `quotes`; no patch). The older one-off scheduler kind `quote` ("send me a quote every morning at 8") is unchanged.

@@ -68,6 +68,7 @@ bool second_card_combined
 bool second_card_suggest_correction
 bool second_card_suggest_struggle
 bool show_where_enabled
+bool point_on_screen_enabled
 bool skip_questions
 bool smartwatch_notifications
 bool talk_to_type
@@ -129,6 +130,7 @@ bool-no-toggle second_card_combined
 bool-no-toggle second_card_suggest_correction
 bool-no-toggle second_card_suggest_struggle
 bool-no-toggle show_where_enabled
+bool-no-toggle point_on_screen_enabled
 bool-no-toggle skip_questions
 bool-no-toggle smartwatch_notifications
 bool-no-toggle talk_to_type

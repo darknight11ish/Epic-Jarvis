@@ -3638,6 +3638,22 @@ def set_show_where_enabled(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(200, out)
 
 
+def set_point_on_screen_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Pointing and notes on screen" (Skydive part 2). OFF by default; at once
+    both ways, no card: it only draws marks, never clicks. The same call the
+    PC's Settings card makes."""
+    try:
+        import jarvis_show_where as SW
+    except Exception:
+        return _missing("pointing and notes on screen")
+    try:
+        out = SW.set_point_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The Pointing and notes on screen setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 # --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
 
 def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
@@ -4369,6 +4385,10 @@ BOOL_SETTINGS: tuple = (
                ("show me where to click", "show where to click", "outlining buttons",
                 "pointing at buttons"),
                "show-where", set_show_where_enabled),
+    BoolSetting("point_on_screen_enabled",
+               ("pointing and notes on screen", "pointing on screen", "notes on screen",
+                "pointing and notes", "marking the screen"),
+               "show-where", set_point_on_screen_enabled),
     # The pull request worker (2026-12-15, the owner's ask): OFF at once; ON is
     # ONE `pr_worker_enable` card. `section` is None: no Settings card yet.
     BoolSetting("pr_worker",

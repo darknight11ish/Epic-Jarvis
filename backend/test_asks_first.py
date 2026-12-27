@@ -929,7 +929,9 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
     # with no switch. A Tools-page row whose state the turn ignored would be a
     # lie, so it is in neither list.
     own = (set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
-           - set(getattr(AG, "RIDES_WITH_A_PICTURE", ())))
+           - set(getattr(AG, "RIDES_WITH_A_PICTURE", ()))
+           # point_on_screen rides with the owner's words and its own switch
+           - set(getattr(AG, "RIDES_WITH_POINTING", ())))
     check("the tier lists plus the exceptions ARE the model's own tool list",
           set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
           sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))

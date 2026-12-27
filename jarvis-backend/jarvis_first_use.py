@@ -107,6 +107,7 @@ TOOL_FIRST_USE: dict = {
     "atlas_abilities": ("read", ""),
     "calculator": ("read", ""),
     "picture_look": ("read", ""),  # re-reads a picture the owner attached
+    "point_on_screen": ("read", ""),  # marks the screen; its own switch, off by default
     "check_records": ("read", ""),
     "coming_up": ("read", ""),
     "conversation_find": ("read", ""),

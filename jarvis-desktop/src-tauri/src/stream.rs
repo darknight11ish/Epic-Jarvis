@@ -1043,6 +1043,9 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         // clicks go through is drawn there and goes by itself (show_where.rs).
         // Nothing is pressed. Fanned out below too.
         "show_where" => crate::show_where::on_event(app, &event.data),
+        // Pointing and notes on screen: an id and a count only; the marks are
+        // read from /api/screen-notes (show_where.rs).
+        "screen_notes" => crate::show_where::on_notes_event(app, &event.data),
 
         // A captcha or sign-in page is waiting for the owner (backend jarvis_handoff.py).
         // Shows a toast telling the owner which site needs them ("{site} needs you"),

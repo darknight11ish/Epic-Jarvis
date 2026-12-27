@@ -160,6 +160,8 @@ TOOL_NAMES = {
     "project_read": "Reading one file of code, config or notes in a folder you listed",
     "my_spending": "Adding up spending from your bank files (shown on screen only)",
     "retirement_whatif": "A retirement what-if from numbers you type (shown on screen only)",
+    "point_on_screen": "Marking things on your PC's screen with short notes (off until "
+                       "you turn it on; it never clicks).",
     "picture_look": "Looking closer at a picture you attached: zooming into one part, "
                     "finding where something is, or comparing two (read-only)",
     "home_read": "Reading Home Assistant",
