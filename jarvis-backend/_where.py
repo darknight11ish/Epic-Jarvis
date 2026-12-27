@@ -165,8 +165,12 @@ def _stage_a_direct_run() -> None:
             import run_suites as _R
         except Exception:
             return
-        # Already inside a sweep: `<sweep>/tmp`. Its root owns this already.
-        if here.name == _R.SUITE_TEMP_NAME and _R.REAPABLE.match(here.parent.name or ""):
+        # Already inside a sweep: `<sweep>/tmp`, or `<sweep>/state-K/tmp` for
+        # a `--jobs` worker. Its root owns this already.
+        owner = here.parent
+        if owner.name.startswith(_R.STATE_NAME + "-"):
+            owner = owner.parent
+        if here.name == _R.SUITE_TEMP_NAME and _R.REAPABLE.match(owner.name or ""):
             return
         root = Path(tempfile.mkdtemp(prefix=_R.DIRECT_PREFIX, dir=str(here)))
         lock = _R.claim(root, "direct")
