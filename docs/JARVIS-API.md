@@ -10119,7 +10119,7 @@ reads the file, changes only the key(s) sent, and writes it back).
 ### 27.7 Personality presets and tuning dials (added 2026-10-23)
 
 The owner's decision of 2026-10-22: Jarvis can slip into one of **ten
-personalities** - `warm_peer` (Warm Collaborator, the default), `classic_butler`,
+personalities** - `warm_peer` (The Keeper, the default), `classic_butler`,
 `tactical_ops`, `dry_wit`, `friday_partner`, `socratic_mentor`,
 `devils_advocate`, `calm_stoic`, `advocate` (Patient Advocate, added
 2026-10-24: plain-English medical and billing words, three questions for the
@@ -10176,7 +10176,7 @@ owner's ask that day was "make sure the presets for jarvis personality and
 other presets are consistent too". Until then the phone's Mind screen drew only
 the legacy Warm/Plain pair (docs/ARCHITECTURE.md §8 recorded it as desktop
 first), and it marked "Plain" as in use whenever the PC was on ANY preset other
-than Warm Collaborator - because `manner` is derived on the PC
+than the default (`warm_peer`) - because `manner` is derived on the PC
 (`jarvis_manner.current()`: warm only for `warm_peer`, plain for every other
 preset). A screen naming a preset Jarvis was not in is the same class of bug as
 the voice that disagreed with every screen showing it (§15, 2026-10-28).
@@ -38298,7 +38298,7 @@ not re-import every module once a second:
                "value_known": true, "changeable": true,
                "how_to_change": "..."},
               {"id": "personality", "kind": "choice", "label": "...", "names": ["..."],
-               "section": "manner", "value": "Warm Collaborator",
+               "section": "manner", "value": "The Keeper",
                "value_known": true, "value_why": "", "options": ["..."],
                "changeable": true, "how_to_change": "..."},
               {"id": "face", "kind": "choice", "label": "...", "names": ["..."],
