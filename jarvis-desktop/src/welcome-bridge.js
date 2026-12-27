@@ -62,7 +62,9 @@ function call(action, body, confirm) {
 /** `GET /api/welcome`. An old build or backend becomes `available: false`. */
 export async function readWelcome() {
   try {
-    return await call("read");
+    const view = await call("read");
+    if (view && typeof view === "object") return view;
+    return { available: false, why: "This desktop build has no welcome setup bridge yet." };
   } catch (error) {
     return {
       available: false,
