@@ -11,7 +11,8 @@ import com.jarvis.client.net.Briefing
  *
  * PRIVACY. Whoever is near hears it. The full words are read only while the
  * phone is unlocked, App lock would not ask, and memory lists are not hidden;
- * otherwise only how many things there are.
+ * otherwise the car brief says only how many things there are, and a catch-up
+ * only says to open Atlas ([MISSED_UNREAD]).
  *
  * Pure, so `PhoneTriggersTest` runs it on a plain JVM.
  */
@@ -56,6 +57,9 @@ object PhoneTriggers {
         val gap = if (kind == Kind.NIGHT) 10 * HOUR_MS else HOUR_MS
         return nowMs - lastMs >= gap
     }
+
+    /** Said for a catch-up whose details may not be read out now. */
+    const val MISSED_UNREAD = "Open Atlas to hear what you missed."
 
     /** What is read aloud. [full]: with the details, else only the count. */
     fun spoken(kind: Kind, brief: Briefing.Brief, full: Boolean): String {

@@ -36,7 +36,7 @@ object ReachWords {
     const val READS_TITLE = "Atlas reads to you"
     const val READS =
         "Atlas reads out loud by itself, so anyone near you hears it. With the phone " +
-            "locked it only says how many things there are."
+            "locked it reads no details."
     const val CAR_TITLE = "When your car connects"
     const val CAR = "Reads your brief. Choose your car below."
     const val HEADPHONES_TITLE = "When your headphones connect"

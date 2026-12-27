@@ -1071,6 +1071,7 @@ object JarvisRuntime {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: android.content.Intent?) {
                 if (intent?.action != android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED) return
+                if (!::settings.isInitialized) return
                 val device = intent.getParcelableExtra(
                     android.bluetooth.BluetoothDevice.EXTRA_DEVICE,
                     android.bluetooth.BluetoothDevice::class.java,
@@ -1095,8 +1096,30 @@ object JarvisRuntime {
     /** One of the phone's own triggers fired. Reads only; sends and changes nothing. */
     fun runTrigger(kind: com.jarvis.client.data.PhoneTriggers.Kind) {
         if (!::settings.isInitialized || !settings.extraOn(kind.switch)) return
-        scope.launch { readTrigger(kind) }
+        // One at a time: a device can report "connected" twice in a moment.
+        if (!triggerRunning.add(kind)) return
+        scope.launch {
+            try {
+                readTrigger(kind)
+            } finally {
+                triggerRunning.remove(kind)
+            }
+        }
     }
+
+    private val triggerRunning = java.util.concurrent.ConcurrentHashMap.newKeySet<com.jarvis.client.data.PhoneTriggers.Kind>()
+
+    /** A phone or internet call is ringing or going: never read over it. */
+    private fun inCall(app: Context): Boolean {
+        val mode = app.getSystemService(android.media.AudioManager::class.java)?.mode
+        return mode != null && mode != android.media.AudioManager.MODE_NORMAL
+    }
+
+    /** Whether a trigger may read the details out, not only that something is there. */
+    private fun mayReadInFull(): Boolean =
+        !screenLocked() &&
+            !appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) &&
+            !settings.security.value.privateLists
 
     private suspend fun readTrigger(kind: com.jarvis.client.data.PhoneTriggers.Kind) {
         val rules = com.jarvis.client.data.PhoneTriggers
@@ -1115,23 +1138,27 @@ object JarvisRuntime {
             // Give the car or headphones a moment to take the sound.
             delay(4_000L)
         }
+        if (inCall(app) || voice.speakerBusy() || _readingAloud.value) return
         startStream()
         kotlinx.coroutines.withTimeoutOrNull(20_000L) { link.first { it == LinkState.CONNECTED } } ?: return
         val missed = kind != com.jarvis.client.data.PhoneTriggers.Kind.CAR
-        val answer = api.briefingNow(missed = missed)
-        val body = (answer as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return
-        val view = if (missed) {
-            com.jarvis.client.net.Briefing.readMissed(body)
+        val words = if (missed && !mayReadInFull()) {
+            // Asking the PC "what did I miss?" counts as having looked, so
+            // it is only asked when the answer can be read out.
+            rules.MISSED_UNREAD
         } else {
-            com.jarvis.client.net.Briefing.parse(body)
+            val answer = api.briefingNow(missed = missed)
+            val body = (answer as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return
+            val view = if (missed) {
+                com.jarvis.client.net.Briefing.readMissed(body)
+            } else {
+                com.jarvis.client.net.Briefing.parse(body)
+            }
+            // Asked again now, not at the trigger: the phone may have locked since.
+            rules.spoken(kind, view?.briefing ?: return, mayReadInFull())
         }
-        val brief = view?.briefing ?: return
-        // Asked again now, not at the trigger: the phone may have locked since.
-        val full = !screenLocked() &&
-            !appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) &&
-            !settings.security.value.privateLists
-        if (voice.speakerBusy() || _readingAloud.value || !settings.extraOn(kind.switch)) return
-        val pieces = com.jarvis.client.voice.ReadAloud.sentences(rules.spoken(kind, brief, full))
+        if (inCall(app) || voice.speakerBusy() || _readingAloud.value || !settings.extraOn(kind.switch)) return
+        val pieces = com.jarvis.client.voice.ReadAloud.sentences(words)
         if (pieces.isEmpty()) return
         triggerLast[kind] = now
         speakAloud(pieces)
@@ -1144,6 +1171,9 @@ object JarvisRuntime {
      */
     suspend fun carWords(missed: Boolean): String? {
         if (!::settings.isInitialized || !isPaired() || phoneOnlyNow()) return null
+        val full = com.jarvis.client.service.CarMediaRules.full(settings.security.value.privateLists)
+        // Not asked when it cannot be read out: asking counts as having looked.
+        if (missed && !full) return com.jarvis.client.data.PhoneTriggers.MISSED_UNREAD
         startStream()
         kotlinx.coroutines.withTimeoutOrNull(15_000L) { link.first { it == LinkState.CONNECTED } } ?: return null
         val body = (api.briefingNow(missed = missed) as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return null
@@ -1158,11 +1188,7 @@ object JarvisRuntime {
         } else {
             com.jarvis.client.data.PhoneTriggers.Kind.CAR
         }
-        return com.jarvis.client.data.PhoneTriggers.spoken(
-            kind,
-            brief,
-            com.jarvis.client.service.CarMediaRules.full(settings.security.value.privateLists),
-        )
+        return com.jarvis.client.data.PhoneTriggers.spoken(kind, brief, full)
     }
 
     /** One sentence in the PC's voice, for a caller that plays it itself. */

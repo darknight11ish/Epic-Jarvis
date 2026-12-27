@@ -268,17 +268,20 @@ class AssistPanelActivity : ComponentActivity() {
                     .heightIn(max = 260.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                val heard = transcript?.takeIf { it.isNotBlank() } ?: question
-                if (!heard.isNullOrBlank()) {
-                    Text("You: $heard", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
-                    Gap(6)
-                }
-                if (reply.isNotBlank()) {
-                    Text(reply, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
-                }
-                answeredHere?.let {
-                    Gap(6)
-                    Text(it, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
+                // The phone's own answer to the last line typed here replaces
+                // the older question and answer, so it does not read as theirs.
+                val mine = answeredHere
+                if (mine != null) {
+                    Text(mine, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
+                } else {
+                    val heard = transcript?.takeIf { it.isNotBlank() } ?: question
+                    if (!heard.isNullOrBlank()) {
+                        Text("You: $heard", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
+                        Gap(6)
+                    }
+                    if (reply.isNotBlank()) {
+                        Text(reply, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
+                    }
                 }
             }
             val state = when {
