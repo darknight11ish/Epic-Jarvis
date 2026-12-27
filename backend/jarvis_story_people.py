@@ -45,6 +45,7 @@ import os
 import re
 import secrets
 import threading
+import unicodedata
 from pathlib import Path
 
 import jarvis_story_desk as D
@@ -812,11 +813,16 @@ _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
     ("pdf", _ASKING + r"(?:save|export|make|turn) " + _STORY + r" (?:(?:as|to|into) )?(?:a )?pdf"),
     ("pdf", _ASKING + r"(?:save|export|make) (?:me )?a pdf (?:of|from) " + _STORY),
 ))
-_SPELT = {"mom": "mum", "mommy": "mum", "mummy": "mum", "daddy": "dad"}
+#: One word for each relative, so "grandma" finds a card that says "grandmother".
+_SPELT = {"mom": "mum", "mommy": "mum", "mummy": "mum", "mama": "mum", "mother": "mum", "daddy": "dad", "father": "dad",
+          "grandmother": "grandma", "granny": "grandma", "gran": "grandma", "grandfather": "grandpa",
+          "grandad": "grandpa", "granddad": "grandpa", "auntie": "aunt"}
 
 
 def _key(words: str) -> str:
-    said = re.sub(r"^(?:my|our) ", "", " ".join(str(words or "").casefold().split()))
+    # Typed without the accent ("Jose") still means "José".
+    plain = re.sub(r"[\u0300-\u036f]", "", unicodedata.normalize("NFKD", str(words or "")))
+    said = re.sub(r"^(?:my|our) ", "", " ".join(plain.casefold().split()))
     return " ".join(_SPELT.get(w, w) for w in said.split())
 
 
@@ -847,6 +853,13 @@ _HELP = re.compile(
     r"(?:(?:(?:(?:my|our) )?" + _KIN + r"(?: life)? (?:stor(?:y|ies)|memoirs?|memories))"
     r"|(?:(?:a|my) (?:family )?memoirs?)|(?:my life story)"
     r"|(?:(?:the )?(?:stories|memories|life story) of (?:my|our) " + _KIN + r"))(?: down)?", re.I)
+#: "How do I record my grandpa?" is the desk's job too, with no word "story" in it.
+_RECORD = re.compile(
+    r"(?:(?:can|could|will|would) you )?(?:please )?(?:help me(?: to)?|i(?:'d| would)? (?:want|like|love) to|how (?:do|can|should) i) "
+    r"(?:record|interview) (?:my|our) " + _KIN + r"(?: talking)?", re.I)
+_WHERE = re.compile(
+    r"where (?:are|is|do you (?:keep|save|put)) (?:my|our|the) (?:family )?(?:story|stories|story desk)(?: files?)?"
+    r"(?: (?:saved|kept|stored))?", re.I)
 ABOUT_DESK = ("The Story desk is made for that: you record them or type, Atlas asks questions and points things out, "
               "and it never writes the story for you. Say \"open the story desk\". On the phone it is under Brain, "
               "Story desk.")
@@ -872,7 +885,13 @@ def hear(text) -> "dict | None":
     said = " ".join(str(text or "").replace("\u2019", "'").split()).strip(" .!?")
     said = re.sub(r"^(?:(?:hey|ok|okay) )?atlas[, ]+", "", said, flags=re.I)
     said = re.sub(r"[, ]+(?:please|thanks|thank you|atlas)$", "", said, flags=re.I)
-    if _HELP.fullmatch(said):
+    if _WHERE.fullmatch(said):
+        try:
+            desk = D.root(must=False)
+        except (D.Refused, OSError):
+            desk = None
+        return {"desk_files": str(desk)} if desk else None
+    if _HELP.fullmatch(said) or _RECORD.fullmatch(said):
         return {"desk_help": True}
     if _FOR_ME.fullmatch(said):
         return {"desk_help": "write"}
@@ -923,6 +942,9 @@ def opens_book(heard: dict) -> str:
 
 def answer(heard: dict) -> str:
     """The words to say, all of them written by code: no recording, quote, care note or page text."""
+    if heard.get("desk_files"):
+        return (f"On this PC, in {heard['desk_files']}. Each person has a folder there with their recordings, "
+                "their writing and a notes file. They are ordinary files you own.")
     if heard.get("desk_help"):
         return NOT_FOR_YOU if heard["desk_help"] == "write" else ABOUT_DESK
     found = heard.get("found") or []

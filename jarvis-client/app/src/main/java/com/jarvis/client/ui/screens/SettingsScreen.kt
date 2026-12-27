@@ -316,7 +316,6 @@ fun SettingsScreen(
     onPipModeChange: (PipMode) -> Unit = {},
     overlayGranted: Boolean = false,
     onRequestOverlay: () -> Unit = {},
-    onOpenBubbleSettings: () -> Unit = {},
     /** "Quick Settings tiles" - saved on this phone only, like Floating Jarvis. */
     quickTiles: List<TileAction?> = List(QuickTiles.SLOTS) { null },
     onQuickTileChange: (slot: Int, action: TileAction?) -> Unit = { _, _ -> },
@@ -1185,7 +1184,6 @@ fun SettingsScreen(
                         onModeChange = onFloatingAvatarChange,
                         overlayGranted = overlayGranted,
                         onRequestOverlay = onRequestOverlay,
-                        onOpenBubbleSettings = onOpenBubbleSettings,
                     )
                 }
             }

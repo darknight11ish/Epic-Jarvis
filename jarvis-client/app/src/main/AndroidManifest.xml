@@ -195,7 +195,7 @@
          app-access toggle only the owner can flip, in Android's own
          "draw over other apps" screen, which `FloatingAvatarPlate.kt`
          explains in plain words before ever opening it. Requested only when
-         the owner picks Overlay, never at launch and never for Bubble. -->
+         the owner picks Overlay, never at launch. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- While an approval card is on screen, ask Android to hide every
@@ -298,11 +298,6 @@
                  do the work. It also changes nothing about edge-to-edge: this
                  app targets 36, `decorFitsSystemWindows` is false, so the
                  inset is still delivered to `WindowInsets.ime`. -->
-            <!-- resizeableActivity: recommended for the Activity a chat
-                 bubble expands into ("Floating Jarvis: Bubble",
-                 service/WakeWordService.kt's attachBubble) - the bubble's
-                 floating window resizes this same Activity rather than a
-                 second, cut-down one. Harmless with Floating Jarvis off. -->
             <!-- supportsPictureInPicture (2026-10-30, docs/PIP-DESIGN.md §3):
                  Android's own picture-in-picture window - the small Jarvis
                  window that stays on screen while the owner uses other apps.
@@ -1008,6 +1003,9 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
+        <!-- The three providers below each name their OWN class
+             (platform/FileProviders.kt). Android keeps one provider per class
+             name, so sharing androidx's class made it serve only the first. -->
         <!-- Hands a VERIFIED downloaded APK to Android's own installer. A
              bare file path cannot be read by another app on Android 7+, so
              the one file in this app's own cache is shared by content URI
@@ -1015,7 +1013,7 @@
              (`platform/UpdateChecker.install`). Exported is required for the
              installer to read it; nothing else is shared, ever. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".platform.UpdateFileProvider"
             android:authorities="${applicationId}.updates"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -1031,7 +1029,7 @@
              can write there, and the content URI is granted read-only for that
              one intent. Its own authority, so the two shares stay separate. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".platform.SendFileProvider"
             android:authorities="${applicationId}.sendfile"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -1044,7 +1042,7 @@
              (docs/JARVIS-API.md section 269): one file in this app's private
              cache, granted read-only for that one Share. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".platform.CardFileProvider"
             android:authorities="${applicationId}.cards"
             android:exported="false"
             android:grantUriPermissions="true">

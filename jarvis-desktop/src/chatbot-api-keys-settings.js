@@ -107,8 +107,7 @@ function whereLine(entry) {
   p.append(document.createTextNode("Make a key here: "));
   const a = document.createElement("a");
   a.href = entry.keyWhere;
-  a.target = "_blank";
-  a.rel = "noreferrer";
+  a.dataset.external = "true"; // settings.js opens these in the real browser
   a.textContent = entry.keyWhere;
   p.append(a);
   return p;
@@ -225,8 +224,7 @@ function moneyRow(entry, m) {
       page.append(document.createTextNode("Check the real price here: "));
       const a = document.createElement("a");
       a.href = m.price.pricePage;
-      a.target = "_blank";
-      a.rel = "noreferrer";
+      a.dataset.external = "true";
       a.textContent = m.price.pricePage;
       page.append(a);
       p.append(page);

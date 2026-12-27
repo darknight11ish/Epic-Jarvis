@@ -742,6 +742,15 @@ def t_the_scrub_is_only_wired_into_the_chat_stream():
 #   4. R-25: the contrast number is compared UNROUNDED
 # --------------------------------------------------------------------------
 
+def t_auto_works_on_anything():
+    """"auto" crashed on every text that was not HTML (a flag in the middle of a pattern,
+    an error from Python 3.11)."""
+    for text, kind in (("a plain note about lunch", "text"), ("def f():\n    return 1", "code"),
+                       (".a { color: red; }", "css"), ("<div>x</div>", "html"), ("", "text")):
+        check(f"auto reads {text[:12]!r} as {kind}", A._infer_kind(text) == kind, A._infer_kind(text))
+        check("...and audits it without crashing", "findings" in A.audit_text_or_ui(text))
+
+
 def t_contrast_is_unrounded():
     fails = A.check_contrast("#777777", "#ffffff")
     passes = A.check_contrast("#757575", "#ffffff")
@@ -1474,6 +1483,7 @@ def run_bites():
 # --------------------------------------------------------------------------
 
 CHECKS = [
+    t_auto_works_on_anything,
     t_the_default_is_off_and_says_so,
     t_the_switch_is_zero_tokens_and_zero_work_when_off,
     # 2026-10-28 audit: OFF must not open the voiceprint store either.

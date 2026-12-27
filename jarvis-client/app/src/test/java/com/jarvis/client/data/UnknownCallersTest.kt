@@ -30,6 +30,18 @@ class UnknownCallersTest {
     }
 
     @Test
+    fun `a call from a contact is never listed or silenced`() {
+        // Android hands over contacts' calls too once Atlas may read contacts.
+        for (mode in UnknownCallers.Mode.entries) {
+            assertEquals(false to false, UnknownCallers.decide(mode, incoming = true, known = true))
+        }
+        val screener = com.jarvis.client.repoFile(
+            "jarvis-client/app/src/main/java/com/jarvis/client/service/AtlasCallScreener.kt",
+        ).readText()
+        assertTrue(screener.contains("ContactsLookup.isContact("))
+    }
+
+    @Test
     fun `a number keeps only digits and a leading plus`() {
         assertEquals("+12065550100", UnknownCallers.cleanNumber(" +1 (206) 555-0100 "))
         assertEquals("", UnknownCallers.cleanNumber(null))

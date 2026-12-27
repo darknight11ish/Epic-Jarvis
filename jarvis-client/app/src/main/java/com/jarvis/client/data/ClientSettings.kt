@@ -397,8 +397,8 @@ class ClientSettings(context: Context) : HostSource {
     )
 
     /**
-     * "Floating Jarvis" (Settings -> This app, [FloatingAvatarMode]): off,
-     * Bubble or Overlay. Off by default, like every new setting. Saved on
+     * "Floating Jarvis" (Settings -> This app, [FloatingAvatarMode]): off or
+     * Overlay. Off by default, like every new setting. Saved on
      * this phone only - nothing about it reaches the PC.
      */
     val floatingAvatar: StateFlow<FloatingAvatarMode> = _floatingAvatar.asStateFlow()

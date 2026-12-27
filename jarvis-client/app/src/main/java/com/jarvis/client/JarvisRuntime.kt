@@ -485,9 +485,14 @@ object JarvisRuntime {
         _handsfreeCard.value = null
     }
 
-    /** ...and once a command has been reported. */
-    fun clearHandsfreeCommand() {
-        _handsfreeCommand.value = null
+    /**
+     * Called by the service the moment it takes [command], BEFORE it acts: a
+     * flow hands its last value to every new collector, so a command left here
+     * would be sent again the next time hands-free is switched on. Only that
+     * command is cleared, so a newer one that has already arrived is kept.
+     */
+    fun takeHandsfreeCommand(command: com.jarvis.client.net.Handsfree.Command) {
+        _handsfreeCommand.compareAndSet(command, null)
     }
 
     /** Called by the service once a `phone_result` has been shown. */
@@ -527,8 +532,10 @@ object JarvisRuntime {
      * Started from the FOREGROUND or not at all: Android refuses a
      * foreground-service start from the background, and a refusal there would
      * leave the mode looking armed with nothing reading cards out. A refused
-     * start is logged by the service and it stops itself.
+     * start is logged by the service and it stops itself, which clears this
+     * flag ([handsfreeServiceEnded]) so [resumeHandsfree] can try again.
      */
+    @Volatile
     private var handsfreeServiceOn = false
 
     private fun followHandsfree(armed: Boolean) {
@@ -536,11 +543,30 @@ object JarvisRuntime {
         if (armed == handsfreeServiceOn) return
         handsfreeServiceOn = armed
         if (armed) {
-            com.jarvis.client.service.HandsfreeService.start(app)
+            if (!com.jarvis.client.service.HandsfreeService.start(app)) handsfreeServiceOn = false
         } else {
             com.jarvis.client.service.HandsfreeService.stop(app)
             _handsfreeNow.value = HandsfreeNow()
         }
+    }
+
+    /** Called by [com.jarvis.client.service.HandsfreeService] when it ends, for any reason. */
+    fun handsfreeServiceEnded() {
+        handsfreeServiceOn = false
+        // Nothing waits for the next start: a text sent hours after it was
+        // asked for would be worse than one not sent.
+        _handsfreeCard.value = null
+        _handsfreeCommand.value = null
+    }
+
+    /**
+     * Atlas came to the front: start hands-free again if the PC says it is on
+     * and the service is not there. After a restart the link comes back in the
+     * background, where Android refuses a microphone service.
+     */
+    fun resumeHandsfree() {
+        val now = _handsfree.value ?: return
+        if (now.available && now.enabled) followHandsfree(true)
     }
 
     /**
@@ -4203,6 +4229,10 @@ object JarvisRuntime {
                 }
                 if (_handsfree.value?.enabled != true) {
                     Log.i(TAG, "ignored ${event.kind}: hands-free is not armed on this phone")
+                } else if (!handsfreeServiceOn) {
+                    // Armed on the PC, but Android has not let the service run
+                    // here (Atlas is in the background). Not kept for later.
+                    Log.i(TAG, "ignored ${event.kind}: hands-free is not running on this phone")
                 } else {
                     when (val arrived =
                         com.jarvis.client.net.Handsfree.arrival(event.kind, event.data)) {

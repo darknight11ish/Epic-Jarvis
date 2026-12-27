@@ -14690,7 +14690,6 @@ desktop already sends back - see 56.4.
 | State | What it is |
 |---|---|
 | `off` | Nothing floats over other apps (default). |
-| `bubble` | Android's own chat-bubble notification (`Notification.BubbleMetadata`, API 30+). No dialog of its own from this app - only Android's separate, per-app "Allow bubbles" switch, which this app cannot flip for the owner. |
 | `overlay` | A fully custom window drawn over every app (`TYPE_APPLICATION_OVERLAY`), gated behind the owner granting "draw over other apps" (`Settings.ACTION_MANAGE_OVERLAY_PERMISSION`), explained in plain words before that system screen ever opens. |
 
 Shown in Settings -> This app (`FloatingAvatarPlate.kt`'s
@@ -14708,36 +14707,17 @@ overlay window, its panel and its Close circle are hidden
 window too (`Window.setHideOverlayWindows`, permission
 `HIDE_OVERLAY_WINDOWS`), and a tap that arrives through a window on top is
 ignored (`ui/approval/ShieldApprovalCard.kt`). All of it ends when the card
-leaves the screen. The Bubble below is Android's own window and is not
-hidden by this. Not tried on a phone yet.
+leaves the screen. Not tried on a phone yet.
 
-### 56.2 The Bubble path
+### 56.2 The Bubble path (removed 2026-12-27)
 
-`service/WakeWordService.kt`'s existing "hey Jarvis" listening
-notification (`docs/JARVIS-API.md`'s own voice-flow sections; the same one
-"Listen on this phone" already posts) gets `Notification.BubbleMetadata`
-attached to it when the setting is `bubble` - a NEW notification was
-deliberately not invented, since the whole point is one bubble tied to
-one already-ongoing "Jarvis is listening" surface, not a second one that
-could say something different. The channel is marked
-`setAllowBubbles(true)` in `ensureChannel`; the metadata itself uses
-`Notification.BubbleMetadata.Builder(PendingIntent, Icon)` (API 30, no
-associated shortcut needed - this is not a messaging app), with its OWN
-`PendingIntent` - `ACTION_START_VOICE`, Home ready to talk - deliberately
-NOT the notification's own plain tap target, which stays exactly as it
-was for every owner whether or not Floating Jarvis is on
-(`MainActivity`, now `android:resizeableActivity="true"` for the
-bubble's own expanded window). Attaching it is wrapped in `runCatching`:
-on any failure the plain "hey Jarvis" notification is unaffected, never a
-crash.
-
-Still gated by Android's own, separate per-app "Allow bubbles" toggle,
-which nothing in this app can turn on - `FloatingAvatarPlate.kt` only ever
-links to it (`Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS`, with a
-fallback to the app's general notification settings if that action is
-missing on a given build). Said plainly in the Settings screen itself,
-not glossed over: the bubble may not appear even with everything here
-right, until that switch is also on.
+There was a second choice, `bubble`, that attached
+`Notification.BubbleMetadata` to the "Hey Atlas" listening notification. It
+could never appear: Android only bubbles a chat-style (`MessagingStyle`)
+notification that is not a running service's own status line, and ours is
+exactly that. The owner chose to remove it. A phone that had picked it reads
+as `overlay` (`FloatingAvatarMode.fromWire`), and "turn on the floating
+bubble" in chat turns the Overlay on.
 
 ### 56.3 The Overlay path
 
@@ -14806,8 +14786,8 @@ arrives and, if it matches AND `floatingAvatar` is not `off`, brings
 the same destination the home-screen widget's own Talk button already
 opens) - IN ADDITION to sending the turn on to the backend as usual, never
 instead of it, so nothing here can make an answer that would have
-happened stop happening. A tap on the avatar itself (Bubble or Overlay)
-reaches the exact same destination.
+happened stop happening. A tap on the avatar itself reaches the exact same
+destination.
 
 This list is not the backend's own: `jarvis_quick.py`'s `_OPEN_CHAT` fast
 path (§57.2) recognises a different, overlapping set of phrases, matched
@@ -14840,11 +14820,7 @@ app.**
 `data/FloatingAvatar.kt`'s `floatingAvatarShowsContent` now always
 returns `true` - App lock never blanks the avatar. Concretely, the
 Overlay's link-coloured badge keeps its real colour (green/amber/red,
-hidden only when everything is fine) while locked, and the Bubble path is
-unaffected either way - it shows nothing beyond what
-`WakeWordService`'s own pre-existing "hey Jarvis" notification already
-showed (attaching bubble metadata to it adds no new content, only a new
-way to tap the same notification). Tapping either always opens
+hidden only when everything is fine) while locked. Tapping it always opens
 `MainActivity`, whose own existing App-lock screen - unchanged, not
 duplicated here - decides what is shown next.
 
@@ -14861,7 +14837,7 @@ the only real compiler for `jarvis-client`. `data/FloatingAvatar.kt` and
 `net/OpenChatPhrase.kt` are pure Kotlin (no Android types) and were
 compiled and run against real JUnit tests on a plain JVM before this was
 committed (`FloatingAvatarTest.kt`, `OpenChatPhraseTest.kt`); everything
-touching `Service`, `WindowManager`, `Notification.BubbleMetadata` or
+touching `Service`, `WindowManager` or
 `MainActivity` was checked by hand against the platform's documented API
 shape (constructor signatures, the API level each one needs) rather than
 run, and is left for CI's emulator smoke job and the owner's own device to
@@ -18911,8 +18887,7 @@ built (PR #348, 2026-10-14); only the test on a real GrapheneOS phone is left
 
 Android 17 lets any app open as a bubble: touch and hold the app icon, then
 "Bubble". It needs `resizeableActivity="true"`, which `MainActivity` already
-has. Nothing in the app changed; Floating Jarvis's Bubble choice (§56) now
-has one help line telling the owner to try it. **To check on a real phone**
+has. Nothing in the app changed. **To check on a real phone**
 (not done): that App lock's lock screen still comes first inside the
 bubble; that screenshot blocking (`FLAG_SECURE`, on while App lock or "Hide
 memory lists and chat history" is on) also covers the bubble's window; and

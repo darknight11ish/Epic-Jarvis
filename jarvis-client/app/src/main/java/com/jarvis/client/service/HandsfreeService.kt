@@ -153,6 +153,7 @@ class HandsfreeService : Service() {
         MicNow.closed(MicOwner.Use.HANDSFREE)
         flow.reset()
         JarvisRuntime.publishHandsfree(line = null, listening = false)
+        JarvisRuntime.handsfreeServiceEnded()
         scope.cancel()
         super.onDestroy()
     }
@@ -453,6 +454,7 @@ class HandsfreeService : Service() {
     private suspend fun onCommand(command: Handsfree.Command) {
         if (command.id == lastCommand) return
         lastCommand = command.id
+        JarvisRuntime.takeHandsfreeCommand(command)
         val connected = JarvisRuntime.link.value == com.jarvis.client.LinkState.CONNECTED &&
             !JarvisRuntime.stale.value
         val wantsContacts = SmsSend.needsContacts(command.contact)
@@ -510,7 +512,8 @@ class HandsfreeService : Service() {
                 notifySms(SmsSend.failedLine(command.contact, why))
             }
         }
-        lastCommand = null
+        // [lastCommand] stays: the PC sends each id once, so the same id again
+        // is the same text delivered twice, never a new one to send.
     }
 
     private suspend fun report(
@@ -727,14 +730,13 @@ class HandsfreeService : Service() {
          * when the PC says the mode is armed). Refused-by-Android is a
          * possibility and is not swallowed: the caller logs it.
          */
-        fun start(context: Context) {
+        fun start(context: Context): Boolean =
             runCatching {
                 ContextCompat.startForegroundService(
                     context,
                     Intent(context, HandsfreeService::class.java),
                 )
-            }.onFailure { Log.w(TAG, "could not start hands-free", it) }
-        }
+            }.onFailure { Log.w(TAG, "could not start hands-free", it) }.isSuccess
 
         /** Stops it. Idempotent, and safe when it was never started. */
         fun stop(context: Context) {

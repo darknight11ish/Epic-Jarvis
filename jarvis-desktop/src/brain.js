@@ -44,7 +44,7 @@ import {
 // Day counters wire themselves when the Habits card has their block (2026-12-12).
 import "./day-counters.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
-import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { dropDictation, isDictating, readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { createTidy } from "./tidy.js";
 import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
@@ -1539,6 +1539,7 @@ function landOnWaitingCards() {
 /** Paints whichever view is showing from `state.data`. */
 function render(name) {
   if (name !== "work") retirementCard.leave();
+  if (name !== "memory") dropDictation();
   switch (name) {
     case "galaxy":
       renderGraph();
@@ -5781,7 +5782,7 @@ async function loadNotes() {
     notes.loading = false;
     notes.at = Date.now();
   }
-  paintNotes();
+  if (!isDictating()) paintNotes();
 }
 
 function paintNotes() {
@@ -5817,6 +5818,7 @@ function paintNotes() {
         if (heard.command) return { command: heard.command };
         return String(heard.text || "").trim();
       },
+      cancel: () => invoke("brain_dictate_cancel"),
       say: (words) => announce(words, "assertive"),
     } : null,
     // "Tidy up" on the note box (tidy.js).
@@ -5849,6 +5851,7 @@ function wireNotesSearch() {
 }
 
 function renderNotesPlate() {
+  if (isDictating()) return;
   paintNotes();
   if (IS_TAURI && !notes.loading && Date.now() - notes.at > NOTES_READ_MS) loadNotes();
 }
@@ -8596,7 +8599,7 @@ async function eraseFact(f) {
       : false;
   const out = await memoryWrite(
     "brain_memory_erase",
-    { id: Number(f.id), also_delete_conversation: alsoChat },
+    { id: Number(f.id), alsoDeleteConversation: alsoChat },
     // eraseSaid: when the PC could not rebuild the file it says so in `note`,
     // and THAT is what belongs on screen - not "Erased." (auto-learn.js).
     (reply) => eraseSaid(reply, reply && reply.chat_deleted ? ERASED_AND_CHAT_DELETED
@@ -16578,16 +16581,31 @@ async function setAttentionLimit(body) {
   }
 }
 
+/** Work's "Open the Story desk": opens that window, and says why if it cannot. */
+function wireStoriesDoor() {
+  const open = $("stories-open");
+  const note = $("stories-open-note");
+  if (!open || !note) return;
+  open.addEventListener("click", async () => {
+    note.textContent = "";
+    try {
+      await invoke("open_stories");
+    } catch (error) {
+      note.textContent = String((error && error.message) || error);
+    }
+  });
+}
+
 function wireBudgetPickers() {
   fillBudgetPickers();
   if (dom.budgetPerDay) {
     dom.budgetPerDay.addEventListener("change", () =>
-      setAttentionLimit({ spoken_per_day: Number(dom.budgetPerDay.value) })
+      setAttentionLimit({ spokenPerDay: Number(dom.budgetPerDay.value) })
     );
   }
   if (dom.budgetHour) {
     dom.budgetHour.addEventListener("change", () =>
-      setAttentionLimit({ digest_hour: Number(dom.budgetHour.value) })
+      setAttentionLimit({ digestHour: Number(dom.budgetHour.value) })
     );
   }
 }
@@ -18975,6 +18993,8 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
 // The interruption budget's two pickers: filled once here, and kept in step
 // with what the PC holds by renderLive().
 wireBudgetPickers();
+wireStoriesDoor();
+window.addEventListener("pagehide", dropDictation);
 
 console.info(
   `[brain] ready — backend ${IS_TAURI ? "connected" : "absent (browser preview)"}`

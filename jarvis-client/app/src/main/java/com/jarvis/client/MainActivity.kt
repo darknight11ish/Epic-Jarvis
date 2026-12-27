@@ -2725,19 +2725,10 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.toggleStyle == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(toggleStyle = want))
                 }
-                "floating_bubble" -> {
-                    val now = settings.floatingAvatar.value
-                    when {
-                        on && now != FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
-                        on -> settings.setFloatingAvatar(FloatingAvatarMode.BUBBLE)
-                        now == FloatingAvatarMode.OFF -> JarvisRuntime.setNotice(already)
-                        else -> settings.setFloatingAvatar(FloatingAvatarMode.OFF)
-                    }
-                }
                 // The Overlay's small floating icon (2026-12-16). Turning it on
                 // needs Android's "draw over other apps" once; without it the
                 // setting is still saved, and the notice says where to allow it.
-                "floating_icon" -> {
+                "floating_bubble", "floating_icon" -> {
                     val now = settings.floatingAvatar.value
                     when {
                         on && now == FloatingAvatarMode.OVERLAY &&
@@ -5085,7 +5076,6 @@ class MainActivity : FragmentActivity() {
                             Settings.canDrawOverlays(this@MainActivity)
                         },
                         onRequestOverlay = ::requestOverlayPermission,
-                        onOpenBubbleSettings = ::openBubbleSettings,
                         notificationAccessGranted = remember(tick) {
                             NotificationManagerCompat.getEnabledListenerPackages(this@MainActivity)
                                 .contains(packageName)
@@ -6948,6 +6938,7 @@ class MainActivity : FragmentActivity() {
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }
+            JarvisRuntime.resumeHandsfree()
             // Battery both ways: tell the PC how full this phone is. A number
             // and charging or not; quiet if the PC says no.
             lifecycleScope.launch { JarvisRuntime.reportBattery(this@MainActivity) }
@@ -7172,24 +7163,6 @@ class MainActivity : FragmentActivity() {
         )
         runCatching { startActivity(intent) }.onFailure {
             runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
-        }
-    }
-
-    /**
-     * Android's own per-app "Allow bubbles" screen, for the Bubble path of
-     * "Floating Jarvis". This app has no other way to change that switch -
-     * only the owner, in Android's own settings, can.
-     */
-    private fun openBubbleSettings() {
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        runCatching { startActivity(intent) }.onFailure {
-            runCatching {
-                startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-                )
-            }
         }
     }
 
