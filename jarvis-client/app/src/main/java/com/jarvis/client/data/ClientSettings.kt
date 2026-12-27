@@ -390,6 +390,47 @@ class ClientSettings(context: Context) : HostSource {
         _floatingAvatar.value = mode
     }
 
+    private val _extras = MutableStateFlow(
+        PhoneExtras.Switch.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
+    )
+
+    /**
+     * The [PhoneExtras] switches that are on (the owner's pick of 2026-12-27).
+     * All off by default. Saved on this phone only.
+     */
+    val extras: StateFlow<Set<PhoneExtras.Switch>> = _extras.asStateFlow()
+
+    private val _triggerCar = MutableStateFlow(prefs.getString("trigger_car_device", null))
+
+    /** The name of the Bluetooth device the owner said is their car ([PhoneTriggers]). */
+    val triggerCar: StateFlow<String?> = _triggerCar.asStateFlow()
+
+    fun setTriggerCar(name: String?) {
+        prefs.edit { putString("trigger_car_device", name) }
+        _triggerCar.value = name
+    }
+
+    private val _triggerHeadphones = MutableStateFlow(prefs.getString("trigger_headphones_device", null))
+
+    /** The name of the Bluetooth device the owner said is their headphones. */
+    val triggerHeadphones: StateFlow<String?> = _triggerHeadphones.asStateFlow()
+
+    fun setTriggerHeadphones(name: String?) {
+        prefs.edit { putString("trigger_headphones_device", name) }
+        _triggerHeadphones.value = name
+    }
+
+    fun extraOn(switch: PhoneExtras.Switch): Boolean = switch in _extras.value
+
+    fun setExtra(switch: PhoneExtras.Switch, on: Boolean) {
+        prefs.edit { putBoolean(switch.key, on) }
+        _extras.value = if (on) _extras.value + switch else _extras.value - switch
+        onExtraChanged?.invoke(switch, on)
+    }
+
+    /** Told after a switch changes, so Android's side can follow (Atlas in the car). */
+    var onExtraChanged: ((PhoneExtras.Switch, Boolean) -> Unit)? = null
+
     private val _floatingIconSize = MutableStateFlow(
         FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),
     )

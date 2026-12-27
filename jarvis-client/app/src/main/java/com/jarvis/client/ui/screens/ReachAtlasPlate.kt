@@ -4,6 +4,7 @@ import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.drawable.Icon
+import android.media.AudioManager
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +22,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.R
+import com.jarvis.client.data.PhoneExtras
 import com.jarvis.client.net.ReachWords
+import com.jarvis.client.platform.BluetoothAudio
 import com.jarvis.client.platform.PlatformReadiness
 import com.jarvis.client.service.LiveTileService
 import com.jarvis.client.ui.parts.Gap
@@ -55,6 +58,7 @@ internal fun ReachAtlasSection(
     val chrome = LocalChrome.current
     val context = LocalContext.current
     val security by JarvisRuntime.settings.security.collectAsState()
+    val extras by JarvisRuntime.settings.extras.collectAsState()
 
     // Read again on every return to the app: the answer is given on Android's screens.
     var held by remember { mutableStateOf(PlatformReadiness.assistantRoleHeld(context)) }
@@ -85,6 +89,31 @@ internal fun ReachAtlasSection(
                 Secondary(ReachWords.SCREEN_SETTING, modifier = Modifier.fillMaxWidth(), onClick = onOpenSecurity)
             }
 
+            // With no PC none of the panel, the reading or Android Auto can work.
+            val noPc = remember { JarvisRuntime.phoneOnlyNow() }
+            if (noPc) Note(ReachWords.NEEDS_PC)
+
+            if (held && !noPc) {
+                Gap(6)
+                val panel = PhoneExtras.Switch.PANEL in extras
+                SwitchRow(
+                    title = ReachWords.PANEL_TITLE,
+                    detail = ReachWords.PANEL,
+                    checked = panel,
+                    onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.PANEL, it) },
+                )
+                if (panel) {
+                    SwitchRow(
+                        title = ReachWords.PANEL_LISTEN_TITLE,
+                        detail = ReachWords.PANEL_LISTEN,
+                        checked = PhoneExtras.Switch.PANEL_LISTEN in extras,
+                        onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.PANEL_LISTEN, it) },
+                    )
+                }
+            }
+
+            if (!noPc) ReadsToYou(extras)
+
             Way(ReachWords.SHARE_TITLE, ReachWords.SHARE)
             Way(ReachWords.SELECT_TITLE, ReachWords.SELECT)
 
@@ -104,6 +133,19 @@ internal fun ReachAtlasSection(
             }
             widgetNote?.let { Note(it) }
 
+            if (!noPc) {
+                Gap(14)
+                SwitchRow(
+                    title = ReachWords.AUTO_TITLE,
+                    detail = ReachWords.AUTO,
+                    checked = PhoneExtras.Switch.CAR_AUTO in extras,
+                    onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.CAR_AUTO, it) },
+                )
+                if (PhoneExtras.Switch.CAR_AUTO in extras) Note(ReachWords.AUTO_HOW)
+            }
+
+            Way(ReachWords.LOCK_TITLE, ReachWords.LOCK)
+
             Way(ReachWords.ICON_TITLE, ReachWords.ICON)
 
             Way(ReachWords.FLOATING_TITLE, ReachWords.FLOATING)
@@ -111,6 +153,69 @@ internal fun ReachAtlasSection(
             Secondary(ReachWords.FLOATING_SETTING, modifier = Modifier.fillMaxWidth()) { onOpenRow("floating-avatar") }
         }
     }
+}
+
+/** The phone's own triggers ([com.jarvis.client.data.PhoneTriggers]): three switches and two device pickers. */
+@Composable
+private fun ReadsToYou(extras: Set<PhoneExtras.Switch>) {
+    val settings = JarvisRuntime.settings
+    val car by settings.triggerCar.collectAsState()
+    val headphones by settings.triggerHeadphones.collectAsState()
+
+    Way(ReachWords.READS_TITLE, ReachWords.READS)
+    Gap(6)
+    fun set(switch: PhoneExtras.Switch): (Boolean) -> Unit = { settings.setExtra(switch, it) }
+    SwitchRow(
+        title = ReachWords.CAR_TITLE,
+        detail = ReachWords.CAR,
+        checked = PhoneExtras.Switch.CAR_BRIEF in extras,
+        onChange = set(PhoneExtras.Switch.CAR_BRIEF),
+    )
+    if (PhoneExtras.Switch.CAR_BRIEF in extras) {
+        DevicePicker(ReachWords.PICK_CAR, car) { settings.setTriggerCar(it) }
+    }
+    SwitchRow(
+        title = ReachWords.HEADPHONES_TITLE,
+        detail = ReachWords.HEADPHONES,
+        checked = PhoneExtras.Switch.HEADPHONES_MISSED in extras,
+        onChange = set(PhoneExtras.Switch.HEADPHONES_MISSED),
+    )
+    if (PhoneExtras.Switch.HEADPHONES_MISSED in extras) {
+        DevicePicker(ReachWords.PICK_HEADPHONES, headphones) { settings.setTriggerHeadphones(it) }
+    }
+    SwitchRow(
+        title = ReachWords.NIGHT_TITLE,
+        detail = ReachWords.NIGHT,
+        checked = PhoneExtras.Switch.NIGHT_MISSED in extras,
+        onChange = set(PhoneExtras.Switch.NIGHT_MISSED),
+    )
+}
+
+/** Picks one Bluetooth audio device from those connected right now. */
+@Composable
+private fun DevicePicker(
+    label: String,
+    chosen: String?,
+    onPick: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    var listed by remember { mutableStateOf<List<String>?>(null) }
+
+    Gap(4)
+    Secondary(chosen?.let { "$label ($it)" } ?: label, modifier = Modifier.fillMaxWidth()) {
+        listed = context.getSystemService(AudioManager::class.java)
+            ?.let { BluetoothAudio.names(it).sortedBy { name -> name.lowercase() } }
+            .orEmpty()
+    }
+    listed?.forEach { name ->
+        Gap(4)
+        Secondary(name, modifier = Modifier.fillMaxWidth()) {
+            onPick(name)
+            listed = null
+        }
+    }
+    if (listed?.isEmpty() == true) Note(ReachWords.NONE_CONNECTED)
+    Gap(6)
 }
 
 @Composable

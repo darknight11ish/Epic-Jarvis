@@ -426,6 +426,37 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Atlas in Android Auto (2026-12-27, service/CarMediaService.kt).
+             DISABLED until the owner turns the switch on, so Android Auto
+             does not list Atlas before then. Exported because Android Auto is
+             another app; it cannot be given a permission Android Auto would
+             hold, so the service itself lets only Android Auto browse it. -->
+        <service
+            android:name=".service.CarMediaService"
+            android:exported="true"
+            android:enabled="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <!-- The small panel over other apps (2026-12-27,
+             assistant/AssistPanelActivity.kt). Only the assistant gesture
+             opens it, and only when the owner turned it on. NOT exported, so
+             no other app can open it or its microphone; kept out of Recents.
+             Translucent: the app in front stays visible behind it. -->
+        <activity
+            android:name=".assistant.AssistPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Jarvis.Panel" />
+
         <!-- "Ask Atlas" in the menu that appears when text is selected in
              another app (owner, 2026-12-22). It only hands the words to the
              normal share path below: held in the composer, outside text,
@@ -915,6 +946,18 @@
              updatePeriodMillis in widget_calendar_info.xml - which is the
              launcher's half-hour floor, and the honest limit that a closed app
              can still show yesterday for up to half an hour after midnight. -->
+        <!-- Numbers only, for the lock screen or home screen (2026-12-27). -->
+        <receiver
+            android:name=".widget.CountsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_counts_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_counts_info" />
+        </receiver>
         <receiver
             android:name=".widget.CalendarWidgetReceiver"
             android:exported="true"

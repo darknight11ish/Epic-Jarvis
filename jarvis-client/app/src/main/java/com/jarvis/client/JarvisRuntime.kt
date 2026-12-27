@@ -1029,6 +1029,7 @@ object JarvisRuntime {
      */
     fun phoneLocalCommand(text: String?, spoken: Boolean = false): String? {
         readMemoriesLocalCommand(text)?.let { return it }
+        phoneExtrasCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
             return notificationDigestCommand(it)
@@ -1045,6 +1046,165 @@ object JarvisRuntime {
         // to the PC, whose own tools and cards own these jobs.
         if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text, spoken)?.let { return it }
         return null
+    }
+
+    /** "turn on the Atlas panel" and the rest ([com.jarvis.client.data.PhoneExtrasCommand]). */
+    fun phoneExtrasCommand(text: String?): String? {
+        val asked = com.jarvis.client.data.PhoneExtrasCommand.command(text) ?: return null
+        if (!::settings.isInitialized) return null
+        if (phoneOnlyNow() && asked.change != com.jarvis.client.data.PhoneExtrasCommand.Change.OFF) {
+            return com.jarvis.client.data.PhoneExtrasCommand.NEEDS_PC
+        }
+        when (asked.change) {
+            com.jarvis.client.data.PhoneExtrasCommand.Change.ON -> settings.setExtra(asked.switch, true)
+            com.jarvis.client.data.PhoneExtrasCommand.Change.OFF -> settings.setExtra(asked.switch, false)
+            com.jarvis.client.data.PhoneExtrasCommand.Change.ASK -> Unit
+        }
+        return com.jarvis.client.data.PhoneExtrasCommand.line(
+            asked.switch, asked.change, settings.extraOn(asked.switch),
+        )
+    }
+
+    /**
+     * The car's or headphones' Bluetooth connecting ([com.jarvis.client.data.PhoneTriggers]),
+     * seen in Android's own audio device list, so no Bluetooth permission is
+     * asked. Watched for the life of the process, which the link's own
+     * service keeps alive.
+     */
+    private fun watchBluetooth(app: Context) {
+        val audio = app.getSystemService(android.media.AudioManager::class.java) ?: return
+        // What is connected now: Android reports these as "added" when the
+        // watch starts, and they did not just connect.
+        val present = java.util.Collections.synchronizedSet(
+            com.jarvis.client.platform.BluetoothAudio.names(audio).toMutableSet(),
+        )
+        val watch = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>?) {
+                for (name in com.jarvis.client.platform.BluetoothAudio.names(added.orEmpty())) {
+                    if (!present.add(name) || !::settings.isInitialized) continue
+                    com.jarvis.client.data.PhoneTriggers.kindFor(
+                        name, settings.triggerCar.value, settings.triggerHeadphones.value,
+                    )?.let { runTrigger(it) }
+                }
+            }
+
+            override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) {
+                present.retainAll(com.jarvis.client.platform.BluetoothAudio.names(audio))
+            }
+        }
+        runCatching {
+            audio.registerAudioDeviceCallback(watch, android.os.Handler(android.os.Looper.getMainLooper()))
+        }
+    }
+
+    /** When each trigger last read, this run of the app. */
+    private val triggerLast = java.util.concurrent.ConcurrentHashMap<com.jarvis.client.data.PhoneTriggers.Kind, Long>()
+
+    /** One of the phone's own triggers fired. Reads only; sends and changes nothing. */
+    fun runTrigger(kind: com.jarvis.client.data.PhoneTriggers.Kind) {
+        if (!::settings.isInitialized || !settings.extraOn(kind.switch)) return
+        // One at a time: a device can report "connected" twice in a moment.
+        if (!triggerRunning.add(kind)) return
+        scope.launch {
+            try {
+                readTrigger(kind)
+            } finally {
+                triggerRunning.remove(kind)
+            }
+        }
+    }
+
+    private val triggerRunning = java.util.concurrent.ConcurrentHashMap.newKeySet<com.jarvis.client.data.PhoneTriggers.Kind>()
+
+    /** A phone or internet call is ringing or going: never read over it. */
+    private fun inCall(app: Context): Boolean {
+        val mode = app.getSystemService(android.media.AudioManager::class.java)?.mode
+        return mode != null && mode != android.media.AudioManager.MODE_NORMAL
+    }
+
+    /** Whether a trigger may read the details out, not only that something is there. */
+    private fun mayReadInFull(): Boolean =
+        !screenLocked() &&
+            !appLockWouldLock(SystemClock.elapsedRealtime(), settings.security.value) &&
+            !settings.security.value.privateLists
+
+    private suspend fun readTrigger(kind: com.jarvis.client.data.PhoneTriggers.Kind) {
+        val rules = com.jarvis.client.data.PhoneTriggers
+        val app = appContext ?: return
+        if (!isPaired() || phoneOnlyNow() || liveOnHere()) return
+        val now = SystemClock.elapsedRealtime()
+        if (!rules.due(kind, now, triggerLast[kind])) return
+        if (kind == com.jarvis.client.data.PhoneTriggers.Kind.NIGHT) {
+            if (!rules.isNight(java.time.LocalTime.now().hour)) return
+            // Do Not Disturb at night means quiet. (The car is left out: a
+            // phone's driving mode turns Do Not Disturb on by itself.)
+            val filter = app.getSystemService(android.app.NotificationManager::class.java)
+                ?.currentInterruptionFilter
+            if (filter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL) return
+        } else {
+            // Give the car or headphones a moment to take the sound.
+            delay(4_000L)
+        }
+        if (inCall(app) || voice.speakerBusy() || _readingAloud.value) return
+        startStream()
+        kotlinx.coroutines.withTimeoutOrNull(20_000L) { link.first { it == LinkState.CONNECTED } } ?: return
+        val missed = kind != com.jarvis.client.data.PhoneTriggers.Kind.CAR
+        val words = if (missed && !mayReadInFull()) {
+            // Asking the PC "what did I miss?" counts as having looked, so
+            // it is only asked when the answer can be read out.
+            rules.MISSED_UNREAD
+        } else {
+            val answer = api.briefingNow(missed = missed)
+            val body = (answer as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return
+            val view = if (missed) {
+                com.jarvis.client.net.Briefing.readMissed(body)
+            } else {
+                com.jarvis.client.net.Briefing.parse(body)
+            }
+            // Asked again now, not at the trigger: the phone may have locked since.
+            rules.spoken(kind, view?.briefing ?: return, mayReadInFull())
+        }
+        if (inCall(app) || voice.speakerBusy() || _readingAloud.value || !settings.extraOn(kind.switch)) return
+        val pieces = com.jarvis.client.voice.ReadAloud.sentences(words)
+        if (pieces.isEmpty()) return
+        triggerLast[kind] = now
+        speakAloud(pieces)
+    }
+
+    /**
+     * What Atlas in the car reads ([com.jarvis.client.service.CarMediaService]):
+     * the brief or what was missed, or null when the PC cannot be reached.
+     * A read: nothing is sent or changed.
+     */
+    suspend fun carWords(missed: Boolean): String? {
+        if (!::settings.isInitialized || !isPaired() || phoneOnlyNow()) return null
+        val full = com.jarvis.client.service.CarMediaRules.full(settings.security.value.privateLists)
+        // Not asked when it cannot be read out: asking counts as having looked.
+        if (missed && !full) return com.jarvis.client.data.PhoneTriggers.MISSED_UNREAD
+        startStream()
+        kotlinx.coroutines.withTimeoutOrNull(15_000L) { link.first { it == LinkState.CONNECTED } } ?: return null
+        val body = (api.briefingNow(missed = missed) as? com.jarvis.client.net.ApiResult.Ok)?.value ?: return null
+        val view = if (missed) {
+            com.jarvis.client.net.Briefing.readMissed(body)
+        } else {
+            com.jarvis.client.net.Briefing.parse(body)
+        }
+        val brief = view?.briefing ?: return null
+        val kind = if (missed) {
+            com.jarvis.client.data.PhoneTriggers.Kind.HEADPHONES
+        } else {
+            com.jarvis.client.data.PhoneTriggers.Kind.CAR
+        }
+        return com.jarvis.client.data.PhoneTriggers.spoken(kind, brief, full)
+    }
+
+    /** One sentence in the PC's voice, for a caller that plays it itself. */
+    suspend fun sayWords(piece: String): com.jarvis.client.net.ApiResult<com.jarvis.client.net.SaidAloud> =
+        api.say(piece)
+
+    /** A typed question from a screen that may close before the answer (the assistant panel). */
+    fun sendTypedChatSoon(words: String) {
+        scope.launch { sendTypedChat(words) }
     }
 
     /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
@@ -1811,9 +1971,11 @@ object JarvisRuntime {
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: android.content.Intent?) {
                 _charging.value = intent?.action == android.content.Intent.ACTION_POWER_CONNECTED
+                if (_charging.value) runTrigger(com.jarvis.client.data.PhoneTriggers.Kind.NIGHT)
             }
         }
         _charging.value = com.jarvis.client.platform.PowerWatch.battery(app)?.second == true
+        watchBluetooth(app)
         runCatching {
             app.registerReceiver(
                 receiver,
@@ -2368,7 +2530,7 @@ object JarvisRuntime {
             onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
             // "update Atlas" with no device named (2026-12-26): the owner's setting.
             onUpdateAtlasCommand = { words -> updateAtlasWords(words) },
-            onScreenTaskCommand = { words -> startScreenTask(words) },
+            onScreenTaskCommand = { words -> phoneExtrasCommand(words) ?: startScreenTask(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)
@@ -2413,6 +2575,15 @@ object JarvisRuntime {
         }
 
         settings = clientSettings
+        // Atlas shows in Android Auto only while its switch is on.
+        clientSettings.onExtraChanged = { switch, on ->
+            if (switch == com.jarvis.client.data.PhoneExtras.Switch.CAR_AUTO) {
+                com.jarvis.client.service.CarMediaService.setListed(app, on)
+            }
+        }
+        com.jarvis.client.service.CarMediaService.setListed(
+            app, clientSettings.extraOn(com.jarvis.client.data.PhoneExtras.Switch.CAR_AUTO),
+        )
         appContext = app
         // Read the to-send list now, so nothing added later can overwrite it.
         phoneSync.load()
@@ -2803,6 +2974,7 @@ object JarvisRuntime {
                 .collect {
                     ApprovalWidget().updateAll(app)
                     QuickLinkWidget().updateAll(app)
+                    com.jarvis.client.widget.CountsWidget().updateAll(app)
                 }
         }
         // The safety net under that doorbell (the owner's report of
