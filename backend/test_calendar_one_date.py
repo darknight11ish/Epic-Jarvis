@@ -94,6 +94,16 @@ def t_the_store():
     LC.handle_act({"id": gym()["id"], "do": "update", "title": "Gym session"})
     check("changing the series later keeps the skipped dates",
           dates(2) == ["2026-12-14", "2027-01-04"], dates())
+    LC.handle_act({"id": gym()["id"], "do": "update", "date": "2026-12-08", "end_date": "2026-12-08"})
+    check("moving the whole series moves its skipped dates with it",
+          gym()["skip_dates"] == ["2026-12-22", "2026-12-29"]
+          and dates(2) == ["2026-12-15", "2027-01-05"], (gym()["skip_dates"], dates()))
+    LC.handle_act({"id": gym()["id"], "do": "update", "date": "2026-12-07", "end_date": "2026-12-07"})
+    check("... and moving it back puts them back",
+          gym()["skip_dates"] == ["2026-12-21", "2026-12-28"], gym()["skip_dates"])
+    check("monthly skips keep their place in the run, short months and all",
+          LC._moved_skips(["2027-02-28"], datetime.date(2027, 1, 31), datetime.date(2027, 1, 15),
+                          "monthly") == ["2027-02-15"])
     listed = [e for e in LC._occurrences(gym(), datetime.date(2026, 12, 20),
                                           datetime.date(2026, 12, 27))]
     check("the apps' list leaves the skipped date out", listed == [], listed)
