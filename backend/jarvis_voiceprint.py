@@ -148,6 +148,7 @@ ROUTES
     POST /api/voiceprint/sample     one piece of the owner's own writing
     POST /api/voiceprint/learn_edit his final version of a draft, as a gold sample
     POST /api/voiceprint/forget     delete one sample; needs "confirm": true
+    POST /api/voiceprint/forget_all delete every sample; needs "confirm": true
     GET  /api/voiceprint/import     the piece waiting for Keep or Skip
     POST /api/voiceprint/import/scan|keep|skip|stop   all this PC only
 
@@ -1031,6 +1032,7 @@ LIST_PATH = "/api/voiceprint"
 SAMPLE_PATH = "/api/voiceprint/sample"
 EDIT_PATH = "/api/voiceprint/learn_edit"
 FORGET_PATH = "/api/voiceprint/forget"
+FORGET_ALL_PATH = "/api/voiceprint/forget_all"
 TRAINING_PATH = "/api/voiceprint/training"
 DRAFT_PATH = "/api/voiceprint/training/draft"
 PICK_PATH = "/api/voiceprint/training/pick"
@@ -1040,7 +1042,7 @@ TYPES_REMOVE_PATH = "/api/voiceprint/types/remove"
 PATHS = (LIST_PATH, TRAINING_PATH, "/api/voiceprint/import")
 #: Routes that delete what the owner kept: this PC only (audit 2C, 2026-10-20,
 #: kept in full for these two).
-PC_ONLY_PATHS = (FORGET_PATH, TYPES_REMOVE_PATH)
+PC_ONLY_PATHS = (FORGET_PATH, FORGET_ALL_PATH, TYPES_REMOVE_PATH)
 #: Routes that ADD to what the owner kept, which his own paired phone may now use
 #: too (the owner's decision, 2026-12-10, "Yes, allow your phone"): a sample, his
 #: edit of a draft, and a new kind of writing. They sit behind the same origin and
@@ -1127,16 +1129,36 @@ def db_path() -> Path:
     return Path(env) if env else _config_dir() / DB_NAME
 
 
-def _connect() -> sqlite3.Connection:
-    """Always `with closing(_connect()) as c:` - never `with _connect() as c:`.
+#   The file is scrambled on disk
+# The owner chose "Lock and Delete all" (2026-12-27). The whole file is locked
+# the way memory.db can be (jarvis_sealed_db.py, SQLCipher, its own key in
+# Windows Credential Manager) - with no switch: it is locked as soon as it is
+# used. No plain copy is kept beside it: a lost key loses only samples, which
+# can be brought in again, and a backup carries them inside its own encryption.
 
-    `with sqlite3.connect(...)` commits, it does not close, and on Windows the
-    unclosed handles hold locks on the -wal file. Copied from
-    jarvis_receipts.py:264-281, whose docstring records what that cost there.
-    """
-    path = db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
+_STORE_LOCK = threading.Lock()
+#: Paths that could not be locked this run, so it is not retried on every read.
+_LOCK_FAILED: set = set()
+
+
+def _sealed():
+    try:
+        import jarvis_sealed_db
+        return jarvis_sealed_db
+    except Exception:
+        return None
+
+
+def _open_store(path: Path):
+    """One prepared connection, to the locked file or a plain one. A locked
+    file that cannot be opened raises jarvis_sealed_db.Locked: it is never read
+    as empty and never replaced."""
+    sealed = _sealed()
+    conn = None
+    if sealed is not None:
+        conn = sealed.locked_connect(path, timeout=10.0, isolation_level=None)
+    if conn is None:
+        conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None)
     conn.row_factory = sqlite3.Row
     # WAL so a read (the apps' list) never blocks a write (a sample), and the
     # busy timeout so two writes finishing together wait rather than fail.
@@ -1152,6 +1174,63 @@ def _connect() -> sqlite3.Connection:
             pass                                  # already there
     _strip_old_rows(conn)
     return conn
+
+
+def _lock_store(path: Path) -> None:
+    """Lock the samples file if it is still plain and this PC can lock it."""
+    sealed = _sealed()
+    if (sealed is None or not sealed.available() or str(path) in _LOCK_FAILED
+            or sealed.state(path) == "locked"):
+        return
+    # A suite's scratch file (JARVIS_VOICEPRINT_DB) is only locked when the
+    # suite also stands in the key store, so a test run never writes a key into
+    # the real Windows Credential Manager.
+    if os.environ.get(DB_ENV) and sealed._default_factory is None:
+        return
+    with _STORE_LOCK:
+        if sealed.state(path) == "locked":
+            return
+        _open_store(path).close()          # make it, and clean old rows first
+        result = sealed.seal(path)
+        if result.get("ok"):
+            sealed.delete_plain_copies(path)
+            _audit("voiceprint.locked", {})
+        else:
+            _LOCK_FAILED.add(str(path))
+            _audit("voiceprint.lock_failed", {})
+
+
+def lock_words() -> str:
+    """Whether the samples are scrambled, in one plain sentence."""
+    path = db_path()
+    sealed = _sealed()
+    if sealed is not None and sealed.is_locked(path):
+        try:
+            _open_store(path).close()
+        except sealed.Locked as exc:
+            return str(exc)
+        except Exception:
+            return "Saved samples are locked and could not be opened."
+        return "Saved samples are scrambled (locked) on this PC."
+    if sealed is None or not sealed.available():
+        return ("Saved samples are NOT scrambled: the lock library is not installed "
+                "on this PC.")
+    if not path.is_file():
+        return "Saved samples will be scrambled (locked) on this PC."
+    return "Saved samples are NOT scrambled yet. Atlas tries again when it next starts."
+
+
+def _connect() -> sqlite3.Connection:
+    """Always `with closing(_connect()) as c:` - never `with _connect() as c:`.
+
+    `with sqlite3.connect(...)` commits, it does not close, and on Windows the
+    unclosed handles hold locks on the -wal file. Copied from
+    jarvis_receipts.py:264-281, whose docstring records what that cost there.
+    """
+    path = db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _lock_store(path)
+    return _open_store(path)
 
 
 #: `PRAGMA user_version` once every stored sample has had names and numbers
@@ -1396,6 +1475,40 @@ def forget(sample_id: str, confirm: bool = False) -> dict:
         return {"ok": False, "error": "unknown", "message": WORDS["unknown"]}
     _audit("voiceprint.forgotten", {"id": sample_id})
     return {"ok": True, "forgotten": sample_id, "message": WORDS["forgotten"]}
+
+
+def forget_all(confirm: bool = False) -> dict:
+    """Delete every sample, every kind the owner added and the test results.
+    Refuses without `confirm`, like forget(). Works even on a locked file whose
+    key is gone, by removing the file."""
+    if not confirm:
+        return {"ok": False, "needs": "confirm", "error": "not_confirmed",
+                "message": WORDS["no_confirm"]}
+    path = db_path()
+    sealed = _sealed()
+    try:
+        try:
+            with closing(_connect()) as c:
+                for table in ("voiceprint_samples", "voiceprint_types", "voiceprint_trials"):
+                    c.execute(f"DELETE FROM {table}")
+                c.execute("VACUUM")
+                c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception:
+            if sealed is None or not sealed.is_locked(path):
+                raise
+            for name in (path.name, path.name + "-wal", path.name + "-shm"):
+                path.with_name(name).unlink(missing_ok=True)
+        # Any plain copy an earlier attempt left beside it goes too.
+        for copy in (sealed.plain_copies(path) if sealed is not None else []):
+            copy.unlink(missing_ok=True)
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__,
+                "message": "the store could not be opened, so nothing was deleted"}
+    _STYLE_CACHE.clear()
+    import_stop()
+    _audit("voiceprint.all_forgotten", {})
+    return {"ok": True, "message": ("All your writing samples are deleted on this PC. "
+                                    "Backups made earlier still hold them.")}
 
 
 # --------------------------------------------------------------------------
@@ -2492,7 +2605,7 @@ def handle_get(route: str, query: str = "") -> tuple:
                "voiceprint": prof, "status": _status(),
                "habits": habits(every), "lines": describe(prof, habits(every)),
                "types": all_types(), "profiles": profiles(),
-               "summary": trial_summary(), "progress": progress()}
+               "summary": trial_summary(), "progress": progress(), "lock": lock_words()}
         if not prof:
             out["message"] = WORDS["no_voiceprint"]
         return 200, out
@@ -2533,7 +2646,8 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
                          "message": "That kind of writing is not on the list."}
         sample_id = add(KIND_SAMPLE, text, prompt=str(body.get("prompt") or ""), register=reg)
         if not sample_id:
-            return 503, {"ok": False, "error": "not_written", "message": WORDS["no_scrubber"]}
+            return 503, {"ok": False, "error": "not_written",
+                         "message": f"It could not be saved. {lock_words()}"}
         return 200, {"ok": True, "id": sample_id, "count": count()}
     if route == EDIT_PATH:
         before, after = str(body.get("before") or ""), str(body.get("after") or "")
@@ -2561,6 +2675,8 @@ def handle_post(route: str, body: Optional[dict]) -> tuple:
         # client written against the earlier draft keeps working.
         value = body["enabled"] if "enabled" in body else body.get("on")
         return 200, set_enabled(value)
+    if route == FORGET_ALL_PATH:
+        return 200, forget_all(body.get("confirm") is True)
     if route == FORGET_PATH:
         return 200, forget(str(body.get("id") or ""), bool(body.get("confirm")))
     if route == TYPES_PATH:

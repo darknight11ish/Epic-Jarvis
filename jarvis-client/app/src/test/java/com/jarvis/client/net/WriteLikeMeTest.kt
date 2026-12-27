@@ -52,6 +52,10 @@ class WriteLikeMeTest {
         assertEquals("Work emails", view.progress[0].label)
         assertEquals(1, view.progress[0].samples)
         assertEquals("Next: 2 more of work emails.", view.next)
+        val locked = requireNotNull(parse(
+            """{"status":{"available":true},"samples":[],"lock":"Saved samples are scrambled."}"""
+        ))
+        assertEquals("Saved samples are scrambled.", locked.lock)
         val old = requireNotNull(parse("""{"status":{"available":true},"samples":[]}"""))
         assertTrue(old.progress.isEmpty())
     }

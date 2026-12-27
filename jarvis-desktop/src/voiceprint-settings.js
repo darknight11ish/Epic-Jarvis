@@ -40,6 +40,10 @@ export const SWITCH_DETAIL =
   "or to an external chatbot.";
 export const FORGET_LABEL = "Forget this sample";
 export const EMPTY = "No samples yet. Paste one above to begin.";
+export const FORGET_ALL_LABEL = "Delete all writing samples";
+export const FORGET_ALL_ASK =
+  "Delete all your writing samples?\n\nAtlas forgets every sample, the kinds you added and " +
+  "your test results on this PC. Backups made earlier still hold them. This cannot be undone.";
 export const BLOCKED =
   "Atlas Desktop could not reach the PC's style engine. Nothing was changed.";
 /** The same words the rest of this card uses while the link catches up
@@ -81,6 +85,7 @@ export function parseStatus(body) {
       })),
     count: Number.isFinite(b.count) ? b.count : rows.length,
     scrubber: s.scrubber !== false,
+    lock: typeof b.lock === "string" ? b.lock : "",
     message: typeof b.message === "string" ? b.message : Object.keys(rows).length ? "" : EMPTY,
   };
 }
@@ -145,6 +150,8 @@ export function mount(root, {
   const add = node(doc, "button", "btn", "Keep this sample");
   const hint = node(doc, "p", "quiet", SAMPLE_HINT);
   const list = node(doc, "div", "vp-list");
+  const lockLine = node(doc, "p", "quiet", "");
+  const wipe = node(doc, "button", "btn small", FORGET_ALL_LABEL);
   const said = node(doc, "p", "vp-said", "");
   const trainRoot = node(doc, "div", "vp-training");
   const progressRoot = node(doc, "div", "vp-meter");
@@ -160,7 +167,7 @@ export function mount(root, {
    *  onLink, so a link that goes stale mid-read greys them without a reload. */
   const syncLive = () => {
     const on = live();
-    for (const control of [toggle, add]) {
+    for (const control of [toggle, add, wipe]) {
       control.disabled = !on;
       control.title = on ? "" : STALE;
     }
@@ -182,6 +189,7 @@ export function mount(root, {
       samples = view.samples;
       toggle.checked = view.enabled;
       drawProgress(progressRoot, body, doc);
+      lockLine.textContent = view.lock;
       list.textContent = "";
       if (!samples.length) list.append(node(doc, "p", "quiet", EMPTY));
       for (const s of samples) {
@@ -218,6 +226,17 @@ export function mount(root, {
       said.textContent = problemWords(e);
     }
   });
+  wipe.addEventListener("click", async () => {
+    if (!live()) { said.textContent = STALE; return; }
+    if (typeof confirm !== "function" || !confirm(FORGET_ALL_ASK)) return;
+    try {
+      const out = await boundedInvoke(invoke, "voiceprint_action",
+                                      { action: "forget_all", body: { confirm: true } });
+      said.textContent = (out && out.message) || "All your writing samples are deleted.";
+      await refresh();
+      if (importing) await importing.refresh({ quiet: true });
+    } catch (e) { said.textContent = problemWords(e); }
+  });
   add.addEventListener("click", async () => {
     if (!live()) { said.textContent = STALE; return; }
     const problem = sampleProblem(area.value);
@@ -232,7 +251,7 @@ export function mount(root, {
 
   root.append(node(doc, "h3", "", TITLE), node(doc, "p", "quiet", DETAIL),
               switchLine, detail, progressRoot, trainRoot, area, add, hint, importRoot,
-              status, said, list);
+              status, lockLine, said, list, wipe);
   training = mountTraining(trainRoot, {
     call: (command, args) => boundedInvoke(invoke, command, args),
     confirm, isStale, problemWords, document: doc,

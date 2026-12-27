@@ -115,6 +115,10 @@ internal fun VoiceprintPlate(
             },
         ) { Text("Keep this sample") }
         said?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        view?.lock?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(WriteLikeMe.DELETE_ALL_ON_PC, style = MaterialTheme.typography.bodySmall)
         val samples = view?.samples.orEmpty()
         if (samples.isEmpty()) {
             Text(WriteLikeMe.EMPTY, style = MaterialTheme.typography.bodySmall)

@@ -60,6 +60,7 @@ object WriteLikeMe {
     const val IMPORT_ON_PC =
         "To bring in writing from documents, saved mail or a ChatGPT or Claude export, open " +
             "Write like me in Settings on your PC."
+    const val DELETE_ALL_ON_PC = "To delete all your samples at once, open Write like me on your PC."
 
     /** One kind of writing on the meter. [fill] is 0 to 1. */
     data class Progress(val label: String, val samples: Int, val line: String, val fill: Float)
@@ -75,6 +76,7 @@ object WriteLikeMe {
         val scrubber: Boolean,
         val progress: List<Progress> = emptyList(),
         val next: String = "",
+        val lock: String = "",
     )
 
     private fun JsonObject.text(key: String): String? =
@@ -120,6 +122,7 @@ object WriteLikeMe {
             scrubber = status.flag("scrubber") || (status["scrubber"] as? JsonPrimitive) == null,
             progress = progress,
             next = meter?.text("next") ?: "",
+            lock = body.text("lock") ?: "",
         )
     }
 

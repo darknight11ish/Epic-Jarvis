@@ -262,7 +262,10 @@ _default_factory: Optional[Callable] = None
 
 #: The files this module may lock besides memory.db, each with its OWN key (a
 #: lost key never loses another file). 2026-12-11, the owner's "lock the rest".
-PRIVATE_FILES = ("schedule.db", "habits.db", "mood.db", "receipts.db", "corrections.db")
+PRIVATE_FILES = ("schedule.db", "habits.db", "mood.db", "receipts.db", "corrections.db",
+                 # The "Write like me" samples (2026-12-27). Locked by its own
+                 # module as soon as it is used, so it is not in LOCKABLE below.
+                 "voiceprint.db")
 
 
 def target_for(path) -> str:
@@ -309,6 +312,7 @@ def _what(path) -> str:
     """The owner's word for the file: "Memory", "Reminders", ..."""
     return {"memory.db": "Memory", "schedule.db": "Reminders", "habits.db": "Habits",
             "mood.db": "Mood notes", "receipts.db": "Receipts",
+            "voiceprint.db": "Writing samples",
             "corrections.db": "The corrections notebook"}.get(
         Path(path).name.lower(), Path(path).name)
 

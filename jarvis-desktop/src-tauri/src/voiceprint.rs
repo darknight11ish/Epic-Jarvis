@@ -60,6 +60,8 @@ fn action_route(action: &str) -> Option<&'static str> {
         "import_keep" => Some("/api/voiceprint/import/keep"),
         "import_skip" => Some("/api/voiceprint/import/skip"),
         "import_stop" => Some("/api/voiceprint/import/stop"),
+        // Delete every sample; the page asks first, the PC wants confirm:true.
+        "forget_all" => Some("/api/voiceprint/forget_all"),
         _ => None,
     }
 }
@@ -430,6 +432,10 @@ mod tests {
             Some("/api/voiceprint/import/keep")
         );
         assert_eq!(action_route("import_scan"), None);
+        assert_eq!(
+            action_route("forget_all"),
+            Some("/api/voiceprint/forget_all")
+        );
         assert_eq!(action_route("/api/models/install"), None);
         assert_eq!(action_route(""), None);
     }

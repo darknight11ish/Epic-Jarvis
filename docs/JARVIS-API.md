@@ -27641,7 +27641,17 @@ names and numbers were removed. `add()` now stores `prepared(text)` - scrubbed,
 then `strip_entities` - for the text and its prompt, and rows kept earlier are
 cleaned once (`PRAGMA user_version`), followed by `VACUUM`. `secure_delete` is
 on, so a forgotten sample is overwritten. Backups made before this date still
-hold the old text. The store is still not encrypted (docs/AT-REST-2026-10-18.md).
+hold the old text.
+
+**Locked, and delete all (2026-12-27, the owner's "Lock and Delete all").**
+`voiceprint.db` is locked whole with SQLCipher (`jarvis_sealed_db.py`, key
+"Jarvis Backend/voiceprint key" in Windows Credential Manager) as soon as it is
+used; there is no switch, and no plain copy is kept beside it. A backup carries
+the samples inside its own encryption, and a restored plain file is locked
+again. With no `sqlcipher3` on the PC the file stays plain, and `GET
+/api/voiceprint`'s `lock` says so in one sentence. `POST
+/api/voiceprint/forget_all` `{"confirm": true}` (token, this PC only) deletes
+every sample, added kind and test result, also when the key is gone.
 
 `GET /api/voiceprint` also has `progress`: `{"next", "kinds": [{slug, label,
 samples, level, line, fill}]}`. `level` is `none`, `start` (fewer than 3),

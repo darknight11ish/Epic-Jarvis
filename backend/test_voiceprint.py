@@ -1097,6 +1097,75 @@ def t_importing_is_for_this_pc_only():
     check("this PC can", h.do_GET()[0] == 200)
 
 
+def t_delete_all_asks_first_and_takes_everything():
+    _fresh_store()
+    V.add(V.KIND_SAMPLE, "The fence panel by the shed needs fixing before winter.")
+    V.add_type("Newsletters")
+    out = V.forget_all()
+    check("delete all asks first", out.get("needs") == "confirm" and V.count() == 1, out)
+    out = V.handle_post(V.FORGET_ALL_PATH, {"confirm": True})[1]
+    check("with the yes, every sample and added kind goes",
+          out.get("ok") is True and V.count() == 0 and not V.custom_types(), out)
+    on_disk = b"".join(p.read_bytes() for p in Path(V.db_path()).parent.glob("voiceprint.db*"))
+    check("...and the words are gone from the file", b"fence panel" not in on_disk)
+    check("...it says older backups still hold them", "Backups" in out.get("message", ""))
+
+
+def t_the_file_is_locked_and_opened_with_its_key():
+    """With the lock library (CI has it): the samples file is scrambled as soon
+    as it is used, an older plain one is locked in place, no plain copy stays,
+    and a missing key is said plainly, never read as empty."""
+    _fresh_store()
+    check("the list says in words whether the samples are scrambled",
+          "scrambled" in V.handle_get(V.LIST_PATH)[1].get("lock", ""))
+    import jarvis_sealed_db as sealed
+    check("the lock tools know the file and its key",
+          "voiceprint.db" in sealed.PRIVATE_FILES
+          and sealed.target_for(V.db_path()) == "Jarvis Backend/voiceprint key")
+    if not sealed.available():
+        print("skip  sqlcipher3 is not installed on this machine: the lock itself was NOT run")
+        return
+    keys: dict = {}
+
+    class Store:
+        def __init__(self, target="voiceprint"):
+            self.target = target
+
+        def read(self):
+            return keys.get("k")
+
+        def write(self, value):
+            keys["k"] = value
+
+    was, sealed._default_factory = sealed._default_factory, lambda *a, **k: Store()
+    V._LOCK_FAILED.clear()
+    try:
+        _fresh_store()
+        import sqlite3
+        with sqlite3.connect(str(V.db_path())) as c:          # an older, plain file
+            c.executescript(V.SCHEMA)
+            c.execute("INSERT INTO voiceprint_samples (id, created_at, kind, text) VALUES"
+                      " ('vpold', 1.0, 'sample', 'The gutter at the back needs clearing soon.')")
+        c.close()
+        check("the old sample is still there", V.count() == 1)
+        check("...in a locked file", sealed.is_locked(V.db_path()))
+        check("...with no plain copy beside it", not sealed.plain_copies(V.db_path()))
+        V.add(V.KIND_SAMPLE, "Bring the long ladder round on Saturday morning please.")
+        on_disk = b"".join(p.read_bytes() for p in Path(V.db_path()).parent.glob("voiceprint.db*"))
+        check("no words are readable on disk", b"gutter" not in on_disk and b"ladder" not in on_disk)
+        check("it says they are scrambled", "scrambled (locked)" in V.lock_words())
+        keys.clear()
+        sealed.forget_cached_keys()
+        check("without the key nothing is read", V.count() == 0 and V.samples() == [])
+        check("...and it says why", "key" in V.lock_words(), V.lock_words())
+        check("...and delete all still works", V.forget_all(confirm=True).get("ok") is True
+              and V.count() == 0)
+    finally:
+        sealed._default_factory = was
+        V._LOCK_FAILED.clear()
+        _fresh_store()
+
+
 def t_the_style_model_is_a_second_ruler_that_is_off_until_installed_and_on():
     _fresh_store()
     import json as _json
@@ -1195,7 +1264,9 @@ if __name__ == "__main__":
                t_the_progress_meter_is_measured_not_counted_off,
                t_importing_offers_only_his_words_and_keeps_only_what_he_says,
                t_importing_a_chat_export_takes_only_his_typed_messages,
-               t_importing_is_for_this_pc_only):
+               t_importing_is_for_this_pc_only,
+               t_delete_all_asks_first_and_takes_everything,
+               t_the_file_is_locked_and_opened_with_its_key):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
