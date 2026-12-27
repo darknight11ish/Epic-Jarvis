@@ -22,6 +22,8 @@ fun Screen.reach(): Reach = when (this) {
     Screen.EDIT_HUD,
     Screen.FACE_STUDIO,
     Screen.FIND,
+    // Read and kept on this phone alone.
+    Screen.SCREENSHOTS,
     -> Reach.WORKS_ALONE
 
     // Everything here reads from, or acts on, Atlas on a PC.

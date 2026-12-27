@@ -222,6 +222,12 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
+            id = "place.screenshots", title = "Screenshots on this phone",
+            about = "Search and sort your screenshots. Read on this phone, never sent.",
+            screen = Screen.SCREENSHOTS, section = null, words = "screenshot screenshots", menu = false,
+            kind = "screen",
+        ),
+        Row(
             id = "place.train-voice", title = "Train my voice",
             about = "Read short sentences so Atlas learns your voice.",
             screen = Screen.VOICE, section = null, words = "", menu = false,

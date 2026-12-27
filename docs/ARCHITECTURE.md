@@ -6703,6 +6703,8 @@ copy; a stop from the phone reaches it through the ordinary `schedule` event.
 
 **One-sentence "watch this video with me": the floating icon step is the phone's (2026-12-25).** Either app, or voice, may ask for it. The PC opens a video only in its own browser and has no floating-icon step: a request for the icon always goes to the phone, which is the one with that icon. No route or switch differs otherwise.
 
+**Screenshots: the phone reads its own, the PC sorts its folder by chat (2026-12-27).** "Screenshots on this phone" (`jarvis-client/.../screenshots/`) reads the words with Tesseract on the phone and works with no PC; the PC reads the pictures itself on the phone, not on the PC, because that is where they are. The PC searches and sorts its own Screenshots folder by chat (`jarvis_screenshot_words`); it has no screen for them, and hand-made collections and notes are the phone's only, since the phone is where they are sorted by hand. Words from screenshots never go to a cloud model on either side (`jarvis_screenshot_lock`, `ScreenshotPrints`).
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps

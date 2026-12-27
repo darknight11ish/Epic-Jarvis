@@ -144,6 +144,11 @@
          (ReadTextsSection.kt); nothing is read while that switch is off. -->
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- "Screenshots on this phone" (2026-12-27, screenshots/): read the
+         pictures in the Screenshots folder, on the phone. Asked only when the
+         owner turns it on. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <!-- Reading the pairing QR code on the PC (docs/PAIRING-DESIGN.md §8.3,
          ui/screens/QrScanScreen.kt). Asked for only when the owner taps
          "Scan the code on your PC", after one sentence saying why; refused,

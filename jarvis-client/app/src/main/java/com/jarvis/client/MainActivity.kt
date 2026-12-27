@@ -2539,6 +2539,12 @@ class MainActivity : FragmentActivity() {
             }
             chat.consumeOpenSettings()
         }
+        // "Search my screenshots for ..." typed or said on this phone: the
+        // screen takes the words from ScreenshotAsks itself.
+        val screenshotsAsked by com.jarvis.client.screenshots.ScreenshotAsks.pending.collectAsState()
+        LaunchedEffect(screenshotsAsked) {
+            if (screenshotsAsked != null && nav.current != Screen.SCREENSHOTS) nav.go(Screen.SCREENSHOTS)
+        }
         // "Hide the finance menu" by voice or chat (X-Jarvis-Route `menu_visibility`,
         // docs/JARVIS-API.md section 109.2): per device, so the PC changed nothing and this phone
         // applies it to its own list - once, then it is consumed, like face_tuning below. Hiding
@@ -4650,6 +4656,14 @@ class MainActivity : FragmentActivity() {
                     // Read-only apart from Unpin, which is a local edit; "Open
                     // chat" goes through History's own read. "Hide memory lists
                     // and chat history" is the same guard History uses.
+                    Screen.SCREENSHOTS -> com.jarvis.client.ui.screens.ScreenshotsScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                        privateHidden = privateHidden,
+                        onShowPrivate = ::showPrivateLists,
+                        showPrivateBusy = ownerCheckBusy.value,
+                    )
+
                     Screen.PINS -> com.jarvis.client.ui.screens.PinnedScreen(
                         pins = pinnedMessages.value,
                         pcPins = pcPins.value,
@@ -5022,6 +5036,7 @@ class MainActivity : FragmentActivity() {
                         },
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        onOpenScreenshots = { nav.go(Screen.SCREENSHOTS) },
                         onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         onOpenAppearance = if (paired) {
                             { nav.go(Screen.APPEARANCE) }

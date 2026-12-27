@@ -409,6 +409,7 @@ LESSON_EXEMPT = {
     "file-cleaner": "you ask in chat, its numbered list and one card say each step; no lesson yet",
     # Screenshot search (2026-12-26): two sentences in chat; the switch explains itself.
     "screenshot-search": "you ask in chat and get a list; its switch line says what it does; no lesson yet",
+    "screenshots-phone": "its screen says what it does before Turn on; no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
     "subscription-list": "said in one chat sentence, and each answer says what to say next; no lesson yet",
     "facebook-drafts": "said in one chat sentence, and each answer says what to say next; no lesson yet",

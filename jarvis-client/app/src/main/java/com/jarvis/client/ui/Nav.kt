@@ -187,6 +187,14 @@ enum class Screen {
     STORY,
 
     /**
+     * "Screenshots on this phone" (ui/screens/ScreenshotsScreen.kt, 2026-12-27):
+     * search and sort the screenshots whose words were read on this phone.
+     * Opened from Settings, from Find and by "open my screenshots". Works
+     * with no PC.
+     */
+    SCREENSHOTS,
+
+    /**
      * "Face studio" (ui/screens/FaceStudioScreen.kt, the owner's ask of
      * 2026-12-22): what the face wears, its place, the holidays, hanging out on
      * the screen and the little helpers, with the face itself at the top.

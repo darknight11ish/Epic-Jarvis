@@ -3290,6 +3290,7 @@ NO_COMMAND_REASON = {
     # (wake-word left this table and PLANNED_SWITCHABLE on 2026-11-13: it has
     # its own typed switch, so it is command-controllable and an allowlist row
     # for it would now be a stale excuse.)
+    "screenshots-phone": ("not-a-setting", "Turned on with the phone's own Turn on button, because Android asks for the photo permission there. Searching, showing a kind, reading new ones, forgetting and turning off are asked for in chat on the phone.", "none-needed"),
     "read-texts": ("not-a-setting", "Turned on with the phone's own switch, under Reading texts, because Android asks for the permission there. Stopping, skipping people and the schedule are asked for in chat.", "none-needed"),
     "read-aloud": ("planned", "The read-aloud switch, its chat and Live words and the speaker on each answer ship. This row is still marked planned only because the switch is its own saved setting rather than one of the registry switches, so the guide has no registry phrase to pin.", "voiceprint-wiring"),
     "spoken-style": ("planned", "spoken style is automatic, not a registered switch or typed control yet", "voiceprint-wiring"),
