@@ -7364,7 +7364,13 @@ private fun CloudAskCard(ask: com.jarvis.client.cloud.PhoneCloudAndroid.Ask) {
             .background(accent.copy(alpha = 0.10f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(w.ask(ask.question, ask.route), style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        // Every word that would be sent, scrollable so the buttons stay on screen.
+        Text(
+            w.ask(ask.question, ask.route),
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textHi,
+            modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+        )
         Text(w.SESSION_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         Row {
             Quiet(w.ONCE, onClick = { com.jarvis.client.JarvisRuntime.acceptCloudAsk(forSession = false) })

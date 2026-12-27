@@ -19,8 +19,9 @@ import kotlinx.serialization.json.put
  *
  *  - ONE CHECK: every send needs a [CloudPermit], and only [CloudPermit.check]
  *    makes one. It refuses when the switch is off, when the PC's Lockdown was
- *    on the last time the phone heard from it, in an Incognito chat, for a
- *    private-looking question, or without the owner's tap.
+ *    or offline mode was on the last time the phone heard from it, in an
+ *    Incognito chat, for a private-looking question, one that says to keep it
+ *    here, or without the owner's tap.
  *  - OFF until the owner turns it on ([PhoneCloudSettings]), and each question
  *    asks first on a card: "Send once", "Yes for this session" or "No"
  *    ([CloudGrant]). Nothing is ever sent without one of those taps.
@@ -136,6 +137,34 @@ object CloudPrivacy {
         "health" to listOf("diagnosis", "prescription", "medication", "my doctor", "my therapist", "symptom", "symptoms"),
     )
 
+    /**
+     * The PC router's health, family, money and life topics
+     * (`jarvis_router._PRIVATE_TERMS`), so the phone keeps what the PC would
+     * keep (2026-12-27: it kept far less, so "I am pregnant" or "my boss"
+     * could go out under a "yes for this session" without a card). Matched
+     * against the question itself, not the word-spaced form.
+     */
+    private val PATTERNS: List<Pair<String, Regex>> = listOf(
+        "health" to
+            """\b(?:diabet\w*|insulin|cholesterol|blood (?:pressure|sugar|tests?|results?|work)|hypertension|hiv|stds|stis|herpes|hepatitis|cancer\w*|tumou?rs?|chemo\w*|asthma\w*|epilep\w*|dementia|alzheimer\w*|parkinson'?s|migraines?|heart (?:attack|condition|disease|failure)|pregnan\w*|miscarr\w*|abortion\w*|ivf|fertility|infertil\w*|contracepti\w*|birth control|menopaus\w*|menstrua\w*|biopsy|medical|medications?|medicines?|pills|antidepressants?|hospitals?)\b|\b\d+(?:\.\d+)?\s?mg\b|\b(?:my|our)\s+(?:[\w'-]+\s+)?(?:doctor|gp|dentist|psychiatrist|psychologist|nurse|surgeon|diagnos(?:is|es))\b""",
+        "a medicine" to
+            """\b(?:sertraline|zoloft|fluoxetine|prozac|citalopram|escitalopram|lexapro|paroxetine|venlafaxine|duloxetine|cymbalta|mirtazapine|bupropion|wellbutrin|quetiapine|alprazolam|xanax|diazepam|valium|lorazepam|ativan|clonazepam|adderall|ritalin|vyvanse|metformin|ozempic|wegovy|semaglutide|mounjaro|statins?|lisinopril|levothyroxine|warfarin|gabapentin|oxycodone|hydrocodone|codeine|tramadol|morphine|fentanyl|opioids?|methadone|suboxone)\b""",
+        "mental health" to
+            """\b(?:depress\w*|anxiet\w*|panic attack\w*|therap\w*|self[- ]harm\w*|suicid\w*|mental (?:health|illness)|psychiatr\w*|counsell?ing|adhd|autis\w*|ocd|ptsd|trauma|schizo\w*|eating disorder\w*|anorexi\w*|bulimi\w*|addictions?|rehab|alcoholi\w*|lonel\w+|grie(?:f|ving|ve)|bereave\w*|heartbroken|ashamed|humiliat\w*)\b|\bfeel(?:s|ing)? (?:so |really |very )?(?:empty|numb|worthless|hopeless|alone|sad|miserable|overwhelmed|stressed|scared)\b|\bcan'?t (?:cope|go on)\b|\bget(?:ting)? out of bed\b""",
+        "your own people" to
+            """\b(?:my|our)\s+(?:[\w'-]+\s+)?(?:son|daughter|child|children|kids?|wife|husband|girlfriend|boyfriend|fianc[eé]e?|boss|coworkers?|colleagues?|landlord|teacher)\b|\b(?:divorc\w*|custody|cheating on|affair with|having an affair|bully\w*)\b""",
+        "money" to
+            """\b(?:tax(?:es)?|tax return|financ\w*|invoic\w*|bankrupt\w*|in debt|laid off|made redundant|unemployed|evict\w*|foreclos\w*|repossess\w*|debt collectors?|bailiffs?|iban|routing number|sort code|cvv|payslip)\b|\b(?:got|been|being) fired\b|\b(?:lost|losing|quit|quitting) my job\b|\b(?:i|we)\s+(?:only\s+|still\s+)?(?:earn|owe)\b|\b(?:i|we)\s+(?:make|get)\s+[£$€]?\d[\d,.]*k?\s+(?:a|per)\s+(?:week|month|year|hour)\b|\b(?:my|our)\s+(?:(?!technical\b)[\w'-]+\s+)?(?:debts?|overdraft|mortgage|loans?|rent|wages?|pay ?check|savings|pension|income)\b|\bcan(?:not|'t)\s+(?:cover|afford|pay|make)\s+(?:the\s+|my\s+|our\s+)?(?:rent|mortgage|bills?)\b""",
+        "the law" to
+            """\b(?:arrested|charged with|convict(?:ed|ion)|criminal record|(?:drunk|drink)[- ]driving|dui|in (?:jail|prison)|probation|lawsuit)\b""",
+        "who you are" to
+            """\b(?:i|i'm|im)\b[^.?!\n]{0,20}?\b(?:gay|lesbian|bisexual|transgender|trans|queer|asexual|non-?binary)\b|\b(?:coming|come|came) out (?:to|as)\b|\bmy sexuality\b|\b(?:my|our)\s+(?:religion|faith|politics|vote)\b|\bi\s+(?:\w+ly\s+)?(?:vote|voted)\b""",
+        "where you live or an ID" to
+            """\b\d{1,5}[a-z]?\s+[a-z'-]{2,}\s+(?:lane|street|road|avenue|crescent|terrace)\b|\b(?:passport|driver'?s licen[cs]e|national insurance|my social (?:is|number)|(?:my|our) address)\b""",
+        "something private" to
+            """\b(?:confidential|only i know|nobody (?:else )?knows|(?:don'?t|do not) tell (?:anyone|anybody))\b""",
+    ).map { (why, p) -> why to Regex(p) }
+
     private val EMAIL_ADDRESS = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
     private val LONG_NUMBER = Regex("\\d[\\d -]{7,}\\d")
     private val NON_WORD = Regex("[^\\p{L}\\p{N}'@.-]+")
@@ -144,11 +173,50 @@ object CloudPrivacy {
     fun reason(question: String): String? {
         if (EMAIL_ADDRESS.containsMatchIn(question)) return "an email address"
         if (LONG_NUMBER.containsMatchIn(question)) return "a long number"
-        val said = " " + question.lowercase().replace('\u2019', '\'').replace(NON_WORD, " ").trim() + " "
+        val lower = question.lowercase().replace('\u2019', '\'')
+        val said = " " + lower.replace(NON_WORD, " ").trim() + " "
         for ((why, words) in TOPICS) {
             if (words.any { said.contains(" $it ") }) return why
         }
+        for ((why, pattern) in PATTERNS) {
+            if (pattern.containsMatchIn(lower)) return why
+        }
         return null
+    }
+}
+
+/**
+ * "Keep this local", "don't use the cloud": the owner's own no, said in the
+ * question (the PC's `jarvis_router.keep_local_request`, 2026-12-27). Such a
+ * question is never offered or sent, and it ends a "Yes for this session".
+ */
+object CloudKeepLocal {
+    private const val CLOUD =
+        "(?:(?:the |a |any |your )?(?:cloud(?:\\s+(?:ai|model|brain|help|service))?|deepseek|openai|chat\\s?gpt|online ai))"
+    private const val LEAD = "(?:(?:please|and|so|then|ok|okay|now|just|also|hey atlas|atlas|can you|could you|would you|will you)[\\s,]+)*"
+    private const val TAIL =
+        "(?:\\s+(?:for (?:this|it|that)(?: one| question| chat| conversation)?|(?:in|for) (?:this|the) (?:chat|conversation)|for anything|this time|from now on|ever|at all|please|here|to answer(?: this| it| that)?))*"
+    private const val START = "(?:^|[.?!,;:\\n(\"]|\\s[-\u2013\u2014]\\s)\\s*"
+    private const val END = "\\s*(?=$|[.?!,;:\\n)\"]|[-\u2013\u2014]\\s)"
+    private val PHRASES = listOf(
+        "(?:don'?t|do not|never)\\s+(?:ever\\s+)?(?:use|ask|contact|call)\\s+$CLOUD",
+        "(?:don'?t|do not|never)\\s+(?:ever\\s+)?(?:send|share|forward|upload)\\s+(?:this|that|it|anything)\\s+" +
+            "(?:(?:to|with)\\s+$CLOUD|anywhere|to anyone|out|online|off (?:my|this|the) (?:pc|computer|phone))",
+        "keep\\s+(?:this|it|that|everything)(?:\\s+(?:one|question|chat|conversation))?\\s+" +
+            "(?:local|offline|off (?:the )?cloud|private|on (?:my|this|the) (?:pc|computer|phone))(?:\\s+only)?",
+        "(?:answer|do|explain|handle|solve)(?:\\s+(?:this|it|that|me)(?:\\s+one)?)?\\s+" +
+            "(?:locally|offline|on (?:my|this|the) (?:pc|computer|phone)(?:\\s+only)?|without (?:using |sending (?:it |this )?to )?$CLOUD)",
+        "(?:local(?:ly)?|offline|on[- ]device|on (?:my|this) phone)\\s+only",
+        "keep it local",
+        "no cloud(?:\\s+(?:ai|for (?:this|it|that)(?: one)?))?",
+        "without (?:using |sending (?:it |this )?to )?$CLOUD",
+        "(?:explain|write|draft|list|compare|solve|work out|summari[sz]e|help me|tell me|give me)\\b" +
+            "(?:(?!\\b(?:how|that|which)\\b)[^.?!\\n]){0,200}?\\swithout (?:using |sending (?:it |this )?to )?$CLOUD",
+    ).map { Regex("$START$LEAD(?:$it)$TAIL$END") }
+
+    fun asked(question: String): Boolean {
+        val lower = question.lowercase().replace('\u2019', '\'')
+        return PHRASES.any { it.containsMatchIn(lower) }
     }
 }
 
@@ -196,6 +264,8 @@ data class CloudState(
     val incognito: Boolean,
     /** The owner's tap covers this question ([CloudGrant.allows]). */
     val granted: Boolean,
+    /** The PC's offline mode (Atlas stops using the internet), as last heard. */
+    val pcOffline: Boolean = false,
 )
 
 /**
@@ -213,10 +283,12 @@ class CloudPermit private constructor(val route: CloudRoute, val question: Strin
 
     companion object {
         fun check(route: CloudRoute, question: String, state: CloudState): Verdict {
+            if (CloudKeepLocal.asked(question)) return Verdict.Refused(CloudWords.KEPT_HERE)
             CloudPrivacy.reason(question)?.let { return Verdict.Refused(CloudWords.stays(it)) }
             return when {
                 !state.enabled -> Verdict.Refused(CloudWords.SAID_OFF)
                 state.pcLockdown -> Verdict.Refused(CloudWords.LOCKDOWN)
+                state.pcOffline -> Verdict.Refused(CloudWords.PC_OFFLINE)
                 state.incognito -> Verdict.Refused(CloudWords.INCOGNITO)
                 !state.granted -> Verdict.Refused(CloudWords.DECLINED)
                 !CloudNever.allowed(route) || CloudRoutes.byId(route.id) != route ->
@@ -391,8 +463,10 @@ object PhoneCloudPolicy {
         anyUsable: Boolean,
         pcLockdown: Boolean,
         incognito: Boolean,
+        pcOffline: Boolean = false,
     ): Boolean = on && pcUnreachable && !hasPicture && !hasFile && question.isNotBlank() &&
-        CloudPrivacy.reason(question) == null && anyUsable && !pcLockdown && !incognito
+        !CloudKeepLocal.asked(question) && CloudPrivacy.reason(question) == null && anyUsable &&
+        !pcLockdown && !pcOffline && !incognito
 }
 
 object CloudWords {
@@ -431,7 +505,7 @@ object CloudWords {
 
     fun ask(question: String, route: CloudRoute): String =
         "Your PC can't be reached. Send just this question to ${route.name}'s free cloud? " +
-            "It is not private: ${route.name} sees these words and nothing else.\n\n\"${question.trim().take(160)}\""
+            "It is not private: ${route.name} sees these words and nothing else.\n\n\"${question.take(CloudRequest.MAX_QUESTION_CHARS)}\""
 
     const val ONCE = "Send once"
     const val SESSION = "Yes for this session"
@@ -445,6 +519,8 @@ object CloudWords {
     const val DECLINED = "Not sent. This question waits for your PC."
     const val LOCKDOWN = "Not sent: Lockdown was on the last time this phone heard from your PC."
     const val INCOGNITO = "Not sent: an Incognito chat never uses the cloud."
+    const val PC_OFFLINE = "Not sent: offline mode was on the last time this phone heard from your PC."
+    const val KEPT_HERE = "Not sent: you asked to keep this off the cloud. It waits for your PC."
     const val NONE_READY = "No free cloud service is ready: add a key in Home, More, Local AI."
     const val ALL_FAILED =
         "The free cloud services didn't answer just now (busy or out of free questions). Try again in a minute."

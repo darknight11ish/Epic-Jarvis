@@ -45,6 +45,12 @@ object PhoneCloudAndroid {
     /** True while "Yes for this session" holds. */
     val sessionGranted: Boolean get() = grant.active
 
+    /** "Keep this local" ends the session yes, and takes a waiting card down. */
+    fun endSession() {
+        grant.end()
+        _ask.value = null
+    }
+
     /** Puts the card up for [question]. */
     fun showCard(question: String, route: CloudRoute, shown: String, kept: String?) {
         _ask.value = Ask(question, route, shown, kept)
@@ -59,14 +65,19 @@ object PhoneCloudAndroid {
     }
 
     /** Sends one question, if the one check ([CloudPermit]) allows it, trying the services in order. */
-    suspend fun answer(context: Context, question: String, incognito: Boolean): PhoneCloudBackup.Result {
+    suspend fun answer(
+        context: Context,
+        question: String,
+        incognito: Boolean,
+        pcOffline: Boolean = false,
+    ): PhoneCloudBackup.Result {
         val k = keys(context)
         val client = PhoneCloudClient(k)
         val s = settings(context)
         val result = PhoneCloudBackup(
             roster,
             { k.has(it.id) },
-            { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q)) },
+            { q -> CloudState(s.enabled, s.pcLockdown, incognito, grant.allows(q), pcOffline) },
             client::send,
         ).answer(question)
         grant.spend()

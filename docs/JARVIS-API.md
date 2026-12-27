@@ -1112,6 +1112,8 @@ was painted as cloud.
 
 **Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time.
 
+**Asking to stay on the PC** (2026-12-27). "keep this local", "don't use the cloud", "no cloud please", "answer on my PC only" and similar, said in the message, is `gate: "kept_local"`: the turn is answered on the PC, nothing is offered (no `offer`, no `offer_if_failed`) and nothing is sent, Atlas Live's cloud brain included, and any "yes for this session" for that conversation ends. Said about "this chat", "this conversation", "anything" or "from now on", it holds for the rest of that conversation (in memory; a restart forgets it) until the owner asks for the cloud again. A question ABOUT working without the cloud is not read as one.
+
 **`gate: "cloud_model"` in `X-Jarvis-Route`** (security audit H1, 2026-09-25):
 the everyday model is one of Ollama's cloud models (`-cloud` / `:cloud`,
 answered on ollama.com, not on this PC). Nothing is sent to it: the answer
@@ -1151,7 +1153,7 @@ privacy, availability and budget gate still runs first, in the same order
 PC is the router's answer, never the pick). A pick the router would not have
 escalated is answered on the LOCAL model, and the header carries the router's
 own `gate` (`"taint"`, `"image"`, `"screen"`, `"private"`, `"secret"`,
-`"self_repo"`, `"budget"`, `"complexity"`, `"lockdown"`, `"unavailable"`, `"cloud_model"`) with
+`"self_repo"`, `"kept_local"`, `"budget"`, `"complexity"`, `"lockdown"`, `"unavailable"`, `"cloud_model"`) with
 `reason` in one plain sentence: `you chose <lane>, but this turn stays local:
 <why>`. No field was added - a refused pick looks exactly like a refused
 automatic turn, `where` is `"local"`, and both apps already draw every `gate`

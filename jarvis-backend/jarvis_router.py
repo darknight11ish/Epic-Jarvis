@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import threading
 import time
 from dataclasses import dataclass, field, asdict, replace
@@ -1252,6 +1253,105 @@ def ask_without_question(query) -> bool:
     return not re.search(r"[^\W_]", _ASK_FILLER.sub(" ", left))
 
 
+# ---------------------------------------------------------------------------
+#   "Keep this on my PC" (2026-12-27): the owner's no, said in the message
+#
+# The router already ignored an ask that was refused ("please don't use the
+# cloud"), but the refusal itself did nothing: the cloud was still OFFERED, and
+# in a Live turn with "No tap: a standing setting" the words were SENT. A clear
+# request to stay local now keeps the turn here, with no offer and nothing
+# sent, and ends any "yes for this session" for this conversation. Said about
+# "this chat", "this conversation", "anything" or "from now on", it holds for
+# the rest of that conversation (in memory; a restart forgets it) until the
+# owner asks for the cloud again. It can only ever keep MORE on the PC.
+# ---------------------------------------------------------------------------
+_CLOUD_WORD = (r"(?:(?:the |a |any |your )?(?:cloud(?:\s+(?:ai|model|brain|help|service))?|"
+               r"deepseek|openai|chat\s?gpt|online ai|internet ai))")
+_KEEP_SCOPE = r"(?:chat|conversation)"
+_KEEP_PHRASES = (
+    r"(?:don'?t|do not|never)\s+(?:ever\s+)?(?:use|ask|contact|call)\s+" + _CLOUD_WORD,
+    r"(?:don'?t|do not|never)\s+(?:ever\s+)?(?:send|share|forward|upload)\s+"
+    r"(?:this|that|it|anything|any of (?:this|that|it))\s+(?:(?:to|with)\s+" + _CLOUD_WORD +
+    r"|anywhere|to anyone|out|online|off (?:my|this|the) (?:pc|computer|phone|machine))",
+    r"keep\s+(?:this|it|that|everything)(?:\s+(?:one|question|" + _KEEP_SCOPE + r"))?\s+"
+    r"(?:local|offline|off (?:the )?cloud|private|on (?:my|this|the) "
+    r"(?:pc|computer|phone|machine))(?:\s+only)?",
+    r"(?:answer|do|explain|handle|solve)(?:\s+(?:this|it|that|me)(?:\s+one)?)?\s+"
+    r"(?:locally|offline|on (?:my|this|the) (?:pc|computer|phone|machine)(?:\s+only)?|"
+    r"without (?:using |sending (?:it |this )?to )?" + _CLOUD_WORD + r")",
+    r"(?:local(?:ly)?|offline|on[- ]device|on (?:my|this) pc)\s+only",
+    r"keep it local",
+    r"no cloud(?:\s+(?:ai|for (?:this|it|that)(?: one)?))?",
+    r"without (?:using |sending (?:it |this )?to )?" + _CLOUD_WORD,
+    # "Explain X without using the cloud." A request to do something, so a
+    # question ABOUT working without the cloud ("how ...", "an app that ...")
+    # is not read as one.
+    r"(?:explain|write|draft|list|compare|solve|work out|summari[sz]e|help me|"
+    r"tell me|give me)\b(?:(?!\b(?:how|that|which)\b)[^.?!\n]){0,200}?\s"
+    r"without (?:using |sending (?:it |this )?to )?" + _CLOUD_WORD,
+)
+_KEEP_TAIL = (r"(?:\s+(?:for (?:this|it|that)(?: one| question| " + _KEEP_SCOPE + r")?|"
+              r"(?:in|for) (?:this|the) " + _KEEP_SCOPE + r"|for anything|this time|"
+              r"from now on|ever|at all|please|here|to answer(?: this| it| that)?))*")
+_KEEP_LOCAL = [re.compile(_CLAUSE_START + _ASK_LEAD + r"(?P<keep>(?:" + ph + r")"
+                          + _KEEP_TAIL + r")" + _CLAUSE_END) for ph in _KEEP_PHRASES]
+_KEEP_WHOLE_CHAT = re.compile(r"\b(?:chat|conversation|anything|everything|from now on|ever)\b")
+_CLOUD_OK_AGAIN = re.compile(
+    r"\b(?:you (?:can|may)|it'?s (?:ok|okay|fine) to|okay to|ok to) use the cloud(?: again)?\b")
+
+_KEPT_LOCK = threading.Lock()
+_KEPT_CHATS: dict = {}
+_KEPT_MAX = 128
+
+
+def keep_local_request(query) -> str:
+    """"" when the message asks for nothing of the kind, "chat" when the owner
+    asked for the whole conversation to stay here, else "turn"."""
+    text = str(query or "").lower().replace("\u2019", "'")
+    found = [m.group("keep") for rx in _KEEP_LOCAL for m in rx.finditer(text)]
+    if not found:
+        return ""
+    return "chat" if any(_KEEP_WHOLE_CHAT.search(f) for f in found) else "turn"
+
+
+def note_keep_local(query, conversation: str = "") -> str:
+    """This turn's keep-local reading, recording or clearing the chat's wish:
+    "" when nothing keeps the turn here, else why it is kept (one sentence)."""
+    key = str(conversation or "").strip()
+    asked_here = keep_local_request(query)
+    text = str(query or "").lower().replace("\u2019", "'")
+    with _KEPT_LOCK:
+        if not asked_here and key and key in _KEPT_CHATS and (
+                explicit_escalation(query) or _CLOUD_OK_AGAIN.search(text)):
+            _KEPT_CHATS.pop(key, None)
+        if asked_here == "chat" and key:
+            _KEPT_CHATS.pop(key, None)
+            _KEPT_CHATS[key] = True
+            while len(_KEPT_CHATS) > _KEPT_MAX:
+                _KEPT_CHATS.pop(next(iter(_KEPT_CHATS)), None)
+        held = bool(key) and key in _KEPT_CHATS
+    if asked_here or held:
+        if key:
+            _end_cloud_yeses(key)
+    if asked_here:
+        return "you asked to keep this on your PC, so it stays on this machine"
+    if held:
+        return ("you asked to keep this conversation on your PC, so it stays on "
+                "this machine")
+    return ""
+
+
+def _end_cloud_yeses(conversation: str) -> None:
+    """A "stay local" ends the session yeses for this conversation."""
+    for name, call in (("jarvis_cloud_kinds", "end_session"),
+                       ("jarvis_live_cloud", "end_session")):
+        try:
+            __import__(name)
+            getattr(sys.modules[name], call)(conversation)
+        except Exception:
+            pass
+
+
 #: An explicit ask that was answered on this PC, waiting for the answering loop
 #: (jarvis_agent.run_local_turn) to say so. {words: (when, gate, why)}. In
 #: memory only, a few entries, two minutes, and read once.
@@ -1303,6 +1403,7 @@ def take_held_ask_reply(messages) -> str:
         "secret": "this looks like it holds a password or key, so it stays on this PC",
         "unavailable": "no cloud model is available for this chat",
         "offline": "offline mode is on, so Atlas cannot ask a cloud model",
+        "kept_local": "you also asked me to keep this on your PC",
     }.get(gate) or str(why or "it stays on this PC")
     return (f"Nothing was sent: {plain.rstrip('.')}. Ask again without mentioning "
             f"the cloud and I will answer here.")
@@ -1594,6 +1695,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
          or a FILE the owner attached (2026-10-29)
       2. private content matched     -> local
       3. a real secret was found     -> local, unconditionally
+     3a. the owner asked to keep it  -> local, no offer (gate "kept_local",
+         here ("keep this local",       2026-12-27); for "this chat" it holds
+         "don't use the cloud")         for the rest of the conversation
       3b. the question is about Atlas's own repository, its PRs, CI, defects
           or the tools it has here   -> local, BEFORE the complexity gate
           (gate "self_repo", 2026-11-22)
@@ -1716,6 +1820,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # code's own words (`take_held_ask_reply`); any older note is dropped.
     asked = explicit_escalation(query)
     _hold_ask(query)
+    # Noted here, before any gate, so "keep this chat local" is remembered even
+    # when another gate keeps this turn anyway.
+    kept_why = note_keep_local(query, conversation)
 
     def local_decision(gate: str, why: str) -> Decision:
         # "live_cloud_tools" is kept here so this PC can run the tools while
@@ -1837,6 +1944,11 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         return local_decision(
             "secret", f"the message contains what looks like {secret}, not "
                       f"just a word for one, so it stayed on this machine")
+    # GATE 3a - THE OWNER SAID TO STAY LOCAL (2026-12-27, see
+    # `note_keep_local`). Below the privacy gates so their reasons win, above
+    # everything that could offer or send, Atlas Live's free brain included.
+    if kept_why:
+        return local_decision("kept_local", kept_why)
     # GATE 3b - THE QUESTION IS ABOUT THIS MACHINE ITSELF (2026-11-22, ruling
     # 5.3). A cloud lane carries no tools and no private files, so a question
     # about Atlas's own repository, its pull requests, CI or defects, or the

@@ -3266,8 +3266,15 @@ object JarvisRuntime {
             com.jarvis.client.net.PhoneAppUpdate.EVENT -> onPhoneUpdateOffer(event.data)
             // Lockdown turned on or off (`{"on": bool}`, 2026-09-28): Home's
             // line follows it; "What asks first" reads itself again when shown.
-            "lockdown" -> com.jarvis.client.net.AsksFirst.lockdownFrom(event.data as? JsonObject)
-                ?.let { _lockdown.value = it; noteLockdownForCloud(it) }
+            "lockdown" -> {
+                val data = event.data as? JsonObject
+                // The same event says when offline mode changes (jarvis_offline.py);
+                // remembered, so it still holds with the PC off.
+                (data?.get("offline") as? kotlinx.serialization.json.JsonPrimitive)
+                    ?.content?.toBooleanStrictOrNull()?.let { settings.pcOfflineSeen = it }
+                com.jarvis.client.net.AsksFirst.lockdownFrom(data)
+                    ?.let { _lockdown.value = it; noteLockdownForCloud(it) }
+            }
             "trusted" -> _trusted.value =
                 com.jarvis.client.net.AsksFirst.trustedFrom(event.data as? JsonObject)
             // A focus session started, changed (locked on, a drift began or
@@ -13224,6 +13231,8 @@ object JarvisRuntime {
 
     /** The free cloud service a card would name for [question], or null when none may be offered. */
     private fun cloudMayOffer(question: String, hasPicture: Boolean, hasFile: Boolean): com.jarvis.client.cloud.CloudRoute? {
+        // "Don't use the cloud" also ends a "Yes for this session".
+        if (com.jarvis.client.cloud.CloudKeepLocal.asked(question)) com.jarvis.client.cloud.PhoneCloudAndroid.endSession()
         val app = appContext ?: return null
         val cloud = com.jarvis.client.cloud.PhoneCloudAndroid
         val route = cloud.firstUsable(app)
@@ -13236,6 +13245,7 @@ object JarvisRuntime {
             anyUsable = route != null,
             pcLockdown = cloud.settings(app).pcLockdown,
             incognito = chat.temporary.value,
+            pcOffline = settings.pcOfflineSeen,
         )
         return route.takeIf { ok }
     }
@@ -13267,7 +13277,7 @@ object JarvisRuntime {
     private suspend fun cloudAnswerLine(question: String, kept: String?): String {
         val app = appContext ?: return com.jarvis.client.cloud.CloudWords.ALL_FAILED
         setNotice(com.jarvis.client.cloud.CloudWords.WORKING)
-        val result = runCatching { com.jarvis.client.cloud.PhoneCloudAndroid.answer(app, question, chat.temporary.value) }.getOrNull()
+        val result = runCatching { com.jarvis.client.cloud.PhoneCloudAndroid.answer(app, question, chat.temporary.value, settings.pcOfflineSeen) }.getOrNull()
         if (_notice.value == com.jarvis.client.cloud.CloudWords.WORKING) _notice.value = null
         val line = when (result) {
             is com.jarvis.client.cloud.PhoneCloudBackup.Result.Answered ->

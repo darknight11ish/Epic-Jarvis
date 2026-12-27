@@ -68,6 +68,64 @@ class PhoneCloudTest {
     }
 
     @Test
+    fun theTopicsThePcKeepsStayOnThePhoneToo() {
+        for (q in listOf(
+            "I am pregnant, what should I eat?",
+            "My boss keeps shouting at me",
+            "I feel so lonely lately",
+            "How do I cope with anxiety?",
+            "I can't afford the rent this month",
+            "I got fired yesterday",
+            "Is ibuprofen ok with sertraline?",
+            "I was arrested last year",
+        )) {
+            assertTrue(q, CloudPrivacy.reason(q) != null)
+        }
+        for (q in listOf("How does a heat pump work?", "What is technical debt?", "How long do cats live?")) {
+            assertNull(q, CloudPrivacy.reason(q))
+        }
+    }
+
+    @Test
+    fun aRequestToKeepItHereIsObeyed() {
+        for (q in listOf(
+            "Don't use the cloud for this. Why is the sky blue?",
+            "Keep this local: why is the sky blue?",
+            "Why is the sky blue? No cloud please.",
+            "Explain tides without using the cloud.",
+            "Please don't send it to the cloud, explain tides",
+        )) {
+            assertTrue(q, CloudKeepLocal.asked(q))
+            assertFalse(q, PhoneCloudPolicy.offer(true, true, false, false, q, true, false, false))
+            val verdict = CloudPermit.check(CloudRoutes.GROQ, q, open)
+            assertTrue(q, verdict is CloudPermit.Verdict.Refused)
+        }
+        for (q in listOf(
+            "How do I use the cloud for backups?",
+            "How do I build an app that works without the cloud?",
+            "Why don't you use the cloud?",
+            "Keep it simple.",
+        )) {
+            assertFalse(q, CloudKeepLocal.asked(q))
+        }
+    }
+
+    @Test
+    fun thePcsOfflineModeStopsTheFreeCloud() {
+        val q = "How tall is Everest?"
+        assertFalse(PhoneCloudPolicy.offer(true, true, false, false, q, true, false, false, pcOffline = true))
+        assertTrue(
+            CloudPermit.check(CloudRoutes.GROQ, q, open.copy(pcOffline = true)) is CloudPermit.Verdict.Refused,
+        )
+    }
+
+    @Test
+    fun theCardShowsEveryWordThatWouldBeSent() {
+        val long = "Why is the sky blue? " + "and then some more words ".repeat(40) + "the very end"
+        assertTrue(CloudWords.ask(long, CloudRoutes.GROQ).contains("the very end"))
+    }
+
+    @Test
     fun theCardIsOfferedOnlyWhenEveryRuleHolds() {
         val q = "How tall is Everest?"
         assertTrue(PhoneCloudPolicy.offer(true, true, false, false, q, true, false, false))
@@ -204,9 +262,10 @@ class PhoneCloudTest {
         val start = runtime.indexOf("private fun cloudMayOffer")
         val end = runtime.indexOf("/** Frees the fallback's model")
         val cloud = runtime.substring(start, end)
-        // The only send is PhoneCloudAndroid.answer(app, question): the question alone.
+        // The only send is PhoneCloudAndroid.answer(app, question, ...): the question alone,
+        // with the Incognito and offline-mode readings the one check needs.
         assertEquals(1, Regex("PhoneCloudAndroid\\.answer\\(").findAll(cloud).count())
-        assertTrue(cloud.contains("PhoneCloudAndroid.answer(app, question, chat.temporary.value)"))
+        assertTrue(cloud.contains("PhoneCloudAndroid.answer(app, question, chat.temporary.value, settings.pcOfflineSeen)"))
         assertFalse(cloud.contains("history"))
         assertFalse(cloud.contains("KeyFacts"))
         // Without a session yes, the card goes up and nothing is sent.
