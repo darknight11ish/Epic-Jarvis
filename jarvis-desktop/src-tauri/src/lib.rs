@@ -175,6 +175,7 @@ pub mod chat_fullness;
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
+pub mod reading_new;
 pub mod search_everywhere;
 pub mod setting_preview;
 
@@ -1812,6 +1813,12 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
+            // Settings' "Reading new things" (2026-12-26; backend
+            // jarvis_reading_log.py): what Atlas reads in the background (a
+            // read) and ONE change. No card, never held on a stale link.
+            // Settings window only.
+            reading_new::get_reading,
+            reading_new::set_reading,
             setting_preview::preview_setting,
             setting_preview::apply_setting,
             // Settings' "Hands off, you take over" (2026-12-19; backend

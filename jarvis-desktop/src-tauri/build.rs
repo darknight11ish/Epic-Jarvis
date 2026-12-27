@@ -673,6 +673,12 @@ fn main() {
             // link. Settings window only.
             "get_search_everywhere",
             "set_search_everywhere",
+            // Settings' "Reading new things" (2026-12-26; backend
+            // jarvis_reading_log.py): what is read in the background (a read)
+            // and ONE change - no card, never held on a stale link. Settings
+            // window only.
+            "get_reading",
+            "set_reading",
             // The Settings search box's "Change" row (setting_preview.rs).
             "preview_setting",
             "apply_setting",

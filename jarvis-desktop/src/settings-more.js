@@ -18,7 +18,7 @@
 export const ADVANCED = [
   "animal-options", "idle-new", "prompt-coach", "hands-off", "show-where", "routines",
   "coaching", "todo-carryover", "menu-visibility", "hud-window", "shortcuts",
-  "search-everywhere", "wifi-reconnect", "voicestudio", "account-secrets",
+  "search-everywhere", "reading-new", "wifi-reconnect", "voicestudio", "account-secrets",
   "chatbot-api-keys", "startup-preset", "hardware", "second-card", "big-model",
   "protection", "screen-look", "docker", "browser-engine", "handoff", "handoff-front", "pictures",
   "tool-updates", "action-rules", "reach", "skills-menu", "limits", "email-sending",
