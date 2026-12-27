@@ -3404,6 +3404,8 @@ def auto_merge_look(repo: str, *, fetch: Callable, token: str,
         head = pr.get("head") or {}
         sha = str(head.get("sha") or "")
         if (pr.get("draft") is True
+                # A batch Atlas combined: its card said merging it is separate.
+                or GH.BATCH_INTRO in str(pr.get("body") or "")
                 or any(label in HOLD_LABELS for label in _labels(pr))
                 or str((pr.get("base") or {}).get("ref") or "") != main
                 or str((pr.get("user") or {}).get("login") or "") != login

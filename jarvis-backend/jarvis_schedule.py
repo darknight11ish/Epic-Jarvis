@@ -303,7 +303,20 @@ _APP_BLOCKED = frozenset({
     "cmd", "cmd.exe", "command prompt", "powershell", "powershell.exe",
     "windows powershell", "pwsh", "terminal", "windows terminal", "wt", "wt.exe",
     "registry editor", "regedit", "regedit.exe", "wsl", "wsl.exe", "ubuntu",
-    "bash", "git bash", "ssh", "python", "run", "node", "windows subsystem for linux"})
+    "bash", "git bash", "ssh", "python", "run", "node", "windows subsystem for linux",
+    "windows powershell ise", "powershell_ise", "cmder", "conemu", "conemu64",
+    "mintty", "cygwin", "msys2", "putty"})
+#: Shells whose Start menu names carry a version, such as "Ubuntu 22.04 LTS".
+_APP_BLOCKED_RE = re.compile(
+    r"^(?:ubuntu|debian|kali linux|opensuse|python|node(?:\.js)?|idle)"
+    r"(?:\s*[\d.]+)?(?:\s*\([^)]*\))?(?:\s+lts)?$"
+    r"|\b(?:ana|mini)conda\s+(?:powershell\s+)?prompt\b", re.I)
+
+
+def _app_blocked(name: str) -> bool:
+    low = " ".join(str(name or "").split()).lower()
+    return low in _APP_BLOCKED or bool(_APP_BLOCKED_RE.search(low))
+
 APP_NO_SHELL = ("A scheduled opening cannot start a command prompt, a terminal, a "
                 "script or a file. Pick an ordinary program.")
 APP_ONLY = ("Only a program can be opened on a schedule, not a settings page or a "
@@ -6154,7 +6167,7 @@ def _app_target(name) -> tuple:
     if len(name) > MAX_ACTION_APP:
         return None, f"A program's name can be up to {MAX_ACTION_APP} characters."
     if any(c in '\\/:"<>|' or ord(c) < 32 for c in name) or _job_shell_like(name) \
-            or name.lower() in _APP_BLOCKED:
+            or _app_blocked(name):
         return None, APP_NO_SHELL
     try:
         import jarvis_open
@@ -6165,7 +6178,7 @@ def _app_target(name) -> tuple:
         return None, got.said
     if got.kind != "app":
         return None, APP_ONLY
-    if str(got.target).strip().lower() in _APP_BLOCKED:
+    if _app_blocked(got.target):
         return None, APP_NO_SHELL
     return got, ""
 

@@ -159,7 +159,8 @@ def t_shells_scripts_and_paths_are_refused():
     w = T.World(NOW, name="open-refused")
     for bad in ("cmd", "powershell", "terminal", "command prompt", "registry editor",
                 "regedit", "setup.exe", "C:\\x\\a.bat", "a script", "python", "git bash",
-                "settings", "task manager", "", "x" * 81):
+                "settings", "task manager", "", "x" * 81, "Ubuntu 22.04 LTS",
+                "Cmder", "Anaconda Prompt", "Python 3.12 (64-bit)", "Node.js"):
         got, words = T.refused(lambda: _set(w, bad))
         check(f"refused when saved: {bad[:30]!r}", got, words)
     check("nothing was saved", w.s.listed() == [], w.s.listed())

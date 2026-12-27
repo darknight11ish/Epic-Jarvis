@@ -6175,6 +6175,32 @@ def plan_rerun(args: Optional[dict] = None, *, fetch=None) -> Request:
     )
 
 
+def rerun_is_safe(repo: str, run_id: str, *, fetch: Optional[Callable] = None,
+                  token: Optional[str] = None) -> bool:
+    """True only for a finished, failed run that a pull request from the
+    repository's own branches started. Re-running one of those cannot publish
+    anything; a run on a branch push can (a release is made there). Used by
+    "no cards for low-risk steps". Cannot tell: False, so a card is raised."""
+    try:
+        repo = _check_repo(repo)
+        run_id = _check_number(run_id, "workflow run")
+        token = token if token is not None else _token()
+        if not token:
+            return False
+        doc, err = _read(fetch or _default_fetch,
+                         f"{_repo_path(repo)}/actions/runs/{run_id}",
+                         _headers(token), token)
+        if err or not isinstance(doc, dict):
+            return False
+        head = str((doc.get("head_repository") or {}).get("full_name") or "")
+        return (str(doc.get("status") or "") == "completed"
+                and str(doc.get("conclusion") or "") in ("failure", "timed_out")
+                and str(doc.get("event") or "") == "pull_request"
+                and head.casefold() == repo.casefold())
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
 def plan_create_repo(args: Optional[dict] = None) -> Request:
     """Create ONE new empty repository on the owner's own account.
 
@@ -7278,6 +7304,11 @@ BATCH_NUMBERS_ONLY = ("docs/README.md",)
 #: One generator's own time limit, seconds.
 BATCH_REBUILD_TIMEOUT = 300.0
 
+#: The first line of a batch pull request's text. Merging by itself looks for
+#: it and leaves a batch alone.
+BATCH_INTRO = ("Several pull requests combined by Atlas, so they are tested "
+               "together:")
+
 BATCH_TOUCHES = (
     "This can PUSH one NEW branch to the repository and open ONE pull request "
     "from it, in your name. It merges NOTHING and never turns on auto-merge: "
@@ -7385,8 +7416,7 @@ def plan_batch(args: Optional[dict] = None, *, git: Optional[Callable] = None,
         title = f"Batch of {len(numbers)} pull requests"
     title = _check_pr_title(title)
     body = _check_pr_body("\n".join(
-        ["Several pull requests combined by Atlas, so they are tested "
-         "together:", ""]
+        [BATCH_INTRO, ""]
         + [f"- #{p['number']} {_short(p['title'], 50)} ({p['sha'][:12]})"
            for p in pulls]))
     worktree = os.path.join(scratch_root(), open_pr_folder_name(repo, branch))
