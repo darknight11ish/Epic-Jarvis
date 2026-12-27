@@ -839,9 +839,11 @@ def main(argv=None):
     # card on both apps, changed by asking. 61 + 1 -> 62; 197 features.
     # Measured, not chosen.
     # Both together (batched with reading new things): 62 switchable, 110 command-only; 201 features.
+    # 2026-12-26: reading texts joined as Command-Only (the switch is the phone's
+    # own, because Android asks for the permission there), 106 -> 107.
     expected_label_counts = {
         LAB_SWITCH: 62, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 110, LAB_ALWAYS: 12,
+        LAB_COMMAND: 111, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

@@ -47632,3 +47632,30 @@ with AES-GCM under its own key in Windows Credential Manager; items and fingerpr
 
 **In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
 "set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
+
+## 269. Reading the phone's texts (added 2026-12-26)
+
+The owner's decision of 2026-12-26 (decisions.d/2026-12-26-read-texts.md):
+Atlas may read the phone's SMS when asked, and again on a schedule he sets.
+Code: `backend/jarvis_texts.py`, phone `net/PhoneTexts.kt` and
+`platform/PhoneTextsReader.kt`.
+
+- **The switch is on the phone** (Settings, Reading texts), off by default, and
+  needs Android's `READ_SMS`. The PC cannot turn it on.
+- **Event `texts_request`** (on `/api/events`): `{"id", "since" (seconds),
+  "limit" (1-30), "contact", "skip": [names or numbers], "expires"}`.
+- **`POST /api/phone/texts`**: `{"id", "ok", "why" ("off", "permission",
+  "failed" or ""), "messages": [{"from", "number", "body", "at", "out"}]}`,
+  at most 128 KiB. Taken only while the PC is waiting for that id (404
+  otherwise). The phone leaves out skipped people and hides one-time codes;
+  the PC applies both again.
+- **`GET /api/texts`**: `{"ok", "skip", "paused", "schedule", "note"}`. Never a
+  message.
+- **Words** (typed or in Atlas Live, answered by code, no model): "read my
+  texts", "what did Mom text me", "don't read texts from Alex", "whose texts do
+  you skip", "stop reading my texts", "you can read my texts again", "check my
+  texts every 3 hours" / "every day at 6pm" (one `schedule_repeat` card),
+  "stop checking my texts" (at once). An answer that quotes texts is recorded as
+  having read outside text: the chat stays on the PC's model and is not learned.
+- A scheduled check is a `texts_check` job in Coming up. When something new
+  arrived it shows one notice naming who and how many, never the words.

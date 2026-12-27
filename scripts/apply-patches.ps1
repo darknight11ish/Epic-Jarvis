@@ -3599,6 +3599,7 @@ $SHIPPED = @(
     'jarvis_picture_look.py'     # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     'jarvis_ollama_update.py'     # notices a newer Ollama (GitHub, read only) and installs the official signed installer on one card; reached by chat, started by jarvis_tool_updates (2026-12-21)
     'jarvis_app_finder.py'       # "find me an app": F-Droid, GitHub and the web through your web search; installs nothing (2026-12-26)
+    'jarvis_texts.py'            # reading the phone's texts when asked and on a schedule you set; the phone's switch is off by default (2026-12-26)
     'jarvis_bench.py'
 )
 

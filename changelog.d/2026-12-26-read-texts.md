@@ -1,0 +1,1 @@
+- **Atlas can read your texts when you ask, and on a schedule (2026-12-26).** Turn on Settings, Reading texts on the phone, then say "read my texts" or "what did Mom text me" from either app, or "check my texts every 3 hours". Off by default. "Don't read texts from Alex" leaves someone out; "stop reading my texts" stops at once.

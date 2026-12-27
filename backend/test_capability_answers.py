@@ -814,6 +814,7 @@ CORE_OWNER_WORDED = (
     ('What is Facebook posts kept ready?', 'facebook-drafts'),
     ('What is View copy?', 'view-copy'),
     ('What is Story desk?', 'story-desk'),
+    ('What is Read your text messages?', 'read-texts'),
     ('What is When Atlas speaks up?', 'speaks-up'),
     ('What is Set up Jarvis?', 'first-run'),
     ('What is First-time setup questionnaire?', 'setup-questionnaire'),
@@ -1401,7 +1402,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 201
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 202
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1637,9 +1638,10 @@ def t_outside_the_catalogue_falls_through():
 # 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once.
 # 192 since 2026-12-16 (show me where to click); 191 since 2026-12-20, when hands off, routines and how full is this chat merged together.
 # 201 since 2026-12-26 (reading only new or changed things, batched); 201 since 2026-12-26 (the subscription list, Facebook posts kept ready, View copy); 197 since 2026-12-26 (charts and flashcards in chat); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 197 since 2026-12-26 (reading texts); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 201 rows", len(C.FEATURES) == 201,
+    check("the catalogue has its 202 rows", len(C.FEATURES) == 202,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

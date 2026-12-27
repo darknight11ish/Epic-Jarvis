@@ -55149,6 +55149,18 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
         _apps = None
     if _apps is not None:
         return Result(_apps[0], "app_finder", read=["web_search"] if _apps[1] else [])
+    # Reading the phone's texts when asked, the skip list and the schedule
+    # (jarvis_texts.py, the owner's decision of 2026-12-26). Plain code, no
+    # model; a reply that quotes texts marks the chat as having read outside
+    # text, so it stays on this PC and nothing in it is learned.
+    try:
+        import jarvis_texts
+        _texts = jarvis_texts.answer(text, sched=sched, private=private)
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        _texts = None
+    if _texts is not None:
+        return Result(_texts[0], "phone_texts", private=True,
+                      read=["texts_read"] if _texts[1] else [])
     # An answer to Atlas's own question comes first: "the second one" means
     # nothing to the grammar below. Never in a private chat (no writes there).
     intent = None if private else _take_choice(conversation, text, now)

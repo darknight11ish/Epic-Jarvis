@@ -2387,6 +2387,9 @@ SHIPPED = (
     "jarvis_ollama_update.py",
     # Find me an app (2026-12-26): F-Droid, GitHub and the web through the web search - no patch.
     "jarvis_app_finder.py",
+    # Reading the phone's texts when asked and on a schedule (the owner's
+    # decision, 2026-12-26) - no patch: its routes go through jarvis_brain_reads.
+    "jarvis_texts.py",
     "jarvis_bench.py"
 )
 

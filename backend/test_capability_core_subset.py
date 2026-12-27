@@ -106,10 +106,10 @@ def _code(block: str) -> str:
 #   1. the counts
 # --------------------------------------------------------------------------
 def t_the_core_has_its_counts():
-    check("the catalogue still has 201 rows, so the owner-worded group is one per"
-          " row", len(CAP.C.FEATURES) == 201, str(len(CAP.C.FEATURES)))
-    check("the core carries 201 owner-worded cases",
-          len(CAP.CORE_OWNER_WORDED) == 201,
+    check("the catalogue still has 202 rows, so the owner-worded group is one per"
+          " row", len(CAP.C.FEATURES) == 202, str(len(CAP.C.FEATURES)))
+    check("the core carries 202 owner-worded cases",
+          len(CAP.CORE_OWNER_WORDED) == 202,
           str(len(CAP.CORE_OWNER_WORDED)))
     check("... 53 regression-sensitive cases (the capability fix's changed"
           " answers)", len(CAP.CORE_REGRESSION) == 53,
@@ -119,12 +119,12 @@ def t_the_core_has_its_counts():
           len(CAP.CORE_KNOWN_LOST) == 0, str(len(CAP.CORE_KNOWN_LOST)))
     total = (len(CAP.CORE_OWNER_WORDED) + len(CAP.CORE_REGRESSION)
              + len(CAP.CORE_KNOWN_LOST))
-    check("the routed total is 254 cases (~230: the review's estimate; 237 + 1"
+    check("the routed total is 255 cases (~230: the review's estimate; 237 + 1"
           " for the workout coach row, 2026-12-12, + 1 for the smart-memory"
           " row, 2026-12-13, + 1 for trackers, 2026-12-15, + 1 for hands off,"
           " 2026-12-19, + 1 for search everywhere at once, 2026-12-13, + 1 for routines you say once,"
-          " 2026-12-13, + 1 for how full is this chat, 2026-12-13, + 1 for show me where to click, 2026-12-16, + 1 for Face studio, 2026-12-22, + 1 for when Atlas speaks up, 2026-12-24, + 1 for the Story desk, 2026-12-25, + 1 for reading new things, 2026-12-26, + 1 for charts and flashcards in chat, 2026-12-26, + 3 for the subscription list, Facebook posts kept ready and View copy, 2026-12-26)",
-          total == 254, str(total))
+          " 2026-12-13, + 1 for how full is this chat, 2026-12-13, + 1 for show me where to click, 2026-12-16, + 1 for Face studio, 2026-12-22, + 1 for when Atlas speaks up, 2026-12-24, + 1 for the Story desk, 2026-12-25, + 1 for reading new things, 2026-12-26, + 1 for charts and flashcards in chat, 2026-12-26, + 3 for the subscription list, Facebook posts kept ready and View copy, 2026-12-26, + 1 for reading texts, 2026-12-26)",
+          total == 255, str(total))
     check("no question appears twice across the pinned lists",
           len({q for q, _ in CAP.CORE_OWNER_WORDED}
               | {q for q, _ in CAP.CORE_REGRESSION}
@@ -160,9 +160,10 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # 5,890 -> 5,935 (2026-12-26): charts and flashcards in chat. Measured.
     # 5,935 -> 6,050 (2026-12-26): the subscription list, Facebook posts kept ready, View copy. Measured.
     # 6,050 -> 6,065 (2026-12-26): reading only new or changed things, batched. Measured.
-    check("the full sweep really is the 6,065 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 6065,
-          "not 6065")
+    # 5,890 -> 5,935 (2026-12-26): reading texts. Measured.
+    check("the full sweep really is the 6,110 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 6110,
+          "not 6110")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):

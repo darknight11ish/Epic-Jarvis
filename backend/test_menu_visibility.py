@@ -223,7 +223,10 @@ def t_markup_matches():
               # 2026-12-12: the coaching dial. The phone draws it inside the
               # "How Atlas talks" row and the desktop card is always shown;
               # its own hideable menu id is a later change with the fixtures.
-              "coaching", "action-rules"}
+              "coaching", "action-rules",
+              # 2026-12-26: the phone's "Reading texts" switch - phone only and
+              # always drawn, so it can never be hidden while it is on.
+              "read-texts"}
     for s in R.SECTIONS:
         check(f"registry section {s.id} has a menu", M.menu("settings." + s.id) is not None or s.id in inside)
 

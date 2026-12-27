@@ -388,6 +388,8 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    # Reading texts (2026-12-26): one phone switch; the chat words are the lesson.
+    "read-texts": "one switch on the phone, then ask in your own words; its own section says how",
     # When Atlas speaks up (2026-12-24): it explains itself when it asks.
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.

@@ -111,7 +111,8 @@ CARD_TEXT = "\n".join([
     "A one-time code (like a 6-digit login code) is blanked out before it "
     "is ever saved, using a pattern match - it is a good-faith check, not a "
     "guarantee for every app's wording. Text messages (SMS) are never "
-    "read, even if you try to add your Messages app.",
+    "read this way, even if you try to add your Messages app. Reading "
+    "texts is its own switch, under Reading texts.",
     "",
     "Jarvis cannot always tell a banking app from any other. Known banking "
     "and payment apps are blocked from the list on this phone; for "
