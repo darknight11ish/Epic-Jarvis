@@ -305,6 +305,15 @@ def _transcribe_default(samples, rate: int) -> str:
         return ""
 
 
+def _speech_ready() -> bool:
+    """False only when the speech model is really missing or not installed."""
+    try:
+        import jarvis_speech
+        return bool(jarvis_speech._stt_state()[0])
+    except Exception:
+        return False
+
+
 def _frames_default(path: str) -> list:
     """[(seconds, JPEG bytes)] - one frame every 10 s, at most 60."""
     exe = _ffmpeg()
@@ -365,16 +374,22 @@ def _windows(samples, rate: int) -> list:
     """(start_seconds, end_seconds, the samples) for energy-marked windows."""
     step = max(1, int(rate * WINDOW_SECONDS))
     out = []
-    for start in range(0, len(samples), step):
-        piece = samples[start:start + step]
-        if len(piece) < step // 2:
-            continue
+    total = len(samples)
+    for start in range(0, total, step):
+        end = min(total, start + step)
+        # A tail shorter than half a window joins the window before it, and a
+        # clip that short is one window of its own. Dropping it lost the last
+        # words of a recording (found 2026-12-27).
+        if total - end < step // 2:
+            end = total
+        piece = samples[start:end]
         try:
             peak = max(abs(float(x)) for x in piece[:: max(1, len(piece) // 2000)])
         except Exception:
             peak = 0.0
-        out.append((start / float(rate), min(len(samples), start + step) / float(rate),
-                    piece, peak))
+        out.append((start / float(rate), end / float(rate), piece, peak))
+        if end == total:
+            break
     return out
 
 
@@ -590,6 +605,9 @@ def _read_result(where: str, ext: str, decoded, transcribe: Callable,
                          "text": text[:left]})
         used += len(text[:left])
     if not segments:
+        if transcribe is _transcribe_default and not _speech_ready():
+            raise Refused("Speech-to-text is not set up on this PC, so nothing "
+                          "was read. Check Settings, Voice.")
         raise Refused("No speech was recognised in that file, so there is no "
                       "transcript to show.")
     ocr_parts = []
