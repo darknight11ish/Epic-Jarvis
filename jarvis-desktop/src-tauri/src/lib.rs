@@ -2557,6 +2557,9 @@ pub fn run() {
             // Hidden and minimised windows stop drawing (draw_sleep.rs).
             draw_sleep::start(handle.clone());
 
+            // One notice if an extra check that ran after an update failed.
+            tauri::async_runtime::spawn(update_care::watch_later_checks(handle.clone()));
+
             // Build order step 4. Off unless switched on, and even then it
             // attaches to a backend that is already listening rather than
             // starting a second one against the same SQLite approval queue.

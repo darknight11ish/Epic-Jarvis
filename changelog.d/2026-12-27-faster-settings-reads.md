@@ -1,1 +1,1 @@
-- **Faster settings reads:** Atlas copies its settings much faster, so instant commands that change something answer sooner and the PC update's slowest check takes less time.
+- **A quicker PC update:** Atlas comes back without waiting for the extra checks an update picks, which run right after and show a notice if one fails (every safety check still runs first). Atlas also reads its settings much faster, and the update log now says how long each stage took.
