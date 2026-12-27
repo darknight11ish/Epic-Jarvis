@@ -47515,6 +47515,14 @@ Each row of `files[]` carries `typed: true` when a photo has typed words. **Not 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
 
+### Questions from recordings (added 2026-12-27)
+
+`GET /api/stories?what=person` also answers `unsure`: a list of at most 12 open questions,
+`{id, kind, question, choices}` with, for `kind: "speaker"`, `{rec, speaker, sample, at}`. `kind` is
+`consent`, `transcribe`, `speaker`, `relation`, `goal` or `born`. The app answers each through the ordinary
+verb (`person_set`, `make`, `profile`). `POST /api/stories {"do": "skip_question", "person", "id"}` sets one
+aside for good; an id that is not open is refused (404).
+
 ## 269. Changing the calendar in your own words (added 2026-12-26)
 
 The `calendar_write` chat tool (`jarvis_agent.py`; the work is `jarvis_quick.calendar_write_plan` /

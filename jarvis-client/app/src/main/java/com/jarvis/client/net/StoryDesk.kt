@@ -174,6 +174,12 @@ object StoryDesk {
     /** The approval card for a transcript or draft: poll the person while [waiting]. */
     data class CardState(val waiting: Boolean, val said: String)
 
+    /** Something Atlas asks instead of guessing (mostly after recordings come in). */
+    data class Unsure(
+        val id: String, val kind: String, val question: String, val choices: List<String>,
+        val rec: String, val speaker: String, val sample: String, val at: Double,
+    )
+
     data class Person(
         val id: String, val name: String, val form: String, val share: String, val consent: String,
         val consentOn: String, val profile: Profile, val goal: String, val notice: Boolean,
@@ -184,6 +190,7 @@ object StoryDesk {
         /** The saved cover answers, by key; see [Desk.coverQuestions] and [COVER_KEYS]. */
         val cover: Map<String, String>, val pictures: List<CoverPicture>,
         val tree: Tree, val checkin: CheckinRow,
+        val unsure: List<Unsure> = emptyList(),
     )
 
     /** Every answer the cover verb takes. The first six are choice ids, the rest typed words. */
@@ -400,6 +407,12 @@ object StoryDesk {
             cover = o.obj("cover")?.mapValues { (_, v) -> v.text().orEmpty() }.orEmpty(),
             pictures = o.rows("pictures") { CoverPicture(it.str("words"), it.str("from")) },
             tree = tree(o.obj("tree")), checkin = checkinRow(o.obj("checkin")),
+            unsure = o.rows("unsure") {
+                Unsure(
+                    it.str("id"), it.str("kind"), it.str("question"), it.strings("choices"), it.str("rec"),
+                    it.str("speaker"), it.str("sample"), it.num("at"),
+                )
+            },
         )
     }
 

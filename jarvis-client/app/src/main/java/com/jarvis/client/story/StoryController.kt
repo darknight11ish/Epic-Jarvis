@@ -288,6 +288,30 @@ class StoryController(
         a
     }
 
+    /**
+     * The one-step start: make the person, send their recordings, then ask (one card) to type
+     * them up. Returns the new person's id, or "" when the person could not be made. It carries
+     * on if the screen closes.
+     */
+    suspend fun startFromRecordings(name: String, consent: String, uris: List<Uri>): String =
+        scope.async {
+            val added = addPerson(name, consent = consent)
+            val id = StoryDesk.madeId(added.body, "person")
+            if (!added.ok || id.isEmpty()) {
+                ""
+            } else {
+                openPerson(id)
+                var all = true
+                for (uri in uris) if (!addFile(id, uri, intoFiles = false).ok) all = false
+                if (all) make(id, "transcribe")
+                id
+            }
+        }.await()
+
+    /** "Not sure": Atlas does not ask that again. */
+    suspend fun skipQuestion(personId: String, questionId: String) =
+        change(personId, "skip_question") { put("id", questionId) }
+
     suspend fun setPerson(
         personId: String, form: String? = null, share: String? = null, consent: String? = null,
         asked: String? = null,

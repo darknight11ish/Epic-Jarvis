@@ -315,6 +315,45 @@ check("a note is changed in place and stays just for you", me()["notes"][0]["wor
       and me()["notes"][0]["mine"] is True and len(me()["notes"]) == 1)
 check("a second person's board is their own", D.view({"what": "person", "person": do(
     "person_add", name="Ben")[1]["person"]})[1]["board"] == [])
+# --- starting from recordings: ask, never guess ---------------------------------------
+Z = do("person_add", name="Nia")[1]["person"]
+NIA = BOX / "Family stories" / "Nia"
+
+
+def asks():
+    return D.view({"what": "person", "person": Z})[1]["unsure"]
+
+
+check("a new person is asked for consent first, nothing is assumed", asks()[0]["id"] == "consent", asks()[:2])
+(NIA / "recordings" / "Tape.wav").write_bytes(b"RIFF")
+check("an untyped recording is offered for typing up",
+      [q["id"] for q in asks()][:2] == ["consent", "transcribe"] and "1 recording of Nia has not" in asks()[1]["question"],
+      asks()[:2])
+(NIA / "recordings" / "Tape - transcript.md").write_text(T.render(
+    recording="Tape.wav", seconds=30, speakers=["You", "Speaker 1", "Speaker 2"], gaps=[], lines=[
+        {"start": 1, "speaker": "You", "text": "Tell me about the farm we had."},
+        {"start": 5, "speaker": "Speaker 1", "text": "My father cried about the money that night."},
+        {"start": 9, "speaker": "Speaker 1", "text": "We lived by the river until I was twelve."},
+        {"start": 14, "speaker": "Speaker 2", "text": "Yes."}]), encoding="utf-8")
+do("care", person=Z, kind="avoid", words="the money")
+voices = [q for q in asks() if q["kind"] == "speaker"]
+check("each unnamed voice is asked about, and only those",
+      [q["speaker"] for q in voices] == ["Speaker 1", "Speaker 2"], voices)
+check("the line to recognise them by skips what you said to leave alone",
+      voices[0]["sample"] == "We lived by the river until I was twelve." and voices[0]["at"] == 9, voices[0])
+check("a voice with no full line gets no sample", voices[1]["sample"] == "", voices[1])
+check("the name is offered, not filled in", voices[0]["choices"] == ["Nia"] and "Speaker 1" in (
+    NIA / "recordings" / "Tape - transcript.md").read_text(encoding="utf-8"))
+rid = voices[0]["rec"]
+do("mark", person=Z, rec=rid, at=10, out=True)
+check("a kept-out line is never the sample",
+      [q for q in asks() if q["kind"] == "speaker"][0]["sample"] == "")
+check("setting a question aside works", do("skip_question", person=Z, id=voices[1]["id"])[0] == 200
+      and voices[1]["id"] not in [q["id"] for q in asks()])
+check("an unknown question is refused", do("skip_question", person=Z, id="speaker:x:Speaker 9")[0] == 404)
+do("person_set", person=Z, consent="yes")
+check("an answered question goes away", "consent" not in [q["id"] for q in asks()])
+
 for q in W.OPENERS + W.CLOSERS:
     check(f"a clean, short question: {q[:30]}", q.endswith("?") and len(q.split()) <= 16)
 check("nothing here calls the assistant by its old name", "Jarvis" not in str(W.choices()) + str(D.desk()))

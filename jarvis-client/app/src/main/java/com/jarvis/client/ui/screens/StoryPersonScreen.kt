@@ -43,6 +43,7 @@ import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Secondary
 import com.jarvis.client.ui.parts.Section
+import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalAccent
@@ -135,7 +136,7 @@ internal fun StoryPersonScreen(
                 Quiet("Try again", Modifier.padding(16.dp)) { scope.launch { story.openPerson(personId) } }
             } else {
                 when (if (recording.active) 0 else tab) {
-                    0 -> StoryTalkTab(story, d, p)
+                    0 -> StoryTalkTab(story, d, p, family)
                     1 -> StoryBoardTab(story, d, p, family)
                     2 -> StoryListenTab(story, p, family)
                     3 -> StoryPagesTab(story, d, p)
@@ -183,7 +184,7 @@ internal fun StoryPersonScreen(
 // ------------------------------------------------------------------ Talk ----
 
 @Composable
-private fun StoryTalkTab(story: StoryController, desk: StoryDesk.Desk, p: StoryDesk.Person) {
+private fun StoryTalkTab(story: StoryController, desk: StoryDesk.Desk, p: StoryDesk.Person, family: Boolean) {
     val recording by story.recording.collectAsState()
     val marking by story.marking.collectAsState()
     val chrome = LocalChrome.current
@@ -215,6 +216,7 @@ private fun StoryTalkTab(story: StoryController, desk: StoryDesk.Desk, p: StoryD
                 )
                 Meter(recording.level)
             } else {
+                if (!family) UnsureSection(story, desk, p)
                 Plate { Text(p.next, style = MaterialTheme.typography.bodyMedium) }
                 StoryBox(story, "rec-title", title, { title = it }, label = "What is this one about? (optional)")
                 StoryChips(desk.prompts.mapIndexed { i, t -> StoryDesk.Choice(i.toString(), t.title) }, "$set") {
@@ -530,6 +532,63 @@ private fun ProfileSection(story: StoryController, desk: StoryDesk.Desk, p: Stor
                         p.id, called = called, relation = relation, born = born, place = place, about = about,
                     )
                     if (a.ok) editing = false
+                }
+            }
+        }
+    }
+}
+
+/** What Atlas asks instead of guessing. Each answer goes through the ordinary verb. */
+@Composable
+private fun UnsureSection(story: StoryController, desk: StoryDesk.Desk, p: StoryDesk.Person) {
+    if (p.unsure.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    val chrome = LocalChrome.current
+    Section("Atlas needs to know") {
+        p.unsure.take(4).forEach { q ->
+            key(q.id) {
+                var words by rememberSaveable(q.id) { mutableStateOf("") }
+                fun named(name: String) {
+                    scope.launch { story.make(p.id, "names", q.rec, "${q.speaker} = $name") }
+                }
+                Plate {
+                    Text(q.question, style = MaterialTheme.typography.bodyMedium)
+                    if (q.sample.isNotEmpty()) {
+                        Text(
+                            "At ${storyClock(q.at)} they said: \"${q.sample}\"",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                        Quiet("Hear it") { story.play(p.id, q.rec, q.at) }
+                    }
+                    when (q.kind) {
+                        "consent" -> Row {
+                            Quiet("Yes") { scope.launch { story.setPerson(p.id, consent = "yes") } }
+                            Quiet("No") { scope.launch { story.setPerson(p.id, consent = "no") } }
+                        }
+                        "transcribe" -> Quiet("Type them up") { scope.launch { story.make(p.id, "transcribe") } }
+                        "goal" -> desk.goals.filter { it.id != "unsure" }.forEach { g ->
+                            Quiet(g.name) { scope.launch { story.setProfile(p.id, goal = g.id) } }
+                        }
+                        "speaker" -> {
+                            q.choices.forEach { c -> Quiet("It's $c") { named(c) } }
+                            TextInput(value = words, onValueChange = { words = it.take(60) }, label = "Someone else")
+                            Quiet("Save", enabled = words.isNotBlank()) { named(words.trim()) }
+                        }
+                        "relation", "born" -> {
+                            TextInput(value = words, onValueChange = { words = it.take(60) }, label = "Your answer")
+                            Quiet("Save", enabled = words.isNotBlank()) {
+                                scope.launch {
+                                    if (q.kind == "born") {
+                                        story.setProfile(p.id, born = words.trim().take(40))
+                                    } else {
+                                        story.setProfile(p.id, relation = words.trim())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Quiet("Not sure") { scope.launch { story.skipQuestion(p.id, q.id) } }
                 }
             }
         }
