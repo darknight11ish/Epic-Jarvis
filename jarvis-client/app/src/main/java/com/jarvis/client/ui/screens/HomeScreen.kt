@@ -1858,7 +1858,11 @@ fun HomeScreen(
                 // menu"). They are drawn here as well as in FaceBlock, from the
                 // same composable, so the doors outlive the face.
                 Column(Modifier.weight(1f).fillMaxWidth()) {
-                    if (!lean) ModelDoorsRow(
+                    // Not while a card waits (2026-12-27): the owner's screenshot
+                    // had a row of links above a card he had to scroll. It comes
+                    // back once nothing is waiting, and "Make room for approvals"
+                    // turns this off with the rest.
+                    if (!lean && !(state.makeRoomForApprovals && hasPending)) ModelDoorsRow(
                         actions = actions,
                         color = LocalChrome.current.textLo,
                         modifier = Modifier

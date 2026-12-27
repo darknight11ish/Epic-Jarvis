@@ -880,8 +880,9 @@ fun AppearanceScreen(
                             Column {
                                 SwitchRow(
                                     title = "Make room for approvals",
-                                    detail = "Shrinks the face while something is waiting for you, " +
-                                        "so Approve and Deny are on screen. It never decides anything.",
+                                    detail = "Shrinks the face and hides the Galaxy, Presets and " +
+                                        "Model links while something is waiting for you, so " +
+                                        "Approve and Deny are on screen. It never decides anything.",
                                     checked = look.makeRoomForApprovals,
                                     onChange = { onLookChange(look.copy(makeRoomForApprovals = it)) },
                                 )

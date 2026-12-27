@@ -2049,3 +2049,37 @@ select:focus-visible {
 #atlas-offers {
   margin-top: 16px;
 }
+
+/* 2026-12-27: on a wide enough window the "Jump to" map is a side list, the
+   way Windows' own Settings shows its sections, instead of a block of links
+   the owner scrolls past. Same links and same order, only placed differently;
+   a narrow window keeps it at the top. The window opens at 680 wide, so
+   the side list shows without resizing. */
+@media (min-width: 660px) {
+  body { padding-left: 184px; }
+
+  .settings-jump {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 184px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    margin: 0;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    padding: 16px 12px;
+  }
+
+  .settings-jump-group { display: block; }
+
+  .settings-jump-place { flex: none; margin-bottom: 14px; }
+
+  .settings-jump-place-label { font-weight: 600; min-width: 0; }
+
+  .settings-jump-label { display: block; margin: 6px 0 10px; }
+
+  .settings-jump-group a { display: block; padding: 3px 0; color: var(--text); }
+
+  .settings-jump-group a:hover,
+  .settings-jump-group a:focus-visible { color: var(--cyan); }
+}
