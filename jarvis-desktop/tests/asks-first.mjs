@@ -491,7 +491,8 @@ function asksBridge(view) {
       return JSON.parse(JSON.stringify(window.__asksView));
     }
     if (cmd === "set_asks_first" || cmd === "set_lights_without_card"
-        || cmd === "set_tool_enabled" || cmd === "set_browser_trust") {
+        || cmd === "set_tool_enabled" || cmd === "set_browser_trust"
+        || cmd === "set_security_level") {
       window.__asksCalls.push({ cmd, ...args });
       return { ok: true, message: "Done." };
     }
@@ -704,13 +705,14 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   const sets = toml.split("[[set]]");
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
-    "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes"]) {
+    "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes",
+    "allow-set-security-level"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
     assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",
-    "set_tool_enabled", "set_browser_trust", "set_app_notes"]) {
+    "set_tool_enabled", "set_browser_trust", "set_app_notes", "set_security_level"]) {
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");

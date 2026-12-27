@@ -454,11 +454,57 @@ export function readAsksFirst(answer) {
     last: last ? { outcome: text(last.outcome), action: text(last.action), message: text(last.message) } : null,
     lights: readLights(a.lights),
     tools: readTools(a.tools),
+    level: readLevel(a.level),
     lockdown: readLockdown(a.lockdown),
     offline: readOffline(a.offline),
     browser: readBrowser(a.browser),
     appNotes: readAppNotes(a.app_notes),
   };
+}
+
+/** The security level's action name (2026-12-26, jarvis_security_level.py). */
+export const SECURITY_LEVELS = Object.freeze(["minimal", "moderate", "maximum"]);
+
+/** `view.level`, read. null from a PC without security levels. */
+export function readLevel(l) {
+  if (!l || typeof l !== "object" || !SECURITY_LEVELS.includes(l.level)
+      || !Array.isArray(l.choices)) return null;
+  const choices = l.choices
+    .filter((c) => c && typeof c === "object" && SECURITY_LEVELS.includes(c.id))
+    .map((c) => ({ id: c.id, label: text(c.label), says: text(c.says), lower: c.lower === true }));
+  const w = l.waiting && typeof l.waiting === "object" ? l.waiting : null;
+  const last = l.last && typeof l.last === "object" ? l.last : null;
+  return {
+    level: l.level,
+    title: text(l.title),
+    detail: text(l.detail),
+    flexible: text(l.flexible),
+    why: text(l.why),
+    choices,
+    waiting: w ? { level: text(w.level), said: text(w.said) } : null,
+    last: last ? text(last.message) : "",
+  };
+}
+
+/**
+ * The security level's box: {show, lines, choices: [{..., checked,
+ * disabled}]}. A higher level is never held (it only makes Atlas ask more);
+ * a lower one needs one approval card, so it needs a live link and no card
+ * already waiting.
+ */
+export function levelView(l, live) {
+  if (!l) return { show: false, lines: [], choices: [] };
+  const lines = [];
+  if (l.why) lines.push(l.why);
+  if (l.waiting) lines.push(l.waiting.said);
+  else if (l.last) lines.push(l.last);
+  if (!live && !l.waiting && l.choices.some((c) => c.lower)) lines.push(STALE);
+  const choices = l.choices.map((c) => ({
+    ...c,
+    checked: c.id === l.level,
+    disabled: c.lower ? (!live || Boolean(l.waiting)) : false,
+  }));
+  return { show: true, lines, choices };
 }
 
 /** `view.browser`, read. null from a PC older than 2026-12-12. */

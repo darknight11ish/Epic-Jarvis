@@ -657,6 +657,9 @@ fn main() {
             // "Reading a website you named" (2026-12-12): "ask" at once;
             // "app"/"file" one card plus Windows Hello on the PC, held.
             "set_browser_trust",
+            // The security level (2026-12-26): higher at once; lower one card
+            // plus Windows Hello, held on a stale link.
+            "set_security_level",
             // "Remembering how to use an app" (2026-12-12): "offer"/"off" and
             // a Forget at once; "auto" one card plus Windows Hello, held.
             "set_app_notes",

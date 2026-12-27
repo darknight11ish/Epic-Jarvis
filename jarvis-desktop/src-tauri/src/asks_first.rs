@@ -542,6 +542,41 @@ pub async fn set_asks_first(
     post(&app, TIER_PATH, body).await
 }
 
+/// The security level (2026-12-26, `jarvis_security_level.NAME`): Minimal,
+/// Moderate or Maximum, sent through the same route as a switch.
+pub(crate) const SECURITY_LEVEL: &str = "security_level";
+pub(crate) const SECURITY_LEVELS: [&str; 3] = ["minimal", "moderate", "maximum"];
+
+/// The body of a level change, or why not.
+pub(crate) fn level_body(level: &str) -> Result<serde_json::Value, String> {
+    if !SECURITY_LEVELS.contains(&level) {
+        return Err("That is not a security level, so nothing was changed.".to_string());
+    }
+    Ok(serde_json::json!({ "action": SECURITY_LEVEL, "level": level }))
+}
+
+/// Whether a level change is held on a stale link: only one that lowers it
+/// (a card). Maximum is the top, so picking it never lowers anything.
+pub(crate) fn level_loosens(level: &str, lower: bool) -> bool {
+    lower && level != "maximum"
+}
+
+/// Change the security level. Higher is at once and never held; lower raises
+/// ONE approval card (Windows Hello on the PC) and is held on a stale link.
+/// The PC itself decides what lower means - `lower` only says whether to hold.
+#[tauri::command]
+pub async fn set_security_level(
+    app: AppHandle,
+    level: String,
+    lower: bool,
+) -> Result<serde_json::Value, String> {
+    let body = level_body(&level)?;
+    if held_on_stale(level_loosens(&level, lower)) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(&app, TIER_PATH, body).await
+}
+
 /// "Remembering how to use an app" (2026-12-12, `jarvis_asks_first.APP_NOTES_ACTION`):
 /// three choices sent through the same route as a switch, as
 /// `{"action": APP_NOTES_ACTION, "mode": ...}`, or one saved note forgotten as
@@ -847,6 +882,22 @@ mod tests {
         assert!(super::browser_body("").is_err());
         assert!(!super::held_on_stale(false));
         assert!(super::held_on_stale(true));
+    }
+
+    #[test]
+    fn the_security_level_takes_three_names_and_only_lowering_is_held() {
+        for level in super::SECURITY_LEVELS {
+            let body = super::level_body(level).unwrap();
+            assert_eq!(body["action"], super::SECURITY_LEVEL);
+            assert_eq!(body["level"], level);
+        }
+        assert!(super::level_body("off").is_err());
+        assert!(super::level_loosens("moderate", true));
+        assert!(!super::level_loosens("moderate", false));
+        assert!(
+            !super::level_loosens("maximum", true),
+            "nothing is above Maximum"
+        );
     }
 
     #[test]

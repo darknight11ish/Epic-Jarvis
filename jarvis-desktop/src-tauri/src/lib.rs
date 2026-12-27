@@ -1807,6 +1807,7 @@ pub fn run() {
             asks_first::set_asks_first,
             asks_first::set_lights_without_card,
             asks_first::set_browser_trust,
+            asks_first::set_security_level,
             asks_first::set_app_notes,
             asks_first::set_tool_enabled,
             asks_first::set_tools_enabled_many,

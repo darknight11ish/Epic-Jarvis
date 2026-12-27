@@ -38,6 +38,7 @@ import {
   LOCKDOWN_DETAIL,
   LOCKDOWN_LABEL,
   browserView,
+  levelView,
   lockdownView,
   offlineView,
   OFFLINE_ACTION,
@@ -75,6 +76,7 @@ const el = {
   tools: $("af-tools"),
   lockdown: $("af-lockdown"),
   offline: $("af-offline"),
+  level: $("af-level"),
   browser: $("af-browser"),
   appNotes: $("af-app-notes"),
   status: $("af-status"),
@@ -159,6 +161,7 @@ function paint() {
   }
   el.state.textContent = "";
   el.body.hidden = false;
+  paintLevel();
   paintOffline();
   paintLockdown();
   paintBrowser();
@@ -382,6 +385,62 @@ async function changeOffline(ask) {
   say(ask ? "Turning on offline mode…" : "Asking for your approval…");
   try {
     const out = await TAURI.core.invoke("set_asks_first", { action: OFFLINE_ACTION, ask });
+    const words = String((out && (out.message || out.error)) || "Done.");
+    say(words, out && out.ok === false ? "bad" : "ok");
+    announce(words);
+  } catch (error) {
+    say(problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await load();
+}
+
+/** The security level (2026-12-26), first on the page: three choices. */
+function paintLevel() {
+  if (!el.level) return;
+  const lv = levelView(view.level, live());
+  el.level.hidden = !lv.show;
+  if (!lv.show) {
+    el.level.replaceChildren();
+    return;
+  }
+  const l = view.level;
+  const parts = [node("h3", "subhead", l.title), node("p", "note", l.detail)];
+  const list = node("div", "af-browser-choices");
+  list.setAttribute("role", "radiogroup");
+  list.setAttribute("aria-label", l.title);
+  for (const c of lv.choices) {
+    const label = node("label", "af-browser-choice");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "af-level";
+    radio.id = `af-level-${c.id}`;
+    radio.checked = c.checked;
+    radio.disabled = busy || c.disabled;
+    radio.addEventListener("change", () => changeLevel(c.id, c.lower));
+    const words = node("span", "af-browser-words");
+    words.append(node("strong", "", c.label), node("span", "note", c.says));
+    label.append(radio, words);
+    list.append(label);
+  }
+  parts.push(list, ...lv.lines.map((line) => node("p", "note", line)),
+    node("p", "note", l.flexible));
+  el.level.replaceChildren(...parts);
+}
+
+/** Higher at once (never held); lower is one approval card (held on a stale link). */
+async function changeLevel(level, lower) {
+  if (busy) return;
+  if (lower && !live()) {
+    say(STALE, "bad");
+    paint();
+    return;
+  }
+  busy = true;
+  say(lower ? "Asking for your approval…" : "Changing the security level…");
+  try {
+    const out = await TAURI.core.invoke("set_security_level", { level, lower });
     const words = String((out && (out.message || out.error)) || "Done.");
     say(words, out && out.ok === false ? "bad" : "ok");
     announce(words);
