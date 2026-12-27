@@ -159,6 +159,18 @@ class ManifestGuardTest {
     }
 
     @Test
+    fun `every provider names its own class`() {
+        // Android keeps one provider per class name: two that share one are
+        // served by the first, and the second one's files never open.
+        val names = elements(manifest, "provider").map { attr(it, "name") }
+        assertEquals("two providers share a class: $names", names.size, names.toSet().size)
+        val classes = repoFile("jarvis-client/app/src/main/java/com/jarvis/client/platform/FileProviders.kt").readText()
+        for (name in names) {
+            assertTrue("no class for $name", classes.contains("class ${name.substringAfterLast('.')} : FileProvider()"))
+        }
+    }
+
+    @Test
     fun `the network security config is declared on the application`() {
         val app = elements(manifest, "application").single()
         assertEquals(
