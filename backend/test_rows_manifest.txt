@@ -192,6 +192,7 @@ choice live_cloud_voice
 choice live_end_rule
 choice live_finish_wait
 choice live_phone_open_apps
+choice live_slow_answers
 choice live_speak_up
 choice live_speed
 choice memory_total_chars
