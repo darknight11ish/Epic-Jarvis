@@ -141,6 +141,7 @@ def t_every_switch_writes_the_tool_the_model_is_offered():
     # the 22:30/23:00 rulings' seven GitHub tools (67 + 7).
     # web_archive (2026-12-21) brings it to 93; calendar_write (2026-12-26) to 94;
     # show_visual (2026-12-26, picture cards in chat) to 95.
+    # web_archive (2026-12-21) brings it to 93; story_look and story_add (2026-12-26) to 95.
     check("the in-app rows: 95, every tool the model can be offered",
           AF.TOOLS_SWITCHABLE == (AF.TIER_A + AF.TIER_B
                                   + tuple(t for t in AF.TIER_C

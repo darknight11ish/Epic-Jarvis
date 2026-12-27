@@ -1445,6 +1445,62 @@
  {
   "type": "function",
   "function": {
+   "name": "story_look",
+   "description": "Look at the Story desk, where the owner records and writes family or made-up stories: its people, or one person's story (what is missing, next step, board). Read-only.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "whose story; leave out to list them"
+     }
+    }
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "story_add",
+   "description": "Add a person, an idea card or a note to the Story desk, using only words the owner said. The owner approves it on a card first. Never write the story, invent a name, date or fact, or say someone agreed to be recorded.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "add": {
+      "type": "string",
+      "enum": [
+       "person",
+       "idea",
+       "note"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "description": "whose story (idea, note)"
+     },
+     "words": {
+      "type": "string",
+      "description": "the new person's name, or the idea or note in the owner's words"
+     },
+     "relation": {
+      "type": "string",
+      "description": "person: who they are to the owner"
+     },
+     "theirs": {
+      "type": "boolean",
+      "description": "idea: it was their idea, not the owner's"
+     }
+    },
+    "required": [
+     "add",
+     "words"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "email_check",
    "description": "Read recent inbox messages: sender, subject, date, preview. Read-only. For appointments and events, use calendar_read. To send, use send_email.",
    "parameters": {

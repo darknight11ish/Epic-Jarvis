@@ -405,6 +405,9 @@ TITLES = {
     "send_file_to_phone": "send a file from your PC to your phone",
     # The chat calendar tool (2026-12-26): one event, one card.
     "calendar_write": "add, change or remove an event on your Atlas calendar",
+    # The Story desk from chat (2026-12-26): one addition, one card.
+    "story_add": "add a person, an idea or a note to your Story desk",
+    "story_look": "look at your Story desk",
     # "Protected from Atlas" (jarvis_protection.py, 2026-10-31): adding an
     # entry, and removing one (which is loosening, so it asks too).
     "protect_item": "protect a folder, file or program from Atlas",
@@ -750,6 +753,9 @@ SUMMARY = {
     "send_file_to_phone": "send one file from your folders to your phone",
     # The chat calendar tool (2026-12-26): one event, one card.
     "calendar_write": "change your Atlas calendar",
+    # The Story desk from chat (2026-12-26): one addition, one card.
+    "story_add": "add to your Story desk",
+    "story_look": "look at your Story desk",
     # "Protected from Atlas" (2026-10-31): one card each way
     "protect_item": "protect a folder, file or program from Atlas",
     "unprotect_item": "stop protecting a folder, file or program",

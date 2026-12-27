@@ -4972,3 +4972,18 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "file_cleanup_recycle": ("yes", "local", "moves the old pictures named on the card into the Windows Recycle Bin, after first writing the words read from each into a new note in the same folder; nothing is deleted for good, nothing is sent anywhere, and each picture can be put back from the Recycle Bin"),
 })
+
+# --------------------------------------------------------------------------
+#   The Story desk's chat tools (story_look, story_add; 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. Looking needs
+# no card and never reaches the gate; every addition is ONE card.
+_TOOL_ACTIONS.update({"story_add": "story_add", "story_look": "story_look"})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "story_add",  # story_add acts only on tier "ask": a denial answers that one card (2026-12-26)
+}
+_RISK.update({
+    "story_look": ("yes", "local", "reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere"),
+    "story_add": ("yes", "local", "saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there"),
+})

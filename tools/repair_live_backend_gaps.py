@@ -3120,8 +3120,76 @@ FILE_CLEANUP_NO_RULE = Repair(
 )
 
 
+STORY_ADD_RISK = Repair(
+    name="story-add-risk",
+    filename="jarvis_gate.py",
+    probes=('"story_add": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_add\": (\"yes\", \"local\", \"saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there\"),\n"
+    ),
+    why="without this row the Story desk card is classified as an unclassified action",
+)
+
+STORY_ADD_NO_RULE = Repair(
+    name="story-add-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"story_add",  # story_add acts only',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_add\",  # story_add acts only on tier \"ask\": a denial answers that one card (2026-12-26)\n"
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+STORY_ADD_TOOL_ACTION = Repair(
+    name="story-add-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"story_add": "story_add"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_add\": \"story_add\",\n"
+    ),
+    why="without this entry the gate calls the Story desk tool unclassified",
+)
+
+
+STORY_LOOK_RISK = Repair(
+    name="story-look-risk",
+    filename="jarvis_gate.py",
+    probes=('"story_look": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_look\": (\"yes\", \"local\", \"reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere\"),\n"
+    ),
+    why="without this row looking at the Story desk is an unclassified action",
+)
+
+STORY_LOOK_TOOL_ACTION = Repair(
+    name="story-look-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"story_look": "story_look"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-26): the Story desk chat tool.\n"
+        "    \"story_look\": \"story_look\",\n"
+    ),
+    why="without this entry the gate calls the Story desk tool unclassified",
+)
+
+
 REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
-                              VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
+                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

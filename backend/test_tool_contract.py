@@ -259,6 +259,8 @@ CATALOGUE = [
     "skills_and_plugins",
     "snooze_scheduled",
     "stop_web_search_approval",
+    "story_add",
+    "story_look",
     "tidy_inbox",
     "todo_add",
     "todo_done",
