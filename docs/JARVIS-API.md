@@ -42377,7 +42377,7 @@ and the origin check like every other Brain read.
 | `available` | true when the module is installed on this PC; `false` with `why` when it is not |
 | `version` | the `VERSION` beside the module, read at answer time, or `""` when this PC has none |
 | `bullets` | the module's own newest-first bullets, at most 20, each cut to 400 characters |
-| `days` | the dated log, newest first: `[{date, items: [{kind, title, detail}]}]`. `kind` is `atlas` (a change to Atlas) or `yours` (a skill or plug-in server the owner added, updated or removed, from `jarvis_changelog.py`). `[]` when it cannot be built; an older PC has no such field |
+| `days` | the dated log, newest first: `[{date, items: [{kind, title, detail, fix}]}]`. `fix` (on `atlas` items) is true for a bug fix: the record's entry says `(date, fix)`, or for an older entry its title reads like one. `kind` is `atlas` (a change to Atlas) or `yours` (a skill or plug-in server the owner added, updated or removed, from `jarvis_changelog.py`). `[]` when it cannot be built; an older PC has no such field |
 | `empty_words` | the module's own `NO_RECORD_WORDS`, for a record that carries nothing |
 | `source` | `"jarvis_recent_changes.py"` |
 
@@ -42399,7 +42399,13 @@ of a list. Nothing here reads the owner's data, so nothing is withheld: the
 changelog is already public. The read is bounded, so a runaway record cannot
 flood a window.
 
-**Where it is drawn.** Desktop only: Brain -> Tutorials and the FAQ, the "What's
+**The pop-up after an update (2026-12-27).** Both apps read the same `days` and
+show once, new features first and bug fixes below with "Show more" under each,
+whatever this device has not shown before (desktop `whats-new.html`, phone
+`WhatsNewPopup.kt`). Each device remembers the titles itself; the PC is told
+nothing. A first run with nothing remembered shows the newest five.
+
+**Where the full pane is drawn.** Desktop only: Brain -> Tutorials and the FAQ, the "What's
 new in Atlas" pane (`tutorials.rs` `get_recent_changes`, `src/tutorials.js`).
 Its one control, "Open Settings -> Updates", calls `open_fix_place` with
 `place: "updates"` - a navigation that opens Settings at its Updates card, under

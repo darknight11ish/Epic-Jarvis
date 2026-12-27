@@ -3234,3 +3234,10 @@ permissions = [
   "allow-get-model-windows",
   "allow-set-model-windows",
 ]
+
+# The "What's new" pop-up after an update (whats-new.html). One read of the
+# project's own change record; nothing written on the PC and no card.
+[[set]]
+identifier = "whats-new-read"
+description = "Read what changed in the last update, for the pop-up that shows it once."
+permissions = ["allow-get-recent-changes"]
