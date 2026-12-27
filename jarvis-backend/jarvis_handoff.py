@@ -69,7 +69,9 @@ WHAT IT NEVER DOES
     every few seconds) or passes an input otherwise (test_handoff.py checks that, in code and in
     behaviour).
   * Solve a captcha, or add any spoofing of its own: it is the same visible
-    window (a real browser), no script injected into the page, no captcha
+    window (a real browser), no script injected into the page except one
+    read-only look for a password box or typed text before the phone alert's
+    picture (_PRIVATE_JS; the owner's choice, 2026-12-27), no captcha
     solving, no proxy. (The owner reversed "driven openly, nothing that
     hides it" on 2026-09-29 - the headless browser runs with stealth on and the visible browser is a plain real browser - but the
     owner still solves every captcha, and this file adds nothing to hide

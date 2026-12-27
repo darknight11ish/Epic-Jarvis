@@ -50,8 +50,8 @@ Everything below stays on the PC.
    warmer; everywhere or only this topic.
 2. **One complaint is a small signal.** It can change the answer in front of
    you. It does not rewrite how Atlas behaves.
-3. **A lasting change needs a pattern** (suggested: the same signal three times
-   on different days), and Atlas tells you and offers Undo.
+3. **A lasting change needs a pattern** (your pick: the same complaint on three
+   different days), and Atlas tells you and offers Undo.
 4. **Signals:** your complaints, the existing one-step corrections, Right/Wrong
    marks and their reasons, and flagging a reply.
 5. **A screen in both apps**, "How Atlas has adapted": each change, the signals
@@ -60,6 +60,27 @@ Everything below stays on the PC.
 Two things differ today: one "too long" moves the dial **at once and for good**
 (it should become "this answer now, lasting only after a pattern"), and a flag
 reason only becomes lasting if you type what you wanted.
+
+## Multiple choice, and "add this to memory" (asked 27 December)
+
+**Multiple choice today.** Atlas has buttons: the fixed commands can ask "which
+one?" with numbered options, and when a model answer ends by asking you to pick
+from 2 to 6 short options, the apps draw a question card
+(`backend/jarvis_answer_buttons.py`; "pick several" is supported). The model is
+told to ask one short question with 2 to 4 choices when it cannot tell what you
+mean. How reliably it does so is not measured. Nothing learns how you like to be
+asked; "from now on give me multiple choice" is saved as a standing rule.
+
+**"Add this to project memory / my preferences" today.** The command matcher did
+not recognise "add this to project memory", "add this to my preferences", "add
+that to my preferences", "remember this" or "save this preference". They go to
+the model as ordinary messages, and no code makes it ask what "this" is or where
+it belongs.
+
+**To build:** Atlas **sends you a message** with a question card: what to save
+(the choices quote the last few things said), where (your preferences, this
+project, or just this chat), and "something else". Nothing is saved until you
+pick. It learns how you like to be asked the same slow way as other feedback.
 
 ## Logs (your requirements, 27 December)
 
