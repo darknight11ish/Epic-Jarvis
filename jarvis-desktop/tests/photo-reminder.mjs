@@ -270,8 +270,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 await check("Brain: Choose a picture shrinks the file to a JPEG and shows the same proposal", async () => {
   const page = await K.open(browser, base, "brain.html", {}, { width: 1180, height: 900 });
   await photoBridge(page);
-  await page.locator("#tab-tasks").click();
-  await page.locator('[data-part-pick="scheduled"]').click();
+  await page.locator("#tab-myday").click();
   await page.waitForTimeout(300);
   const label = (await page.locator("#photo-choose").textContent()).trim();
   await page.setInputFiles("#photo-file", { name: "flyer.png", mimeType: "image/png", buffer: PNG });
@@ -289,8 +288,7 @@ await check("Brain: Choose a picture shrinks the file to a JPEG and shows the sa
 await check("Brain: not a picture is refused in words, nothing sent", async () => {
   const page = await K.open(browser, base, "brain.html", {}, { width: 1180, height: 900 });
   await photoBridge(page);
-  await page.locator("#tab-tasks").click();
-  await page.locator('[data-part-pick="scheduled"]').click();
+  await page.locator("#tab-myday").click();
   await page.waitForTimeout(300);
   await page.evaluate(() => { document.getElementById("photo-file").accept = ""; });
   await page.setInputFiles("#photo-file", { name: "notes.txt", mimeType: "text/plain",

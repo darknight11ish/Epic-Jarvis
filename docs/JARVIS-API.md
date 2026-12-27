@@ -6934,7 +6934,7 @@ email or the calendar. A kind added later asks by default
 `backend/jarvis_quick.py` (the answers without the model), and since
 2026-09-25 the first kind that plugs in, the standby schedule
 (`backend/jarvis_standby_schedule.py`, 21.8). **Both apps call
-all three routes.** The desktop: the Brain's Work tab, "Coming up"
+all three routes.** The desktop: the Brain's My day tab, "Coming up"
 (`coming-up.js`, `brain/schedule.rs`: `brain_schedule`,
 `brain_schedule_act`, `brain_schedule_add_todo`, Brain window only), and a
 Windows toast when a job goes off (`stream.rs` -> `toast_fired`). The phone:
@@ -8973,7 +8973,7 @@ model. And rule 1: email, files, credentials and memory stay on this PC.
 
 `backend/briefing.patch`, `backend/jarvis_briefing.py` and
 `backend/jarvis_backoff.py`. **Both apps call both routes.** The desktop:
-the Brain's Work tab, "Morning briefing" (`brain/briefing.rs`
+the Brain's My day tab, "Morning briefing" (`brain/briefing.rs`
 `brain_briefing`, `brain_briefing_now`, Brain only) and Settings, "Morning
 briefing" (`get_briefing_setup`, `set_briefing`, `stop_briefing`, Settings
 only); a Windows toast when one is ready (`stream.rs` -> `toast_ready`). The
@@ -19130,7 +19130,7 @@ What each section carries:
   rule with no per-day "done" state to roll over. Building it needs a new
   per-day record, which is a schema change, not a read.
 
-**Who draws it.** Desktop: Brain → Work → Today (`brain/schedule.rs`
+**Who draws it.** Desktop: Brain → My day → Today (`brain/schedule.rs`
 `COCKPIT_PATH` and `brain_schedule`; `brain_schedule_set_unspoken` for the
 switch; the board's words are blanked in Rust by `redact_list` while the
 private lists are hidden). The phone has no Today board yet - its Today is
@@ -46605,7 +46605,7 @@ The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready 
 - **`GET /api/promise`** `{"ok", "on", "quiet_until", "quiet_words"?, "switch", "why"?}`.
 - **The reminder itself** is ONE `POST /api/schedule/add` (section 22's neighbours, the same body as "Photo to reminder"), held on a stale link like it.
 - **Never asked about:** a pasted line, a voice turn, a picture or file caption, shared text, and any line in an Incognito or temporary chat. The apps only send a line the owner typed.
-- **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> Work -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
+- **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> My day -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
 - **It counts as one of the day's offers** (2026-12-24, "When Atlas speaks up"), though a promise made after the day's one is still answered.
 - **Tests:** `backend/test_promise.py`, `jarvis-desktop/tests/promise-offer.mjs`, `PromiseOfferTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
 

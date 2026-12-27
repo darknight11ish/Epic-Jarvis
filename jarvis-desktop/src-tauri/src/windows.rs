@@ -1011,9 +1011,9 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// project" said in chat. It is `VIEWS.projects` in `brain.js`, so the page
 /// needs nothing new. Navigation only.
 ///
-/// `"tasks"` and `"coming-up"` (2026-12-27) are the Tasks page: a finished
-/// job's toast opens `"tasks"`, and the HUD's "Coming up" card, when its panel
-/// is hidden, opens `"coming-up"` - the same page on its Scheduled part.
+/// `"tasks"` and `"coming-up"` (2026-12-27): a finished job's toast opens
+/// `"tasks"` (the Tasks page), and the HUD's "Coming up" card, when its panel
+/// is hidden, opens `"coming-up"` - the card on the My day page.
 pub(crate) const BRAIN_PLACES: [&str; 6] = [
     "history",
     "tutorials",

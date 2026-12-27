@@ -185,7 +185,7 @@ const SIZE = { width: 1180, height: 1100 };
 
 async function workTab(data = {}) {
   const page = await K.open(browser, base, "brain.html", data, SIZE);
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-myday").click();
   await page.waitForTimeout(500);
   return page;
 }

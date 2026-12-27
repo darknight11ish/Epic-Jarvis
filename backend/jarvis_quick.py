@@ -19120,7 +19120,7 @@ def _shortcuts_question(raw) -> Optional[Intent]:
 # --------------------------------------------------------------------------
 
 REMINDER_SURFACES = (
-    ("desktop", "Brain, Tasks, Coming up; the HUD's Reminders panel (#rail-reminders)"),
+    ("desktop", "Brain, My day, Coming up; the HUD's Reminders panel (#rail-reminders)"),
     ("desktop-toast", "a Windows notification while Jarvis is running"),
     ("desktop-late", "a late alarm rings only at most 10 minutes late; after that it is a quiet missed note"),
     ("desktop-closed", "with the Jarvis app fully closed no notification appears at the time; the job is kept and shows when Jarvis opens"),
@@ -19494,7 +19494,7 @@ def _run_reminders(name: str, surface: str) -> "Result":
         if phone:
             return Result("Yes - the timers, alarms and reminders live on the PC running Jarvis. "
                           "Ask the PC \"remind me to call Mom at 6pm\", \"set a timer for 10 minutes\" "
-                          "or \"set an alarm for 7am\". They show in Brain, Tasks, Coming up on the PC, "
+                          "or \"set an alarm for 7am\". They show in Brain, My day, Coming up on the PC, "
                           "and the PC shows a Windows notification when one goes off (an alarm keeps "
                           "ringing, a reminder or timer shows once)." + suffix +
                           " If the PC's Jarvis is fully closed, no notification appears then, but the "
@@ -19502,7 +19502,7 @@ def _run_reminders(name: str, surface: str) -> "Result":
                           "late is a quiet missed note.", "reminder_capability")
         return Result("Yes. I keep timers, alarms, reminders and lists on this PC - ask \"remind me to "
                       "call Mom at 6pm\", \"set a timer for 10 minutes\" or \"set an alarm for 7am\". They "
-                      "appear in Brain, Tasks, Coming up and the HUD's Reminders panel. When one goes off "
+                      "appear in Brain, My day, Coming up and the HUD's Reminders panel. When one goes off "
                       "the PC shows a Windows notification while Jarvis is running: an alarm keeps ringing, "
                       "a reminder or a timer shows once." + suffix +
                       " If the Jarvis app is fully closed, no notification appears at the time, but the job "
@@ -19548,7 +19548,7 @@ def _run_reminders(name: str, surface: str) -> "Result":
                       "minutes\", \"set an alarm for 7am\", or \"add milk to my shopping list\". Timers, "
                       "one-time reminders and alarms need no approval card; they appear in Brain, Tasks, "
                       "Coming up and the HUD's Reminders panel." + suffix, "reminder_howto")
-    return Result("Yes - see Brain, Tasks, Coming up for timers, alarms and reminders on this PC.",
+    return Result("Yes - see Brain, My day, Coming up for timers, alarms and reminders on this PC.",
                   "reminder_capability")
 
 

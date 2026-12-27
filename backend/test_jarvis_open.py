@@ -453,8 +453,8 @@ def t_reminders_help_and_approvals_are_not_programs():
     # 2026-12-25: all three answered "I have asked this PC to open ..." and
     # nothing opened.
     for said, place, words in (("open help", "tutorials", "tutorials and the FAQ"),
-                               ("open reminders", "brain", "under Tasks, in Scheduled"),
-                               ("open my reminders", "brain", "under Tasks, in Scheduled")):
+                               ("open reminders", "brain", "under My day, in Coming up"),
+                               ("open my reminders", "brain", "under My day, in Coming up")):
         got = where(said)
         check(f"{said!r} is a place of ours, not a program",
               got is not None and got[:2] == ("brain", place), got)

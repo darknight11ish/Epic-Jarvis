@@ -1279,7 +1279,7 @@
       "name": "The morning briefing",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, Work, Morning briefing. Phone: Brain, Money and time, Morning briefing.",
+      "where": "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, My day, Morning briefing. Phone: Brain, Money and time, Morning briefing.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -1336,7 +1336,7 @@
       "name": "Timers, alarms, reminders and lists",
       "group": "Talking",
       "surface": "both",
-      "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Tasks, Coming up and the HUD's Reminders panel (#rail-reminders).",
+      "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, My day, Coming up and the HUD's Reminders panel (#rail-reminders).",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1347,7 +1347,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Just ask (\"remind me at six\"), or see them in Brain, Tasks, Coming up.",
+        "location": "Just ask (\"remind me at six\"), or see them in Brain, My day, Coming up.",
         "search": [
           "Timers, alarms, reminders and lists"
         ],
@@ -1355,7 +1355,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Just ask (\"remind me at six\"), or see them in Brain, Tasks, Coming up.",
+        "location": "Just ask (\"remind me at six\"), or see them in Brain, My day, Coming up.",
         "search": [
           "timers, alarms, reminders and lists"
         ],
@@ -1387,7 +1387,7 @@
       "name": "A reminder that asks you a question",
       "group": "Talking",
       "surface": "both",
-      "where": "HUD, Reminders (or Brain, Tasks, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
+      "where": "HUD, Reminders (or Brain, My day, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1544,7 +1544,7 @@
       "name": "Today",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Work, Today. Phone: Brain, Money and time, Today.",
+      "where": "PC: Brain, My day, Today. Phone: Brain, Money and time, Today.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1555,7 +1555,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Today.",
+        "location": "Brain, My day, Today.",
         "search": [
           "Today"
         ],
@@ -1563,7 +1563,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Today.",
+        "location": "Brain, My day, Today.",
         "search": [
           "today"
         ],
@@ -6565,7 +6565,7 @@
       "name": "News headlines, and pages that change",
       "group": "Home",
       "surface": "both",
-      "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Tasks, Coming up, and tells you on the PC and the phone.",
+      "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, My day, Coming up, and tells you on the PC and the phone.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7387,7 +7387,7 @@
       "name": "Appearance",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a Reminders button took its place there on 2026-11-02).",
+      "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a button took its place there on 2026-11-02, called My day since 2026-12-27).",
       "control": {
         "type": "adjust",
         "setting_keys": [],
@@ -8289,7 +8289,7 @@
       "name": "The Work tab",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
+      "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Quiz me on a text and My study decks under Your learning.",
       "control": {
         "type": "refused",
         "setting_keys": [],

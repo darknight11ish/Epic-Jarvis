@@ -38,7 +38,6 @@ class OpenPlaceAreasTest {
             "brain" to Screen.BRAIN,
             "inbox" to Screen.INBOX,
             "settings" to Screen.SETTINGS,
-            "reminders" to Screen.REMINDERS,
             "approvals" to Screen.APPROVALS,
             "history" to Screen.HISTORY,
             "conversations" to Screen.HISTORY,
@@ -53,6 +52,11 @@ class OpenPlaceAreasTest {
         )) {
             assertEquals(id, OpenPlace.Where.Go(screen, null), OpenPlace.whereFor(id))
         }
+        // "Open reminders" lands on that tab of My day, not on Today.
+        assertEquals(
+            OpenPlace.Where.Go(Screen.REMINDERS, "Reminders"),
+            OpenPlace.whereFor("reminders"),
+        )
     }
 
     @Test

@@ -86,6 +86,13 @@
             </button>
           </li>
           <li>
+            <button class="rail-item" role="tab" id="tab-myday" data-goto="myday"
+                    aria-selected="false" aria-controls="view-myday" tabindex="-1">
+              <span class="rail-glyph" aria-hidden="true">☀</span>
+              <span class="rail-label">My day</span>
+            </button>
+          </li>
+          <li>
             <button class="rail-item" role="tab" id="tab-tasks" data-goto="tasks"
                     aria-selected="false" aria-controls="view-tasks" tabindex="-1">
               <span class="rail-glyph" aria-hidden="true">☑</span>
@@ -757,7 +764,89 @@
               </p>
               <div id="jobs"></div>
             </div>
-            <div class="card card-wide" data-tasks-part="scheduled" id="coming-up-card" data-menu-id="brain.work.coming-up">
+            <div class="card card-wide" data-tasks-part="scheduled" id="tasks-scheduled-card">
+              <h2>Scheduled</h2>
+              <p class="note">Timers, alarms, reminders and repeating jobs are on My day, under Coming up.</p>
+              <div class="row">
+                <button id="tasks-open-myday" class="btn small" type="button">Open My day</button>
+              </div>
+            </div>
+            <div class="card card-wide" data-tasks-part="history" id="task-history-card">
+              <h2>History</h2>
+              <p class="note">What Atlas finished, newest first. Open one for a plain report.</p>
+              <div id="task-history"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="approvals" id="activity-card" data-menu-id="brain.work.activity">
+              <h2>Activity</h2>
+              <p class="note">
+                Past approval cards, read-only: what each one was, whether it
+                was approved, denied or timed out, when, and which device
+                decided it. Nothing here can be undone or reopened from this
+                list.
+              </p>
+              <div id="activity-filters"></div>
+              <div id="activity"></div>
+              <h3 class="subhead">Tool history</h3>
+              <div id="tool-history"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Work ───────────────────────────────────────────────────── -->
+        <!-- "My day" (the owner's pick of 2026-12-27): what you have on - your
+             Today cards, the morning briefing, the calendar, and Coming up
+             (reminders, to-do list, standby). These three cards moved here from
+             Work, unchanged, and keep their menu ids. The phone's My day screen
+             holds the same things. -->
+        <section class="view view-panes" id="view-myday" role="tabpanel"
+                 aria-labelledby="tab-myday" hidden>
+          <div class="panes">
+            <div class="card card-wide" id="today-card" data-menu-id="brain.work.today">
+              <h2>Today</h2>
+              <p class="note">Your own cards, shown at the times and on the days you choose, and the parts of your latest briefing. Kept on your PC; nothing new is read for this page, and adding a card needs no approval card.</p>
+              <div id="today"></div>
+              <h3 class="subhead">Add a card</h3>
+              <form id="today-form" class="todo-form today-form" autocomplete="off">
+                <input id="today-text" class="field todo-text" type="text" maxlength="80"
+                       placeholder="What the card says, like Gym bag" aria-label="What the card says">
+                <label class="standby-time">From
+                  <input id="today-at" class="field" type="time" value="07:00" required>
+                </label>
+                <fieldset id="today-days" class="today-days">
+                  <legend>On</legend>
+                  <label><input type="checkbox" value="0" checked> Mon</label>
+                  <label><input type="checkbox" value="1" checked> Tue</label>
+                  <label><input type="checkbox" value="2" checked> Wed</label>
+                  <label><input type="checkbox" value="3" checked> Thu</label>
+                  <label><input type="checkbox" value="4" checked> Fri</label>
+                  <label><input type="checkbox" value="5"> Sat</label>
+                  <label><input type="checkbox" value="6"> Sun</label>
+                </fieldset>
+                <button id="today-add" class="btn small" type="submit">Add</button>
+              </form>
+              <p class="note" id="today-hint">Or say "show gym bag on my Today page on Mondays and Wednesdays at 7". Delete removes a card at once; it is also under Coming up, where Pause skips it.</p>
+            </div>
+            <div class="card card-wide" id="briefing-card" data-menu-id="brain.work.briefing">
+              <h2>Morning briefing</h2>
+              <p class="note">A short list of your day, put together on your PC without the AI model. It only reads: it changes nothing and approves nothing.</p>
+              <div id="briefing"></div>
+              <div class="row">
+                <button id="briefing-now" class="btn small" type="button">Brief me now</button>
+                <button id="briefing-missed" class="btn small" type="button">What did I miss?</button>
+              </div>
+              <p class="note">When it arrives each morning is in Settings, under Morning briefing.</p>
+            </div>
+            <!-- Your own calendar lives on the main screen (the HUD). This card is
+                 the door to it from My day; it reads nothing itself. -->
+            <div class="card card-wide" id="myday-calendar-card">
+              <h2>Calendar</h2>
+              <p class="note">Your own events are on the main screen.</p>
+              <div class="row">
+                <button id="myday-calendar" class="btn small" type="button">Open calendar</button>
+              </div>
+              <p class="note" id="myday-calendar-note" role="status" aria-live="polite"></p>
+            </div>
+            <div class="card card-wide" id="coming-up-card" data-menu-id="brain.work.coming-up">
               <h2>Coming up</h2>
               <p class="note">Timers, alarms and reminders, kept on your PC. They go off on both apps, and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no card; a repeating briefing or "tell me when" waits for your yes on an approval card.</p>
               <div id="went-off-part" hidden>
@@ -809,28 +898,9 @@
                 <button id="standby-add" class="btn small" type="submit">Set up</button>
               </form>
             </div>
-            <div class="card card-wide" data-tasks-part="history" id="task-history-card">
-              <h2>History</h2>
-              <p class="note">What Atlas finished, newest first. Open one for a plain report.</p>
-              <div id="task-history"></div>
-            </div>
-            <div class="card card-wide" data-tasks-part="approvals" id="activity-card" data-menu-id="brain.work.activity">
-              <h2>Activity</h2>
-              <p class="note">
-                Past approval cards, read-only: what each one was, whether it
-                was approved, denied or timed out, when, and which device
-                decided it. Nothing here can be undone or reopened from this
-                list.
-              </p>
-              <div id="activity-filters"></div>
-              <div id="activity"></div>
-              <h3 class="subhead">Tool history</h3>
-              <div id="tool-history"></div>
-            </div>
           </div>
         </section>
 
-        <!-- ── Work ───────────────────────────────────────────────────── -->
         <section class="view view-panes" id="view-work" role="tabpanel"
                  aria-labelledby="tab-work" hidden>
           <div class="panes">
@@ -944,31 +1014,6 @@
                 <p class="note">Nothing is sent until you approve the card.</p>
                 <p class="note">You sign in to your own account by hand in the window on the PC, and open the company's chat there yourself (its Chat or Help button). Jarvis never types, sees or keeps a password.</p>
               </form>
-            </div>
-            <div class="card card-wide" id="today-card" data-menu-id="brain.work.today">
-              <h2>Today</h2>
-              <p class="note">Your own cards, shown at the times and on the days you choose, and the parts of your latest briefing. Kept on your PC; nothing new is read for this page, and adding a card needs no approval card.</p>
-              <div id="today"></div>
-              <h3 class="subhead">Add a card</h3>
-              <form id="today-form" class="todo-form today-form" autocomplete="off">
-                <input id="today-text" class="field todo-text" type="text" maxlength="80"
-                       placeholder="What the card says, like Gym bag" aria-label="What the card says">
-                <label class="standby-time">From
-                  <input id="today-at" class="field" type="time" value="07:00" required>
-                </label>
-                <fieldset id="today-days" class="today-days">
-                  <legend>On</legend>
-                  <label><input type="checkbox" value="0" checked> Mon</label>
-                  <label><input type="checkbox" value="1" checked> Tue</label>
-                  <label><input type="checkbox" value="2" checked> Wed</label>
-                  <label><input type="checkbox" value="3" checked> Thu</label>
-                  <label><input type="checkbox" value="4" checked> Fri</label>
-                  <label><input type="checkbox" value="5"> Sat</label>
-                  <label><input type="checkbox" value="6"> Sun</label>
-                </fieldset>
-                <button id="today-add" class="btn small" type="submit">Add</button>
-              </form>
-              <p class="note" id="today-hint">Or say "show gym bag on my Today page on Mondays and Wednesdays at 7". Delete removes a card at once; it is also under Coming up, where Pause skips it.</p>
             </div>
             <!-- Habits and Mood (2026-12-10; JARVIS-API.md section 180; life-log.js,
                  brain.js paintHabits / paintMood, brain/life_log.rs). The same two
@@ -1097,16 +1142,6 @@
             <div class="card card-wide" id="retirement-card" data-menu-id="brain.work.retirement" data-menu-group="finance">
               <h2 id="retirement-title">Retirement what-if</h2>
               <div id="retirement-body"></div>
-            </div>
-            <div class="card card-wide" id="briefing-card" data-menu-id="brain.work.briefing">
-              <h2>Morning briefing</h2>
-              <p class="note">A short list of your day, put together on your PC without the AI model. It only reads: it changes nothing and approves nothing.</p>
-              <div id="briefing"></div>
-              <div class="row">
-                <button id="briefing-now" class="btn small" type="button">Brief me now</button>
-                <button id="briefing-missed" class="btn small" type="button">What did I miss?</button>
-              </div>
-              <p class="note">When it arrives each morning is in Settings, under Morning briefing.</p>
             </div>
           </div>
         </section>

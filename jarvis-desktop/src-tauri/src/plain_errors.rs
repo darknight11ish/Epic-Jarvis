@@ -703,6 +703,9 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // "Open my projects" said in chat (2026-12-11): the Brain, on its
         // Projects tab. Navigation only.
         "projects" => crate::windows::show_brain_at(&app, "projects"),
+        // My day's "Open calendar" (2026-12-27): the main screen, whose own
+        // page opens its calendar panel. Navigation only.
+        "calendar" => crate::windows::show_hud(&app),
         // "Open the story desk" said in chat (2026-12-25). Navigation only.
         "stories" => crate::windows::show_stories(&app),
         // "What's new in Jarvis" (Task-50, Wave 12): Settings, at the Updates
@@ -1047,6 +1050,8 @@ mod tests {
             "tasks",
             "coming-up",
             "projects",
+            // 2026-12-27: My day's "Open calendar".
+            "calendar",
         ] {
             assert!(
                 body.contains(&format!("\"{place}\" =>")),

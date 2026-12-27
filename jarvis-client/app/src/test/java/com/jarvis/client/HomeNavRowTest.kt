@@ -90,7 +90,7 @@ class HomeNavRowTest {
             "the Reminders button is not drawn with the drawn bell",
             row.contains("icon = { RemindersIcon(chrome.textMid) }"),
         )
-        assertTrue("the Reminders button has no label", row.contains("label = \"Reminders\""))
+        assertTrue("the My day button has no label", row.contains("label = \"My day\""))
         assertTrue(
             "the Reminders button opens the wrong thing",
             row.contains("onClick = actions.onOpenReminders"),
