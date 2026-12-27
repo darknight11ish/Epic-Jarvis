@@ -299,12 +299,13 @@ class WakeWordService : Service() {
                     sessionCharged = true
                 }
                 saidResting = resting
-                if (resting || voice.phase.value == VoiceSession.Phase.CAPTURING ||
+                if (voice.phase.value == VoiceSession.Phase.CAPTURING ||
                     JarvisRuntime.liveOnHere() ||
                     MicNow.callRecordingHolds() ||
                     // A queued message is being recorded beside a running turn.
                     voice.queueRecording.value ||
-                    !MicNow.mayOpen(MicOwner.Use.WAKE).allowed
+                    !MicNow.mayOpen(MicOwner.Use.WAKE).allowed ||
+                    resting
                 ) {
                     _state.value = WakeListen.Paused
                     delay(if (resting) 2_000 else 200)

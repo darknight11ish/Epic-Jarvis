@@ -257,6 +257,11 @@ class PipWakeWordTest {
                     "                    JarvisRuntime.liveOnHere() ||\n" +
                     "                    MicNow.callRecordingHolds()",
             ))
+        // And one more that IS allowed: resting to save battery, which only
+        // happens when the owner turned it on (2026-12-26). It reads nothing
+        // about any window.
+        assertTrue("battery rest is the owner's own choice",
+            service.contains("val resting = BatteryWatch.listeningShouldRest()"))
         assertTrue("the microphone arbitration must be asked, not assumed",
             service.contains("MicNow.callRecordingHolds()"))
         assertFalse("the listener must not know about the PiP window",
