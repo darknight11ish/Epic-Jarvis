@@ -2360,6 +2360,7 @@ $SHIPPED = @(
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
+    'jarvis_file_cleaner.py'     # old screenshots to the Recycle Bin, details kept first; one ask card a lot (2026-12-26)
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_checkin_list.py'     # check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by plugins/ready/checkin-list - no patch; off by default, one card to turn on

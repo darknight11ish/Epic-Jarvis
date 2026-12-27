@@ -1454,7 +1454,7 @@ HARD_LIMITS = frozenset({
     "chat_tags_suggest_on", "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
-    "storage_cleanup", "pair_device", "unretire_shared_key",
+    "storage_cleanup", "file_cleanup_recycle", "pair_device", "unretire_shared_key",
     "register_approval_key",
     # Cleaning up duplicate/inactive devices (jarvis_devices.py, Gemini's
     # ruling 5.6, 2026-11-21): the route refuses any tier but "ask", so this
@@ -1527,7 +1527,7 @@ MUST_ASK = frozenset({
     "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
-    "storage_cleanup", "pair_device", "unretire_shared_key",
+    "storage_cleanup", "file_cleanup_recycle", "pair_device", "unretire_shared_key",
     "register_approval_key", "app_merge_change",
     # Gemini's ruling 5.6 (2026-11-21): the device-list cleanup route refuses
     # any tier but "ask" rather than take a looser line as consent.
@@ -1945,6 +1945,9 @@ GROUPS = (
         # backups, so its card is a page row the moment the tier line exists -
         # even on a PC whose drop-in folder is not installed yet.
         "storage_cleanup",
+        # The file cleaner (jarvis_file_cleaner.py, 2026-12-26): the owner's
+        # old pictures to the Recycle Bin, one card a lot.
+        "file_cleanup_recycle",
         "user_profile_manage", "custom_voice",
         # Action receipts (jarvis_receipts.py, 2026-10-14): putting ONE recorded
         # change back - what changed, from the receipt Jarvis wrote before it

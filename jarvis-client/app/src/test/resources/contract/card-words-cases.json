@@ -259,6 +259,10 @@
       "title": "Atlas wants to turn on a separate lane for fiction and role-play"
     },
     {
+      "action": "file_cleanup_recycle",
+      "title": "Atlas wants to move old pictures to the Recycle Bin"
+    },
+    {
       "action": "github_comment",
       "title": "Atlas wants to post a comment on GitHub"
     },
@@ -1568,6 +1572,18 @@
         "full": "turns on one model set aside for stories and role-play, with its own instructions instead of the assistant's; it is never your everyday assistant, turning it on changes nothing about your normal questions, nothing from a scene is saved or learned and no tool is used from one, it runs on this PC and sends nothing anywhere, and turning it off again is instant. nothing has happened yet.",
         "body": "turns on one model set aside for stories and role-play, with its own instructions instead of the assistant's; it is never your everyday assistant, turning it on changes nothing about your normal questions, nothing from a scene is saved or learned and no tool is used from one, it runs on this PC and sends nothing anywhere, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "file_cleanup_recycle",
+      "notice": {
+        "title": "Atlas wants to move old pictures to the Recycle Bin",
+        "summary": "Atlas wants to move old pictures to the Recycle Bin.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

@@ -447,6 +447,7 @@ TITLES = {
     # a placeholder entry for this same action, which was a second key in this
     # dict; the merge keeps this one (the feature owner's words) and drops it.
     "storage_cleanup": "clear Atlas's temporary files",
+    "file_cleanup_recycle": "move old pictures to the Recycle Bin",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -780,6 +781,7 @@ SUMMARY = {
     # ONE card per cleanup of Atlas's own temporary files; the card lists every
     # path, so the words say only the kind of thing being cleared.
     "storage_cleanup": "clear Atlas's temporary files",
+    "file_cleanup_recycle": "move old pictures to the Recycle Bin",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words

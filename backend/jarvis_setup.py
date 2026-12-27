@@ -1139,6 +1139,8 @@ BOOL_CARDED = {
     "call_recording_keep_audio": "on",
     "call_recording_consent": "on",
 
+    # The file cleaner (2026-12-26): ON is one `raise_a_limit` card, OFF instant.
+    "file_cleaner": "on",
     # The check-in list (2026-12-12): ON is one approval card, OFF is instant.
     "checkin_list": "on",
 }

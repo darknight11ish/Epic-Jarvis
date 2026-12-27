@@ -843,6 +843,7 @@ def main(argv=None):
     # own, because Android asks for the permission there), 106 -> 107.
     # 2026-12-26: the quiet chat tools joined as Switchable (four typed
     # switches with the answer buttons), 62 -> 63; 198 features.
+    # 2026-12-26: the file cleaner joined as Switchable, 62 -> 63.
     expected_label_counts = {
         LAB_SWITCH: 63, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 111, LAB_ALWAYS: 12,

@@ -406,7 +406,7 @@ def t_every_entry_says_which_direction_loosens():
           directions)
     check("... and nothing else does",
           sorted(k for k, d in directions.items() if d == "up")
-          == ["approval_wait", "helpers_cloud_help", "memory_people", "model_pick_mode", "trusted_actions",
+          == ["approval_wait", "helpers_cloud_help", "file_cleaner", "memory_people", "model_pick_mode", "trusted_actions",
               "undo_window", "voice_graphics_card_auto", "voice_on_graphics_card",
               "web_auto_tools", "web_book_after_search", "web_live_view",
               "web_pay_saved_card", "web_site_logins"], directions)

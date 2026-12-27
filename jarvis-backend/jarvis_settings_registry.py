@@ -1438,6 +1438,21 @@ def set_upload_resume(on: bool, *, peer=None, local=None) -> Outcome:
         "beginning."))
 
 
+def set_file_cleaner(on: bool, *, peer=None, local=None) -> Outcome:
+    """The file cleaner's switch (2026-12-26): `jarvis_limits.change`, the same
+    function both apps' Limits rows POST to. ON raises that row's one card,
+    OFF is at once."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the file cleaner switch")
+    code, out = JL.change({"key": "file_cleaner", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - the file cleaner is on. Say \"clean up my Screenshots folder\"." if on else
+        "Done - the file cleaner is off."))
+
+
 #: The Limits row that holds the owner's own words that start Atlas Live.
 LIVE_START_WORDS_LIMIT_KEY = "live_start_words"
 
@@ -4184,6 +4199,12 @@ BOOL_SETTINGS: tuple = (
                 "resuming dropped uploads", "resuming dropped file sends",
                 "carrying on dropped file sends", "carry on dropped sends"),
                None, set_upload_resume),
+    # The file cleaner (2026-12-26). Its controls are rows in the Limits card
+    # on both apps, so section None.
+    BoolSetting("file_cleaner",
+               ("the file cleaner", "file cleaner", "the screenshot cleaner",
+                "screenshot cleaner", "screenshot clean up"),
+               None, set_file_cleaner),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
     # both apps. ON asks one card (a loosening), OFF is at once.
     BoolSetting("forms_after_search",
@@ -9806,6 +9827,7 @@ _CARDS_ITSELF_ON = frozenset({
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
+    "file_cleaner",
 })
 
 #: Switches where OFF only takes something away from what Atlas may do, so "off" asked
@@ -9829,7 +9851,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people upload_resume helpers_cloud_help
+    memory_people upload_resume helpers_cloud_help file_cleaner
 """.split())
 
 

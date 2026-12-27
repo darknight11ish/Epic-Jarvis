@@ -25830,11 +25830,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Forty-nine of them (`jarvis_limits.LIMITS` holds these
-forty-nine written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Fifty-one of them (`jarvis_limits.LIMITS` holds these
+fifty-one written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-fifty-seven rows long. Only the forty-nine are listed here; the eight are built from
+fifty-nine rows long. Only the fifty-one are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -25858,6 +25858,8 @@ no-second-copy reason as the numbers below):
 | `live_wake_alone_starts` | whether a plain "Hey Atlas" starts Atlas Live (`[live].wake_alone_starts`, on by default; off is the older behaviour: a plain "Hey Atlas" listens for one sentence, and "Hey Atlas, let's talk" still starts Live). Live still starts only from a clip that passed the owner check | neither direction asks - it only changes which words start Live | both |
 | `live_start_words` | the owner's own phrases that start Atlas Live when said after "Hey Atlas", separated by `;` (`[live].start_words`, empty by default; up to 10 phrases of 2 to 8 words; "let's talk" always works too) | neither direction asks - a phrase only adds a sentence that starts Live on the owner's own checked voice | both |
 | `upload_resume` | whether a file being sent from the phone carries on where it stopped after a lost connection, instead of starting again (`[upload].resume`, off by default, 2026-12-26; chat and Atlas Live: "turn on resume uploads") | neither direction asks - the approval card for the file was already answered, and the same file goes to the same folder | both |
+| `file_cleaner` | whether Atlas may clear old pictures from a folder you name, keeping their words first (`[file_cleaner].enabled`, off by default, 2026-12-26; section 269) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `file_cleaner_days` | how old a picture must be before the file cleaner offers it, 0 to 3650 days, 30 by default (`[file_cleaner].older_than_days`) | neither direction asks - every clean-up still has its own card | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `live_goes_first` | whether the PC's own background model work (the learning pass, the job queue's heartbeat tick) waits while a Live session is on, so a spoken question never queues behind it (`[live].go_first`, ON by default since 2026-12-19; a missing key is on) | neither direction asks - nothing is dropped, both run after Live ends | both |
 | `live_sentence_end_ms` | how long a quiet moment after a sentence that sounds finished lasts before Live sends it - 200 to 1500 ms, 500 by default since 2026-12-19, when 200 cut a spoken sum in two (`[live].ask_after_ms`, sent to both apps in Live's status as `limits.ask_after_ms`; an older PC's apps keep 200) | neither direction asks - Live is already running | both |
@@ -47692,3 +47694,15 @@ Code: `backend/jarvis_texts.py`, phone `net/PhoneTexts.kt` and
   having read outside text: the chat stays on the PC's model and is not learned.
 - A scheduled check is a `texts_check` job in Coming up. When something new
   arrived it shows one notice naming who and how many, never the words.
+
+## 270. The file cleaner: old screenshots to the Recycle Bin, details kept first (2026-12-26, off by default)
+
+`backend/jarvis_file_cleaner.py`. **No new route**: it is reached by chat and Atlas Live (`jarvis_quick`), so both apps get it, and its two settings are Limits rows: `file_cleaner` (`[file_cleaner] enabled`, off; turning it on asks one `raise_a_limit` card) and `file_cleaner_days` (`older_than_days`, 30).
+
+| said | what happens |
+|---|---|
+| "clean up my Screenshots folder", "clean up old pictures in <folder>" | A numbered list: up to 20 of the oldest pictures with words, with dates, amounts, order numbers and site names. Reads only. The folder must be listed under Folders Jarvis may look in, or sit directly inside one. |
+| "clean up all of them", "clean up 1 and 3" (within 30 minutes) | **One card**, action `file_cleanup_recycle` (tier ask; in `HARD_LIMITS` and `MUST_ASK`), naming every file. |
+| "how did the clean-up go" | The last result. |
+
+On a yes: the words read from each still-unchanged picture are written to a **new** note, `Atlas kept details (<date>).md`, in that folder; only if that write worked does each picture go to the Windows Recycle Bin. It refuses a drive that is not one of the PC's own disks, a drive whose Recycle Bin is off or too small for the file, and a machine whose policy skips the Recycle Bin. A picture that cannot be read, cannot be checked for secrets, or has no words is never offered. Passwords, keys and card numbers are hidden (`jarvis_scrub` for keys and tokens, then `jarvis_secrets`) before anything is listed or saved. The chat reply carries file names and pattern-matched details only, never a sentence from a picture, and no address that can be pressed; the note is an ordinary file, so it is read as outside text.

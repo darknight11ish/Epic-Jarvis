@@ -939,6 +939,7 @@ STATE_READERS = {
     # "Search, then book" (2026-12-20), read through its limits row.
     # A dropped file send carries on (2026-12-26), read through its limits row.
     "upload_resume": lambda: _read_notify("upload_resume"),
+    "file_cleaner": lambda: _read_notify("file_cleaner"),
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
     "helpers_cloud_help": lambda: _read_notify("helpers_cloud_help"),
     "website_logins": lambda: _read_notify("web_site_logins"),
@@ -3472,6 +3473,8 @@ NO_COMMAND_REASON = {
 EXTRA_CONTROLS = {
     # Both switches sit on one card with no Settings section of its own (2026-12-24).
     "speaks-up": ("feature_questions", "tool_ideas"),
+    # The file cleaner's switch is a Limits row, not a Settings section.
+    "file-cleaner": ("file_cleaner",),
     # "Write like me" is enabled by its own voices control (POST
     # /api/voiceprint/enabled), not by a Settings toggle row.
     "write-like-me": ("write_like_me",),
@@ -3684,6 +3687,7 @@ OWN_CONTROLS = {
     # DIFFERENT choice cannot be counted as this row's own.
     "speaks-up": (("feature_questions", "tool_ideas"), ("settings_bool",), {}),
     "face-studio": ((), ("face_extra", "face_color"), {}),
+    "file-cleaner": (("file_cleaner",), ("settings_bool",), {}),
     "faces": (("face",), ("control_set", "settings_choice"), {}),
     "focus-presets": (("focus_preset",), ("control_set",), {}),
     "home-status": ((), ("settings_asks_first",), {"settings_asks_first": {"home_read"}}),
@@ -4229,6 +4233,8 @@ BOTH_PHONE_WRITES = {
 #: silently inherit the promise. Each entry quotes the switch's own rule and the
 #: line it was read from.
 CARD_ON_LOOSENING = frozenset({
+    # The file cleaner (2026-12-26): ON is one `raise_a_limit` card.
+    "file_cleaner",
     # "either setting on raises an approval card; turning it off is immediate"
     "background_learning",   # jarvis_auto_learn.py:16, :260-264
     # 2026-11-02: ON is one card (learning_paraphrase_enable), OFF is
