@@ -4798,15 +4798,15 @@
     },
     {
       "id": "screen-history",
-      "name": "Searchable screen history",
+      "name": "Searchable history of your screen",
       "group": "Screen and pictures",
       "surface": "both",
       "where": "Ask in chat. Say \"start screen history\".",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on Searchable screen history",
-        "turn_off": "turn off Searchable screen history",
+        "turn_on": "turn on Searchable history of your screen",
+        "turn_off": "turn off Searchable history of your screen",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -4814,7 +4814,7 @@
         "section": null,
         "location": "Ask in chat. Say \"start screen history\".",
         "search": [
-          "Searchable screen history"
+          "Searchable history of your screen"
         ],
         "found": true
       },
@@ -4822,7 +4822,7 @@
         "section": null,
         "location": "Ask in chat. Say \"start screen history\".",
         "search": [
-          "searchable screen history"
+          "searchable history of your screen"
         ],
         "found": false
       },

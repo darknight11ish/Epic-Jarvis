@@ -1431,7 +1431,7 @@ export const FEATURE_DIRECTORY = {
     },
     {
       "id": "screen-history",
-      "title": "Searchable screen history",
+      "title": "Searchable history of your screen",
       "group": "Screen and pictures",
       "surface": "both",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",

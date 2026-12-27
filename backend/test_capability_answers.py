@@ -693,7 +693,7 @@ CORE_OWNER_WORDED = (
     ('What is Make an audio episode?', 'audio-episode'),
     ('What is Lessons from your corrections?', 'playbook'),
     ('What is What Atlas learned about you this week?', 'learned-week'),
-    ('What is Searchable screen history?', 'screen-history'),
+    ('What is Searchable history of your screen?', 'screen-history'),
     ('What is Find photos by what is in them?', 'photo-search'),
     ('What is Deep research with sources?', 'deep-research'),
     ('What is Overnight research?', 'overnight-research'),

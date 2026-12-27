@@ -3,7 +3,7 @@
 The owner's feature list, as data: 224 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 cc3544fb0d396125a4e4d973dedcae3bafc53f0f65c92731a98d81d74b8b771d); the apps' Features pages read their own
+`features/features.json` (sha256 542b19f2c8dd5ccf2ae71e2c741833a2262954f8a48fcc0ee3b8c3d06c7bcbbc); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "cc3544fb0d396125a4e4d973dedcae3bafc53f0f65c92731a98d81d74b8b771d"
+SOURCE_SHA256 = "542b19f2c8dd5ccf2ae71e2c741833a2262954f8a48fcc0ee3b8c3d06c7bcbbc"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -461,7 +461,7 @@ FEATURES = (
         "id": "ai-jobs",
         "group": "Talking",
         "title": "Scheduled summaries and lists",
-        "what": "Writes something for you on a schedule, such as a summary of your week or your overdue to-dos.",
+        "what": "Makes something for you on a schedule, such as a summary of your week or your overdue to-dos.",
         "where": "Ask in chat. Say \"every Monday at 8, summarize my week\" or \"every day at 9 list my overdue to-dos\".",
         "asks": "A repeating one raises one card when you set it up. A one-off needs none.",
         "limit": "It only reads. The answer is written by the model on your PC, so it can be wrong.",
@@ -915,13 +915,13 @@ FEATURES = (
     {
         "id": "screen-history",
         "group": "Screen and pictures",
-        "title": "Searchable screen history",
+        "title": "Searchable history of your screen",
         "what": "While on, keeps the words from the window in front about once a minute, encrypted, so you can search them later.",
         "where": "Ask in chat. Say \"start screen history\".",
         "asks": "Turning it on raises one card. Pausing and turning it off are instant. Deleting asks if you are sure.",
         "limit": "Off until you turn it on. It is the PC's screen only, words only, kept 7 days unless you change it, and never sent anywhere.",
         "surface": "both",
-        "aliases": ["screen history", "search what was on my screen"],
+        "aliases": ["search what was on my screen", "screen history"],
         "covers": [],
     },
     {
@@ -1221,7 +1221,7 @@ FEATURES = (
         "id": "deep-research",
         "group": "Notes and files",
         "title": "Deep research with sources",
-        "what": "Searches the web for your question, reads the pages it finds and writes a report saying where each point came from.",
+        "what": "Searches the web for your question, reads the pages it finds and puts together a report saying where each point came from.",
         "where": "Ask in chat. Say \"deep research: \" and your question.",
         "asks": "Two cards: one for the search words, one for the pages it wants to read.",
         "limit": "The web search switch must be on. The model on your PC writes the report, so check the sources.",
