@@ -313,7 +313,7 @@ def handle_change(body) -> tuple:
         if block is None:
             forget_site(body.get("site"))
         elif not isinstance(block, bool):
-            return 400, {"error": '"block" must be true, false or null'}
+            return 400, {"error": '"block" must be true, false or left empty'}
         elif not set_site(body.get("site"), block):
             return 400, {"error": "that is not a website address"}
     elif isinstance(body.get("on"), bool):

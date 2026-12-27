@@ -342,7 +342,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         route = str(getattr(self, "path", "") or "").split("?", 1)[0].rstrip("/")
         if route != PATH:
             if post0 is None:
-                return self._send(404, {"error": "not found"})
+                return self._send(404, {"error": "this PC has nothing at that address"})
             return post0(self)
         try:
             if not origin_ok(self):
