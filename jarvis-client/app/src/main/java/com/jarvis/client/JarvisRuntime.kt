@@ -10908,6 +10908,25 @@ object JarvisRuntime {
     }
 
     /**
+     * One thing that may differ from what was approved (2026-12-27, backend
+     * jarvis_preapproval): one job, one allowance. Making it looser raises a
+     * card on the PC; making it stricter takes effect at once. Held on a stale
+     * link like every change (rule 4). @return whether it was sent, and the
+     * PC's sentence.
+     */
+    suspend fun scheduleAllow(id: String, key: String, on: Boolean? = null, minutes: Int? = null): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        val body = com.jarvis.client.net.Schedule.allowBody(id, key, on, minutes)
+            ?: return false to "That is not something one job can do."
+        return when (val r = api.scheduleWrite(com.jarvis.client.net.Schedule.ACT_PATH, body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Schedule.said(r.value).also {
+                _scheduleTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
+    /**
      * ONE list item's reason (2026-12-15): the same ONE `edit` with `note` the
      * desktop's editor sends. No card - a note cannot make Atlas do more - but
      * held on a stale link (rule 4), like every change. @return whether it

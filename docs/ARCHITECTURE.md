@@ -579,6 +579,20 @@ page, in that window, on the site's own hosts; a Resume, a Stop, Stop
 everything or the window going elsewhere ends it at once. Input is held on
 a stale link (rule 4); ending never is.
 
+### A yes given when you schedule (2026-12-27)
+
+The owner: anything scheduled that needs his yes gets it when it is set up, and
+pauses if something differs before or while it runs; he can say what may differ.
+This is the same four steps, moved earlier: `plan()` is read and **pinned** (the
+program's target, the resolved job, the signed version, the feeds), `describe()`
+is the one card, and `run()` happens later only if a fresh read still matches
+the pin. The card is the existing `schedule_action` (no new gate action), so
+tier `ask`, Windows Hello and the phone's signature apply as they would to the
+action it stands in for (`jarvis_owner_check`). Rules in
+`backend/jarvis_preapproval.py`; JARVIS-API 21.19. A new thing added to that
+module's closed list needs the owner's word: nothing that pays, sends to someone,
+deletes or changes security is on it.
+
 ### Two rules that are easy to get wrong
 
 **`allowed` is not "a human decided".** `jarvis_gate.check()` returns

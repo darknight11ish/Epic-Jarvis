@@ -41,9 +41,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Making me ask less needs a checked yes.** Making me stricter happens at once. Making me ask less takes one card that you check with Windows Hello on the PC or your fingerprint or PIN on the phone. Turning Lockdown off is done on the PC.  
   *Who and when:* You chose on 26 September 2026 that this is done on the PC only. On 13 December 2026 you let the phone ask too, with a checked card.  
   *Change it:* You can ask in chat to loosen a line; you still have to approve the card.
-- **Scheduled modes run on one approval.** For a scheduled mode, one card lists every step and the steps it marks then run by themselves. Steps that use the Internet still ask each time. This is the only standing approval of this kind.  
-  *Who and when:* You decided it on 22 December 2026.  
-  *Change it:* Delete the schedule to stop it. Loosening it further needs your decision.
+- **A schedule asks when you set it up.** When something you schedule needs your yes, one card asks as you set it up. It then runs without asking unless something differs from what you approved; then it waits and asks. You can allow some differences. A repeat asks again after 30 days.  
+  *Who and when:* You decided it on 27 December 2026.  
+  *Change it:* Delete it under Coming up to stop it. Loosening what may differ takes a card.
 
 ## Memory and chats
 
@@ -113,6 +113,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 27 December 2026, A schedule asks when you set it up: You widened it: everything you schedule asks when you set it up, and waits if something differs.
 - 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.
@@ -122,7 +123,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - 22 December 2026, Plain corrections happen at once, with Undo: You loosened it: everyday facts are corrected at once, with Undo.
 - 22 December 2026, Old chats are for you, not the AI: You chose to let the AI on your PC read old chats when you ask about the past. Planned, not built yet.
 - 22 December 2026, Modes change how I talk, not what I may do: You chose to let a mode pick what memory focuses on. Planned, not built yet.
-- 22 December 2026, Scheduled modes run on one approval: New: one approval card can cover a scheduled mode.
+- 22 December 2026, A schedule asks when you set it up: New: one approval card can cover a scheduled mode.
 - 14 December 2026, Your PC turns speech into words: You allowed speech to words on the phone while the PC cannot be reached.
 - 13 December 2026, Making me ask less needs a checked yes: The phone may now ask to loosen what asks first, with a checked card.
 - 17 November 2026, One preset's model at a time: Replaced the older plan of one model per graphics card.

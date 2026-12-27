@@ -341,6 +341,9 @@ export function readSchedule(answer) {
     // absent for an item written today.
     createdDate: text(j.created_date),
     carry: text(j.carry),
+    // What was approved ahead (2026-12-27): the PC's own lines, and each
+    // allowance as a switch or a choice. Absent while the words are hidden.
+    approval: approvalOf(j.approval),
   });
   const lists = Array.isArray(a.lists) ? a.lists.filter((l) => l && typeof l === "object"
     && typeof l.name === "string" && l.name && Number.isInteger(l.open) && l.open > 0)
@@ -387,6 +390,26 @@ export function readSchedule(answer) {
       }))
       : [],
   };
+}
+
+/**
+ * A job's approve-ahead block, read: {lines, options} or null. Only an
+ * allowance with a key, a label and a plain value is kept.
+ */
+export function approvalOf(a) {
+  if (!a || typeof a !== "object" || !Array.isArray(a.lines)) return null;
+  const plain = (v) => typeof v === "boolean" || Number.isInteger(v);
+  const options = (Array.isArray(a.options) ? a.options : [])
+    .filter((o) => o && typeof o.key === "string" && plain(o.value))
+    .map((o) => ({
+      key: o.key,
+      label: text(o.label),
+      value: o.value,
+      choices: (Array.isArray(o.choices) ? o.choices : [])
+        .filter((c) => c && plain(c.value))
+        .map((c) => ({ value: c.value, label: text(c.label) })),
+    }));
+  return { lines: a.lines.map(text).filter(Boolean), options };
 }
 
 /** Seconds left on a timer now, from what the PC said `sinceMs` ago. */

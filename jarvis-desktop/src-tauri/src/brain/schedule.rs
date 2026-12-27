@@ -186,7 +186,14 @@ pub struct ScheduleChange {
     /// recommended it". `Some("")` clears it. Only a to-do item carries one;
     /// the PC refuses it on any other kind.
     pub note: Option<String>,
+    /// ONE allowance of a task approved ahead (2026-12-27): which, and its
+    /// new value. The PC decides whether that is looser (a card) or not.
+    pub key: Option<String>,
+    pub value: Option<serde_json::Value>,
 }
+
+/// The allowances the PC knows (`jarvis_preapproval.allow_keys`).
+const ALLOW_KEYS: [&str; 3] = ["late_minutes", "newer_version", "keep_going"];
 
 /// How long ONE change may take: a repeat edit waits for the owner's approval
 /// card (the 202), everything else keeps the ordinary write budget.
@@ -246,6 +253,19 @@ pub(crate) fn change_body(
         return Err("That is not one job.".to_string());
     }
     match action {
+        "allow" => {
+            let key = change
+                .key
+                .as_deref()
+                .filter(|k| ALLOW_KEYS.contains(k))
+                .ok_or_else(|| "Which allowance?".to_string())?;
+            let value = change
+                .value
+                .as_ref()
+                .filter(|v| v.is_boolean() || v.is_i64())
+                .ok_or_else(|| "What should it be?".to_string())?;
+            Ok(serde_json::json!({ "id": id, "do": "allow", "key": key, "value": value }))
+        }
         "move" => {
             let raw = change
                 .list
@@ -598,6 +618,10 @@ pub(crate) fn redact_list(mut list: serde_json::Value) -> serde_json::Value {
                         if o.contains_key("answers") {
                             o.insert("answers".into(), serde_json::json!([]));
                         }
+                        // What was approved ahead (2026-12-27) can name a
+                        // program or say why it stopped: none of it goes to
+                        // the page while the words are hidden.
+                        o.remove("approval");
                         // A routine's PARTS (2026-11-03) are the owner's words
                         // as well - "fold the laundry", and a question that can
                         // name a medication. Times, marks and how many parts and
@@ -2284,6 +2308,33 @@ pub(crate) async fn post_with_timeout(
 
 #[cfg(test)]
 mod tests {
+    /// One allowance of an approved-ahead task (2026-12-27): a known key and
+    /// a plain value, or nothing is sent.
+    #[test]
+    fn allow_is_one_known_key_and_a_plain_value() {
+        let change = super::ScheduleChange {
+            key: Some("late_minutes".into()),
+            value: Some(serde_json::json!(60)),
+            ..Default::default()
+        };
+        assert_eq!(
+            super::change_body("s0123456789", "allow", &change).unwrap(),
+            serde_json::json!({"id": "s0123456789", "do": "allow",
+                               "key": "late_minutes", "value": 60})
+        );
+        for (key, value) in [
+            ("anything", serde_json::json!(true)),
+            ("keep_going", serde_json::json!("yes")),
+        ] {
+            let bad = super::ScheduleChange {
+                key: Some(key.into()),
+                value: Some(value),
+                ..Default::default()
+            };
+            assert!(super::change_body("s0123456789", "allow", &bad).is_err());
+        }
+    }
+
     use super::*;
 
     /// "Help with this" (2026-12-02): the box gets the lead-in and the item's
