@@ -204,6 +204,10 @@ _FILLER = frozenset("a an the my our your his her their this that these those an
                     "from and or with on in at is it".split())
 
 
+#: "check my texts for anything new" is asking to read them, not searching for a topic.
+_VAGUE = frozenset("new anything something ones updates news today yesterday recently lately".split())
+
+
 def topic_words(about: str) -> list:
     """The words a searched-for text has to hold."""
     return [w for w in _words(about) if w not in _FILLER]
@@ -502,8 +506,10 @@ def parse(text) -> Optional[tuple]:
         got = m.groupdict()
         who = _who(got.get("who"))
         about = got["about"].strip(" .!?\"'")[:MAX_TOPIC_CHARS]
-        if topic_words(about):
-            return ("search", (about, "" if who.lower() in _NOBODY else who))
+        who = "" if who.lower() in _NOBODY else who
+        words = topic_words(about)
+        if words:
+            return ("read", who) if set(words) <= _VAGUE else ("search", (about, who))
 
     # -- reading -----------------------------------------------------------
     m = f(rf"(?i)(?:read|show|check|list|summari[sz]e|catch me up on|go through)(?: me)?"

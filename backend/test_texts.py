@@ -224,6 +224,8 @@ for said, want in (("find texts about the dentist", ("the dentist", "")),
     check(f"understood: {said}", T.parse(said) == ("search", want), T.parse(said))
 for said in ("read my texts", "what did Mom text me", "find texts about the"):
     check(f"not a topic search: {said}", (T.parse(said) or ("",))[0] != "search", T.parse(said))
+for said in ("check my texts for anything new", "search my texts for today"):
+    check(f"a vague ask just reads them: {said}", T.parse(said) == ("read", ""), T.parse(said))
 check("a longer word is found by its start, a short one only whole",
       T.mentions("Your appointments moved", "appointment") and not T.mentions("I ate", "at dawn")
       and not T.mentions("caterpillar", "cat"))
