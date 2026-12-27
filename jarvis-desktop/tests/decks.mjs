@@ -167,7 +167,7 @@ await check("the sentence about a key written by the model comes from the PC, no
 await check("no banned word in any string of the decks, review, Keep and Spanish screens", async () => {
   const html = read("src/brain.html");
   const chooser = html.slice(html.indexOf('<div class="quiz-mode"'), html.indexOf('<textarea id="quiz-text"'));
-  const decksCard = html.slice(html.indexOf('id="decks-card"'), html.indexOf('id="briefing-card"'));
+  const decksCard = html.slice(html.indexOf('id="decks-card"'), html.indexOf('id="jobs-card"'));
   assert.ok(chooser.length > 200 && decksCard.length > 50, "the HTML pieces were not found");
   const js = read("src/brain.js");
   const region = js.slice(js.indexOf("const qz = { quiz: null"), js.indexOf("function rereadDecks"));

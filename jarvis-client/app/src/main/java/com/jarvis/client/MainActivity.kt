@@ -4726,6 +4726,9 @@ class MainActivity : FragmentActivity() {
                             draft = words
                             nav.resetTo(Screen.HOME)
                         },
+                        onOpenCalendar = { nav.go(Screen.CALENDAR) },
+                        askedTab = sectionFor(Screen.REMINDERS),
+                        onAskedTabShown = sectionConsumed,
                         modifier = root,
                     )
 

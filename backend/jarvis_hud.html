@@ -17045,6 +17045,22 @@ subscribe();
     });
     var railDoor = $("rail-calendar-open");
     if (railDoor) railDoor.addEventListener("click", function () { open({ door: railDoor }); });
+    // "Open calendar" on the Brain's My day page (2026-12-27): that page leaves
+    // the time it asked in storage and shows this window. An old note (over a
+    // minute) is ignored, so it can never open the calendar on a later start.
+    function openIfAsked() {
+      var asked = 0;
+      try {
+        asked = Number(localStorage.getItem("jarvis.hud.calendarAsked")) || 0;
+        if (asked) localStorage.removeItem("jarvis.hud.calendarAsked");
+      } catch (e) { noop(); }
+      if (asked && Date.now() - asked < 60000) open({ door: railDoor });
+    }
+    window.addEventListener("storage", function (e) {
+      if (e.key === "jarvis.hud.calendarAsked" && e.newValue) openIfAsked();
+    });
+    window.addEventListener("focus", openIfAsked);
+    openIfAsked();
     $("cal-close").addEventListener("click", close);
     $("cal-prev").addEventListener("click", prev);
     $("cal-next").addEventListener("click", next);
