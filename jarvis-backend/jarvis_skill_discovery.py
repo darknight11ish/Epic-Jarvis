@@ -343,6 +343,75 @@ def _key(chain) -> str:
     return ">".join(chain)
 
 
+#: The log lines that say a tool was switched on or off. "tools.switch" is the
+#: one written for every change (jarvis_asks_first); the other two are the
+#: older lines, still in logs written before it.
+SWITCH_EVENTS = {"tools.switch": None, "asks_first.tools.enabled": True,
+                 "asks_first.tools.disabled": False}
+
+
+def tool_history(days: int = 90, *, log_dir=None, now: Optional[float] = None) -> dict:
+    """What the log says about each tool in the last `days` days.
+
+    {"tools": {name: {"used", "failed", "not_run", "last_used"}},
+     "switches": [{"t", "tool", "on"}, ...] oldest first}
+
+    "used" counts the times a tool ran, "failed" how many of those did not
+    work, and "not_run" the times it was asked for and refused or denied. Names
+    and times only: the log holds nothing else to read. A quick command that
+    needs no AI model is not a tool call, so it is not counted."""
+    now = time.time() if now is None else float(now)
+    cutoff = now - days * 86400
+    where = Path(log_dir) if log_dir is not None else Path(_fw().log_dir())
+    try:
+        files = sorted(where.glob("jarvis-*.jsonl"))
+    except OSError:
+        files = []
+    tools: dict = {}
+    switches: list = []
+    for f in files:
+        day = _day_of(f.name)
+        if day is not None and day + 86400 < cutoff:
+            continue
+        try:
+            fh = open(f, encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                if '"agent.chain"' not in line and 'tools.' not in line:
+                    continue
+                try:
+                    row = json.loads(line)
+                    t, event, det = float(row["t"]), row["event"], row["detail"]
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if t < cutoff or t > now + 60 or not isinstance(det, dict):
+                    continue
+                if event == EVENT:
+                    for s in det.get("steps") or []:
+                        name = str(s.get("tool") or "") if isinstance(s, dict) else ""
+                        if not _TOOL_NAME.match(name):
+                            continue
+                        got = tools.setdefault(name, {"used": 0, "failed": 0,
+                                                      "not_run": 0, "last_used": None})
+                        if s.get("ran") is True:
+                            got["used"] += 1
+                            got["failed"] += s.get("ok") is not True
+                            got["last_used"] = max(t, got["last_used"] or 0)
+                        else:
+                            got["not_run"] += 1
+                elif event in SWITCH_EVENTS:
+                    on = SWITCH_EVENTS[event]
+                    if on is None:
+                        on = det.get("on") is True
+                    names = det.get("tools") if event == "tools.switch" else [det.get("tool")]
+                    for name in names or []:
+                        if isinstance(name, str) and _TOOL_NAME.match(name):
+                            switches.append({"t": t, "tool": name, "on": on})
+    switches.sort(key=lambda r: r["t"])
+    return {"tools": tools, "switches": switches}
+
 # --------------------------------------------------------------------------
 #   3. The ledger of offers - appended to, never rewritten or pruned
 # --------------------------------------------------------------------------

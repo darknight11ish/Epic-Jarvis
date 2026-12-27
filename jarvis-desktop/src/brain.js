@@ -861,7 +861,7 @@ const VIEW_SECTIONS = {
   // stream already polls for the live queue, read again here for its
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
-  work: ["jobs", "tasks", "gate_history"],
+  work: ["jobs", "tasks", "gate_history", "tool_history"],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -961,6 +961,7 @@ const dom = {
   jobs: $("jobs"),
   activity: $("activity"),
   activityFilters: $("activity-filters"),
+  toolHistory: $("tool-history"),
   focus: $("focus"),
   focusForm: $("focus-form"),
   focusMinutes: $("focus-minutes"),
@@ -1586,6 +1587,7 @@ function render(name) {
       renderBriefing();
       renderJobs();
       renderActivity();
+      renderToolHistory();
       break;
     case "projects":
       // Its own read; the status line is painted again once it is in.
@@ -16269,6 +16271,63 @@ function activityWhen(h) {
   if (Number.isFinite(decided) && decided > 0) return decided;
   const created = Number(h.created_at ?? h.created);
   return Number.isFinite(created) && created > 0 ? created : 0;
+}
+
+/**
+ * "Tool history" - under Activity (the owner's question of 2026-12-27):
+ * which tools are on or off, how often each was used in the last 90 days, and
+ * the latest on/off changes. Read-only: `GET /api/tools/history`
+ * (jarvis_brain_reads.py). Switching a tool stays in Settings.
+ */
+function renderToolHistory() {
+  const box = dom.toolHistory;
+  const why = unavailable("tool_history");
+  if (why) return box.replaceChildren(whyNode("tool_history"));
+  const body = state.data.tool_history || {};
+  if (body.withheld) return box.replaceChildren(el("p", "empty", body.why || "Hidden."));
+  const tools = Array.isArray(body.tools) ? body.tools : [];
+  if (!body.ok || !tools.length) {
+    return box.replaceChildren(el("p", "empty", body.error || "No tool history yet."));
+  }
+  const on = tools.filter((t) => t.on);
+  const used = tools.filter((t) => t.used > 0);
+  const shown = tools.filter((t) => t.on || t.used > 0);
+  const rest = tools.filter((t) => !t.on && !(t.used > 0));
+
+  const parts = [el("p", "note",
+    `${on.length} on, ${tools.length - on.length} off. ` +
+    `${used.length} used in the last ${body.days} days.`)];
+  if (body.logging === false) {
+    parts.push(el("p", "empty", "Logging is off on this PC, so new use is not recorded."));
+  }
+  const changes = (Array.isArray(body.changes) ? body.changes : []).slice(0, 5);
+  for (const c of changes) {
+    parts.push(el("p", "row-meta",
+      `${c.label} turned ${c.on ? "on" : "off"} · ${ago(c.at)}`));
+  }
+
+  const details = el("details", "tool-history-list");
+  details.open = Boolean(state.toolHistoryOpen);
+  details.addEventListener("toggle", () => { state.toolHistoryOpen = details.open; });
+  details.append(el("summary", "", "Every tool"));
+  for (const t of shown) {
+    const meta = [t.used > 0
+      ? `Used ${t.used === 1 ? "once" : `${t.used} times`}, last ${ago(t.last_used)}`
+      : "Not used"];
+    if (t.failed > 0) meta.push(`${t.failed} failed`);
+    details.append(row({
+      tag: t.on ? "on" : "off",
+      state: t.failed > 0 ? "warn" : t.on ? "ok" : undefined,
+      title: t.label,
+      meta: meta.join(" · "),
+    }));
+  }
+  if (rest.length) {
+    details.append(el("p", "row-meta",
+      `Off and not used (${rest.length}): ${rest.map((t) => t.label).join(", ")}`));
+  }
+  parts.push(details, el("p", "note", body.note || ""));
+  box.replaceChildren(...parts);
 }
 
 /* ==========================================================================
