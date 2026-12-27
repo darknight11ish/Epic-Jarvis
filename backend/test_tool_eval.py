@@ -130,7 +130,9 @@ def t_the_harness_reads_the_real_rules_and_tools():
     check("it reads backend/jarvis_agent.py", E.AG is not None)
     check("its system line is Jarvis's own rules (the Modelfile's)",
           E.SYSTEM == AG.LANE_SYSTEM)
-    check("every tool but browser_control", set(E.NAMES) == set(AG.TOOLS) - {"browser_control"})
+    # point_on_screen is left out too: it is offered only on words that ask to be shown.
+    check("every tool but browser_control and point_on_screen",
+          set(E.NAMES) == set(AG.TOOLS) - {"browser_control", "point_on_screen"})
 
 
 def t_pick_scores_right_wrong_crash_and_one_retry():
