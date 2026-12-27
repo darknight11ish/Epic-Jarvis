@@ -133,6 +133,8 @@ internal fun ReachAtlasSection(
             }
             widgetNote?.let { Note(it) }
 
+            Way(ReachWords.LOCK_TITLE, ReachWords.LOCK)
+
             Way(ReachWords.ICON_TITLE, ReachWords.ICON)
 
             Way(ReachWords.FLOATING_TITLE, ReachWords.FLOATING)

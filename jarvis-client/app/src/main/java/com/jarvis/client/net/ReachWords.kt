@@ -77,6 +77,11 @@ object ReachWords {
     const val WIDGET = "A widget on the home screen gets you to Atlas in one tap."
     const val ADD_WIDGET = "Add an Atlas widget"
 
+    const val LOCK_TITLE = "Lock screen"
+    const val LOCK =
+        "Add the \"Atlas counts\" widget to your lock screen to see how many things wait. " +
+            "It shows numbers only, and no other Atlas widget can go there."
+
     const val ICON_TITLE = "Hold the app icon"
     const val ICON = "Touch and hold the Atlas icon for Talk, Live, Note and more."
 

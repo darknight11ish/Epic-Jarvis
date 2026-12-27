@@ -2775,6 +2775,7 @@ object JarvisRuntime {
                 .collect {
                     ApprovalWidget().updateAll(app)
                     QuickLinkWidget().updateAll(app)
+                    com.jarvis.client.widget.CountsWidget().updateAll(app)
                 }
         }
         // The safety net under that doorbell (the owner's report of

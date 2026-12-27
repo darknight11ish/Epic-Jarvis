@@ -932,6 +932,18 @@
              updatePeriodMillis in widget_calendar_info.xml - which is the
              launcher's half-hour floor, and the honest limit that a closed app
              can still show yesterday for up to half an hour after midnight. -->
+        <!-- Numbers only, for the lock screen or home screen (2026-12-27). -->
+        <receiver
+            android:name=".widget.CountsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_counts_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_counts_info" />
+        </receiver>
         <receiver
             android:name=".widget.CalendarWidgetReceiver"
             android:exported="true"
