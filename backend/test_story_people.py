@@ -318,7 +318,19 @@ check("once noted, the tree's size never shrinks", me()["tree"]["fullness"] == l
 check("Atlas chooses the tree unless someone picks one", me()["tree"]["kind"] == "atlas")
 do("person_set", person=P, tree_kind="willow")
 check("a chosen tree is kept and sent with the drawing", me()["tree"]["kind"] == "willow"
-      and [k["id"] for k in W.choices()["tree_kinds"]] == ["atlas", "oak", "willow", "maple", "blossom"], me()["tree"])
+      and me()["tree"]["picked"] == "willow", me()["tree"])
+got = W.choices()
+check("the choices come grouped: fruit, leafy, or Atlas's own",
+      [k["id"] for k in got["tree_kinds"]] == ["atlas", "fruit", "leafy"]
+      and [k["id"] for k in got["fruit_trees"]] == ["fruit", "orange", "avocado", "coffee", "blossom"]
+      and [k["id"] for k in got["leafy_trees"]] == ["leafy", "oak", "willow", "maple"], got["fruit_trees"])
+do("person_set", person=P, tree_kind="fruit")
+drawn = me()["tree"]
+check("any fruit tree draws one fruit tree, the same every time", drawn["picked"] == "fruit"
+      and drawn["kind"] in W.FRUIT_TREES and me()["tree"]["kind"] == drawn["kind"], drawn)
+check("any leafy tree stays leafy", all(W.drawn_kind("leafy", s) in W.LEAFY_TREES for s in range(9))
+      and {W.drawn_kind("fruit", s) for s in range(9)} == set(W.FRUIT_TREES))
+do("person_set", person=P, tree_kind="willow")
 check("a tree that is not on the list is refused", do("person_set", person=P, tree_kind="pine")[0] != 200
       and me()["tree"]["kind"] == "willow")
 check("a full book is full size and no more", W.fullness(12000) == W.fullness(10 ** 7) == 1.0 and W.fullness(0) == 0)

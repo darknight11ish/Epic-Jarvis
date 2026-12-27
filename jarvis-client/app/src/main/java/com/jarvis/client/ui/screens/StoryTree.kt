@@ -272,12 +272,31 @@ object StoryTreeShape {
         Fruit(0xe0b12e, 0xffe27a, 0xa8781a, "pear"),
     )
 
-    /* The trees a person can choose. Each keeps a little of the person's own habit from the seed. */
+    /* The trees a person can choose. Each keeps a little of the person's own habit from the seed.
+     * One that [bears] is a fruit tree: it shows a little ripe fruit once in leaf, and more for every
+     * page agreed. [squat] is how tall it grows next to the others. */
     private class Kind(
         val leaf: Int, val wide: Double, val climb: Double, val girth: Double, val bloom: LongArray,
         val thick: Double, val fruit: Fruit, val light: LongArray, val dark: LongArray, val hangs: Boolean = false,
+        val bears: Boolean = false, val squat: Double = 1.0,
     )
     private val KINDS = mapOf(
+        "orange" to Kind( // a round, dark glossy crown
+            0, 1.08, 0.02, 1.0, BLOSSOMS[1], 0.86, Fruit(0xf28c1b, 0xffc25c, 0xb85c0c, "round"),
+            longArrayOf(0x2c5c2e, 0x3b7a37, 0x549744, 0x7db65a), longArrayOf(0x21492c, 0x2f6338, 0x468049, 0x6ea262),
+            bears = true,
+        ),
+        "avocado" to Kind( // tall, with big light leaves and dark fruit
+            4, 0.96, 0.14, 1.05, longArrayOf(0xe9ee9a, 0xf6f8c8, 0xc3cc5a), 0.82,
+            Fruit(0x34461f, 0x86a04c, 0x1b260f, "avocado"),
+            longArrayOf(0x5d8f3e, 0x7aac49, 0x9cc658, 0xc2dd78), longArrayOf(0x47703a, 0x5f8d45, 0x7fa955, 0xa6c573),
+            bears = true,
+        ),
+        "coffee" to Kind( // a low, bushy shrub with clusters of red coffee cherries
+            0, 1.18, 0.06, 0.8, BLOSSOMS[1], 0.84, Fruit(0xc62f2a, 0xff7d68, 0x7d1a1c, "beans"),
+            longArrayOf(0x1f4d33, 0x2b6a3f, 0x3f8a4c, 0x66a85d), longArrayOf(0x193f2d, 0x245839, 0x377447, 0x5c9459),
+            bears = true, squat = 0.76,
+        ),
         "oak" to Kind( // broad and sturdy: lobed leaves, acorns
             5, 1.08, -0.12, 1.65, BLOSSOMS[1], 0.98, Fruit(0xb9833f, 0xe4b877, 0x6f4a22, "acorn"),
             longArrayOf(0x2f5e33, 0x44793a, 0x66963f, 0x93b653), longArrayOf(0x23503a, 0x356d43, 0x52914f, 0x83b566),
@@ -295,6 +314,7 @@ object StoryTreeShape {
         "blossom" to Kind( // a pink flowering cherry
             1, 1.14, -0.03, 0.9, BLOSSOMS[1], 0.86, Fruit(0xc22a4a, 0xf36b7f, 0x861632, "cherry"),
             longArrayOf(0xc4668a, 0xe288a7, 0xf4b0c8, 0xfcd9e4), longArrayOf(0x8d4766, 0xb16389, 0xd587a8, 0xeeb2c8),
+            bears = true,
         ),
     )
 
@@ -767,7 +787,7 @@ object StoryTreeShape {
 
         // the trunk
         group("wood")
-        val tall = grown(HEIGHT, g, part)
+        val tall = grown(HEIGHT, g, part) * lerp(1.0, chosen?.squat ?: 1.0, smooth((g - 2) / 2))
         val wide = baseW
         val green = 1 - smooth((g - 2) / 1.1) // a soft stem turns to bark
         val tw = stream(6)
@@ -1046,9 +1066,12 @@ object StoryTreeShape {
             }
         }
 
-        val nFruit = tree.fruit.coerceIn(0, 24)
+        val bears = chosen?.bears == true
+        val agreed = tree.fruit.coerceIn(0, 400)
+        val nFruit = (if (bears && g > 3) agreed + 3 else agreed).coerceIn(0, 24)
         val ripe = smooth(g - 6)
-        val fruitS = if (nFruit > 0) 0.45 * smooth(g - 5.1) + 0.55 * ripe else 0.0
+        var fruitS = if (nFruit > 0) 0.45 * smooth(g - 5.1) + 0.55 * ripe else 0.0
+        if (bears) fruitS = max(fruitS, 0.72 * smooth(g - 3))
         val fr = stream(12)
         val fruits = ArrayList<Hung>()
         if (clumps.isNotEmpty()) {
@@ -1179,9 +1202,10 @@ object StoryTreeShape {
                 if (r < 0.5) continue
                 val x = f.x
                 val y = f.y
-                val skin = if (ripe > 0.5) fruit.body else greens[3]
-                val glint = if (ripe > 0.5) fruit.light else 0xe4efa6
-                val rim = if (ripe > 0.5) fruit.dark else greens[1]
+                val own = bears || ripe > 0.5
+                val skin = if (own) fruit.body else greens[3]
+                val glint = if (own) fruit.light else 0xe4efa6
+                val rim = if (own) fruit.dark else greens[1]
                 fun ball(cx: Double, cy: Double, rad: Double) {
                     oval(cx, cy, rad * 1.12, rad * 1.12, rim, 1.0)
                     oval(cx - rad * 0.1, cy - rad * 0.1, rad * 0.93, rad * 0.93, skin, 1.0)
@@ -1195,6 +1219,19 @@ object StoryTreeShape {
                         line(listOf(fork, q(x + r, y - r * 0.6, x + r * 0.75, y + r * 0.4)), pal.woodD, 1.0)
                         ball(x - r * 0.7, y + r * 0.1, r * 0.66)
                         ball(x + r * 0.75, y + r * 0.45, r * 0.66)
+                    }
+                    "avocado" -> {
+                        oval(x, y + r * 0.35, r * 0.98, r * 1.04, rim, 1.0)
+                        oval(x, y - r * 0.45, r * 0.62, r * 0.82, rim, 1.0)
+                        oval(x - r * 0.08, y + r * 0.28, r * 0.8, r * 0.88, skin, 1.0)
+                        oval(x - r * 0.06, y - r * 0.42, r * 0.46, r * 0.66, skin, 1.0)
+                        oval(x - r * 0.34, y + r * 0.02, r * 0.18, r * 0.36, glint, 0.9, 0.5)
+                    }
+                    "beans" -> {
+                        for ((dx, dy) in listOf(-0.55 to -0.15, 0.4 to 0.0, -0.2 to 0.6, 0.55 to 0.78)) {
+                            oval(x + dx * r, y + dy * r, r * 0.5, r * 0.56, rim, 1.0)
+                            oval(x + dx * r - r * 0.06, y + dy * r - r * 0.08, r * 0.36, r * 0.42, skin, 1.0)
+                        }
                     }
                     "acorn" -> {
                         oval(x, y + r * 0.2, r * 0.74, r * 0.98, rim, 1.0)

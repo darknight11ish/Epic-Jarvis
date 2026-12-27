@@ -7,7 +7,8 @@
  * counts roots (things known), branches (recordings), leaves (words), blossoms (pages read to
  * them), fruit (pages agreed), and fullness (0 to 1, from how long the story is). The stage says
  * which parts the tree has; fullness says how big and full they are. `kind` is the tree the person
- * chose (oak, willow, maple, blossom); "atlas" or nothing is a tree of its own from the seed. The
+ * chose (orange, avocado, coffee, blossom, oak, willow, maple); "atlas" or nothing is a tree of its
+ * own from the seed. The
  * drawing is the same for the same tree and seed every time.
  *
  * Plain SVG built with createElementNS: no innerHTML, no style attributes, no libraries.
@@ -85,8 +86,25 @@
     { body: "#e0b12e", light: "#ffe27a", dark: "#a8781a", shape: "pear" },
   ];
 
-  /* The trees a person can choose. Each keeps a little of the person's own habit from the seed. */
+  /* The trees a person can choose. Each keeps a little of the person's own habit from the seed.
+   * One that `bears` is a fruit tree: it shows a little ripe fruit once in leaf, and more for every
+   * page agreed. `squat` is how tall it grows next to the others. */
   const KINDS = {
+    orange: {                     // a round, dark glossy crown
+      leaf: 0, wide: 1.08, climb: 0.02, girth: 1, bloom: 1, thick: 0.86, bears: true,
+      fruit: { body: "#f28c1b", light: "#ffc25c", dark: "#b85c0c", shape: "round" },
+      light: ["#2c5c2e", "#3b7a37", "#549744", "#7db65a"], dark: ["#21492c", "#2f6338", "#468049", "#6ea262"],
+    },
+    avocado: {                    // tall, with big light leaves and dark fruit
+      leaf: 4, wide: 0.96, climb: 0.14, girth: 1.05, bloom: ["#e9ee9a", "#f6f8c8", "#c3cc5a"], thick: 0.82, bears: true,
+      fruit: { body: "#34461f", light: "#86a04c", dark: "#1b260f", shape: "avocado" },
+      light: ["#5d8f3e", "#7aac49", "#9cc658", "#c2dd78"], dark: ["#47703a", "#5f8d45", "#7fa955", "#a6c573"],
+    },
+    coffee: {                     // a low, bushy shrub with clusters of red coffee cherries
+      leaf: 0, wide: 1.18, climb: 0.06, girth: 0.8, bloom: 1, thick: 0.84, bears: true, squat: 0.76,
+      fruit: { body: "#c62f2a", light: "#ff7d68", dark: "#7d1a1c", shape: "beans" },
+      light: ["#1f4d33", "#2b6a3f", "#3f8a4c", "#66a85d"], dark: ["#193f2d", "#245839", "#377447", "#5c9459"],
+    },
     oak: {                        // broad and sturdy: lobed leaves, acorns
       leaf: 5, wide: 1.08, climb: -0.12, girth: 1.65, bloom: 1, thick: 0.98,
       fruit: { body: "#b9833f", light: "#e4b877", dark: "#6f4a22", shape: "acorn" },
@@ -103,7 +121,7 @@
       light: ["#9d3522", "#c75224", "#e47f2a", "#f4ae44"], dark: ["#7c2c20", "#a54424", "#cb6a2b", "#e59743"],
     },
     blossom: {                    // a pink flowering cherry
-      leaf: 1, wide: 1.14, climb: -0.03, girth: 0.9, bloom: 1, thick: 0.86,
+      leaf: 1, wide: 1.14, climb: -0.03, girth: 0.9, bloom: 1, thick: 0.86, bears: true,
       fruit: { body: "#c22a4a", light: "#f36b7f", dark: "#861632", shape: "cherry" },
       light: ["#c4668a", "#e288a7", "#f4b0c8", "#fcd9e4"], dark: ["#8d4766", "#b16389", "#d587a8", "#eeb2c8"],
     },
@@ -429,7 +447,7 @@
 
     /* -- the trunk -- */
     group("wood");
-    const H = grown(HEIGHT, g, part);
+    const H = grown(HEIGHT, g, part) * (chosen && chosen.squat ? lerp(1, chosen.squat, smooth((g - 2) / 2)) : 1);
     const W = baseW;
     const green = 1 - smooth((g - 2) / 1.1);          // a soft stem turns to bark
     const tw = stream(6);
@@ -646,9 +664,12 @@
         s: (2.6 + w * 1.7) * full * (small ? 1.8 : 1), turn: w * 6, tone: w > 0.55 ? 1 : 0 });
     }
 
-    const nFruit = clamp(count(tree && tree.fruit, 400), 0, 24);
+    const bears = !!(chosen && chosen.bears);
+    const agreed = count(tree && tree.fruit, 400);
+    const nFruit = clamp(bears && g > 3 ? agreed + 3 : agreed, 0, 24);
     const ripe = smooth(g - 6);
-    const fruitS = nFruit ? (0.45 * smooth(g - 5.1) + 0.55 * ripe) : 0;
+    let fruitS = nFruit ? (0.45 * smooth(g - 5.1) + 0.55 * ripe) : 0;
+    if (bears) fruitS = Math.max(fruitS, 0.72 * smooth(g - 3));
     const fr = stream(12);
     const fruits = [];
     for (let i = 0; i < nFruit && clumps.length; i += 1) {
@@ -746,16 +767,28 @@
         const r = (small ? 10 : 8.2) * fruitS;
         if (r < 0.5) return;
         const x = f.x, y = f.y;
-        const skin = ripe > 0.5 ? fruit.body : greens[3];
-        const glint = ripe > 0.5 ? fruit.light : "#e4efa6";
-        const rim = ripe > 0.5 ? fruit.dark : greens[1];
+        const own = bears || ripe > 0.5;
+        const skin = own ? fruit.body : greens[3];
+        const glint = own ? fruit.light : "#e4efa6";
+        const rim = own ? fruit.dark : greens[1];
         const ball = (cx, cy, rr0) => {
           oval(cx, cy, rr0 * 1.12, rr0 * 1.12, rim, 1);
           oval(cx - rr0 * 0.1, cy - rr0 * 0.1, rr0 * 0.93, rr0 * 0.93, skin, 1);
           oval(cx - rr0 * 0.36, cy - rr0 * 0.4, rr0 * 0.26, rr0 * 0.34, glint, 0.95, 0.6);
         };
         line([["M", x, y - r * 0.7], ["Q", x + 1, y - r * 1.5, x + 3 * fruitS, y - r * 1.8]], P.woodD, 1.3, 1);
-        if (fruit.shape === "acorn") {
+        if (fruit.shape === "avocado") {
+          oval(x, y + r * 0.35, r * 0.98, r * 1.04, rim, 1);
+          oval(x, y - r * 0.45, r * 0.62, r * 0.82, rim, 1);
+          oval(x - r * 0.08, y + r * 0.28, r * 0.8, r * 0.88, skin, 1);
+          oval(x - r * 0.06, y - r * 0.42, r * 0.46, r * 0.66, skin, 1);
+          oval(x - r * 0.34, y + r * 0.02, r * 0.18, r * 0.36, glint, 0.9, 0.5);
+        } else if (fruit.shape === "beans") {
+          [[-0.55, -0.15], [0.4, 0], [-0.2, 0.6], [0.55, 0.78]].forEach((o) => {
+            oval(x + o[0] * r, y + o[1] * r, r * 0.5, r * 0.56, rim, 1);
+            oval(x + o[0] * r - r * 0.06, y + o[1] * r - r * 0.08, r * 0.36, r * 0.42, skin, 1);
+          });
+        } else if (fruit.shape === "acorn") {
           oval(x, y + r * 0.2, r * 0.74, r * 0.98, rim, 1);
           oval(x - r * 0.06, y + r * 0.16, r * 0.6, r * 0.84, skin, 1);
           oval(x, y - r * 0.5, r * 0.86, r * 0.46, rim, 1);

@@ -148,8 +148,23 @@ OFF_LIMITS = ("You noted not to bring this up, so I won't suggest ways to ask. I
 #   The notes file: this module's own corners of it
 # --------------------------------------------------------------------------
 
-#: The story tree a person can choose. "atlas" is the one the seed gives them, as before.
-TREE_KINDS = {"atlas": "Let Atlas choose", "oak": "Oak", "willow": "Willow", "maple": "Maple", "blossom": "Blossom"}
+#: The story tree a person can choose. "atlas" is the one the seed gives them, as before. "fruit" and
+#: "leafy" ask for any tree of that group, and the seed picks which.
+FRUIT_TREES = {"orange": "Orange", "avocado": "Avocado", "coffee": "Coffee", "blossom": "Cherry blossom"}
+LEAFY_TREES = {"oak": "Oak", "willow": "Willow", "maple": "Maple"}
+TREE_GROUPS = {"fruit": FRUIT_TREES, "leafy": LEAFY_TREES}
+TREE_KINDS = {"atlas": "Let Atlas choose", "fruit": "Any fruit tree", **FRUIT_TREES,
+              "leafy": "Any leafy tree", **LEAFY_TREES}
+
+
+def drawn_kind(picked: str, seed: int) -> str:
+    """The tree to draw for what was picked: the same one every time for the same person."""
+    group = list(TREE_GROUPS.get(picked, {}))
+    return group[seed % len(group)] if group else picked
+
+
+def _rows(names: dict) -> list:
+    return [{"id": k, "name": v} for k, v in names.items()]
 
 
 def tidy(got: dict) -> dict:
@@ -576,13 +591,15 @@ def tree(folder: Path, notes: dict, recordings: int, page_rows=None) -> dict:
     stage = max(stage, min(grown, len(TREE) - 1))
     kept = notes.get("grown_words") if isinstance(notes.get("grown_words"), int) else 0
     longest = max(words, kept)                              # like the stage, it never shrinks once noted
+    seed = int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)
+    picked = notes.get("tree_kind") or "atlas"
     return {"stage": stage, "stages": len(TREE), "name": TREE[stage][0], "say": TREE[stage][1],
             "next": TREE[stage + 1][1] if stage + 1 < len(TREE) else "",
             # What the drawing is made of, so every family tree looks like its own story.
             "roots": len(notes["facts"]) + sum(1 for r in notes["noticed"] if not r.get("gone") and not r.get("wait")),
             "branches": recordings, "leaves": min(400, words // 25), "blossoms": len(heard), "fruit": len(agreed),
-            "words": longest, "fullness": fullness(longest), "kind": notes.get("tree_kind") or "atlas",
-            "seed": int(hashlib.sha256(folder.name.encode("utf-8")).hexdigest()[:8], 16)}
+            "words": longest, "fullness": fullness(longest), "kind": drawn_kind(picked, seed), "picked": picked,
+            "seed": seed}
 
 
 def checkin_row(folder: Path, notes: dict) -> dict:
@@ -930,7 +947,8 @@ def chat_plan(args: dict) -> tuple:
             relation = D._words(args.get("relation"), ABOUT["relation"])
             kind = str(args.get("tree") or "atlas")
             if kind not in TREE_KINDS:
-                return {"problem": "the story tree can be oak, willow, maple or blossom, or left to Atlas."}, title
+                return {"problem": "the story tree can be a fruit tree (orange, avocado, coffee, cherry blossom), "
+                                   "a leafy tree (oak, willow, maple), or left to Atlas."}, title
             if os.path.lexists(D.root() / words):
                 return {"problem": f"there is already a folder called {words}."}, title
             card_words = (f"Add a person to the Story desk, on this PC:\n\nName: {words}\n"
@@ -1314,7 +1332,9 @@ def choices() -> dict:
             "noticed_kinds": [{"id": k, "name": v} for k, v in NOTICED.items()],
             "every": [{"id": k, "name": v[0]} for k, v in EVERY.items()],
             "tree_stages": [{"name": n, "say": s} for n, s in TREE],
-            "tree_kinds": [{"id": k, "name": v} for k, v in TREE_KINDS.items()],
+            "tree_kinds": _rows({"atlas": "Let Atlas choose", "fruit": "Fruit tree", "leafy": "Leafy tree"}),
+            "fruit_trees": _rows({"fruit": TREE_KINDS["fruit"], **FRUIT_TREES}),
+            "leafy_trees": _rows({"leafy": TREE_KINDS["leafy"], **LEAFY_TREES}),
             "went": [{"id": k, "name": v} for k, v in WENT.items()],
             "page_states": [{"id": k, "name": v} for k, v in PAGE_STATES.items()],
             "angles": [{"id": k, "name": v[0], "about": v[1]} for k, v in ANGLES.items()],

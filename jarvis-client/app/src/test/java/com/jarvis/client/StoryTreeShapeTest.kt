@@ -93,8 +93,13 @@ class StoryTreeShapeTest {
 
     @Test
     fun aChosenTreeLooksLikeWhatWasChosen() {
-        val kinds = listOf("oak", "willow", "maple", "blossom")
-        assertEquals(4, kinds.map { StoryTreeShape.build(tree().copy(kind = it), 7.0) }.distinct().size)
+        val fruitTrees = listOf("orange", "avocado", "coffee", "blossom")
+        val kinds = fruitTrees + listOf("oak", "willow", "maple")
+        fun hasFruit(kind: String, stage: Int) = StoryTreeShape.build(tree(stage, fruit = 0).copy(kind = kind), stage.toDouble())
+            .groups.any { it.name.startsWith("fruit") && it.shapes.isNotEmpty() }
+        for (kind in fruitTrees) assertTrue("$kind in leaf has fruit", hasFruit(kind, 5) && !hasFruit(kind, 3))
+        for (kind in listOf("atlas", "oak", "willow", "maple")) assertTrue(kind, !hasFruit(kind, 7))
+        assertEquals(kinds.size, kinds.map { StoryTreeShape.build(tree().copy(kind = it), 7.0) }.distinct().size)
         for (other in listOf("atlas", "", "pine")) {
             assertEquals(StoryTreeShape.build(tree(), 7.0), StoryTreeShape.build(tree().copy(kind = other), 7.0))
         }

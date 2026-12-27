@@ -125,10 +125,11 @@ check("a short story only ever grows from stage to stage", () => {
 check("a tree from an older PC, with no fullness, is drawn full size", () => {
   assert.deepEqual(shapes(tree(6), 6), shapes(tree(6, { fullness: 1 }), 6));
 });
-const KINDS = ["oak", "willow", "maple", "blossom"];
+const FRUITS = ["orange", "avocado", "coffee", "blossom"];
+const KINDS = [...FRUITS, "oak", "willow", "maple"];
 check("a chosen tree looks like what was chosen, and Atlas's choice is as it was", () => {
   const drawn = KINDS.map((kind) => JSON.stringify(shapes(tree(7, { kind }), 7)));
-  assert.equal(new Set(drawn).size, 4);
+  assert.equal(new Set(drawn).size, KINDS.length);
   for (const other of ["atlas", "", "pine", "constructor", undefined]) {
     assert.deepEqual(shapes(tree(7, { kind: other }), 7), shapes(tree(7), 7), `${other}`);
   }
@@ -155,6 +156,29 @@ check("every chosen tree stays in the picture, stays cheap and still grows with 
       const top = (fullness) => Math.min(...shapes(tree(7, { seed, kind, fullness }), 7)
         .filter((x) => x.part === "wood").flatMap(points).map((q) => q[1]));
       assert.ok(top(1) < top(0.1) - 10, `${kind} seed ${seed}`);
+    }
+  }
+});
+check("a fruit tree shows fruit once in leaf, and more for agreed pages", () => {
+  const fruit = (kind, stage, agreed) => shapes(tree(stage, { kind, fruit: agreed }), stage)
+    .filter((s) => s.part.startsWith("fruit")).length;
+  for (const kind of FRUITS) {
+    assert.equal(fruit(kind, 3, 0), 0, `${kind} is a sapling`);
+    assert.ok(fruit(kind, 5, 0) > 0, `${kind} in leaf has fruit`);
+    assert.ok(fruit(kind, 7, 6) > fruit(kind, 7, 0), `${kind} gets more`);
+  }
+  for (const kind of ["atlas", "oak", "willow", "maple"]) assert.equal(fruit(kind, 7, 0), 0, kind);
+});
+check("a chosen tree only ever grows from stage to stage", () => {
+  for (const kind of KINDS) {
+    for (const fullness of [0, 0.35, 1]) {
+      let top = 400;
+      for (let s = 1; s <= 7; s += 1) {
+        const now = Math.min(...shapes(tree(s, { kind, fullness }), s).filter((x) => x.part === "wood")
+          .flatMap(points).map((q) => q[1]));
+        assert.ok(now <= top + 0.01, `${kind} stage ${s} fullness ${fullness}`);
+        top = now;
+      }
     }
   }
 });
