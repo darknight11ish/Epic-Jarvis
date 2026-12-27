@@ -9741,27 +9741,26 @@ TOOLS: dict = {
     # says what is wrong, so the model can fix the call.
     SHOW_VISUAL_TOOL: Tool(
         SHOW_VISUAL_TOOL,
-        "Draws a savable card. "
-        "flashcards: cards {front,back}. chart: kind bar/line, unit, points "
-        "{label,value}. flowchart: nodes {id,text,shape "
-        "start/step/decision/end}, edges {from,to,label}. quiz: questions "
-        "{question,choices,answer (0=first),explain}. steps: steps "
-        "{text,detail}. checklist: items {text,detail}. plan: items "
-        "{when,text,detail}. No links or code. Real numbers only.",
+        "Draws a card. "
+        "flashcards: cards{front,back}. chart: kind bar/line, unit, "
+        "points{label,value}. flowchart: nodes{id,text,shape "
+        "start/step/decision/end}, edges{from,to,label}. quiz: "
+        "questions{question,choices,answer(0=first),explain}. steps: "
+        "steps{text,detail}. checklist, plan: items{text,detail; plan: "
+        "when}. Real numbers only.",
         {"type": "object", "properties": {
             "type": {"type": "string",
                      "enum": ["flashcards", "chart", "flowchart", "quiz", "steps",
                               "checklist", "plan"]},
-            "title": {"type": "string"}, "kind": {"type": "string"},
-            "unit": {"type": "string"}, "cards": {"type": "array"},
+            "title": {"type": "string"}, "kind": {}, "unit": {},
+            "cards": {"type": "array"},
             "points": {"type": "array"}, "nodes": {"type": "array"},
             "edges": {"type": "array"}, "questions": {"type": "array"},
             "steps": {"type": "array"}, "items": {"type": "array"}},
          "required": ["type", "title"]},
         _prepare_show_visual, _run_show_visual,
         gate_lookup_name=lambda args: "skill_list",
-        instead={"quiz_me": "To make study cards they keep, or to quiz them by "
-                            "talking, use quiz_me."}),
+        instead={"quiz_me": "Study cards they keep, or a spoken quiz: quiz_me."}),
     # The Personalize Jarvis quiz (Wave B, 2026-11-03) - read and stage, never
     # apply. Same read-only reasoning as FEATURE_GUIDE_TOOL above, so it is
     # decided under the gate's own `skill_list` action too: the arguments are a

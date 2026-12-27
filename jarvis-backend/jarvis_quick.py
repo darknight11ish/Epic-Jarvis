@@ -5083,7 +5083,9 @@ _PHONE_MODEL_PHONE = re.compile(
     r"phone(?:'s)? (?:(?:local|ai|on-device) )*models?)\b")
 #: "what's my phone model" asks which PHONE it is, not for a model to run.
 _PHONE_MODEL_HANDSET = re.compile(
-    r"\b(?:(?:what|which)(?:'s| is)? (?:my |the )?phone(?:'s)? model|(?:what|which) phone model)\b(?!s)")
+    r"\b(?:(?:what|which)(?:'s| is)? (?:my |the )?phone(?:'s)? model|(?:what|which) phone model)\b(?!s)"
+    # "what model does my phone use" asks which phone it is too (2026-12-27).
+    r"|\bwhat model does (?:my |the )phone use\b")
 _PHONE_MODEL_WORD = re.compile(r"\b(?:models?|gemma|lfm)\b")
 _PHONE_MODEL_NOT = re.compile(r"\b(?:you|pc|computer|desktop|laptop|from (?:my |the )?phone)\b")
 PHONE_MODEL_SAID = (

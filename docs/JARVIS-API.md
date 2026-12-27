@@ -48335,7 +48335,7 @@ the risk rating at the bottom of my approval cards", "hide the risk reasons",
 "turn off the AI note on approval cards", "reset my approval cards".
 
 
-## 285. Tool history: what was on, off, used or not used (added 2026-12-27)
+## 289. Tool history: what was on, off, used or not used (added 2026-12-27)
 
 `GET /api/tools/history` (token and origin; `jarvis_brain_reads.py`, no patch
 of its own). Read-only, names, counts and times only.

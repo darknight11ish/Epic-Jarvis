@@ -3152,7 +3152,7 @@
   "type": "function",
   "function": {
    "name": "show_visual",
-   "description": "Draws a savable card. flashcards: cards {front,back}. chart: kind bar/line, unit, points {label,value}. flowchart: nodes {id,text,shape start/step/decision/end}, edges {from,to,label}. quiz: questions {question,choices,answer (0=first),explain}. steps: steps {text,detail}. No links or code. Real numbers only. To make study cards they keep, or to quiz them by talking, use quiz_me.",
+   "description": "Draws a card. flashcards: cards{front,back}. chart: kind bar/line, unit, points{label,value}. flowchart: nodes{id,text,shape start/step/decision/end}, edges{from,to,label}. quiz: questions{question,choices,answer(0=first),explain}. steps: steps{text,detail}. checklist, plan: items{text,detail; plan: when}. Real numbers only. Study cards they keep, or a spoken quiz: quiz_me.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -3163,18 +3163,16 @@
        "chart",
        "flowchart",
        "quiz",
-       "steps"
+       "steps",
+       "checklist",
+       "plan"
       ]
      },
      "title": {
       "type": "string"
      },
-     "kind": {
-      "type": "string"
-     },
-     "unit": {
-      "type": "string"
-     },
+     "kind": {},
+     "unit": {},
      "cards": {
       "type": "array"
      },
@@ -3191,6 +3189,9 @@
       "type": "array"
      },
      "steps": {
+      "type": "array"
+     },
+     "items": {
       "type": "array"
      }
     },
