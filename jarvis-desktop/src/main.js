@@ -255,7 +255,9 @@ import { ANIMAL_FACES } from "./custom-voices.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
+import { detailWords } from "./card-body-words.js";
 import { HeavyGate, isHeavy } from "./heavy-approve.js";
+import { DEFAULT_PREFS, foldPlan, readPrefs } from "./card-fold.js";
 import {
   ReplaceGate,
   approveLabel,
@@ -548,6 +550,9 @@ const dom = {
   approvalAction: $("approval-action"),
   approvalTarget: $("approval-target"),
   approvalPreview: $("approval-preview"),
+  approvalSummary: $("approval-summary"),
+  approvalMore: $("approval-more"),
+  approvalFull: $("approval-full"),
   approvalWarnings: $("approval-warnings"),
   approvalCost: $("approval-cost"),
   approvalOptions: $("approval-options"),
@@ -679,6 +684,52 @@ const dom = {
  * heavy-approve.js's own doc comment. `syncApprovalButtons` is a plain
  * function declaration, hoisted, so naming it here (before its own textual
  * definition further down) is safe. */
+// "Approval cards read short": how much of a card is drawn at first, from the
+// PC (card-fold.js). `opened` is per card and reset for a new one. A heavy
+// card starts open (the owner's pick of 2026-12-27), so nothing has to be
+// opened before Approve. `watched`: the slow-Approve watch has been restarted
+// for the whole text coming into view.
+const cardFold = { prefs: DEFAULT_PREFS, opened: false, watched: false };
+
+/** Draws the short line, the button and which parts are folded away. */
+function paintFold() {
+  const approval = state.approval;
+  const plan = foldPlan(
+    cardFold.prefs, approval && approval.notice && approval.notice.summary, cardFold.opened,
+  );
+  const wasFolded = dom.approval.hasAttribute("data-folded");
+  dom.approval.toggleAttribute("data-folded", plan.folded);
+  dom.approvalSummary.hidden = !plan.summary;
+  dom.approvalSummary.textContent = plan.summary;
+  dom.approvalMore.hidden = !plan.control;
+  dom.approvalMore.textContent = plan.label;
+  dom.approvalMore.setAttribute("aria-expanded", String(plan.control && !plan.folded));
+  const full = (approval && approval.notice && approval.notice.full) || "";
+  dom.approvalFull.hidden = !(plan.control && !plan.folded && full);
+  dom.approvalFull.textContent = full;
+  // A hidden preview has no height, so the slow-Approve watch would count it
+  // as "all in view". The first time the whole card appears (the button, or
+  // the PC's "always show everything" arriving late), start the watch again.
+  if (wasFolded && !plan.folded && !cardFold.watched && isHeavy(approval)) {
+    cardFold.watched = true;
+    heavyGate.start();
+  }
+  syncWindowHeight();
+}
+
+/** Read the PC's choice again; repaint a card that is on screen. */
+async function refreshCardPrefs() {
+  try {
+    cardFold.prefs = readPrefs(await invoke("get_card_prefs"));
+  } catch (error) {
+    // Keep what was last known: the default is the short card.
+  }
+  if (state.approval) {
+    paintFold();
+    syncApprovalButtons();
+  }
+}
+
 const heavyGate = new HeavyGate({
   scrollEl: dom.approvalPreview,
   onChange: () => syncApprovalButtons(),
@@ -2857,6 +2908,17 @@ async function refreshNoteTargets() {
  * and truncated to 4000 characters by the gate — so it can arrive as an object,
  * as a string that no longer parses, or not at all. All three are drawn.
  */
+/** The card's data details in words, or "" to show it as before. */
+function approvalWords(approval) {
+  const detail = approval.detail;
+  if (typeof detail === "string") return detailWords(detail);
+  if (!detail || typeof detail !== "object") return "";
+  // A diff, a command and the PC's own prose are shown as they are.
+  const own = ["diff", "command", "cmd", "preview", "content", "body", "text", "summary"];
+  if (own.some((key) => typeof detail[key] === "string" && detail[key].trim())) return "";
+  return detailWords(detail);
+}
+
 function approvalPreview(approval) {
   const detail = approval.detail;
 
@@ -3043,6 +3105,10 @@ function refreshApproval(approval) {
   if (fresh) {
     if (isHeavy(approval)) heavyGate.start();
     else heavyGate.stop();
+    // A card that cannot be undone, leaves the PC or was rushed starts open.
+    cardFold.opened = isHeavy(approval);
+    cardFold.watched = false;
+    refreshCardPrefs();
   }
 
   // The PC's own words for it (notice.title, card-words.js), never the code
@@ -3071,12 +3137,20 @@ function refreshApproval(approval) {
     pre.className = "approval-verbatim";
     pre.textContent = approvalPlainText(approval);
     dom.approvalPreview.replaceChildren(pre);
+  } else if (approvalWords(approval)) {
+    // Details that arrived as data are said in words, never drawn as code.
+    // textContent, like the email: nothing in them is interpreted.
+    const pre = document.createElement("pre");
+    pre.className = "approval-verbatim";
+    pre.textContent = approvalWords(approval);
+    dom.approvalPreview.replaceChildren(pre);
   } else {
     dom.approvalPreview.innerHTML = renderMarkdown(approvalPreview(approval));
     decorateDiff(dom.approvalPreview);
   }
   if (formReview) formReview.show(approval);
   renderOptions(approval);
+  paintFold();
   // ONLY on a different card. The old comment here said this was "safe
   // unconditionally" and it was not: the queue subscription calls
   // refreshApproval() for the SAME gate on every re-read - a resync, a
@@ -3585,6 +3659,8 @@ function closeApproval() {
   // DIFFERENT id arrives, which is the only time it should go.
   dom.approval.hidden = true;
   dom.approvalPreview.innerHTML = "";
+  cardFold.opened = false;
+  paintFold();
   if (formReview) formReview.clear();
   dom.approvalOptions.replaceChildren();
   dom.approvalOptions.hidden = true;
@@ -7624,6 +7700,12 @@ function pressApprove() {
   }
   decideApproval(true);
 }
+
+dom.approvalMore.addEventListener("click", () => {
+  cardFold.opened = !cardFold.opened;
+  paintFold();
+  syncApprovalButtons();
+});
 
 dom.approvalApprove.addEventListener("click", pressApprove);
 dom.approvalDeny.addEventListener("click", () => decideApproval(false));

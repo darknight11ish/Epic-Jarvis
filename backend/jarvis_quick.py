@@ -15150,6 +15150,12 @@ def _card_mode_intent(s: str) -> Optional[Intent]:
         # are the module's own constants, never typed twice.
         m = _CARD_SHORTER.fullmatch(s)
         if m is None:
+            try:
+                import jarvis_card_summary as CS
+                if CS.asks(s):
+                    return Intent("settings_card_mode", {"ask": True})
+            except Exception:
+                pass
             return None
         import jarvis_card_summary as CS
         mode = (CS.START_SHORT if m.group(1) in ("shorter", "less detailed", "smaller")
@@ -50995,6 +51001,9 @@ def _run_settings_card_mode(f: dict, peer, local,
     Since 2026-11-03 a real change leaves ONE undo receipt, with the before mode
     read from the module that owns it (`card_mode_now`)."""
     import jarvis_settings_registry as R
+    if f.get("ask"):
+        import jarvis_card_summary as CS
+        return Result(CS.told(), "settings_card_mode")
     mode = str(f.get("mode") or "")
     before = R.card_mode_now()
     since = _newest_receipt_id()

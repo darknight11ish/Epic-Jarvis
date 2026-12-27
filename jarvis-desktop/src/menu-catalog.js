@@ -404,6 +404,7 @@ export const MENUS = [
     "title": "Approval cards",
     "about": "How much of a card is shown at first: a short summary, or everything.",
     "apps": [
+      "desktop",
       "phone"
     ],
     "area": "settings",

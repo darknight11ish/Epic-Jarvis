@@ -1589,6 +1589,31 @@ html[data-state="error"] .pulse {
   display: none;
 }
 
+/* "Approval cards read short" (card-fold.js). */
+.approval-summary,
+.approval-full {
+  margin: 4px 14px 4px 16px;
+}
+.approval-full {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.approval-more {
+  align-self: flex-start;
+  margin: 0 14px 6px 16px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ice, inherit);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.approval[data-folded] .approval-preview,
+.approval[data-folded] .form-review {
+  display: none;
+}
+
 /* An email's card: every character as it will be sent (main.js, isEmailCard).
    Wrapped, so a long line never hides off to the side; the preview above
    scrolls, so a long email is all there to read. */
@@ -4072,7 +4097,7 @@ thead .st-cell {
   gap: 5px;
   width: auto;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 7px;
   border-radius: 3px;
   background: var(--surface-2);
   border-color: var(--border);
@@ -4093,14 +4118,16 @@ thead .st-cell {
   border-color: var(--border-accent);
 }
 
-/* The HUD's label type (`.hud-label`, jarvis_hud.html:153-156): mono, 10 px,
-   uppercase, tracked. `textContent` is unchanged, so the words a test reads
+/* The HUD's label type (`.hud-label`, jarvis_hud.html:153-156): mono,
+   uppercase, tracked - but 12 px, not the HUD's 10 (the owner's pick of
+   "Bigger quick-bar labels", 2026-12-27). Less tracking and 2 px less padding
+   per plate keep the row the same width. `textContent` is unchanged, so the words a test reads
    are still Voice / Hey Jarvis / Live / Watch / Incognito. */
 .chip-label {
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
