@@ -57,8 +57,8 @@ class NavTabsTest {
 
     @Test
     fun `moving past an end changes nothing`() {
-        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.BRAIN, earlier = true))
-        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.HELP, earlier = false))
+        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.REMINDERS, earlier = true))
+        assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, NavTabs.SETTINGS, earlier = false))
         assertEquals(NavTabs.DEFAULT, NavTabs.move(NavTabs.DEFAULT, "nope", earlier = false))
     }
 
