@@ -26877,11 +26877,15 @@ def _story_checkin(text) -> Optional[Intent]:
 
 def _run_story_checkin(f: dict) -> Result:
     """Code's own words from the desk. Private: it stays on screen in a voice chat."""
+    book = ""
     try:
         import jarvis_story_people as SP
         said = SP.answer(f)
+        book = SP.opens_book(f)
     except Exception as exc:
         said = f"I could not look at that story ({type(exc).__name__})."
+    if book:                                       # the app that asked opens the book view
+        return Result(said, "story_checkin", private=True, open_brain="stories", story_book=book)
     return Result(said, "story_checkin", private=True)
 
 
@@ -48904,6 +48908,9 @@ class Result:
     # sensitive one stays on screen like any memory answer (route_fields).
     facts: list = field(default_factory=list)
     facts_sensitive: int = 0
+    # "Show me Nana's story as a book" (2026-12-27): the Story desk person id whose
+    # book view the app that asked opens. An opaque id, never a name.
+    story_book: Optional[str] = None
     # "open Notion", "open settings", "open Jarvis settings" (jarvis_open.py,
     # the owner's request of 2026-10-10): what the app that heard the words
     # should open, and which of the four kinds it is. Additive, like every
@@ -56892,6 +56899,8 @@ def route_fields(res: Result) -> dict:
             out["open_place"] = res.open_place or ""
         if res.open_app_note:
             out["open_app_note"] = res.open_app_note
+    if res.story_book:
+        out["story_book"] = res.story_book
     if res.screen_hiding is not None:
         out["screen_hiding"] = res.screen_hiding
     if res.app_setting:

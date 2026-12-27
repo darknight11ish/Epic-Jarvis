@@ -71,6 +71,12 @@ internal fun StoryScreen(
     LaunchedEffect(privateHidden) {
         if (privateHidden) story.forget() else story.loadDesk()
     }
+    // A chat answer asked for one person's book: open them (StoryPersonScreen turns to the book).
+    val asked by story.askedBook.collectAsState()
+    LaunchedEffect(asked) {
+        // While family is here, another person's page stays shut.
+        asked?.let { if (!family || it == personId) personId = it else story.askedBook.value = null }
+    }
     // A recording in progress is always what is on screen when the desk is opened.
     LaunchedEffect(recording.active) { if (recording.active) personId = recording.person }
 

@@ -395,7 +395,7 @@ SUBSYSTEMS = (
                    "in from the phone, sending one out, and keeping a backup of what "
                    "Jarvis changes.",
         "modules": (
-            "jarvis_documents", "jarvis_project_read", "jarvis_send_copy", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_view_copy", "jarvis_my_lists", "jarvis_story_typing", "jarvis_send_file", "jarvis_upload",
+            "jarvis_documents", "jarvis_project_read", "jarvis_send_copy", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_story_book", "jarvis_view_copy", "jarvis_my_lists", "jarvis_story_typing", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
             "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",

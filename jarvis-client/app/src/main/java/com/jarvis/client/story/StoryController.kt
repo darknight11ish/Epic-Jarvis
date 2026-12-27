@@ -10,6 +10,7 @@ import com.jarvis.client.net.Quiz
 import com.jarvis.client.net.StoryDesk
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
 import java.util.Base64
@@ -29,8 +30,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /** What the controller needs from the app: the PC, and the safety rule on a stale link. */
@@ -576,6 +579,41 @@ class StoryController(
             if (who != null) put("who", who)
         },
     ) { StoryDesk.feedback(it.body) }
+
+    // ------------------------------------------------------- as a book ----
+
+    /** The person a chat answer asked to see as a book, until the screen has opened it. */
+    val askedBook = MutableStateFlow<String?>(null)
+
+    suspend fun book(personId: String): StoryDesk.Book? = busily {
+        val a = get(StoryDesk.bookPath(personId))
+        if (a.ok) StoryDesk.book(a.body) else null
+    }
+
+    /** Has the PC save a new PDF beside their pages. Returns its file name. */
+    suspend fun savePdf(personId: String): String? = busily {
+        val a = post(StoryDesk.body("book_pdf", personId))
+        if (a.ok) (a.body?.get("file") as? JsonPrimitive)?.contentOrNull else null
+    }
+
+    /** Copies that saved PDF to [out], on this phone, in pieces. */
+    suspend fun copyPdf(personId: String, file: String, out: OutputStream): Boolean = busily {
+        var from = 0L
+        var done = false
+        while (true) {
+            val a = get(StoryDesk.bookPdfPath(personId, file, from))
+            val piece = (if (a.ok) StoryDesk.filePiece(a.body) else null) ?: break
+            val wrote = runCatching { withContext(Dispatchers.IO) { out.write(piece.data) } }.isSuccess
+            if (!wrote || (piece.next != 0L && piece.next <= from)) break
+            if (piece.next == 0L) {
+                done = true
+                break
+            }
+            from = piece.next
+        }
+        tell(if (done) "Saved a copy on this phone." else "The copy on this phone is not complete. The PC still has it.")
+        done
+    }
 
     // ------------------------------------------------------ family copies ----
 

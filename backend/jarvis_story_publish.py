@@ -17,9 +17,9 @@ from __future__ import annotations
 import jarvis_story_desk as D
 import jarvis_story_people as W
 
-SIZES = {"digest": ("5.5 x 8.5 inches", "Like a paperback novel.", 300),
-         "trade": ("6 x 9 inches", "A common book size.", 330),
-         "letter": ("8.5 x 11 inches", "Big pages, room for photos and large type.", 500)}
+SIZES = {"digest": ("5.5 x 8.5 inches", "Like a paperback novel."),
+         "trade": ("6 x 9 inches", "A common book size."),
+         "letter": ("8.5 x 11 inches", "Big pages, room for photos and large type.")}
 BINDINGS = {"staple": ("Stapled booklet", "Cheapest. Best under about 40 pages."),
             "paperback": ("Paperback", "Glued spine. Usually needs about 24 pages or more."),
             "hardback": ("Hardback", "Lasts longest. Costs more."),
@@ -103,9 +103,8 @@ def publish_check(body: dict) -> dict:
         notices.append("For family copies, nothing more is needed. If you ever sell it, some sellers ask you to say the "
                        "cover was made with AI.")
     size = SIZES[kept["size"]]
-    words = len(" ".join(p for _n, p in D.paragraphs(text)).split())
-    pages = max(1, round(words / size[2])) + len(files) + 4
-    pages += pages % 2
+    import jarvis_story_book
+    pages = jarvis_story_book.of(folder, notes)[0]["inside"]      # the same pages "See it as a book" shows
     if kept["binding"] == "staple" and pages > 40:
         notices.append(f"About {pages} pages is thick for staples. A paperback would hold together better.")
     if kept["binding"] == "paperback" and pages < 24:
@@ -119,7 +118,7 @@ def publish_check(body: dict) -> dict:
             "tips": ["Print ONE copy first and read it out loud, on paper.",
                      "Keep the file and one copy somewhere safe: they are the family's original.",
                      "Be careful with any company that asks you to pay them to \"publish\" you."],
-            "said": f"About {pages} pages: a rough count. Atlas orders nothing and pays nothing. {NOT_LEGAL}"}
+            "said": f"{pages} pages inside, plus the cover. Atlas orders nothing and pays nothing. {NOT_LEGAL}"}
 
 
 def choices() -> dict:

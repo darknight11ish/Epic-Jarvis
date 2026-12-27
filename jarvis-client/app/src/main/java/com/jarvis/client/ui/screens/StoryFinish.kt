@@ -35,6 +35,7 @@ internal fun StoryFinishScreen(
     p: StoryDesk.Person,
     family: Boolean,
     onClose: () -> Unit,
+    onBook: () -> Unit,
     onPrint: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -48,6 +49,7 @@ internal fun StoryFinishScreen(
     ) {
         Quiet("Back to More", onClick = onClose)
         Text("Finish the story", style = MaterialTheme.typography.titleLarge)
+        Secondary("See it as a book", Modifier.fillMaxWidth(), onClick = onBook)
         Text("What is it for?", style = MaterialTheme.typography.labelLarge)
         StoryChips(desk.goals, p.goal) { scope.launch { story.setProfile(p.id, goal = it) } }
         desk.goals.firstOrNull { it.id == p.goal }?.let {

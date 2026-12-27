@@ -47425,7 +47425,8 @@ changes it, at once, with no card. It is one change per request.
 
 `backend/jarvis_story_desk.py` owns the route, `backend/jarvis_story_people.py` (profiles, board, help with asking) and
 `backend/jarvis_story_cover.py` (book cover prompt) and
-`backend/jarvis_story_publish.py` (printing family copies) add verbs to it. Routes from the drop-in `plugins/ready/story-desk`
+`backend/jarvis_story_publish.py` (printing family copies) and `backend/jarvis_story_book.py` (the book view and PDF) add
+verbs to it. Routes from the drop-in `plugins/ready/story-desk`
 (no patch). Design: `docs/STORY-DESK-DESIGN.md`. Test script: `docs/FIELD-TEST-STORY-DESK.md`.
 **Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
 
@@ -47447,6 +47448,8 @@ Success is `{"ok": true, ...}`, often with `said`.
 | `file` | `person`, `file`, `from` (byte) | one piece of a photo: `{type, size, from, next, data}`; `next` 0 means done. Only photos are shown |
 | `page` | `person`, `page` | `title`, `text`, `sha`, `sizes`, `editor` `{stage, say, try[]}` |
 | `typed` | `person`, `file` (a photo) | the words read from that photo: `state` `none`, `reading`, `failed` or `done`; `said`, `text`, `sha`, `marks` |
+| `book` | `person` | **the pages laid out as a book** (2026-12-27): `title`, `author`, `size`, `size_name`, `width`, `height` (points), `font`, `inside` (pages without the cover), `pages[]` `{kind, n, lines[]}` with `lines[]` `{y, s, r: [[x, w, style, text]]}` (`y` is the baseline from the top; style 0 plain, 1 bold, 2 italic, 3 both), `warnings[]` (pages not marked as agreed, people not sorted out, letters the font cannot draw), `said`. Read only. 409 with no pages |
+| `book_pdf` | `person`, `file` (a name from `do: book_pdf`), `from` (byte) | one piece of a saved book: `{name, size, data, next}`; `next` 0 means done. Only a `.pdf` in that person's folder. The phone uses it to keep a copy |
 
 ### `POST /api/stories` `{"do": ..., ...}`
 
@@ -47495,7 +47498,8 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `cover_ideas` (model) | - | three cover pictures made only from those answers |
 | `cover_prompt` | - | `prompt` (with lettering), `plain` (without), `look[]` (what to check first), `sent`, `missing`, `next[]`, `how[]`. Built by code. **Atlas sends nothing**; the person copies it |
 | `publish_set` | any of `size`, `binding`, `art`, `copies` (1 to 2000), `name` with `answer`, `photo` (file id) with `ok`, `own_words` | saves the owner's choices and ticks; Atlas never ticks anyone's agreement |
-| `publish_check` | - | `rows[]` `{ok, say, do}`, `ready`, `people[]`, `photos[]`, `kept`, `pages` (a rough count), `quote` (a message to copy to a printer), `notices[]`, `tips[]`, `said`. No prices, not legal advice; **orders, pays and sends nothing** |
+| `book_pdf` | - | the owner's press, or "save Nana's story as a PDF": **one new** PDF of the book in that person's folder, written over nothing. Answers `file`, `bytes`, `said` (with the warnings). Sends nothing |
+| `publish_check` | - | `rows[]` `{ok, say, do}`, `ready`, `people[]`, `photos[]`, `kept`, `pages` (the book view's own count), `quote` (a message to copy to a printer), `notices[]`, `tips[]`, `said`. No prices, not legal advice; **orders, pays and sends nothing** |
 
 **Typing out a handwritten page** (`jarvis_story_typing.py`, 2026-12-26). Only models on this PC: the one answering
 chats now when it can see pictures, and the Pictures lane when it is running; nothing else is loaded and nothing is
@@ -47505,6 +47509,14 @@ words go into the person's files, never into a story page. The page is read twic
 Each row of `files[]` carries `typed: true` when a photo has typed words. **Not yet tried with a real model or page.**
 
 **In chat:** "how is Nana's story coming along?", "check in every week about my story", "stop asking about Nana's story". Read by plain code (no model); the answer holds no recording, quote, note or page text.
+
+**The book in chat** (2026-12-27): "show me Nana's story as a book" (also "what would Nana's story look like in a real
+book") and "save Nana's story as a PDF". The answer to either carries `open_brain: "stories"` and `story_book` (the
+person's id) in `X-Jarvis-Route`, and the app that asked opens that person's book view.
+
+**The book's layout** uses a serif font already on the PC (Times New Roman or Georgia on Windows), put inside the PDF;
+with none it uses the PDF's built-in Courier. Right-to-left and joined scripts are not shaped, so Arabic or Hebrew would
+print wrongly; `warnings` says when the font has no letter at all.
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.

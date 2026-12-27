@@ -2301,6 +2301,15 @@ function openBrainFromRoute(route) {
   // one, so there is nothing to add here.
   // "open my projects" / "show the Atlas project" (2026-12-11): the Brain's
   // Projects tab, another place `open_fix_place` opens.
+  // "show me Nana's story as a book" (2026-12-27): the Story desk reads this id and
+  // opens that person's book view. Only an opaque id rides along, never a name.
+  if (route.open_brain === "stories" && typeof route.story_book === "string") {
+    try {
+      localStorage.setItem("atlas.story.book", JSON.stringify({ person: route.story_book, at: Date.now() }));
+    } catch {
+      /* no storage: the desk still opens, and the answer's own words say where */
+    }
+  }
   if (
     route.open_brain === "brain" ||
     route.open_brain === "tutorials" ||

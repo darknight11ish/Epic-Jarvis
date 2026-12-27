@@ -674,6 +674,9 @@ _WHOSE = r"(?:(?P<mine>my)|(?P<x>[^,.?!]{1,60}?)(?:'s|s'|(?<=[a-z])s))"
 _STORY = _WHOSE + r" (?:life story|story|stories)"
 _OFTEN = r"(?P<often>every week|weekly|every (?:two|2) weeks|every other week|fortnightly|every month|monthly)"
 _ASKS = r"(?:check ?in(?: with me)?|ask me)"
+# "Show me Nana's story as a book" opens the book view; "save it as a PDF" writes the file.
+_ASKING = r"(?:(?:can|could|would|will) you )?(?:please )?"
+_AS_BOOK = r"(?:in|as) (?:a )?(?:real |printed )?book(?: form)?"
 _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
     ("look", r"(?:how(?:'?s| is| are)|how far along is|how far(?: along)? have (?:we|i) got with) " + _STORY
              + r"(?: (?:coming(?: along)?|going|getting on|looking|doing))?(?: so far)?"),
@@ -688,6 +691,14 @@ _SAID = tuple((what, re.compile(rx, re.I)) for what, rx in (
     ("every", _ASKS + r" (?:about|on) " + _STORY + " " + _OFTEN),
     ("off", r"(?:stop (?:checking ?in(?: with me)?|asking(?: me)?)|(?:don'?t|do not) " + _ASKS + r") (?:about|on) "
             + _STORY + r"(?: anymore| any more)?"),
+    ("book", _ASKING + r"(?:show me|show|preview|let me see|let me look at) " + _STORY + " " + _AS_BOOK),
+    ("book", r"(?:can i see|i want to see|i'd like to see|i would like to see) " + _STORY + " " + _AS_BOOK),
+    ("book", r"what (?:would|will|does) " + _STORY + r" look (?:like )?(?:in|as) (?:a )?(?:real |printed )?book"
+             r"(?: look like)?"),
+    ("book", _ASKING + r"(?:make|turn) " + _STORY + r" (?:in)?to (?:a )?(?:real |printed )?book"),
+    ("book", _ASKING + r"(?:show me|preview) (?:the |a )?book (?:of|for) " + _STORY),
+    ("pdf", _ASKING + r"(?:save|export|make|turn) " + _STORY + r" (?:(?:as|to|into) )?(?:a )?pdf"),
+    ("pdf", _ASKING + r"(?:save|export|make) (?:me )?a pdf (?:of|from) " + _STORY),
 ))
 _SPELT = {"mom": "mum", "mommy": "mum", "mummy": "mum", "daddy": "dad"}
 
@@ -772,7 +783,7 @@ def hear(text) -> "dict | None":
             return None
         # "How is Harry Potter's story going" is for the model. A request to set or
         # stop a check-in is clearly about the desk, so a miss is said.
-        if not found and (what in ("look", "missing") or m.group("mine")):
+        if not found and (what in ("look", "missing", "book", "pdf") or m.group("mine")):
             return None
         often = str(m.groupdict().get("often") or "").lower()
         every = "off" if what == "off" else "month" if "month" in often else \
@@ -780,8 +791,22 @@ def hear(text) -> "dict | None":
         got = {"who": who, "found": found, "every": every}
         if what == "missing":
             got["missing"] = True
+        if what in ("book", "pdf"):
+            got["book"] = what
         return got
     return None
+
+
+def opens_book(heard: dict) -> str:
+    """The person whose book view the app that asked should open, or "" when it should not."""
+    found = heard.get("found") or []
+    if not heard.get("book") or len(found) != 1:
+        return ""
+    try:
+        folder = D._person(found[0][0])
+        return found[0][0] if D._page_files(folder) else ""
+    except (D.Refused, OSError):
+        return ""
 
 
 def answer(heard: dict) -> str:
@@ -796,6 +821,11 @@ def answer(heard: dict) -> str:
         return f"That could be {', '.join(names[:-1])} or {names[-1]}. Say it again with their full name."
     pid, name, _rel = found[0]
     try:
+        if heard.get("book") == "pdf":
+            return D._book().book_pdf({"person": pid})["said"]
+        if heard.get("book"):
+            got = D._book().book_view(pid)
+            return " ".join([f"Opening {name}'s story as a book: {got['said']}", *got["warnings"]])
         if heard.get("missing"):
             return missing_words(*_open({"person": pid}))
         every = heard.get("every")

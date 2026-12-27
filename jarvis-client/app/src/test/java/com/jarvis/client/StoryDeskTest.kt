@@ -233,4 +233,28 @@ class StoryDeskTest {
         )!!
         assertEquals(wav.size, piece.wav.size)
     }
+
+    @Test fun readsABookAndTheChatAskForOne() {
+        val b = StoryDesk.book(
+            obj(
+                """{"ok":true,"width":396,"height":612,"font":"Times New Roman","size":"digest","said":"2 pages.",
+                "warnings":["Ask Tomas."],"pages":[{"kind":"cover","lines":[{"y":180.5,"s":26.4,
+                "r":[[60.2,40,1,"Rosa"],[1,2]]}]},{"kind":"blank","lines":[]}]}""",
+            ),
+        )!!
+        assertEquals(2, b.pages.size)
+        val run = b.pages[0][0].runs.single()
+        assertEquals("Rosa", run.text)
+        assertEquals(1, run.style)
+        assertEquals(60.2f, run.x, 0.01f)
+        assertEquals(listOf("Ask Tomas."), b.warnings)
+        assertNull(StoryDesk.book(obj("{}")))
+        assertEquals(
+            "story-book:p_75f9577a1637cf7a",
+            StoryDesk.bookFromRoute("""{"open_brain":"stories","story_book":"p_75f9577a1637cf7a"}"""),
+        )
+        assertNull(StoryDesk.bookFromRoute("""{"story_book":"../x"}"""))
+        assertNull(StoryDesk.bookFromRoute("""{"quick":"story_checkin"}"""))
+        assertNull(StoryDesk.bookFromRoute(null))
+    }
 }
