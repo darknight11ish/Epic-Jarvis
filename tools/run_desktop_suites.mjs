@@ -18,9 +18,11 @@ export const NOT_SUITES = new Set([
   "uikit.mjs", "shots.mjs", "poll-hygiene-measure.mjs", "make-before-overlay.mjs",
 ]);
 
-// These two write a temporary file into src/ while they run, and other suites
-// read every page and script in src/. So each runs with nothing beside it.
-export const ALONE = new Set(["bar-face.mjs", "home-cards.mjs"]);
+// Each of these runs with nothing beside it. bar-face.mjs and home-cards.mjs
+// write a temporary file into src/ while they run, and other suites read every
+// page and script in src/. hud.mjs times the Galaxy's frame work against a
+// 16.7 ms budget, which it cannot meet while other suites use the processors.
+export const ALONE = new Set(["bar-face.mjs", "home-cards.mjs", "hud.mjs"]);
 
 // Seconds each slow suite took on ubuntu-latest (measured 2026-12-26). Only
 // used to share the work out and to start the long ones first: a stale or

@@ -170,7 +170,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 95] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 97] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -191,6 +191,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 95] = [
     "send_file_to_phone",
     // Writing to the calendar from chat (2026-12-26, PR 2500)
     "calendar_write",
+    // The Story desk from chat (2026-12-26); one card per addition
+    "story_add",
     // The Obsidian vault's three composites (2026-11-30, PR-N1)
     "vault_read",
     "vault_write",
@@ -247,6 +249,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 95] = [
     "goal_add",
     "goal_progress",
     "goal_done",
+    "story_look",
     "conversation_find",
     "conversation_open",
     "phone_apps",
