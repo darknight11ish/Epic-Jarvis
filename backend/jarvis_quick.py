@@ -4588,6 +4588,44 @@ def _chat_picture_save(s):
         return Intent("chat_picture_save")
     return None
 
+#: The model on the PHONE is chosen, downloaded and speed-tested on the phone
+#: (jarvis-client/.../phonemodel/PhoneModelCommand.kt, 2026-12-27). A sentence
+#: that names it is answered here, so nothing on this PC is searched for,
+#: switched or downloaded for it. "from my phone" is left alone: that is
+#: installing a PC model from the phone.
+_PHONE_MODEL_ASK = re.compile(
+    r"(?:(?:please|can you|could you)\s+)?(?:help me\s+)?"
+    r"(?:choose|pick|recommend|suggest|download|install|fetch|get|benchmark|speed[- ]?test|test|"
+    r"show|list|which|what|how fast)\b[^.?!]*[.?!]*")
+_PHONE_MODEL_PHONE = re.compile(
+    r"\b(?:(?:for|on|to|onto) (?:my|the|this) phone|(?:my|the) phone (?:use|run|get|download)|"
+    r"phone(?:'s)? (?:(?:local|ai|on-device) )*models?)\b")
+#: "what's my phone model" asks which PHONE it is, not for a model to run.
+_PHONE_MODEL_HANDSET = re.compile(
+    r"\b(?:(?:what|which)(?:'s| is)? (?:my |the )?phone(?:'s)? model|(?:what|which) phone model)\b(?!s)")
+_PHONE_MODEL_WORD = re.compile(r"\b(?:models?|gemma|lfm)\b")
+_PHONE_MODEL_NOT = re.compile(r"\b(?:you|pc|computer|desktop|laptop|from (?:my |the )?phone)\b")
+PHONE_MODEL_SAID = (
+    "Your phone's model is chosen, downloaded and speed-tested on the phone itself. Open "
+    "Atlas there and ask, for example \"help me choose a model for my phone\" or \"test my "
+    "phone model\". Nothing on this PC changes.")
+
+
+def _phone_model_intent(s: str) -> Optional[Intent]:
+    """A whole request about the model on the phone, or None."""
+    low = s.lower().strip()
+    if not _PHONE_MODEL_ASK.fullmatch(low):
+        return None
+    if _PHONE_MODEL_HANDSET.search(low):
+        return None
+    if not (_PHONE_MODEL_WORD.search(low) and _PHONE_MODEL_PHONE.search(low)):
+        return None
+    # "can you" is how a request starts; any other "you" is about Atlas itself.
+    if _PHONE_MODEL_NOT.search(re.sub(r"^(?:(?:please|can you|could you)\s+)?", "", low)):
+        return None
+    return Intent("phone_model", {})
+
+
 def _match(text, now: float, conversation: Optional[str] = None,
            said: Optional[str] = None) -> Optional[Intent]:
     s = normalize_spoken_command(text)
@@ -4632,6 +4670,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if github_comment_ask(text):
         return None
     got = _github_main(s)
+    if got is not None:
+        return got
+
+    # The phone's own model (2026-12-27): before the model doors below, which
+    # would search for or test a model on this PC instead.
+    got = _phone_model_intent(s)
     if got is not None:
         return got
 
@@ -52622,6 +52666,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # The welcome setup (2026-12-26): a read, the owner's own scan, or a
         # change of its own choices. Downloads, tests and lookups stay carded.
         return _run_welcome(n, f)
+    if n == "phone_model":
+        # The phone's model is the phone's business: fixed words, no read, no card.
+        return Result(PHONE_MODEL_SAID, "phone_model")
     if n == "model_recommender":
         # Lane 3's hardware-aware recommender (2026-11-07): its own fixed words,
         # a read of this PC's hardware - no model, no card, no write.
@@ -53874,6 +53921,8 @@ _PRIVATE_DETERMINISTIC_READS = frozenset({
     # Lane 3's hardware-aware model recommender (2026-11-07): reads this PC's
     # own hardware and answers in its module's fixed words - nothing written.
     "model_recommender",
+    # The phone's model (2026-12-27): fixed words only.
+    "phone_model",
     # The read-aloud switch's STATE (2026-11-07): it reads one bool from this
     # PC's own settings file, so a private chat gets the real answer instead of
     # a model's guess. The CHANGE (`read_aloud_set`) is deliberately NOT here.

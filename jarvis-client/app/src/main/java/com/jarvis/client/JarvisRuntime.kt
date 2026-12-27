@@ -1020,6 +1020,88 @@ object JarvisRuntime {
         else com.jarvis.client.net.PlayStoreSearch.FAILED
     }
 
+    // ---- Choosing, downloading and testing the phone's model by asking
+    // (phonemodel/PhoneModelChat.kt, 2026-12-27) ------------------------------
+
+    private val _phoneModelCard = MutableStateFlow<com.jarvis.client.phonemodel.PhoneModelCard?>(null)
+
+    /** The card under the chat for the phone's model, or null. */
+    val phoneModelCard: StateFlow<com.jarvis.client.phonemodel.PhoneModelCard?> = _phoneModelCard
+
+    private var phoneModelHolder: com.jarvis.client.phonemodel.PhoneModelChat? = null
+
+    @Synchronized
+    private fun phoneModel(): com.jarvis.client.phonemodel.PhoneModelChat? {
+        phoneModelHolder?.let { return it }
+        val app = appContext ?: return null
+        val made = com.jarvis.client.phonemodel.PhoneModelChat(
+            com.jarvis.client.phonemodel.PhoneModelAndroid(
+                app = app,
+                speedTester = { name -> phoneFallback(app).speedTest(name) },
+                turnOn = { localAiCommand(com.jarvis.client.localai.LocalAiCommand.Change.ON) },
+                isPhoneOnly = { phoneOnlyNow() },
+                askPc = { words -> scope.launch { sendTypedChat(words) } },
+            ),
+            scope,
+        )
+        scope.launch { made.card.collect { _phoneModelCard.value = it } }
+        phoneModelHolder = made
+        return made
+    }
+
+    /**
+     * The reply to a sentence about the model on this phone, or null when it is
+     * an ordinary question. Only ever given the owner's own typed or spoken
+     * words, never a model's answer.
+     */
+    suspend fun phoneModelAnswer(text: String): String? = phoneModel()?.answer(text)
+
+    /** True when [text] is about the phone's model: it is answered here and not sent to the PC. */
+    fun phoneModelTyped(text: String?): Boolean {
+        val words = text?.trim().orEmpty()
+        val model = phoneModel() ?: return false
+        if (!model.claims(words)) return false
+        scope.launch {
+            val line = model.answer(words) ?: return@launch
+            chat.showPhoneAnswer(words, line)
+        }
+        return true
+    }
+
+    /** A button on the phone-model card: its label is what was "asked". */
+    private fun phoneModelTap(label: String, act: suspend (com.jarvis.client.phonemodel.PhoneModelChat) -> String?) {
+        val model = phoneModel() ?: return
+        scope.launch {
+            val line = act(model) ?: return@launch
+            chat.showPhoneAnswer(label, line)
+        }
+    }
+
+    fun phoneModelThisPhone(original: String) =
+        phoneModelTap(com.jarvis.client.phonemodel.PhoneModelWords.THIS_PHONE) { it.onPhone(original) }
+
+    fun phoneModelMyPc(original: String) {
+        phoneModel()?.onPc(original)
+    }
+
+    fun phoneModelNeed(label: String, need: com.jarvis.client.phonemodel.Need) =
+        phoneModelTap(label) { it.onNeed(need) }
+
+    fun phoneModelDownload() =
+        phoneModelTap(com.jarvis.client.phonemodel.PhoneModelWords.DOWNLOAD) { it.onDownload() }
+
+    fun phoneModelTest() {
+        phoneModel()?.onTest()
+    }
+
+    fun phoneModelUseForQuick() {
+        phoneModel()?.onUseForQuick()
+    }
+
+    fun phoneModelDismiss() {
+        phoneModel()?.dismiss()
+    }
+
     /**
      * Every sentence about one of THIS PHONE's own switches, read from the
      * owner's own words in the typed box: the line to show, or null when the
@@ -1254,7 +1336,8 @@ object JarvisRuntime {
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             updateAtlasWords(text)?.let { return it }
-            val line = phoneLocalCommand(text)
+            val line = phoneModelAnswer(text)
+                ?: phoneLocalCommand(text)
                 ?: phoneToolAnswer(text)
                 ?: run {
                     val on = com.jarvis.client.localai.LocalAiSettings(
@@ -1336,6 +1419,10 @@ object JarvisRuntime {
         incognito: Boolean,
     ): String {
         phoneCrisisAnswer(message, spoken = false)?.let { return it }
+        phoneModelAnswer(message)?.let { line ->
+            chat.showPhoneAnswer(message, line)
+            return line
+        }
         phoneLocalCommand(message)?.let { line ->
             chat.showPhoneAnswer(message, line)
             return line
@@ -2269,6 +2356,9 @@ object JarvisRuntime {
             // phone's own, so the phone changes it - the same parser the typed
             // box uses, so the two surfaces cannot disagree.
             onLocalAiCommand = { change -> localAiCommand(change) },
+            // "Help me choose a model for my phone", "test my phone model": the
+            // same handler the typed box uses, so a model answer never reaches it.
+            onPhoneModelCommand = { words -> phoneModelAnswer(words) },
             onConnectedHelpCommand = { asked -> connectedHelpCommand(asked) },
             phoneHearing = phoneHearing,
             // Jarvis Live (voice/LiveRules.kt): lowered, not paused, while
@@ -13440,6 +13530,7 @@ object JarvisRuntime {
         val held = shared?.takeIf { it.isNotBlank() }
         if (text.isEmpty() && held == null) return
         if (held == null && startPhoneUpdate(text)) return
+        if (held == null && phoneModelTyped(text)) return
         // This is a typed question too, and it does not go through
         // [sendTypedChat]: a read-aloud of the previous typed answer stops here
         // for the same reason (the review's F2), and the offer is cleared by
@@ -13532,6 +13623,8 @@ object JarvisRuntime {
                     settings = com.jarvis.client.localai.LocalAiSettings(
                         com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
                     ),
+                    history = com.jarvis.client.localai.BenchmarkAndroid.history(app),
+                    memory = com.jarvis.client.localai.BenchmarkAndroid.memory(),
                     persona = { com.jarvis.client.localai.SharedPrefsLocalPersona(app).read() },
                     onModelDeleted = { com.jarvis.client.localai.LiteRtEngine.clearCache(app.cacheDir.path, it) },
                     lowMemory = {
@@ -13541,6 +13634,7 @@ object JarvisRuntime {
                 )
             },
             scope = scope,
+            chosen = { purpose -> com.jarvis.client.phonemodel.PhoneModelChoices(app).get(purpose) },
         ).also { phoneFallbackHolder = it }
 
     /**
@@ -13736,6 +13830,7 @@ object JarvisRuntime {
                     com.jarvis.client.localai.KeyFacts.block(
                         if (connectedHelp(app).keyFacts) com.jarvis.client.localai.KeyFactsStore(app).load() else emptyList(),
                     ) + "\n" + com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now()),
+                com.jarvis.client.phonemodel.Purpose.QUICK,
             )
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@launch
         // Shown only while the PC still has not answered: a quick answer that

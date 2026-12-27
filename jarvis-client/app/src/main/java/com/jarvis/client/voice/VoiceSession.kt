@@ -156,6 +156,8 @@ class VoiceSession(
      * before. A model ANSWER never reaches this.
      */
     private val onLocalAiCommand: (suspend (com.jarvis.client.localai.LocalAiCommand.Change) -> String?)? = null,
+    /** A sentence about the model on this phone; null when it is not one (phonemodel/). */
+    private val onPhoneModelCommand: (suspend (String) -> String?)? = null,
     /** "turn on quick answers" / "keep my key facts on the phone" (2026-12-19): THIS PHONE's switches. */
     private val onConnectedHelpCommand: (suspend (com.jarvis.client.localai.ConnectedHelpCommand.Asked) -> String?)? = null,
     /**
@@ -1982,6 +1984,17 @@ class VoiceSession(
         // "turn on the phone's model" / "turn off local AI" / the state
         // question (2026-12-12): THIS PHONE's switch, answered from the same
         // parser the typed box uses. Nothing is sent to the model.
+        // "Help me choose a model for my phone", "test my phone model"
+        // (2026-12-27): answered on this phone; anything else goes on to the PC.
+        onPhoneModelCommand?.let { ask ->
+            runCatching { ask(text) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { line ->
+                setPhase(turn, Phase.THINKING)
+                speaker.arm()
+                runCatching { sayLine(line) }
+                setPhase(turn, Phase.OFF)
+                return heard
+            }
+        }
         onLocalAiCommand?.let { ask ->
             com.jarvis.client.localai.LocalAiCommand.command(text)?.let { wanted ->
                 setPhase(turn, Phase.THINKING)

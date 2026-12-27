@@ -6338,6 +6338,13 @@ private fun Composer(
         // because the switch is this phone's own preference - so nothing is
         // sent, and a model answer can never toggle it. The same parser answers
         // the sentence when it is spoken instead of typed.
+        // "Help me choose a model for my phone", "test my phone model": the
+        // phone answers it in the chat (phonemodel/PhoneModelChat.kt).
+        if (state.sharedLine == null && com.jarvis.client.JarvisRuntime.phoneModelTyped(text)) {
+            askLine = null
+            actions.onDraftChange("")
+            return
+        }
         // "update my phone": this phone's own updater, shown in the chat.
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
             askLine = null
@@ -6484,6 +6491,9 @@ private fun Composer(
     state.phoneOffer?.let {
         com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
     }
+    // Choosing, downloading or testing the phone's model (phonemodel/).
+    val phoneModelCard by com.jarvis.client.JarvisRuntime.phoneModelCard.collectAsState()
+    phoneModelCard?.let { com.jarvis.client.ui.parts.PhoneModelCardView(it) }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
@@ -6965,6 +6975,14 @@ private fun VoiceBar(
     // note the PC refused, a picture it would not take).
     fun sendTyped() {
         // "update my phone": this phone's own updater; the chat shows progress.
+        // "Help me choose a model for my phone", "test my phone model": the
+        // phone answers it in the chat (phonemodel/PhoneModelChat.kt).
+        if (state.sharedLine == null && com.jarvis.client.JarvisRuntime.phoneModelTyped(text)) {
+            askLine = null
+            actions.onDraftChange("")
+            onTypedSend()
+            return
+        }
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
             askLine = "Checking for a newer version. Progress shows in the chat."
             actions.onDraftChange("")

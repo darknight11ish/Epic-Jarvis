@@ -150,6 +150,7 @@ object PhoneLocalCommands {
     fun matches(text: String?): Boolean =
         LocalAiCommand.command(text) != null ||
             com.jarvis.client.net.PhoneAppUpdate.matches(text) ||
+            com.jarvis.client.phonemodel.PhoneModelCommand.command(text) != null ||
             ConnectedHelpCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
             com.jarvis.client.data.NotificationDigestCommand.command(text) != null ||
