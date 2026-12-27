@@ -992,6 +992,114 @@ def t_expiry_and_the_sweep():
     U._reset_for_tests()
 
 
+def _ask_begin(name, data, into, **extra):
+    body = {"name": name, "size": len(data), "into": str(into), "purpose": "document",
+            "sha256": hashlib.sha256(data).hexdigest()}
+    body.update(extra)
+    return U.request_begin(body, gate=gate_yes(), tier_of=lambda a: "ask",
+                           spawn=run_now, sweep=False)
+
+
+def _piece(uid, index, data):
+    return U.request_chunk({"id": uid, "index": index, "data": base64.b64encode(
+        chunks(data)[index]).decode("ascii")})
+
+
+def t_a_dropped_send_carries_on():
+    """2026-12-26: the owner's switch `[upload] resume`, off until turned on."""
+    fresh()
+    into, = listed("Documents")
+    data = bytes(range(256)) * (U.CHUNK_BYTES // 256) * 2 + b"tail"
+    real = U.resume_on
+    try:
+        loaded = U.fw.load_framework if U.fw is not None else None
+        if loaded is not None:
+            try:
+                for said, want in (({}, False), ({"upload": {"resume": False}}, False),
+                                   ({"upload": {"resume": True}}, True),
+                                   ({"upload": {"resume": "maybe"}}, False)):
+                    U.fw.load_framework = lambda said=said: said
+                    check(f"the switch reads {said or 'no table'} as "
+                          f"{'on' if want else 'off'}", real() is want, real())
+            finally:
+                U.fw.load_framework = loaded
+        U.resume_on = lambda: False
+        c, o = _ask_begin("long.wav", data, into, resume=True)
+        first = o["id"]
+        _piece(first, 0, data)
+        c2, o2 = _ask_begin("long.wav", data, into, resume=True)
+        check("with the switch off, asking to carry on is an ordinary new send",
+              o2.get("id") != first and "resumed" not in o2 and "resumable" not in o,
+              (o, o2))
+        c3, o3 = _ask_begin("long.wav", data, into, resume_only=True)
+        check("... and resume_only finds nothing", c3 == 410, (c3, o3))
+
+        fresh()
+        into, = listed("Documents")
+        U.resume_on = lambda: True
+        cards = []
+        c, o = U.request_begin({"name": "long.wav", "size": len(data), "into": str(into),
+                                "sha256": hashlib.sha256(data).hexdigest(),
+                                "resume": True},
+                               gate=gate_yes(cards), tier_of=lambda a: "ask",
+                               spawn=run_now, sweep=False)
+        uid = o["id"]
+        check("a new send says it can be carried on", o.get("resumable") is True, o)
+        _piece(uid, 0, data)
+        c, o = U.request_begin({"name": "long.wav", "size": len(data), "into": str(into),
+                                "sha256": hashlib.sha256(data).hexdigest(),
+                                "resume": True},
+                               gate=gate_yes(cards), tier_of=lambda a: "ask",
+                               spawn=run_now, sweep=False)
+        check("picking the same file again carries on: same id, next piece 1, "
+              "and no second card",
+              c == 200 and o.get("id") == uid and o.get("index") == 1
+              and o.get("received") == U.CHUNK_BYTES and len(cards) == 1,
+              (c, o, len(cards)))
+        for i in (1, 2):
+            _piece(uid, i, data)
+        c, o = U.request_finish({"id": uid})
+        landed = into / U.SUB / "long.wav"
+        check("the carried-on file lands whole", c == 200 and o.get("saved") is True
+              and landed.read_bytes() == data, (c, o))
+        c, o = _ask_begin("long.wav", data, into, resume_only=True)
+        check("a drop while finish answered: resume_only says it IS saved",
+              c == 200 and o.get("saved") is True, (c, o))
+        c, o = _ask_begin("long.wav", data, into, resume=True)
+        check("... while picking it again is a new send (a second copy)",
+              c == 202 and o.get("id") != uid and not o.get("saved"), (c, o))
+
+        fresh()
+        into, = listed("Documents")
+        c, o = _ask_begin("long.wav", data, into, resume=True)
+        uid = o["id"]
+        _piece(uid, 0, data)
+        other = data[:-4] + b"TAIL"
+        c, o = _ask_begin("long.wav", other, into, resume=True)
+        check("a changed file (same name and size) does not carry on",
+              o.get("id") != uid and "resumed" not in o, o)
+        part = U._part_of(U._UP[uid])
+        with open(part, "ab") as fh:
+            fh.write(b"extra")
+        c, o = _ask_begin("long.wav", data, into, resume_only=True)
+        check("a part that no longer matches what was received is thrown away",
+              c == 410 and uid not in U._UP and not os.path.exists(part), (c, o))
+
+        fresh()
+        into, = listed("Documents")
+        c, o = U.request_begin({"name": "long.wav", "size": len(data), "into": str(into),
+                                "sha256": hashlib.sha256(data).hexdigest(),
+                                "resume": True},
+                               gate=gate_no(), tier_of=lambda a: "ask",
+                               spawn=run_now, sweep=False)
+        c, o = _ask_begin("long.wav", data, into, resume_only=True)
+        check("a send the owner said no to is not carried on", c == 403
+              and o.get("denied") is True, (c, o))
+    finally:
+        U.resume_on = real
+        U._reset_for_tests()
+
+
 def t_busy_and_the_staging_quota():
     fresh()
     into, = listed("Documents")
@@ -1310,6 +1418,7 @@ def main() -> int:
              t_a_name_with_a_path_is_refused,
              t_the_staging_folder_is_invisible_before_finish,
              t_expiry_and_the_sweep,
+             t_a_dropped_send_carries_on,
              t_busy_and_the_staging_quota,
              t_a_notion_export_waiting_for_the_import,
              t_the_vault_list_and_the_phone_import,

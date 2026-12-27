@@ -145,7 +145,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 95] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -164,6 +164,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "protect_from_jarvis",
     "github_search",
     "send_file_to_phone",
+    // Writing to the calendar from chat (2026-12-26, PR 2500)
+    "calendar_write",
     // The Obsidian vault's three composites (2026-11-30, PR-N1)
     "vault_read",
     "vault_write",
@@ -205,6 +207,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "propose_plan",
     "change_setting",
     "feature_guide",
+    "show_visual",
     "project_read",
     // The two local, cardless pre-push gates (2026-11-10, wave 16E): the
     // review packet and the repository record check. The switch is the only

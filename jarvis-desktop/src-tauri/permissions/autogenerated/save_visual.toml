@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-visual"
+description = "Enables the save_visual command without any pre-configured scope."
+commands.allow = ["save_visual"]
+
+[[permission]]
+identifier = "deny-save-visual"
+description = "Denies the save_visual command without any pre-configured scope."
+commands.deny = ["save_visual"]

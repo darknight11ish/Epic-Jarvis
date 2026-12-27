@@ -526,6 +526,9 @@ TIER_A = (
     "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
     "protect_from_jarvis", "github_search",
     "send_file_to_phone",
+    # Changing the Atlas calendar from chat (2026-12-26): its own switch, and
+    # every change still raises its ONE card.
+    "calendar_write",
     # The vault tools (2026-11-30, PR-N1): reading the owner's own Obsidian
     # vault, changing one note, and moving notes out of it. Each has its own
     # Tools-page switch here; the two changing ones still raise their ONE card.
@@ -571,6 +574,8 @@ TIER_UNLISTED = (
     "send_message",
     "calculator", "memory_search", "file_read", "web_search", "my_files",
     "propose_plan", "change_setting", "feature_guide",
+    # A picture card in the answer (2026-12-26): it draws and changes nothing.
+    "show_visual",
     # Reading one file inside a listed folder (jarvis_project_read.py,
     # 2026-11-09). A row here is REAL: the turn reads [tools].enabled, and this
     # is a read decided under read_files_readonly at tier "auto" - the same
@@ -737,7 +742,7 @@ TOOL_GROUPS = (
       "vault_read", "vault_write", "vault_delete", "quiz_me")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
-      "cancel_scheduled", "snooze_scheduled", "edit_scheduled")),
+      "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "calendar_write")),
     ("Connected accounts & home", TIER_B),
     ("Safety and sharing",
      ("protect_from_jarvis", "github_search", "send_file_to_phone")),
@@ -1420,6 +1425,9 @@ HARD_LIMITS = frozenset({
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): ONE card each;
     # the module refuses any other tier, so the page never offers to loosen it.
     "family_book_write",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): ONE card per copy, listing every item. The
+    # module refuses any other tier, so the page never offers to loosen it.
+    "make_view_copy",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1456,6 +1464,8 @@ HARD_LIMITS = frozenset({
     # Removing a model (jarvis_model_disk.py, 2026-12-21): it cannot be undone
     # except by downloading again, and the module refuses any tier but "ask".
     "remove_model",
+    # Moving a model between drives (2026-12-26): asks every time.
+    "move_model",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
     "read_web_page", "read_web_pages", "web_archive",
@@ -1611,6 +1621,7 @@ GROUPS = (
                             # module does not refuse a looser tier itself.
                             "import_notion_export", "organize_obsidian_vault",
                             "send_file_to_phone",
+                            "calendar_write",
                             "protect_item", "unprotect_item",
                             "edit_vault_note",
                             # Deleting notes (jarvis_notes_edit.py, 2026-11-23;
@@ -1730,6 +1741,8 @@ GROUPS = (
                       "transcript_clean_write",
                       # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
                       "family_book_write",
+                      # A locked view copy (jarvis_view_copy.py, 2026-12-26).
+                      "make_view_copy",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
@@ -1842,7 +1855,7 @@ GROUPS = (
                                 # 5.6, 2026-11-21): the owner starts it with
                                 # the button in Settings, Devices; it always
                                 # asks, and the card lists the rows that go.
-                                "devices_cleanup", "remove_model",
+                                "devices_cleanup", "remove_model", "move_model",
                                 # The app builder's last two steps (2026-10-30):
                                 # ONE card each, on this PC only, and the card
                                 # carries the exact command it will run.
@@ -3116,6 +3129,8 @@ TEMPLATE_TOOLS = (
     "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
     # The four goal tools (the owner's choice, 2026-12-24).
     "goals_list", "goal_add", "goal_progress", "goal_done",
+    # Picture cards in chat (the owner approved it; connected 2026-12-26).
+    "show_visual",
 )
 #: The tools this build added on top of what the owner's live file named on
 #: 2026-11-05/06. A name here that is NOT in the live list is offered with the
@@ -3131,6 +3146,8 @@ NEW_IN_THIS_BUILD = ("approval_policy", "pack_list", "pack_inspect",
                          "project_checkpoint_reflect", "project_export_obsidian_hub",
                      # The four goal tools, shipped on from 2026-12-24.
                      "goals_list", "goal_add", "goal_progress", "goal_done",
+                     # Picture cards, shipped on from 2026-12-26.
+                     "show_visual",
                      )
 #: The pill's exact words, from the ruling. Both apps draw this string.
 NEW_OFF_LABEL = "New — currently off"

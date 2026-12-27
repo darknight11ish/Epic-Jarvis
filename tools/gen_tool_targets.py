@@ -82,6 +82,8 @@ LEGACY_NAMES = {
     "email_read": ("the email tool", "email", "my email"),
     "notes_search": ("the notes tool", "notes", "my notes"),
     "home_read": ("the home status tool", "home status"),
+    # The name on the screen is "picture cards" (2026-12-26).
+    "show_visual": ("the picture cards tool", "picture cards", "picture card"),
 }
 
 #: The MASTER GROUP SWITCH's spoken names (2026-11-15, the owner's "I should be
@@ -123,6 +125,11 @@ EXTRA_NAMES = {
     "read_web_pages": ("web pages", "three web pages"),
     "web_archive": ("an old web page", "web archive"),
     "send_file_to_phone": ("file to phone",),
+    "calendar_write": ("calendar changing",),
+    # "turn on the android builder" (2026-12-26): what the tool is called in the
+    # feature list. It was answered "no switch needed" though the tool is off.
+    "android_app": ("the android builder", "android builder", "android app builder",
+                    "android app building"),
     # "turn on the quiz tool" (2026-12-03, field test): the tool is quiz_me, but a person
     # says "the quiz tool", and that sentence went to the model, which guessed.
     "quiz_me": ("the quiz tool", "quiz tool"),

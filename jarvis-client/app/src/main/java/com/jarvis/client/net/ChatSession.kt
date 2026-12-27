@@ -188,6 +188,15 @@ class ChatSession(
      */
     val tableId: StateFlow<String?> = _tableId.asStateFlow()
 
+    private val _visualId = MutableStateFlow<String?>(null)
+
+    /**
+     * The id of the picture card that goes with the answer on screen, or null
+     * (`: jarvis-visual <id>`, [VisualChat]). Cleared with the answer, like
+     * [tableId].
+     */
+    val visualId: StateFlow<String?> = _visualId.asStateFlow()
+
     private val _undoIds = MutableStateFlow<List<String>>(emptyList())
 
     /**
@@ -524,6 +533,25 @@ class ChatSession(
 
     /** This answer's token counts and speed; null until the PC sends them. */
     val answerUsage: StateFlow<AnswerUsage.Usage?> = _answerUsage.asStateFlow()
+
+    private val _emoji = MutableStateFlow<ChatEmoji.Emoji?>(null)
+
+    /** Atlas's mark and your reaction for the answer on screen ([ChatEmoji]). */
+    val emoji: StateFlow<ChatEmoji.Emoji?> = _emoji.asStateFlow()
+
+    /** A tap on a reaction ("" takes it back). It approves nothing: the PC only
+     *  takes it into account on this chat's next answer. */
+    suspend fun react(picked: String) {
+        val current = _emoji.value ?: return
+        if (api.emojiReaction(ChatEmoji.body(conversationIdNow(), picked)) !is ApiResult.Ok) return
+        if (_emoji.value !== current) return
+        _emoji.value = current.copy(picked = picked)
+        _thread.update { list ->
+            val last = list.lastOrNull()
+            if (last == null || last.answer != _reply.value) list
+            else list.dropLast(1) + last.copy(reaction = picked)
+        }
+    }
 
     private val _answerButtons = MutableStateFlow<AnswerButtons.Buttons?>(null)
 
@@ -913,6 +941,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _visualId.value = null
         _undoIds.value = emptyList()
         _waiting.value = null
         _answerNote.value = null
@@ -931,6 +960,7 @@ class ChatSession(
         _choices.value = emptyList()
         _answerButtons.value = null
         _answerUsage.value = null
+        _emoji.value = null
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
@@ -1315,9 +1345,17 @@ class ChatSession(
                                 if (call === c) _tableId.value = result.id
                                 false
                             }
+                            is ChatChunkParser.Result.Visual -> {
+                                if (call === c) _visualId.value = result.id
+                                false
+                            }
                             is ChatChunkParser.Result.Buttons -> {
                                 // Drawn once the answer is done; same guard.
                                 if (call === c) _answerButtons.value = result.buttons
+                                false
+                            }
+                            is ChatChunkParser.Result.Emoji -> {
+                                if (call === c) _emoji.value = result.emoji
                                 false
                             }
                             is ChatChunkParser.Result.Usage -> {
@@ -1457,7 +1495,12 @@ class ChatSession(
             ChatHistory.keepsInThread(crisisTurn)
         ) {
             _history.update { ChatHistory.commit(it, asking, answer) }
-            _thread.update { ChatHistory.addToThread(it, asking, answer) }
+            val mark = _emoji.value?.mark.orEmpty()
+            _thread.update {
+                val added = ChatHistory.addToThread(it, asking, answer)
+                val last = added.lastOrNull()
+                if (mark.isEmpty() || last == null) added else added.dropLast(1) + last.copy(mark = mark)
+            }
             val finishedAt = System.currentTimeMillis()
             // The moment THIS answer finished, for the per-answer menu's
             // first, read-only line (see [answerAt]). Read here, where the
@@ -1498,6 +1541,23 @@ class ChatSession(
         _thread.update {
             ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null), answer)
         }
+        lastTurnAt = System.currentTimeMillis()
+    }
+
+    /**
+     * The PC's crisis words, given by the phone itself while the PC can't be
+     * reached (offline/PhoneCrisis.kt, 2026-12-26). Drawn as the same calm
+     * panel the PC's own flag draws ([crisis]), and - like a crisis turn from
+     * the PC ([ChatHistory.keepsInThread]) - not added to the thread or to what
+     * is re-sent, so it shows once and is gone with the next question.
+     */
+    fun showPhoneCrisis(answer: String) {
+        if (answer.isBlank()) return
+        _problem.value = null
+        _error.value = null
+        _cloudOffer.value = null
+        _reply.value = answer
+        _crisis.value = true
         lastTurnAt = System.currentTimeMillis()
     }
 
@@ -1603,6 +1663,7 @@ class ChatSession(
         _turnId.value = null
         _answerAt.value = null
         _tableId.value = null
+        _visualId.value = null
         _undoIds.value = emptyList()
         _error.value = null
         _problem.value = null
@@ -1624,6 +1685,7 @@ class ChatSession(
         _choices.value = emptyList()
         _answerButtons.value = null
         _answerUsage.value = null
+        _emoji.value = null
         // A project chat is one conversation's: a new one starts ordinary.
         _project.value = null
     }

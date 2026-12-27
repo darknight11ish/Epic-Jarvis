@@ -305,7 +305,7 @@ def t_the_block_is_exactly_one_kind_and_its_one_target() -> None:
                          "note": "and this"}),
         ("the wrong key for the kind", {"kind": "open-webpage", "path": str(FILE)}),
         ("no target at all", {"kind": "open-file"}),
-        ("an app (not in this slice)", {"kind": "open-app", "app": "Notion"}),
+        ("a command prompt as the program", {"kind": "open-app", "app": "cmd"}),
         ("a list instead of an object", ["open-webpage", "https://example.com"]),
         ("a bare string", "https://example.com"),
     ]:

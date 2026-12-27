@@ -16,6 +16,8 @@
  *    phone's name and the four words, and the PC's own sentence. See
  *    [`POLL_MS_HOT`] for why the first minute is not the whole session.
  *  - pair_cancel: ends it; never held.
+ *  - devices_cut_off: a lost phone - every phone removed and the old shared
+ *    key retired (immediate, after "are you sure?").
  *  - devices_list / devices_remove({id}) / devices_shared({retired}):
  *    the list; Remove ONE device (immediate, after "are you sure?"); Retire
  *    the old shared key for other devices (immediate), or Bring it back
@@ -45,6 +47,7 @@ import {
   NEEDS_ADDRESS,
   STALE,
   countdown,
+  cutOffQuestion,
   deviceLine,
   isActive,
   labelDone,
@@ -113,6 +116,7 @@ const el = {
   clipHeldWords: $("dv-clip-held-words"),
   clipText: $("dv-clip-text"),
   clipCopy: $("dv-clip-copy"),
+  cutOff: $("dv-cut-off"),
   clipShow: $("dv-clip-show"),
   clipClear: $("dv-clip-clear"),
 };
@@ -318,6 +322,7 @@ function paint() {
   const sharedSigned = sharedSignedLine(view.shared, signedOn(), anySigned);
   el.sharedSigned.textContent = sharedSigned;
   el.sharedSigned.hidden = !sharedSigned;
+  if (el.cutOff) el.cutOff.disabled = busy;
   el.retire.hidden = !shared.retire;
   el.retire.disabled = busy;
   el.bringBack.hidden = !shared.bringBack;
@@ -437,6 +442,26 @@ async function removeDevice(d) {
   try {
     const out = await call("devices_remove", { id: d.id }, "action");
     say(el.status, `${(out && out.name) || d.name} was removed.`, "ok");
+  } catch (error) {
+    say(el.status, problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await loadList();
+}
+
+/** A lost or stolen phone: every paired phone removed and the old shared key
+ * retired, in one step on the PC. Asks first, like Remove. */
+async function cutOffPhone() {
+  const rows = view && Array.isArray(view.devices) ? view.devices : [];
+  const names = rows.filter((d) => d.kind === "phone").map((d) => d.shown || d.name || d.id);
+  if (!window.confirm(cutOffQuestion(names))) return;
+  busy = true;
+  say(el.status, "Cutting off…");
+  paint();
+  try {
+    const out = await call("devices_cut_off", {}, "action");
+    say(el.status, (out && out.said) || "Cut off.", "ok");
   } catch (error) {
     say(el.status, problemWords(error), "bad");
   } finally {
@@ -855,6 +880,7 @@ if (el.section) {
     el.cancel.addEventListener("click", cancelPairing);
     el.close.addEventListener("click", closePanel);
     el.retire.addEventListener("click", retire);
+    if (el.cutOff) el.cutOff.addEventListener("click", cutOffPhone);
     el.bringBack.addEventListener("click", bringBack);
     // "Clean up duplicate/inactive devices": dry run first, then the confirm.
     // Nothing here runs on load, on a timer or on an event - it is the owner's

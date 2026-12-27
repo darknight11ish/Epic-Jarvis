@@ -937,6 +937,8 @@ STATE_READERS = {
     # path itself uses, so the answer is the value Atlas acts on.
     "live_wake_alone_starts": _read_live_wake_alone,
     # "Search, then book" (2026-12-20), read through its limits row.
+    # A dropped file send carries on (2026-12-26), read through its limits row.
+    "upload_resume": lambda: _read_notify("upload_resume"),
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
@@ -3224,6 +3226,7 @@ NO_COMMAND_REASON = {
     "parking": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "places": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "thinking-levels": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
+    "picture-cards": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "calculator": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "open-programs": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "github-research": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
@@ -3312,6 +3315,9 @@ NO_COMMAND_REASON = {
     "photo-reminder": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "live-camera": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "story-desk": ("not-a-setting", "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each approval card it raises has its own row in What asks first.", "none-needed"),
+    "view-copy": ("not-a-setting", "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.", "none-needed"),
+    "facebook-drafts": ("not-a-setting", "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.", "none-needed"),
+    "subscription-list": ("not-a-setting", "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.", "none-needed"),
     "watch-together": ("not-a-setting", "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.", "none-needed"),
     "quiz": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "decks": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
@@ -4093,6 +4099,9 @@ EXAMPLE_PHRASES = {
     "documents": "ask about a pdf",
     "quiz": "quiz me on a text",
     "story-desk": "how do I use the story desk",
+    "view-copy": "how do I share a chat with someone",
+    "facebook-drafts": "what facebook posts do I have",
+    "subscription-list": "what subscriptions do I have",
     "watch-together": "watch a video with me",
     "decks": "my study decks",
     "notes-write": "write a note for me",

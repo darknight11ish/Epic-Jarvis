@@ -365,7 +365,61 @@ B2_CASES = (
 B2_NOT_OURS = (
     ("how do i add a reminder", "reminder_howto"),
     ("how do i add milk to my shopping list", "reminder_howto"),
+    ("how do i set a timer", "reminder_howto"),
+    ("how do i set one up", "reminder_howto"),
 )
+
+#: The ease-of-use audit of 2026-12-26: "how do I ..." about anything else was
+#: answered with how to set a timer. None of these may reach that answer.
+NOT_A_REMINDER_QUESTION = (
+    "how do I set up Atlas",
+    "how do I set the voice",
+    "how do I create a preset",
+    "how do I make Atlas talk slower",
+    "how do I add a face",
+    "how do I make the screen simpler",
+)
+
+
+def t_a_how_do_i_question_about_something_else_is_not_about_timers():
+    for phrase in NOT_A_REMINDER_QUESTION:
+        got = Q.match(phrase, now=0)
+        check(f"{phrase!r} is not the reminder how-to",
+              got is None or got.name != "reminder_howto",
+              got.name if got else "the model")
+
+
+#: The ease-of-use audit of 2026-12-26: Atlas's own words and "I'm new" get
+#: written answers, and everyday sentences are not claimed by them.
+ABOUT_CASES = (
+    "what is an approval card", "What is an approval card?", "what's a model",
+    "what is the brain", "what is ollama", "what is a preset", "i'm new",
+    "I'm new, where do I start?", "atlas is confusing", "make the screen simpler", "where are my backups",
+)
+NOT_ABOUT = (
+    "where do i start", "i'm confused", "this is confusing",
+    "what is the model", "what is a model railway", "explain that more simply",
+    "what is the brain made of",
+)
+
+
+def t_atlas_explains_its_own_words():
+    for phrase in ABOUT_CASES:
+        got = Q.match(phrase, now=0)
+        check(f"{phrase!r} has a written answer",
+              got is not None and got.name == "about_word",
+              got.name if got else "the model")
+        words = reply_of(phrase)
+        check(f"{phrase!r}: short, and says Atlas not Jarvis",
+              0 < len(words.split()) <= 60 and "Jarvis" not in words, words)
+    for phrase in NOT_ABOUT:
+        got = Q.match(phrase, now=0)
+        check(f"{phrase!r} is left to whoever had it",
+              got is None or got.name != "about_word",
+              got.name if got else "the model")
+    got = Q.match("switch to one box", now=0)
+    check("'switch to one box' changes the layout",
+          got is not None and got.name == "ui_layout", got.name if got else "the model")
 
 
 def t_the_add_howto_questions_answer_the_real_route():

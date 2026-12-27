@@ -310,8 +310,10 @@ def t_the_line_cannot_weaken_a_rule():
         check(f"{m}: nothing that loosens a rule", not bad, bad)
         check(f"{m}: short (one line the model reads every turn)", len(M.NOTE[m]) < 420,
               len(M.NOTE[m]))
-    check("warm: brief, no gushing, no filler, no emoji unless the owner does",
-          all(w in M.NOTE["warm"] for w in ("brief", "gush", "Great question", "emoji unless")))
+    # (The owner asked for emojis in replies on 2026-12-26: "no emoji unless the
+    # owner does" became "one at most", with the limits of jarvis_emoji.py.)
+    check("warm: brief, no gushing, no filler, at most one emoji and never on anything serious",
+          all(w in M.NOTE["warm"] for w in ("brief", "gush", "Great question", "One emoji", "serious")))
     check("plain: neutral and businesslike", "neutral and businesslike" in M.NOTE["plain"])
     check("the rules block does not mention manner (it is untouched)",
           "manner" not in AG.LANE_SYSTEM.lower())

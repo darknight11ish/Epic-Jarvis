@@ -1646,7 +1646,7 @@ class ChatLog:
                   " conversation_id TEXT NOT NULL, idx INTEGER NOT NULL, at REAL,"
                   " role TEXT, provenance TEXT, device TEXT, lane TEXT,"
                   " read_outside INTEGER, answer_kept INTEGER, voice_check TEXT,"
-                  " text BLOB, PRIMARY KEY (conversation_id, idx))")
+                  " text BLOB, used_saved INTEGER, PRIMARY KEY (conversation_id, idx))")
         # "New section here" (2026-09-30): the list of marked turn numbers,
         # sealed (AAD id|"marks"). One row per chat that has any.
         c.execute("CREATE TABLE IF NOT EXISTS marks ("
@@ -1699,6 +1699,10 @@ class ChatLog:
             # and the title stays sealed exactly as it always was.
             if "archived_at" not in cols:
                 c.execute("ALTER TABLE conversations ADD COLUMN archived_at REAL")
+            # View copies: what went into each answer (record_turn). Old rows
+            # stay NULL, "no note", which a view copy treats as locked.
+            if "used_saved" not in {r[1] for r in c.execute("PRAGMA table_info(turns)")}:
+                c.execute("ALTER TABLE turns ADD COLUMN used_saved INTEGER")
             c.execute("UPDATE conversations SET kind='support' WHERE kind IS NULL AND id IN"
                       " (SELECT DISTINCT conversation_id FROM turns WHERE role='support')")
             c.execute("UPDATE conversations SET kind='chat' WHERE kind IS NULL")
@@ -2339,6 +2343,13 @@ class ChatLog:
         # backend) still counts every tool that ran, as before.
         read_outside = bool(turn and (turn.get("tools_read") if "tools_read" in turn
                                       else turn.get("tools_ran")))
+        # For view copies: 1 when the answer ran any tool or was written with
+        # something the owner has saved (recalled facts, the about-you card,
+        # project notes); 0 when the turn says neither; NULL when the turn does
+        # not say (an older backend, a plain relay).
+        used_saved = None
+        if turn and "used_saved" in turn:
+            used_saved = int(bool(turn.get("used_saved") or turn.get("tools_ran")))
         answer = turn.get("answer") if turn else None
         answer_kept = bool(turn and turn.get("finish_reason") and not turn.get("client_gone")
                            and isinstance(answer, str) and answer.strip())
@@ -2397,7 +2408,8 @@ class ChatLog:
         kind = "live" if any(isinstance(m, dict) and m.get("live") is True for m in live) \
             else "chat"
         written = self._write_turn(aead, cid, rows, device, lane, read_outside, answer_kept,
-                                   answer, at, now, kind=kind, crisis=crisis)
+                                   answer, at, now, kind=kind, crisis=crisis,
+                                   used_saved=used_saved)
         if turn and turn.get("money") is True:
             self.note_money(cid, keep=True)
         return written
@@ -2447,7 +2459,8 @@ class ChatLog:
             return text
 
     def _write_turn(self, aead, cid, rows, device, lane, read_outside, answer_kept,
-                    answer, at, now, *, kind: str = "chat", crisis: bool = False) -> dict:
+                    answer, at, now, *, kind: str = "chat", crisis: bool = False,
+                    used_saved: Optional[int] = None) -> dict:
         lane = str(lane or "")[:200]
         kind = kind if kind in KINDS else "chat"
         with self._lock, closing(self._connect()) as c:
@@ -2484,19 +2497,21 @@ class ChatLog:
                             rows = rows[1:]
                 for text, prov, voice_check in rows:
                     c.execute("INSERT INTO turns (conversation_id, idx, at, role, provenance,"
-                              " device, lane, read_outside, answer_kept, voice_check, text)"
-                              " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                              " device, lane, read_outside, answer_kept, voice_check, text,"
+                              " used_saved) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                               (cid, nxt, at, "user", prov, device, lane, int(read_outside),
                                int(answer_kept), voice_check,
-                               self._seal(aead, text.encode("utf-8"), self._aad(cid, nxt))))
+                               self._seal(aead, text.encode("utf-8"), self._aad(cid, nxt)),
+                               used_saved))
                     nxt += 1
                 if answer_kept:
                     c.execute("INSERT INTO turns (conversation_id, idx, at, role, provenance,"
-                              " device, lane, read_outside, answer_kept, voice_check, text)"
-                              " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                              " device, lane, read_outside, answer_kept, voice_check, text,"
+                              " used_saved) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                               (cid, nxt, now, "assistant", None, device, lane,
                                int(read_outside), 1, None,
-                               self._seal(aead, answer.encode("utf-8"), self._aad(cid, nxt))))
+                               self._seal(aead, answer.encode("utf-8"), self._aad(cid, nxt)),
+                               used_saved))
                 c.execute("UPDATE conversations SET updated=?, device=? WHERE id=?",
                           (now, device, cid))
                 # Step 4's writer for a chat that began BEFORE the owner entered
@@ -2738,6 +2753,59 @@ class ChatLog:
                                  "text": text})
         return out
 
+    def recent_own_words(self, limit=60, days=90) -> dict:
+        """For Loose ends (jarvis_loose_ends): the newest chats that can be
+        continued, with the lines the owner typed or spoke themself - never
+        pasted, shared or suggested words - and, for the chat's last message
+        when it is the owner's, whether an answer was kept and which model was
+        asked."""
+        self._housekeeping()
+        out = {"chats": [], "why": "", "hidden": False}
+        if _private_view()["locked"]:
+            out.update(hidden=True, why="Your private lists are hidden. Press Show first.")
+            return out
+        if not self.db_path.exists():
+            return out
+        try:
+            aead = self._cipher()
+        except KeyUnavailable as exc:
+            out["why"] = str(exc)
+            return out
+        since = self._clock() - max(1, int(days)) * 86400
+        kinds = sorted(CONTINUABLE)
+        with self._lock, closing(self._connect()) as c:
+            convs = c.execute(
+                "SELECT id, title, updated FROM conversations"
+                " WHERE archived_at IS NULL AND updated >= ?"
+                f"   AND COALESCE(kind, 'chat') IN ({','.join('?' * len(kinds))})"
+                " ORDER BY updated DESC LIMIT ?",
+                [since, *kinds, max(1, int(limit))]).fetchall()
+            found = []
+            for cid, title_blob, updated in convs:
+                rows = c.execute(
+                    "SELECT idx, at, role, provenance, lane, answer_kept, text FROM turns"
+                    " WHERE conversation_id=? ORDER BY idx", (cid,)).fetchall()
+                found.append((cid, title_blob, updated, rows))
+        for cid, title_blob, updated, rows in found:
+            title = self._title(aead, cid, title_blob)
+            if title == CRISIS_TITLE or not rows:
+                continue
+            last_idx = rows[-1][0]
+            lines = []
+            for idx, at, role, prov, lane, kept, blob in rows:
+                if role != "user" or prov not in ("typed", "voice"):
+                    continue
+                try:
+                    text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+                except Exception:
+                    continue
+                lines.append({"idx": int(idx), "text": text, "at": int(at or 0),
+                              "last": idx == last_idx, "answer_kept": bool(kept),
+                              "lane": str(lane or "")})
+            out["chats"].append({"id": cid, "title": title, "at": int(updated or 0),
+                                 "lines": lines})
+        return out
+
     def _title(self, aead, cid, blob) -> str:
         try:
             return self._open(aead, blob, self._aad(cid, "title")).decode("utf-8")
@@ -2764,11 +2832,11 @@ class ChatLog:
                 return None
             conv = _conv_named(got)
             rows = c.execute("SELECT idx, at, role, provenance, read_outside, answer_kept,"
-                             " text FROM turns WHERE conversation_id=? ORDER BY idx",
+                             " text, used_saved FROM turns WHERE conversation_id=? ORDER BY idx",
                              (cid,)).fetchall()
         aead = self._cipher()
         turns = []
-        for idx, at, role, prov, outside, kept, blob in rows:
+        for idx, at, role, prov, outside, kept, blob, saved in rows:
             try:
                 text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
             except Exception:
@@ -2784,6 +2852,8 @@ class ChatLog:
             elif role == "user":
                 t.update(provenance=prov or "unknown", read_outside=bool(outside),
                          answer_kept=bool(kept))
+            if role == "assistant" and saved is not None:
+                t["used_saved"] = bool(saved)          # absent: no note
             turns.append(t)
         kind = conv["kind"] if conv["kind"] in KINDS else "chat"
         title = self._title(aead, cid, conv["title"])
@@ -4297,6 +4367,9 @@ class ChatLog:
                 row[ix["read_outside"]] = outside
                 row[ix["answer_kept"]] = 1 if role == "user" else 0
                 row[ix["voice_check"]] = None
+                # A summary may repeat anything the chat used.
+                got = [r[ix["used_saved"]] for r in rows]
+                row[ix["used_saved"]] = (1 if 1 in got else None if None in got else 0)
                 pair.append(row)
             rows, plain = pair, [SUMMARY_QUESTION.encode("utf-8"), text.encode("utf-8")]
         with self._lock, closing(self._connect()) as c:
@@ -4535,7 +4608,7 @@ class ChatLog:
     # it was on disk, and never written anywhere else.
 
     _TURN_COLS = ("conversation_id, idx, at, role, provenance, device, lane, read_outside,"
-                  " answer_kept, voice_check, text")
+                  " answer_kept, voice_check, text, used_saved")
 
     def overlapping(self, start: float, end: float, limit: int = 201,
                     only=None, pinned=None) -> dict:
@@ -4690,8 +4763,9 @@ class ChatLog:
                 continue
             for t in h.get("turns") or []:
                 try:
-                    row_cid, idx, _at, role, *_rest, blob = t
-                except (TypeError, ValueError):
+                    row_cid, idx, _at, role = t[:4]
+                    blob = t[10]                        # text (_TURN_COLS)
+                except (TypeError, ValueError, IndexError):
                     continue
                 if role != "user" or not isinstance(blob, (bytes, bytearray)):
                     continue
@@ -4741,7 +4815,7 @@ class ChatLog:
             # "Already learned from before a Forget" goes back with the chat.
             c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
                       (self._hush_key(cid), bytes(h["hush"])))
-        marks = ",".join("?" * 11)
+        marks = ",".join("?" * len(self._TURN_COLS.split(",")))
         now_conv = c.execute("SELECT updated FROM conversations WHERE id=?", (cid,)).fetchone()
         if now_conv is None:
             n = len(CONV_COLS)
@@ -5032,6 +5106,10 @@ def record_turn(body, *, lane: str = "", turn: Optional[dict] = None,
 
 def last_answers(limit=20, days=14) -> dict:
     return _log().last_answers(limit=limit, days=days)
+
+
+def recent_own_words(limit=60, days=90) -> dict:
+    return _log().recent_own_words(limit=limit, days=days)
 
 
 def note_transcript(text: str, *, strictness, model, mode, source: str = "") -> None:

@@ -21,7 +21,7 @@ object AppControlCommand {
     private const val THE = "(?:(?:my|the) )?"
     private const val PHONE = "on (?:my|the|this) phone"
 
-    private val LEAD = Regex(
+    internal val LEAD = Regex(
         "^(?:(?:hey |ok |okay )?atlas[,!.]? |please |can you |could you |would you |will you |" +
             "i want you to |i need you to |go ahead and )+",
     )

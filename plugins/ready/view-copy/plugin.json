@@ -1,0 +1,7 @@
+{
+  "name": "view-copy",
+  "summary": "locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing.",
+  "module": "jarvis_view_copy",
+  "install": "handler",
+  "stack_order": 209
+}

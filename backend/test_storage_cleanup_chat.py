@@ -16,14 +16,16 @@ import sys
 import tempfile
 import time
 import traceback
+import wave
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
 
-require_shipped("jarvis_quick.py", "jarvis_storage_health.py")
+require_shipped("jarvis_quick.py", "jarvis_storage_health.py", "jarvis_call_notes.py")
 
+import jarvis_call_notes as C  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_storage_health as SH  # noqa: E402
 
@@ -45,7 +47,12 @@ def t_sentences():
             "remove old backups": ["old_deploy_snapshots"],
             "empty the set-aside files": ["set_aside"],
             "delete the set aside folder": ["set_aside"],
-            "empty the storage quarantine": ["set_aside"]}
+            "empty the storage quarantine": ["set_aside"],
+            "clear old update backups": ["old_update_backups"],
+            "delete duplicate call recordings": ["duplicate_call_audio"],
+            "clean up spare call audio": ["duplicate_call_audio"],
+            "free up space": ["pycache", "temp_files", "old_update_backups",
+                              "duplicate_call_audio"]}
     for s, cats in want.items():
         i = Q._storage_cleanup(s)
         check(f"matches {s!r}", i is not None and i.name == "storage_cleanup"
@@ -114,8 +121,91 @@ def t_plain_failures():
     check("a crash says nothing was touched", "nothing was touched" in r.reply, r.reply)
 
 
+def _space_world():
+    """A live folder with five updates' backups, and two recordings: one whose
+    audio.pcm is a true second copy and one whose audio.pcm differs."""
+    tmp = Path(tempfile.mkdtemp(prefix="jarvis-space-"))
+    live, data = tmp / "live", tmp / "data"
+    calls = data / "call-recordings"
+    live.mkdir()
+    calls.mkdir(parents=True)
+    for day in range(1, 6):
+        folder = live / f"_jarvis-backup-2026-10-0{day}-010101"
+        folder.mkdir()
+        (folder / "jarvis_hud.py").write_text("x = 1\n", encoding="utf-8")
+    (live / "_jarvis-backup-2026-10-01-010101-endings").mkdir()
+    (live / "_jarvis-backup-2026-10-01-010101-endings" / "a.py").write_text("a\n")
+    (live / "_jarvis-backup-mine").mkdir()              # not a name the script makes
+    sound = bytes(range(256)) * 40
+    for n, spare in (("1", sound), ("2", sound[::-1])):
+        folder = calls / ("call_" + n * 24)
+        folder.mkdir()
+        with wave.open(str(folder / "audio.wav"), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(16000)
+            wav.writeframes(sound)
+        (folder / "audio.pcm").write_bytes(spare)
+        (folder / "receipt.json").write_text('{"status": "done"}', encoding="utf-8")
+    roots = [{"id": SH.LIVE, "label": "live", "path": live},
+             {"id": SH.USERDATA, "label": "data", "path": data}]
+    return live, calls, roots
+
+
+def _run_space_card(outcome):
+    live, calls, roots = _space_world()
+    before = sorted(str(p) for p in live.parent.rglob("*"))
+    seen = {}
+
+    def gate(action, detail, prompt):
+        seen["text"] = prompt
+        seen["during"] = sorted(str(p) for p in live.parent.rglob("*"))
+        return type("V", (), {"outcome": outcome, "tier": "ask", "reason": ""})()
+
+    old = os.environ.get(C.ROOT_ENV)
+    os.environ[C.ROOT_ENV] = str(calls)
+    try:
+        status, out = SH.request_apply(
+            {"categories": ["old_update_backups", "duplicate_call_audio"]},
+            gate=gate, tier_of=lambda a: "ask", spawn=lambda fn: fn(), roots=roots)
+    finally:
+        if old is None:
+            os.environ.pop(C.ROOT_ENV, None)
+        else:
+            os.environ[C.ROOT_ENV] = old
+        SH._reset_for_tests()
+    return live, calls, before, seen, status, out
+
+
+def t_space_asks_first():
+    live, calls, before, seen, status, out = _run_space_card("approved")
+    check("a card is raised", status == 202, str(out))
+    check("nothing is deleted while the card waits", seen.get("during") == before)
+    text = seen.get("text", "")
+    check("the card says free up space and lists both kinds",
+          text.startswith("Free up space") and "_jarvis-backup-2026-10-01-010101" in text
+          and "audio.pcm" in text, text)
+    left = sorted(p.name for p in live.iterdir())
+    check("after yes: the newest 3 updates' backups and other folders stay",
+          left == ["_jarvis-backup-2026-10-03-010101", "_jarvis-backup-2026-10-04-010101",
+                   "_jarvis-backup-2026-10-05-010101", "_jarvis-backup-mine"], str(left))
+    one = calls / ("call_" + "1" * 24)
+    two = calls / ("call_" + "2" * 24)
+    check("after yes: only the true second copy of a recording goes",
+          not (one / "audio.pcm").exists() and (one / "audio.wav").is_file()
+          and (two / "audio.pcm").is_file() and (two / "audio.wav").is_file())
+
+
+def t_space_no_keeps_everything():
+    live, calls, before, seen, status, out = _run_space_card("denied")
+    check("a card was raised", status == 202 and bool(seen), str(out))
+    check("after no: every file is still there",
+          sorted(str(p) for p in live.parent.rglob("*")) == before)
+
+
 def main():
-    for fn in (t_sentences, t_card_raised_nothing_deleted, t_plain_failures):
+    for fn in (t_sentences, t_card_raised_nothing_deleted, t_plain_failures,
+               t_space_asks_first, t_space_no_keeps_everything):
         print("\n-- " + fn.__name__ + " " + "-" * 40)
         try:
             fn()

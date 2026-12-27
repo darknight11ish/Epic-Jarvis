@@ -25,7 +25,7 @@ export const LABEL = Object.freeze({
   plain: "Plain",
 });
 export const WHY = Object.freeze({
-  warm: "Friendly and short, like a helpful person. No gushing, no filler and no emoji unless you use them.",
+  warm: "Friendly and short, like a helpful person. No gushing, no filler and an emoji only now and then.",
   plain: "Neutral and businesslike: just the answer, with no small talk.",
 });
 export const SAID = Object.freeze({

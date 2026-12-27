@@ -132,6 +132,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   "calendar_read", "notes_search", "append_obsidian_daily", "create_joplin_note",
   "append_logseq_journal", "set_timer", "set_reminder", "todo_add", "todo_done",
   "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "protect_from_jarvis", "github_search", "send_file_to_phone",
+  // Changing the Atlas calendar from chat (2026-12-26); one card per event
+  "calendar_write",
   // The Obsidian vault's three composites (2026-11-30, PR-N1)
   "vault_read", "vault_write", "vault_delete",
   // Quiz me (2026-12-02)
@@ -147,6 +149,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // The everyday helpers that used to be "not this slice" (9)
   "calculator", "memory_search", "file_read", "web_search", "my_files",
   "propose_plan", "change_setting", "feature_guide",
+  // A picture card in the answer (2026-12-26): it draws and changes nothing.
+  "show_visual",
   // Reading one file of code inside a folder you listed (2026-11-09): the read
   // half of "Jarvis takes over dev work", decided under file_read's own action
   "project_read",

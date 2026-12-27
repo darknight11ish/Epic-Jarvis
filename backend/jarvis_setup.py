@@ -2412,10 +2412,22 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     """Wire the four /api/setup routes onto the HUD's Handler. Every other
     request goes untouched. Origin and token are checked FIRST, exactly like
     every other route, and nothing is read before both pass."""
+    if getattr(getattr(Handler, "do_POST", None), "_jarvis_setup", False):
+        return "  setup      Setup questionnaire (already on)"
+    # The welcome setup (jarvis_welcome.py, 2026-12-26: scan, presets as jobs,
+    # downloads, tests) rides on this ONE call, so it adds no patch. It wraps the
+    # handler FIRST, so these routes sit on top and pass every other request down
+    # to it; its own install() checks origin and token first, like these routes.
+    welcome = ""
+    try:
+        import jarvis_welcome
+        welcome = "\n" + jarvis_welcome.install(Handler, origin_ok=origin_ok,
+                                                token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        welcome = (f"\n  welcome    NOT ON ({type(exc).__name__}) - the welcome setup is off"
+                   "\n             until jarvis_welcome.py is back: run apply-patches.ps1 again")
     get0 = getattr(Handler, "do_GET", None)
     post0 = getattr(Handler, "do_POST", None)
-    if getattr(post0, "_jarvis_setup", False):
-        return "  setup      Setup questionnaire (already on)"
 
     def _allowed(self) -> bool:
         try:
@@ -2491,4 +2503,4 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     Handler.do_POST = do_POST
     return ("  setup      Personalize Jarvis questionnaire "
             "(GET /api/setup, POST /api/setup/plan, POST /api/setup/apply, "
-            "POST /api/setup/progress)")
+            "POST /api/setup/progress)" + welcome)

@@ -322,7 +322,8 @@ object SettingsSearch {
             label = "tutorial; onboarding; quiz; " +
                 "Personalize Atlas; customization quiz; setup quiz; " +
                 "setup questionnaire; first-time setup; how Atlas behaves; " +
-                "starting out; recommended setup; what would change",
+                "starting out; recommended setup; what would change; " +
+                "welcome setup; start here; scan this PC; choose models; graphics cards",
             quotes = listOf(
                 "Questions about how you want Jarvis to behave, in short sections.",
                 "This screen only shows what your answers would change.",
@@ -353,13 +354,17 @@ object SettingsSearch {
             key = "app-control", title = "App control",
             label = "control my phone; " +
                 "Accessibility service; let Atlas control this phone; " +
-                "apps Atlas may act in; allow-list; one approval card per step",
+                "apps Atlas may act in; allow-list; one approval card per step; " +
+                "your own commands; saved commands",
             quotes = listOf(
                 "Off by default. Atlas can only act while this is on, only in the apps " +
                     "you add below, and only after you approve ONE step on your PC. " +
                     "Android's own Accessibility switch is separate and must be on too.",
             ),
-            source = SCREEN + listOf(PLATES + "AppControlPlate.kt", "data/AppControl.kt"),
+            source = SCREEN + listOf(
+                PLATES + "AppControlPlate.kt", PLATES + "AppCommandsPlate.kt",
+                "data/AppControl.kt", "data/AppCommands.kt",
+            ),
         ),
         Row(
             key = "web-search", title = "Web search",
@@ -473,7 +478,8 @@ object SettingsSearch {
     ) + listOf(
         Row(
             key = "security", title = "Security",
-            label = "password; fingerprint; face unlock; PIN; privacy; screenshots; screen capture; swipe; " +
+            label = "password; fingerprint; face unlock; PIN; pattern; Atlas PIN; Atlas pattern; unlock; " +
+                "privacy; screenshots; screen capture; swipe; " +
                 "Lock and fingerprint settings; App lock; screen lock; approvals",
             // The names the Security screen prints, in the order it draws them
             // (SecurityScreen.kt: app-lock, live-end, approvals, private,
@@ -490,6 +496,7 @@ object SettingsSearch {
                 "Fingerprint for private lists",
                 "Hide memory lists and chat history",
                 "What counts as you",
+                "Fingerprint also works",
             ),
             quotes = listOf("Lock and fingerprint settings"),
             // The switches are DRAWN in SecurityScreen.kt, which is the file
@@ -639,6 +646,16 @@ object SettingsSearch {
             quotes = listOf("Show or hide menus"),
             source = JUMP + SCREEN + listOf(PLATES + "MenuVisibilityPlate.kt"),
         ),
+        // "Reach Atlas from anywhere" (2026-12-26, ReachAtlasPlate.kt): the
+        // words live in net/ReachWords.kt.
+        Row(
+            key = "reach-atlas", title = "Reach Atlas from anywhere",
+            label = "shortcuts to Atlas; open Atlas from another app; assistant; " +
+                "home button; hold the home button; share; share sheet; highlight text; " +
+                "select text; Ask Atlas; tile; widget; app icon",
+            quotes = listOf("Hold the home button", "Share from any app", "Highlight words"),
+            source = JUMP + listOf("net/ReachWords.kt", PLATES + "ReachAtlasPlate.kt"),
+        ),
         Row(
             key = "floating-avatar", title = "Floating Jarvis",
             // The live activity panel's settings live in this row too
@@ -729,7 +746,9 @@ object SettingsSearch {
             label = "how often; to do list; carry over; rollover; maximum; quotas; " +
                 "How much Atlas does at once; how long you can undo; " +
                 "how long it waits before it reads something of yours; " +
-                "changing something here may take effect at once or ask you on the PC first",
+                "changing something here may take effect at once or ask you on the PC first; " +
+                "warn me that some sites forbid automated sign-in; " +
+                "carry on a dropped file send from your phone",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.

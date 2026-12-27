@@ -65,6 +65,7 @@ import com.jarvis.client.data.PipLayout
 import com.jarvis.client.data.PipMode
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.PipWords
+import com.jarvis.client.data.AtlasLock
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.data.SettingsBackup
@@ -93,6 +94,7 @@ import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.Upload
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import com.jarvis.client.platform.ApprovalKey
+import com.jarvis.client.platform.AtlasLockStore
 import com.jarvis.client.platform.CrashLog
 import com.jarvis.client.platform.DeviceSecure
 import com.jarvis.client.platform.DisplayRate
@@ -113,7 +115,9 @@ import com.jarvis.client.ui.NavBackHandler
 import com.jarvis.client.ui.NavScreens
 import com.jarvis.client.ui.OpenPlace
 import com.jarvis.client.ui.Screen
+import com.jarvis.client.ui.reach
 import com.jarvis.client.ui.SettingsSearch
+import com.jarvis.client.ui.approval.AtlasLockPrompt
 import com.jarvis.client.ui.approval.BiometricGate
 import com.jarvis.client.ui.approval.CardWaitingLine
 import com.jarvis.client.ui.rememberNavState
@@ -1657,6 +1661,14 @@ class MainActivity : FragmentActivity() {
         // `paired` is: a rotation must not drop the owner out of the screen
         // they are typing into.
         var repairing by rememberSaveable { mutableStateOf(false) }
+        // "Just this phone" (2026-12-26, offline/PhoneOnly.kt): the owner's
+        // choice on the first screen, and whether its set-up was finished.
+        // Being paired always wins over both (PhoneOnly.mode).
+        var phoneOnlyChosen by rememberSaveable { mutableStateOf(JarvisRuntime.phoneOnlyChosen()) }
+        var phoneOnlySetUp by rememberSaveable { mutableStateOf(JarvisRuntime.phoneOnlySetUpDone()) }
+        // "Connect to my PC" was tapped on the first screen (or the "needs a
+        // PC" page): today's pairing screen, until it connects or Back.
+        var choosePairing by rememberSaveable { mutableStateOf(false) }
         // The address being typed on the pairing screen, held here rather than
         // inside it. The screen leaves composition when the owner opens Platform
         // checks or Help, and it used to take the typed address with it; Checks
@@ -2331,6 +2343,8 @@ class MainActivity : FragmentActivity() {
         // The spending table's id under that answer (an id only; the table is
         // fetched and held in memory by the screen that draws it).
         val answerTableId by chat.tableId.collectAsState()
+        // The picture card's id under that answer (an id only).
+        val answerVisualId by chat.visualId.collectAsState()
         // The changes that answer made, for its Undo button (receipt ids only;
         // whether each can still be undone is read by the screen).
         val answerUndoIds by chat.undoIds.collectAsState()
@@ -2420,6 +2434,7 @@ class MainActivity : FragmentActivity() {
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
         val answerButtons by chat.answerButtons.collectAsState()
+        val answerEmoji by chat.emoji.collectAsState()
         val answerUsage by chat.answerUsage.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
@@ -2432,6 +2447,8 @@ class MainActivity : FragmentActivity() {
         // question ("Looked at: Chrome screen · words only"), or null. Only
         // the app's name and how it was read - never the words themselves.
         val lookLine by com.jarvis.client.net.ScreenLook.line.collectAsState()
+        // The same look sorted, for "Show what Atlas sees" under that chip.
+        val lookSeen by com.jarvis.client.net.ScreenLook.seen.collectAsState()
         // The PC's "Watch with me", said on this phone too. "Watching ended"
         // is not shown here (endedAgo is past its display time): it is a
         // notice for the screen being watched, and the sign just goes away.
@@ -2585,6 +2602,12 @@ class MainActivity : FragmentActivity() {
                     val nowLook = appearance.look.value
                     if (nowLook.tabDots == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(tabDots = on))
+                }
+                // Simple Home (2026-12-26, ui/screens/SimpleHome.kt).
+                "simple_home" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.simpleHome == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(simpleHome = on))
                 }
                 "answer_thumbs" -> {
                     val nowLook = appearance.look.value
@@ -2773,12 +2796,27 @@ class MainActivity : FragmentActivity() {
                     }
                     if (next == now) JarvisRuntime.setNotice(already) else changeSecurity(next)
                 }
+                // "Set the Atlas lock to a PIN" (2026-12-26). Every change asks
+                // for the current lock first, and a new PIN or pattern is typed
+                // on this phone, never in chat (changeSecurity).
+                "unlock_method" -> {
+                    val now = currentSecurity()
+                    val want = com.jarvis.client.net.AppSettingRoute.unlockMethod(change.value)
+                    when (want) {
+                        null -> Unit
+                        now.method -> JarvisRuntime.setNotice(already)
+                        else -> changeSecurity(now.copy(method = want, atlasFingerprint = false))
+                    }
+                }
                 // The phone's own voice, look and update settings (2026-12-20,
                 // the settings review): each through the same setter its
                 // Settings row calls. None of them touches security.
                 "interrupt" ->
                     if (settings.interrupt.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setInterrupt(change.value)
+                "idle_ping" ->
+                    if (settings.idlePing.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setIdlePing(change.value)
                 "live_talk_over" ->
                     if (settings.liveBargeStyle.value == change.value) JarvisRuntime.setNotice(already)
                     else settings.setLiveBargeStyle(change.value)
@@ -3475,6 +3513,10 @@ class MainActivity : FragmentActivity() {
             // locked." itself (§4, §9.1) instead of mirroring the lock screen,
             // and the real screen (and its fingerprint ask) comes back the
             // moment the window expands.
+            // Atlas's own PIN or pattern screen, over whatever is shown - the
+            // lock screen included. Nothing is drawn until it is asked for.
+            if (!pipNow.value) com.jarvis.client.ui.approval.AtlasLockHost()
+
             if (pipNow.value) {
                 com.jarvis.client.ui.PipWindow(
                     layout = pipLayout,
@@ -3501,6 +3543,7 @@ class MainActivity : FragmentActivity() {
                 // can see. Composed after NavBackHandler, so it wins.
                 BackHandler(onBack = { moveTaskToBack(true) })
                 LockedScreen(
+                    detail = SecurityRules.lockedDetail(security),
                     message = lockMessage.value,
                     busy = ownerCheckBusy.value,
                     onUnlock = ::unlockApp,
@@ -3509,6 +3552,58 @@ class MainActivity : FragmentActivity() {
                 // Asked once as the lock screen appears. A dismissed prompt
                 // is an answer: it is not asked again until Unlock is tapped.
                 LaunchedEffect(Unit) { unlockApp() }
+                return@JarvisTheme
+            }
+
+            // "Just this phone" (2026-12-26, offline/PhoneOnly.kt). Being paired
+            // always wins; a phone that had a desktop saved (a lost or refused
+            // key) goes straight to pairing, as before, and never quietly
+            // becomes "just this phone".
+            val phoneOnlyMode = com.jarvis.client.offline.PhoneOnly.mode(paired, phoneOnlyChosen) ==
+                com.jarvis.client.offline.PhoneOnly.Mode.JUST_THIS_PHONE
+            val pairingExempt = nav.current == Screen.CHECKS || nav.current == Screen.FAQ ||
+                nav.current == Screen.SECURITY || nav.current == Screen.SETTINGS
+            val hadDesktop = JarvisRuntime.settings.host.value.isNotBlank()
+            if (!paired && (choosePairing || (phoneOnlyMode && repairing))) {
+                // Back from today's pairing screen returns to where the owner chose it.
+                BackHandler { choosePairing = false; repairing = false }
+            }
+            if (!paired && !repairing && !phoneOnlyChosen && !choosePairing && !hadDesktop && !pairingExempt) {
+                com.jarvis.client.ui.screens.WelcomeScreen(
+                    onConnect = { choosePairing = true },
+                    onThisPhone = {
+                        JarvisRuntime.choosePhoneOnly(true)
+                        phoneOnlyChosen = true
+                        nav.resetTo(Screen.HOME)
+                    },
+                    onOpenHelp = { nav.go(Screen.FAQ) },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+            if (phoneOnlyMode && !repairing && !choosePairing && !phoneOnlySetUp) {
+                com.jarvis.client.ui.screens.PhoneOnlySetUpScreen(
+                    onDone = {
+                        // Offline goes on at the end of set-up (the design's
+                        // starting position for a phone with no PC).
+                        com.jarvis.client.offline.PhoneOfflineAndroid.setOn(this@MainActivity, true)
+                        JarvisRuntime.phoneOnlySetUpDone(true)
+                        phoneOnlySetUp = true
+                        JarvisRuntime.setNotice(com.jarvis.client.offline.PhoneOnlyWords.OFFLINE_NOW_ON)
+                        nav.resetTo(Screen.HOME)
+                    },
+                    modifier = root,
+                )
+                return@JarvisTheme
+            }
+            if (phoneOnlyMode && !repairing && !choosePairing &&
+                nav.current.reach() == com.jarvis.client.ui.Reach.NEEDS_PC
+            ) {
+                com.jarvis.client.ui.screens.NeedsPcScreen(
+                    onConnect = { choosePairing = true },
+                    onBack = { nav.resetTo(Screen.HOME) },
+                    modifier = root,
+                )
                 return@JarvisTheme
             }
 
@@ -3526,7 +3621,7 @@ class MainActivity : FragmentActivity() {
             // 16, 2026-09-27): its own Security link must stay reachable
             // mid-pair, same as Checks's. Its voice and Appearance links stay
             // null/absent until paired, exactly as they already are on Checks.
-            if ((!paired || repairing) &&
+            if ((!paired || repairing) && (!phoneOnlyMode || repairing || choosePairing) &&
                 nav.current != Screen.CHECKS && nav.current != Screen.FAQ &&
                 nav.current != Screen.SECURITY && nav.current != Screen.SETTINGS
             ) {
@@ -3609,6 +3704,13 @@ class MainActivity : FragmentActivity() {
                                 connected = true
                                 busy = false
                                 paired = true
+                                // A PC was added: Atlas becomes the full one. The
+                                // phone's notes and models stay where they are.
+                                choosePairing = false
+                                if (phoneOnlyChosen) {
+                                    JarvisRuntime.choosePhoneOnly(false)
+                                    phoneOnlyChosen = false
+                                }
                                 // The first pairing on this phone queues the
                                 // one-time "Background restart" offer on Home
                                 // (walk-through C9). Offered, never asked for
@@ -4762,6 +4864,7 @@ class MainActivity : FragmentActivity() {
                             security = security,
                             availability = availability,
                             onChange = ::changeSecurity,
+                            onChangeOwnLock = ::changeOwnLock,
                             onOpenLockSettings = ::openLockSettings,
                             onBack = {
                                 securityNotice.value = null
@@ -4786,6 +4889,9 @@ class MainActivity : FragmentActivity() {
                         // owner's own file names, so it gets the same
                         // hidden-lists state the Brain's plates do: while it is
                         // on, no name is asked for or shown.
+                        onRequestAssistantRole = { requestAssistantRole() },
+                        onOpenAssistantSettings = ::openAssistantSettings,
+                        assistantRoleNote = assistantRoleNote.value,
                         privateHidden = privateHidden,
                         // "Phone settings backup" (2026-11-13, the copy-over
                         // wave): this phone's OWN settings, sealed into one
@@ -5131,6 +5237,7 @@ class MainActivity : FragmentActivity() {
                         state = HomeState(
                             link = link,
                             linkDetail = linkDetail,
+                            phoneOnly = phoneOnlyMode,
                             phoneFallbackReady = run {
                                 // Read so Home redraws when the switch changes from a chat
                                 // sentence ("turn on the phone's model", 2026-12-12).
@@ -5145,7 +5252,7 @@ class MainActivity : FragmentActivity() {
                                     JarvisRuntime.phoneSpeechSettings(this@MainActivity).engine,
                                 )
                             },
-                            vpnLine = vpnLine,
+                            vpnLine = if (phoneOnlyMode) null else vpnLine,
                             stale = stale,
                             activity = activity,
                             faceState = faceState,
@@ -5197,6 +5304,7 @@ class MainActivity : FragmentActivity() {
                             faceSize = faceSize,
                             faceFraction = look.faceFraction,
                             navAlwaysShown = look.navAlwaysShown,
+                            simpleHome = look.simpleHome,
                             // Dots on the tabs row and thumbs under answers (2026-12-19).
                             tabDots = com.jarvis.client.ui.TabDots.dotted(
                                 enabled = look.tabDots,
@@ -5289,6 +5397,7 @@ class MainActivity : FragmentActivity() {
                             attachBusy = attachBusy.value,
                             sharedLine = sharedHeld?.let { Provenance.sharedLine(it) },
                             lookLine = lookLine,
+                            lookSeen = lookSeen,
                             watchSign = watchSign,
                             watchAlong = watchAlong?.takeIf { it.busy },
                             phoneWatchOffered = security.screenRead,
@@ -5326,12 +5435,14 @@ class MainActivity : FragmentActivity() {
                             // own line in the same place).
                             answerAtMs = answerAt,
                             answerTableId = answerTableId,
+                            answerVisualId = answerVisualId,
                             answerUndoIds = answerUndoIds,
                             crisisAnswer = crisisAnswer,
                             cloudOffer = cloudOffer,
                             cloudCard = cloudCard,
                             choices = answerChoices,
                             answerButtons = answerButtons,
+                            answerEmoji = answerEmoji,
                             inboxTidy = inboxTidyHeld?.let { held ->
                                 com.jarvis.client.net.InboxTidy.strip(
                                     com.jarvis.client.net.InboxTidy.aged(
@@ -5691,6 +5802,9 @@ class MainActivity : FragmentActivity() {
                                 // PC's handshake says it has the count-only read.
                                 onLoadRetrieveCount = { q -> JarvisRuntime.retrieveCount(q) },
                                 onLoadSpendingTable = { tid -> JarvisRuntime.spendingTable(tid) },
+                                // The picture card under an answer, and saving it.
+                                onLoadVisual = { vid -> JarvisRuntime.visualCard(vid) },
+                                onExportVisual = { card, format -> JarvisRuntime.exportVisual(card, format) },
                                 // Undo under the answer: a read, then a request
                                 // for the PC's own approval card - never its answer.
                                 onReadUndo = { ids -> JarvisRuntime.undoChangeRead(ids) },
@@ -6015,6 +6129,7 @@ class MainActivity : FragmentActivity() {
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
                                 onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
+                                onReact = { emoji -> scope.launch { chat.react(emoji) } },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no
                                 // card. Held on a stale link in the runtime.
@@ -6045,6 +6160,10 @@ class MainActivity : FragmentActivity() {
                                     requestBatteryExemption()
                                 },
                                 onDismissKeepAlive = { JarvisRuntime.settings.answerKeepAliveOffer() },
+                                onSetSimpleHome = { on ->
+                                    val nowLook = appearance.look.value
+                                    if (nowLook.simpleHome != on) appearance.setLook(nowLook.copy(simpleHome = on))
+                                },
                             )
                         },
                         modifier = root,
@@ -6526,6 +6645,7 @@ class MainActivity : FragmentActivity() {
      * count as being away ([LockSession.endCheck]).
      */
     private suspend fun withOwnerCheck(check: suspend () -> CheckOutcome): CheckOutcome {
+        dropStaleFingerprint()
         lockSession.beginCheck()
         var outcome = CheckOutcome.CANCELLED
         try {
@@ -6593,18 +6713,34 @@ class MainActivity : FragmentActivity() {
      * Every Security change comes through here. Tightening is saved at once,
      * unless it would lock the owner out ([SecurityRules.refuseTightening]).
      * Loosening waits for a check with the method in force NOW - the
-     * stricter one, when the method itself is what is being loosened.
+     * stricter one, when the method itself is what is being loosened. So does
+     * any change to the lock itself ([SecurityRules.lockChanged]), and a new
+     * Atlas PIN or pattern is chosen only after that check ([saveLock]).
      */
     private fun changeSecurity(to: Security) {
         val from = currentSecurity()
         if (to == from || ownerCheckBusy.value) return
         securityNotice.value = null
-        if (!SecurityRules.loosens(from, to)) {
+        val lockChanged = SecurityRules.lockChanged(from, to)
+        if (lockChanged || !SecurityRules.loosens(from, to)) {
             val refused = SecurityRules.refuseTightening(to, BiometricGate.availability(this, to.method))
             if (refused != null) {
                 securityNotice.value = refused
                 return
             }
+        }
+        if (lockChanged) {
+            ownerCheck(
+                title = "Change your lock",
+                method = from.method,
+                whatStays = "nothing was changed",
+                onStop = { securityNotice.value = it },
+            ) {
+                lifecycleScope.launch { saveLock(from, to) }
+            }
+            return
+        }
+        if (!SecurityRules.loosens(from, to)) {
             // The owner is the one holding the phone: turning the lock on
             // does not lock them out of the screen they are on.
             if (to.appLock && !from.appLock) lockSession.lockTurnedOn()
@@ -6631,6 +6767,68 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * A change to the lock itself, after the current lock was passed. A new
+     * Atlas PIN or pattern is typed twice and saved before the setting points
+     * at it; backing out changes nothing. Only the two lock fields are written,
+     * so nothing changed elsewhere meanwhile is put back.
+     */
+    private suspend fun saveLock(from: Security, to: Security, newSecret: Boolean = false) {
+        val store = AtlasLockStore(this)
+        val own = to.method.ownLock
+        var fingerprint = own != null && to.atlasFingerprint
+        if (own != null && (newSecret || from.method != to.method)) {
+            val chosen = AtlasLockPrompt.create(own)
+            if (chosen == null) {
+                securityNotice.value = "Nothing was changed."
+                return
+            }
+            val saved = withContext(Dispatchers.Default) { store.save(own, chosen.secret) }
+            if (!saved) {
+                securityNotice.value = "That ${own.word} could not be saved, so nothing was changed."
+                return
+            }
+            fingerprint = chosen.fingerprintToo
+        }
+        if (fingerprint && !store.armFingerprint()) {
+            fingerprint = false
+            securityNotice.value = AtlasLock.FINGERPRINT_NOT_ON
+        }
+        if (!fingerprint) store.disarmFingerprint()
+        JarvisRuntime.settings.setSecurity(
+            currentSecurity().copy(method = to.method, atlasFingerprint = fingerprint),
+        )
+        if (own == null) store.clear()
+        lockTick.intValue += 1
+    }
+
+    /** "Change Atlas PIN" (or pattern) in Security: the current one first. */
+    private fun changeOwnLock() {
+        val now = currentSecurity()
+        if (now.method.ownLock == null || ownerCheckBusy.value) return
+        securityNotice.value = null
+        ownerCheck(
+            title = "Change your lock",
+            method = now.method,
+            whatStays = "nothing was changed",
+            onStop = { securityNotice.value = it },
+        ) {
+            lifecycleScope.launch { saveLock(now, now, newSecret = true) }
+        }
+    }
+
+    /**
+     * A fingerprint added or removed since the owner allowed it with Atlas's
+     * own lock: it stops counting, and Atlas says so once.
+     */
+    private fun dropStaleFingerprint() {
+        val s = currentSecurity()
+        if (s.method.ownLock == null || !s.atlasFingerprint) return
+        if (AtlasLockStore(this).fingerprintSignature() != null) return
+        JarvisRuntime.settings.setSecurity(s.copy(atlasFingerprint = false))
+        JarvisRuntime.setNotice(AtlasLock.FINGERPRINT_CHANGED)
     }
 
     /**
@@ -6662,6 +6860,8 @@ class MainActivity : FragmentActivity() {
         if (!isChangingConfigurations) JarvisRuntime.setInSight(false)
         // A rotation stops and restarts the activity. That is not "away".
         if (!isChangingConfigurations) lockSession.left(SystemClock.elapsedRealtime())
+        // Leaving Atlas closes its own PIN screen, as Android closes its prompt.
+        if (!isChangingConfigurations) com.jarvis.client.ui.approval.AtlasLockPrompt.cancel()
     }
 
     override fun onResume() {
@@ -6681,6 +6881,7 @@ class MainActivity : FragmentActivity() {
         // can have been dropped while the app was away.
         DisplayRate.setChosenHz(JarvisRuntime.appearance.screenRate.value)
         DisplayRate.applyChosen(this, window.peekDecorView())
+        if (JarvisRuntime.isInitialized) dropStaleFingerprint()
         if (JarvisRuntime.isPaired()) {
             // Cheap, and safe to call on resume — the doc says so explicitly.
             lifecycleScope.launch { JarvisRuntime.refreshStatus() }

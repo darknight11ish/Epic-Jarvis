@@ -28,6 +28,8 @@ class LooseEndsTest {
         assertEquals(listOf("asked:c:3"), v.maybe.map { it.key })
         assertEquals(listOf("jobs:2"), v.old.map { it.key })
         assertEquals("2 weeks", v.fade.single { it.picked }.label)
+        assertNull(v.catchUp)
+        assertEquals(false, LooseEnds.parse(obj("""{"catch_up":false,"items":[],"types":[]}"""))!!.catchUp)
         assertNull(LooseEnds.parse(obj("""{"ok":true}""")))
     }
 

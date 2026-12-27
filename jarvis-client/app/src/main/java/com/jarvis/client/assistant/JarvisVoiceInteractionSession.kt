@@ -144,6 +144,7 @@ class JarvisVoiceInteractionSession(
             is LookGate.Outcome.Looked -> ScreenLook.hold(
                 app = outcome.app,
                 words = outcome.words.text,
+                outline = outcome.words.outline,
                 shown = false, // Jarvis shows the chip once it is open and unlocked
             )
         }

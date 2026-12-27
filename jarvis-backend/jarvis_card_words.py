@@ -158,6 +158,7 @@ TITLES = {
     "skill_market_fetch": "download one skill from an outside market to check it",
     # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
     "remove_model": "remove a model from this PC",
+    "move_model": "move a model to another drive",
     # jarvis_ollama_update.py (2026-12-21): ONE card per update.
     "update_ollama": "update Ollama, the program that runs your local models",
     # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
@@ -401,6 +402,8 @@ TITLES = {
     "organize_obsidian_vault": "organize your Obsidian vault with tags and Maps of Content",
     # "Send a file to the phone" (2026-10-31, the owner's ask; Gemini Q7).
     "send_file_to_phone": "send a file from your PC to your phone",
+    # The chat calendar tool (2026-12-26): one event, one card.
+    "calendar_write": "add, change or remove an event on your Atlas calendar",
     # "Protected from Atlas" (jarvis_protection.py, 2026-10-31): adding an
     # entry, and removing one (which is loosening, so it asks too).
     "protect_item": "protect a folder, file or program from Atlas",
@@ -496,6 +499,8 @@ TITLES = {
     "transcript_clean_write": "make a clean copy of a transcript",
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
     "family_book_write": "make a Word draft of a book from transcripts",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
+    "make_view_copy": "make a locked view copy for someone",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -574,6 +579,7 @@ SUMMARY = {
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",
+    "move_model": "move a model",
     "update_ollama": "update the Ollama program",
     "live_cloud_voice": "use Gemini's voice for this Live session",
     "live_cloud_tool_result": "send a tool's result to the cloud",
@@ -739,6 +745,8 @@ SUMMARY = {
     "organize_obsidian_vault": "organize your Obsidian vault",
     # "Send a file to the phone" (2026-10-31): ONE file, one card
     "send_file_to_phone": "send one file from your folders to your phone",
+    # The chat calendar tool (2026-12-26): one event, one card.
+    "calendar_write": "change your Atlas calendar",
     # "Protected from Atlas" (2026-10-31): one card each way
     "protect_item": "protect a folder, file or program from Atlas",
     "unprotect_item": "stop protecting a folder, file or program",
@@ -814,6 +822,8 @@ SUMMARY = {
     "transcript_clean_write": "make a clean copy of a transcript",
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
     "family_book_write": "make a Word draft of a book from transcripts",
+    # A locked view copy (jarvis_view_copy.py, 2026-12-26): a file of what was ticked.
+    "make_view_copy": "make a locked view copy for someone",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

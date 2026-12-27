@@ -221,6 +221,8 @@ object OpenPlace {
         // lands on it rather than the top of Settings; the changes themselves
         // are made on the PC.
         "setup-questionnaire" to Where.Go(Screen.SETTINGS, "setup-questionnaire"),
+        // The welcome setup is drawn inside the same row (2026-12-26).
+        "welcome-setup" to Where.Go(Screen.SETTINGS, "setup-questionnaire"),
         // "All features and abilities" (2026-10-22, #749): the phone's own
         // directory row (SettingsScreen.kt, item "all-features"), so "open all
         // features and abilities" lands on it. A PHONE-ONLY registry Section:

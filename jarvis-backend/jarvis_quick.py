@@ -697,6 +697,71 @@ def _voice_speed(s: str) -> Optional[Intent]:
     return None
 
 
+def _one_subscription(text) -> bool:
+    """True when the whole message adds one subscription or one Facebook
+    draft, so "..., renews on the 5th and remind me 7 days before" (or a post
+    whose words hold "and") is not split into two requests."""
+    got = _subscription_phrase(text)
+    if got is not None and str(got.f["op"].get("op", "")).startswith("add"):
+        return True
+    got = _post_phrase(text)
+    return got is not None and got.f["op"].get("op") in ("new", "edit")
+
+
+def _post_phrase(text) -> Optional[Intent]:
+    """A Facebook post kept ready (jarvis_post_drafts.py, 2026-12-26): "draft a
+    facebook post for Garden Club on Saturday at 10: ...", "show my Garden Club
+    post". Read from the message as typed, long and many-lined ones too. A
+    sentence about one draft is taken only when that draft is here."""
+    try:
+        import jarvis_post_drafts as PD
+        op = PD.parse(text)
+        if op is None or not PD.claims(op):
+            return None
+    except Exception:                                           # noqa: BLE001
+        return None
+    return Intent("post_drafts", {"op": op})
+
+
+def _run_post_drafts(intent: Intent, sched, now: float, messages=None) -> Result:
+    """Answered by code. Atlas posts nothing: it keeps the words and reminds."""
+    try:
+        import jarvis_post_drafts as PD
+        return Result(PD.run(intent.f["op"], sched=sched, now=now, messages=messages),
+                      intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"I could not use your post drafts ({type(exc).__name__}).",
+                      intent.name)
+
+
+def _subscription_phrase(text) -> Optional[Intent]:
+    """The owner's subscription list (jarvis_subscriptions.py, 2026-12-26):
+    "add a subscription: ...", "what subscriptions do I have", "when does
+    Netflix renew". Read from the owner's own words as typed, so a name keeps
+    its capitals. A sentence about one entry is taken only when that entry is
+    on the list, so "I cancelled the dentist" goes on as before."""
+    try:
+        import jarvis_subscriptions as SUB
+        op = SUB.parse(text)
+        if op is None or not SUB.claims(op):
+            return None
+    except Exception:                                           # noqa: BLE001
+        return None
+    return Intent("subscriptions", {"op": op})
+
+
+def _run_subscriptions(intent: Intent, sched, now: float) -> Result:
+    """Answered by code from the list; marked private, so it is not read aloud
+    to the room and its words are not treated as anything to learn."""
+    try:
+        import jarvis_subscriptions as SUB
+        return Result(SUB.run(intent.f["op"], sched=sched, now=now), intent.name,
+                      private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"I could not use your subscription list ({type(exc).__name__}).",
+                      intent.name)
+
+
 def _habit_phrase(s: str) -> Optional[Intent]:
     # Reached through the scheduler, never by name: this module can learn
     # facts, and a habit's words and ticks must never be reachable from it
@@ -1454,8 +1519,31 @@ def _cal_new_start(ev: dict, said: str, now: float):
             f"{lt.tm_hour:02d}:{lt.tm_min:02d}", at)
 
 
-def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
+def _cal_moved_fields(ev: dict, date: str, clock_at: Optional[str]) -> dict:
+    """The fields that change when `ev` moves to `date` (and `clock_at`, when a
+    time was said): the event keeps its length, in days and in hours."""
     import datetime as _dt
+    old_day = _dt.date.fromisoformat(str(ev["date"]))
+    new_day = _dt.date.fromisoformat(date)
+    span = (_dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])) - old_day).days
+    out = {"date": date, "end_date": (new_day + _dt.timedelta(days=span)).isoformat()}
+    if clock_at is not None:
+        out["time"], out["all_day"] = clock_at, False
+        if ev.get("time") and ev.get("end_time"):
+            start = _dt.datetime.combine(old_day, _dt.time.fromisoformat(str(ev["time"])))
+            end = _dt.datetime.combine(
+                _dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])),
+                _dt.time.fromisoformat(str(ev["end_time"])))
+            new_start = _dt.datetime.combine(new_day, _dt.time.fromisoformat(clock_at))
+            new_end = new_start + (end - start)
+            out["end_date"] = new_end.date().isoformat()
+            out["end_time"] = new_end.strftime("%H:%M")
+        else:
+            out["end_time"] = None
+    return out
+
+
+def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     LC = _local_calendar_module()
     if LC is None:
@@ -1485,24 +1573,7 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
         import jarvis_schedule as S
         return Result(f"{S.when_words(at, now)} has already passed, so nothing was "
                       "changed. Say another time.", n)
-    body = {"id": ev["id"], "do": "update", "date": date}
-    old_day = _dt.date.fromisoformat(str(ev["date"]))
-    new_day = _dt.date.fromisoformat(date)
-    span = (_dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])) - old_day).days
-    body["end_date"] = (new_day + _dt.timedelta(days=span)).isoformat()
-    if clock_at is not None:
-        body["time"], body["all_day"] = clock_at, False
-        if ev.get("time") and ev.get("end_time"):
-            start = _dt.datetime.combine(old_day, _dt.time.fromisoformat(str(ev["time"])))
-            end = _dt.datetime.combine(
-                _dt.date.fromisoformat(str(ev.get("end_date") or ev["date"])),
-                _dt.time.fromisoformat(str(ev["end_time"])))
-            new_start = _dt.datetime.combine(new_day, _dt.time.fromisoformat(clock_at))
-            new_end = new_start + (end - start)
-            body["end_date"] = new_end.date().isoformat()
-            body["end_time"] = new_end.strftime("%H:%M")
-        else:
-            body["end_time"] = None
+    body = dict({"id": ev["id"], "do": "update"}, **_cal_moved_fields(ev, date, clock_at))
     try:
         code, out = LC.handle_act(body)
     except Exception as exc:                                    # noqa: BLE001
@@ -1544,6 +1615,357 @@ def _run_calendar_cancel(intent: Intent, sched, now: float, conversation=None) -
     if str(ev.get("recurrence") or "none") != "none":
         words += " Every repeat of it is gone too."
     return Result(words, n)
+
+
+# --------------------------------------------------------------------------
+#   The `calendar_write` chat tool: one approval card per change (2026-12-26)
+# --------------------------------------------------------------------------
+# The sentences above are read by code and need no card (the owner's ruling).
+# Anything said another way reaches the model, which until now could only read
+# a calendar. `calendar_write` (jarvis_agent.py) lets it ask for ONE add,
+# change or removal on the Atlas calendar - never Google - and nothing is
+# written until the owner approves a card showing exactly what will be saved.
+# `calendar_write_plan` works it out and writes nothing; `calendar_write_run`
+# does it after the yes. Both use the same matching, moving and clash rules as
+# the sentences above, and the calendar's own field check.
+
+#: The words a model may use for `do`.
+_CW_DO = {"add": "add", "create": "add", "new": "add",
+          "change": "change", "update": "change", "edit": "change", "move": "change",
+          "reschedule": "change",
+          "remove": "remove", "delete": "remove", "cancel": "remove"}
+#: More notes than this would not fit on one card in full.
+CW_MAX_NOTES = 500
+#: The most events named back when several fit.
+CW_MOST_NAMED = 6
+
+
+def _cw_given(args: dict, key: str) -> str:
+    """One argument as text; "" for a missing one (a small model often sends
+    empty strings for what it did not mean to set)."""
+    value = args.get(key)
+    return "" if value is None else str(value).strip()
+
+
+def _cw_minutes(args: dict, key: str, what: str) -> Optional[int]:
+    text = _cw_given(args, key)
+    if not text:
+        return None
+    try:
+        return int(float(text))
+    except ValueError:
+        raise ValueError(f"{what} is a whole number of minutes.")
+
+
+def _cw_clock(text: str, after: Optional[int] = None) -> str:
+    """"15:00", "3pm" or "noon" as HH:MM. Digits alone are the 24-hour clock,
+    as the tool asks for them: "12:00" is noon, never midnight."""
+    exact = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", text.strip())
+    if exact:
+        return f"{int(exact.group(1)):02d}:{exact.group(2)}"
+    c = parse_clock(normalise(text))
+    minutes = _cal_clock_24(c, after=after) if c is not None else None
+    if minutes is None:
+        raise ValueError(f'"{text}" is not a time. Use HH:MM, for example 15:00.')
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _cw_day(text: str, now: float) -> str:
+    """"2026-12-31", "Friday" or "tomorrow" as YYYY-MM-DD."""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    words = re.sub(r"^(?:on|for)\s+", "", normalise(text))
+    words = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", words)
+    dp = _parse_day(words)
+    ymd = _ymd(dp[0], now) if dp is not None and dp[1] is None else None
+    if ymd is None:
+        raise ValueError(f'"{text}" is not a day I can read. Use YYYY-MM-DD.')
+    return f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
+
+
+def _cw_when_words(text: str, now: float, title: str) -> tuple:
+    """("YYYY-MM-DD", "HH:MM" or None) from words like "Friday at 3pm"."""
+    words = re.sub(r"^(?:on|for)\s+", "", normalise(text))
+    words = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", words)
+    w = parse_when(words, now, "reminder")
+    if w is None or w.at is None or w.rule is not None:
+        raise ValueError(f'"{text}" is not a time I can read. Send `date` as '
+                         "YYYY-MM-DD and `time` as HH:MM.")
+    _CAL_NOW[0] = now
+    w = _cal_daypart(w, title, words)
+    lt = time.localtime(float(w.at))
+    date = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    return date, None if w.default_time else f"{lt.tm_hour:02d}:{lt.tm_min:02d}"
+
+
+def _cw_passed(fields: dict, now: float) -> bool:
+    """True when a new or moved event would start in the past."""
+    if fields.get("recurrence") not in (None, "", "none"):
+        return False
+    if fields.get("all_day") or not fields.get("time"):
+        lt = time.localtime(now)
+        return str(fields.get("end_date") or fields["date"]) < \
+            f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+    at = _cal_event_epoch(fields)
+    return at is not None and at <= now
+
+
+def _cw_lines(ev: dict) -> list:
+    """The card's lines for one event: every value that will be saved."""
+    import datetime as _dt
+    import jarvis_schedule as S
+
+    def named(day: str) -> str:
+        d = _dt.date.fromisoformat(day)
+        return f"{S.WEEKDAYS[d.weekday()]} {d.day} {S.MONTHS[d.month - 1]} {d.year}"
+
+    date = str(ev["date"])
+    last = str(ev.get("end_date") or date)
+    if ev.get("all_day") or not ev.get("time"):
+        when = f"{named(date)}, all day"
+        if last != date:
+            when += f", until {named(last)}"
+    else:
+        when = f"{named(date)}, {ev['time']}"
+        if ev.get("end_time"):
+            when += f" to {ev['end_time']}" if last == date \
+                else f" to {named(last)}, {ev['end_time']}"
+    lines = ["What:     " + str(ev.get("title") or ""), "When:     " + when]
+    if ev.get("place"):
+        lines.append("Where:    " + str(ev["place"]))
+    mode = str(ev.get("recurrence") or "none")
+    if mode != "none":
+        words = {"daily": "every day", "weekly": "every week",
+                 "monthly": "every month"}.get(mode, mode)
+        if ev.get("recur_count"):
+            words += f", {ev['recur_count']} times"
+        if ev.get("recur_until"):
+            words += f", until {named(str(ev['recur_until']))}"
+        lines.append("Repeats:  " + words)
+    if ev.get("remind_minutes") is not None:
+        lead = int(ev["remind_minutes"])
+        lines.append("Reminder: " + (f"{S.length_words(lead * 60)} before" if lead
+                                     else "when it starts"))
+    if ev.get("notes"):
+        lines.append("Notes:    " + str(ev["notes"]))
+    return lines
+
+
+def _cw_find(LC, args: dict, now: float) -> tuple:
+    """(the ONE stored event meant, None) or (None, a state saying why not)."""
+    what = normalise(_cw_given(args, "title"))
+    if not what:
+        return None, {"problem": "which event? Send words from its title as `title`."}
+    day = _cw_day(_cw_given(args, "on"), now) if _cw_given(args, "on") else None
+    hits = _cal_matches(LC, what, day, now)
+    if _cw_given(args, "at"):
+        clock_at = _cw_clock(_cw_given(args, "at"))
+        hits = [e for e in hits if str(e.get("time") or "") == clock_at]
+    if not hits:
+        return None, {"problem": f'no coming event on the Atlas calendar matches "{what}". '
+                                 "Events in Google Calendar or a calendar link cannot be "
+                                 "changed with this tool."}
+    if len(hits) > 1:
+        return None, {"problem": "several events fit. Ask the owner which one, then send "
+                                 "`on` (its day) and `at` (its start time).",
+                      "events": [_cal_said(e, now) for e in hits[:CW_MOST_NAMED]]}
+    return hits[0], None
+
+
+def _cw_new_fields(LC, args: dict, now: float) -> dict:
+    """The body for handle_add, from the tool's arguments."""
+    title = _cw_given(args, "title") or _cw_given(args, "new_title")
+    if not title:
+        raise ValueError("an event needs a title.")
+    date = _cw_day(_cw_given(args, "date"), now) if _cw_given(args, "date") else None
+    clock_at = _cw_clock(_cw_given(args, "time")) if _cw_given(args, "time") else None
+    when = _cw_given(args, "when")
+    if not date and not when and clock_at is not None:
+        when = clock_at
+    if when and (not date or clock_at is None):
+        said_date, said_time = _cw_when_words(when, now, title)
+        date, clock_at = date or said_date, clock_at or said_time
+    if not date:
+        raise ValueError("which day? Send `date` as YYYY-MM-DD, or `when` in words.")
+    if args.get("all_day") is True:
+        clock_at = None
+    body = {"title": title, "date": date, "time": clock_at, "all_day": clock_at is None,
+            "recurrence": _cw_given(args, "repeat") or "none"}
+    if _cw_given(args, "end_date"):
+        body["end_date"] = _cw_day(_cw_given(args, "end_date"), now)
+    length = _cw_minutes(args, "minutes", "a length")
+    if clock_at is not None:
+        start = int(clock_at[:2]) * 60 + int(clock_at[3:])
+        if _cw_given(args, "end_time"):
+            body["end_time"] = _cw_clock(_cw_given(args, "end_time"), after=start)
+        elif length:
+            if not 0 < length < 24 * 60 or start + length >= 24 * 60:
+                raise ValueError("send `end_date` and `end_time` for an event that "
+                                 "runs past midnight.")
+            body["end_time"] = f"{(start + length) // 60:02d}:{(start + length) % 60:02d}"
+    for key in ("place", "notes"):
+        if _cw_given(args, key):
+            body[key] = _cw_given(args, key)
+    remind = _cw_minutes(args, "remind_minutes", "a reminder")
+    if remind is not None:
+        body["remind_minutes"] = remind
+    return body
+
+
+def _cw_changes(LC, ev: dict, args: dict, now: float) -> dict:
+    """The fields to send handle_act for a change to `ev`."""
+    body = {}
+    if _cw_given(args, "new_title"):
+        body["title"] = _cw_given(args, "new_title")
+    for key in ("place", "notes"):
+        if _cw_given(args, key):
+            body[key] = _cw_given(args, key)
+    remind = _cw_minutes(args, "remind_minutes", "a reminder")
+    if remind is not None:
+        body["remind_minutes"] = remind
+    if _cw_given(args, "repeat"):
+        body["recurrence"] = _cw_given(args, "repeat")
+
+    date = _cw_day(_cw_given(args, "date"), now) if _cw_given(args, "date") else None
+    clock_at = _cw_clock(_cw_given(args, "time")) if _cw_given(args, "time") else None
+    said = re.sub(r"^(?:on|at)\s+", "", normalise(_cw_given(args, "when")))
+    said = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", said)
+    if said and not date and clock_at is None:
+        got = _cal_new_start(ev, said, now)
+        if got is None:
+            raise ValueError(f'"{_cw_given(args, "when")}" is not a time I can read. Send '
+                             "`date` as YYYY-MM-DD and `time` as HH:MM.")
+        date, clock_at = got[0], got[1]
+    if date or clock_at is not None:
+        date = date or str(ev["date"])
+        keep = clock_at or (str(ev["time"]) if ev.get("time") else None)
+        body.update(_cal_moved_fields(ev, date, keep))
+    if args.get("all_day") is True:
+        body.update({"all_day": True, "time": None, "end_time": None})
+    elif clock_at is None and ev.get("all_day"):
+        body.pop("time", None)
+
+    if _cw_given(args, "end_date"):
+        body["end_date"] = _cw_day(_cw_given(args, "end_date"), now)
+    start_text = body.get("time", ev.get("time"))
+    if start_text and body.get("all_day") is not True:
+        start = int(str(start_text)[:2]) * 60 + int(str(start_text)[3:5])
+        length = _cw_minutes(args, "minutes", "a length")
+        if _cw_given(args, "end_time"):
+            body["end_time"] = _cw_clock(_cw_given(args, "end_time"), after=start)
+        elif length:
+            if not 0 < length < 24 * 60 or start + length >= 24 * 60:
+                raise ValueError("send `end_date` and `end_time` for an event that "
+                                 "runs past midnight.")
+            body["end_date"] = body.get("date", ev["date"])
+            body["end_time"] = f"{(start + length) // 60:02d}:{(start + length) % 60:02d}"
+    return body
+
+
+def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
+    """(state, card) for one `calendar_write` call. Writes nothing.
+
+    A state with a "problem" means there is nothing to approve: no card is
+    raised and the model is told why. Otherwise the state holds exactly what
+    `calendar_write_run` will send, and the card shows it."""
+    now = time.time() if now is None else float(now)
+
+    def no(why: str) -> tuple:
+        return {"problem": why}, "Change the calendar"
+
+    args = args if isinstance(args, dict) else {}
+    LC = _local_calendar_module()
+    if LC is None:
+        return no("the Atlas calendar is not part of this PC's copy of Atlas yet.")
+    if not LC.is_on():
+        return no(CALENDAR_OFF_SAID)
+    do = _CW_DO.get(_cw_given(args, "do").lower())
+    if do is None:
+        return no('`do` is "add", "change" or "remove".')
+    try:
+        before = None
+        if do != "add":
+            before, why = _cw_find(LC, args, now)
+            if why is not None:
+                return why, "Change the calendar"
+        if do == "remove":
+            head = "Remove this event from your Atlas calendar?"
+            lines = [head, ""] + _cw_lines(before)
+            if str(before.get("recurrence") or "none") != "none":
+                lines += ["", "It repeats, and every repeat goes too."]
+            lines += ["", "This cannot be undone. Nothing changes unless you approve it."]
+            return ({"do": do, "id": before["id"], "updated": before.get("updated")},
+                    "\n".join(lines))
+        body = _cw_new_fields(LC, args, now) if do == "add" \
+            else _cw_changes(LC, before, args, now)
+        after = LC._fields(body, before)
+        if len(after.get("notes") or "") > CW_MAX_NOTES:
+            return no(f"the notes are too long to show on one card. Keep them under "
+                      f"{CW_MAX_NOTES} characters.")
+    except ValueError as exc:
+        return no(str(exc))
+
+    moved = before is None or any(after[k] != before.get(k)
+                                  for k in ("date", "time", "all_day", "recurrence"))
+    if before is not None and not any(after[k] != before.get(k) for k in LC.FIELDS
+                                      if k != "tz"):
+        return no("that would change nothing: the event already says that.")
+    if moved and _cw_passed(after, now):
+        return no("that time has already passed. Ask the owner for another one.")
+
+    found = LC.clashes(dict(after, id=before["id"] if before else "")) if moved else {}
+    clash = LC.clash_words(found) if found else ""
+    if before is None:
+        lines = ["Add this event to your Atlas calendar?", ""] + _cw_lines(after)
+    else:
+        lines = ["Change this event on your Atlas calendar?", "", "Now:"]
+        lines += _cw_lines(before) + ["", "After:"] + _cw_lines(after)
+        if str(before.get("recurrence") or "none") != "none":
+            lines += ["", "It repeats, and the whole series changes."]
+    if clash:
+        lines += ["", clash]
+    lines += ["", "This is the Atlas calendar on this PC, not Google. Nothing changes "
+                  "unless you approve it."]
+    state = {"do": do, "body": body}
+    if before is not None:
+        state.update({"id": before["id"], "updated": before.get("updated")})
+    return state, "\n".join(lines)
+
+
+def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
+    """Do what the approved card showed, and say what was done."""
+    now = time.time() if now is None else float(now)
+
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why}
+
+    if not isinstance(state, dict) or state.get("problem") or not state.get("do"):
+        return no(str((state or {}).get("problem") or "there was nothing to do."))
+    LC = _local_calendar_module()
+    if LC is None or not LC.is_on():
+        return no(CALENDAR_OFF_SAID)
+    do = state["do"]
+    before = None
+    if do != "add":
+        before = LC.get_one(state.get("id"))
+        if before is None or before.get("updated") != state.get("updated"):
+            return no("that event changed while the card was waiting, so nothing was "
+                      "done. Ask again.")
+    if do == "add":
+        code, out = LC.handle_add(dict(state["body"]))
+    elif do == "change":
+        code, out = LC.handle_act(dict(state["body"], id=state["id"], do="update"))
+    else:
+        code, out = LC.handle_act({"id": state["id"], "do": "delete"})
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
+        return no(f"{why}. Nothing was changed.")
+    ev = out.get("event") or before
+    verb = {"add": "Added to", "change": "Changed on", "remove": "Removed from"}[do]
+    said = f"{verb} your Atlas calendar: {_cal_said(ev, now)}."
+    if do != "remove":
+        said += _cal_clash_words(out, now)
+    return {"ok": True, "said": said}
 
 
 # --------------------------------------------------------------------------
@@ -3995,6 +4417,14 @@ def match(text, now: Optional[float] = None,
             # idle": a program's name never ends in a time, so this is a
             # setting the model can help with, not an app to launch.
             got = None
+    # "Run the welcome setup", "start the welcome setup again" (2026-12-26): the
+    # app launcher's "run/start <program>" shape takes these first, but Atlas's
+    # own welcome setup is no program on the PC, so its exact sentences come
+    # back out of it.
+    if got is not None and got.name == "open_app":
+        welcome = _welcome_intent(normalise(text))
+        if welcome is not None:
+            got = welcome
     # "Spin your ring", "turn the rings": a character's own move, not how a
     # reminder sounds (2026-12-24). That family takes any sentence with "ring" in
     # it, so only the exact words of a move come back out of it.
@@ -4130,6 +4560,14 @@ STUDY_CARDS_SAY = (
     "Tools, then ask me again.")
 
 
+def _picture_cards_on() -> bool:
+    try:
+        import jarvis_agent
+        return "show_visual" in jarvis_agent.enabled_tools_for_turn()
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def _quiz_me_on() -> bool:
     try:
         import jarvis_agent
@@ -4168,6 +4606,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
         # (2026-12-10): the job helper's two long phrases are read here, on the RAW
         # text, and only by their fixed opening words.
         if text and (len(str(text)) > 400 or "\n" in str(text)):
+            got = _post_phrase(text)                 # a post to keep ready
+            if got is not None:
+                return got
             got = _job_hunt_phrase(text)
             if got is not None:
                 return got
@@ -4186,6 +4627,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # grammar below may claim it.
     if github_comment_ask(text):
         return None
+
+    # The subscription list (2026-12-26): early, because a cancel note such as
+    # "ring the front desk" reads as a reminder sound further down. A sentence
+    # about one entry is taken only when that entry is on the list.
+    got = _subscription_phrase(text)
+    if got is not None:
+        return got
+    got = _post_phrase(text)
+    if got is not None:
+        return got
 
     # The owner's wake word and sub-agent sentences (2026-12-24): early, so no
     # routine, app or feature reader takes "if I say hey atlas ...".
@@ -4211,7 +4662,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # After the video: with one on, its own cards sentence is read above.
     if _STUDY_CARDS_ASK.fullmatch(s):
         # With the tool on, the model writes them (and its own card asks).
-        return None if _quiz_me_on() else Intent("study_cards_ask")
+        if _quiz_me_on():
+            return None
+        # With picture cards on, the model can show them as a card; only a
+        # request to KEEP them ("save study cards", "a deck") needs Quiz me.
+        if _picture_cards_on() and not re.search(r"\b(?:save|add|deck|study)\b", s):
+            return None
+        return Intent("study_cards_ask")
     m = _PROJECT_CHAT_ASK.fullmatch(s)
     if m:
         return Intent("project_chat_ask", {"name": m.group("name").strip()})
@@ -4229,6 +4686,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Early, because the settings grammar below reads "turn off web search every
     # day at 11pm" as "turn it off now" and drops the time.
     got = _scheduled_mode_phrase(s, now)
+    if got is not None:
+        return got
+    # "stop opening Spotify", "move the Spotify opening to 6pm" (2026-12-26).
+    got = _opening_phrase(s, now)
+    if got is not None:
+        return got
+    # "open Spotify at 5pm": before the app opener, which would open it now.
+    got = _open_later(s, now)
     if got is not None:
         return got
 
@@ -4327,6 +4792,10 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Screen history (2026-12-12): off by default, words only, encrypted; turning it
     # on raises its own card inside jarvis_screen_history, and delete asks first.
     got = _screen_history_phrase(text)
+    if got is not None:
+        return got
+    # Cut off a lost phone (2026-12-26): asks first; "yes, ..." acts.
+    got = _cut_off_phrase(text)
     if got is not None:
         return got
     got = _cloud_settings_prompt(s, text)
@@ -4691,6 +5160,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # feature for those four nouns and returns None for every other such
     # sentence, so a reminder how-to (and a shopping list) keeps its own answer.
     got = _adding_howto_question(text)
+    if got is not None:
+        return got
+
+    # --- Atlas's own words and "I'm new" (2026-12-26). Fixed words.
+    got = _about_word_question(text)
     if got is not None:
         return got
 
@@ -5120,7 +5594,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
-    got = _missed(s) or _snooze(s) or _conv_review(s, conversation) or _undo(s)
+    got = _missed(s) or _snooze(s) or _catch_up(s, conversation) or _conv_review(s, conversation) or _undo(s)
     if got is not None:
         return got
 
@@ -5962,6 +6436,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # sentences that turn the suggestions off and on. Just before the hardware
     # recommender, after every older door, so it only claims a sentence nothing
     # else owns. See `_preset_advice_door`.
+    # --- the welcome setup's chat door (2026-12-26, the owner's five picks) ----
+    # "scan my hardware", "run the welcome setup", "show my job presets" and the
+    # sentences that change its download, testing and lookup choices. Whole
+    # sentences only, after every older door, so it claims nothing they own.
+    got = _welcome_intent(s)
+    if got is not None:
+        return got
     got = _preset_advice_door(text)
     if got is not None:
         return got
@@ -6953,6 +7434,98 @@ def _run_preset_advice_answer(intent: Intent, now: float, conversation) -> Resul
                   "preset_advice_answer")
 
 
+# --------------------------------------------------------------------------
+#   The welcome setup in chat (2026-12-26, the owner's five picks)
+# --------------------------------------------------------------------------
+#
+# jarvis_welcome.py is the flow; these are its chat doors, so every choice can
+# be changed "through chat or Atlas Live", as the owner asked. "scan my
+# hardware" IS the owner's yes to the scan (it reads, sends nothing, changes
+# nothing). Downloads, tests and the web lookup stay on their own cards in the
+# welcome screen; nothing here downloads, tests or searches.
+
+_WELCOME_SHOW = re.compile(
+    r"(?:show|list|what are) (?:me )?(?:my |the )?(?:job presets|presets as jobs)"
+    r"|(?:how is|where is) (?:my |the )?welcome setup(?: going)?"
+    r"|what did (?:the )?welcome setup (?:pick|choose)")
+_WELCOME_START = re.compile(
+    r"(?:run|start|open|redo|do) (?:the |my )?welcome setup(?: again)?"
+    r"|set (?:atlas|me) up again")
+_WELCOME_SCAN = re.compile(
+    r"scan (?:my|this|the) (?:pc|hardware|computer|pc's hardware)(?: for atlas)?")
+_WELCOME_TESTING = re.compile(
+    r"set (?:the )?(?:setup|welcome) (?:testing|tests) to "
+    r"(quick|a quick check|everything|speed only|speed)")
+_WELCOME_DOWNLOAD = re.compile(
+    r"set (?:the )?(?:setup|welcome) downloads? to "
+    r"(?:(everyday only|the everyday model only|everyday model only)"
+    r"|(everything|everything i chose)"
+    r"|(?:a )?disk limit of (\d{1,5}) ?(?:gb|gigabytes)|(\d{1,5}) ?(?:gb|gigabytes))")
+_WELCOME_LOOKUP = re.compile(
+    r"(turn off|stop|turn on|start) looking up expected (?:results|speeds|numbers)")
+
+_WELCOME_LOADED = re.compile(
+    r"(keep|unload) (?:the |my )?(?:ai )?model (?:loaded|when idle|after a while"
+    r"|when it is not used|only for games|only when a game needs the card)")
+
+_WELCOME_INTENTS = ("welcome_show", "welcome_start", "welcome_scan", "welcome_settings")
+
+
+def _welcome_intent(s: str) -> Optional[Intent]:
+    """The welcome setup's chat door, or None. Whole sentences only."""
+    if _WELCOME_SHOW.fullmatch(s):
+        return Intent("welcome_show", {})
+    if _WELCOME_START.fullmatch(s):
+        return Intent("welcome_start", {})
+    if _WELCOME_SCAN.fullmatch(s):
+        return Intent("welcome_scan", {})
+    m = _WELCOME_TESTING.fullmatch(s)
+    if m:
+        word = m.group(1)
+        testing = ("quick" if word in ("quick", "a quick check") else
+                   "everything" if word == "everything" else "speed_only")
+        return Intent("welcome_settings", {"testing": testing})
+    m = _WELCOME_DOWNLOAD.fullmatch(s)
+    if m:
+        if m.group(1):
+            return Intent("welcome_settings", {"download": "everyday_only"})
+        if m.group(2):
+            return Intent("welcome_settings", {"download": "everything"})
+        gb = m.group(3) or m.group(4)
+        return Intent("welcome_settings", {"download": "disk_limit", "limit_gb": int(gb)})
+    m = _WELCOME_LOADED.fullmatch(s)
+    if m:
+        if m.group(1) == "keep":
+            return Intent("welcome_settings", {"keep_loaded": "keep"})
+        games = "game" in s
+        return Intent("welcome_settings",
+                      {"keep_loaded": "unload_for_games" if games else "unload_idle"})
+    m = _WELCOME_LOOKUP.fullmatch(s)
+    if m:
+        on = m.group(1) in ("turn on", "start")
+        return Intent("welcome_settings", {"lookup": "ask" if on else "never"})
+    return None
+
+
+def _run_welcome(n: str, f: dict) -> Result:
+    try:
+        import jarvis_welcome as W
+    except Exception:                         # noqa: BLE001 - older PC: no module
+        return Result("The welcome setup is not on this PC yet: run apply-patches.ps1 "
+                      "again.", n)
+    try:
+        if n == "welcome_show":
+            return Result(W.chat_words(), n)
+        if n == "welcome_start":
+            W.restart()
+            return Result(W.chat_words(), n)
+        if n == "welcome_scan":
+            return Result(W.chat_scan(), n)
+        return Result(W.chat_settings(**f), n)
+    except Exception as exc:                  # noqa: BLE001 - said, never raised
+        return Result(f"The welcome setup could not answer ({type(exc).__name__}).", n)
+
+
 def _model_recommender_question(raw: str) -> Optional[Intent]:
     """The hardware-aware model recommender's chat door, or None.
 
@@ -7293,6 +7866,43 @@ _REVIEW_DROP = re.compile(r"(?:cancel|drop|stop|forget)\s+the\s+review")
 _REVIEW_CORRECT = re.compile(r"(?:correction\b\s*[:,-]?|actually\b,?|that'?s\s+(?:wrong|not\s+it)\b,?|"
                              r"no,|it\s+should\s+have\b)\s*(?P<words>.+)")
 _REVIEW_STATUS = re.compile(r"what\s+happened\s+(?:with|to)\s+the\s+review\??")
+
+
+_CATCH_VERB = r"(?:catch me up|sum up|summari[sz]e|recap)(?: me)?(?: on)?"
+_CATCH_THIS = re.compile(
+    rf"(?:{_CATCH_VERB} (?:this|our) (?:chat|conversation)|catch me up here"
+    r"|where were we(?: (?:in|on) this (?:chat|conversation))?)(?: for me)?")
+_CATCH_DAY = re.compile(rf"{_CATCH_VERB} (today|yesterday)(?:'?s)? (?:chat|conversation)")
+_CATCH_ABOUT = re.compile(rf"{_CATCH_VERB} (?:the|our|my) (?:chat|conversation) (?:about|on) (.+)")
+
+
+def _catch_up(s: str, conversation) -> Optional[Intent]:
+    """"Catch me up on this chat" (jarvis_catch_up.py). Plain "catch me up"
+    stays "what did I miss?" (_missed, above)."""
+    if _CATCH_THIS.fullmatch(s):
+        try:
+            import jarvis_catch_up as CU
+            saved = CU.reads_this_chat(conversation or "")
+        except Exception:                                    # noqa: BLE001 - older PC
+            saved = False
+        return Intent("chat_catch_up", {"this": True}) if saved else None
+    m = _CATCH_DAY.fullmatch(s)
+    if m:
+        return Intent("chat_catch_up", {"day": m.group(1)})
+    m = _CATCH_ABOUT.fullmatch(s)
+    if m:
+        return Intent("chat_catch_up", {"about": m.group(1)})
+    return None
+
+
+def _run_catch_up(f: dict, conversation, temporary: bool) -> Result:
+    n = "chat_catch_up"
+    try:
+        import jarvis_catch_up as CU
+        said, outside = CU.run(f or {}, conversation or "", temporary=temporary)
+    except Exception:                                        # noqa: BLE001 - older PC
+        said, outside = "I could not catch you up just now.", False
+    return Result(said, n, private=True, read=["chat_history"] if outside else [])
 
 
 def _conv_review(s: str, conversation) -> Optional[Intent]:
@@ -8238,6 +8848,254 @@ def reminder_action_words(text, now: Optional[float] = None) -> str:
     return out
 
 
+#: "open Spotify at 5pm", "every day at 9am open Spotify" (2026-12-26).
+_LATER_WHEN = r"(?P<when>(?:every|each|at|in|on|tomorrow|tonight|today|next)\b.+?)"
+_LATER_PC = r"(?:\s+(?:on|for)\s+(?:my\s+|this\s+|the\s+)?(?:pc|computer))?"
+_OPEN_LATER = (
+    re.compile(r"(?:please\s+)?" + _LATER_WHEN + r"\s+(?P<verb>open|launch|start)\s+(?P<app>.+?)"
+               + _LATER_PC),
+    re.compile(r"(?:please\s+)?(?P<verb>open|launch|start)\s+(?P<app>.+?)" + _LATER_PC + r"\s+"
+               + _LATER_WHEN),
+    # "schedule Spotify to open at 5pm", "have Spotify open every day at 9am"
+    re.compile(r"(?:please\s+)?(?P<how>schedule|set|have)\s+(?P<app>.+?)\s+(?:to\s+)?"
+               r"(?P<verb>open|launch|start)" + _LATER_PC + r"\s+" + _LATER_WHEN),
+)
+#: Programs people name by one word. Where a sentence could mean something else
+#: ("the gallery opening", "have the shop open at 9"), only these, or a program
+#: Atlas's opener already knows, count.
+_KNOWN_PROGRAMS = frozenset({"spotify", "steam", "discord", "chrome", "firefox", "edge", "word",
+                             "excel", "powerpoint", "outlook", "teams", "zoom", "slack", "obs",
+                             "vlc", "notepad", "calculator", "paint"})
+
+
+def _known_program(app: str) -> bool:
+    import jarvis_open as OPEN
+    return app.lower() in _KNOWN_PROGRAMS or bool(getattr(OPEN.resolve(app, False), "built", False))
+
+
+#: Words that mean something in the house, or nothing on a PC.
+_NOT_A_PROGRAM = frozenset({"door", "garage", "gate", "window", "windows", "blind", "blinds",
+                            "curtain", "curtains", "shade", "shades", "shutters", "valve",
+                            "it", "this", "that", "them", "up"})
+
+
+def _open_later(s: str, now: float) -> Optional[Intent]:
+    """A program to open at a time: a reminder that carries `open-app`, which
+    asks on a card when it comes up. Only a whole sentence whose time the
+    reminder grammar reads; anything doubtful goes to the model."""
+    text = s.strip(" .!?")
+    for pattern in _OPEN_LATER:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        import jarvis_open as OPEN
+        got = OPEN.parse("open " + m.group("app"))
+        if got is None or got[1]:           # Atlas's own pages are not programs
+            continue
+        app = str(got[0] or "").strip()
+        words = app.lower().split()
+        if not words or len(words) > 4 or _NOT_A_PROGRAM.intersection(words):
+            continue
+        # "at 5pm on weekdays" is "every weekday at 5pm".
+        when = m.group("when")
+        on = re.fullmatch(r"(.+?)\s+on\s+weekdays", when)
+        if on:
+            when = f"every weekday {on.group(1)}"
+        timed = _reminder(f"remind me to open {app} {when}", now)
+        if timed is None or timed.f.get("text") != f"open {app}" or "when" not in timed.f:
+            continue
+        # "start" is a word for many things (a timer, a mode), and so is "have
+        # ... open": only a known program counts for those.
+        loose = m.group("verb") == "start" or "how" in m.groupdict()
+        article = m.group("app").lower().split()[0] in ("the", "a", "an", "my")
+        if loose and (article or not _known_program(app)):
+            continue
+        if words[0] in ("the", "a", "an", "my") and not getattr(
+                OPEN.resolve(app, False), "built", False):
+            continue
+        return Intent("reminder_set", {"text": f"open {app}", "when": timed.f["when"],
+                                       "open_app": app})
+    return None
+
+
+# --- changing a set opening by chat or voice (2026-12-26) ------------------
+# The owner asked for every new feature to be easy to change by chat and by
+# Atlas Live. Both reach these sentences. Each names the opening ("opening
+# Spotify", "the Spotify opening"), so media words ("pause Spotify") and the
+# app opener ("open Steam") keep their meaning.
+_OPENING_LEAD = r"(?:(?:can you|could you|would you|please)\s+)*"
+_OPENING_WHICH = (r"(?:(?:the\s+|my\s+)?(?:scheduled|set)\s+opening(?:\s+(?:of|for)\s+(?P<c>.+?))?"
+                  r"|opening\s+(?P<a>.+?)"
+                  r"|(?:the\s+|my\s+)?(?P<b>[a-z0-9' .+-]{1,40}?)\s+opening)")
+_OPENING_LIST = re.compile(
+    _OPENING_LEAD + r"(?:what(?:'s|\s+is|\s+are)?\s+(?:programs?\s+|apps?\s+)?(?:(?:is|are)\s+)?"
+    r"(?:set|scheduled)\s+to\s+open(?:\s+(?:and\s+when|later|on\s+(?:my|this|the)\s+(?:pc|computer)))?"
+    r"|(?:what|which)\s+(?:programs?|apps?)\s+(?:will|are\s+going\s+to)\s+open(?:\s+later)?"
+    r"|(?:list|show)(?:\s+me)?\s+(?:my\s+|the\s+|all\s+(?:my\s+)?)?(?:scheduled|set)\s+"
+    r"(?:openings|programs|apps))")
+_OPENING_DO = (
+    ("opening_cancel", re.compile(
+        _OPENING_LEAD + r"(?:stop|cancel|delete|remove|get\s+rid\s+of)\s+" + _OPENING_WHICH
+        + r"(?:\s+(?:anymore|any\s+more))?")),
+    ("opening_pause", re.compile(_OPENING_LEAD + r"(?:pause|hold)\s+" + _OPENING_WHICH)),
+    ("opening_resume", re.compile(
+        _OPENING_LEAD + r"(?:resume|unpause|restart)\s+" + _OPENING_WHICH)),
+    ("opening_change", re.compile(
+        _OPENING_LEAD + r"(?:move|change|switch|push|reschedule)\s+(?:the\s+time\s+(?:of|for)\s+)?"
+        + _OPENING_WHICH + r"\s+to\s+(?P<to>.+)")),
+)
+
+
+def _opening_name(raw: str) -> Optional[str]:
+    """The program a sentence named, or None for words that are not one."""
+    words = str(raw or "").strip(" .").split()
+    while words and words[0] in ("the", "my"):
+        words = words[1:]
+    if not words or len(words) > 3 or _NOT_A_PROGRAM.intersection(words):
+        return None
+    if words[0] in ("a", "an", "new", "all", "every", "each"):
+        return None
+    return " ".join(words)
+
+
+def _opening_phrase(s: str, now: float) -> Optional[Intent]:
+    text = s.strip(" .!?")
+    if _OPENING_LIST.fullmatch(text):
+        return Intent("opening_list", {})
+    for name, pattern in _OPENING_DO:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        raw = next((m.group(g) for g in ("c", "a", "b") if m.group(g)), "")
+        app = _opening_name(raw) if raw else ""
+        if app is None or (m.group("b") and not _known_program(app)):
+            return None         # "move the gallery opening" is a calendar event
+        f = {"app": app}
+        if name == "opening_change":
+            to = m.group("to").strip()
+            said = normalise(to)
+            if parse_when(said, now, "reminder") is not None:
+                f["said"] = said
+            else:
+                other = _opening_name(to)
+                if other is None:
+                    return None
+                f["to_app"] = other
+        return Intent(name, f)
+    return None
+
+
+def _opening_jobs(sched) -> list:
+    return [j for j in sched.listed()
+            if (j.get("action") or {}).get("kind") == "open-app"
+            and j.get("state") in ("active", "paused")]
+
+
+def _opening_words(j: dict) -> str:
+    app = str((j.get("action") or {}).get("app") or "a program")
+    when = j.get("repeat") or j.get("when") or ""
+    paused = ", paused" if j.get("state") == "paused" else ""
+    return f"{app} ({when}{paused})" if when else f"{app}{paused}"
+
+
+def _run_opening(intent: Intent, sched, now: float, conversation=None) -> Result:
+    """List, cancel, pause, resume or change a set opening. Nothing here opens
+    anything: every opening still asks on its own card when it comes up."""
+    import jarvis_schedule as S
+    n = intent.name
+    jobs = _opening_jobs(sched)
+    if n == "opening_list":
+        if not jobs:
+            return Result("No program is set to open.", n)
+        head = "Set to open, each after your yes: "
+        return Result(head + _join(_opening_words(j) for j in jobs[:8]) + ".", n,
+                      [j["id"] for j in jobs[:8]], private=True)
+    app = str(intent.f.get("app") or "")
+    pick = str(intent.f.get("id") or "")
+    if pick:
+        hits = [j for j in jobs if str(j.get("id")) == pick]
+    elif app:
+        hits = [j for j in jobs
+                if app in str((j.get("action") or {}).get("app") or "").lower()]
+    else:
+        hits = jobs
+    if n == "opening_pause" and not pick:
+        hits = [j for j in hits if j.get("state") == "active"] or hits
+    if n == "opening_resume" and not pick:
+        hits = [j for j in hits if j.get("state") == "paused"] or hits
+    if not hits:
+        what = f"\u201c{app}\u201d" if app else "any program"
+        return Result(f"Atlas has no set time to open {what}, so nothing was changed.", n)
+    if len(hits) > 1:
+        if conversation and len(hits) <= CHOICE_MOST + 2:
+            options = [(_opening_words(j), "This one",
+                        Intent(n, dict(intent.f, id=str(j.get("id")))))
+                       for j in hits[:CHOICE_MOST + 2]]
+            return _ask_choice(conversation, f"{len(hits)} set openings fit. Which one?",
+                               options, now, intent=n)
+        return Result("More than one fits (" + "; ".join(_opening_words(j) for j in hits[:5])
+                      + "). Say which one, and nothing was changed.", n, private=True)
+    job = hits[0]
+    name = str((job.get("action") or {}).get("app") or "a program")
+    done = ""
+    fields: dict = {}
+    do = {"opening_cancel": "delete", "opening_pause": "pause",
+          "opening_resume": "resume", "opening_change": "edit"}[n]
+    if n == "opening_cancel":
+        done = f"Cancelled. \u201c{name}\u201d will not open at that time now."
+    elif n == "opening_pause":
+        done = f"Paused. \u201c{name}\u201d will not open until you resume it."
+    elif n == "opening_resume":
+        done = f"Resumed. A card will ask before \u201c{name}\u201d opens."
+    elif intent.f.get("to_app"):
+        new = str(intent.f["to_app"])
+        fields = {"action": {"kind": "open-app", "app": new}, "text": f"open {new}"}
+        done = (f"Changed. It now opens \u201c{new}\u201d instead of \u201c{name}\u201d, "
+                "still only after your yes.")
+    else:
+        said = str(intent.f.get("said") or "")
+        w = parse_when(said, now, "reminder")
+        if w is None:
+            return Result("Say the new time, like \u201cat 6pm\u201d. Nothing was changed.", n)
+        rule = job.get("rule")
+        clock = parse_clock(said)
+        if w.rule is None and rule and clock is not None:
+            # A repeating one keeps its days and takes the new time.
+            if str(rule.get("every")) == "hours":
+                return Result("That one repeats by hours, so it has no time of day. Say "
+                              "the new repeat, like \u201cevery day at 6pm\u201d. Nothing was "
+                              "changed.", n)
+            lt = time.localtime(w.at)
+            new_rule = dict(rule, at=f"{lt.tm_hour:02d}:{lt.tm_min:02d}")
+            new_rule.pop("times", None)
+        elif w.rule is None and rule:
+            return Result("That one repeats. Say the new repeat, like \u201cevery day at "
+                          "6pm\u201d. Nothing was changed.", n)
+        else:
+            new_rule = w.rule
+        if new_rule is not None:
+            fields = {"repeat": new_rule}
+            done = (f"A card will ask before \u201c{name}\u201d moves to "
+                    f"{S.rule_words(new_rule)}. Until you say yes, the old time stays.")
+        else:
+            at, passed = w.at, bool(w.passed)
+            kept = _move_keeping_rest(said, job, now)
+            if kept is not None:
+                at, passed = kept
+            if passed:
+                return Result(f"{S.when_words(at, now)} has already passed. Say another time.", n)
+            fields = {"when": float(at)}
+            done = f"Moved. \u201c{name}\u201d is now set for {S.when_words(at, now)}."
+    try:
+        code, out = sched.act(job["id"], do, fields=fields or None)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That did not work ({type(exc).__name__}). Nothing was changed.", n)
+    if code not in (200, 202) or not isinstance(out, dict) or out.get("ok") is False:
+        why = str((out or {}).get("error") or "That did not work.")
+        return Result(f"{why} Nothing was changed.", n)
+    return Result(done, n, [job["id"]], private=True)
+
+
 def _reminder(s: str, now: float) -> Optional[Intent]:
     # "set a daily reminder at 11am to ..." is "set a reminder every day at
     # 11am to ...", and "... as a notification on my phone to ..." only says how
@@ -8559,7 +9417,9 @@ def _run_storage_scan(intent: Intent) -> Result:
                 SH._size(cand.get("bytes") or 0), verb))
         lines.append("This was a look only: nothing was deleted or moved. To clear "
                      "something, say \"clear my temp files\": that puts up an approval "
-                     "card listing every file, and nothing goes unless you approve it.")
+                     "card listing every file, and nothing goes unless you approve it. "
+                     "\"Free up space\" covers old update backups and second copies "
+                     "of call recordings too.")
         return Result("\n".join(lines), "storage_scan")
     except Exception as exc:                                    # noqa: BLE001
         return Result("I could not scan this PC's storage just now "
@@ -8573,16 +9433,27 @@ _STORAGE_CLEANUP = re.compile(
     r"(?:(?P<temp>temp(?:orary)?\s+files|temp\s+folder)|"
     r"(?P<cache>(?:python\s+|\.?pyc\s+)?cache(?:\s+files)?|pycache)|"
     r"(?P<logs>(?:old\s+)?(?:jarvis|atlas)?\s*log\s+files|old\s+logs)|"
-    r"(?P<snaps>old\s+(?:update\s+|deploy\s+)?backups)|"
+    r"(?P<updates>old\s+update\s+backups?)|"
+    r"(?P<calls>(?:duplicate|spare|second|extra)\s+(?:copies\s+of\s+)?(?:call\s+)?"
+    r"(?:recordings?(?:\s+(?:copies|audio|sound))?|call\s+audio)(?:\s+copies)?)|"
+    r"(?P<snaps>old\s+(?:deploy\s+)?backups)|"
     r"(?P<aside>set[-\s]aside\s+(?:files|folders?|logs|backups)|"
     r"(?:storage|cleanup)\s+quarantine(?:\s+folder)?)|"
     r"(?P<all>(?:jarvis|atlas)\s+(?:storage|junk|clutter)|junk\s+files))"
     r"(?:\s+(?:please|now))?")
 
 
+_FREE_UP_SPACE = re.compile(
+    r"(?:please\s+)?free\s+up\s+(?:some\s+)?(?:disk\s+|storage\s+)?space"
+    r"(?:\s+(?:please|now))?")
+
+
 def _storage_cleanup(s: str) -> Optional[Intent]:
     """Whole sentences only. A sentence that names no Atlas item ("delete my
     files") is not ours, and the voice never picks a category it was not given."""
+    if _FREE_UP_SPACE.fullmatch(s):
+        return Intent("storage_cleanup", {"categories": [
+            "pycache", "temp_files", "old_update_backups", "duplicate_call_audio"]})
     m = _STORAGE_CLEANUP.fullmatch(s)
     if not m:
         return None
@@ -8595,6 +9466,10 @@ def _storage_cleanup(s: str) -> Optional[Intent]:
         cats.append("logs")
     if m.group("snaps"):
         cats.append("old_deploy_snapshots")
+    if m.group("updates"):
+        cats.append("old_update_backups")
+    if m.group("calls"):
+        cats.append("duplicate_call_audio")
     if m.group("aside"):
         cats.append("set_aside")
     if m.group("all"):
@@ -11540,6 +12415,9 @@ def _app_setting(s: str) -> Optional[Intent]:
         setting = R.find_app_setting(m.group("name"))
         if setting is not None and setting.choices:
             value = setting.options().get(_squash(m.group("value")))
+            if value is None and setting.key == "unlock_method":
+                # "to an Atlas PIN": a choice's own name, said with "a" or "an".
+                value = setting.options().get(R._choice_key(m.group("value")))
             if value is not None:
                 return Intent("app_setting", {"key": setting.key, "value": value})
         if setting is not None and not setting.choices and m.group("value") in ("on", "off"):
@@ -17260,6 +18138,16 @@ _REMINDER_CLOSED_CONTEXT_RX = re.compile(
 #: in `_asks_about_a_named_feature`.
 _REMINDER_HOWTO_HOW_RX = re.compile(
     r"\bhow\s+(?:do|can|should)\s+i\s+(?:ask|set|make|create|add)\b")
+#: ... but the HOW shape alone is not enough (the ease-of-use audit of
+#: 2026-12-26): "how do I set up Atlas", "... create a preset" and "... add a
+#: face" were all answered with how to set a timer. The sentence must also be
+#: about this family: a reminder, timer or alarm, a list, or the follow-up
+#: "how do I ask for one?".
+_REMINDER_HOWTO_SUBJECT_RX = re.compile(
+    r"\b(?:reminders?|timers?|alarms?|remind)\b|"
+    r"\b(?:shopping|grocery|to[- ]?do)\b|"
+    r"\b(?:my|the|a)\s+list\b|"
+    r"\bone(?:\s+up)?$")
 #: "what do I say to set a reminder?" - but NOT the sayable list's own "What
 #: should I say?" / "what do I say to use Galaxy": this one only answers when
 #: the sentence also names a reminder, timer or alarm.
@@ -17363,6 +18251,93 @@ def _adding_howto_question(raw) -> Optional[Intent]:
     return None
 
 
+# --------------------------------------------------------------------------
+# Atlas's own words, and "I'm new" (the ease-of-use audit of 2026-12-26).
+# "What is an approval card", "what is a model" and "I'm new, where do I
+# start" had no written answer and went to the AI model, which may guess; "what
+# is a preset" was read as a preset NAMED "a" and printed a long page about the
+# coding one. Fixed words, whole sentences only, nothing read and nothing
+# changed. A bare "where do I start" or "I'm confused" is deliberately NOT
+# here: in the middle of a chat it is about whatever is being talked about.
+# --------------------------------------------------------------------------
+
+_ABOUT_WHAT = r"(?:what(?:'s|\s+is)|whats|explain|what\s+does)\s+"
+_ABOUT_MEAN = r"(?:\s+(?:mean|in\s+atlas|here))?"
+_ABOUT_WORDS = (
+    ("approval_card", _ABOUT_WHAT + r"(?:an?\s+|the\s+)?approval\s+card" + _ABOUT_MEAN),
+    ("brain", _ABOUT_WHAT + r"(?:the\s+)?brain(?:\s+(?:screen|window|tab))?" + _ABOUT_MEAN),
+    # "a model", never "the model": "what is the model" asks which one is on.
+    ("model", _ABOUT_WHAT + r"an?\s+(?:ai\s+|language\s+)?model" + _ABOUT_MEAN),
+    ("ollama", _ABOUT_WHAT + r"ollama" + _ABOUT_MEAN),
+    ("preset", _ABOUT_WHAT + r"a\s+preset" + _ABOUT_MEAN),
+    ("start", r"(?:i'?m|i\s+am)\s+new(?:\s+(?:here|to\s+(?:this|atlas|this\s+app)))?"
+              r"(?:[,;]?\s*(?:so\s+)?where\s+(?:do|should)\s+i\s+(?:start|begin))?"
+              r"|where\s+(?:do|should)\s+i\s+(?:start|begin)\s+with\s+(?:atlas|this\s+app)"),
+    ("confusing", r"(?:atlas|this\s+app)\s+is\s+(?:(?:so|too|really|very)\s+)?confusing"
+                  r"|(?:i'?m|i\s+am)\s+(?:confused\s+by|lost\s+in)\s+(?:atlas|this\s+app)"),
+    ("backups", r"where\s+(?:are|is)\s+(?:my|the|atlas's)\s+backups?"),
+    ("simpler", r"(?:(?:how\s+(?:do|can)\s+i|can\s+you|please)\s+)?make\s+"
+                r"(?:the\s+screen|atlas|the\s+app|it\s+all)\s+(?:look\s+)?simpler"),
+)
+_ABOUT_WORD_RX = tuple((word, re.compile(shape)) for word, shape in _ABOUT_WORDS)
+
+ABOUT_WORD_ANSWERS = {
+    "approval_card": (
+        "An approval card is Atlas asking before it does something that needs "
+        "your yes, like sending a message or changing a file. It shows what will "
+        "happen, with Approve and Deny, and nothing happens until you approve. "
+        "\"What asks first\" in Settings lists what asks."),
+    "brain": (
+        "The Brain is the screen for what Atlas remembers about you, your past "
+        "chats, the AI model and your jobs. Every saved memory there has a "
+        "Forget button."),
+    "model": (
+        "A model is the AI that writes the answers. Atlas runs it on your own "
+        "PC. A bigger one usually answers better, but is slower and needs more "
+        "graphics memory. Ask \"what model are you using\" to see yours."),
+    "ollama": (
+        "Ollama is a free program on your PC that loads and runs the AI models. "
+        "Atlas talks to it for you, so you rarely need to open it."),
+    "preset": (
+        "A preset is a saved choice of AI model, and how it runs, for one kind "
+        "of job such as everyday chat or coding. Only one runs at a time. Ask "
+        "\"list the presets\" to see them, or \"what preset am I on\"."),
+    "start": (
+        "Start small. Ask \"what can you do\" for the tour, or try \"remind me to "
+        "call Mom at 6pm\". Setup is near the top of Settings on the PC. You can "
+        "also ask what a word means."),
+    "confusing": (
+        "Sorry, that's on me. Say \"explain things simply\" for plainer words, "
+        "or ask what a word means, like \"what is a preset\"."),
+    "backups": (
+        "Backups are made only when you ask, on the PC in Settings, Backups, "
+        "which also shows where they are kept. The newest five are kept."),
+    "simpler": (
+        "On the PC, say \"use the one box layout\" for one question box and a "
+        "menu. On the phone, open More and pick Chat only."),
+}
+
+
+def _about_word_question(raw) -> Optional[Intent]:
+    """One of Atlas's own words, "I'm new", or "switch to One box".
+
+    None for everything else, so the feature guide, the model lanes and the AI
+    model keep what they had. Read from the RAW sentence, like the how-to
+    lanes beside it.
+    """
+    text = " ".join(str(raw or "").replace("\u2019", "'").strip().lower().rstrip("?.!").split())
+    text = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?(?:atlas|jarvis)[,:]\s+", "", text)
+    if not text or len(text) > 120:
+        return None
+    # "switch to One box" already works as "use the one box layout".
+    if re.fullmatch(r"(?:switch|change)\s+to\s+(?:the\s+)?one\s+box", text):
+        return Intent("ui_layout", {"words": "use the one box layout"})
+    for word, shape in _ABOUT_WORD_RX:
+        if shape.fullmatch(text):
+            return Intent("about_word", {"word": word})
+    return None
+
+
 def _reminders_question(raw) -> Optional[Intent]:
     """Capability questions about timers/alarms/reminders, from the RAW sentence.
 
@@ -17436,8 +18411,9 @@ def _reminders_question(raw) -> Optional[Intent]:
         return None
     # "What should I say?" is the sayable list's own question, so the SAY shape
     # only answers when the sentence also names a reminder, timer or alarm.
-    # "how do I ask for one?" (a follow-up) keeps the HOW shape unconditionally.
-    if (_REMINDER_HOWTO_HOW_RX.search(text)
+    # "how do I ask for one?" (a follow-up) is one of the HOW shape's subjects.
+    if ((_REMINDER_HOWTO_HOW_RX.search(text)
+            and _REMINDER_HOWTO_SUBJECT_RX.search(text))
             or (_REMINDER_HOWTO_SAY_RX.search(text) and _REMINDER_WORDS.search(text))):
         return Intent("reminder_howto", {"surface": "howto"})
     if _REMINDER_POPUP_RX.search(text):
@@ -17634,7 +18610,7 @@ PLUGIN_CATALOGUE = (
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
     ('checkin-list', 'check-ins you write yourself: GET/POST /api/checkin-list, so both apps can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). Off by default.'),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
-    ('loose-ends', 'one quiet list of things that stopped half way: timed-out approval cards, failed jobs, unfinished setup questions and stalled goals. Nothing on it runs or approves anything.'),
+    ('loose-ends', 'one quiet list of things that stopped half way: timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, things from your chats). Nothing on it runs or approves anything.'),
     ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
     ('media', '"pause", "next song", "what\'s playing": play, pause, next, previous and now-playing for whatever is playing on this PC (Spotify, a browser tab, or...'),
@@ -17642,6 +18618,7 @@ PLUGIN_CATALOGUE = (
     ('model-lanes', 'the button that starts the model lane that is down.'),
     ('model-recommendations', 'suggest a better local model, measure it, and suggest which preset should use it. Nothing here downloads, switches or applies.'),
     ("mood", "the owner's own mood log: one 1-5 tap a day with optional words, kept on this PC, never learned, never sent anywhere, and never turned into a score..."),
+    ('my-lists', 'the PC card for your subscription list and Facebook drafts: see and change them with buttons. No card.'),
     ('news', 'news headlines in the morning briefing, from RSS/Atom feed addresses the owner names.'),
     ('notes-edit', 'browse, open and edit any note in your Obsidian vault, from the desktop or the phone: one approval card per save, a File Guardian copy first, and t...'),
     ('notion-obsidian', 'bring a Notion export into an Obsidian vault: ids off the names, properties as frontmatter, databases as a note and a .base, links rewritten, attac...'),
@@ -17686,6 +18663,7 @@ PLUGIN_CATALOGUE = (
     ('vault', 'a secret is kept in Windows Credential Manager and everything else carries its NAME - a handle, {{vault:github}} - never the value.'),
     ('voiceprint', "Write Like Me: Jarvis drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it..."),
     ('watch-decisions', 'what the GitHub watcher WOULD have told you: one structured decision row per event, written in observe mode instead of interrupting, and readable before you let the watcher speak.'),
+    ('view-copy', 'locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only. Atlas sends nothing.'),
     ('watch-along', 'watching a YouTube video together: Atlas follows the captions as it plays, so you can talk about it and learn from it; one approval card for each video, nothing kept.'),
     ('wifi-reconnect', 'the auto Wi-Fi reconnect: ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Jarvis is answering, and every attempt is reported in one calm line.'),
     ('workout', "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned."),
@@ -17828,8 +18806,9 @@ def _plugin_installed_sentence(name: str, installed) -> str:
 _PLUGIN_SPOKEN_NAME = r"(?P<name>[a-z0-9][a-z0-9 _-]{0,63}?)"
 
 #: The word for one of these folders, spelled the way the owner may type or say
-#: it: "plugin" and "plug-in" are the same thing here.
-_PLUGIN_WORD = r"plug-?in"
+#: it: "plugin" and "plug-in" are the same thing here, and so is "add-on",
+#: which is what the app and the chat replies call them.
+_PLUGIN_WORD = r"(?:plug-?in|add[- ]?on)"
 
 #: ON, in the owner's own five shapes.
 _PLUGIN_ON_PATTERNS = (
@@ -17857,7 +18836,7 @@ _PLUGIN_OFF_PATTERNS = (
 #: read BEFORE `_plugins_question`, whose generic "what/which plug-ins" shape
 #: used to answer it with the whole list (measured before this change).
 _PLUGIN_OFF_LIST = re.compile(
-    r"(?:which|what)\s+plug-?ins?\s+(?:are|is|were|have\s+been)\s+"
+    r"(?:which|what)\s+(?:plug-?in|add[- ]?on)s?\s+(?:are|is|were|have\s+been)\s+"
     r"(?:currently\s+|now\s+)?(?:"
     r"(?:switched|turned)\s+off"
     r"|disabled"
@@ -20859,7 +21838,7 @@ _SCREEN_LOOK = re.compile(
     r"look\s+at\s+(?:my|the)\s+(?:screen|window|desktop)\b.*")
 _PICTURES = re.compile(
     r"(?:make|draw|create|generate|paint)\s+(?:me\s+)?(?:a\s+|an\s+)?"
-    r"(?:picture|image|drawing)\b.*")
+    r"(?:picture|image|drawing)\b(?!\s+cards?\b).*")
 _NOTE_NAMES = "notes, the Notes plate, or Obsidian itself"
 
 #: The cloud/API honesty questions (2026-10-31, owner-reported). The local
@@ -24645,6 +25624,10 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
         row = _feature_lookup_exact(clean) or _feature_lookup(clean)
     if row is None:
         return None
+    # Picture cards are an AI tool with its own switch (2026-12-26): "turn on
+    # picture cards" raises that switch's card, not the Command-Only words.
+    if str(row.get("id") or "") == "picture-cards":
+        return Intent("tool_switch_offer", {"tool": "show_visual", "on": bool(on)})
     try:
         import jarvis_feature_guide as FG
         setting, why = FG.switch_target(clean)
@@ -24882,6 +25865,9 @@ CHANGE_BY_ASKING = frozenset({
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
     # the same line back, so the receipt is a read and not a claim.
     "full_tool_list",
+    # 2026-12-26: a dropped file send carries on. A limits row with loosening
+    # "none": instant both ways, and its reader reads the same line back.
+    "upload_resume",
     # 2026-12-20: "search, then book" ([web_tasks] book_after_search). A limits
     # row with loosening "up": ON asks its one card, OFF is at once; its reader
     # reads the same line back.
@@ -38676,9 +39662,41 @@ def _model_remove_names(text: str) -> list:
     return names
 
 
+#: WHERE MODELS BELONG, AND KEEPING ONE LOADED (jarvis_model_disk.py,
+#: 2026-12-26). "Move X ..." is only ever a move when X is an installed model,
+#: so "move the meeting back" is left alone. "Keep the model loaded" and
+#: "unload the model when idle" are the welcome setup's own words.
+_K_MODEL_PLACE = re.compile(
+    r"where\s+should\s+(?:my\s+|the\s+|atlas(?:'s)?\s+)?(?:" + _MODEL_WORD + r"|atlas)\s+"
+    r"(?:go|be|be\s+stored|be\s+kept|live)(?:\s+on\s+(?:this|my)\s+(?:pc|computer))?"
+    r"|(?:check|look\s+at)\s+(?:my\s+)?drives(?:\s+for\s+(?:my\s+)?models)?"
+    r"|which\s+drive\s+should\s+(?:my\s+|the\s+)?" + _MODEL_WORD + r"\s+(?:go|be)\s+on")
+_K_MODEL_MOVE = re.compile(
+    r"move\s+(?:the\s+)?(?:model\s+)?(?P<name>\S+)\s+"
+    r"(?:(?P<back>back)|to\s+the\s+(?:fast|faster)\s+drive)")
+_K_MODEL_LOADING = re.compile(
+    r"(?:how|when)\s+(?:does|do)\s+(?:atlas|you)\s+(?:load|unload)\s+(?:and\s+unload\s+)?"
+    r"(?:the\s+|your\s+)?" + _MODEL_WORD +
+    r"|(?:show\s+(?:me\s+)?)?(?:the\s+|my\s+)?model\s+loading\s+(?:settings?|choices?)")
+_K_MODEL_IDLE = re.compile(
+    r"unload\s+(?:the\s+)?models?\s+after\s+(?P<n>\d{1,4})\s+minutes?(?:\s+(?:idle|of\s+nothing))?")
+
+
 def _model_disk_intent(s: str) -> Optional[Intent]:
     if _K_MODEL_DISK.fullmatch(s):
         return Intent("model_disk")
+    if _K_MODEL_PLACE.fullmatch(s):
+        return Intent("model_place")
+    if _K_MODEL_LOADING.fullmatch(s):
+        return Intent("model_loading")
+    m = _K_MODEL_IDLE.fullmatch(s)
+    if m:
+        return Intent("model_idle_minutes", {"minutes": int(m.group("n"))})
+    m = _K_MODEL_MOVE.fullmatch(s)
+    if m:
+        names = _model_remove_names(m.group("name"))
+        if names:
+            return Intent("model_move", {"name": names[0], "back": bool(m.group("back"))})
     if _K_MODEL_REMOVE_ALL.fullmatch(s):
         return Intent("model_remove", {"all": True})
     m = _K_MODEL_REMOVE.fullmatch(s)
@@ -38726,6 +39744,28 @@ def _run_model_remove(f: dict) -> Result:
         return Result(str(body.get("error") or "Nothing was removed."), "model_remove")
     return Result("An approval card is up. Nothing is removed until you approve it.\n"
                   + str(body.get("preview") or ""), "model_remove")
+
+
+def _run_model_place(intent_name: str, f: dict) -> Result:
+    try:
+        import jarvis_model_disk as D
+        if intent_name == "model_place":
+            return Result(D.placement_words(), intent_name)
+        if intent_name == "model_loading":
+            return Result(D.loading_words(), intent_name)
+        if intent_name == "model_idle_minutes":
+            minutes = D.set_idle_minutes(f.get("minutes") or D.IDLE_MINUTES_DEFAULT)
+            said = f"Set: {minutes} minutes."
+            if D._choice()[0] != "unload_idle":
+                said += " It counts once you say \"unload the model when idle\"."
+            return Result(said, intent_name)
+        code, body = D.move(f.get("name"), back=bool(f.get("back")))
+    except Exception:
+        return Result("I could not do that on this PC, so nothing was changed.", intent_name)
+    if code != 202:
+        return Result(str(body.get("error") or "Nothing was moved."), intent_name)
+    return Result("An approval card is up. Nothing is moved until you approve it.\n"
+                  + str(body.get("preview") or ""), intent_name)
 
 
 def _model_chat(s: str) -> Optional[Intent]:
@@ -50517,6 +51557,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # the options-understanding audit's B2): one fixed sentence naming the
         # real feature, read-only, listed in READ_ONLY_INTENTS.
         return _run_adding_howto(n)
+    if n == "about_word":
+        return Result(ABOUT_WORD_ANSWERS[f["word"]], "about_word")
     if n in _PLUGIN_INTENTS:
         return _run_plugins(n, f, _client_surface(peer, local, client_surface))
     if n in _SKILL_INTENTS:
@@ -50601,12 +51643,18 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_speed(intent, conversation=conversation)
     if n == "habit_phrase":
         return _run_habit_phrase(intent)
+    if n == "subscriptions":
+        return _run_subscriptions(intent, sched, now)
+    if n == "post_drafts":
+        return _run_post_drafts(intent, sched, now, messages=messages)
     if n == "reminder_move":
         return _run_reminder_move(intent, sched, now, conversation=conversation)
     if n == "reminder_list":
         return _run_reminder_list(sched, now)
     if n == "reminder_cancel":
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
+    if n.startswith("opening_"):
+        return _run_opening(intent, sched, now, conversation=conversation)
     if n in ("mode_list", "mode_set", "mode_act"):
         return _run_mode(intent, sched, now, temporary)
     if n.startswith("ai_job_"):
@@ -50685,6 +51733,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_voice_ask()
     if n == "pair_phone":
         return _run_pair_phone(f)
+    if n in ("phone_cut_off", "phone_cut_off_ask"):
+        return _run_cut_off(intent, peer=peer, local=local, client_surface=client_surface)
     # The read-only device roster (2026-11-14): `paired_status()` and nothing
     # else, for a phone ("is my phone connected?") and for every other device
     # ("what devices are connected?"). No card, no tool, no write.
@@ -51051,6 +52101,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_wifi_reconnect_did()
     if n == "cloud_escalation_rule":
         return _run_cloud_escalation_rule()
+    if n in _WELCOME_INTENTS:
+        # The welcome setup (2026-12-26): a read, the owner's own scan, or a
+        # change of its own choices. Downloads, tests and lookups stay carded.
+        return _run_welcome(n, f)
     if n == "model_recommender":
         # Lane 3's hardware-aware recommender (2026-11-07): its own fixed words,
         # a read of this PC's hardware - no model, no card, no write.
@@ -51332,6 +52386,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_pr_fix()
     if n == "conv_review":
         return _run_conv_review(f, conversation, temporary)
+    if n == "chat_catch_up":
+        return _run_catch_up(f, conversation, temporary)
     # The turn after a connect-card save (2026-11-08, the owner's GitHub-token
     # honesty report): answered ONLY from the host's recorded test receipt and
     # the feature guide's own capability words - no model, no network, no card.
@@ -51561,6 +52617,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_model_switch(intent.f.get("model") or "")
     if n == "model_disk":
         return _run_model_disk()
+    if n in ("model_place", "model_loading", "model_idle_minutes", "model_move"):
+        return _run_model_place(n, intent.f)
     if n == "model_remove":
         # Deliberately NOT in READ_ONLY_INTENTS: it raises one `remove_model` card.
         return _run_model_remove(intent.f or {})
@@ -51792,6 +52850,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return Result(("One alarm: " if len(alarms) == 1 else f"{len(alarms)} alarms: ")
                       + words + ".", n, [a["id"] for a in alarms[:5]])
     if n == "reminder_set":
+        if f.get("open_app"):
+            return _set_open_app(f["when"], f["text"], f["open_app"], sched, now, n)
         return _set_at("reminder", f["when"], f["text"], sched, now, n,
                        steps=f.get("steps"))
     if n == "routine_no_time":
@@ -52368,7 +53428,7 @@ READ_ONLY_INTENTS = frozenset({
     "pr_worker_status",
 
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
-    "reminder_list",
+    "reminder_list", "opening_list",
     # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
     "ai_job_list", "ai_job_last", "mode_list",
     # Routines (2026-12-13): the list and one routine's steps are reads.
@@ -52456,6 +53516,7 @@ READ_ONLY_INTENTS = frozenset({
     # The model sizes list reads Ollama and the model store; "model_remove"
     # raises a card, so it is absent on purpose.
     "model_disk",
+    "model_place", "model_loading",
     "incognito_how",
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
@@ -52553,6 +53614,8 @@ READ_ONLY_INTENTS = frozenset({
     # the real feature and change nothing, so they must not clear "cancel that".
     "adding_key_howto", "adding_model_howto", "adding_second_pc_howto",
     "adding_telegram_howto",
+    # Atlas's own words and "I'm new" (2026-12-26): fixed words, nothing read.
+    "about_word",
     # A quote from the local corpus (2026-11-05): reads a file beside the
     # backend, writes nothing, calls no model and raises no card - so it must
     # not take away what "cancel that" would undo.
@@ -52578,6 +53641,9 @@ READ_ONLY_INTENTS = frozenset({
     # write, nothing added, removed, renamed or retired - so neither may clear
     # what "cancel that" would undo.
     "devices_list",
+    # Asking to cut a phone off only reads the device list and asks "say yes"
+    # (2026-12-26). `phone_cut_off` itself changes things and is not here.
+    "phone_cut_off_ask",
     # Notes and the vault, asked in chat (2026-10-31 field test). The organizer
     # answer only reads the planner's own state/plan, and the two refusals write
     # nothing - so none may clear what "cancel that" would take back. The note
@@ -52710,6 +53776,9 @@ READ_ONLY_INTENTS = frozenset({
     "overnight_read",
     # Loose ends by chat (2026-12-24): reading the list only; changing its settings is "loose_ends".
     "loose_ends_read",
+    # "Catch me up on this chat" (2026-12-26): reads one saved chat for the model on this PC;
+    # nothing to take back.
+    "chat_catch_up",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
@@ -53053,6 +54122,26 @@ def _twelve_note(hour: Optional[int], minute: int) -> str:
         return ""
     word, other = ("midnight", "12 noon") if hour == 0 else ("noon", "midnight")
     return f" That is 12:{minute:02d} {word}. If you meant the other, say \"{other}\"."
+
+
+def _set_open_app(w: When, text: str, app: str, sched, now: float, n: str) -> Result:
+    """A reminder that opens a program, after its card's yes."""
+    import jarvis_schedule as S
+    action = {"kind": "open-app", "app": app}
+    try:
+        if w.rule is not None:
+            j = sched.add_repeat("reminder", w.rule, text, source="quick", action=action)
+            when = S.rule_words(j.get("rule") or w.rule)
+        elif w.passed:
+            return Result(f"{S.when_words(w.at, now)} has already passed. Say another time.", n)
+        else:
+            j = sched.add_at("reminder", w.at, text, source="quick", action=action)
+            when = S.when_words(w.at, now)
+    except (ValueError, OverflowError) as exc:
+        return Result(S._sentence(exc), n)
+    return Result(f"Set: {when}. A card will ask before \u201c{app}\u201d opens on your PC, "
+                  "and nothing opens unless you say yes.", n, [j["id"]], made=[j["id"]],
+                  what=f"the reminder to open {app}", nouns=("reminder",))
 
 
 def _set_at(kind: str, w: When, text: str, sched, now: float, n: str,
@@ -53696,6 +54785,15 @@ _MULTI_ASKS = re.compile(r"(?:please\s+)?(?:tell|what|what's|whats|show|explain|
 _MULTI_TO_MODEL = object()
 
 
+def _changes_a_card(text, conversation) -> bool:
+    try:
+        import jarvis_visuals
+        return (jarvis_visuals.names_card(text)
+                and jarvis_visuals.last(conversation) is not None)
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def answer(text, *, sched=None, now: Optional[float] = None,
            conversation: Optional[str] = None, seen: Optional[float] = None,
            temporary: bool = False, private: bool = False, peer=None, local=None,
@@ -53715,7 +54813,13 @@ def answer(text, *, sched=None, now: Optional[float] = None,
         return None
     if quiz is not None:
         return quiz
-    if not private and _multi_clauses(text):
+    # A change that names the picture card on screen ("make the quiz shorter")
+    # goes to the model, which can redraw it (2026-12-26).
+    if not private and not temporary and _changes_a_card(text, conversation):
+        return None
+    # "I'm new, where do I start" is one question, not two jobs.
+    if (not private and _about_word_question(text) is None
+            and _multi_clauses(text) and not _one_subscription(text)):
         try:
             multi = _answer_multi(text, now=t, conversation=conversation, private=private,
                                   kw=dict(kw, now=t, conversation=conversation))
@@ -54035,6 +55139,16 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     if _made is not None:
         return Result(str(_made.get("reply") or ""),
                       str(_made.get("intent") or "personality_draft"))
+    # "Find me an app" (jarvis_app_finder.py, 2026-12-26): F-Droid, GitHub and
+    # the web through the owner's own web search, then Google Play's search and
+    # the app builder. Plain code; it installs nothing.
+    try:
+        import jarvis_app_finder
+        _apps = jarvis_app_finder.answer(text, private=private)
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        _apps = None
+    if _apps is not None:
+        return Result(_apps[0], "app_finder", read=["web_search"] if _apps[1] else [])
     # An answer to Atlas's own question comes first: "the second one" means
     # nothing to the grammar below. Never in a private chat (no writes there).
     intent = None if private else _take_choice(conversation, text, now)
@@ -54464,6 +55578,7 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     because this module is copied to the owner's PC whole. The route is told
     apart from a direct caller by what only it passes: no scheduler of its
     own, the request's address, and the app's conversation id."""
+    peer = _asking_peer(peer, local, client_surface)
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
                              project=project)
@@ -54472,6 +55587,24 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
             and isinstance(body.get("conversation_id"), str)):
         _keep_in_history(body, res, now, private)
     return res
+
+
+def _asking_peer(peer, local, client_surface: Optional[str] = None):
+    """The address "only from this PC" checks should judge this turn by.
+
+    A phone's Atlas Live turn (and an errand it starts) reaches /api/chat from
+    this PC itself - jarvis_live_turn calls 127.0.0.1 - and says it is the
+    phone with X-Jarvis-Surface. Judged by address alone it passed every
+    PC-only check, so "watch with me" spoken on the phone started watching the
+    PC's screen (security review, 2026-12-26). Such a turn gets "", which no
+    PC-only check accepts. The header can only take rights away here."""
+    if peer is None or _client_surface(peer, local, client_surface) != "phone":
+        return peer
+    try:
+        import jarvis_owner_check as OC
+        return "" if OC.from_this_pc(peer, local) else peer
+    except Exception:                       # noqa: BLE001 - cannot tell: not this PC
+        return ""
 
 
 def _keep_in_history(body: dict, res, now: Optional[float], private: Optional[bool]) -> None:
@@ -54490,7 +55623,10 @@ def _keep_in_history(body: dict, res, now: Optional[float], private: Optional[bo
             body = dict(body, temporary=True)
         CL.record_turn(body, lane=LANE, at=now, turn={
             "answer": res.reply, "finish_reason": "stop", "client_gone": False,
-            "rounds": 0, "tools_ran": list(getattr(res, "read", None) or [])})
+            "rounds": 0, "tools_ran": list(getattr(res, "read", None) or []),
+            # An answer that quotes the owner's saved lists or facts: a view
+            # copy locks it.
+            "used_saved": bool(getattr(res, "private", False))})
     except Exception:                       # noqa: BLE001 - never breaks a turn
         pass
 
@@ -58401,7 +59537,7 @@ def _loose_ends_phrase(text) -> Optional[Intent]:
         return None
     if not act:
         return None
-    return Intent("loose_ends_read" if act.get("do") == "list" else "loose_ends", {"act": act})
+    return Intent("loose_ends_read" if act.get("do") in ("list", "pick") else "loose_ends", {"act": act})
 
 
 def _run_loose_ends(name: str, f: dict) -> Result:
@@ -59015,6 +60151,67 @@ def _place_reminder_phrase(text) -> Optional[Intent]:
 def _run_place_reminder(f: dict) -> Result:
     """Where place reminders are set. Fixed words; nothing is set or sent."""
     return Result(PLACE_REMINDER_WORDS, "place_reminder")
+
+
+# Cut off a lost phone (2026-12-26, jarvis_devices.cut_off). Whole sentences,
+# read on the owner's own words only. The first sentence only ASKS; the one
+# that acts has to say "yes, cut off my phone".
+_CUT_LEAD = r"^\s*(?:(?:hey|ok|okay)\s+)?(?:(?:atlas|jarvis)\b[\s,:]*)?(?:(?:please|can\s+you|could\s+you)\s+)?"
+_CUT_PHONE = r"(?:my|the)\s+(?:(?:lost|stolen|old)\s+)?(?:phone|mobile)"
+_CUT_DO = (r"(?:(?:cut\s+off|cut\s+loose|unpair|disconnect|remove|revoke)\s+" + _CUT_PHONE
+           + r"|cut\s+" + _CUT_PHONE + r"\s+off"
+           + r"|cut\s+off\s+(?:my|the)\s+phone'?s\s+access)"
+           + r"(?:\s+from\s+(?:atlas|jarvis|(?:the|this|my)\s+pc))?")
+_CUT_ASK = re.compile(_CUT_LEAD + r"(?:(?:how\s+do\s+i|i\s+(?:want|need)\s+to)\s+)?" + _CUT_DO
+                      + r"\s*(?:please\s*)?[.!?]?\s*$", re.I)
+_CUT_LOST = re.compile(
+    _CUT_LEAD + r"(?:i(?:\s+have|'ve)?\s+(?:just\s+)?lost\s+my\s+(?:phone|mobile)"
+    r"|my\s+(?:phone|mobile)\s+(?:(?:was|has\s+been|got|is|'s)\s+)?(?:lost|stolen|missing)"
+    r"|someone\s+(?:has\s+)?(?:stole|stolen|took|taken)\s+my\s+(?:phone|mobile))\s*[.!]?\s*$", re.I)
+_CUT_YES = re.compile(_CUT_LEAD + r"yes[,.!]?\s+(?:please\s+)?" + _CUT_DO + r"\s*[.!]?\s*$", re.I)
+CUT_OFF_SAY = "Say \"yes, cut off my phone\" to do it."
+CUT_OFF_LOST = ("If it may be nearby, say \"ring my phone\" first. If it is gone, I can cut "
+                "it off. ")
+CUT_OFF_ON_PC = ("Cutting a phone off is done on the PC. Open Atlas there and say \"cut off my "
+                 "phone\", or use Settings, Devices.")
+
+
+def _cut_off_phrase(text) -> Optional[Intent]:
+    head = str(text or "").strip().replace("\u2019", "'")
+    if not head or len(head) > 120:
+        return None
+    if _CUT_YES.match(head):
+        return Intent("phone_cut_off")
+    if _CUT_LOST.match(head):
+        return Intent("phone_cut_off_ask", {"lost": True})
+    if _CUT_ASK.match(head):
+        return Intent("phone_cut_off_ask")
+    return None
+
+
+def _run_cut_off(intent: Intent, peer=None, local=None,
+                 client_surface: Optional[str] = None) -> Result:
+    """Cut the phone off (or ask first). This PC only: whoever holds a lost
+    phone must not be able to cut the other devices off from it."""
+    try:
+        import jarvis_devices as D
+        import jarvis_owner_check as OC
+        here = (OC.from_this_pc(peer, local)
+                and _client_surface(peer, local, client_surface) != "phone")
+    except Exception:                       # noqa: BLE001 - never act on a guess
+        return Result("I could not check where this was asked from, so I changed nothing. "
+                      "Use Settings, Devices on the PC.", intent.name)
+    if not here:
+        return Result(CUT_OFF_ON_PC, intent.name)
+    if intent.name == "phone_cut_off":
+        code, out = D.cut_off({}, here=True)
+        words = out.get("said") if code == 200 else out.get("error")
+        return Result(words or "I could not cut the phone off.", intent.name)
+    words = (D.DEVICES_WORDS["cut_off_question"].format(who=D.who_words(D.phones_paired()))
+             + " " + CUT_OFF_SAY)
+    if intent.f.get("lost"):
+        words = CUT_OFF_LOST + words
+    return Result(words, intent.name)
 
 
 # Screen history (2026-12-12): searchable words of the window in front, off by default.

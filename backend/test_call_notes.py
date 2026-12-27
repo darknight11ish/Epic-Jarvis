@@ -427,6 +427,33 @@ READ_ONE = {"ok": True, "seconds": 30.0, "english_only": True,
                          {"start": 20.0, "end": 30.0, "text": "good, let us start"}]}
 
 
+def t_a_second_copy_of_the_sound_is_only_reported():
+    reset_root()
+    session = make_session()
+    sound = pcm(0.5, seed=7)
+    C.chunk({"session": session, "seq": 1,
+             "data_b64": base64.b64encode(sound).decode("ascii")})
+    folder = C.session_dir(session)
+    check("a recording still arriving is not a second copy",
+          C.pcm_is_duplicate(folder) is False)
+    code, out = C.finish({"session": session, "duration_sec": 0.5, "consent_notice": "on"},
+                         reader=fake_reader(READ_ONE), embedder=None, profile=None,
+                         create=fake_create(), wait_s=5.0)
+    check("finish is 200", code == 200, out)
+    check("finishing deletes nothing: both copies are there",
+          (folder / "audio.pcm").is_file() and (folder / "audio.wav").is_file())
+    check("... and the raw one is reported as a second copy",
+          C.pcm_is_duplicate(folder) and C.pcm_is_duplicate(folder, compare=False))
+    (folder / "audio.pcm").write_bytes(sound + b"\x01")
+    check("half a sample left over is still a second copy", C.pcm_is_duplicate(folder))
+    (folder / "audio.pcm").write_bytes(sound + pcm(0.01))
+    check("a .pcm holding more than the WAV is not", not C.pcm_is_duplicate(folder))
+    (folder / "audio.pcm").write_bytes(pcm(0.5, seed=9))
+    check("a .pcm of the same size that differs is not", not C.pcm_is_duplicate(folder))
+    check("... though the quick size look lists it for the full check",
+          C.pcm_is_duplicate(folder, compare=False))
+
+
 def t_fake_segments_become_timestamped_note_lines():
     reset_root()
     session = make_session()

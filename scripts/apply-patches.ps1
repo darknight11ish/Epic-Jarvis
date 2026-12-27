@@ -2367,6 +2367,7 @@ $SHIPPED = @(
     'jarvis_promise.py'          # promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer - no patch; offers a reminder for a promise in chat, only the owner's tap sets one
     'jarvis_offers.py'           # when Atlas speaks up by itself (2026-12-24): GET/POST /api/offers from its own install(), called by plugins/ready/offers - no patch; one offer a day, and a button only types words for the owner
     'jarvis_loose_ends.py'       # loose ends (2026-12-24): GET/POST /api/loose-ends from its own install(), called by plugins/ready/loose-ends - no patch; a quiet list, nothing on it runs or approves anything
+    'jarvis_catch_up.py'         # "catch me up on this chat" (2026-12-26): answered in chat and Atlas Live, no route and no patch; the model on this PC, only when asked
     'jarvis_lock_card.py'        # lock private files (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings - no patch; one ask card per change
     'jarvis_job_prefill.py'      # job-form prefill core (2026-12-09): Greenhouse only, types never submits; nothing calls it yet
 # --- 2026-10-18: the voice-training redesign's one backend module:
@@ -2437,11 +2438,14 @@ $SHIPPED = @(
     'jarvis_answer_style.py'     # how a TYPED answer is laid out (2026-11-25, the owner's "if atlas has a long response can it be put with bullet points"): auto / bullets / prose, one file beside manner.json, changed from Settings or through chat, and a note jarvis_agent.py puts just before the newest question - never on a spoken turn. GET/POST /api/answer-style come from its own install(), called by plugins/ready/answer-style, so it needs no patch. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_answer_style.py was not copied in' without this line
     'jarvis_coaching.py'         # the coaching dial and pause (2026-12-12, the owner's self-improvement pick): off / gentle / firm, and a pause for a few days or until resumed, for habit and goal nudges only. GET/POST /api/coaching come from its own install(), called by plugins/ready/coaching, so it needs no patch. jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless either way
     'jarvis_watch_along.py'      # watch a YouTube video together (2026-12-23): follows the captions in step with the video after jarvis_youtube.py's ONE card per link, in memory only. GET/POST /api/watch-along come from its own install(), called by plugins/ready/watch-along - no patch
+    'jarvis_view_copy.py'       # view copy (2026-12-26): one locked file of what was ticked, behind one card. GET/POST /api/view_copy come from its own install(), called by plugins/ready/view-copy - no patch
+    'jarvis_my_lists.py'        # the PC card for subscriptions and Facebook drafts (2026-12-26). GET/POST /api/my_lists come from its own install(), called by plugins/ready/my-lists - no patch
     'jarvis_story_desk.py'       # the Story desk (2026-12-25): family recordings, transcripts, pages, on this PC only. GET/POST /api/stories come from its own install(), called by plugins/ready/story-desk - no patch
     'jarvis_story_people.py'     # the Story desk's other half: profiles, board, go gently notes, help with asking, the last check
     'jarvis_story_cover.py'      # the Story desk's book cover help: a prompt built from the teller's answers, which the person copies; sends nothing
     'jarvis_story_publish.py'    # the Story desk's print help: a list and a message the owner copies; orders, pays and sends nothing
     'jarvis_chat_react.py'       # the face reacting to what you talk about (2026-12-24): reads Atlas's own finished answer by fixed rules and sends one word on the event stream - no route, no patch, no model, nothing kept. jarvis_agent.py and jarvis_face_extras.py read it lazily
+    'jarvis_emoji.py'            # emojis in chats (2026-12-26): Atlas's mark, the reply limit and your reaction - fixed rules, nothing kept on disk
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
     'jarvis_self_check.py'     # the learn-you self-check (2026-12-06): up to 40 questions made from the owner's own facts, the memory asked what it would hand the model for each, a numbers-only score file. Run by tools/self_check.py; no route, no screen, no model.
     'jarvis_cloud_check.py'    # the cloud answer check and the what-leaves preview (2026-12-11): pure, no socket. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports it was not copied in without this line
@@ -2643,6 +2647,10 @@ $SHIPPED = @(
     # --- "Spending summaries" (2026-09-30, spending.patch) ---
     'jarvis_spending.py'         # spending.patch: totals from a bank CSV/Excel export the owner dropped in a listed folder (the my_spending tool), a table shown on screen only, the layout box (PC only) and the categories; every number from code, the model's one sentence checked against the table
     'jarvis_money_parse.py'      # money, dates and bank-file headers read exactly (Decimal, whole cents); shared by jarvis_spending.py and the retirement what-if to come
+    # --- "Subscription list" (2026-12-26) ---
+    'jarvis_subscriptions.py'    # the owner's own list of subscriptions, said in chat: price, renewal date, how to cancel, whether signing in worked; renewal reminders are ordinary repeating reminders. No patch, no route, no network
+    # --- "Facebook draft and reminder" (2026-12-26) ---
+    'jarvis_post_drafts.py'      # a Facebook post kept ready and an ordinary reminder to make it; Atlas posts nothing. No patch, no route, no network
     # --- "Retirement what-if" (2026-09-30, retirement.patch) ---
     'jarvis_retirement.py'       # retirement.patch: a simplified what-if from numbers the owner typed - 10,000 made-up futures with a fixed seed, answered only as ranges, the disclaimer added by code; plain Python, no numpy; screen-only money
     # --- "Activity heatmap and balance chart" (2026-09-30, progress.patch) ---
@@ -3090,6 +3098,9 @@ $SHIPPED = @(
 # Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
 # multi-step tasks. Reached through jarvis_agent and jarvis_quick; no patch.
 'jarvis_model_pick.py'
+# The welcome setup (2026-12-26): scan, presets as jobs, downloads and each job's
+# own tests. Its routes ride on jarvis_setup.install(), so no patch of its own.
+'jarvis_welcome.py'
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). The service table, the ONE card, the real test per service and
@@ -3587,6 +3598,7 @@ $SHIPPED = @(
     'jarvis_model_test.py'       # "test this model" (2026-12-21): one model at bigger and bigger windows; one ask card
     'jarvis_picture_look.py'     # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     'jarvis_ollama_update.py'     # notices a newer Ollama (GitHub, read only) and installs the official signed installer on one card; reached by chat, started by jarvis_tool_updates (2026-12-21)
+    'jarvis_app_finder.py'       # "find me an app": F-Droid, GitHub and the web through your web search; installs nothing (2026-12-26)
     'jarvis_bench.py'
 )
 
@@ -3846,8 +3858,8 @@ function Finish-Run {
     if ($script:State.EndingsBackup -and (Test-Path -LiteralPath $script:State.EndingsBackup)) {
         Write-Host "Your files from before the line-endings change:  $($script:State.EndingsBackup)" -ForegroundColor Gray
     }
-    Write-Host "Nothing deletes old backups for you. After a good run you can delete the old" -ForegroundColor Gray
-    Write-Host "_jarvis-backup-* folders inside the backend folder; keep the newest one for now." -ForegroundColor Gray
+    Write-Host 'Nothing deletes old _jarvis-backup-* folders on its own. To clear old ones, tell Atlas' -ForegroundColor Gray
+    Write-Host '"clear old update backups": it lists them, keeps the newest 3 updates, and waits for your yes.' -ForegroundColor Gray
     # Say what was left out, in the same words the record now carries, whenever
     # the run ends and something was (2026-10-11). This is the screen the owner
     # actually reads at the end of an install.
@@ -4007,6 +4019,10 @@ if ($StateJson) {
 $ManifestPath = Join-Path $BackendPath '_jarvis-state.json'
 if ($Manifest -eq 'none') { $ManifestPath = '' }
 elseif ($Manifest) { $ManifestPath = $Manifest }
+# No record of an earlier run beside this backend: this is the first run on it,
+# as on a new PC. Looked at HERE, before anything writes one. Step "new PC" near
+# the end uses it.
+$FirstRunHere = -not ($ManifestPath -and (Test-Path -LiteralPath $ManifestPath))
 # The record this run reads at the start, once it is known to be usable, and the
 # files whose hashes this run could NOT tie to a patch verdict.
 $script:ManifestCurrent = $null
@@ -6641,6 +6657,34 @@ if ($py -and (Test-Path -LiteralPath $repairTool -PathType Leaf)) {
     if ($repairCode -ne 0) {
         Warn "some repairs could not be made; those files were left as they were."
         Add-Note "Some repairs (tools\repair_live_backend_gaps.py) could not be made. The lines starting REFUSED above say which; those files were not changed."
+    }
+}
+
+# --- new PC: every drop-in feature added, switched off (2026-12-26) -------------
+#
+# Step 3 copied the modules in, but a drop-in feature also needs its folder in
+# jarvis_plugins\, and nothing here made one. The owner's choice: add them all,
+# switched off. The tool does nothing on a PC that is already in use (see its
+# own notes for the test), so this is safe on every run.
+$addOnTool = Join-Path (Join-Path $RepoRoot 'tools') 'add_new_pc_plugins.py'
+if ($py -and (Test-Path -LiteralPath $addOnTool -PathType Leaf)) {
+    $addArgs = @($addOnTool, '--backend-path', $BackendPath)
+    if ($FirstRunHere) { $addArgs += '--first-run' }
+    $eapWas = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $addOut = @(& $py.Exe @addArgs 2>&1)
+        $addCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $eapWas
+    }
+    if ($addOut.Count -gt 0) {
+        Say ""
+        foreach ($line in $addOut) { Say "$line" }
+    }
+    if ($addCode -ne 0) {
+        Warn "some drop-in features could not be added."
+        Add-Note "Some drop-in features (tools\add_new_pc_plugins.py) could not be added. The lines starting 'Add-ons : NOT added' above say which and why."
     }
 }
 

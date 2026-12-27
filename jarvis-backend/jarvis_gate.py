@@ -4908,3 +4908,40 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
 })
+
+# --------------------------------------------------------------------------
+#   The chat calendar tool's rows (jarvis_agent's `calendar_write`, 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. ONE card per
+# event, showing everything that will be saved, on the Atlas calendar on this
+# PC only. "hard": a removed event cannot be put back from a button.
+_TOOL_ACTIONS.update({"calendar_write": "calendar_write"})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "calendar_write",  # the chat calendar tool acts only on tier "ask": a denial answers that one card (2026-12-26)
+}
+_RISK.update({
+    "calendar_write": ("hard", "local", "adds, changes or removes the one event named on the card, on the Atlas calendar on this PC; nothing is sent to Google or anywhere else, and a removed event cannot be brought back"),
+})
+
+# --------------------------------------------------------------------------
+#   A locked view copy (jarvis_view_copy.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "make_view_copy",  # jarvis_view_copy.py acts only on tier "ask": ONE card per copy; a "no" answers that one copy (2026-12-26)
+}
+_RISK.update({
+    "make_view_copy": ("no", "local", "writes one locked file of the chat messages or story pages listed on the card to a folder on this PC, for you to send yourself; Atlas sends nothing, but once you have sent it, it cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   Moving a model to a faster drive (jarvis_model_disk.py, 2026-12-26)
+# --------------------------------------------------------------------------
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "move_model",  # jarvis_model_disk.py acts only on tier "ask": a "no" answers that one move (2026-12-26)
+}
+_RISK.update({
+    "move_model": ("yes", "local", "moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it, and saying \"move it back\" undoes it"),
+})

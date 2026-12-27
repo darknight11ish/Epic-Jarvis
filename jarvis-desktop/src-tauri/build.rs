@@ -438,6 +438,12 @@ fn main() {
             "stories_do",
             "stories_family",
             "open_stories",
+            // View copy (view_copy.rs): a read, and preview or make, for the Brain only.
+            "view_copy_get",
+            "view_copy_do",
+            // "Subscriptions and posts" (my_lists.rs): a read and one change, for the Brain only.
+            "my_lists_get",
+            "my_lists_do",
             // Spelling and grammar, checked inside this app (story_grammar.rs).
             "story_grammar",
             // Taking the owner where Jarvis said it would, and more than one
@@ -453,6 +459,8 @@ fn main() {
             "open_conversation_window",
             // The right/wrong mark on one answer (feedback.patch). Quickbar.
             "mark_answer",
+            // The owner's emoji reaction to an answer (jarvis_emoji.py). Quickbar.
+            "react_answer",
             // Reading that saved mark back for the answer being re-shown
             // (2026-11-08, Wave 10 ruling Q2 section 1.5): the HUD answer menu
             // reads the reason and the correction through this GET when the
@@ -870,6 +878,10 @@ fn main() {
             // suggestions. PC only on the backend; no card; writes held on a
             // stale link.
             "chat_table",
+            // Picture cards in chat (JARVIS-API section 270; the Jarvis bar
+            // only): read a card by id, and save it where the owner picks.
+            "chat_visual",
+            "save_visual",
             "get_spending",
             "spending_profile_read",
             "spending_profile_save",
@@ -910,6 +922,7 @@ fn main() {
             "pair_cancel",
             "devices_list",
             "devices_remove",
+            "devices_cut_off",
             "devices_label",
             "devices_mint",
             "devices_mint_methods",
@@ -1497,6 +1510,9 @@ fn main() {
             // PC's current values, ask for the READ-ONLY plan, and apply the
             // owner's confirmed answers one change at a time. Settings only.
             "setup_questionnaire",
+            // The welcome setup (welcome_setup.rs; 2026-12-26; JARVIS-API
+            // section 275): scan, presets as jobs, downloads, tests. Settings only.
+            "welcome_setup",
             // "Write like me" (voiceprint.rs; PR #665, 2026-10-20; JARVIS-API
             // section 133): read the owner's own writing samples and the
             // switch, keep ONE sample, forget ONE after the page's own

@@ -339,6 +339,29 @@ def t_handshake_ready_and_one_turn_end_to_end():
         srv.close()
 
 
+def t_a_phone_cut_off_mid_stream_is_not_heard_again():
+    """Cut off a lost phone (2026-12-26): an open stream stops being heard."""
+    sink = Sink(speech=())
+    srv = Server(switch=True, sink=sink)
+    keep = S._still_allowed
+    try:
+        s, _head, _key = ws_connect(srv.port)
+        epoch = int(hello(s)["epoch"])
+        S._still_allowed = lambda handler: False
+        audio(s, epoch, 1)
+        send_json(s, {"t": "end_turn"})
+        try:
+            rest = s.recv(100)
+        except OSError:
+            rest = b""
+        check("the PC closes the stream", rest == b"", rest)
+        check("and nothing was heard or acted on", sink.wavs == [], len(sink.wavs))
+        s.close()
+    finally:
+        S._still_allowed = keep
+        srv.close()
+
+
 def decode_speech(payload: bytes) -> bytes:
     n, pos = S.get_varint(payload)
     return payload[pos:pos + n]

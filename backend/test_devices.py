@@ -1779,6 +1779,114 @@ def t_bring_back():
           code == 503 and D.load()[0]["shared"]["retired"] is True, out)
 
 
+# Cut off a lost phone (2026-12-26): one press, one chat sentence.
+
+def t_cut_off():
+    fresh()
+    with Clock():
+        phone, phone_key, _ = pair("Test phone")
+        laptop, laptop_key, _ = pair("Test laptop", peer="100.64.0.7", kind="laptop")
+    ok = D.wrap_token_ok(Original())
+    phone_stream = FakeHandler(path="/api/events", token=phone_key, peer=MESH)
+    check("before: the phone's key works", ok(phone_stream) is True)
+    D.install(FakeHandlerClass(), origin_ok=lambda h: True, token_ok=Original(),
+              read_body=lambda h: h.body)
+    check("from another device: refused, pc_only",
+          D.cut_off({}, here=False)[0] == 403 and D.is_live(phone))
+    check("a body with anything in it: 400", D.cut_off({"id": phone}, here=True)[0] == 400)
+    EVENTS.clear()
+    code, out = D.cut_off({}, here=True)
+    check("cut off: 200, names the phone", code == 200 and out["removed"] == ["Test phone"], out)
+    check("the phone's key is refused", ok(FakeHandler(token=phone_key, peer=MESH)) is False)
+    check("its open stream can no longer write", _cannot_write(phone_stream))
+    check("the laptop keeps its own key",
+          ok(FakeHandler(token=laptop_key, peer="100.64.0.7")) is True and D.is_live(laptop))
+    check("the old shared key is retired for other devices",
+          D.load()[0]["shared"]["retired"] is True
+          and ok(FakeHandler(token=SHARED, peer=MESH)) is False)
+    check("... and still works on this PC", ok(FakeHandler(token=SHARED)) is True)
+    check("audit and event", ("devices.cut_off", {"devices": [phone]}) in AUDIT
+          and ("devices", {}) in EVENTS, (AUDIT, EVENTS))
+    with Clock():
+        again, again_key, _ = pair("Test phone")
+    check("the phone pairs again with the QR code, with a new key",
+          again != phone and ok(FakeHandler(token=again_key, peer=MESH)) is True
+          and ok(FakeHandler(token=phone_key, peer=MESH)) is False)
+
+
+def t_cut_off_words_match_the_desktop():
+    js = (REPO / "jarvis-desktop" / "src" / "devices-words.js").read_text(encoding="utf-8")
+    body = js[js.index("export function cutOffQuestion"):]
+    body = body[body.index("return `"):body.index("\n}\n")]
+    said = "".join(re.findall(r'[`"]((?:[^`"\\])*)[`"]', body)).replace("${who}", "{who}")
+    check("the desktop asks in the PC's own words",
+          said == D.DEVICES_WORDS["cut_off_question"], said)
+
+
+def t_cut_off_a_phone_on_the_old_shared_key():
+    fresh()
+    D._ARMED = True
+    ok = D.wrap_token_ok(Original())
+    stream = FakeHandler(path="/api/events", token=SHARED, peer=MESH)
+    check("before: a phone typed in with the shared key gets in", ok(stream) is True)
+    check("its open connection is allowed", D.connection_allowed(stream) is True)
+    code, out = D.cut_off({}, here=True)
+    check("no paired phone: 200, and says the shared key is off",
+          code == 200 and out["removed"] == []
+          and out["said"].startswith(D.DEVICES_WORDS["cut_off_no_phone"]), out)
+    check("it is refused now", ok(FakeHandler(token=SHARED, peer=MESH)) is False)
+    check("and its open connection is cut", _cannot_write(stream)
+          and D.connection_allowed(stream) is False)
+    pc = FakeHandler(token=SHARED)
+    check("this PC's connection is never watched",
+          ok(pc) is True and D.connection_allowed(pc) is True)
+
+
+def t_cut_off_needs_the_running_server():
+    fresh()
+    D._ARMED = False
+    code, out = D.cut_off({}, here=True)
+    check("per-device keys not running: 503, nothing claimed",
+          code == 503 and out["error"] == D.DEVICES_WORDS["cut_off_not_running"], out)
+
+
+def t_cut_off_in_chat():
+    fresh()
+    D._ARMED = True
+    import jarvis_quick as Q
+    with Clock():
+        phone, phone_key, _ = pair("Test phone")
+    said = Q.answer("cut off my phone").reply
+    check("the first sentence only asks", D.is_live(phone) and "Test phone" in said
+          and "yes, cut off my phone" in said, said)
+    said = Q.answer("yes, cut off my phone", peer=MESH, local="100.64.0.1").reply
+    check("from the phone: nothing happens", D.is_live(phone) and said == Q.CUT_OFF_ON_PC, said)
+    said = Q.answer("yes, cut off my phone", client_surface="phone").reply
+    check("from the phone's Live loopback: nothing happens",
+          D.is_live(phone) and said == Q.CUT_OFF_ON_PC, said)
+    said = Q.answer("yes, cut off my phone", peer="127.0.0.1", local="127.0.0.1").reply
+    check("on the PC: cut off", not D.is_live(phone) and "Test phone" in said
+          and D.load()[0]["shared"]["retired"] is True, said)
+    for text in ("cut off my phone bill", "yes cut off my phone bill",
+                 "cut off my sister's phone", "disconnect my phone from wifi"):
+        got = Q.match(text)
+        check(f"not ours: {text!r}", got is None or not got.name.startswith("phone_cut_off"), got)
+
+
+def FakeHandlerClass():
+    class H(FakeHandler):
+        pass
+    return H
+
+
+def _cannot_write(handler) -> bool:
+    try:
+        handler.wfile.write(b"data: x\n\n")
+    except BrokenPipeError:
+        return True
+    return False
+
+
 # ==========================================================================
 #   6. The routes, through a handler
 # ==========================================================================

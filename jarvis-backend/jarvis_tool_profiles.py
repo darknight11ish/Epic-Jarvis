@@ -137,6 +137,7 @@ GOALS             = "backend/jarvis_goals.py"
 SETTINGS_REGISTRY = "backend/jarvis_settings_registry.py"
 FEATURE_GUIDE     = "backend/jarvis_feature_guide.py"
 FEATURE_CATALOGUE = "backend/jarvis_feature_catalogue.py"
+VISUALS = "backend/jarvis_visuals.py"
 SETUP             = "backend/jarvis_setup.py"
 SELF_PORTRAIT     = "backend/jarvis_self_portrait.py"
 MENUS             = "backend/jarvis_menus.py"
@@ -1784,6 +1785,37 @@ PROFILES: dict = {
                     REBUILT_FRAMEWORK],
     },
 
+    "calendar_write": {
+        "id": "calendar_write",
+        "title": "Change your Atlas calendar",
+        "what": "Adds, changes or removes ONE event on the Atlas calendar when the "
+                "owner asks in their own way of putting it. An approval card shows "
+                "everything that will be saved, and nothing is written until the "
+                "owner says yes.",
+        "gives": [
+            "Put an appointment or a block of time on the calendar from a chat",
+            "Move an event, rename it, or change its place, notes, reminder or repeat",
+            "Remove one event, after a card that says it cannot be brought back",
+        ],
+        "touches": "files",
+        "limits": [
+            "The Atlas calendar on this PC only. It never writes to Google Calendar "
+            "or a calendar link",
+            "One event at a time: no bulk change and no delete-all, and a repeating "
+            "event changes or goes as a whole series",
+            "The short sentences Atlas already understands, like \"add dentist to "
+            "my calendar Friday at 3\", are handled without it and without a card",
+            "Not in the shipped `[tools].enabled` list",
+        ],
+        "combines": {
+            "calendar_read": "Read what is on, then add or move an event around it.",
+            "set_reminder": "Use a reminder for a nudge; use this for something with "
+                            "a day and a place on the calendar.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on calendar changing in Settings (it is an in-app switch).",
+        "sources": [AGENT, QUICK, ASKS_FIRST],
+    },
     "calendar_read": {
         "id": "calendar_read",
         "title": "Read your calendar",
@@ -3065,7 +3097,7 @@ PROFILES: dict = {
         "id": "feature_guide",
         "title": "Explain one of Jarvis's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
-                "on?\" from the owner's own feature list - 197 rows in 9 groups, "
+                "on?\" from the owner's own feature list - 201 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
                 "counts in this sentence are checked against that module by the "
                 "suite, so they cannot go stale here.",
@@ -3183,6 +3215,34 @@ PROFILES: dict = {
         "tier": "always-available",
         "enable_hint": "Always available - it is in the shipped `[tools].enabled` list.",
         "sources": [AGENT, SELF_PORTRAIT, SETTINGS_REGISTRY, MENUS],
+    },
+
+    "show_visual": {
+        "id": "show_visual",
+        "title": "Picture cards in the answer",
+        "what": "Draws flashcards, a bar or line chart, a flowchart, a quiz or a "
+                "step-by-step guide as a card under the answer, from a checked "
+                "description - never from code the model wrote - and lets you save "
+                "or share it as a file.",
+        "gives": [
+            "Ask for a chart, flowchart, quiz, guide or flashcards in chat",
+            "Use facts from memory, notes, the web or your own message in the card",
+            "Save or share the card as a web page, picture, spreadsheet or plain text",
+        ],
+        "touches": "screen",
+        "limits": [
+            "Shows a card and changes nothing - no approval card is raised",
+            "A chart's numbers come from the model's answer, and the card says so",
+            "One card per answer; text only, with no links, code or colours",
+        ],
+        "combines": {
+            "memory_search": "Find what you said, then lay it out as a card.",
+            "web_search": "Look the facts up, then draw them.",
+        },
+        "tier": "always-available",
+        "enable_hint": "In the shipped `[tools].enabled` list; on an older PC turn it on "
+                       "under Settings, What asks first.",
+        "sources": [AGENT, VISUALS],
     },
 
     "approval_policy": {
@@ -3451,7 +3511,7 @@ PROFILES: dict = {
             "Make a sideloadable Android app from a sentence in an app task",
             "Build it with `gradlew.bat assembleDebug`, exactly, in the task's copy",
             "Put the built APK on the owner's phone with `adb install -r`, exactly",
-            "Use the native-screens kind when the task already carries app.json",
+            "Make an app with its own screens (text, lists, forms) from a sentence",
         ],
         "touches": "process, files, network service",
         "limits": [
@@ -3851,7 +3911,7 @@ FAMILIES: dict = {
                 "it, or move notes out of the owner's own Obsidian vault.",
         "tools": ["notes_search", "append_logseq_journal", "append_obsidian_daily",
                   "create_joplin_note", "notes_app_add", "vault_read", "vault_write", "vault_delete",
-                  "quiz_me"],
+                  "quiz_me", "show_visual"],
         "impact": "It makes the owner's notes a place Jarvis can read from and write "
                   "to, without becoming a second notebook. An answer can quote what "
                   "the owner actually wrote, a thought can be captured into the "
@@ -3876,6 +3936,8 @@ FAMILIES: dict = {
                   "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
                   "goals_list", "goal_add", "goal_progress", "goal_done",
                   "goal_change", "project_plan", "work_items",
+                  # One calendar event added, changed or removed (2026-12-26).
+                  "calendar_write",
                   # The plan store's typed tools (2026-11-20, PM2): the same
                   # subject this family already owns - the structures that hold
                   # the owner's work - one level further out: whole projects,
@@ -4013,6 +4075,7 @@ _TIER_SENTENCE = {
 _ALIASES = (
     ("send_file_to_phone", ("file sending", "file sender", "send a file to my phone")),
     ("calculator", ("calculator", "arithmetic", "maths", "math", "sum")),
+    ("show_visual", ("picture cards", "picture card")),
     ("memory_search", ("what do you know about me", "what you know about me",
                        "what do you remember", "do you remember", "memory",
                        "memories", "remember")),

@@ -247,6 +247,12 @@ SECTIONS: tuple = (
                                     "personalize jarvis", "customization quiz",
                                     "setup quiz", "retake setup quiz"),
             app="both"),
+    # The welcome setup (2026-12-26, JARVIS-API section 275): settings.html's
+    # id="welcome-setup"; the phone draws it inside the setup-questionnaire row
+    # (MenuPlaces.SETTINGS_ALIAS maps it there).
+    Section("welcome-setup", ("welcome setup", "the welcome setup", "the hardware scan",
+                              "scan this pc", "presets as jobs"),
+            app="both"),
     Section("connection", ("connection", "the connection settings", "where jarvis is running")),
     # Paired devices (docs/PAIRING-DESIGN.md section 7.2): a card on both apps
     # (settings.html id="devices"; the phone's item(key = "devices")).
@@ -1411,6 +1417,23 @@ def set_live_wake_alone_starts(on: bool, *, peer=None, local=None) -> Outcome:
         "\"Hey Atlas, let's talk\" still starts Live."))
 
 
+def set_upload_resume(on: bool, *, peer=None, local=None) -> Outcome:
+    """Whether a dropped file send from the phone carries on (2026-12-26):
+    `jarvis_limits.change`, the same function both apps' Limits rows POST to.
+    No card either way (the row's own comment says why)."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the dropped-send switch")
+    code, out = JL.change({"key": "upload_resume", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - a file send from your phone that loses its connection now carries "
+        "on where it stopped." if on else
+        "Done - a dropped file send from your phone now starts again from the "
+        "beginning."))
+
+
 #: The Limits row that holds the owner's own words that start Atlas Live.
 LIVE_START_WORDS_LIMIT_KEY = "live_start_words"
 
@@ -2169,6 +2192,7 @@ _TOOL_TARGETS = {
     'protect_from_jarvis': ('the protect from jarvis tool', 'protect from jarvis tool', 'the protect from jarvis', 'protect from jarvis'),
     'github_search': ('the github search tool', 'github search tool', 'the github search', 'github search'),
     'send_file_to_phone': ('the send file to phone tool', 'send file to phone tool', 'the send file to phone', 'send file to phone', 'file to phone'),
+    'calendar_write': ('the calendar write tool', 'calendar write tool', 'the calendar write', 'calendar write', 'calendar changing'),
     'vault_read': ('the vault read tool', 'vault read tool', 'the vault read', 'vault read'),
     'vault_write': ('the vault write tool', 'vault write tool', 'the vault write', 'vault write'),
     'vault_delete': ('the vault delete tool', 'vault delete tool', 'the vault delete', 'vault delete'),
@@ -2190,7 +2214,7 @@ _TOOL_TARGETS = {
     'web_archive': ('the web archive tool', 'web archive tool', 'the web archive', 'web archive', 'an old web page'),
     'connect_account': ('the connect account tool', 'connect account tool', 'the connect account', 'connect account'),
     'rea_investigate': ('the rea investigate tool', 'rea investigate tool', 'the rea investigate', 'rea investigate'),
-    'android_app': ('the android app tool', 'android app tool', 'the android app', 'android app'),
+    'android_app': ('the android app tool', 'android app tool', 'the android app', 'android app', 'the android builder', 'android builder', 'android app builder', 'android app building'),
     'send_message': ('the send message tool', 'send message tool', 'the send message', 'send message'),
     'calculator': ('the calculator tool', 'calculator tool', 'the calculator', 'calculator'),
     'memory_search': ('the memory search tool', 'memory search tool', 'the memory search', 'memory search'),
@@ -2200,6 +2224,7 @@ _TOOL_TARGETS = {
     'propose_plan': ('the propose plan tool', 'propose plan tool', 'the propose plan', 'propose plan'),
     'change_setting': ('the change setting tool', 'change setting tool', 'the change setting', 'change setting'),
     'feature_guide': ('the feature guide tool', 'feature guide tool', 'the feature guide', 'feature guide'),
+    'show_visual': ('the picture cards tool', 'picture cards', 'picture card', 'the show visual tool', 'show visual tool', 'the show visual', 'show visual'),
     'project_read': ('the project read tool', 'project read tool', 'the project read', 'project read'),
     'review_changes': ('the review changes tool', 'review changes tool', 'the review changes', 'review changes'),
     'check_records': ('the check records tool', 'check records tool', 'the check records', 'check records'),
@@ -4113,6 +4138,13 @@ BOOL_SETTINGS: tuple = (
                 "a plain hey atlas starts live",
                 "a plain hey atlas opens live"),
                None, set_live_wake_alone_starts),
+    # A dropped file send from the phone carries on (2026-12-26). Its control
+    # is a row in the Limits card on both apps, so section None.
+    BoolSetting("upload_resume",
+               ("resuming uploads", "resume uploads", "upload resume",
+                "resuming dropped uploads", "resuming dropped file sends",
+                "carrying on dropped file sends", "carry on dropped sends"),
+               None, set_upload_resume),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
     # both apps. ON asks one card (a loosening), OFF is at once.
     BoolSetting("forms_after_search",
@@ -5158,6 +5190,13 @@ APP_SETTINGS: tuple = (
                ("tab dots", "the tab dots", "dots on tabs", "dots on the tabs",
                 "the dots on the tabs", "tab badges", "the tab badges"),
                noun="dots on the tabs"),
+    # Simple Home (2026-12-26, the owner's "Tidy plus Simple Home"): the
+    # phone's Home with only Atlas's face, the chat and the typing box
+    # (jarvis-client ui/screens/SimpleHome.kt). The PC app has no Home screen.
+    AppSetting("simple_home", "Simple Home", (APP_PHONE,),
+               ("simple home", "the simple home", "simple home screen",
+                "the simple home screen", "simple home mode", "the simple home mode"),
+               noun="Simple Home"),
     AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
                ("thumbs under answers", "the thumbs under answers", "answer thumbs",
                 "the answer thumbs", "thumbs on answers", "the thumbs on answers",
@@ -5320,6 +5359,10 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     if setting.loosens is not None and value == setting.loosens:
         lead += (" That loosens security, so your phone asks for your fingerprint "
                  "or PIN first - nothing changes unless you confirm.")
+    if setting.key == "unlock_method":
+        lead += (" Your phone asks for your current lock first, and a new PIN or "
+                 "pattern is typed on the phone, never here - nothing changes unless "
+                 "you confirm.")
     if setting.key == "theme":
         lead += " A theme you name turns off following the system light or dark mode."
     if setting.key == "needs_you_card" and value:
@@ -9707,7 +9750,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people
+    memory_people upload_resume
 """.split())
 
 
@@ -10054,6 +10097,18 @@ _PHONE_ONLY_APP_SETTINGS: tuple = (
                         ("any work", "always"), ("always", "always"), ("all work", "always")),
                on_value="devices", off_value="off",
                noun="the live activity panel"),
+    # The phone's connection (2026-12-26, the owner's "Build the adaptive
+    # ping"): off keeps the usual 20-second ping at all times.
+    AppSetting("idle_ping", "Ping less often when the phone is idle", (APP_PHONE,),
+               ("ping less often when idle", "the idle ping", "idle ping",
+                "the adaptive ping", "adaptive ping", "the idle phone ping",
+                "how often the phone is pinged when idle"),
+               choices=(("off", "off"), ("never", "off"), ("on", "60s"),
+                        ("45 seconds", "45s"), ("45s", "45s"),
+                        ("60 seconds", "60s"), ("60s", "60s"), ("1 minute", "60s"), ("a minute", "60s"),
+                        ("2 minutes", "2m"), ("two minutes", "2m"), ("2m", "2m")),
+               on_value="60s", off_value="off",
+               noun="pinging an idle phone less often"),
     AppSetting("idle_new", "A new conversation starts after", (APP_PC, APP_PHONE),
                ("a new conversation starts after", "when a new conversation starts",
                 "when a new chat starts", "the new chat wait", "the new conversation wait",
@@ -10140,3 +10195,26 @@ def app_setting_tool_words(words: str) -> Optional[str]:
     return (f"\"{a.label}\" is kept by {where} itself, so this tool cannot change it "
             f"and nothing was changed. Tell the owner to say \"{say}\" - typed or in "
             "Live - and the app that keeps it changes it.")
+
+
+# The phone's lock for Atlas (2026-12-26, the owner: fingerprint, the phone's
+# own lock, or an Atlas PIN or pattern, changeable by asking where that is
+# safe). The PC changes nothing and never sees a PIN: the phone asks for its
+# CURRENT lock before any change, and a new PIN or pattern is typed there.
+_PHONE_LOCK_SETTINGS: tuple = (
+    AppSetting("unlock_method", "What counts as you", (APP_PHONE,),
+               ("what counts as me", "what counts as you", "the atlas lock",
+                "atlas lock", "the unlock method", "unlock method",
+                "how atlas checks it is me", "how atlas checks it's me"),
+               choices=(("same as this phone", "phone"), ("same as my phone", "phone"),
+                        ("the phone's lock", "phone"), ("fingerprint only", "fingerprint"),
+                        ("just my fingerprint", "fingerprint"),
+                        ("atlas pin", "atlas_pin"), ("its own pin", "atlas_pin"),
+                        ("atlas pattern", "atlas_pattern"),
+                        ("its own pattern", "atlas_pattern")),
+               noun="what counts as you"),
+)
+
+APP_SETTINGS = APP_SETTINGS + _PHONE_LOCK_SETTINGS
+_APP_BY_KEY = {a.key: a for a in APP_SETTINGS}
+_APP_BY_ROW = {a.pc_row: a for a in APP_SETTINGS if a.pc_row}

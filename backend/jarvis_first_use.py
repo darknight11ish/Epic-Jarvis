@@ -112,6 +112,7 @@ TOOL_FIRST_USE: dict = {
     "conversation_find": ("read", ""),
     "conversation_open": ("read", ""),
     "feature_guide": ("read", ""),
+    "show_visual": ("read", ""),
     "file_read": ("read", ""),
     "github_ci_status": ("read", ""),
     "github_list": ("read", ""),
@@ -158,6 +159,8 @@ TOOL_FIRST_USE: dict = {
     "github_pr_review": ("act", ""),
     "github_rerun_workflow": ("act", ""),
     "github_workflow": ("act", ""),
+    # One card every time it is used, so there is no first-use question.
+    "calendar_write": ("act", ""),
     "pack_install": ("act", ""),
     "pack_remove": ("act", ""),
     "phone_apps": ("act", ""),

@@ -76,11 +76,22 @@ object ChatChunkParser {
         data class Table(val id: String) : Result
 
         /**
+         * `: jarvis-visual <32 hex>` - this answer has a picture card
+         * ([VisualChat], docs/JARVIS-API.md section 270). Only the id; the
+         * card is fetched by the screen that draws it. Never text.
+         */
+        data class Visual(val id: String) : Result
+
+        /**
          * `: jarvis-buttons {json}` (backend/jarvis_answer_buttons.py,
          * 2026-12-12): buttons for the question the answer ends on, sent
          * just before the stream's last chunk. Not text, not a stop.
          */
         data class Buttons(val buttons: AnswerButtons.Buttons) : Result
+
+        /** `: jarvis-emoji {json}`: Atlas's mark on the question and the reactions
+         *  this answer may get ([ChatEmoji]). Never text. */
+        data class Emoji(val emoji: ChatEmoji.Emoji) : Result
 
         /** `: jarvis-usage {json}`: token counts and speed ([AnswerUsage]). Never text. */
         data class Usage(val usage: AnswerUsage.Usage) : Result
@@ -164,9 +175,13 @@ object ChatChunkParser {
             if (word != null) return Result.Status(word)
             AnswerButtons.fromLine(line)?.let { return Result.Buttons(it) }
             AnswerUsage.fromLine(line)?.let { return Result.Usage(it) }
+            ChatEmoji.fromLine(line)?.let { return Result.Emoji(it) }
             // A spending table's id (never text, never shown, never logged).
             val table = Spending.tableIdFromLine(line)
             if (table != null) return Result.Table(table)
+            // A picture card's id (never text).
+            val visual = VisualChat.idFromLine(line)
+            if (visual != null) return Result.Visual(visual)
             // A change this answer made, for its Undo button.
             val undo = UndoChange.idFromLine(line)
             return if (undo != null) Result.Undo(undo) else Result.Ignored

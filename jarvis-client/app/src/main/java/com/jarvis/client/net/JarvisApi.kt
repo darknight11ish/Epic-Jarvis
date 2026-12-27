@@ -1829,6 +1829,33 @@ class JarvisApi(
      * ([Spending.tablePath]). A read. A 404 is "gone"
      * ([Spending.gone]): the PC keeps a table two hours, in memory only.
      */
+    /** `GET /api/chat/visual?id=` - the card an answer announced ([VisualChat]). A read. */
+    suspend fun chatVisual(id: String?): ApiResult<JsonObject> {
+        val path = VisualChat.cardPath(id)
+            ?: return ApiResult.Failed(ApiError.Malformed("no card id to read"))
+        return probe(path)
+    }
+
+    /**
+     * `POST /api/chat/visual/export` - the PC writes the words of a file from
+     * the card sent back. It changes nothing on the PC, so it is not held on a
+     * stale link.
+     */
+    suspend fun exportVisual(json: String): ApiResult<JsonObject> = withContext(Dispatchers.IO) {
+        val target = url(VisualChat.EXPORT_PATH) ?: return@withContext ApiResult.Failed(noAddress())
+        val body = json.toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(target).post(body).authed().build()
+        runCatching {
+            shortCall.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use ApiResult.Failed(errorFor(resp))
+                val obj = runCatching {
+                    JarvisJson.parseToJsonElement(resp.body?.string().orEmpty()) as? JsonObject
+                }.getOrNull()
+                if (obj == null) ApiResult.Failed(ApiError.Malformed("bad json")) else ApiResult.Ok(obj)
+            }
+        }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
     suspend fun chatTable(id: String?): ApiResult<JsonObject> {
         val path = Spending.tablePath(id)
             ?: return ApiResult.Failed(ApiError.Malformed("no table id to read"))
@@ -4642,6 +4669,10 @@ class JarvisApi(
         return postJson(Feedback.MARK_PATH, body)
     }
 
+    /** Your emoji reaction to one chat's latest answer ([ChatEmoji.body]). It
+     *  decides nothing; the PC holds it for that chat's next turn only. */
+    suspend fun emojiReaction(json: String): ApiResult<Unit> = postJson(ChatEmoji.PATH, json)
+
     /**
      * The Right/Wrong v2 mark - `POST /api/feedback/mark` with the owner's
      * reason and/or correction (`net/Feedback.kt`, Wave 10).
@@ -4848,6 +4879,17 @@ class JarvisApi(
     /** `POST /api/setup/plan {"answers": {...}}` - writes nothing on the PC. */
     suspend fun setupPlan(json: String): ApiResult<JsonObject> =
         postObject(SetupQuestionnaire.PLAN_PATH, json)
+
+    /** `GET /api/welcome` - the welcome setup's reading (JARVIS-API section 275). */
+    suspend fun welcome(): ApiResult<JsonObject> = probe(WelcomeSetup.PATH)
+
+    /**
+     * One welcome-setup POST. [path] is one of [WelcomeSetup]'s own route
+     * constants and [json] one of its bodies; a confirm is only in a body
+     * `WelcomeSetup.confirmedBody` built.
+     */
+    suspend fun welcomePost(path: String, json: String): ApiResult<JsonObject> =
+        postObject(path, json)
 
     /**
      * One POST whose answer is a JSON object, passed on as it is.

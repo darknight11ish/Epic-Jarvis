@@ -189,7 +189,8 @@ check("the report has the job's tests and a verdict against that preset's model"
       and "Compared with cur:1, which your tasks preset uses" in out["words"], out["words"])
 check("each job has its own tests",
       [T.JOBS[j][1] for j in ("coding", "general", "medical", "pictures", "tasks")]
-      == [("coding", "tools"), ("general", "tools"), ("quiz",), ("pictures",), ("tools", "recall")])
+      == [("coding_real", "coding", "tools"), ("general", "tools"), ("quiz",), ("pictures",),
+          ("tools", "recall")])
 check("preset names give the job, old and merged",
       [T.job_of(x) for x in ("coding", "general_uncensored", "agentic_vision", "documents",
                              "Tasks & Documents", "nonsense")]
@@ -277,7 +278,7 @@ check("each job is compared with its own preset's model",
       "Compared with cur-coding:1" in got["words"] and "cur-pictures:1" in got["words"]
       and "Tests used for coding and pictures" in got["words"], got["words"])
 check("the report says what the coding test does not cover",
-      "six small Python functions" in got["words"])
+      "Python only" in got["words"] and "other languages" in got["words"])
 T.job_model = real_job_model
 T.chat_start = real_start
 

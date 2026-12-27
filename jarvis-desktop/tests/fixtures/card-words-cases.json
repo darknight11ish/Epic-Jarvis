@@ -75,6 +75,10 @@
       "title": "Atlas wants to read your calendar"
     },
     {
+      "action": "calendar_write",
+      "title": "Atlas wants to add, change or remove an event on your Atlas calendar"
+    },
+    {
       "action": "change_approval_policy",
       "title": "Atlas wants to stop asking so much about one thing"
     },
@@ -439,6 +443,10 @@
       "title": "Atlas wants to lower the bar for your voice check"
     },
     {
+      "action": "make_view_copy",
+      "title": "Atlas wants to make a locked view copy for someone"
+    },
+    {
       "action": "memory_forget_range",
       "title": "Atlas wants to forget what it learned and delete chats from the days you chose"
     },
@@ -461,6 +469,10 @@
     {
       "action": "modify_own_code",
       "title": "Atlas wants to change its own code"
+    },
+    {
+      "action": "move_model",
+      "title": "Atlas wants to move a model to another drive"
     },
     {
       "action": "news_read",
@@ -1000,6 +1012,18 @@
         "full": "reads your calendar on this PC; changes nothing in it. nothing has happened yet.",
         "body": "reads your calendar on this PC; changes nothing in it. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "calendar_write",
+      "notice": {
+        "title": "Atlas wants to add, change or remove an event on your Atlas calendar",
+        "summary": "Atlas wants to change your Atlas calendar.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
@@ -2097,6 +2121,18 @@
       }
     },
     {
+      "action": "make_view_copy",
+      "notice": {
+        "title": "Atlas wants to make a locked view copy for someone",
+        "summary": "Atlas wants to make a locked view copy for someone.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "memory_forget_range",
       "notice": {
         "title": "Atlas wants to forget what it learned and delete chats from the days you chose",
@@ -2161,6 +2197,18 @@
       "notice": {
         "title": "Atlas wants to change its own code",
         "summary": "Atlas wants to change its own code.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "move_model",
+      "notice": {
+        "title": "Atlas wants to move a model to another drive",
+        "summary": "Atlas wants to move a model.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

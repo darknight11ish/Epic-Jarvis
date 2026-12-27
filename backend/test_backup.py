@@ -711,10 +711,10 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
           "a database is in both lists")
     # 25 + 13 since 2026-12-23: tracker.db moved from the exclusions to the
     # databases carried, because the data removal tool writes it now.
-    # 25 + 14 since 2026-12-26: the reading log, sealed under a key a backup
-    # does not carry.
-    check("the databases this program names, split 25 + 14, are all accounted for",
-          len(B.SOURCE_DBS) == 25 and len(B.NOT_BACKED_UP) == 14,
+    # 27 + 14 since 2026-12-26: subscriptions.db and post-drafts.db joined, and
+    # the reading log, sealed under a key a backup does not carry.
+    check("the databases this program names, split 27 + 14, are all accounted for",
+          len(B.SOURCE_DBS) == 27 and len(B.NOT_BACKED_UP) == 14,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
 
 

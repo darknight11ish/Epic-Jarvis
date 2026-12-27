@@ -54,6 +54,8 @@ object AppSettingRoute {
         ),
         // Dots on the tabs row, and thumbs under every answer (2026-12-19).
         "tab_dots" to ON_OFF,
+        // Simple Home (2026-12-26): Look.simpleHome.
+        "simple_home" to ON_OFF,
         "answer_thumbs" to ON_OFF,
         "answer_steps" to ON_OFF,
         "answer_usage" to ON_OFF,
@@ -69,10 +71,13 @@ object AppSettingRoute {
         "app_lock" to ON_OFF,
         "private_lists" to ON_OFF,
         "swipe_to_decide" to ON_OFF,
+        // Atlas's lock (2026-12-26). The phone asks for the current one first.
+        "unlock_method" to listOf("phone", "fingerprint", "atlas_pin", "atlas_pattern"),
         // The phone's own voice, look and update settings, by asking
         // (2026-12-20, the settings review; the owner's "7b").
         "interrupt" to listOf("voice", "tap", "off"),
         "live_talk_over" to listOf("pause", "lower"),
+        "idle_ping" to listOf("off", "45s", "60s", "2m"),
         "haptics" to listOf("off", "light", "normal", "strong"),
         "activity_panel" to listOf("off", "devices", "always"),
         "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
@@ -105,6 +110,15 @@ object AppSettingRoute {
     /** Shown when Android refuses a volume change. */
     const val VOLUME_REFUSED = "This phone would not let Atlas change the volume. Nothing changed."
 
+    /** The lock "set the Atlas lock to …" names, or null. */
+    fun unlockMethod(value: String): com.jarvis.client.data.CheckMethod? = when (value) {
+        "phone" -> com.jarvis.client.data.CheckMethod.FINGERPRINT_OR_PIN
+        "fingerprint" -> com.jarvis.client.data.CheckMethod.FINGERPRINT_ONLY
+        "atlas_pin" -> com.jarvis.client.data.CheckMethod.ATLAS_PIN
+        "atlas_pattern" -> com.jarvis.client.data.CheckMethod.ATLAS_PATTERN
+        else -> null
+    }
+
     /** The change the header names, or null. */
     fun fromRoute(header: String?): Change? {
         if (header.isNullOrBlank()) return null
@@ -134,7 +148,7 @@ object AppSettingRoute {
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */
     private val ALREADY_LINES: Set<String> by lazy {
-        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "other")
+        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "unlock_method", "other")
             .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
             .toSet()
     }
@@ -157,7 +171,9 @@ object AppSettingRoute {
             else -> "The small floating icon is already that size."
         }
         "quick_tile_1", "quick_tile_2", "quick_tile_3" -> "That tile already does that. Nothing changed."
-        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look" ->
+        "unlock_method" -> "Atlas's lock is already set that way. Nothing changed."
+        "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look",
+        "idle_ping" ->
             "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
     }

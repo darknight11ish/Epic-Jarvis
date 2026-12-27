@@ -24,8 +24,18 @@ WHAT IS ON IT (first slice)
           on a question from Atlas (plain code, this PC's own history;
           sensitive ones are left out, private and temporary chats are never
           kept so are never read)
-Not here yet: stalled project steps, cut-off replies, promises let pass,
-quiet email threads, offers and the briefing line.
+FROM YOUR CHATS (2026-12-26). Two more, both OFF until switched on:
+  meant       things the owner said they would do ("I need to email Sam"),
+              read from their own typed or spoken lines only
+  unanswered  a saved chat that stops on the owner's message with no answer
+              (cut off, stopped or failed; answers from a cloud model are not
+              kept, so those chats are left out)
+Both are guesses, sit under "May be unfinished", and use plain code only: no
+model reads anything for this list. "pick up loose end 2" repeats that line
+and asks whether to help; nothing is done without the owner's yes.
+
+Not here yet: stalled project steps, quiet email threads, offers and the
+briefing line.
 
 WHAT IS KEPT: loose_ends.json in the Jarvis settings folder
 (JARVIS_LOOSE_ENDS_FILE overrides it): the settings, and per item an opaque
@@ -54,7 +64,14 @@ TYPES = (
     ("setups", "Setup you did not finish", False),
     ("goals", "Goals that have not moved", False),
     ("asked", "Atlas asked you something and you did not answer", True),
+    ("meant", "Things you said you would do (from your chats)", False),
+    ("unanswered", "Messages that got no answer (from your chats)", False),
 )
+#: Off until the owner switches them on. Their lines are guesses, but the type
+#: says False above so the apps show its switch without "include guesses".
+OPT_IN = ("meant", "unanswered")
+#: How many "said you would" lines at most.
+MEANT_MAX = 20
 SHOW = (("sure", "Sure things only"), ("guesses", "Also include guesses"))
 #: days -> words. 0 is "never" for fading and "until I clear them" for deleting.
 #: Every delete choice is at least as long as every fade choice that is a number,
@@ -88,7 +105,7 @@ def path() -> Path:
 
 def _blank() -> dict:
     return {"on": True, "show": "sure", "fade_days": 14, "delete_days": 90,
-            "off": [], "items": {}, "drops": {}}
+            "off": [], "extra": [], "catch_up": True, "items": {}, "drops": {}}
 
 
 def _read() -> dict:
@@ -105,8 +122,9 @@ def _read() -> dict:
             raise ValueError("not an object")
     except ValueError as exc:
         raise Unreadable(type(exc).__name__)
-    if isinstance(doc.get("on"), bool):
-        st["on"] = doc["on"]
+    for key in ("on", "catch_up"):
+        if isinstance(doc.get(key), bool):
+            st[key] = doc[key]
     if doc.get("show") in [k for k, _ in SHOW]:
         st["show"] = doc["show"]
     for key, choices in (("fade_days", FADE), ("delete_days", DELETE)):
@@ -114,6 +132,8 @@ def _read() -> dict:
             st[key] = doc[key]
     if isinstance(doc.get("off"), list):
         st["off"] = [t for t, _, _ in TYPES if t in doc["off"]]
+    if isinstance(doc.get("extra"), list):
+        st["extra"] = [t for t in OPT_IN if t in doc["extra"]]
     if isinstance(doc.get("items"), dict):
         st["items"] = {str(k): v for k, v in doc["items"].items() if isinstance(v, dict)}
     if isinstance(doc.get("drops"), dict):
@@ -245,6 +265,121 @@ def _asked(now: float, days: int) -> list:
     return out
 
 
+# "I need to ...", "I want to ...": the same markers as a promise, plus wishes.
+_MEANT = re.compile(
+    r"\b(?:i need to|i have to|i've got to|ive got to|i must|i'll|i will|i'm going to|im going to|"
+    r"i am going to|i'm gonna|im gonna|i want to|i should|i ought to|i meant to|i keep meaning to|"
+    r"i'd like to|i was going to|i promised to|i said i'd|i said i would)\s+", re.I)
+_NOT_MEANT = re.compile(r"\b(?:won't|will not|wont|don't|do not|never|not|no longer)\b", re.I)
+#: A first word that makes it talk, not a task ("I want to know why").
+_TALK = frozenset(("know", "see", "ask", "understand", "hear", "say", "tell", "mention", "clarify",
+                   "note", "add", "explain", "be", "think", "admit", "point", "specify", "have",
+                   "try", "go", "do", "make", "start", "say,", "thank", "apologise", "apologize"))
+
+
+def meant_in(line: str) -> list:
+    """What the owner said they would do, in one of their own lines: the words
+    after the marker, or nothing. Plain code; reads nothing else."""
+    text = " ".join(str(line or "").replace("\u2019", "'").split())[:600]
+    if not text or not _MEANT.search(text):
+        return []
+    try:
+        import jarvis_quick as Q
+        if Q.is_command(text):
+            return []          # a command was answered; it is not left over
+    except Exception:  # noqa: BLE001
+        pass
+    out = []
+    for sentence in re.split(r"(?<=[.!?;])\s+", text):
+        if sentence.rstrip().endswith("?"):
+            continue
+        m = _MEANT.search(sentence)
+        if not m or _NOT_MEANT.search(sentence[:m.end() + 12]):
+            continue
+        rest = re.sub(r"[.!;,:]+$", "", sentence[m.end():]).strip()
+        words = rest.split()
+        if len(words) < 2 or words[0].lower().strip(",") in _TALK:
+            continue
+        out.append(rest)
+    return out
+
+
+def _own_words(now: float, days: int) -> list:
+    import jarvis_chat_log
+    got = jarvis_chat_log.recent_own_words(limit=60, days=days or 3650)
+    if got.get("hidden") or got.get("why"):
+        raise Unreadable(str(got.get("why") or "hidden"))
+    return got.get("chats") or []
+
+
+def _too_private(text: str) -> bool:
+    """Health, money, passwords and the like stay off the list. A line that
+    only names another person ("email Sam the file") stays: it is the owner's
+    own words, shown to the owner, and only its key is saved."""
+    import jarvis_sensitive as SENSITIVE   # missing: nothing from chats at all
+    got = SENSITIVE.classify(text, use_model=False)
+    return bool(got.get("sensitive")) and set(got.get("categories") or []) != {"other_people"}
+
+
+def _meant(now: float, days: int) -> list:
+    out, seen = [], set()
+    for chat in _own_words(now, days):
+        for line in reversed(chat.get("lines") or []):
+            at = _num(line.get("at"))
+            if at is None or now - at < ASKED_AFTER:
+                continue
+            found = meant_in(line.get("text"))
+            if not found or _too_private(line["text"]):
+                continue
+            for n, what in enumerate(found):
+                same = " ".join(what.lower().split())
+                if same in seen:
+                    continue
+                seen.add(same)
+                title = _short(what)
+                out.append({"key": f"meant:{chat.get('id')}:{line.get('idx')}:{n}", "title": title,
+                            "why": "You said you would. It may already be done.", "at": at,
+                            "say": f"Help me with this: {title}.", "where": ""})
+        if len(out) >= MEANT_MAX:
+            break
+    out.sort(key=lambda r: -r["at"])
+    return out[:MEANT_MAX]
+
+
+def _answered_off_this_pc(lane: str) -> bool:
+    """A cloud answer is never kept, so its chat only looks unanswered."""
+    if "cloud" in lane.lower():
+        return True
+    try:
+        import jarvis_sensitive as SENSITIVE
+        return bool(lane) and lane != "no AI model" and SENSITIVE._remote(lane)
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _unanswered(now: float, days: int) -> list:
+    out = []
+    for chat in _own_words(now, days):
+        lines = chat.get("lines") or []
+        line = lines[-1] if lines else None
+        if not line or not line.get("last") or line.get("answer_kept"):
+            continue
+        at = _num(line.get("at"))
+        text = str(line.get("text") or "")
+        if at is None or now - at < ASKED_AFTER or _answered_off_this_pc(line.get("lane") or ""):
+            continue
+        if _too_private(text):
+            continue
+        full = " ".join(text.split())
+        title = _short(full)
+        # Only a message short enough to show whole can be copied and sent again.
+        say = full if title == full else ""
+        out.append({"key": f"unanswered:{chat.get('id')}:{line.get('idx')}", "title": title,
+                    "why": "This message got no answer.", "at": at, "say": say,
+                    "where": "" if say else "Open this chat in History to send it again."})
+    return out
+
+
 def _source(tid: str, now: float, st: dict) -> list:
     if tid == "cards":
         return _cards(now)
@@ -254,12 +389,20 @@ def _source(tid: str, now: float, st: dict) -> list:
         return _setups(now)
     if tid == "goals":
         return _goals(now)
+    if tid == "meant":
+        return _meant(now, st["delete_days"])
+    if tid == "unanswered":
+        return _unanswered(now, st["delete_days"])
     return _asked(now, st["delete_days"])
+
+
+def _type_on(tid: str, st: dict) -> bool:
+    return tid in st["extra"] if tid in OPT_IN else tid not in st["off"]
 
 
 def _wanted(st: dict) -> list:
     return [t for t, _, guess in TYPES
-            if t not in st["off"] and (not guess or st["show"] == "guesses")]
+            if _type_on(t, st) and (not guess or st["show"] == "guesses")]
 
 
 def _collect(st: dict, now: float) -> tuple:
@@ -274,7 +417,7 @@ def _collect(st: dict, now: float) -> tuple:
             continue
         for row in got:
             row["type"] = tid
-            row["guess"] = tid == "asked"
+            row["guess"] = tid == "asked" or tid in OPT_IN
             rows.append(row)
     return rows, unread
 
@@ -343,10 +486,11 @@ def status(now: Optional[float] = None, *, hidden: bool = False) -> dict:
     if hidden:
         items = []
     return {
-        "ok": True, "on": st["on"], "show": st["show"], "fade_days": st["fade_days"],
+        "ok": True, "on": st["on"], "catch_up": st["catch_up"], "show": st["show"],
+        "fade_days": st["fade_days"],
         "delete_days": st["delete_days"], "count": count, "items": items, "hidden": hidden,
         "shown": SHOWN, "guess_warning": GUESS_WARNING,
-        "types": [{"id": t, "label": label, "guess": guess, "on": t not in st["off"]}
+        "types": [{"id": t, "label": label, "guess": guess, "on": _type_on(t, st)}
                   for t, label, guess in TYPES],
         "show_choices": [{"value": v, "label": w} for v, w in SHOW],
         "fade_choices": [{"value": v, "label": w} for v, w in FADE],
@@ -375,16 +519,25 @@ def _plural(n: int) -> str:
     return "1 item" if n == 1 else f"{n} items"
 
 
+def catch_up_on() -> bool:
+    """Is "catch me up on this chat" switched on? A damaged file says no."""
+    try:
+        with _LOCK:
+            return bool(_read()["catch_up"])
+    except Unreadable:
+        return False
+
+
 def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] = None) -> tuple:
     now = time.time() if now is None else now
     if not isinstance(changes, dict) or not changes:
         return _refuse("Say what to change.")
     with _LOCK:
         st = _read()
-        new = dict(st, off=list(st["off"]))
+        new = dict(st, off=list(st["off"]), extra=list(st["extra"]))
         for key, value in changes.items():
-            if key == "on" and isinstance(value, bool):
-                new["on"] = value
+            if key in ("on", "catch_up") and isinstance(value, bool):
+                new[key] = value
             elif key == "show" and value in [k for k, _ in SHOW]:
                 new["show"] = value
             elif key == "fade_days" and type(value) is int and value in [k for k, _ in FADE]:
@@ -394,7 +547,10 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
             elif key == "types" and isinstance(value, dict) \
                     and all(k in [t for t, _, _ in TYPES] and isinstance(v, bool) for k, v in value.items()):
                 for k, v in value.items():
-                    new["off"] = [t for t in new["off"] if t != k] + ([] if v else [k])
+                    if k in OPT_IN:
+                        new["extra"] = [t for t in new["extra"] if t != k] + ([k] if v else [])
+                    else:
+                        new["off"] = [t for t in new["off"] if t != k] + ([] if v else [k])
                     new["drops"] = {t: n for t, n in new["drops"].items() if t != k}
             else:
                 return _refuse("That is not a Loose ends setting.")
@@ -424,6 +580,14 @@ def set_settings(changes: dict, *, confirm: bool = False, now: Optional[float] =
         return _done("Fade after: " + _words(new["fade_days"], FADE) + ".")
     if "on" in changes:
         return _done("Loose ends is on." if new["on"] else "Loose ends is off.")
+    if "catch_up" in changes:
+        return _done("Catch me up on a chat is on." if new["catch_up"]
+                     else "Catch me up on a chat is off.")
+    if "types" in changes and set(changes["types"]) & set(OPT_IN):
+        on = [t for t in OPT_IN if t in new["extra"]]
+        return _done("Loose ends now also looks through your saved chats on this PC. "
+                     "These may be wrong." if on else
+                     "Loose ends no longer looks through your chats for things to do.")
     return _done("Saved.")
 
 
@@ -520,13 +684,35 @@ _KEEP = re.compile(
 _FADE = re.compile(rf"fade (?:my |the )?loose ends (?:after )?({_SPANS}|never)|never fade {_NAME}", re.I)
 
 
+_CHATS_ON = re.compile(
+    rf"(?:turn|switch) (?:(on|off) {_NAME} from (?:my )?chats|{_NAME} from (?:my )?chats (on|off))", re.I)
+_CHATS_INCLUDE = re.compile(rf"(include|stop including) (?:my )?chats (?:on|in) {_NAME}", re.I)
+_PICK = re.compile(
+    r"pick up (?:my )?(?:loose end(?: number)? (\d{1,2})|(?:number )?(\d{1,2}) (?:on|from) "
+    r"(?:my |the )?loose ends)", re.I)
+_CATCH_SWITCH = re.compile(
+    r"(?:turn|switch) (?:(on|off) (?:the )?(?:chat )?catch(?:[ -]me)?[ -]up(?: on (?:a )?chats?)?|"
+    r"(?:the )?(?:chat )?catch(?:[ -]me)?[ -]up(?: on (?:a )?chats?)? (on|off))", re.I)
+
+
 def parse(text) -> Optional[dict]:
     """The act a whole sentence asks for, or None."""
     t = " ".join(str(text or "").replace("\u2019", "'").split()).rstrip(" ?.!")
-    if not t or len(t) > 120 or "loose end" not in t.lower():
+    if not t or len(t) > 120 or not re.search(r"loose end|catch(?:[ -]me)?[ -]up", t, re.I):
         return None
     t = re.sub(r"^(?:hey atlas,? |atlas,? |please |can you |could you )+", "", t, flags=re.I)
     t = re.sub(r",? please$", "", t, flags=re.I)
+    m = _CATCH_SWITCH.fullmatch(t)
+    if m:
+        return {"do": "set", "set": {"catch_up": (m.group(1) or m.group(2)).lower() == "on"}}
+    m = _CHATS_ON.fullmatch(t) or _CHATS_INCLUDE.fullmatch(t)
+    if m:
+        word = (m.group(1) or (m.group(2) if m.re is _CHATS_ON else "")).lower()
+        on = word in ("on", "include")
+        return {"do": "set", "set": {"types": {t_: on for t_ in OPT_IN}}}
+    m = _PICK.fullmatch(t)
+    if m:
+        return {"do": "pick", "n": int(m.group(1) or m.group(2))}
     if _LIST.fullmatch(t):
         return {"do": "list"}
     if _GUESS_ON.fullmatch(t):
@@ -547,8 +733,47 @@ def parse(text) -> Optional[dict]:
     return None
 
 
+#: The keys of the last list read out, so "pick up loose end 2" means that 2.
+_LAST_LIST: dict = {"keys": [], "at": 0.0}
+LIST_FRESH = 1800.0
+
+
+def _numbered(items: list) -> list:
+    """The open lines in the order the chat reply numbers them."""
+    sure = [i for i in items if not i["guess"] and not i["older"]]
+    guesses = [i for i in items if i["guess"] and not i["older"]]
+    return sure[:SHOWN] + guesses[:SHOWN]
+
+
+def pick(n: int, now: Optional[float] = None) -> str:
+    """"pick up loose end 2": repeat that line and ask. Does nothing else - the
+    owner's next message is the yes, and anything it leads to still asks."""
+    now = time.time() if now is None else now
+    st = status(now, hidden=_hidden({}))
+    if st["hidden"]:
+        return HIDDEN_WORDS
+    if not st["on"]:
+        return st["why"] or "Loose ends is off."
+    keys = _LAST_LIST["keys"] if now - _LAST_LIST["at"] <= LIST_FRESH else []
+    if keys:
+        key = keys[n - 1] if 0 < n <= len(keys) else None
+        item = next((i for i in st["items"] if i["key"] == key), None)
+    else:
+        rows = _numbered(st["items"])
+        item = rows[n - 1] if 0 < n <= len(rows) else None
+    if item is None:
+        return 'I have no loose end with that number now. Say "what are my loose ends".'
+    lines = [f"Loose end {n}: {item['title']}", item["why"]]
+    if item["where"]:
+        lines.append(item["where"])
+    lines.append("Do you want help with it now? I have not done anything.")
+    return "\n".join(lines)
+
+
 def handle(asked: dict, now: Optional[float] = None) -> str:
     """The reply to a sentence parse() understood."""
+    if asked.get("do") == "pick":
+        return pick(int(asked.get("n") or 0), now)
     if asked.get("do") == "set":
         changes = asked["set"]
         for key, choices in (("delete_days", DELETE), ("fade_days", FADE)):
@@ -570,14 +795,18 @@ def handle(asked: dict, now: Optional[float] = None) -> str:
     guesses = [i for i in st["items"] if i["guess"] and not i["older"]]
     older = sum(1 for i in st["items"] if i["older"])
     lines = []
+    rows = _numbered(st["items"])
+    _LAST_LIST.update(keys=[r["key"] for r in rows], at=time.time() if now is None else now)
     if sure:
         lines.append(f"Still open: {_plural(len(sure))}.")
-        lines += [f"- {i['title']}: {i['why']}" for i in sure[:SHOWN]]
+        lines += [f"{n}. {i['title']}: {i['why']}" for n, i in enumerate(rows, 1) if not i["guess"]]
     else:
         lines.append("No loose ends right now.")
     if guesses:
         lines.append("May be unfinished:")
-        lines += [f"- {i['title']}" for i in guesses[:SHOWN]]
+        lines += [f"{n}. {i['title']}" for n, i in enumerate(rows, 1) if i["guess"]]
+    if rows:
+        lines.append('Say "pick up loose end 1" and I will ask whether to help with it.')
     if older:
         lines.append(f"Older: {older}. The full list is under Coming up.")
     if st["why"]:
