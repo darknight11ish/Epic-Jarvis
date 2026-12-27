@@ -1740,6 +1740,10 @@ class JarvisApi(
      * status alone) says what went wrong. The pasted text and the answers are
      * in the request body only - never in a URL, never logged.
      */
+    /** `POST /api/phone-sync`: what the phone did while the PC was away (offline/PhoneSync.kt). */
+    suspend fun phoneSync(json: String): ApiResult<Quiz.Reply> =
+        quizCall(com.jarvis.client.offline.PhoneSyncRules.PATH, json)
+
     suspend fun quizCall(path: String, json: String?): ApiResult<Quiz.Reply> =
         withContext(Dispatchers.IO) {
             val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())

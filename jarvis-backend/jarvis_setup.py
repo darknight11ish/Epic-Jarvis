@@ -2432,6 +2432,15 @@ def install(Handler, *, origin_ok, token_ok, read_body):
     except Exception as exc:
         welcome = (f"\n  welcome    NOT ON ({type(exc).__name__}) - the welcome setup is off"
                    "\n             until jarvis_welcome.py is back: run apply-patches.ps1 again")
+    # Phone notes, reminders and chats coming back to the PC
+    # (jarvis_phone_sync.py, 2026-12-27) rides on this call too, the same way.
+    try:
+        import jarvis_phone_sync
+        welcome += "\n" + jarvis_phone_sync.install(Handler, origin_ok=origin_ok,
+                                                   token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        welcome += (f"\n  phone sync NOT ON ({type(exc).__name__}) - phone items stay on the phone"
+                    "\n             until jarvis_phone_sync.py is back: run apply-patches.ps1 again")
     get0 = getattr(Handler, "do_GET", None)
     post0 = getattr(Handler, "do_POST", None)
 

@@ -204,6 +204,7 @@ SUBSYSTEMS = (
             "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_review_runner", "jarvis_review_steps", "jarvis_review_modes", "jarvis_test_with_me",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
+            "jarvis_phone_sync",
             "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
         ),

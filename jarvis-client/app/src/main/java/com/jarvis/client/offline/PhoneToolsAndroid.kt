@@ -34,7 +34,7 @@ object PhoneToolsAndroid {
      * Does [action] and returns what to show. Listing notes works whatever the
      * switch says (it only reads); everything else needs the switch on.
      */
-    fun run(context: Context, action: PhoneTools.Action): String {
+    fun run(context: Context, action: PhoneTools.Action, done: (PhoneTools.Action) -> Unit = {}): String {
         if (action is PhoneTools.Action.ListNotes) {
             return PhoneTools.notesListed(notes(context).all().map { it.text })
         }
@@ -43,7 +43,12 @@ object PhoneToolsAndroid {
             is PhoneTools.Action.Refuse -> action.why
             is PhoneTools.Action.Note -> {
                 val kept = notes(context).add(action.text, System.currentTimeMillis())
-                if (kept == null) PhoneNotes.FULL else PhoneTools.noteSaid(action.text, kept)
+                if (kept == null) {
+                    PhoneNotes.FULL
+                } else {
+                    done(action)
+                    PhoneTools.noteSaid(action.text, kept)
+                }
             }
             is PhoneTools.Action.Timer -> {
                 val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
@@ -52,7 +57,12 @@ object PhoneToolsAndroid {
                     putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                if (start(context, intent)) PhoneTools.timerSaid(action.seconds, action.label) else PhoneTools.NO_CLOCK
+                if (start(context, intent)) {
+                    done(action)
+                    PhoneTools.timerSaid(action.seconds, action.label)
+                } else {
+                    PhoneTools.NO_CLOCK
+                }
             }
             is PhoneTools.Action.Alarm -> {
                 val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
@@ -63,6 +73,7 @@ object PhoneToolsAndroid {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 if (start(context, intent)) {
+                    done(action)
                     PhoneTools.alarmSaid(action.hour, action.minute, action.label, action.tomorrow)
                 } else {
                     PhoneTools.NO_CLOCK

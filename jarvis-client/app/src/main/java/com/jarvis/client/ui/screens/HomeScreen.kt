@@ -6481,6 +6481,10 @@ private fun Composer(
         onSend = actions.onSendKept,
         onRemove = actions.onRemoveKept,
     )
+    // Notes, reminders and phone chats going to the PC, and what synced.
+    com.jarvis.client.ui.parts.PhoneSyncPlate(
+        canSend = state.link == LinkState.CONNECTED && !state.stale,
+    )
     state.phoneOffer?.let {
         com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
     }
