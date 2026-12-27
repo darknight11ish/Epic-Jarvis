@@ -212,6 +212,44 @@ check("and says nothing when nothing is new", not told, told)
 T.check(fetcher=lambda **a: {"ok": False, "why": T.NO_ANSWER}, tell=told.append, now=NOW)
 check("a silent phone is noted under the job", T.NO_ANSWER in T.load()["note"], T.load())
 
+
+# -- searching by topic --------------------------------------------------------
+fresh()
+for said, want in (("find texts about the dentist", ("the dentist", "")),
+                   ("search my texts for dinner", ("dinner", "")),
+                   ("any texts from Mom about the party?", ("the party", "Mom")),
+                   ("did anyone text me about parking", ("parking", "")),
+                   ("what did Mom text me about dinner", ("dinner", "Mom")),
+                   ("which texts mention the appointment", ("the appointment", ""))):
+    check(f"understood: {said}", T.parse(said) == ("search", want), T.parse(said))
+for said in ("read my texts", "what did Mom text me", "find texts about the"):
+    check(f"not a topic search: {said}", (T.parse(said) or ("",))[0] != "search", T.parse(said))
+check("a longer word is found by its start, a short one only whole",
+      T.mentions("Your appointments moved", "appointment") and not T.mentions("I ate", "at dawn")
+      and not T.mentions("caterpillar", "cat"))
+
+
+def search_phone(rows, searched):
+    seen = {}
+
+    def run(**asked):
+        seen.update(asked)
+        return {"ok": True, "messages": rows, "searched": searched}
+    return run, seen
+
+
+ROWS = [{"from": "Mom", "number": "555-0100", "body": "Dentist is Tuesday", "at": NOW - 90, "out": False},
+        {"from": "Sam", "number": "555-0101", "body": "running late", "at": NOW - 30, "out": False}]
+run, seen = search_phone(ROWS, True)
+said, outside = T.answer("find texts about the dentist", fetcher=run)
+check("the phone is asked for the topic", seen == {"contact": "", "about": "the dentist"}, seen)
+check("only the matching texts are shown, as outside words",
+      "Dentist is Tuesday" in said and "running late" not in said and outside is True, said)
+run, _ = search_phone(ROWS[1:], False)
+said, _ = T.answer("find texts about the dentist", fetcher=run)
+check("nothing found, and an older phone app is said plainly",
+      "found no texts" in said and T.OLD_PHONE in said, said)
+
 # -- a damaged file ----------------------------------------------------------
 T.state_path().write_text("{not json", encoding="utf-8")
 check("a damaged file reads as paused", T.load()["paused"])

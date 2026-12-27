@@ -47809,6 +47809,14 @@ Code: `backend/jarvis_texts.py`, phone `net/PhoneTexts.kt` and
 - A scheduled check is a `texts_check` job in Coming up. When something new
   arrived it shows one notice naming who and how many, never the words.
 
+### Searching texts by topic (added 2026-12-27)
+
+"find texts about the dentist" or "what did Mom text me about dinner" sends `texts_request` with
+`about` (the topic, at most 80 characters) and `since: 0`. A phone that understands it looks through its
+whole store (at most 20,000 texts), keeps those holding every topic word, and answers with
+`"searched": true`. The PC filters again; without `searched` (an older phone app) it says only the
+newest texts were looked through. The skip list and code hiding apply as for reading.
+
 ## 280. The file cleaner: old screenshots to the Recycle Bin, details kept first (2026-12-26, off by default)
 
 `backend/jarvis_file_cleaner.py`. **No new route**: it is reached by chat and Atlas Live (`jarvis_quick`), so both apps get it, and its two settings are Limits rows: `file_cleaner` (`[file_cleaner] enabled`, off; turning it on asks one `raise_a_limit` card) and `file_cleaner_days` (`older_than_days`, 30).

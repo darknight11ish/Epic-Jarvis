@@ -19,6 +19,9 @@ object PhoneTextsReader {
     /** The most rows looked at for one request, so a huge store stays quick. */
     private const val MAX_SCAN = 2000
 
+    /** A search by topic looks further back. */
+    private const val MAX_SCAN_SEARCH = 20000
+
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
             PackageManager.PERMISSION_GRANTED
@@ -32,6 +35,7 @@ object PhoneTextsReader {
             Telephony.Sms.DATE,
             Telephony.Sms.TYPE,
         )
+        val most = if (request.about.isBlank()) MAX_SCAN else MAX_SCAN_SEARCH
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI,
             projection,
@@ -40,7 +44,7 @@ object PhoneTextsReader {
             "${Telephony.Sms.DATE} DESC",
         )?.use { c ->
             var seen = 0
-            while (c.moveToNext() && seen < MAX_SCAN && rows.size < request.limit) {
+            while (c.moveToNext() && seen < most && rows.size < request.limit) {
                 seen++
                 val type = c.getInt(3)
                 if (type == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue

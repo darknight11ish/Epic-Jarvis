@@ -632,6 +632,7 @@ object JarvisRuntime {
                 ok = why.isEmpty() && rows != null,
                 why = if (rows == null) "failed" else why,
                 rows = rows.orEmpty(),
+                searched = request.about.isNotBlank() && why.isEmpty() && rows != null,
             )
             api.textsAnswer(body)
         }

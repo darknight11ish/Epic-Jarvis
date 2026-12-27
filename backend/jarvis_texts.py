@@ -52,6 +52,7 @@ MAX_MESSAGES = 30
 SHOWN = 15
 MAX_BODY_CHARS = 400
 MAX_NAME_CHARS = 80
+MAX_TOPIC_CHARS = 80
 MAX_SKIP = 100
 #: The biggest answer body the phone may post (the route checks it).
 MAX_POST_BYTES = 128 * 1024
@@ -198,7 +199,25 @@ def _phone_ready() -> tuple:
         .replace("nothing was sent", "nothing was read")
 
 
-def fetch(*, since: float = 0.0, contact: str = "", publish: Optional[Callable] = None,
+#: Words that say nothing about what a text is about. The phone has the same list.
+_FILLER = frozenset("a an the my our your his her their this that these those any some about of for to "
+                    "from and or with on in at is it".split())
+
+
+def topic_words(about: str) -> list:
+    """The words a searched-for text has to hold."""
+    return [w for w in _words(about) if w not in _FILLER]
+
+
+def mentions(body: str, about: str) -> bool:
+    """Every topic word is in the text. A word of four letters or more also matches the start
+    of a longer one ("appointment" finds "appointments"). The phone's rule: PhoneTexts.kt."""
+    have = _words(body)
+    want = topic_words(about)
+    return bool(want) and all(any(h == w or (len(w) >= 4 and h.startswith(w)) for h in have) for w in want)
+
+
+def fetch(*, since: float = 0.0, contact: str = "", about: str = "", publish: Optional[Callable] = None,
           ready: Optional[Callable] = None, wait: float = WAIT_SECONDS) -> dict:
     """Ask the phone once. {"ok": True, "messages": [...]} or {"ok": False,
     "why": a plain sentence}. Never raises."""
@@ -215,7 +234,7 @@ def fetch(*, since: float = 0.0, contact: str = "", publish: Optional[Callable] 
     try:
         (publish or _publish_default)(EVENT, {
             "id": rid, "since": float(since), "limit": MAX_MESSAGES,
-            "contact": contact[:MAX_NAME_CHARS], "skip": doc["skip"],
+            "contact": contact[:MAX_NAME_CHARS], "about": about[:MAX_TOPIC_CHARS], "skip": doc["skip"],
             "expires": time.time() + wait + 60.0})
         done.wait(wait)
     except Exception as exc:                                # noqa: BLE001
@@ -282,7 +301,8 @@ def phone_answer(body) -> tuple:
                          "body": _plain(m.get("body"), MAX_BODY_CHARS),
                          "at": at, "out": m.get("out") is True})
         rows.sort(key=lambda r: r["at"])
-        waiting[1] = {"ok": True, "messages": rows}
+        # "searched": the phone looked through its whole store for the topic itself.
+        waiting[1] = {"ok": True, "messages": rows, "searched": body.get("searched") is True}
     waiting[0].set()
     return 200, {"ok": True}
 
@@ -466,6 +486,25 @@ def parse(text) -> Optional[tuple]:
     if f(rf"(?i)(?:you can |start |you may )(?:read|reading|check) my {_TEXTS}(?: again)?", s):
         return ("resume", "")
 
+    # -- searching by topic --------------------------------------------------
+    m = f(rf"(?i)(?:search|look through|go through|check)(?: through)?(?: my| the)? {_TEXTS}"
+          rf"(?: (?:from|with) (?P<who>.+?))? (?:for|about) (?P<about>.+)", s) \
+        or f(rf"(?i)(?:find|show me|read me|read|show|list)(?: me)?(?: my| the| any| all)? {_TEXTS}"
+             rf"(?: (?:from|with) (?P<who>.+?))? (?:about|that mention(?:s)?|mentioning|where .+ mentioned) "
+             rf"(?P<about>.+)", s) \
+        or f(rf"(?i)(?:do i have |have i got |are there |is there |did i get )?(?:any )?{_TEXTS}"
+             rf"(?: (?:from|with) (?P<who>.+?))? (?:about|mentioning) (?P<about>.+)", s) \
+        or f(rf"(?i)(?:which|what) {_TEXTS} mention (?P<about>.+)", s) \
+        or f(r"(?i)(?:did|has) (?P<who>.+?) (?:text|texted)(?: me)? about (?P<about>.+)", s) \
+        or f(r"(?i)what (?:did|has) (?P<who>.+?) (?:text|texted|say in (?:a |their |his |her )?texts?)(?: me)? "
+             r"about (?P<about>.+)", s)
+    if m:
+        got = m.groupdict()
+        who = _who(got.get("who"))
+        about = got["about"].strip(" .!?\"'")[:MAX_TOPIC_CHARS]
+        if topic_words(about):
+            return ("search", (about, "" if who.lower() in _NOBODY else who))
+
     # -- reading -----------------------------------------------------------
     m = f(rf"(?i)(?:read|show|check|list|summari[sz]e|catch me up on|go through)(?: me)?"
           rf"(?: my| the| any)?(?: new| latest| recent| unread| last)? {_TEXTS}"
@@ -484,7 +523,25 @@ def parse(text) -> Optional[tuple]:
     return None
 
 
-def listing(rows: list, contact: str = "", *, now: Optional[float] = None) -> str:
+OLD_PHONE = ("Your phone's Atlas is older than this, so I could only look through your newest "
+             "texts. Update Atlas on the phone to search all of them.")
+
+
+def found(rows: list, about: str, contact: str = "", *, searched: bool = True,
+          now: Optional[float] = None) -> str:
+    """The answer to "find texts about ...": the matching texts, quoted."""
+    rows = [m for m in rows if mentions(m["body"], about)]
+    if contact:
+        rows = [m for m in rows if skipped(m["from"], m["number"], [contact])]
+    who = f" with {contact}" if contact else ""
+    tail = "" if searched else "\n" + OLD_PHONE
+    if not rows:
+        return (f"I found no texts{who} mentioning \"{about}\". I can only see ordinary text messages, "
+                f"not chat apps.{tail}")
+    return listing(rows, "", now=now, head=f"Texts{who} mentioning \"{about}\"") + tail
+
+
+def listing(rows: list, contact: str = "", *, head: str = "", now: Optional[float] = None) -> str:
     """The answer to "read my texts": newest last, the words quoted."""
     now = time.time() if now is None else now
     if contact:
@@ -499,7 +556,7 @@ def listing(rows: list, contact: str = "", *, now: Optional[float] = None) -> st
         when = S.when_words(m["at"], now) if m["at"] else "time unknown"
         who = f"You to {m['from']}" if m["out"] else m["from"]
         lines.append(f"- {who}, {when}: \"{m['body']}\"")
-    head = (f"Your newest texts with {contact}" if contact else "Your newest texts")
+    head = head or (f"Your newest texts with {contact}" if contact else "Your newest texts")
     if len(rows) > len(shown):
         head += f" ({len(shown)} of {len(rows)} shown)"
     return head + ":\n" + "\n".join(lines)
@@ -518,6 +575,12 @@ def answer(text, *, sched=None, private: bool = False,
         if not out.get("ok"):
             return out.get("why") or NO_ANSWER, False
         return listing(out["messages"], value), True
+    if what == "search":
+        about, who = value
+        out = (fetcher or fetch)(contact=who, about=about)
+        if not out.get("ok"):
+            return out.get("why") or NO_ANSWER, False
+        return found(out["messages"], about, who, searched=out.get("searched", False)), True
     if what == "list":
         doc = load()
         if not doc["skip"]:
