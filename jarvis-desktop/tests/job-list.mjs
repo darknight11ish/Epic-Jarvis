@@ -193,7 +193,7 @@ await check("the create command sends the owner's words and NO capabilities", ()
 /* ── 4. What the page draws ──────────────────────────────────────────────── */
 
 await check("the Tasks tab reads the job list", () => {
-  assert.match(BRAIN_JS, /tasks:\s*\["jobs",\s*"tasks",\s*"gate_history",\s*"task_run"\]/);
+  assert.match(BRAIN_JS, /tasks:\s*\["jobs",\s*"tasks",\s*"gate_history",\s*"task_run",\s*"tool_history"\]/);
 });
 
 await check("the job list is drawn into the jobs card, after its own rows", () => {

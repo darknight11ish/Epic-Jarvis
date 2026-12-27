@@ -773,7 +773,8 @@ object SettingsSearch {
                 "carry on a dropped file send from your phone; " +
                 "carry on a dropped file send from your phone; " +
                 "clear old screenshots, keeping the details; only clear pictures older than; " +
-                "search the words in my screenshots",
+                "search the words in my screenshots; " +
+                "steadier tool picking; say when a switched-off tool might have helped",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.
