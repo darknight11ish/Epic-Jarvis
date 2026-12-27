@@ -1141,6 +1141,10 @@ BOOL_CARDED = {
 
     # The check-in list (2026-12-12): ON is one approval card, OFF is instant.
     "checkin_list": "on",
+    # 2026-12-27: the job helper and "also back up my story folders". ON is the
+    # settings registry's one `change_own_config` card, OFF is instant.
+    "job_helper": "on",
+    "story_backup": "on",
 }
 
 #: Which DIRECTION of a named CHOICE raises its own existing card. EMPTY on
