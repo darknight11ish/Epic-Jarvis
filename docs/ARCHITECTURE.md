@@ -898,9 +898,9 @@ approve_ok   false   — always
    rubber-stamping"). Two conditions, both required: about two seconds have
    passed since the card appeared, AND the card's whole text has been in
    view - scrolled to the bottom of `#approval-preview` on the desktop
-   (`jarvis-desktop/src/heavy-approve.js`), or, on the phone's collapsed
-   `detail` (`ApprovalCard.kt`), opened at least once; a card with no hidden
-   text to open satisfies that half immediately. **Stricter only**: a
+   (`jarvis-desktop/src/heavy-approve.js`), or, on the phone, shown at all: a
+   heavy card starts with its whole text open (`ApprovalCard.kt`, 2026-12-27),
+   so nothing has to be tapped first. **Stricter only**: a
    `"normal"` card, or a row with no `notice` at all (an older backend), is
    unaffected. Deny is never gated by this - refusing something unread costs
    a retry, approving it is the thing this whole rule exists to prevent. The
