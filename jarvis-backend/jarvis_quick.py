@@ -54362,6 +54362,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_modes(intent)
     if n == "standing_rules":
         return _run_standing_rules(intent, temporary)
+    if n == "save_this_words":
+        return Result("Say it as \"new rule:\" and one sentence, and I'll keep that.", n)
     if n == "chatbot_ask":
         return _run_chatbot_ask(intent, conversation, temporary)
     if n == "memory_talk":
@@ -56847,6 +56849,8 @@ def answer(text, *, sched=None, now: Optional[float] = None,
             return multi
     out = _answer_one(text, now=now, conversation=conversation, **kw)
     if out is None:
+        out = _ask_save_this(text, messages, conversation, t, temporary)
+    if out is None:
         out = _ask_before_big_task(text, messages)
     return out
 
@@ -56908,6 +56912,49 @@ def _quiz_turn(text, messages, now: float, conversation=None):
         out = QT.answer({"answer": words})
     reply = str((out or {}).get("say") or "").strip()
     return Result(reply, "quiz_answer") if reply else _MULTI_TO_MODEL
+
+
+# --------------------------------------------------------------------------
+#   "Add this to my preferences" (the owner's ask of 2026-12-27)
+# --------------------------------------------------------------------------
+# Before this, the sentence went to the model, which has no tool that saves a
+# preference, so nothing could be kept and nothing asked what "this" was. Now
+# Atlas asks, in the chat: it quotes the owner's previous message and keeps it
+# only on a pick. A preference is a standing rule (jarvis_standing_rules), with
+# that module's own checks. "Project memory" is not handled here yet.
+
+_SAVE_THIS = re.compile(
+    r"^(?:(?:hey\s+)?atlas[,:]?\s+)?(?:please\s+|can you\s+|could you\s+)?"
+    r"(?:(?:add|save|put)\s+(?:this|that|it)\s+(?:to|in|into|as)\s+"
+    r"(?:my\s+preferences?|a\s+preference)"
+    r"|save\s+(?:this|that)\s+preference|make\s+(?:this|that)\s+(?:a|my)\s+preference)"
+    r"(?:\s+please)?[.!]*$", re.I)
+
+
+def _ask_save_this(text, messages, conversation, now: float,
+                   temporary: bool) -> Optional[Result]:
+    """The one question for "add this to my preferences": which words. Nothing
+    is saved until the owner picks. None for every other sentence."""
+    if not _SAVE_THIS.match(" ".join(str(text or "").split())):
+        return None
+    words = " ".join(_newest_owner_words({"messages": messages}, str(text)).split())
+    if temporary:
+        return Result("This is a temporary chat, so I can't keep a preference here. "
+                      "Say it again in an ordinary chat.", "save_this")
+    if not words or not conversation:
+        return Result("What should I keep? Say it as \"new rule:\" and one sentence, "
+                      "and I'll follow it.", "save_this")
+    limit = 200                         # jarvis_standing_rules.RULE_MAX
+    if len(words) > limit:
+        return Result("Your last message is too long to keep as one preference. Say the "
+                      "part you mean as \"new rule:\" and one sentence.", "save_this")
+    return _ask_choice(
+        conversation, f"Keep this as a preference for how I answer? \"{words}\"",
+        [("Yes, keep it", "Followed in every answer; you can remove it",
+          Intent("standing_rules", {"words": words, "add": words})),
+         ("Different words", "You tell me what to keep",
+          Intent("save_this_words", {}))],
+        now, intent="save_this")
 
 
 def _ask_before_big_task(text, messages) -> Optional[Result]:

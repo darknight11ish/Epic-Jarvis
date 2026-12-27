@@ -1,0 +1,1 @@
+- **"Add this to my preferences" now asks first:** Atlas quotes your previous message and keeps it as a standing rule only when you pick yes.
