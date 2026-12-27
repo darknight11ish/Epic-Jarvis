@@ -816,7 +816,7 @@ _Q_ESCALATION = re.compile(
     # "cloud help" is what people call this switch. Without it the question
     # reached the chat model, which answered "off" while the switch was on
     # (field test, 2026-12-26).
-    r"|(?:is|are)\s+(?:the\s+|my\s+)?cloud\s+help\s+"
+    r"|(?:is|are)\s+(?:the\s+|my\s+)?cloud\s+help(?!\s+for\b)\s+"
     r"(?:on|off|enabled|disabled|turned\s+(?:on|off)|switched\s+(?:on|off))\b.*"
     # The WHAT that goes up is REQUIRED here (2026-11-18), and that is the fix
     # for the merge with #1379's exact-name sweep: the bare row alias in the
@@ -888,16 +888,16 @@ _ESC_ON = re.compile(
     r"(?:turn|switch)\s+on\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
     r"|(?:turn|switch)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\s+on\b.*"
     r"|(?:enable|activate|start)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
-    r"|(?:turn|switch)\s+on\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help)\b.*"
-    r"|(?:enable|activate)\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help)\b.*"
+    r"|(?:turn|switch)\s+on\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
+    r"|(?:enable|activate)\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
     r"|start\s+escalating\b.*")
 
 _ESC_OFF = re.compile(
     r"(?:turn|switch)\s+off\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
     r"|(?:turn|switch)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\s+off\b.*"
     r"|(?:disable|deactivate|stop)\s+(?:the\s+|my\s+)?(?:standing\s+)?escalation\b.*"
-    r"|(?:turn|switch)\s+off\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help)\b.*"
-    r"|(?:disable|deactivate)\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help)\b.*"
+    r"|(?:turn|switch)\s+off\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
+    r"|(?:disable|deactivate)\s+(?:the\s+|my\s+)?cloud\s+(?:switch|help(?!\s+for\b))\b.*"
     r"|stop\s+escalating\b(?![^.;!?]*\bto\s+the\s+cloud\b).*"
     r"|(?:stop|don'?t)\s+send(?:ing)?\s+(?:things|stuff|questions|them)?\s*"
     r"to\s+the\s+cloud\s+(?:by\s+yourself|on\s+your\s+own|without\s+asking|"
