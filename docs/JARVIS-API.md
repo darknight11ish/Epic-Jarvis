@@ -10541,7 +10541,8 @@ installs round the server's POST handler at start-up (the same shape as
 | `POST /api/stop_all` | `{}`, or `{"scope": "work"}` (2026-12-15) | 200 `{"ok": true, "stopped": [sentence, ...], "problems": [sentence, ...], "message", "at"}`; 401 no or wrong token; 403 another website's page; 404 on a PC without `stop-all.patch` | Never a card. Never held on a stale event stream or by a waiting card - in the apps or on the PC - and the desktop's hotkey works while App lock is on (on the phone, the button is on Home, behind App lock like the rest of the app). `message` is "Stopped everything. " plus every `stopped` sentence, or "Nothing was running, so there was nothing to stop."; each `problems` sentence is added after. |
 
 **`{"scope": "work"}`** (2026-12-15) is the smaller stop that a spoken
-"stop" uses: only steps 1 and 2 below, plus the headless browser's stopper.
+"stop" uses: only steps 1 and 2 below, plus the stoppers of the headless browser and the
+phone's app control.
 It answers `{"ok", "scope": "work", "stopped", "problems", "message", "at"}`
 with `message` "Stopped. " plus every `stopped` sentence, or the same
 "Nothing was running" sentence. The phone, which spots "stop" itself, sends
@@ -10567,6 +10568,14 @@ none, is Stop everything as before.
    session). Each returns one
    sentence, or nothing when it had nothing running; one that raises is
    reported in `problems` and the rest still run.
+
+**The phone's app control is one of those stoppers** (2026-12-27,
+`jarvis_app_control`, section 146). A run whose card is waiting, or whose step
+is approved but not yet fetched, ends as `stopped`, so approving the card
+afterwards sends nothing; a planning round still in the model raises no card. A
+step the phone has already fetched is left to finish. The phone's own Stop
+everything button also stops the run on the phone, so it works with the PC out
+of reach.
 
 It never approves, denies or answers a card (a waiting card stays waiting),
 never resumes or starts anything, and never asks the gate anything. The
