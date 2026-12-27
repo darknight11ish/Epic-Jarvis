@@ -8435,11 +8435,23 @@ function roleName(role){ return ROLE_NAMES[role] || "system"; }
 // stream itself stays plain text; and if the module cannot be loaded, the
 // plain text simply stays - never an empty bubble.
 let renderMarkdown = null;
+// A link followed inside the app's window takes the whole HUD off this page,
+// with no way back. The window has no command that opens the real browser
+// (capabilities/hud.json), so there the address is shown as words, as the
+// Brain does (deep.js renderAnswer). In a plain browser it opens a new tab.
+function tameLinks(node){
+  for(const a of node.querySelectorAll("a")){
+    if(!window.__TAURI__){ a.target = "_blank"; a.rel = "noopener noreferrer"; continue; }
+    const href = a.getAttribute("href") || "", label = a.textContent || "";
+    a.replaceWith(document.createTextNode(label === href || !href ? label : label + " (" + href + ")"));
+  }
+}
 function formatAnswer(node, text, tail){
   if(!node || typeof text !== "string" || !text.trim()) return;
   const apply = () => {
     try{
       node.innerHTML = renderMarkdown(text);
+      tameLinks(node);
       if(tail){ const note = document.createElement("p"); note.textContent = tail; node.appendChild(document.createTextNode(" ")); node.appendChild(note); }
       node.classList.add("md");
     }catch(_){ /* the plain text already there stays */ }
