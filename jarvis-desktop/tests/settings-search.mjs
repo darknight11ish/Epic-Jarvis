@@ -193,6 +193,24 @@ await check("searching 'update' lists Updates first", async () => {
   await page.close();
 });
 
+await check("words typed key by key are ranked the same as words pasted in", async () => {
+  // Every other case here uses `fill()`, which is a paste: ONE search. A
+  // person types, which is a search per letter, and the second one used to
+  // land its results after a card the first one had moved.
+  for (const words of ["update", "backup"]) {
+    const pasted = await open();
+    await type(pasted, words);
+    const want = await showing(pasted);
+    await pasted.close();
+
+    const typed = await open();
+    await typed.locator("#settings-search-input").pressSequentially(words, { delay: 30 });
+    await typed.waitForTimeout(250);
+    assert.deepEqual(await showing(typed), want, `typing "${words}" ranked differently`);
+    await typed.close();
+  }
+});
+
 await check("a title or catalogue alias outranks a card that only mentions the word", async () => {
   const page = await open();
   // "app updates" is one of the names the menus catalogue already answers to
