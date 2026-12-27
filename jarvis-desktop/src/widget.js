@@ -46,6 +46,7 @@ import { TARGETS, fileNote, loadTargets, noTargetsLine, targetName } from "./not
 import { ApprovalTarget, GONE_DETAIL, GONE_LINE } from "./approval-target.js";
 import { EMAIL_APPROVE, emailDetail, isEmailCard } from "./email-sending.js";
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle } from "./card-words.js";
+import { detailWords } from "./card-body-words.js";
 import { needsFullCard } from "./heavy-approve.js";
 import { faceWords } from "./face-words.js";
 // The PC answering while its own model is not: one rule, two windows
@@ -1273,6 +1274,8 @@ function applyHealth(report) {
 function approvalDetail(approval) {
   const detail = approval.detail;
   if (typeof detail === "string" && detail.trim()) {
+    const words = detailWords(detail);
+    if (words) return words.split("\n").join("; ").slice(0, 200);
     return detail.trim().split("\n")[0].slice(0, 200);
   }
   if (detail && typeof detail === "object") {
@@ -1282,7 +1285,7 @@ function approvalDetail(approval) {
         return value.trim().split("\n")[0].slice(0, 200);
       }
     }
-    return JSON.stringify(detail).slice(0, 200);
+    return (detailWords(detail).split("\n").join("; ") || JSON.stringify(detail)).slice(0, 200);
   }
   if (approval.prompt.trim()) return approval.prompt.trim().split("\n")[0].slice(0, 200);
   return "No detail supplied.";
@@ -1741,7 +1744,7 @@ async function decide(approved, optionId = null) {
 function setCaptureTarget(target) {
   state.captureTarget = target;
   dom.captureTarget.dataset.target = target;
-  dom.captureTarget.textContent = (TARGETS[target] || TARGETS.logseq).prefix;
+  dom.captureTarget.textContent = (TARGETS[target] || TARGETS.logseq).name;
   const where = {
     logseq: "the Logseq journal",
     joplin: "Joplin",

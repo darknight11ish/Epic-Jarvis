@@ -52,6 +52,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.net.CardDetail
+import com.jarvis.client.net.CardBodyWords
 import com.jarvis.client.net.CardSummary
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.FormReview
@@ -258,7 +259,9 @@ fun ApprovalCard(
     // different card is a different key, so it starts folded, and the state is
     // dropped when the card leaves the queue instead of being carried onto the
     // next one that reuses a slot in the list.
-    var showMore by rememberSaveable(item.id) { mutableStateOf(false) }
+    // A card that cannot be undone, leaves the PC or was rushed starts open
+    // (the owner's pick of 2026-12-27): it is read without a tap.
+    var showMore by rememberSaveable(item.id) { mutableStateOf(item.isHeavy) }
     val shown = CardSummary.shown(
         mode = cardMode,
         summary = item.notice?.summary,
@@ -325,12 +328,9 @@ fun ApprovalCard(
     val canDeny = denyBlocker == null && !expired && swapGuardElapsed
 
     // Feasibility I110, "Slower Approve on risky cards": a heavy card's
-    // Approve stays disabled for HEAVY_APPROVE_DELAY_MS AND until the card's
-    // whole text has been in view. On this screen the whole text starts folded
-    // behind "Explain more" rather than in a scrolling box - see the control
-    // further down - so "in view" here means "opened at least once"; a card
-    // with nothing folded away has nothing hidden, so that half is satisfied
-    // from the start. Deny is never gated by this.
+    // Approve stays disabled for HEAVY_APPROVE_DELAY_MS. Its whole text is
+    // open from the start (above), so there is nothing to open first. Deny is
+    // never gated by this.
     val heavy = item.isHeavy
     var heavyDelayElapsed by remember(item.id) { mutableStateOf(!heavy) }
     LaunchedEffect(item.id, heavy) {
@@ -338,10 +338,7 @@ fun ApprovalCard(
         delay(HEAVY_APPROVE_DELAY_MS)
         heavyDelayElapsed = true
     }
-    var heavyTextSeen by remember(item.id) {
-        mutableStateOf(!heavy || !shown.control)
-    }
-    val heavyGateOk = !heavy || (heavyDelayElapsed && heavyTextSeen)
+    val heavyGateOk = !heavy || heavyDelayElapsed
 
     // A proposal with several options needs one named alongside the approval,
     // and the phone's approve route carries none yet (AUTONOMY-PROPOSALS §3b's
@@ -683,11 +680,6 @@ fun ApprovalCard(
                 modifier = Modifier.offset(x = (-10).dp),
                 onClick = {
                     showMore = !showMore
-                    // Feasibility I110: read once, satisfied for good - closing
-                    // it again afterwards must not re-lock Approve. "The whole
-                    // text has been in view" is what unlocking means, and the
-                    // control is how it gets in view now.
-                    heavyTextSeen = true
                 },
             )
         }
@@ -697,12 +689,17 @@ fun ApprovalCard(
             // outside text pushed it up, that nothing has happened yet) and the
             // row's own `detail` (the exact line, command or value being agreed
             // to). Both together are everything a person is agreeing to.
+            // Words the PC wrote for a person read in the ordinary face; a
+            // command, a diff or a plan keeps the code face.
+            val written = remember(item.detail) { CardBodyWords.isWritten(item.detail) }
             Text(
                 text = shown.body,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = JarvisType.mono,
-                ),
-                color = chrome.textMid,
+                style = if (written) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.bodySmall.copy(fontFamily = JarvisType.mono)
+                },
+                color = if (written) chrome.textHi else chrome.textMid,
                 modifier = Modifier
                     .padding(top = 2.dp)
                     .heightIn(max = 320.dp)
@@ -823,13 +820,7 @@ fun ApprovalCard(
         if (why == null && heavy && !heavyGateOk) {
             Spacer(Modifier.height(6.dp))
             Text(
-                // 2026-12-06 field test: the owner met a GREY Approve and could not
-                // tell why - this line was there, but small, grey and easy to read as
-                // a footnote. It now says what is switched off and what to press.
-                if (!heavyTextSeen) "Approve is switched off until you open \"Explain more\" " +
-                    "and read the details. This card cannot be undone, leaves this PC, " +
-                    "or was pushed up by outside text."
-                else "Approve unlocks in a moment.",
+                "Approve unlocks in a moment.",
                 style = MaterialTheme.typography.labelMedium,
                 color = chrome.textHi,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -489,6 +491,31 @@ private fun GalaxyBand(entities: List<Entities.Entity>) {
 }
 
 /**
+ * "About <name>" over the list that names them: the same page People and things
+ * shows (2026-12-27, parity with the desktop, which opens it from a fact).
+ */
+@Composable
+internal fun AboutNameDialog(
+    entity: Entities.Entity,
+    all: List<Entities.Entity>,
+    onClose: () -> Unit,
+    /** A fact was reworded or forgotten: read the lists again. */
+    onChanged: () -> Unit,
+) {
+    val perFact = remember(all) { Entities.namesPerFact(all) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(Entities.aboutTitle(entity.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                key(entity.id) { EntityFacts(entity, all, perFact, onChanged = onChanged) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+    )
+}
+
+/**
  * The facts behind one name: the first 20 ids read on arrival, "Show 20 more"
  * for the next 20. An erased fact says [Entities.ERASED] and keeps its date; a
  * forgotten one is marked and sorted after the current ones; a fact hidden by
@@ -577,6 +604,9 @@ private fun EntityFacts(
     Gap(6)
     Text(entity.name, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
     Text(Entities.heading(entity.count), style = MaterialTheme.typography.labelLarge, color = chrome.textMid)
+    listOf(Entities.calledLine(entity.aliases), Entities.alsoLine(entity.also))
+        .filter { it.isNotEmpty() }
+        .forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid) }
 
     if (entity.kind == "person") {
         Gap(8)
