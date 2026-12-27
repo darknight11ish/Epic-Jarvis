@@ -452,7 +452,10 @@ def request(body: Any) -> tuple:
     source = str(body.get("source") or "").strip()
     if not source or len(source) > 500:
         return 400, {"ok": False, "words": "Name one add-on to check.", "error": "Name one add-on to check."}
-    imp = _mod("jarvis_skill_import")
+    try:
+        import jarvis_skill_import as imp
+    except Exception:                                   # noqa: BLE001
+        imp = None
     market = bool(imp is not None and imp.looks_like_ref(source))
     if body.get("add") is True:
         if not market:
