@@ -16,6 +16,8 @@ from __future__ import annotations
 import subprocess
 from typing import Callable, Optional
 
+import jarvis_child_env
+
 #: Small on purpose: when a batch fails, a small one is quick to take apart.
 MAX_BATCH = 5
 #: GitHub's limit on jobs running at once for a free account.
@@ -29,7 +31,8 @@ def git_merger(repo_dir: str, base: str) -> Callable:
         return subprocess.run(
             ["git", "-C", repo_dir, "-c", "user.name=atlas-planner",
              "-c", "user.email=planner@localhost", *args],
-            capture_output=True, text=True, timeout=120)
+            capture_output=True, text=True, timeout=120,
+            env=jarvis_child_env.inherited())
 
     def merge(tip: Optional[str], head: str) -> Optional[str]:
         tip = tip or base
