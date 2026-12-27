@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import com.jarvis.client.net.Schedule
 import com.jarvis.client.net.Upcoming
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -49,7 +50,6 @@ class UpcomingTest {
         val d = Upcoming.parse(doc(sample))
         assertNotNull(d)
         d!!
-        assertEquals(Upcoming.TITLE, "Coming up")
         assertEquals("a", d.today.single().id)
         assertEquals("b", d.tomorrow.single().id)
         assertEquals("c", d.thisWeek.single().id)
@@ -145,6 +145,52 @@ class UpcomingTest {
         assertTrue(Upcoming.nudgeRows(d, due - lead - 1, lead, emptySet()).isEmpty())
         assertTrue(Upcoming.nudgeRows(d, due, lead, emptySet()).none { it.id == "a" })
         assertTrue(Upcoming.nudgeRows(d, due + 6 * 3_600_000L, lead, emptySet()).none { it.id == "a" })
+    }
+
+    private fun jobs(vararg rows: String): List<Schedule.Job> =
+        rows.map { Schedule.job(doc(it))!! }
+
+    @Test
+    fun `every job is on the one list once, under the PC's day`() {
+        val d = Upcoming.parse(doc("""
+            {"available":true,"today":[{"id":"s0000000001","kind":"reminder"}],
+             "tomorrow":[{"id":"s0000000002","kind":"alarm"}],"this_week":[],
+             "overdue":[{"id":"s0000000003","kind":"alarm","overdue":true,"next_group":"tomorrow"},
+                        {"id":"s0000000004","kind":"reminder","overdue":true},
+                        {"id":"s0000000005","kind":"reminder","overdue":true},
+                        {"id":"s0000000007","kind":"reminder","overdue":true}]}
+        """.trimIndent()))!!
+        val list = (1..7).map { n ->
+            jobs("""{"id":"s000000000$n","kind":"reminder","state":"${if (n == 7) "paused" else "active"}"}""").single()
+        }
+        // 3 and 5 went off today and repeat; only 3's next day was sent (an older PC sends none).
+        val went = list.filter { it.id.endsWith("3") || it.id.endsWith("5") }
+        val got = Upcoming.grouped(list, went, d).associate { g -> g.heading to g.jobs.map { it.id.last() } }
+        assertEquals(
+            mapOf(
+                "Overdue" to listOf('4'),
+                "Today" to listOf('1'),
+                "Tomorrow" to listOf('2', '3'),
+                Upcoming.REST to listOf('5', '6', '7'),
+            ),
+            got,
+        )
+    }
+
+    @Test
+    fun `without the PC's days the jobs are listed with no heading`() {
+        val list = jobs("""{"id":"s0000000001","kind":"timer","state":"active"}""")
+        assertEquals(listOf(""), Upcoming.grouped(list, emptyList(), null).map { it.heading })
+        assertTrue(Upcoming.grouped(emptyList(), emptyList(), null).isEmpty())
+    }
+
+    @Test
+    fun `there is one Coming up section, and it keeps the copy and the nudge`() {
+        val plate = java.io.File("src/main/java/com/jarvis/client/ui/screens/ComingUpPlate.kt").readText()
+        assertEquals(1, Regex("""\bSection\(""").findAll(plate).count())
+        assertTrue(plate.contains("UpcomingCache.save(context, fresh)"))
+        assertTrue(plate.contains("UpcomingCache.load(context)"))
+        assertTrue(plate.contains("UpcomingNudge.ensure(context)"))
     }
 
     @Test

@@ -33,10 +33,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
+import com.jarvis.client.data.UpcomingCache
 import com.jarvis.client.net.AlsoOnPhone
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Schedule
 import com.jarvis.client.net.ScheduleEdit
+import com.jarvis.client.net.Upcoming
+import com.jarvis.client.service.UpcomingNudge
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -44,6 +47,8 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -62,8 +67,16 @@ import kotlinx.coroutines.launch
  *
  * Read from the PC when Mind shows it, on Refresh, after every change, and
  * on every `schedule` event ([JarvisRuntime.scheduleTick]). A running timer
- * counts down once a second from what the PC last said. Nothing of it is
- * kept on the phone.
+ * counts down once a second from what the PC last said.
+ *
+ * ONE LIST, BY DAY (the owner's pick of 2026-12-27; there were two sections
+ * called "Coming up" before). The jobs and their buttons come from
+ * `GET /api/schedule`; which day each belongs under comes from the PC's own
+ * grouping, `GET /api/schedule/upcoming` ([Upcoming.grouped]) - the phone works
+ * out no day itself. That second answer is also the copy kept on the phone
+ * ([UpcomingCache]): with the PC out of reach the last copy is shown here
+ * without buttons, saying when it was read, and the quiet "coming up soon"
+ * nudge ([UpcomingNudge]) reads the same copy.
  *
  * "Hide memory lists and chat history" (Security) hides the words - a
  * reminder's and a to-do item's are the owner's own - but not the times, so
@@ -100,6 +113,11 @@ internal fun ComingUpSection(
     var reads by remember { mutableIntStateOf(0) }
     var view by remember { mutableStateOf<Schedule.View?>(null) }
     var readAt by remember { mutableLongStateOf(0L) }
+    var doc by remember { mutableStateOf<Upcoming.Doc?>(null) }
+    // The phone's saved copy and when it was read, only while the PC's own
+    // grouping cannot be.
+    var cached by remember { mutableStateOf<Pair<Long, Upcoming.Doc>?>(null) }
+    val context = LocalContext.current
     var missing by remember { mutableStateOf(false) }
     var readError by remember { mutableStateOf<String?>(null) }
     var busyId by remember { mutableStateOf<String?>(null) }
@@ -126,14 +144,29 @@ internal fun ComingUpSection(
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(reads, tick) {
-        when (val r = JarvisRuntime.schedule()) {
+        val (r, at, days) = coroutineScope {
+            val grouping = async { JarvisRuntime.upcoming() }
+            val list = JarvisRuntime.schedule()
+            Triple(list, System.currentTimeMillis(), grouping.await())
+        }
+        val fresh = (days as? ApiResult.Ok)?.let { Upcoming.parse(it.value) }
+        if (fresh != null) {
+            doc = fresh
+            cached = null
+            UpcomingCache.save(context, fresh)
+        } else {
+            // Days from an earlier read would sort a newer list wrongly.
+            if (r is ApiResult.Ok) doc = null
+            cached = UpcomingCache.load(context)
+        }
+        when (r) {
             is ApiResult.Ok -> {
                 val v = Schedule.parse(r.value)
                 if (v == null) {
                     missing = true
                 } else {
                     view = v
-                    readAt = System.currentTimeMillis()
+                    readAt = at
                     missing = false
                 }
                 readError = null
@@ -146,6 +179,9 @@ internal fun ComingUpSection(
             }
         }
     }
+    // The ONE quiet nudge: WorkManager's periodic job, kept alive by the
+    // screen that shows the list it reads.
+    LaunchedEffect(Unit) { UpcomingNudge.ensure(context) }
     // A running timer counts down here, once a second, from what the PC said.
     val ticking = Schedule.anyTicking(view)
     LaunchedEffect(ticking) {
@@ -230,9 +266,6 @@ internal fun ComingUpSection(
         ScheduleEditDialog(job, canAct, onSaid = { said = it }, onClose = { editing = null })
     }
 
-    UpcomingPlate(privateHidden = privateHidden, showPrivateBusy = showPrivateBusy,
-        onShowPrivate = onShowPrivate)
-
     Section(Schedule.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
             Text(Schedule.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
@@ -240,9 +273,16 @@ internal fun ComingUpSection(
             Gap(6)
             val shown = view?.let { if (privateHidden) Schedule.hide(it) else it }
             val err = readError
+            val saved = cached
             when {
                 missing -> Text(Schedule.MISSING, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)
+                shown == null && err != null && saved != null -> {
+                    Text("Couldn't read Coming up: $err", style = MaterialTheme.typography.labelSmall,
+                        color = chrome.warnInk)
+                    if (privateHidden) WordsHiddenRow(showPrivateBusy, onShowPrivate)
+                    SavedCopy(saved.first, saved.second, privateHidden)
+                }
                 shown == null -> Text(
                     if (err != null) "Couldn't read Coming up: $err" else "Reading…",
                     style = MaterialTheme.typography.bodySmall,
@@ -252,16 +292,10 @@ internal fun ComingUpSection(
                     if (err != null) {
                         Text("Couldn't read it again: $err", style = MaterialTheme.typography.labelSmall,
                             color = chrome.warnInk)
+                        Text(Upcoming.cachedSentence(readAt), style = MaterialTheme.typography.labelSmall,
+                            color = chrome.warnInk)
                     }
-                    if (privateHidden) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Words hidden. Tap Show and confirm it is you.",
-                                style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
-                                modifier = Modifier.weight(1f))
-                            Quiet(if (showPrivateBusy) "Checking…" else "Show",
-                                enabled = !showPrivateBusy, onClick = onShowPrivate)
-                        }
-                    }
+                    if (privateHidden) WordsHiddenRow(showPrivateBusy, onShowPrivate)
                     // "A file from your PC" (2026-10-31, the owner's ask;
                     // docs/JARVIS-API.md section 172): a file Jarvis sent after
                     // its own approval card is waiting for this phone for ten
@@ -286,10 +320,23 @@ internal fun ComingUpSection(
                         Text(Schedule.EMPTY_JOBS, style = MaterialTheme.typography.bodySmall,
                             color = chrome.textMid)
                     }
-                    shown.jobs.forEach {
-                        ScheduleRow(it, now - readAt, canAct && busyId == null,
-                            onSaid = { s -> said = s },
-                            onAnswer = { p, b -> answer(it, p, b) }) { a -> act(it, a) }
+                    val groups = Upcoming.grouped(shown.jobs, shown.wentOff, doc)
+                    groups.forEach { group ->
+                        if (group.heading.isNotEmpty()) {
+                            Gap(8)
+                            Text(group.heading, style = MaterialTheme.typography.titleSmall,
+                                color = if (group.heading == "Overdue") chrome.warnInk else chrome.textHi)
+                        }
+                        group.jobs.forEach {
+                            ScheduleRow(it, now - readAt, canAct && busyId == null,
+                                onSaid = { s -> said = s },
+                                onAnswer = { p, b -> answer(it, p, b) }) { a -> act(it, a) }
+                        }
+                    }
+                    if (doc?.truncated == true && groups.any { it.heading == Upcoming.REST }) {
+                        Gap(6)
+                        Text(Upcoming.TRUNCATED, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
                     }
                     // "Also on my phone": the one line that says what it does and
                     // warns about two alarms and Google, once, while a row offers it.
@@ -516,10 +563,56 @@ internal fun ComingUpSection(
                     color = chrome.textLo,
                 )
             }
+            if (!missing) {
+                Gap(6)
+                Text(Upcoming.NUDGE_LEEWAY, style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textLo)
+            }
         }
     }
     // "Offer a reminder when I promise something in chat" (PromiseSwitchPlate.kt).
     PromiseSwitchRow()
+}
+
+/** The one line said while the private lists are hidden, with its Show. */
+@Composable
+private fun WordsHiddenRow(busy: Boolean, onShow: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Words hidden. Tap Show and confirm it is you.",
+            style = MaterialTheme.typography.labelSmall, color = LocalChrome.current.textMid,
+            modifier = Modifier.weight(1f))
+        Quiet(if (busy) "Checking…" else "Show", enabled = !busy, onClick = onShow)
+    }
+}
+
+/**
+ * The copy kept on this phone, shown when the PC cannot be reached and nothing
+ * was read since the screen opened: the same days, no buttons (a change needs
+ * the PC), and when it was read.
+ */
+@Composable
+private fun SavedCopy(savedAt: Long, doc: Upcoming.Doc, privateHidden: Boolean) {
+    val chrome = LocalChrome.current
+    Text(Upcoming.cachedSentence(savedAt), style = MaterialTheme.typography.labelSmall,
+        color = chrome.warnInk)
+    if (doc.empty) {
+        Text(Upcoming.CACHED_EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+    for ((heading, rows) in Upcoming.groups(doc)) {
+        Gap(8)
+        Text(heading, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+        for (row in rows) {
+            val kind = Schedule.tag(row.kind)
+            Text(if (privateHidden) kind else row.text.ifBlank { kind },
+                style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+            Text(row.whenWords.ifBlank { row.dueIso }, style = MaterialTheme.typography.labelSmall,
+                color = if (row.overdue) chrome.warnInk else chrome.textLo)
+        }
+    }
+    if (doc.truncated) {
+        Text("More than 40 - the oldest are left out here; the PC has them all.",
+            style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    }
 }
 
 /**

@@ -130,6 +130,14 @@ def main():
               for e in got[k]),
           [e["id"] for k in ("today", "tomorrow", "this_week")
            for e in got[k]])
+    check("a fired one with no next time says nothing about one",
+          all("next_group" not in e for e in got["overdue"]), got["overdue"])
+    daily = dict(gone, id="h", state="active", repeats=True,
+                 due=ts(base + timedelta(days=1, hours=-2)))
+    again = run(Fake(ts(base), [daily], [daily]))
+    check("a repeating one that went off says which day it comes up next",
+          [e.get("next_group") for e in again["overdue"]] == ["tomorrow"]
+          and again["tomorrow"] == [], again)
     entry = got["today"][0]
     check("every entry carries the fields both apps draw",
           all(k in entry for k in ("id", "kind", "text", "state", "due_iso",

@@ -33,13 +33,6 @@ import kotlinx.serialization.json.longOrNull
 object Upcoming {
     const val PATH = "/api/schedule/upcoming"
 
-    /** The section's own words: the same title the PC's list has. */
-    const val TITLE = "Coming up"
-
-    const val UNDER =
-        "What is coming, grouped by the PC: today, tomorrow, the rest of the " +
-            "week, and anything already overdue. The PC decides the groups."
-
     /** The sentence shown when the list comes from the phone's own cache. */
     fun cachedSentence(savedAtMillis: Long): String =
         "Showing what I last saw at " + clock(savedAtMillis) + "."
@@ -64,6 +57,12 @@ object Upcoming {
         val next: List<String> = emptyList(),
         /** When it is due, in seconds since 1970, as the PC sent it (0 when absent). */
         val dueTs: Double = 0.0,
+        /**
+         * On a repeating row that went off: which of the PC's groups its NEXT
+         * time falls in ("today", "tomorrow", "this_week"), "" when the PC did
+         * not say (2026-12-27).
+         */
+        val nextGroup: String = "",
     )
 
     /** The whole read: the four groups the PC decided. */
@@ -93,6 +92,50 @@ object Upcoming {
         "Tomorrow" to doc.tomorrow,
         "This week" to doc.thisWeek,
     ).filter { it.second.isNotEmpty() }
+
+    /** The heading over jobs in none of the PC's groups: later than a week, paused, or with no time. */
+    const val REST = "Everything else"
+
+    /** Said when the PC's 40-row limit left jobs without a day. */
+    const val TRUNCATED = "There are more than 40, so some are under $REST without their day."
+
+    /** The copy kept on this phone was of an empty list. */
+    const val CACHED_EMPTY = "Nothing was coming up in the next seven days then."
+
+    /** One heading of the one list, and the jobs under it. "" draws no heading. */
+    data class JobGroup(val heading: String, val jobs: List<Schedule.Job>)
+
+    /**
+     * The one "Coming up" list (2026-12-27): every job of `GET /api/schedule`
+     * exactly once, under the day the PC put it on. Only the headings come from
+     * [doc]; without one the jobs are listed with no heading. A job in
+     * [wentOff] is in the PC's overdue group because it went off, which "Just
+     * went off" already shows, so its row here goes by its next time.
+     */
+    fun grouped(jobs: List<Schedule.Job>, wentOff: List<Schedule.Job>, doc: Doc?): List<JobGroup> {
+        if (jobs.isEmpty()) return emptyList()
+        if (doc == null) return listOf(JobGroup("", jobs))
+        val fired = wentOff.map { it.id }.toSet()
+        val headings = mapOf("today" to "Today", "tomorrow" to "Tomorrow", "this_week" to "This week")
+        val headingOf = mutableMapOf<String, String>()
+        for ((heading, rows) in groups(doc)) {
+            for (row in rows) {
+                if (row.overdue && (row.id in fired || row.nextGroup.isNotEmpty())) {
+                    headings[row.nextGroup]?.let { headingOf[row.id] = it }
+                } else {
+                    headingOf[row.id] = heading
+                }
+            }
+        }
+        val byHeading = jobs.groupBy { job ->
+            // A paused job whose time has passed is waiting, not overdue.
+            headingOf[job.id]?.takeUnless { it == "Overdue" && job.state == "paused" } ?: REST
+        }
+        if (byHeading.keys == setOf(REST)) return listOf(JobGroup("", jobs))
+        return (listOf("Overdue") + headings.values + REST).mapNotNull { heading ->
+            byHeading[heading]?.let { JobGroup(heading, it) }
+        }
+    }
 
     /** One nudge per occurrence: a repeating job's next time is a new key. */
     fun nudgeKey(row: Row): String = "${row.id}@${row.dueIso}"
@@ -139,6 +182,7 @@ object Upcoming {
             next = (o["next"] as? JsonArray)
                 ?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList(),
             dueTs = o["due_ts"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            nextGroup = o["next_group"]?.jsonPrimitive?.contentOrNull ?: "",
         )
     }
 
@@ -176,6 +220,7 @@ object Upcoming {
                 groups.append("\"due_iso\":${json(r.dueIso)},\"repeats\":${r.repeats},")
                 groups.append("\"source\":${json(r.source)},\"when\":${json(r.whenWords)},")
                 groups.append("\"due_ts\":${r.dueTs},")
+                groups.append("\"next_group\":${json(r.nextGroup)},")
                 groups.append("\"overdue\":${r.overdue},\"next\":[")
                 r.next.forEachIndexed { j, n -> if (j > 0) groups.append(','); groups.append(json(n)) }
                 groups.append("]}")

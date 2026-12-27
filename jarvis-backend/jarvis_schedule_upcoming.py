@@ -22,7 +22,10 @@ WHAT IT RETURNS. ONE JSON document, read-only, no card:
 Each entry carries the fields both apps already draw - id, kind, text, state,
 due (ISO local time), due_ts, repeats, source, when (the PC's own words),
 next (the next runs of a repeating job, the PC's words) - and, for an
-overdue one, fired_at, went_off_at, age_s, late and missed. The `text` is the
+overdue one, fired_at, went_off_at, age_s, late and missed. A repeating job that
+went off is in `overdue` for that; `next_group` on it (2026-12-27) says which
+group its NEXT time falls in, so a list with one row per job can put it under
+the right day. The `text` is the
 owner's own words, exactly as `GET /api/schedule` hands them over; nothing
 here reads a note, a file or the network, and nothing writes.
 
@@ -112,12 +115,33 @@ def upcoming(now=None, days: int = DEFAULT_DAYS) -> dict:
     groups = {"today": [], "tomorrow": [], "this_week": [], }
     overdue = []
     seen = set()
+
+    def _group(due) -> str:
+        day = _day(due)
+        if day <= today:
+            return "today"
+        if day == tomorrow:
+            return "tomorrow"
+        return "this_week" if day < week_end else ""
+
+    def _next_group(v) -> str:
+        """Where a job that went off and repeats comes up next, or ""."""
+        try:
+            due = float(v["due"])
+            return _group(due) if v.get("state") == "active" and due >= now else ""
+        except (KeyError, TypeError, ValueError, OSError, OverflowError):
+            return ""
+
     for v in went:
         jid = str(v.get("id") or "")
         if jid and jid in seen:
             continue
         seen.add(jid)
-        overdue.append(_entry(v, overdue=True))
+        entry = _entry(v, overdue=True)
+        following = _next_group(v)
+        if following:
+            entry["next_group"] = following
+        overdue.append(entry)
 
     for v in listed:
         due = v.get("due")
@@ -138,13 +162,9 @@ def upcoming(now=None, days: int = DEFAULT_DAYS) -> dict:
                 seen.add(jid)
             overdue.append(_entry(v, overdue=True))
             continue
-        day = _day(due)
-        if day <= today:
-            groups["today"].append(_entry(v))
-        elif day == tomorrow:
-            groups["tomorrow"].append(_entry(v))
-        elif day < week_end:
-            groups["this_week"].append(_entry(v))
+        key = _group(due)
+        if key:
+            groups[key].append(_entry(v))
 
     def _ts(e):
         return (0.0 if e.get("overdue") else e.get("due_ts") or 0.0)

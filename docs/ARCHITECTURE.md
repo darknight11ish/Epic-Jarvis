@@ -2741,7 +2741,7 @@ are architectural rather than configuration:
 
 ## 8. The clients
 
-**Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use.
+**Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use. Since 2026-12-27 the phone draws the two as ONE list (`ComingUpPlate.kt`): the edit read's jobs and buttons, under this read's days.
 
 **The phone's own alarms are the phone's alone** (2026-12-24, `service/PhoneAlarms.kt`; JARVIS-API 21.18): the PC is already the clock, so only the phone needs a copy to ring while the PC is off. Its switch is on the phone's Reminders screen and is not a PC setting. The "Coming up" nudge stays a WorkManager job.
 

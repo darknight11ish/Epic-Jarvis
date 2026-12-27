@@ -8854,9 +8854,13 @@ Each entry carries the fields both apps already draw: `id`, `kind`, `text`,
 `state`, `due_iso` (the PC's local time), `due_ts`, `repeats`, `source`,
 `when` (the PC's own words), `next` (a repeating job's next runs, its own
 words) - and, for an overdue one, `fired_at`, `went_off_at`, `age_s`, `late`
-and `missed`.
+and `missed`. Since 2026-12-27 an overdue entry that went off and repeats also
+carries `next_group` (`today`, `tomorrow` or `this_week`; absent past the week):
+the group its next time falls in.
 
-The phone keeps its last successful answer as a small cached copy of this SAME
+The phone draws ONE list (2026-12-27): the jobs and buttons of `GET
+/api/schedule`, each once, under the group this read put it in; the rest go
+under "Everything else". The phone keeps its last successful answer as a small cached copy of this SAME
 document, so the list still opens offline and says when it last saw the PC; its
 own quiet nudge is a periodic WorkManager job, so it is never an exact alarm
 and may run a minute or two late (the screen says so in plain words).
