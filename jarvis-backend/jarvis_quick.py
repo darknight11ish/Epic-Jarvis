@@ -4826,6 +4826,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "tidy the project records" (jarvis_upkeep.py, 2026-12-27) ------------
+    # The records chore in plain code; one card before anything goes to GitHub.
+    got = _upkeep_prompt(s)
+    if got is not None:
+        return got
+
     # --- "show my playbook" / "keep playbook note 3" -------------------------
     # (jarvis_playbook.py, 2026-12-12): the Trigger, Instruction, Pitfall notes
     # the overnight tidy proposed from the owner's own corrections. Listing is
@@ -22689,6 +22695,29 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
         return Result("Nothing was changed.", "cloud_settings_change")
     return Result(CS.change_words(kind, status, body, provider=provider),
                   "cloud_settings_change")
+
+
+# --- the records chore in chat (jarvis_upkeep.py, 2026-12-27) ----------------
+_UP_TIDY = re.compile(r"(?:tidy(?:\s+up)?|clean\s+up|refresh)\s+(?:the\s+|my\s+)?"
+                      r"(?:project|atlas|repo(?:sitory)?)(?:'s)?\s+records")
+_UP_STATUS = re.compile(r"(?:how\s+did|how\s+is|did)\s+the\s+records?\s+(?:tidy|chore|tidying)"
+                        r"(?:\s+(?:go|going|work))?")
+
+
+def _upkeep_prompt(s: str) -> Optional[Intent]:
+    if _UP_TIDY.fullmatch(s):
+        return Intent("upkeep_records", {})
+    if _UP_STATUS.fullmatch(s):
+        return Intent("upkeep_status", {})
+    return None
+
+
+def _run_upkeep(name: str) -> Result:
+    try:
+        import jarvis_upkeep as UP
+        return Result(UP.start() if name == "upkeep_records" else UP.status(), name)
+    except Exception:                                       # noqa: BLE001
+        return Result("The records chore is not set up on this PC, so nothing was done.", name)
 
 
 # --- cloud lessons in chat (jarvis_cloud_lessons.py, 2026-12-08) -------------
@@ -51992,6 +52021,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":
         return _run_cloud_lessons_change(f)
+    if n in ("upkeep_records", "upkeep_status"):
+        return _run_upkeep(n)
     if n == "learn_mistakes":
         return _run_learn_mistakes(f, now)
     if n == "playbook":
@@ -54044,6 +54075,9 @@ READ_ONLY_INTENTS = frozenset({
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
     "cloud_lessons",
+    # How the records chore went reads one value; starting it
+    # ("upkeep_records") is absent on purpose - it writes.
+    "upkeep_status",
     # The playbook list reads the notebook; "playbook_change" writes, so it is
     # absent on purpose.
     "playbook",

@@ -22249,6 +22249,33 @@ def followup_question(msgs) -> str:
     return newest + "\n" + prev if prev else newest
 
 
+def saved_cloud_answer(messages: list, request, watch) -> Optional[dict]:
+    """The saved cloud answer this turn may use (jarvis_cloud_lessons,
+    2026-12-27), or None. Only for the owner's own typed or said question, with
+    no picture or file. The module refuses private and Incognito chats, and
+    anything that is not the same question again. Never raises."""
+    try:
+        users = [m for m in (messages or [])
+                 if isinstance(m, dict) and m.get("role") == "user"]
+        if (not users or not watch.newest_own_words or users[-1].get("attachment")
+                or not isinstance(users[-1].get("content"), str)):
+            return None
+        import jarvis_cloud_lessons
+        return jarvis_cloud_lessons.lookup(users[-1]["content"], body=request)
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def with_saved_answer_note(msgs: list, lesson: Optional[dict]) -> list:
+    """A new list with the saved answer just before the newest user message."""
+    users = [i for i, m in enumerate(msgs)
+             if isinstance(m, dict) and m.get("role") == "user"]
+    if not lesson or not users:
+        return list(msgs)
+    note = {"role": "system", "content": lesson["note"]}
+    return list(msgs[:users[-1]]) + [note] + list(msgs[users[-1]:])
+
+
 def with_repeat_note(msgs: list) -> list:
     """A new list with REPEAT_NOTE just before the newest user message when that
     message asks to do the previous request again. Otherwise a plain copy."""
@@ -24892,12 +24919,19 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # from the conversation as it was BEFORE this turn adds anything to it -
     # never from `convo`, which the tool loop is about to change.
     crisis_repeat = crisis_shown_before(messages) if watch.crisis else False
+    # A saved cloud answer to this same question (2026-12-27). Its words came
+    # from outside, so the turn that reads them is offered NO tool: nothing in
+    # it can make Atlas act. Not on a private, crisis or picture turn.
+    lesson = None
+    if not private and not watch.crisis and cur["feature"] != "vision":
+        lesson = saved_cloud_answer(messages, request, watch)
     # No tools offered on a crisis turn: the owner's decision that nothing
     # act, and the report's own worry made concrete - a web search for "the
     # tallest bridges near me" is not a turn Jarvis should let itself take.
     names, model_said_no = _allowed_tools(
         enabled_tools, cur["url"], cur["model"],
-        none=private or cur["feature"] == "vision" or watch.crisis)
+        none=private or cur["feature"] == "vision" or watch.crisis
+        or lesson is not None)
     if model_said_no:
         if announce is not None:
             try:
@@ -25179,7 +25213,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # that the everyday model carried the rules in its own Modelfile; the
         # owner's everyday model does not. See LANE_SYSTEM and
         # with_rules_first. One path for both lanes, so they cannot drift.
-        msgs = with_rules_first(convo)
+        msgs = with_saved_answer_note(with_rules_first(convo), lesson)
         focus_brief = _focus_active_now()
         room = budget() - (estimate_tokens(_SPOKEN_MSG) if watch.spoken else 0)
         # A web-search approval that really is in force, read from the store on
@@ -26106,6 +26140,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                          for c in calls]})
             said["gap"] = True
             round_last_key = None
+            if lesson is not None and calls:
+                # No tool was offered (a saved cloud answer is being read);
+                # one called anyway is not run.
+                for call in calls:
+                    name = str(((call.get("function") or {}).get("name"))
+                               or "that tool")
+                    convo.append({"role": "system", "content":
+                                  f"{name} is not available for this answer. "
+                                  "Answer in words, without any tool."})
+                continue
             if private and calls:
                 # private-chat.patch: not dispatched at all - not the gate,
                 # not the settings/schedule shortcuts, which bypass it. The
@@ -26321,6 +26365,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # same function and has no step list of its own to gate on.
         if watch.changed and not out.gone:
             tell_owner(_changed_line(watch.changed))
+        # Say so when a saved cloud answer was read (2026-12-27).
+        if lesson is not None and not out.gone:
+            tell_owner(lesson["said"])
         _corrected = False      # a correction line already warns the owner
         for _kind, _line in postscript_lines(
                 "".join(model_words), steps, watch=watch,

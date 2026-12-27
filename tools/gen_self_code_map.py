@@ -436,6 +436,9 @@ SUBSYSTEMS = (
             # pull request, so it sits with the GitHub work; reviews/ holds
             # the reports those pull requests add.
             "jarvis_conversation_review",
+            # The records chore in plain code (2026-12-27): one card, one pull
+            # request with the tidied records.
+            "jarvis_upkeep",
         ),
         "paths": ("reviews/*",),
         "key_modules": ("jarvis_calendar", "jarvis_local_calendar", "jarvis_github",
