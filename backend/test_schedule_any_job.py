@@ -568,7 +568,8 @@ def main():
                t_fire_rechecks_the_intent_even_when_resolution_says_yes,
                t_the_closed_name_path_is_unchanged,
                t_run_job_is_the_chat_path,
-               t_the_card_classification_answers_for_known_and_unknown_intents):
+               t_the_card_classification_answers_for_known_and_unknown_intents,
+               t_update_in_his_words_is_the_update_task):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

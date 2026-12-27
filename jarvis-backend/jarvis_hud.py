@@ -2540,6 +2540,9 @@ STATIC_ASSETS = {
     # inside this whitelist too - backend/test_hud_static.py follows it.
     "/card-words.js": ("card-words.js", "text/javascript; charset=utf-8"),
     "/replace-confirm.js": ("replace-confirm.js", "text/javascript; charset=utf-8"),
+    "/card-risk.js": ("card-risk.js", "text/javascript; charset=utf-8"),
+    "/status-art.js": ("status-art.js", "text/javascript; charset=utf-8"),
+    "/motion.js": ("motion.js", "text/javascript; charset=utf-8"),
 }
 
 

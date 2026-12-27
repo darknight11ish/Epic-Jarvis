@@ -2804,6 +2804,9 @@ $SHIPPED = @(
     'static/jarvis-link.js'
     'static/card-words.js'
     'static/replace-confirm.js'
+    'static/card-risk.js'
+    'static/status-art.js'
+    'static/motion.js'
     # The answer formatter the page imports (2026-12-01).
     'static/markdown.js'
     # The HUD's offline 3D library (2026-10-27): three.js r128, the official

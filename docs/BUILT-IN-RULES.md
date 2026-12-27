@@ -116,8 +116,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
-- 27 December 2026, A schedule asks when you set it up: You widened it: everything you schedule asks when you set it up, and waits if something differs.
 - 27 December 2026, Screenshots never go to a cloud model: You said screenshots are never to be scanned by a cloud model.
+- 27 December 2026, A schedule asks when you set it up: You widened it: everything you schedule asks when you set it up, and waits if something differs.
 - 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.

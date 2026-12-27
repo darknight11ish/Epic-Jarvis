@@ -126,6 +126,7 @@ SCREENS = (
     ('QR Scan', 'phone'),
     ('Readiness', 'phone'),
     ('Reminders', 'phone'),
+    ('Screenshots', 'phone'),
     ('Security', 'phone'),
     ('Settings', 'phone'),
     ('Story Person', 'phone'),

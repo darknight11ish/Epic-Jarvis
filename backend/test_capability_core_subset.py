@@ -106,10 +106,10 @@ def _code(block: str) -> str:
 #   1. the counts
 # --------------------------------------------------------------------------
 def t_the_core_has_its_counts():
-    check("the catalogue still has 209 rows, so the owner-worded group is one per"
-          " row", len(CAP.C.FEATURES) == 209, str(len(CAP.C.FEATURES)))
-    check("the core carries 209 owner-worded cases",
-          len(CAP.CORE_OWNER_WORDED) == 209,
+    check("the catalogue still has 211 rows, so the owner-worded group is one per"
+          " row", len(CAP.C.FEATURES) == 211, str(len(CAP.C.FEATURES)))
+    check("the core carries 211 owner-worded cases",
+          len(CAP.CORE_OWNER_WORDED) == 211,
           str(len(CAP.CORE_OWNER_WORDED)))
     check("... 53 regression-sensitive cases (the capability fix's changed"
           " answers)", len(CAP.CORE_REGRESSION) == 53,
@@ -119,7 +119,7 @@ def t_the_core_has_its_counts():
           len(CAP.CORE_KNOWN_LOST) == 0, str(len(CAP.CORE_KNOWN_LOST)))
     total = (len(CAP.CORE_OWNER_WORDED) + len(CAP.CORE_REGRESSION)
              + len(CAP.CORE_KNOWN_LOST))
-    check("the routed total is 262 cases (~230: the review's estimate; 237 + 1"
+    check("the routed total is 264 cases (~230: the review's estimate; 237 + 1"
           " for the workout coach row, 2026-12-12, + 1 for the smart-memory"
           " row, 2026-12-13, + 1 for trackers, 2026-12-15, + 1 for hands off,"
           " 2026-12-19, + 1 for search everywhere at once, 2026-12-13, + 1 for routines you say once,"
