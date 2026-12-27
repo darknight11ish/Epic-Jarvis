@@ -78,6 +78,9 @@ val LocalRadii: ProvidableCompositionLocal<Radii> = staticCompositionLocalOf { R
 
 val LocalMotion: ProvidableCompositionLocal<Motion> = staticCompositionLocalOf { Motion() }
 
+/** "Darken behind the message menu" (Appearance, off to begin with). */
+val LocalMenuDim: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
+
 /** Comfortable or Compact padding. See [Spacing]. */
 val LocalSpacing: ProvidableCompositionLocal<Spacing> = staticCompositionLocalOf { Spacing() }
 
@@ -381,6 +384,7 @@ fun JarvisTheme(
     transitions: Boolean = true,
     switchStyle: SwitchStyle = SwitchStyle.IMPORTANCE,
     motionChoice: MotionChoice = MotionChoice(),
+    menuDim: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -508,6 +512,7 @@ fun JarvisTheme(
         LocalAccent provides accent,
         LocalRadii provides radii,
         LocalMotion provides motion,
+        LocalMenuDim provides menuDim,
         LocalSpacing provides spacing,
         LocalPlateEdges provides edges,
         LocalSwitchStyle provides motionChoice.switchStyleFor(switchStyle),

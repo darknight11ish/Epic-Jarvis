@@ -159,6 +159,7 @@ import com.jarvis.client.ui.Chevron
 import com.jarvis.client.ui.Screen
 import com.jarvis.client.ui.parts.Dot
 import com.jarvis.client.ui.parts.FormattedAnswer
+import com.jarvis.client.ui.parts.onHold
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.HelpIcon
 import com.jarvis.client.ui.parts.InboxIcon
@@ -4703,6 +4704,8 @@ private fun Reply(
     // the chevron on this answer's own "Atlas" line, and closed by any row in
     // it. `remember(text)` so a different answer never inherits an open menu.
     var menuOpen by remember(text) { mutableStateOf(false) }
+    // Set by "Flag as inaccurate" (holding the answer): the menu opens at "why".
+    var flagTurn by remember(text) { mutableStateOf<String?>(null) }
     // The quiet chat tools (2026-12-26): which show is the PC's, read again
     // after each answer so "turn off the follow up buttons" takes effect.
     val tools by com.jarvis.client.JarvisRuntime.chatTools.collectAsState()
@@ -4744,7 +4747,11 @@ private fun Reply(
             if (question != null) {
                 Kicker("You")
                 Gap(4)
-                com.jarvis.client.ui.parts.ReadMineHold(question) { hold ->
+                com.jarvis.client.ui.parts.ReadMineHold(
+                    question,
+                    onReply = if (tools.reply) onReplyTo else null,
+                    onEdit = if (tools.reply) onEditMine else null,
+                ) { hold ->
                     Text(
                         // Atlas's mark (ChatEmoji), after the words it is for.
                         listOfNotNull(question, emoji?.mark?.ifEmpty { null }).joinToString(" "),
@@ -4828,6 +4835,23 @@ private fun Reply(
                 // `FormattedAnswer` (ui/parts/AnswerFormat.kt) gives bold,
                 // italics, lists and code instead of the raw markdown text
                 // this `Text` used to show verbatim.
+                var held by remember { mutableStateOf(false) }
+                if (held) {
+                    com.jarvis.client.ui.parts.MessageHold(
+                        text = text,
+                        onDismiss = { held = false },
+                        onReply = if (tools.reply) onReplyTo else null,
+                        // Asks right away what was wrong (the sheet Wrong opens).
+                        onFlag = feedback?.takeIf { canMark }?.let { mark ->
+                            {
+                                flagTurn = mark.turnId
+                                menuOpen = true
+                            }
+                        },
+                    )
+                }
+                val holdAnswer = if (streaming) Modifier else Modifier.onHold { held = true }
+                Column(holdAnswer) {
                 text.split(PARAGRAPH_BREAK).forEachIndexed { index, paragraph ->
                     if (index > 0) Gap(10)
                     var shown by remember(index) { mutableStateOf(false) }
@@ -4839,6 +4863,7 @@ private fun Reply(
                             color = chrome.textHi,
                         )
                     }
+                }
                 }
             }
             // Only once there is a finished answer to act on - copying or
@@ -5193,7 +5218,11 @@ private fun Reply(
             tools = tools,
             newest = true,
             onReplyTo = onReplyTo,
-            onDismiss = { menuOpen = false },
+            startWrong = flagTurn,
+            onDismiss = {
+                menuOpen = false
+                flagTurn = null
+            },
         )
     }
 }
@@ -5285,7 +5314,11 @@ private fun ThreadFold(
             }
             Kicker("You")
             Gap(2)
-            com.jarvis.client.ui.parts.ReadMineHold(pair.question) { hold ->
+            com.jarvis.client.ui.parts.ReadMineHold(
+                pair.question,
+                onReply = if (tools.reply) onReplyTo else null,
+                onEdit = if (tools.reply) onEdit else null,
+            ) { hold ->
                 Text(
                     listOfNotNull(pair.question, pair.mark.ifEmpty { null }).joinToString(" "),
                     style = MaterialTheme.typography.bodySmall,
@@ -5310,9 +5343,19 @@ private fun ThreadFold(
                 }
             }
             Gap(2)
-            pair.answer.split(PARAGRAPH_BREAK).forEachIndexed { i, paragraph ->
-                if (i > 0) Gap(6)
-                FormattedAnswer(paragraph, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+            var held by remember(pair) { mutableStateOf(false) }
+            if (held) {
+                com.jarvis.client.ui.parts.MessageHold(
+                    text = pair.answer,
+                    onDismiss = { held = false },
+                    onReply = if (tools.reply) onReplyTo else null,
+                )
+            }
+            Column(Modifier.onHold { held = true }) {
+                pair.answer.split(PARAGRAPH_BREAK).forEachIndexed { i, paragraph ->
+                    if (i > 0) Gap(6)
+                    FormattedAnswer(paragraph, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+                }
             }
             if (pair.reaction.isNotEmpty()) {
                 Text(
@@ -5500,6 +5543,8 @@ private fun MessageMenu(
     /** True for the answer on screen: only it can be asked for again. */
     newest: Boolean = false,
     onReplyTo: (String) -> Unit = {},
+    /** "Flag as inaccurate" from holding the answer: open straight at "why". */
+    startWrong: String? = null,
     onDismiss: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -5509,7 +5554,7 @@ private fun MessageMenu(
     // sub-sheet - and the menu's own dismiss still closes everything. The
     // sheet sends nothing until one of its two submit controls is tapped; a
     // dismiss is a dismiss, never a mark.
-    var wrongFor by remember(text) { mutableStateOf<String?>(null) }
+    var wrongFor by remember(text) { mutableStateOf(startWrong) }
     // Q2.1 (2026-11-08): a sheet opened for an answer the PC already has a why
     // for starts from it, so a re-shown answer never offers an empty sheet.
     var wrongDraft by remember(text) { mutableStateOf<WrongFeedback.Draft?>(null) }
@@ -6107,6 +6152,12 @@ private fun WrongFeedbackSheet(
             WrongFeedback.SUBTITLE,
             style = MaterialTheme.typography.labelSmall,
             color = chrome.textMid,
+        )
+        Gap(4)
+        Text(
+            WrongFeedback.HOW_FAR,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textLo,
         )
         Gap(8)
         Rule()

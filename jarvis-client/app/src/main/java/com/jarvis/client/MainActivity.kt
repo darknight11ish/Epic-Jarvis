@@ -3435,6 +3435,7 @@ class MainActivity : FragmentActivity() {
             transitions = look.transitions,
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
             motionChoice = look.motionChoice,
+            menuDim = look.menuDim,
         ) {
             val root = Modifier
                 .fillMaxSize()

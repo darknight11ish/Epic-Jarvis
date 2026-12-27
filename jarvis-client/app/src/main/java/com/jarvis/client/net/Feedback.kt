@@ -102,6 +102,10 @@ object WrongFeedback {
     const val CORRECTION_LABEL = "What should I have said?"
     const val CORRECTION_HINT = "Optional, one line, up to 500 characters."
     const val JUST_WRONG = "Just mark it wrong"
+    /** How far a mark really goes, said on the sheet (the desktop says the same). */
+    const val HOW_FAR = "Your PC keeps this. A wrong fact with your fix becomes a card " +
+        "to update memory; \"too long\" or \"misunderstood\" with words, a card about " +
+        "how you like things. It does not retrain the model."
     const val SUBMIT = "Send"
     const val CANCEL = "Cancel"
     const val CLOSE = "Close"

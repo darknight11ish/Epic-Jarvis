@@ -887,6 +887,13 @@ fun AppearanceScreen(
                                     onChange = { onLookChange(look.copy(makeRoomForApprovals = it)) },
                                 )
                                 SwitchRow(
+                                    title = "Darken behind the message menu",
+                                    detail = "Holding a message blurs the page behind its menu. " +
+                                        "This darkens it too.",
+                                    checked = look.menuDim,
+                                    onChange = { onLookChange(look.copy(menuDim = it)) },
+                                )
+                                SwitchRow(
                                     title = "Shrink the face while typing",
                                     detail = null,
                                     checked = look.shrinkWhileTyping,

@@ -631,6 +631,7 @@ class AppearanceStore(context: Context) {
         put("task_board", l.taskBoard)
         put("job_card", l.jobCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
+        put("menu_dim", l.menuDim)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
         put("tap_face_opens_mind", l.tapFaceOpensMind)
@@ -687,6 +688,7 @@ class AppearanceStore(context: Context) {
             taskBoard = b("task_board", d.taskBoard),
             jobCard = b("job_card", d.jobCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
+            menuDim = b("menu_dim", d.menuDim),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
             tapFaceOpensMind = b("tap_face_opens_mind", d.tapFaceOpensMind),
@@ -1048,6 +1050,8 @@ data class Look(
      * on screen. It only moves the layout; it never decides anything.
      */
     val makeRoomForApprovals: Boolean = true,
+    /** Darken, as well as blur, behind the press-and-hold message menu. */
+    val menuDim: Boolean = false,
     /** Shrink the face while the keyboard is open. */
     val shrinkWhileTyping: Boolean = true,
     /** Keep the newest words of a streaming reply in view. */

@@ -1,0 +1,79 @@
+/* The press-and-hold message menu (message-menu.js). */
+.msg-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+
+.msg-menu-backdrop.darken { background: color-mix(in srgb, var(--bg-window) 60%, transparent); }
+
+.msg-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-card);
+}
+
+.msg-menu-preview,
+.msg-menu-title,
+.msg-menu-note {
+  margin: 4px 8px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow: hidden;
+}
+
+.msg-menu-preview { white-space: nowrap; text-overflow: ellipsis; flex: none; }
+
+.msg-menu-title { font-size: var(--text-md); color: var(--text); }
+
+.msg-menu-item,
+.msg-menu-chip {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 7px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.msg-menu-item:hover,
+.msg-menu-item:focus-visible { border-color: var(--border-accent); }
+
+.msg-menu-item:focus-visible,
+.msg-menu-chip:focus-visible,
+.msg-menu-said:focus-visible { outline: 2px solid var(--focus-ring); }
+
+.msg-menu-reasons,
+.msg-menu-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px; }
+
+.msg-menu-chip { border-color: var(--border-accent); border-radius: var(--radius-chip); }
+
+.msg-menu-chip[aria-pressed="true"] { border-color: var(--accent); }
+
+.msg-menu-said {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-window);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-control);
+  padding: 7px 10px;
+  margin: 4px;
+}
+
+@media (forced-colors: active) {
+  .msg-menu { border-color: CanvasText; }
+}

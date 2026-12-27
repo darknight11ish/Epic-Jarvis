@@ -916,6 +916,15 @@
           it follows the same theme, Daylight too. Your phone picks its own theme.
         </p>
 
+        <label class="toggle">
+          <input id="menu-dim" type="checkbox" />
+          <span>
+            Darken behind the message menu
+            <span class="toggle-detail">Right-clicking or holding a message blurs the
+              page behind its menu. This darkens it too.</span>
+          </span>
+        </label>
+
         <!-- settings-toggles:begin (tools/gen_settings_cases.py writes these; do not edit) -->
         <label class="toggle">
           <input id="follow-system" type="checkbox" />
@@ -5243,5 +5252,6 @@
     <script type="module" src="setup-settings.js"></script>
     <script type="module" src="welcome-settings.js"></script>
     <script type="module" src="skills-menu-settings.js"></script>
+    <script type="module" src="message-menu-settings.js"></script>
   </body>
 </html>

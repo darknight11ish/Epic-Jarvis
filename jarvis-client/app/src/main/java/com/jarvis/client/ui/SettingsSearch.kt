@@ -596,6 +596,7 @@ object SettingsSearch {
                 "Follow the system",
                 "More options",
                 "Make room for approvals",
+                "Darken behind the message menu",
                 "Shrink the face while typing",
                 "Follow the reply",
                 "Face editor",

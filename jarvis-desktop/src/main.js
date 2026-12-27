@@ -375,6 +375,7 @@ import {
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
 import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
+import { bindMessageMenu, replyDraft } from "./message-menu.js";
 import { emojiFromLine, drawReactions, withoutEmoji } from "./emoji-chat.js";
 
 const TAURI = globalThis.__TAURI__;
@@ -7504,6 +7505,80 @@ if (dom.earlierChats) {
 // button and its handler is unchanged.
 if (dom.private) dom.private.addEventListener("click", () => privateChat.toggle());
 if (dom.projectChat) dom.projectChat.addEventListener("click", () => projectChat.toggle());
+
+// The press-and-hold menu on a message (message-menu.js, 2026-12-27): your
+// question, the answer on screen and the earlier ones. Reply and Edit put
+// words in the typing box; nothing is sent.
+function messageAt(target) {
+  const you = target.closest?.("#you-line");
+  if (you && state.lastPrompt) return { node: you, text: state.lastPrompt, own: true };
+  const answer = target.closest?.("#answer");
+  if (answer && state.phase === "done" && state.buffer.trim()) {
+    const canFlag = Boolean(state.turnId) && !state.markUnavailable;
+    return { node: answer, text: state.buffer.trim(), own: false, canFlag, turnId: state.turnId };
+  }
+  const earlier = target.closest?.(".thread-q, .thread-a");
+  if (!earlier) return null;
+  const turn = earlier.closest(".thread-turn");
+  const i = [...dom.previousAnswerBody.querySelectorAll(".thread-turn")].indexOf(turn);
+  const pair = threadPairs()[i];
+  if (!pair) return null;
+  const own = earlier.classList.contains("thread-q");
+  return { node: earlier, text: own ? pair.question : pair.answer, own };
+}
+
+function intoBox(words) {
+  dom.prompt.value = words;
+  dom.prompt.dispatchEvent(new Event("input", { bubbles: true }));
+  dom.prompt.focus();
+}
+
+async function copyPrivately(text) {
+  try {
+    await invoke("write_clipboard_private", { text });
+  } catch {
+    await invoke("write_clipboard", { text });
+  }
+}
+
+function messageActions(message) {
+  return {
+    reply: (text) => intoBox(replyDraft(text, dom.prompt.value)),
+    edit: (text) => intoBox(text),
+    copy: (text) => copyPrivately(text),
+    share: async (text) => {
+      // Windows' share window where the app's browser offers it; otherwise the
+      // words are copied, to paste wherever they are wanted.
+      if (navigator.share) {
+        await navigator.share({ text }).catch(() => {});
+        return;
+      }
+      await copyPrivately(text);
+      showChatNote("Copied, so you can paste it where you want to share it.");
+    },
+    flag: async (reason, correction) => {
+      const args = { turnId: message.turnId, mark: "wrong", conversationId: state.conversationId };
+      if (reason) args.reason = reason;
+      if (correction) args.correction = correction;
+      try {
+        const out = await invokeStrict("mark_answer", args);
+        if (out && out.available === false) return "Your PC cannot take marks yet.";
+        if (message.turnId === state.turnId) {
+          state.turnMark = "wrong";
+          paintAnswerMark();
+        }
+        return String(out?.said || "Marked as inaccurate.");
+      } catch (error) {
+        console.error("[jarvis] flag failed:", error);
+        return "Could not send the mark.";
+      }
+    },
+  };
+}
+
+for (const root of [dom.youLine, dom.answer, dom.previousAnswerBody]) {
+  if (root) bindMessageMenu(root, messageAt, messageActions);
+}
 
 dom.copy.addEventListener("click", async () => {
   const text = state.buffer.trim();
