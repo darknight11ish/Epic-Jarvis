@@ -257,7 +257,8 @@ import { ANIMAL_FACES } from "./custom-voices.js";
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
 import { detailWords } from "./card-body-words.js";
 import { HeavyGate, isHeavy } from "./heavy-approve.js";
-import { DEFAULT_PREFS, foldPlan, readPrefs } from "./card-fold.js";
+import { DEFAULT_PREFS, foldPlan, mustStayOpen, readPrefs } from "./card-fold.js";
+import { drawRating, ratingLine } from "./card-risk.js";
 import {
   ReplaceGate,
   approveLabel,
@@ -570,6 +571,7 @@ const dom = {
   parked: $("parked"),
   parkedText: $("parked-text"),
   parkedShow: $("parked-show"),
+  approvalRisk: $("approval-risk"),
   approvalRaised: $("approval-raised"),
   raisedChip: $("raised-chip"),
   raisedSource: $("raised-source"),
@@ -695,7 +697,8 @@ const cardFold = { prefs: DEFAULT_PREFS, opened: false, watched: false };
 function paintFold() {
   const approval = state.approval;
   const plan = foldPlan(
-    cardFold.prefs, approval && approval.notice && approval.notice.summary, cardFold.opened,
+    mustStayOpen(approval) ? { ...cardFold.prefs, mode: "always_full" } : cardFold.prefs,
+    approval && approval.notice && approval.notice.summary, cardFold.opened,
   );
   const wasFolded = dom.approval.hasAttribute("data-folded");
   dom.approval.toggleAttribute("data-folded", plan.folded);
@@ -717,6 +720,26 @@ function paintFold() {
   syncWindowHeight();
 }
 
+/** The risk rating, where the person put it, and the text size. */
+function paintRating() {
+  const approval = state.approval;
+  const box = dom.approvalRisk;
+  if (!box) return;
+  const before = cardFold.prefs.ratingPlace === "bottom"
+    ? dom.approval.querySelector(".approval-note-row")
+    : dom.approvalRaised;
+  if (before && box.nextElementSibling !== before) before.before(box);
+  dom.approval.dataset.text = cardFold.prefs.textSize;
+  drawRating(box, approval && approval.rating, cardFold.prefs,
+    { why: (approval && approval.risk && approval.risk.why) || "" });
+}
+
+/** The line beside the buttons: the risk sentence only when the PC sent no
+ *  rating (it says the same thing, with the reasons). */
+function approvalHintWords(approval) {
+  return approval.rating ? "Esc puts it aside" : `${riskLine(approval.risk)} \u00b7 Esc puts it aside`;
+}
+
 /** Read the PC's choice again; repaint a card that is on screen. */
 async function refreshCardPrefs() {
   const before = cardFold.prefs;
@@ -726,9 +749,10 @@ async function refreshCardPrefs() {
     // Keep what was last known: the default is the short card.
   }
   // Nothing to repaint when the answer is what the card was drawn with.
-  const changed = ["mode", "moreLabel", "lessLabel"]
+  const changed = Object.keys(cardFold.prefs)
     .some((key) => cardFold.prefs[key] !== before[key]);
   if (changed && state.approval) {
+    paintRating();
     paintFold();
     syncApprovalButtons();
   }
@@ -3054,7 +3078,8 @@ function openApproval(approval) {
   // What the role used to imply, said explicitly and with the part that
   // actually matters — what getting it wrong costs.
   announce(
-    `${CARD_KICKER}: ${cardTitle(approval)}. ${riskLine(approval.risk)}. ` +
+    `${CARD_KICKER}: ${cardTitle(approval)}. ` +
+      `${ratingLine(approval.rating, cardFold.prefs) || riskLine(approval.risk)}. ` +
       "Deny and Approve are in the gate; Escape puts it aside.",
     "assertive"
   );
@@ -3116,6 +3141,8 @@ function refreshApproval(approval) {
   if (target) dom.approvalTarget.textContent = String(target);
 
   renderRaised(approval.raised);
+  if (fresh) dom.approvalRisk.open = false;
+  paintRating();
   // The two 2026-11-06 card-payload fields: hidden bytes in the card's own
   // text, and what the card costs when it can spend money. Both are absent on
   // an ordinary card and both draw nothing then.
@@ -3162,7 +3189,7 @@ function refreshApproval(approval) {
   // arrive looking identical until this is on screen.
   // The risk line, plus what Esc does now — years of muscle memory say Esc
   // dismisses a window, and until this change it denied an action instead.
-  dom.approvalHint.textContent = `${riskLine(approval.risk)} · Esc puts it aside`;
+  dom.approvalHint.textContent = approvalHintWords(approval);
   dom.approvalHint.dataset.reversible = approval.risk
     ? approval.risk.reversible
     : "no";
@@ -3744,7 +3771,7 @@ function syncApprovalButtons() {
     // Back to the risk line once the link catches up: it used to keep saying
     // the queue could not be confirmed after it had been.
     state.hintIsStale = false;
-    dom.approvalHint.textContent = `${riskLine(state.approval.risk)} · Esc puts it aside`;
+    dom.approvalHint.textContent = approvalHintWords(state.approval);
   }
   // The note is a separate action from deciding (see `state.noteBusy`'s own
   // comment) but it still needs the stream live to mean anything, and it

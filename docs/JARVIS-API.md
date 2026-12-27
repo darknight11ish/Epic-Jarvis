@@ -26546,6 +26546,7 @@ three, and fails by name when an action the gate knows has no short row.
 
     GET  /api/card-prefs     the setting, its two choices and the words to show
     POST /api/card-prefs     {"mode": "start_short" | "always_full"}
+                             (or one other card setting, or {"reset": true} - §285)
 
 Kept in `<config dir>/card-prefs.json`, **beside `appearance.json` and
 `animal.json`** - so the phone and the desktop read one value and cannot
@@ -47909,3 +47910,79 @@ anywhere.** Every route needs the normal origin and key checks AND the
   Someone else's words, stored encrypted; they reach a chat only when the
   owner attaches them as a file.
 - `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.
+
+---
+
+## 285. A risk rating on every approval card, and customizing cards (added 2026-12-27)
+
+The owner asked for "a risk factor that's based on specific task" on approval
+cards, then a local AI note that can raise it, then cards the user can customize
+"as long as it doesn't cover up any essential information".
+
+Built by `backend/jarvis_card_risk.py` (shipped; installed by
+`jarvis_card_summary.install`, so no patch of its own),
+`backend/test_card_risk.py`, the desktop's `card-risk.js` (bar, widget and the
+HUD page's `apprRatingHtml`) and the phone's `net/CardRisk.kt` +
+`ui/approval/RiskBlock.kt`.
+
+### 285.1 `rating` on every pending row
+
+`GET /api/pending` (and every other reader of `jarvis_gate.pending()`) adds:
+
+    "rating": {
+      "level": "low" | "medium" | "high",
+      "label": "Low risk" | "Medium risk" | "High risk",
+      "reasons": [{"code", "words", "more", "level", "keep"}],
+      "note": {"state": "off" | "checking" | "done" | "unavailable",
+               "found": [{"code": "ai_...", "words", "more", "level", "keep"}]}
+    }
+
+A client draws the label with a shape (never colour alone), the short reasons
+(`keep` ones always), and every reason behind a tap. An unknown level is drawn
+as High. An older PC sends no `rating` and cards read as before. A High or
+heavy card is drawn open with no "Show less".
+
+**The rules are fixed.** The level is the highest of the reasons'. The first
+reasons come from the action's own row (`risk_for`): money, running commands,
+controlling the screen or phone, opening a tunnel, deleting for good, undoing
+nothing outside this PC, or an unknown action are High; sending a message,
+anything hard to undo, or anything else that leaves the PC is Medium; public
+reads and local, undoable changes are Low. The card's own facts can only add:
+rushed or hidden characters (High), a new email address (High), outside text
+before something that leaves the PC (High), replacing what is there, a paid
+cloud call, five or more recipients or an attachment (Medium).
+
+"New address" needs a record of who Atlas emailed: `jarvis_email_send.run`
+keeps a SHA-256 of each address it sent to (never the address) in
+`<config dir>/card-recipients.json`.
+
+### 285.2 The local AI note
+
+For email, message, form, GitHub-post and upload cards, and any card shaped by
+outside text, the model **already loaded** on this PC is asked which of five
+fixed tags fit: asks for money, asks for a password or code, changes where
+money goes, pushes you to hurry, shares private details. Only those tags are
+used; a tag can raise the level, never lower it. It runs in the background after
+the card is up (the apps re-read on the `approval` event). No model loaded, a
+cloud model, another machine, a timeout or a bad answer all leave the card as
+the rules drew it. No model is ever loaded for a card, and nothing leaves this PC.
+
+### 285.3 Card settings
+
+`GET /api/card-prefs` also answers `options` (each `{id, title, value,
+choices}`), `essentials` and `reset_label`:
+
+| id | values (first is the default) |
+|---|---|
+| `rating_place` | `top`, `bottom` |
+| `reasons` | `card`, `tap` |
+| `text_size` | `normal`, `large` |
+| `ai_note` | `on`, `off` |
+
+`POST /api/card-prefs` takes exactly one of `{"mode": ...}`, one of the ids
+above, or `{"reset": true}`. All are cosmetic: no approval card. No value can
+hide what will happen, who it goes to, the amount, attachments, can't-undo, the
+rating or the two buttons. By asking: "make the approval card text bigger", "put
+the risk rating at the bottom of my approval cards", "hide the risk reasons",
+"turn off the AI note on approval cards", "reset my approval cards".
+

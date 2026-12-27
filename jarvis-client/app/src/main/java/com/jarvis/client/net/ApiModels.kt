@@ -638,6 +638,12 @@ data class PendingItem(
      * borrow #7). Null on every other card.
      */
     val cost: CardCost? = null,
+    /**
+     * The PC's risk rating (`jarvis_card_risk.py`, 2026-12-27), read by
+     * [CardRisk.read]. Kept as raw JSON so a shape this app does not know can
+     * never make the whole card fail to read. Null from an older PC.
+     */
+    val rating: kotlinx.serialization.json.JsonElement? = null,
 ) {
     /**
      * The text under the card's title. A tag-suggestion card carries a chat's

@@ -173,7 +173,7 @@ SUBSYSTEMS = (
                    "decided by the owner on the PC, with a plain reason and no way to "
                    "batch a yes.",
         "modules": (
-            "jarvis_approval_policy", "jarvis_asks_first", "jarvis_card_summary",
+            "jarvis_approval_policy", "jarvis_asks_first", "jarvis_card_risk", "jarvis_card_summary",
             "jarvis_card_words", "jarvis_claims", "jarvis_verify", "jarvis_owner_check",
             "jarvis_limits", "jarvis_receipts", "jarvis_ledger",
             "jarvis_grants",

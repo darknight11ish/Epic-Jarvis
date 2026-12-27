@@ -65,7 +65,7 @@ const hud = new Function(
   `${hudConsts}\n${replaceGuard}\n${["apprEscape", "apprDescribe", "apprDetailWords",
       "apprFieldWords", "apprLabel", "apprObjectWords", "apprListWords",
       "apprCardHtml", "apprRaised", "apprRiskLine", "apprCutOff",
-      "apprTitle"].map(lift).join("\n")}; return { apprCardHtml, apprTitle };`)();
+      "apprTitle", "apprRatingHtml", "apprStaysOpen", "apprOption"].map(lift).join("\n")}; return { apprCardHtml, apprTitle };`)();
 
 check("the label, the button order and the no-action title are the PC's", () => {
   assert.equal(CARD_KICKER, CASES.kicker);

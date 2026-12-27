@@ -687,6 +687,10 @@ SHIPPED = (
     # one setting, and the "what one card shows" rule they both follow.
     # Cosmetic, so no card either way.
     "jarvis_card_summary.py",
+    # The Low / Medium / High rating on every approval card, and the local AI
+    # note that can only raise it (2026-12-27). Installed by
+    # jarvis_card_summary.install.
+    "jarvis_card_risk.py",
     # the tools jarvis_agent.py offers
     "jarvis_research.py", "jarvis_ui_control.py", "jarvis_android_control.py",
     # app-control.patch (2026-10-19): the PC side of the phone's accessibility

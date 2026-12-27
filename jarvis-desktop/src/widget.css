@@ -699,6 +699,10 @@ body {
 
 .appr-risk[data-reversible="hard"] { color: var(--gold); }
 .appr-risk[data-reversible="no"] { color: var(--bad); }
+/* With a rating (card-risk.js) the colour follows its level, not the undo. */
+.appr-risk[data-level="low"] { color: var(--text-muted); }
+.appr-risk[data-level="medium"] { color: var(--gold); }
+.appr-risk[data-level="high"] { color: var(--bad); }
 
 /* "1 of 3". Muted: it is a count, not a warning. */
 .appr-count {

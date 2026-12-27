@@ -1589,6 +1589,41 @@ html[data-state="error"] .pulse {
   display: none;
 }
 
+/* The risk rating (card-risk.js). A word and a shape; colour only repeats it. */
+.card-risk {
+  margin: 4px 14px 6px 16px;
+  font-size: var(--text-sm);
+}
+.card-risk-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  cursor: pointer;
+}
+.card-risk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid rgb(var(--ok-rgb) / 0.55);
+  border-radius: 999px;
+  color: var(--ok);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.card-risk[data-level="medium"] .card-risk-chip { border-color: rgb(var(--warn-rgb) / 0.6); color: var(--warn); }
+.card-risk[data-level="high"] .card-risk-chip { border-color: var(--bad); color: var(--bad); }
+.card-risk-short { color: var(--text-muted); }
+.card-risk-note { flex-basis: 100%; color: var(--text-muted); }
+.card-risk-list { margin: 6px 0 0; padding-left: 18px; color: var(--text-muted); }
+.card-risk-list li { margin: 2px 0; }
+
+/* "Card text: larger" (Settings, Approval cards). */
+.approval[data-text="large"] :is(.approval-summary, .approval-full, .approval-preview, .card-risk, .approval-cost) {
+  font-size: 15px;
+}
+
 /* "Approval cards read short" (card-fold.js). */
 .approval-summary,
 .approval-full {
