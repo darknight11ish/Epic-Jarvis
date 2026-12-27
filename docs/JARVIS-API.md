@@ -21935,6 +21935,23 @@ Hello and then calls:
   turn it back on and adds nothing - a preference, not a lock, because anyone
   at this PC's terminal can already edit the device list.
 
+**A browser with no app** (`jarvis_browser.py`, 2026-12-26). It wraps the
+server after `jarvis_devices`:
+
+| What | Who | Answers |
+|---|---|---|
+| `GET /` with no good key | this PC or a mesh peer | **401** with a small self-contained sign-in page (nonce-only content security policy), which posts the key to `web-session`. Anyone else gets the plain 401 as before. |
+| `GET /?token=<device key>` | a live device key | **303** to `/` with the `jarvis_token` cookie, so the key leaves the address bar. |
+| `GET /manifest.webmanifest`, `/apple-touch-icon.png`, `/icons/*` | this PC or a mesh peer | the Home Screen name and icons, which a browser asks for without the sign-in. |
+| `GET /atlas-certificate.crt` | this PC or a mesh peer | the public certificate authority, only when one was made. |
+| `Origin` ending `.nord` / `.ts.net` | this PC or a mesh peer | accepted when it is exactly `http(s)://` + the request's `Host`; remembered (10 at most) in `browser-https/names.json`. A key is still needed. |
+
+`py -3 jarvis_browser.py --make-certificate <name> <100.x address>` makes a
+name-constrained authority (its private key is never written) and a server
+certificate whose key is encrypted, with the passphrase in Credential Manager.
+The server then also listens with https on the next port (4720), same address,
+same checks, `Secure` cookie. There is no route that makes a certificate.
+
 ### 90.6 Failing safe
 
 - No `jarvis_devices.py`, or its block fails: nothing is replaced - only the
