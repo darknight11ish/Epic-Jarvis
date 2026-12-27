@@ -227,7 +227,7 @@ def _thing(body) -> tuple:
     else:
         good = isinstance(ident, str) and bool(_ID.fullmatch(ident)) and ".." not in ident
     if kind not in KINDS or not good:
-        raise Refused('say which thing: {"kind": "chat", "note", "project" or "page", "id"}')
+        raise Refused("Say which chat, note, project or page to share, then try again.")
     return kind, ident
 
 
@@ -403,7 +403,7 @@ def replies(query: dict) -> tuple:
 def delete_reply(body) -> tuple:
     rid = (body or {}).get("reply_id")
     if not isinstance(rid, str) or not re.fullmatch(r"[0-9a-f]{16}", rid):
-        return 400, {"ok": False, "error": 'need {"reply_id": "<one reply>"}'}
+        return 400, {"ok": False, "error": "Say which reply to delete, then try again."}
     try:
         with _LOCK:
             rows = _load()
