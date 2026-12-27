@@ -2837,7 +2837,7 @@ private fun NavRow(state: HomeState, actions: HomeActions) {
                         // tabs row" pick can take it off.
                         NavItem(
                             icon = { RemindersIcon(chrome.textMid) },
-                            label = "Reminders",
+                            label = "My day",
                             onClick = actions.onOpenReminders,
                             modifier = Modifier.weight(1f),
                         )
@@ -7745,6 +7745,10 @@ private fun HomeMoreMain(
         // History (the owner's ask of 2026-11-10: past chats easy to reach from
         // the phone). It opens the SAME screen the status line's "History" opens,
         // through the same action - not a second history surface.
+        // Help left the tabs row on 2026-12-27 (five buttons), so it is here.
+        MoreRow(MoreMenuWords.HELP, detail = MoreMenuWords.HELP_DETAIL) {
+            onDismiss(); actions.onOpenFaq()
+        }
         MoreRow(
             MoreMenuWords.HISTORY,
             detail = MoreMenuWords.HISTORY_DETAIL,

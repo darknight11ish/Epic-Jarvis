@@ -1821,9 +1821,28 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.tab.myday",
+    "title": "My day",
+    "about": "Today, the briefing, the calendar and Coming up.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "brain",
+    "view": "myday",
+    "kind": "tab",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "A reminder that is due shows here; it must stay reachable.",
+    "names": [
+      "my day"
+    ]
+  },
+  {
     "id": "brain.tab.work",
     "title": "Work",
-    "about": "Focus, chatbots, today, quiz and the rest.",
+    "about": "Focus, chatbots, coaches, quiz and the rest.",
     "apps": [
       "desktop"
     ],
@@ -2510,10 +2529,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "myday",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": null,
     "hide": true,
     "collapse": true,
     "why": "",
@@ -2550,10 +2569,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "myday",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": null,
     "hide": false,
     "collapse": true,
     "why": "A reminder that is due shows here; it must stay reachable.",
@@ -3266,6 +3285,7 @@ export const NEVER_HIDE = [
   "settings.about",
   "settings.notifications",
   "settings.menu-visibility",
+  "brain.tab.myday",
   "brain.tab.trust",
   "brain.tab.watch",
   "brain.memory.waiting",
@@ -3363,6 +3383,7 @@ export const ALIASES = {
   "customer support": "brain.work.support",
   "data and maths sandbox": "settings.sandbox",
   "data sandbox": "settings.sandbox",
+  "day": "brain.tab.myday",
   "decks": "brain.work.decks",
   "deep questions": "brain.memory.deep",
   "desktop notifications": "settings.notifications",

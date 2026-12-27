@@ -812,7 +812,10 @@ const VIEWS = {
   memory: { title: "Memory", sub: "what Atlas has learned about you" },
   history: { title: "History", sub: "your conversations, kept on this PC" },
   faculties: { title: "Model", sub: "models, compute, skills, memory" },
-  work: { title: "Work", sub: "coming up, jobs in flight and what can be put back" },
+  // "My day" (2026-12-27): Today, the morning briefing, the calendar and Coming
+  // up, which used to sit among the jobs and coaches on Work.
+  myday: { title: "My day", sub: "your cards, briefing, calendar, reminders and to-do list" },
+  work: { title: "Work", sub: "jobs in flight, coaches, and what can be put back" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for
   // each major part, the same ones the phone shows, with reading progress kept
@@ -1572,18 +1575,21 @@ function render(name) {
       renderHistory();
       showForgetRange();
       break;
+    case "myday":
+      renderComingUp();
+      void looseEnds.load();
+      renderBriefing();
+      break;
     case "work":
       renderFocus();
       renderChatbot();
       renderSupport();
-      renderComingUp();
-      void looseEnds.load();
+      renderWidgets();
       renderLifeLog();
       renderWorkout();
       renderQuiz();
       renderDecks();
       retirementCard.enter();
-      renderBriefing();
       renderJobs();
       renderActivity();
       break;
@@ -11112,7 +11118,7 @@ async function loadComingUp() {
     await loadComingUp();
     return;
   }
-  if (state.view === "work") paintComingUp();
+  if (state.view === "myday") paintComingUp();
   // A goal's weekly check-in lives on this very list (goals.js's own module
   // doc says why) - repaint Goals too, so its "waiting"/"paused"/next note
   // stays in step with Coming up rather than needing its own read. Goals is
@@ -11575,7 +11581,7 @@ function scheduleRow(job, groupJobs, carry = "") {
 }
 
 function tick() {
-  if (state.view !== "work" || !ticking.size) return;
+  if (state.view !== "myday" || !ticking.size) return;
   const since = Date.now() - upL.readAt;
   let finished = false;
   for (const [id, { span, job }] of ticking) {
@@ -11875,9 +11881,13 @@ if (dom.widgetsWords) {
   });
 }
 
-function renderComingUp() {
+/** The widgets card, on Work. */
+function renderWidgets() {
   paintWidgets();
   if (IS_TAURI && !wid.loading && Date.now() - wid.at > WIDGETS_READ_MS) loadWidgets();
+}
+
+function renderComingUp() {
   paintComingUp();
   if (IS_TAURI && !upL.loading && Date.now() - upL.at > SCHEDULE_READ_MS) loadComingUp();
 }
@@ -15220,10 +15230,8 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadSchedule = () => {
     upL.at = 0;
     wid.at = 0;
-    if (state.view === "work") {
-      loadComingUp();
-      loadWidgets();
-    }
+    if (state.view === "myday") loadComingUp();
+    if (state.view === "work") loadWidgets();
   };
   TAURI.event.listen("security-changed", rereadSchedule);
   TAURI.event.listen("private-hidden", rereadSchedule);
@@ -15574,7 +15582,7 @@ async function loadBriefing() {
     brief.loading = false;
     brief.at = Date.now();
   }
-  if (state.view === "work") paintBriefing();
+  if (state.view === "myday") paintBriefing();
 }
 
 /**
@@ -15691,12 +15699,34 @@ function renderBriefing() {
 if (dom.briefingNow) dom.briefingNow.addEventListener("click", briefNow);
 if (dom.briefingMissed) dom.briefingMissed.addEventListener("click", briefMissed);
 
+/* My day's "Open calendar": the calendar is the main screen's own panel, so
+   this leaves a note for that page (same origin, the way the face size is
+   carried) and asks the app to show it. Nothing is read or changed here. */
+const calendarDoor = $("myday-calendar");
+if (calendarDoor) {
+  calendarDoor.addEventListener("click", async () => {
+    const note = $("myday-calendar-note");
+    note.textContent = "";
+    try {
+      localStorage.setItem("jarvis.hud.calendarAsked", String(Date.now()));
+    } catch (e) {
+      /* no storage: the main screen still opens, without the panel */
+    }
+    if (!IS_TAURI) return;
+    try {
+      await TAURI.core.invoke("open_fix_place", { place: "calendar" });
+    } catch (e) {
+      note.textContent = `Couldn't open the calendar: ${e}`;
+    }
+  });
+}
+
 // Hiding turned on or off, or a Show ran out: read it again - Rust decides
 // whether the lines come back.
 if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadBriefing = () => {
     brief.at = 0;
-    if (state.view === "work") loadBriefing();
+    if (state.view === "myday") loadBriefing();
   };
   TAURI.event.listen("security-changed", rereadBriefing);
   TAURI.event.listen("private-hidden", rereadBriefing);
@@ -18754,12 +18784,12 @@ onEvent((frame) => {
     // Projects too: Goals' weekly check-in is read from this same Coming up
     // list, and Goals is drawn on Projects since 2026-11-09. loadComingUp()
     // repaints only the card whose tab is showing.
-    if (state.view === "work" || state.view === "projects") loadComingUp();
+    if (state.view === "myday" || state.view === "projects") loadComingUp();
     // A briefing went off or is ready (`{id, kind: "briefing", state}`):
     // read the briefing again, its lines by the authenticated route only.
     if (frame && frame.data && frame.data.kind === "briefing") {
       brief.at = 0;
-      if (state.view === "work") loadBriefing();
+      if (state.view === "myday") loadBriefing();
     }
     // A goal's weekly check-in was approved, paused or changed (`{id, kind:
     // "goal_checkin", state}`): Goals reads its state from the very same
