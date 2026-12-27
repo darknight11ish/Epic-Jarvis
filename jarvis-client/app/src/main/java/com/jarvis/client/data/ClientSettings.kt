@@ -400,26 +400,24 @@ class ClientSettings(context: Context) : HostSource {
      */
     val extras: StateFlow<Set<PhoneExtras.Switch>> = _extras.asStateFlow()
 
-    private val _triggerCar = MutableStateFlow(PhoneTriggers.Device.of(prefs.getString("trigger_car_device", null)))
+    private val _triggerCar = MutableStateFlow(prefs.getString("trigger_car_device", null))
 
-    /** The Bluetooth device the owner said is their car ([PhoneTriggers]). */
-    val triggerCar: StateFlow<PhoneTriggers.Device?> = _triggerCar.asStateFlow()
+    /** The name of the Bluetooth device the owner said is their car ([PhoneTriggers]). */
+    val triggerCar: StateFlow<String?> = _triggerCar.asStateFlow()
 
-    fun setTriggerCar(device: PhoneTriggers.Device?) {
-        prefs.edit { putString("trigger_car_device", device?.stored()) }
-        _triggerCar.value = device
+    fun setTriggerCar(name: String?) {
+        prefs.edit { putString("trigger_car_device", name) }
+        _triggerCar.value = name
     }
 
-    private val _triggerHeadphones = MutableStateFlow(
-        PhoneTriggers.Device.of(prefs.getString("trigger_headphones_device", null)),
-    )
+    private val _triggerHeadphones = MutableStateFlow(prefs.getString("trigger_headphones_device", null))
 
-    /** The Bluetooth device the owner said is their headphones. */
-    val triggerHeadphones: StateFlow<PhoneTriggers.Device?> = _triggerHeadphones.asStateFlow()
+    /** The name of the Bluetooth device the owner said is their headphones. */
+    val triggerHeadphones: StateFlow<String?> = _triggerHeadphones.asStateFlow()
 
-    fun setTriggerHeadphones(device: PhoneTriggers.Device?) {
-        prefs.edit { putString("trigger_headphones_device", device?.stored()) }
-        _triggerHeadphones.value = device
+    fun setTriggerHeadphones(name: String?) {
+        prefs.edit { putString("trigger_headphones_device", name) }
+        _triggerHeadphones.value = name
     }
 
     fun extraOn(switch: PhoneExtras.Switch): Boolean = switch in _extras.value

@@ -45,8 +45,8 @@ object ReachWords {
     const val NIGHT = "Reads what you missed, once, between 9 PM and 4 AM. Not while Do Not Disturb is on."
     const val PICK_CAR = "Choose your car"
     const val PICK_HEADPHONES = "Choose your headphones"
-    const val NO_PAIRED = "No paired Bluetooth devices found. Pair it in Android's settings first."
-    const val NEARBY_NEEDED = "Atlas needs the Nearby devices permission to list your paired devices."
+    const val NONE_CONNECTED =
+        "No Bluetooth audio is connected right now. Connect it, then tap here again."
 
     const val SHARE_TITLE = "Share from any app"
     const val SHARE =

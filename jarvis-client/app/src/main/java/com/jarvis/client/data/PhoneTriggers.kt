@@ -24,24 +24,15 @@ object PhoneTriggers {
         NIGHT(PhoneExtras.Switch.NIGHT_MISSED),
     }
 
-    /** A chosen Bluetooth device, stored as "address|name". */
-    data class Device(val address: String, val name: String) {
-        fun stored(): String = "$address|$name"
-
-        companion object {
-            fun of(stored: String?): Device? {
-                val address = stored?.substringBefore('|')?.takeIf { it.isNotBlank() } ?: return null
-                val name = stored.substringAfter('|', "").ifBlank { address }
-                return Device(address, name)
-            }
-        }
-    }
-
-    /** Which trigger a connecting device is, or null for any other device. */
-    fun kindFor(address: String?, car: Device?, headphones: Device?): Kind? = when {
-        address.isNullOrBlank() -> null
-        address.equals(car?.address, ignoreCase = true) -> Kind.CAR
-        address.equals(headphones?.address, ignoreCase = true) -> Kind.HEADPHONES
+    /**
+     * Which trigger a connecting Bluetooth device is, or null for any other.
+     * Devices are told apart by the name Android's audio list gives, which
+     * needs no Bluetooth permission.
+     */
+    fun kindFor(name: String?, car: String?, headphones: String?): Kind? = when {
+        name.isNullOrBlank() -> null
+        name.equals(car, ignoreCase = true) -> Kind.CAR
+        name.equals(headphones, ignoreCase = true) -> Kind.HEADPHONES
         else -> null
     }
 

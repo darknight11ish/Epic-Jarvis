@@ -27,21 +27,11 @@ class PhoneTriggersTest {
 
     @Test
     fun `only the chosen devices count`() {
-        val car = PhoneTriggers.Device.of("AA:BB|My car")
-        val buds = PhoneTriggers.Device.of("CC:DD|Buds")
-        assertEquals(Kind.CAR, PhoneTriggers.kindFor("aa:bb", car, buds))
-        assertEquals(Kind.HEADPHONES, PhoneTriggers.kindFor("CC:DD", car, buds))
-        assertNull(PhoneTriggers.kindFor("EE:FF", car, buds))
-        assertNull(PhoneTriggers.kindFor(null, car, buds))
-        assertNull(PhoneTriggers.kindFor("AA:BB", null, null))
-    }
-
-    @Test
-    fun `a stored device keeps its name`() {
-        val device = PhoneTriggers.Device("AA:BB", "My car")
-        assertEquals(device, PhoneTriggers.Device.of(device.stored()))
-        assertNull(PhoneTriggers.Device.of(null))
-        assertNull(PhoneTriggers.Device.of(""))
+        assertEquals(Kind.CAR, PhoneTriggers.kindFor("my car", "My car", "Buds"))
+        assertEquals(Kind.HEADPHONES, PhoneTriggers.kindFor("Buds", "My car", "Buds"))
+        assertNull(PhoneTriggers.kindFor("Speaker", "My car", "Buds"))
+        assertNull(PhoneTriggers.kindFor(null, "My car", "Buds"))
+        assertNull(PhoneTriggers.kindFor("My car", null, null))
     }
 
     @Test

@@ -9,4 +9,6 @@
   screen; in Android Auto the brief is read even with the phone locked, so
   passengers hear it, unless memory lists are hidden. The car needs one
   exported service, so `ManifestGuardTest` now makes that single exception and
-  requires it to stay disabled until the switch is on. Rules: none.
+  requires it to stay disabled until the switch is on. The car and headphones
+  are told apart by name from Android's own audio list, so no Bluetooth
+  permission is asked. Rules: none.

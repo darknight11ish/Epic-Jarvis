@@ -1062,31 +1062,34 @@ object JarvisRuntime {
     }
 
     /**
-     * The car's or headphones' Bluetooth connecting ([com.jarvis.client.data.PhoneTriggers]).
-     * Registered for the life of the process, which the link's own service
-     * keeps alive. Exported because Android's Bluetooth sends this from its
-     * own process; it is a protected broadcast, so no app can fake it.
+     * The car's or headphones' Bluetooth connecting ([com.jarvis.client.data.PhoneTriggers]),
+     * seen in Android's own audio device list, so no Bluetooth permission is
+     * asked. Watched for the life of the process, which the link's own
+     * service keeps alive.
      */
     private fun watchBluetooth(app: Context) {
-        val receiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: Context?, intent: android.content.Intent?) {
-                if (intent?.action != android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED) return
-                if (!::settings.isInitialized) return
-                val device = intent.getParcelableExtra(
-                    android.bluetooth.BluetoothDevice.EXTRA_DEVICE,
-                    android.bluetooth.BluetoothDevice::class.java,
-                ) ?: return
-                com.jarvis.client.data.PhoneTriggers.kindFor(
-                    device.address, settings.triggerCar.value, settings.triggerHeadphones.value,
-                )?.let { runTrigger(it) }
+        val audio = app.getSystemService(android.media.AudioManager::class.java) ?: return
+        // What is connected now: Android reports these as "added" when the
+        // watch starts, and they did not just connect.
+        val present = java.util.Collections.synchronizedSet(
+            com.jarvis.client.platform.BluetoothAudio.names(audio).toMutableSet(),
+        )
+        val watch = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>?) {
+                for (name in com.jarvis.client.platform.BluetoothAudio.names(added.orEmpty())) {
+                    if (!present.add(name) || !::settings.isInitialized) continue
+                    com.jarvis.client.data.PhoneTriggers.kindFor(
+                        name, settings.triggerCar.value, settings.triggerHeadphones.value,
+                    )?.let { runTrigger(it) }
+                }
+            }
+
+            override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) {
+                present.retainAll(com.jarvis.client.platform.BluetoothAudio.names(audio))
             }
         }
         runCatching {
-            app.registerReceiver(
-                receiver,
-                android.content.IntentFilter(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED),
-                Context.RECEIVER_EXPORTED,
-            )
+            audio.registerAudioDeviceCallback(watch, android.os.Handler(android.os.Looper.getMainLooper()))
         }
     }
 
