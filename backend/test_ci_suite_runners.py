@@ -129,10 +129,48 @@ def t_every_desktop_suite_is_in_exactly_one_shard():
           set(writers) <= set(r["alone"]), writers)
 
 
+def t_two_face_suites_never_run_at_once():
+    node = shutil.which("node")
+    if not node:
+        SKIPPED.append("node")
+        print("skip  node is not installed: the face turns are not checked here")
+        return
+    where = Path(tempfile.mkdtemp(prefix="suite-turns-"))
+    try:
+        (where / "tests").mkdir()
+        body = ("const fs = await import('node:fs');\n"
+                "const at = () => fs.appendFileSync('log.txt', `${process.argv[1]}|${Date.now()}\\n`);\n"
+                "at(); await new Promise((r) => setTimeout(r, 600)); at();\n")
+        names = ["faces.mjs", "face-pace.mjs", "animal-lids.mjs", "a.mjs", "b.mjs"]
+        for name in names:
+            (where / "tests" / name).write_text(body, encoding="utf-8")
+        runner = REPO / "tools" / "run_desktop_suites.mjs"
+        script = (f"const m = await import({json.dumps(runner.as_uri())});\n"
+                  f"console.log(JSON.stringify(await m.run({json.dumps(names)}, 3)));\n")
+        done = subprocess.run([node, "--input-type=module", "-e", script], cwd=where,
+                              capture_output=True, text=True, timeout=120)
+        check("every suite ran and passed",
+              done.returncode == 0 and done.stdout.strip().endswith("[]"),
+              done.stdout[-400:] + done.stderr[-400:])
+        times = {}
+        for line in (where / "log.txt").read_text(encoding="utf-8").splitlines():
+            path, at = line.rsplit("|", 1)
+            times.setdefault(Path(path).name, []).append(int(at))
+        check("all five ran", sorted(times) == sorted(names), sorted(times))
+        heavy = sorted(times[n] for n in names[:3])
+        check("no two face or animal suites overlapped",
+              all(a[1] <= b[0] for a, b in zip(heavy, heavy[1:])), heavy)
+        check("the others still ran beside them",
+              times["a.mjs"][0] < heavy[0][1], (times["a.mjs"], heavy[0]))
+    finally:
+        shutil.rmtree(where, ignore_errors=True)
+
+
 def main():
     for fn in (t_every_windows_suite_is_in_exactly_one_shard,
                t_a_failure_fails_and_states_are_separate,
-               t_every_desktop_suite_is_in_exactly_one_shard):
+               t_every_desktop_suite_is_in_exactly_one_shard,
+               t_two_face_suites_never_run_at_once):
         print(f"--- {fn.__name__} ---")
         try:
             fn()
