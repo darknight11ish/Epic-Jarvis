@@ -835,6 +835,8 @@ function drawFinish() {
           checklist()),
         card("Make the copy", "", S.box("Title", title),
           el("div", { class: "st-row" },
+            btn("See it as a book", () => window.StoriesBook && window.StoriesBook.open(), "st-btn",
+              { disabled: !p.pages.length }),
             btn("Draft Word file", () => act({ do: "export", title: title.value }), "st-btn",
               { disabled: !p.pages.length }),
             btn("Finish: make the final copy", () => act({ do: "finish", title: title.value }, () => {

@@ -98,6 +98,39 @@ object StoryDesk {
         val pages: Int, val quote: String, val notices: List<String>, val tips: List<String>, val said: String,
     )
 
+    /**
+     * "See it as a book" (2026-12-27): the pages as the PC laid them out, which is what its PDF
+     * holds. Places are in points; [BookRun.style] is 0 plain, 1 bold, 2 italic, 3 both.
+     */
+    data class BookRun(val x: Float, val width: Float, val style: Int, val text: String)
+    data class BookLine(val y: Float, val size: Float, val runs: List<BookRun>)
+    data class Book(
+        val pages: List<List<BookLine>>, val width: Float, val height: Float, val font: String,
+        val size: String, val warnings: List<String>, val said: String,
+    )
+
+    fun book(o: JsonObject?): Book? {
+        val width = o.num("width").toFloat()
+        val height = o.num("height").toFloat()
+        val pages = o.rows("pages") { page ->
+            page.rows("lines") { line ->
+                val runs = (line["r"] as? JsonArray).orEmpty().mapNotNull { run ->
+                    val r = run as? JsonArray ?: return@mapNotNull null
+                    if (r.size != 4) return@mapNotNull null
+                    BookRun(
+                        r[0].text()?.toFloatOrNull() ?: return@mapNotNull null,
+                        r[1].text()?.toFloatOrNull() ?: return@mapNotNull null,
+                        (r[2].text()?.toIntOrNull() ?: 0).coerceIn(0, 3),
+                        r[3].text().orEmpty(),
+                    )
+                }
+                BookLine(line.num("y").toFloat(), line.num("s").toFloat(), runs)
+            }
+        }
+        if (pages.isEmpty() || width <= 0f || height <= 0f) return null
+        return Book(pages, width, height, o.str("font"), o.str("size"), o.strings("warnings"), o.str("said"))
+    }
+
     data class CoverQuestion(val id: String, val ask: String, val why: String)
 
     /** Something that keeps coming back in their story, to tap into the "picture" answer. */
@@ -564,6 +597,22 @@ object StoryDesk {
         "$PATH?what=file&person=${q(person)}&file=${q(file)}&from=$from"
     fun pagePath(person: String, page: String) = "$PATH?what=page&person=${q(person)}&page=${q(page)}"
     fun typedPath(person: String, file: String) = "$PATH?what=typed&person=${q(person)}&file=${q(file)}"
+    fun bookPath(person: String) = "$PATH?what=book&person=${q(person)}"
+    fun bookPdfPath(person: String, file: String, from: Long) =
+        "$PATH?what=book_pdf&person=${q(person)}&file=${q(file)}&from=$from"
+
+    /**
+     * "Show me Nana's story as a book" asked in chat: `story_book` in X-Jarvis-Route names the
+     * person by their opaque desk id. Returns the place to open, or null.
+     */
+    fun bookFromRoute(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        val o = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }.getOrNull()
+        val id = o.str("story_book")
+        return if (id.matches(Regex("p_[0-9a-f]{1,40}"))) BOOK_PLACE + id else null
+    }
+
+    const val BOOK_PLACE = "story-book:"
 
     // ------------------------------------------------------------ bodies ----
 

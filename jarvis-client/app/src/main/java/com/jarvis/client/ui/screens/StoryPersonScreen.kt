@@ -71,8 +71,16 @@ internal fun StoryPersonScreen(
     val page by story.page.collectAsState()
     val recording by story.recording.collectAsState()
     var tab by rememberSaveable(personId) { mutableIntStateOf(0) }
-    // Which of More's own pages is open: "", "finish", "print", "cover" or "checkin".
+    // Which of More's own pages is open: "", "finish", "print", "book", "cover" or "checkin".
     var inside by rememberSaveable(personId) { mutableStateOf("") }
+    val asked by story.askedBook.collectAsState()
+    LaunchedEffect(asked, personId) {
+        if (asked == personId) {
+            tab = MORE
+            inside = "book"
+            story.askedBook.value = null
+        }
+    }
 
     LaunchedEffect(personId) {
         story.openPerson(personId)
@@ -144,7 +152,11 @@ internal fun StoryPersonScreen(
                         if (inside.isNotEmpty()) BackHandler(onBack = close)
                         when (inside) {
                             "cover" -> StoryCoverScreen(story, d, p, close)
-                            "finish" -> StoryFinishScreen(story, d, p, family, close) { inside = "print" }
+                            "finish" -> StoryFinishScreen(
+                                story, d, p, family, close,
+                                onBook = { inside = "book" }, onPrint = { inside = "print" },
+                            )
+                            "book" -> StoryBookScreen(story, d, p, family) { inside = "finish" }
                             "print" -> StoryPrintScreen(story, d, p, family, close)
                             "checkin" -> CheckInPage(story, d, p, family, close)
                             else -> StoryMoreTab(story, d, p, family, onFamily) { inside = it }

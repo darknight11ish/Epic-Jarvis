@@ -1196,7 +1196,8 @@ class ChatSession(
                         val topicOpen = Topics.openFromRoute(routeHeader)
                         _topicPick.value = topicOpen
                         _topicsLeftOut.value = if (asTemporary) 0 else Topics.leftOutFromRoute(routeHeader)
-                        _openSettings.value = Schedule.openSettingsFromRoute(routeHeader)
+                        _openSettings.value = StoryDesk.bookFromRoute(routeHeader)
+                            ?: Schedule.openSettingsFromRoute(routeHeader)
                             ?: ForgetRange.openFromRoute(routeHeader)
                             ?: topicOpen?.let { Topics.PLACE }
                         // "Label my chat about the boiler as Home": History,

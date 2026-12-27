@@ -2525,6 +2525,13 @@ class MainActivity : FragmentActivity() {
         }
         LaunchedEffect(openSettingsTarget) {
             val target = openSettingsTarget ?: return@LaunchedEffect
+            // "Show me Nana's story as a book": the Story desk opens on that person's book.
+            if (target.startsWith(com.jarvis.client.net.StoryDesk.BOOK_PLACE)) {
+                JarvisRuntime.story.askedBook.value = target.removePrefix(com.jarvis.client.net.StoryDesk.BOOK_PLACE)
+                nav.go(Screen.STORY)
+                chat.consumeOpenSettings()
+                return@LaunchedEffect
+            }
             when (val where = OpenPlace.whereFor(target)) {
                 is OpenPlace.Where.Go -> {
                     // A link to a menu the owner hid ("Show or hide menus") opens it for THIS visit
