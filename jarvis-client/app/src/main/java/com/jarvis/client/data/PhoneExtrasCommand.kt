@@ -47,6 +47,9 @@ object PhoneExtrasCommand {
         return null
     }
 
+    /** Said for any of them on a phone set up with no PC: they all need one. */
+    const val NEEDS_PC = "That needs your PC, and this phone is set up without one."
+
     /** The line shown or spoken back. [on] is how the switch stands afterwards. */
     fun line(switch: PhoneExtras.Switch, change: Change, on: Boolean): String {
         val name = switch.said.replaceFirstChar { it.uppercase() }

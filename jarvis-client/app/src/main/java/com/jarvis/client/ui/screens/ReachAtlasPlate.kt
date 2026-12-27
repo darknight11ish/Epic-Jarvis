@@ -89,7 +89,11 @@ internal fun ReachAtlasSection(
                 Secondary(ReachWords.SCREEN_SETTING, modifier = Modifier.fillMaxWidth(), onClick = onOpenSecurity)
             }
 
-            if (held) {
+            // With no PC none of the panel, the reading or Android Auto can work.
+            val noPc = remember { JarvisRuntime.phoneOnlyNow() }
+            if (noPc) Note(ReachWords.NEEDS_PC)
+
+            if (held && !noPc) {
                 Gap(6)
                 val panel = PhoneExtras.Switch.PANEL in extras
                 SwitchRow(
@@ -108,7 +112,7 @@ internal fun ReachAtlasSection(
                 }
             }
 
-            ReadsToYou(extras)
+            if (!noPc) ReadsToYou(extras)
 
             Way(ReachWords.SHARE_TITLE, ReachWords.SHARE)
             Way(ReachWords.SELECT_TITLE, ReachWords.SELECT)
@@ -129,14 +133,16 @@ internal fun ReachAtlasSection(
             }
             widgetNote?.let { Note(it) }
 
-            Gap(14)
-            SwitchRow(
-                title = ReachWords.AUTO_TITLE,
-                detail = ReachWords.AUTO,
-                checked = PhoneExtras.Switch.CAR_AUTO in extras,
-                onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.CAR_AUTO, it) },
-            )
-            if (PhoneExtras.Switch.CAR_AUTO in extras) Note(ReachWords.AUTO_HOW)
+            if (!noPc) {
+                Gap(14)
+                SwitchRow(
+                    title = ReachWords.AUTO_TITLE,
+                    detail = ReachWords.AUTO,
+                    checked = PhoneExtras.Switch.CAR_AUTO in extras,
+                    onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.CAR_AUTO, it) },
+                )
+                if (PhoneExtras.Switch.CAR_AUTO in extras) Note(ReachWords.AUTO_HOW)
+            }
 
             Way(ReachWords.LOCK_TITLE, ReachWords.LOCK)
 

@@ -55,7 +55,6 @@ class CarMediaService : MediaBrowserService() {
     /** The last start Android delivered and not yet ended, or null. */
     private var started: Int? = null
     private var player: MediaPlayer? = null
-    private var focus: AudioFocusRequest? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -180,9 +179,13 @@ class CarMediaService : MediaBrowserService() {
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    private fun takeFocus(): Boolean {
-        val audio = getSystemService(AudioManager::class.java) ?: return false
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+    /**
+     * One request for the service's whole life. Android tells a request's
+     * listener it has lost the sound when the same app asks with a new one,
+     * so a new one each time made a second press stop both reads.
+     */
+    private val focusRequest by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { change ->
                 // A call or other music takes over: stop. A short direction
@@ -192,13 +195,15 @@ class CarMediaService : MediaBrowserService() {
                 }
             }
             .build()
-        focus = request
-        return audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
+    private fun takeFocus(): Boolean {
+        val audio = getSystemService(AudioManager::class.java) ?: return false
+        return audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
     private fun dropFocus() {
-        focus?.let { getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(it) }
-        focus = null
+        getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(focusRequest)
     }
 
     /** Plays one clip from memory and returns when it ends. */

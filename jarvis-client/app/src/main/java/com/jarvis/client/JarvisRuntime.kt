@@ -1051,6 +1051,9 @@ object JarvisRuntime {
     fun phoneExtrasCommand(text: String?): String? {
         val asked = com.jarvis.client.data.PhoneExtrasCommand.command(text) ?: return null
         if (!::settings.isInitialized) return null
+        if (phoneOnlyNow() && asked.change != com.jarvis.client.data.PhoneExtrasCommand.Change.OFF) {
+            return com.jarvis.client.data.PhoneExtrasCommand.NEEDS_PC
+        }
         when (asked.change) {
             com.jarvis.client.data.PhoneExtrasCommand.Change.ON -> settings.setExtra(asked.switch, true)
             com.jarvis.client.data.PhoneExtrasCommand.Change.OFF -> settings.setExtra(asked.switch, false)

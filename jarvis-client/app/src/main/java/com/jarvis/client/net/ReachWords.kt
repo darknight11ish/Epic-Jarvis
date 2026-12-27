@@ -85,6 +85,10 @@ object ReachWords {
         "Also needed once: in Android Auto's settings, tap Version until developer settings " +
             "appear, then turn on Unknown sources."
 
+    const val NEEDS_PC =
+        "The small panel, reading to you and Android Auto need your PC, so they are not " +
+            "offered while this phone is set up without one."
+
     const val LOCK_TITLE = "Lock screen"
     const val LOCK =
         "Add the \"Atlas counts\" widget to your lock screen to see how many things wait. " +

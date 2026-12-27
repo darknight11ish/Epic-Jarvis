@@ -5,6 +5,7 @@ import com.jarvis.client.data.PhoneExtras
 import com.jarvis.client.data.PhoneExtrasCommand
 import com.jarvis.client.data.PhoneExtrasCommand.Asked
 import com.jarvis.client.data.PhoneExtrasCommand.Change
+import com.jarvis.client.localai.PhoneLocalCommands
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,5 +57,12 @@ class PhoneExtrasTest {
             PhoneExtrasCommand.line(panel, Change.ASK, on = false),
         )
         assertTrue(PhoneExtrasCommand.line(panel, Change.ON, on = true).startsWith("The Atlas panel"))
+    }
+
+    @Test
+    fun `send does not wait for the PC for these sentences`() {
+        assertTrue(PhoneLocalCommands.matches("turn on the car brief"))
+        assertTrue(PhoneLocalCommands.matches("is the pop-up on?"))
+        assertFalse(PhoneLocalCommands.matches("how was the car brief written"))
     }
 }
