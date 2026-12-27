@@ -276,16 +276,19 @@ RULES = (
        ("docs/DECISIONS.md", "each measured by the memory self-test"),
        r"(?:memory )?improvements?|quieter recall|memory tests?",
        now=("Quieter recall", _quiet)),
-    _r("modes", "memory", "Modes change how I talk, not what I may do",
-       "A mode can change wording, answer length, tone, humour and the desktop layout. "
-       "It cannot change memory, privacy or what asks first.",
+    _r("modes", "memory", "Modes never let me do more",
+       "A mode can change how I talk and look, pick a face and a model, hold tools back "
+       "and make security stricter. It can never make me ask less or do more.",
        "So switching a mode never loosens anything by accident.",
-       "check", "You asked for modes on 8 December 2026; the limit was set while they "
-       "were being built. On 22 December 2026 you chose to let a mode pick what memory "
-       "focuses on. That is planned but not built yet.", _CODE,
+       "check", "You asked for modes on 8 December 2026, kept to wording and look. On 27 "
+       "December 2026 you asked for modes to be a core part of Atlas, shared by both apps "
+       "and easy to change. Letting a mode pick what memory focuses on is planned but not "
+       "built yet.", _CODE,
        ("docs/DECISIONS.md", "Modes are a bundle of wording and look settings only"),
        r"modes?(?: (?:changing|touching|and) .*)?",
-       changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),)),
+       changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),
+                ("2026-12-27", "A mode can now also pick a colour, face and model, hold tools "
+                               "back and raise security. It still never loosens anything."))),
 
     _r("no_bulk", "asking", "No \"approve all\" button",
        "Each request gets its own yes or no.",

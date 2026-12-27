@@ -1213,6 +1213,10 @@ fn main() {
             // Cardless. Brain only.
             "get_day_counters",
             "day_counters_change",
+            // Modes (2026-12-27, modes.rs; jarvis_modes.py): a read and one
+            // write with a closed list of actions, held on a stale link.
+            "get_modes",
+            "modes_change",
             // Activity heatmap and balance chart (docs/GOALS-PROGRESS-DESIGN.md
             // part C, JARVIS-API.md section 105): read the days, read the
             // balance areas, save the picked areas. No card; the save held on a

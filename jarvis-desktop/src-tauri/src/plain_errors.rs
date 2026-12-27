@@ -699,6 +699,8 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // "Open my projects" said in chat (2026-12-11): the Brain, on its
         // Projects tab. Navigation only.
         "projects" => crate::windows::show_brain_at(&app, "projects"),
+        // The mode label on the Atlas bar (2026-12-27): the Brain, on Modes.
+        "modes" => crate::windows::show_brain_at(&app, "modes"),
         // "Open the story desk" said in chat (2026-12-25). Navigation only.
         "stories" => crate::windows::show_stories(&app),
         // "What's new in Jarvis" (Task-50, Wave 12): Settings, at the Updates

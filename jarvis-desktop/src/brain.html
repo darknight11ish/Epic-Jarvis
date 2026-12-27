@@ -69,6 +69,15 @@
               <span class="rail-count" id="count-memory" hidden></span>
             </button>
           </li>
+          <!-- Modes (2026-12-27; modes.js): one mode for this PC and the phone,
+               a core part of Atlas, so it is an everyday tab. -->
+          <li>
+            <button class="rail-item" role="tab" id="tab-modes" data-goto="modes"
+                    aria-selected="false" aria-controls="view-modes" tabindex="-1">
+              <span class="rail-glyph" aria-hidden="true">◐</span>
+              <span class="rail-label">Modes</span>
+            </button>
+          </li>
           <li>
             <button class="rail-item" role="tab" id="tab-history" data-goto="history"
                     aria-selected="false" aria-controls="view-history" tabindex="-1">
@@ -380,6 +389,32 @@
                 thinking is not shown: it can quote your email or files, and
                 this stream also reaches your phone.
               </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Modes ──────────────────────────────────────────────────── -->
+        <section class="view view-panes" id="view-modes" role="tabpanel"
+                 aria-labelledby="tab-modes" hidden>
+          <div class="panes">
+            <div class="card card-wide" id="modes-card">
+              <h2>Modes</h2>
+              <p class="note">A mode changes how Atlas talks and looks, and can hold tools back. It never lets Atlas do more. The same mode is on for this PC and your phone.</p>
+              <p class="mode-now" id="modes-now" role="status" aria-live="polite"></p>
+              <div class="mode-grid" id="modes-list"></div>
+              <div class="row-actions">
+                <button class="btn small" type="button" id="modes-new">New mode</button>
+              </div>
+              <form id="modes-editor" class="mode-editor" autocomplete="off" hidden></form>
+              <p class="note" id="modes-status" role="status" aria-live="polite"></p>
+              <div id="modes-hidden-block" hidden>
+                <h3 class="subhead">Hidden and removed</h3>
+                <div class="row-actions" id="modes-hidden"></div>
+              </div>
+              <div id="modes-rules-block" hidden>
+                <h3 class="subhead">Turns on by itself</h3>
+                <div id="modes-rules"></div>
+              </div>
             </div>
           </div>
         </section>

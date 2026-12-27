@@ -43,6 +43,7 @@ import {
 } from "./jarvis-link.js";
 // Day counters wire themselves when the Habits card has their block (2026-12-12).
 import "./day-counters.js";
+import "./modes.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
 import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
@@ -810,6 +811,7 @@ const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
  */
 const VIEWS = {
   memory: { title: "Memory", sub: "what Atlas has learned about you" },
+  modes: { title: "Modes", sub: "one mode for this PC and your phone" },
   history: { title: "History", sub: "your conversations, kept on this PC" },
   faculties: { title: "Model", sub: "models, compute, skills, memory" },
   work: { title: "Work", sub: "coming up, jobs in flight and what can be put back" },
@@ -843,6 +845,8 @@ const VIEW_SECTIONS = {
   // `graph` any more: privacy finding B1 (brain/routes.rs).
   galaxy: ["memory_entities"],
   now: ["attention", "status"],
+  // Modes reads its own route (modes.js).
+  modes: [],
   // The model advisor's last answer, for showing it when the view opens rather
   // than a blank panel: the GET is a read of what the PC last worked out, dated
   // by its own `checked_at`. A fresh check is the POST behind the one button.
@@ -18955,7 +18959,7 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
     // "work" (2026-11-16): "Open Work" on a background job's finished toast.
     // It is `VIEWS.work`, so `showPlace` needs no new branch - only the name
     // here, or an already-open Brain would ignore the click.
-    if (place === HISTORY_PLACE || place === TUTORIALS_PLACE || place === "work") goToPlace(place);
+    if (place === HISTORY_PLACE || place === TUTORIALS_PLACE || place === "work" || place === "modes") goToPlace(place);
   });
 }
 

@@ -89,8 +89,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Memory improvements are tested first.** A change to how I find memories stays off until a test on your PC shows it helps.  
   *Who and when:* It was decided on 26 September 2026, after memory research.  
   *Change it:* "Quieter recall" is one of these. You can turn it on by asking.
-- **Modes change how I talk, not what I may do.** A mode can change wording, answer length, tone, humour and the desktop layout. It cannot change memory, privacy or what asks first.  
-  *Who and when:* Not your own request, as far as my record shows. You asked for modes on 8 December 2026; the limit was set while they were being built. On 22 December 2026 you chose to let a mode pick what memory focuses on. That is planned but not built yet.  
+- **Modes never let me do more.** A mode can change how I talk and look, pick a face and a model, hold tools back and make security stricter. It can never make me ask less or do more.  
+  *Who and when:* Not your own request, as far as my record shows. You asked for modes on 8 December 2026, kept to wording and look. On 27 December 2026 you asked for modes to be a core part of Atlas, shared by both apps and easy to change. Letting a mode pick what memory focuses on is planned but not built yet.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 
 ## Phone, PC and Android limits
@@ -113,6 +113,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 27 December 2026, Modes never let me do more: A mode can now also pick a colour, face and model, hold tools back and raise security. It still never loosens anything.
 - 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.
@@ -121,7 +122,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - 22 December 2026, Private things stay on your PC: You allowed one exception: an email or file result in Atlas Live may go to an online AI, after a card every time.
 - 22 December 2026, Plain corrections happen at once, with Undo: You loosened it: everyday facts are corrected at once, with Undo.
 - 22 December 2026, Old chats are for you, not the AI: You chose to let the AI on your PC read old chats when you ask about the past. Planned, not built yet.
-- 22 December 2026, Modes change how I talk, not what I may do: You chose to let a mode pick what memory focuses on. Planned, not built yet.
+- 22 December 2026, Modes never let me do more: You chose to let a mode pick what memory focuses on. Planned, not built yet.
 - 22 December 2026, Scheduled modes run on one approval: New: one approval card can cover a scheduled mode.
 - 14 December 2026, Your PC turns speech into words: You allowed speech to words on the phone while the PC cannot be reached.
 - 13 December 2026, Making me ask less needs a checked yes: The phone may now ask to loosen what asks first, with a checked card.

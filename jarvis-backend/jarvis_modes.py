@@ -13,14 +13,29 @@ change at once, with no card:
     humor      how much it jokes               (`jarvis_manner` dial: 0 - 3)
     layout     the desktop's whole screen      (`jarvis_ui_layout`: simple / cockpit / ...)
 
-THE GUARDRAIL, WHICH IS THE POINT. A mode may only hold keys from that list. Every
-one is a setting that already changes at once, wording or look only, and never
-raises a card because it never loosens anything: not what asks first, not a tool
-switch, not an approval, not memory, not a key, not a spending limit, not a
-network or account setting. There is no way to write one of those into a mode:
-`clean()` drops any other key, and the suite fails if the list grows without a
-decision. Each value is set through the SAME function the Settings control calls,
-so each setting keeps its own checks.
+SINCE 2026-12-27 A MODE IS MORE THAN WORDING (the owner: modes are "a core part
+of Atlas", the same in both apps, easy to make and change). It may also hold:
+
+    colour     the colour both apps mark the mode with (look only)
+    face       the face both apps draw (the same write as picking a face)
+    preset     the model to load with it (the model switch's own card asks first)
+    tools_off  groups of tools the AI model is NOT offered while the mode is on
+    security   "moderate" or "maximum": raises the security level when stricter
+
+THE GUARDRAIL, WHICH IS THE POINT. A mode can never make Atlas ask less or do
+more. Wording, look and face change at once because they loosen nothing.
+`tools_off` only takes tools away, and lays over the owner's switches without
+rewriting them, so ending the mode gives back exactly what the owner had set and
+nothing more. A model switch raises its own card. `security` only ever goes UP:
+lowering it is the owner's own card, in What asks first. There is no way to
+write a tool switch ON, an approval, memory, a key, a spending limit or a network
+or account setting into a mode: `clean()` drops any other key, and the suite
+fails if the list grows without a decision. Each setting is set through the SAME
+function its own control calls, so each keeps its own checks.
+
+THE TWO APPS share one mode. This PC keeps it (`modes.json`); both apps read
+`GET /api/modes`, change it with `POST /api/modes`, and a `modes` event on the
+stream tells the other one to read again.
 
 THE SHAPE (nothing is guessed, nothing is applied by a question)
     "study mode" / "what would study mode change?"
@@ -52,8 +67,9 @@ owner's back:
   * it is a short, visible list: six rules at most, "what rules do I have" lists
     them, "remove the rule for evening mode" or "remove all my mode rules" ends them.
 
-Standard library only. `jarvis_quick` calls `handle()`; state is one small file,
-`modes.json`, beside the other settings. Never any network call, never a model.
+Standard library only. `jarvis_quick` calls `handle()`; the `modes` ready plug-in
+calls `install()` for the two routes; state is one small file, `modes.json`,
+beside the other settings. Never any network call, never a model.
 """
 
 from __future__ import annotations
@@ -71,9 +87,48 @@ try:                                                  # beside the framework, in
 except Exception:                                     # pragma: no cover - tests, bare checkout
     fw = None
 
+#: The settings a mode changes and puts back. `preset` is NOT in this list: a
+#: model switch raises its own card and is never switched back by itself.
+SETTING_KEYS = ("style", "words", "brevity", "formality", "humor", "face", "layout")
+
 #: The ONLY keys a mode may hold, in the order they are said. Adding one is an
-#: owner decision (it must be a no-card, instant, non-loosening setting).
-KEYS = ("style", "words", "brevity", "formality", "humor", "layout")
+#: owner decision: it must never let Atlas ask less or do more.
+KEYS = ("style", "words", "brevity", "formality", "humor", "layout",
+        "colour", "face", "preset", "tools_off", "security")
+
+#: The colours both apps can draw a mode in (each app keeps its own shades).
+COLOURS = ("blue", "teal", "green", "amber", "orange", "rose", "purple", "grey")
+
+#: Model presets a mode may ask for: the ones on this PC. Never "cloud".
+PRESET_NAMES = {"general": "General", "general_uncensored": "General Uncensored",
+                "coding": "Coding", "tasks_documents": "Tasks & Documents",
+                "pictures": "Pictures & Screens", "medical": "Medical Expert"}
+
+#: Groups of the AI model's tools a mode may hold back, in the order said.
+TOOL_GROUPS = {
+    "web": ("Web", ("web_search", "web_archive", "read_web", "read_web_page", "read_web_pages",
+                    "browser_control", "approve_web_search_for_conversation")),
+    "email": ("Email", ("email_check", "draft_email", "send_email", "tidy_inbox")),
+    "messages": ("Messages", ("send_message", "send_text_message")),
+    "calendar": ("Calendar", ("calendar_read", "calendar_write")),
+    "home": ("Home devices", ("home_read", "home_control")),
+    "files": ("Files and notes", ("file_read", "my_files", "vault_read", "vault_write",
+                                  "vault_delete", "send_file_to_phone", "notes_search")),
+    "computer": ("Control of the PC and phone", ("control_computer", "control_phone",
+                                                 "shell_exec", "android_app", "run_data_script")),
+    "github": ("GitHub", ("github_ci_status", "github_comment", "github_create_repo",
+                          "github_edit_pr", "github_fix_and_push", "github_issue_edit",
+                          "github_issue_labels", "github_issue_state", "github_list",
+                          "github_merge_pr", "github_mode", "github_open_issue", "github_open_pr",
+                          "github_plan", "github_pr_detail", "github_pr_read", "github_pr_review",
+                          "github_pr_scan", "github_read_file", "github_rerun_workflow",
+                          "github_search", "github_workflow")),
+}
+
+#: Security levels a mode may ask for, weakest first. "minimal" is never asked
+#: for: it could only loosen.
+SECURITY_ORDER = ("minimal", "moderate", "maximum")
+SECURITY_CHOICES = ("moderate", "maximum")
 
 #: Names chat must leave to the features that already own them ("focus mode" is
 #: the focus session, "power mode" is the power settings, and so on).
@@ -92,37 +147,36 @@ RESERVED = frozenset({
 BUILTIN = {
     "study": {
         "about": "slow, plain and thorough, with bullets for long answers",
-        "values": {"style": "bullets", "words": "simple", "brevity": "thorough"},
+        "values": {"colour": "blue", "style": "bullets", "words": "simple", "brevity": "thorough"},
     },
     "travel": {
         "about": "short answers in everyday words on a simple screen",
-        "values": {"style": "auto", "words": "simple", "brevity": "concise", "layout": "simple"},
+        "values": {"colour": "teal", "style": "auto", "words": "simple", "brevity": "concise", "layout": "simple"},
     },
     "evening": {
         "about": "relaxed and brief, with a lighter tone",
-        "values": {"brevity": "concise", "formality": "casual", "humor": 1},
+        "values": {"colour": "purple", "brevity": "concise", "formality": "casual", "humor": 1},
     },
     "brief": {
         "about": "the shortest answers, bullets when there are several things",
-        "values": {"style": "bullets", "brevity": "concise"},
+        "values": {"colour": "grey", "style": "bullets", "brevity": "concise"},
     },
-    # The four below (the owner, 2026-12-23) are wording only for now; their own
-    # chat screens are a later step, and each says so rather than promising one.
+    # The four below (the owner, 2026-12-23): their own chat screens are a later step.
     "coding": {
-        "about": "direct and matter-of-fact, no jokes (wording only so far)",
-        "values": {"words": "normal", "brevity": "balanced", "formality": "tactical", "humor": 0},
+        "about": "direct and matter-of-fact, no jokes",
+        "values": {"colour": "green", "words": "normal", "brevity": "balanced", "formality": "tactical", "humor": 0},
     },
     "writing": {
-        "about": "fuller answers in paragraphs, no jokes (wording only so far)",
-        "values": {"style": "prose", "words": "normal", "brevity": "thorough", "humor": 0},
+        "about": "fuller answers in paragraphs, no jokes",
+        "values": {"colour": "amber", "style": "prose", "words": "normal", "brevity": "thorough", "humor": 0},
     },
     "research": {
-        "about": "thorough answers with bullets, no jokes (wording only so far)",
-        "values": {"style": "bullets", "brevity": "thorough", "humor": 0},
+        "about": "thorough answers with bullets, no jokes",
+        "values": {"colour": "rose", "style": "bullets", "brevity": "thorough", "humor": 0},
     },
     "meeting": {
-        "about": "short bullet points, straight to it (wording only so far)",
-        "values": {"style": "bullets", "brevity": "concise", "formality": "tactical", "humor": 0},
+        "about": "short bullet points, straight to it",
+        "values": {"colour": "orange", "style": "bullets", "brevity": "concise", "formality": "tactical", "humor": 0},
     },
 }
 
@@ -136,7 +190,9 @@ LAYOUT_NAMES = {"simple": "Simple", "onebox": "One box", "cockpit": "Just Talk",
 LIFETIME_NOTE_S = 0          # a mode has no timer: it stays until undone or replaced
 
 _LABEL = {"style": "long answers", "words": "words", "brevity": "answer length",
-          "formality": "tone", "humor": "humour", "layout": "desktop screen"}
+          "formality": "tone", "humor": "humour", "layout": "desktop screen",
+          "colour": "colour", "face": "face", "preset": "model", "tools_off": "tools held back",
+          "security": "security"}
 _VALUE_WORDS = {
     "style": {"auto": "bullets when long", "bullets": "bullets", "prose": "no bullets"},
     "words": {"normal": "normal", "simple": "simple, everyday"},
@@ -181,7 +237,7 @@ def _load() -> dict:
             removed = {k: v for k, v in (raw.get("removed") or {}).items()
                        if isinstance(v, dict) and isinstance(v.get("at"), (int, float))
                        and v["at"] > _clock() - KEEP_REMOVED_S}
-            hidden = [n for n in (raw.get("hidden") or []) if n in BUILTIN]
+            hidden = [n for n in (raw.get("hidden") or []) if n in BUILTIN or n in custom]
             return {"custom": custom, "active": active, "rules": rules, "dismissed": dismissed,
                     "removed": removed, "hidden": hidden}
     except Exception:
@@ -196,6 +252,16 @@ def _save(data: dict) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
     os.replace(tmp, path)
+    _publish()
+
+
+def _publish() -> None:
+    """Tell both apps to read the modes again. No data in the event."""
+    try:
+        import jarvis_events
+        jarvis_events.BUS.publish("modes", {"changed": True})
+    except Exception:
+        pass
 
 
 def _style_mod():
@@ -224,7 +290,54 @@ def read_now() -> dict:
                 out[key] = dials[key]
     except Exception:
         pass
+    face = _current_face()
+    if face is not _UNKNOWN:
+        out["face"] = face
     return out
+
+
+_UNKNOWN = object()
+
+
+def _settings_mod():
+    import jarvis_settings_registry as R
+    return R
+
+
+def _current_face():
+    """The face both apps draw now: an id, None when none was picked (each app's
+    own default), or `_UNKNOWN` when this PC cannot say."""
+    try:
+        view = _settings_mod()._hud_function("_appearance_view")
+        if view is None:
+            return _UNKNOWN
+        doc = view()
+        if not isinstance(doc, dict) or doc.get("error") or doc.get("available") is False:
+            return _UNKNOWN
+        return doc.get("face") or None
+    except Exception:
+        return _UNKNOWN
+
+
+def face_choices() -> list:
+    """[{"id", "name"}] of the faces on this PC, or [] when the list cannot be read."""
+    try:
+        return [{"id": str(r["id"]), "name": str(r.get("name") or r["id"])}
+                for r in _settings_mod()._face_rows()]
+    except Exception:
+        return []
+
+
+def _set_face(value) -> tuple:
+    R = _settings_mod()
+    if value is None:                       # back to "no face picked"
+        save = R._hud_function("_appearance_save")
+        if save is None:
+            return False, "this PC cannot change the face"
+        code, out = save({"face": None})
+        return code < 400, "" if code < 400 else "the face would not change"
+    outcome = R.set_face(str(value))
+    return bool(outcome.ok), "" if outcome.ok else outcome.said
 
 
 def _write_one(key: str, value) -> tuple:
@@ -238,6 +351,8 @@ def _write_one(key: str, value) -> tuple:
             ok, why = _manner_mod().set_dial(key, value)
             if not ok:
                 return False, why
+        elif key == "face":
+            return _set_face(value)
         else:
             return False, "not a setting a mode may hold"
         return True, ""
@@ -262,6 +377,19 @@ def _valid(key: str, value) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 3
     if key == "layout":
         return value in LAYOUT_NAMES
+    if key == "colour":
+        return value in COLOURS
+    if key == "face":
+        if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", value):
+            return False
+        ids = {f["id"] for f in face_choices()}
+        return not ids or value in ids
+    if key == "preset":
+        return value in PRESET_NAMES
+    if key == "tools_off":
+        return isinstance(value, list) and bool(value) and all(v in TOOL_GROUPS for v in value)
+    if key == "security":
+        return value in SECURITY_CHOICES
     return False
 
 
@@ -271,8 +399,16 @@ def clean(values) -> dict:
     out = {}
     if isinstance(values, dict):
         for key in KEYS:
-            if key in values and _valid(key, values[key]):
-                out[key] = values[key]
+            if key not in values:
+                continue
+            value = values[key]
+            if key == "tools_off" and isinstance(value, list):
+                value = [g for g in TOOL_GROUPS if g in value]
+            try:
+                if _valid(key, value):
+                    out[key] = value
+            except Exception:               # noqa: BLE001 - an odd value is dropped
+                continue
     return out
 
 
@@ -287,15 +423,15 @@ def valid_name(name: str) -> bool:
     return bool(n) and len(n) <= NAME_MAX and n not in RESERVED and not re.search(r"\d{4,}", n)
 
 
-def all_modes(data: Optional[dict] = None) -> dict:
+def all_modes(data: Optional[dict] = None, with_hidden: bool = False) -> dict:
     """name -> {"about", "values", "builtin"}. The owner's own settings for a built-in
     name take its place until "reset <name> mode"; hidden built-ins are left out."""
     data = data or _load()
-    hidden = set(data.get("hidden") or ())
+    hidden = set() if with_hidden else set(data.get("hidden") or ())
     out = {n: {"about": m["about"], "values": dict(m["values"]), "builtin": True}
            for n, m in BUILTIN.items() if n not in hidden}
     for n, vals in (data.get("custom") or {}).items():
-        if n in hidden or not valid_name(n):
+        if n in hidden or (n not in BUILTIN and not valid_name(n)):
             continue
         v = clean(vals)
         if v:
@@ -316,6 +452,18 @@ def find_mode(phrase: str) -> Optional[str]:
 def _say_value(key: str, value) -> str:
     if key == "layout":
         return f"the {LAYOUT_NAMES.get(value, value)} layout"
+    if key == "colour":
+        return str(value)
+    if key == "face":
+        if value is None:
+            return "each app's usual face"
+        return next((f["name"] for f in face_choices() if f["id"] == value), str(value))
+    if key == "preset":
+        return f"the {PRESET_NAMES.get(value, value)} model"
+    if key == "tools_off":
+        return ", ".join(TOOL_GROUPS[g][0].lower() for g in value if g in TOOL_GROUPS)
+    if key == "security":
+        return str(value).title()
     return _VALUE_WORDS.get(key, {}).get(value, str(value))
 
 
@@ -330,6 +478,14 @@ def preview_words(name: str) -> str:
         want = mode["values"][key]
         if key == "layout":
             lines.append(f"- {_LABEL[key]}: switch to {_say_value(key, want)}")
+        elif key == "preset":
+            lines.append(f"- {_LABEL[key]}: load {_say_value(key, want)} (a card asks first)")
+        elif key == "tools_off":
+            lines.append(f"- held back while it is on: {_say_value(key, want)}")
+        elif key == "security":
+            lines.append(f"- {_LABEL[key]}: {_say_value(key, want)} if that is stricter than now")
+        elif key == "colour":
+            lines.append(f"- {_LABEL[key]}: {_say_value(key, want)}")
         elif now.get(key) == want:
             lines.append(f"- {_LABEL[key]}: {_say_value(key, want)} (already)")
         else:
@@ -361,6 +517,69 @@ def _layout_handle(text: str) -> Optional[str]:
         return None
 
 
+def _load_preset(preset: str) -> str:
+    """Ask for the mode's model through the ONE carded road, without waiting.
+    Returns what to say. A model switch always asks first here."""
+    try:
+        import jarvis_presets as P
+        if P.choice() == preset:
+            return ""
+    except Exception:
+        return "I could not load its model on this PC."
+
+    def run() -> None:
+        try:
+            P.apply_from_body({"preset": preset})
+        except Exception:                       # noqa: BLE001 - the card path says its own why
+            pass
+
+    _spawn(run)
+    return (f"To load {_say_value('preset', preset)}, approve the card. Its model stays loaded "
+            "after the mode ends, until you pick another.")
+
+
+def _spawn(run: Callable[[], None]) -> None:
+    threading.Thread(target=run, name="jarvis-mode-preset", daemon=True).start()
+
+
+def _raise_security(level: str) -> str:
+    """Raise the security level when the mode's is stricter. NEVER lowers it.
+    "" when nothing changed, or when this PC has no security levels."""
+    try:
+        import jarvis_security_level as SL
+    except Exception:
+        return ""
+    try:
+        now = SL.level()
+        if SECURITY_ORDER.index(level) <= SECURITY_ORDER.index(now):
+            return ""
+        SL.raise_to(level)
+        if SL.level() != level:
+            return "I could not raise the security level."
+        return (f"Security is now {level.title()}. It stays there after the mode: lowering it "
+                "takes your yes in What asks first.")
+    except Exception:                           # noqa: BLE001
+        return "I could not raise the security level."
+
+
+def tools_off() -> set:
+    """The tool names the mode that is on holds back from the AI model. Read each
+    turn by jarvis_agent.offered_tools. Empty when no mode is on or on any error
+    reading it: that is the owner's own switches, nothing looser."""
+    try:
+        data = _load()
+        active = data.get("active")
+        if not active:
+            return set()
+        mode = all_modes(data, with_hidden=True).get(str(active.get("name")))
+        out = set()
+        for group in (mode or {}).get("values", {}).get("tools_off", []):
+            out.update(TOOL_GROUPS[group][1])
+        return out
+    except Exception:                           # noqa: BLE001
+        return set()
+
+
 def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
           by_rule: str = "") -> str:
     """Turn a mode on. Remembers what each setting was, so `undo()` can put it back."""
@@ -389,10 +608,13 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
                 continue
         snapshot.pop(key)
         wrote.pop(key, None)
-    for key in KEYS:
+    for key in SETTING_KEYS:
         if key not in values or key == "layout":
             continue
         want = values[key]
+        if key == "face" and "face" not in before:
+            failed.append("face (this PC cannot read the current one)")
+            continue
         if before.get(key) == want:
             continue
         ok, why = _write_one(key, want)
@@ -416,12 +638,21 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         data["active"] = {"name": name, "snapshot": snapshot, "layout_changed": layout_changed,
                           "wrote": wrote, "at": _clock(), "by_rule": by_rule}
         _save(data)
+    # After the mode is saved: its tools are held back from this moment on.
+    preset_said = ""
+    if "preset" in values:
+        preset_said = (f"Say \"start {name} mode\" to also load its model." if by_rule
+                       else _load_preset(values["preset"]))
+    security_said = _raise_security(values["security"]) if "security" in values else ""
     parts = [f"{name.title()} mode is on."]
     if changed:
         parts.append("Changed: " + ", ".join(
             f"{_LABEL[k]} to {_say_value(k, values[k])}" for k in changed) + ".")
-    else:
-        parts.append("Your wording settings were already that way.")
+    elif not (preset_said or security_said or values.get("tools_off")):
+        parts.append("Your settings were already that way.")
+    if values.get("tools_off"):
+        parts.append(f"Held back while it is on: {_say_value('tools_off', values['tools_off'])}.")
+    parts += [p for p in (preset_said, security_said) if p]
     if layout_said:
         parts.append(layout_said.replace(" Say \"undo that layout change\" to put it back.", ""))
     if failed:
@@ -443,7 +674,7 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
     wrote = active.get("wrote") if isinstance(active.get("wrote"), dict) else {}
     now = read_now()
     back, failed, kept = [], [], []
-    for key in KEYS:
+    for key in SETTING_KEYS:
         if key == "layout" or key not in snapshot:
             continue
         if _by_hand(key, wrote, now):
@@ -473,6 +704,9 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
         parts.append(layout_said)
     if failed:
         parts.append("I could not put back: " + "; ".join(failed) + ".")
+    held = (all_modes(data, with_hidden=True).get(name) or {}).get("values", {}).get("tools_off")
+    if held:
+        parts.append("The held-back tools are offered again as your settings have them.")
     return " ".join(parts)
 
 
@@ -483,9 +717,10 @@ def save_current(name: str) -> str:
         return _BAD_NAME
     if slug in BUILTIN:
         return f"{slug.title()} mode is one of mine and stays as it is. Pick another name."
-    return _store(slug, clean(read_now()),
+    now = {k: v for k, v in read_now().items() if v is not None}
+    return _store(slug, clean(now),
                   f"Saved {slug.title()} mode with your settings as they are now (answer length, "
-                  "tone, words and long-answer style). Say \"start " + slug + " mode\" any time.")
+                  "tone, words, long-answer style and face). Say \"start " + slug + " mode\" any time.")
 
 
 _BAD_NAME = ("Pick a plain name for it, one or two words, and not one that already means "
@@ -531,7 +766,30 @@ _PHRASES = (
     ("layout", "cockpit", r"(?:a |the )?just talk(?: screen| layout)?"),
     ("layout", "studio", r"(?:a |the )?custom grid(?: screen| layout)?"),
     ("layout", "ambient", r"(?:a |the )?face only(?: screen| layout)?"),
+    ("colour", "blue", r"(?:a |the )?blue(?: colou?r)?"),
+    ("colour", "teal", r"(?:a |the )?teal(?: colou?r)?"),
+    ("colour", "green", r"(?:a |the )?green(?: colou?r)?"),
+    ("colour", "amber", r"(?:a |the )?(?:amber|yellow)(?: colou?r)?"),
+    ("colour", "orange", r"(?:a |the )?orange(?: colou?r)?"),
+    ("colour", "rose", r"(?:a |the )?(?:rose|pink)(?: colou?r)?"),
+    ("colour", "purple", r"(?:a |the )?purple(?: colou?r)?"),
+    ("colour", "grey", r"(?:a |the )?gr[ae]y(?: colou?r)?"),
+    ("preset", "general", r"(?:the )?general (?:model|preset)"),
+    ("preset", "coding", r"(?:the )?coding (?:model|preset)"),
+    ("preset", "tasks_documents", r"(?:the )?(?:tasks|documents) (?:model|preset)"),
+    ("preset", "pictures", r"(?:the )?pictures (?:model|preset)"),
+    ("preset", "medical", r"(?:the )?medical (?:model|preset)"),
+    ("security", "maximum", r"(?:max(?:imum)?|the highest) security"),
+    ("security", "moderate", r"moderate security"),
 )
+
+#: "no web", "no email and no GitHub": groups to hold back, added up.
+_TOOL_WORDS = {"web": r"(?:web|internet)(?: search(?:es|ing)?)?", "email": r"e-?mails?",
+               "messages": r"(?:messages|messaging|texts|texting)", "calendar": r"calendar",
+               "home": r"(?:home|smart home)(?: devices| control)?",
+               "files": r"(?:files|notes|files and notes)",
+               "computer": r"(?:computer|pc|phone|computer and phone) control",
+               "github": r"github"}
 
 
 def describe(words: str) -> tuple:
@@ -543,6 +801,12 @@ def describe(words: str) -> tuple:
         part = re.sub(r"^(?:with|use|using|to use|to have|have|that (?:has|uses)|give(?:s)?|answers? (?:that are|in))\s+",
                       "", part.strip())
         if not part:
+            continue
+        off = re.fullmatch(r"(?:no|without|hold back|turn off)\s+(.+?)(?: tools?)?", part)
+        group = next((g for g, pat in _TOOL_WORDS.items()
+                      if off and re.fullmatch(pat, off.group(1))), None)
+        if group:
+            values.setdefault("tools_off", []).append(group)
             continue
         for key, value, pattern in _PHRASES:
             if re.fullmatch(pattern, part):
@@ -561,8 +825,8 @@ def _left_words(left: list) -> str:
     if not left:
         return ""
     quoted = ", ".join(f"\"{p}\"" for p in left)
-    return (f" I left out {quoted}: a mode only changes wording and the desktop screen, "
-            "never what I may do.")
+    return (f" I left out {quoted}: a mode changes how I talk and look and which tools I hold "
+            "back, and never lets me do more.")
 
 
 def create(name: str, words: str) -> str:
@@ -576,6 +840,7 @@ def create(name: str, words: str) -> str:
     if slug in all_modes():
         return f"You already have {slug.title()} mode. Say \"change {slug} mode to ...\" to edit it."
     values, left = describe(words)
+    values = clean(values)
     if not values:
         return ("Tell me how it should answer, for example \"make a mode called " + slug
                 + " with short answers, bullets and no jokes\"." + _left_words(left))
@@ -595,6 +860,10 @@ def change(name: str, words: str) -> str:
         return ("I could not tell what to change. Try \"short answers\", \"bullets\" or "
                 "\"no jokes\"." + _left_words(left))
     merged = {**modes[slug]["values"], **values}
+    if "tools_off" in values:
+        merged["tools_off"] = [g for g in TOOL_GROUPS
+                               if g in values["tools_off"]
+                               or g in modes[slug]["values"].get("tools_off", [])]
     back = f" Say \"reset {slug} mode\" for the original." if slug in BUILTIN else ""
     again = " Start it again to use the change." if (_load().get("active") or {}).get("name") == slug else ""
     return _store(slug, merged, f"Changed {slug.title()} mode: {_listed(merged)}."
@@ -664,6 +933,8 @@ def forget(name: str) -> str:
     with _LOCK:
         data = _load()
         data["rules"] = [r for r in data["rules"] if r["mode"] != slug]
+        if slug not in BUILTIN:
+            data["hidden"] = [n for n in data["hidden"] if n != slug]
         if slug in BUILTIN:
             data["hidden"] = sorted(set(data["hidden"]) | {slug})
             said = (f"Hid {slug.title()} mode. Say \"bring back {slug} mode\" any time.")
@@ -687,6 +958,220 @@ def restore(name: str) -> str:
     if not gone:
         return f"I have no removed mode called {slug}."
     return _store(slug, clean(gone.get("values")), f"{slug.title()} mode is back.")
+
+
+def hide(name: str) -> str:
+    """Take a mode off the lists without removing it. Turned off first if on."""
+    slug = _slug(name)
+    data = _load()
+    if slug not in BUILTIN and slug not in data["custom"]:
+        return f"You have no mode called {slug}."
+    if (data.get("active") or {}).get("name") == slug:
+        undo()
+    with _LOCK:
+        data = _load()
+        data["hidden"] = sorted(set(data["hidden"]) | {slug})
+        _save(data)
+    return f"Hid {slug.title()} mode. Say \"bring back {slug} mode\" any time."
+
+
+def save_mode(name: str, values, new_name: str = "") -> str:
+    """The editor's Save: the mode is exactly `values` from now on. A new name
+    creates the mode; `new_name` renames one of the owner's own."""
+    slug = _slug(name)
+    data = _load()
+    exists = slug in BUILTIN or slug in data["custom"]
+    if not exists and not valid_name(name):
+        return _BAD_NAME
+    cleaned = clean(values)
+    if not cleaned:
+        return "Pick at least one thing for the mode to change."
+    target = _slug(new_name) if new_name else slug
+    if target != slug:
+        if not exists:
+            return f"You have no mode called {slug}."
+        said = rename(slug, new_name)
+        if not said.startswith("Renamed"):
+            return said
+        slug = target
+    if slug in BUILTIN and cleaned == clean(BUILTIN[slug]["values"]):
+        with _LOCK:
+            data = _load()
+            data["custom"].pop(slug, None)
+            _save(data)
+        said = f"Saved {slug.title()} mode."
+    else:
+        said = _store(slug, cleaned, f"Saved {slug.title()} mode.")
+        if not said.startswith("Saved"):
+            return said
+    if (_load().get("active") or {}).get("name") == slug:
+        said += " " + apply(slug)
+    return said
+
+
+# --------------------------------------------------------------------------
+#   What the two apps draw, and the two routes
+# --------------------------------------------------------------------------
+
+PATH = "/api/modes"
+
+
+def _lines(values: dict) -> list:
+    """A mode in plain words, one short line per thing it does."""
+    out = []
+    for key in KEYS:
+        if key in values and key != "colour":
+            said = _say_value(key, values[key])
+            label = "held back" if key == "tools_off" else _LABEL[key]
+            out.append(f"{label}: {said}")
+    return out
+
+
+def _security_available() -> bool:
+    try:
+        import jarvis_security_level  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def view() -> dict:
+    """GET /api/modes: every mode (hidden ones marked), the one that is on, the
+    rules, and the choices an editor may offer. Words and names only."""
+    data = _load()
+    modes = all_modes(data, with_hidden=True)
+    hidden = set(data.get("hidden") or ())
+    active = data.get("active") if isinstance(data.get("active"), dict) else None
+    rows = []
+    for name, mode in modes.items():
+        builtin = mode["builtin"]
+        rows.append({"name": name, "title": name.title(), "about": mode["about"],
+                     "builtin": builtin, "changed": builtin and name in data["custom"],
+                     "hidden": name in hidden, "values": mode["values"],
+                     "colour": mode["values"].get("colour", "grey"),
+                     "lines": _lines(mode["values"])})
+    on = None
+    if active:
+        name = str(active.get("name"))
+        values = (modes.get(name) or {}).get("values", {})
+        on = {"name": name, "title": name.title(), "colour": values.get("colour", "grey"),
+              "layout": values.get("layout", ""), "by_rule": bool(active.get("by_rule"))}
+    choices = {
+        "style": [{"id": k, "name": v} for k, v in _VALUE_WORDS["style"].items()],
+        "words": [{"id": k, "name": v} for k, v in _VALUE_WORDS["words"].items()],
+        "brevity": [{"id": k, "name": v} for k, v in _VALUE_WORDS["brevity"].items()],
+        "formality": [{"id": k, "name": v} for k, v in _VALUE_WORDS["formality"].items()],
+        "humor": [{"id": k, "name": v} for k, v in _VALUE_WORDS["humor"].items()],
+        "layout": [{"id": k, "name": v} for k, v in LAYOUT_NAMES.items()],
+        "colour": [{"id": c, "name": c.title()} for c in COLOURS],
+        "face": face_choices(),
+        "preset": [{"id": k, "name": v} for k, v in PRESET_NAMES.items()],
+        "tools_off": [{"id": k, "name": v[0]} for k, v in TOOL_GROUPS.items()],
+        "security": ([{"id": s, "name": s.title()} for s in SECURITY_CHOICES]
+                     if _security_available() else []),
+    }
+    removed = [{"name": n, "title": n.title()} for n in data.get("removed") or {}]
+    rules = [{"mode": r["mode"], "words": rule_words(r)} for r in data.get("rules") or []]
+    return {"ok": True, "modes": rows, "active": on, "removed": removed, "rules": rules,
+            "choices": choices, "labels": dict(_LABEL)}
+
+
+def handle_post(body) -> tuple:
+    """POST /api/modes {"action", "name", ...}: (status, payload). The app's own
+    click is the owner's yes; a model switch still raises its own card."""
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "expected a JSON object"}
+    action = str(body.get("action") or "")
+    name = str(body.get("name") or "")[:40]
+    if action == "start":
+        said = apply(_slug(name)) if _slug(name) in all_modes() else ""
+        ok = said.startswith(_slug(name).title() + " mode is on")
+    elif action == "off":
+        said = undo()
+        ok = True
+    elif action == "save":
+        said = save_mode(name, body.get("values"), str(body.get("new_name") or "")[:40])
+        ok = said.startswith("Saved")
+    elif action in ("hide", "show", "remove", "reset", "copy", "unrule"):
+        if action == "hide":
+            said, ok = hide(name), None
+        elif action == "show":
+            said, ok = restore(name), None
+        elif action == "remove":
+            said, ok = forget(name), None
+        elif action == "reset":
+            said, ok = reset(name), None
+        elif action == "copy":
+            said, ok = copy(name, str(body.get("new_name") or "")[:40]), None
+        else:
+            said, ok = remove_rules(name) if _slug(name) else "Which rule?", None
+        ok = said.startswith(("Hid ", "Removed ", "Copied ")) or " is back" in said \
+            or "already as it came" in said
+    else:
+        return 400, {"ok": False, "error": "unknown action"}
+    if not said:
+        return 404, {"ok": False, "error": f"there is no mode called {_slug(name)}"}
+    return 200, {"ok": ok, "said": said, **{k: v for k, v in view().items() if k != "ok"}}
+
+
+def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
+    """Wrap the server's GET/POST so /api/modes is answered here. Origin and
+    token are checked first, exactly like every other route."""
+    get0, post0 = handler_cls.do_GET, handler_cls.do_POST
+    if getattr(post0, "_jarvis_modes", False):
+        return "  modes      one mode for both apps (already on)"
+
+    def _allowed(self) -> bool:
+        try:
+            return bool(origin_ok(self)) and bool(token_ok(self))
+        except Exception:
+            return False
+
+    def do_GET(self):
+        route = str(getattr(self, "path", "")).split("?")[0]
+        if route != PATH:
+            return get0(self)
+        if not _allowed(self):
+            return _send(self, 403, {"ok": False, "error": "not allowed"})
+        try:
+            return _send(self, 200, view())
+        except Exception as exc:                  # noqa: BLE001 - said, not hidden
+            return _send(self, 503, {"ok": False, "error": type(exc).__name__})
+
+    def do_POST(self):
+        route = str(getattr(self, "path", "")).split("?")[0]
+        if route != PATH:
+            return post0(self)
+        if not _allowed(self):
+            return _send(self, 403, {"ok": False, "error": "not allowed"})
+        try:
+            body = read_body(self)
+            if isinstance(body, bytes):
+                body = json.loads(body.decode("utf-8") or "{}")
+        except Exception:
+            return _send(self, 400, {"ok": False, "error": "expected a JSON object"})
+        try:
+            return _send(self, *handle_post(body))
+        except Exception as exc:                  # noqa: BLE001 - said, not hidden
+            return _send(self, 503, {"ok": False, "error": type(exc).__name__})
+
+    do_GET._jarvis_modes = True                   # type: ignore[attr-defined]
+    do_POST._jarvis_modes = True                  # type: ignore[attr-defined]
+    handler_cls.do_GET = do_GET
+    handler_cls.do_POST = do_POST
+    return "  modes      one mode for both apps"
+
+
+def _send(self, code: int, payload: dict):
+    raw = json.dumps(payload).encode("utf-8")
+    try:
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+    except Exception:
+        pass
 
 
 def list_words() -> str:
@@ -1084,5 +1569,5 @@ def handle(text: str) -> Optional[str]:
     if act == "save":
         return save_current(name)
     if act == "forget":
-        return forget(name)
+        return hide(name) if re.search(r"\bhide\b", _norm(text)) else forget(name)
     return None

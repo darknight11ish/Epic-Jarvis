@@ -1010,7 +1010,9 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"projects"` is the fourth (2026-12-11): "open my projects" / "show the Atlas
 /// project" said in chat. It is `VIEWS.projects` in `brain.js`, so the page
 /// needs nothing new. Navigation only.
-pub(crate) const BRAIN_PLACES: [&str; 4] = ["history", "tutorials", "work", "projects"];
+///
+/// `"modes"` is the fifth (2026-12-27): the mode label on the Atlas bar.
+pub(crate) const BRAIN_PLACES: [&str; 5] = ["history", "tutorials", "work", "projects", "modes"];
 
 /// The event an open Brain hears a place by.
 pub(crate) const BRAIN_PLACE_EVENT: &str = "brain-place";

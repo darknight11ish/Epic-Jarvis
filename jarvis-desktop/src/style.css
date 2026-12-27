@@ -4462,3 +4462,21 @@ thead .st-cell {
     border: 1px solid CanvasText;
   }
 }
+
+/* The mode label (mode-chip.js): the preset chip's plate, in the mode's colour. */
+.mode-chip[hidden] { display: none; }
+.mode-chip-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--mode-colour, #8a93a0);
+}
+.mode-chip[data-colour="blue"] { --mode-colour: #4c8dff; }
+.mode-chip[data-colour="teal"] { --mode-colour: #1fb5a8; }
+.mode-chip[data-colour="green"] { --mode-colour: #3fae5a; }
+.mode-chip[data-colour="amber"] { --mode-colour: #d99a1c; }
+.mode-chip[data-colour="orange"] { --mode-colour: #e8702a; }
+.mode-chip[data-colour="rose"] { --mode-colour: #e0567a; }
+.mode-chip[data-colour="purple"] { --mode-colour: #9a6cf0; }
+.mode-chip[data-colour="grey"] { --mode-colour: #8a93a0; }

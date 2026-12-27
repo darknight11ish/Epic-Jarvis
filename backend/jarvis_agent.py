@@ -16667,6 +16667,16 @@ def _switched_off_addon_tools() -> set:
         return set()
 
 
+def _mode_held_tools() -> set:
+    """Tools the mode that is on holds back (jarvis_modes.tools_off), read every
+    turn. No modes on this PC, or unreadable: none."""
+    try:
+        import jarvis_modes
+        return jarvis_modes.tools_off()
+    except Exception:                                      # noqa: BLE001
+        return set()
+
+
 def offered_tools(enabled_tools) -> list:
     """The tool names a turn actually offers the model: the ones in
     `enabled_tools` that are real tools here, in TOOLS order. `None` means
@@ -16677,7 +16687,7 @@ def offered_tools(enabled_tools) -> list:
     which know other things. Offering "tools" that are not here would mean
     a turn that can only ever be told "no such tool"."""
     if enabled_tools is None:
-        off = _switched_off_addon_tools()
+        off = _switched_off_addon_tools() | _mode_held_tools()
         for combined in COMBINED_TOOLS:
             if off and all(m in off for m in combined_members(combined)):
                 off = off | {combined}
@@ -16769,6 +16779,9 @@ def offered_tools(enabled_tools) -> list:
     # like any tool this turn does not allow. Before the combined tools, so a
     # combined tool whose every member is off goes too.
     wanted -= _switched_off_addon_tools()
+    # The mode that is on may hold some tools back (jarvis_modes, 2026-12-27).
+    # It only takes away, so ending the mode gives back the switches as they are.
+    wanted -= _mode_held_tools()
     for combined in COMBINED_TOOLS:
         # A combined tool (the tool cleanup of 2026-12-12) is allowed when at
         # least one of its members is, and only then: it adds no ability of
