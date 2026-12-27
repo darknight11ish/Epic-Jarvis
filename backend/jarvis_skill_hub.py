@@ -1033,13 +1033,17 @@ _STARTS_ITSELF = re.compile(
     r"|\bcrontab\s+-|\blaunchctl\s+load\b|\bsystemctl\s+enable\b", re.I)
 
 _MASS_DELETE = re.compile(
-    r"\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)[a-z]*\b"
+    # One bounded flag word holding both r and f. Unbounded runs here let a
+    # crafted add-on ("rm -rrrr...") stall the whole PC (review, 2026-12-27).
+    r"\brm\s+-(?=[a-z]{0,20}r)(?=[a-z]{0,20}f)[a-z]{2,24}\b"
     r"|\bremove-item\b[^\n]{0,160}?\s-recurse\b"
     r"|\b(?:rmdir|rd)\s+/s\b|\bdel\s+(?:/[a-z]\s+)*/s\b"
     r"|\bformat\s+[a-z]:(?!\S)|\bmkfs(?:\.\w+)?\s", re.I)
 
 _PICTURE_LEAK = re.compile(
-    r"!\[[^\]\n]{0,80}\]\(\s*https?://[^)\s]{0,200}\?[^)\s]{0,200}?"
+    # The address part stops at the first "?", so there is one place to split
+    # and crafted text cannot make this slow.
+    r"!\[[^\]\n]{0,80}\]\(\s*https?://[^)\s?]{0,200}\?[^)\s]{0,200}?"
     r"(?:\{|<|\$|%7B|SUMMARY|CONTENT|CHAT|NOTES|DATA|SECRET|TOKEN|KEY)", re.I)
 
 _LOCKED_ARCHIVE = re.compile(
