@@ -268,4 +268,17 @@ class StoryDeskTest {
         assertNull(StoryDesk.bookFromRoute("""{"quick":"story_checkin"}"""))
         assertNull(StoryDesk.bookFromRoute(null))
     }
+
+    @Test fun copyingStopsAtTheMostThePcTakes() {
+        fun copy(size: Int, max: Long): Pair<Boolean, Int> {
+            val out = java.io.ByteArrayOutputStream()
+            val fitted = StoryDesk.copyUpTo(ByteArray(size).inputStream(), out, max)
+            return fitted to out.size()
+        }
+        assertEquals(true to 100, copy(100, 100))
+        assertEquals(false to 0, copy(101, 100))
+        val (fitted, kept) = copy(500_000, 200_000)
+        assertFalse(fitted)
+        assertTrue(kept <= 200_000)
+    }
 }

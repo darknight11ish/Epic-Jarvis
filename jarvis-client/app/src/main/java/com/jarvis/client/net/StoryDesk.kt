@@ -33,6 +33,25 @@ object StoryDesk {
     /** The largest raw piece of a recording sent to the PC. */
     const val CHUNK = 2 * 1024 * 1024
     const val UPLOAD_MAX = 1024L * 1024 * 1024
+    const val TOO_BIG = "That file is bigger than 1 GB, the most Atlas can take from the phone. Copy it " +
+        "into the person's folder on the PC instead. Nothing was sent."
+    const val NOT_COPIED = "That file could not be read. Check the phone has enough free space. Nothing was sent."
+
+    /**
+     * Copies [input] to [output] and stops as soon as it is past [max] bytes, so a file the PC
+     * would refuse never fills the phone first. True when the whole of it fitted.
+     */
+    fun copyUpTo(input: java.io.InputStream, output: java.io.OutputStream, max: Long = UPLOAD_MAX): Boolean {
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) return true
+            total += n
+            if (total > max) return false
+            output.write(buffer, 0, n)
+        }
+    }
     /** The longest dictation clip, and the most bytes its WAV may be (16 kHz mono 16-bit). */
     const val DICTATE_SECONDS = 75f
     const val DICTATE_MAX_BYTES = 80 * 16_000 * 2 + 4096

@@ -889,13 +889,16 @@ class StoryController(
         StoryDesk.Answer {
         val copy = File.createTempFile("story-add-", ".tmp", app.cacheDir)
         try {
-            val opened = runCatching {
+            // null: it could not be read or kept; false: it is over what the PC takes.
+            val fitted = runCatching {
                 app.contentResolver.openInputStream(uri)!!.use { input ->
-                    copy.outputStream().use { input.copyTo(it) }
+                    copy.outputStream().use { StoryDesk.copyUpTo(input, it) }
                 }
-            }.isSuccess
-            val sent = if (!opened) {
-                StoryDesk.Sent(false, "That file could not be opened.")
+            }.getOrNull()
+            val sent = if (fitted == null) {
+                StoryDesk.Sent(false, StoryDesk.NOT_COPIED)
+            } else if (!fitted) {
+                StoryDesk.Sent(false, StoryDesk.TOO_BIG)
             } else {
                 upload(
                     personId, nameOf(uri), copy, title, recorded = false, intoFiles = intoFiles,

@@ -1,0 +1,1 @@
+- **Phone, Story desk: a file over 1 GB is refused before it fills the phone.** The phone copied the whole file first and only then heard from the PC that it was too big. A phone with no room now says so, not "could not be opened".
