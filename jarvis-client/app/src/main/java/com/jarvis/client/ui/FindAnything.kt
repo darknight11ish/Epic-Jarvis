@@ -222,6 +222,12 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
+            id = "place.make", title = "Make your own",
+            about = "Say an idea and see how to build it with Atlas.",
+            screen = Screen.MAKE, section = null, words = "", menu = false,
+            kind = "screen",
+        ),
+        Row(
             id = "place.train-voice", title = "Train my voice",
             about = "Read short sentences so Atlas learns your voice.",
             screen = Screen.VOICE, section = null, words = "", menu = false,

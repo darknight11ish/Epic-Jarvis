@@ -849,9 +849,10 @@ def main(argv=None):
     # 2026-12-26: Share a copy joined as Command-Only, 106 -> 107.
     # 2026-12-27: the job helper joined as Switchable, 62 -> 63, and the stress test
     # (Decision lab) as Command-Only, 106 -> 107.
+    # 2026-12-27: Make your own joined as Command-Only, 113 -> 114; 209 features.
     expected_label_counts = {
         LAB_SWITCH: 66, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 113, LAB_ALWAYS: 12,
+        LAB_COMMAND: 114, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

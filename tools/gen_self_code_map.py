@@ -284,7 +284,7 @@ SUBSYSTEMS = (
                    "question and answers it on this PC in a second, with the model "
                    "asleep - timers, reminders, settings and the small honest answers.",
         "modules": (
-            "jarvis_quick", "jarvis_sayable", "jarvis_reach",
+            "jarvis_quick", "jarvis_sayable", "jarvis_make_your_own", "jarvis_reach",
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",

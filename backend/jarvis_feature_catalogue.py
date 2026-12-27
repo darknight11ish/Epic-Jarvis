@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 208 rows from features/features.json.
+The owner's feature list, as data: 209 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
+`features/features.json` (sha256 b68c0aa56767f380667f650fe24681e9667cbc5e995f68bed98cc5539b3b4420); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
+SOURCE_SHA256 = "b68c0aa56767f380667f650fe24681e9667cbc5e995f68bed98cc5539b3b4420"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -339,6 +339,18 @@ FEATURES = (
         "limit": "It only gathers cards the PC's own lists already hold; a card added while the connection catches up follows that card's own rule.",
         "surface": "both",
         "covers": ["brain.work.today", "work-and-attention"],
+    },
+    {
+        "id": "make-your-own",
+        "group": "Talking",
+        "title": "Make your own",
+        "what": "Say an idea and see how to build it with Atlas, such as a widget, a routine or a personality, or see plainly what is in the way. It can put a ready sentence in the chat box.",
+        "where": "On the PC, Everything Atlas can do, then Make your own. On the phone, the first screen, Everything Atlas can do, or Find. Or ask \"what can I build?\"",
+        "asks": "Nothing. It only fills the chat box; what you send then asks as it always does.",
+        "limit": "It knows the builders Atlas has today. It does not build anything by itself.",
+        "surface": "both",
+        "aliases": ["build your own", "what can i build", "customize atlas"],
+        "covers": [],
     },
     {
         "id": "widgets",

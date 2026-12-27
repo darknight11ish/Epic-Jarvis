@@ -539,6 +539,22 @@
     "lesson_id": "work-and-attention"
   },
   {
+    "id": "make-your-own",
+    "group": "Talking",
+    "title": "Make your own",
+    "what": "Say an idea and see how to build it with Atlas, such as a widget, a routine or a personality, or see plainly what is in the way. It can put a ready sentence in the chat box.",
+    "where": "On the PC, Everything Atlas can do, then Make your own. On the phone, the first screen, Everything Atlas can do, or Find. Or ask \"what can I build?\"",
+    "asks": "Nothing. It only fills the chat box; what you send then asks as it always does.",
+    "limit": "It knows the builders Atlas has today. It does not build anything by itself.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "build your own",
+      "what can i build",
+      "customize atlas"
+    ]
+  },
+  {
     "id": "widgets",
     "group": "Talking",
     "title": "Widgets you describe",

@@ -2411,6 +2411,9 @@ SHIPPED = (
     # Reading the phone's texts when asked and on a schedule (the owner's
     # decision, 2026-12-26) - no patch: its routes go through jarvis_brain_reads.
     "jarvis_texts.py",
+    # "Make your own": how to build an idea, or what is in the way (the owner's
+    # ask, 2026-12-27) - no patch.
+    "jarvis_make_your_own.py",
     "jarvis_bench.py"
 )
 

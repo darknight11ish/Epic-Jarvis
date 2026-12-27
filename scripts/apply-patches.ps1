@@ -3611,6 +3611,7 @@ $SHIPPED = @(
     'jarvis_ollama_update.py'     # notices a newer Ollama (GitHub, read only) and installs the official signed installer on one card; reached by chat, started by jarvis_tool_updates (2026-12-21)
     'jarvis_app_finder.py'       # "find me an app": F-Droid, GitHub and the web through your web search; installs nothing (2026-12-26)
     'jarvis_texts.py'            # reading the phone's texts when asked and on a schedule you set; the phone's switch is off by default (2026-12-26)
+    'jarvis_make_your_own.py'    # "make your own": how to build an idea, or what is in the way (2026-12-27)
     'jarvis_bench.py'
 )
 

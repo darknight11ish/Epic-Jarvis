@@ -5883,6 +5883,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _SAYABLE.fullmatch(s):
         return Intent("sayable_help")
 
+    # --- "what can I build?" and "can I make my own ...?" (2026-12-27) ---------
+    # Whole sentences only, answered from jarvis_make_your_own.py. It builds
+    # nothing: it says how, and what is in the way.
+    got = _make_own_intent(s)
+    if got is not None:
+        return got
+
     # --- "what skills and connectors do you have?" (2026-12-11) -----------------
     # Read from the skills index and the [mcp] settings, never from the model.
     if _SKILLS_CONNECTORS.fullmatch(s):
@@ -27000,6 +27007,32 @@ SEARCH_MISSING = ("Your PC's Jarvis does not have web search yet - run apply-pat
 #: sentence fell through to the model and could be answered differently each
 #: time. It is the same question as "what can you do?", so it gets the same
 #: fixed list, the same lane and no model.
+#: "What can I build?" and "how do I make Atlas my own?" (jarvis_make_your_own).
+_MAKE_OWN_OVERVIEW = re.compile(
+    r"what (?:can|could) i (?:build|make|create|customi[sz]e)"
+    r"(?: (?:here|with (?:atlas|you)|in atlas|on atlas|my own))?"
+    r"|how (?:can|do|could) i (?:make|customi[sz]e) (?:atlas|you) (?:my own|mine|your own)"
+    r"|(?:how (?:can|do) i )?make (?:atlas|you) (?:my own|mine)"
+    r"|make your own")
+#: "Can I build my own app?", "how do I make a widget?". Only the things Atlas
+#: itself builds: a general "how do I make ..." stays with the model.
+_MAKE_OWN_IDEA = re.compile(
+    r"(?:how (?:do|can|could|would) i|can i|could i) (?:make|build|create|set up) "
+    r"(?P<what>"
+    r"my own (?:new |custom )?(?:widget|routine|personality|skill|tracker|app|theme|face|voice"
+    r"|wake word|alert|reminder|tool|script)s?(?: .+)?"
+    r"|(?:a |an )(?:new |custom )?(?:widget|routine|personality|skill|tracker)(?: .+)?)")
+
+
+def _make_own_intent(s: str) -> Optional[Intent]:
+    if _MAKE_OWN_OVERVIEW.fullmatch(s):
+        return Intent("make_own", {})
+    m = _MAKE_OWN_IDEA.fullmatch(s)
+    if m:
+        return Intent("make_own", {"idea": m.group("what")})
+    return None
+
+
 _SAYABLE = re.compile(
     r"what\s+can\s+(?:you|i|jarvis)\s+(?:do|say|ask(?:\s+you)?|tell\s+you)(?:\s+here)?"
     r"|what\s+(?:should|do)\s+i\s+(?:say|ask|type)(?:\s+to\s+you)?"
@@ -43436,6 +43469,18 @@ def _run_notion(f: dict) -> Result:
                   "notion_export")
 
 
+def _run_make_own(intent: Intent) -> Result:
+    """"Make your own" (jarvis_make_your_own.py): how to build an idea, or the
+    line and three examples. Reads nothing and changes nothing."""
+    try:
+        import jarvis_make_your_own as M
+    except Exception:                                       # noqa: BLE001 - older PC
+        return Result("\"Make your own\" is not on this PC yet: run apply-patches.ps1 again.",
+                      intent.name)
+    idea = str(intent.f.get("idea") or "")
+    return Result(M.answer(idea) if idea else M.overview(), intent.name)
+
+
 def _run_sayable(intent: Intent) -> Result:
     """"Things you can say" (jarvis_sayable.py), said in one answer for "what
     can you do?" and close phrasings. No model, reads no state."""
@@ -52988,6 +53033,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_connect(f)
     if n == "sayable_help":
         return _run_sayable(intent)
+    if n == "make_own":
+        return _run_make_own(intent)
     if n == "identity_help":
         return _run_identity(intent)
     if n == "open_chat":
@@ -54247,6 +54294,7 @@ READ_ONLY_INTENTS = frozenset({
     # services and a local cache, opens no card and changes nothing, so it must
     # not clear what "cancel that" would take back.
     "parking_calendar", "parking_lookup",
+    "make_own",
     "open_app", "project_open", "open_chat", "pc_help", "personality_create",
     "personality_create_failed", "personality_create_help",
     "personality_create_refused", "personality_describe", "personality_refine",

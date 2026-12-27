@@ -388,6 +388,7 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    "make-your-own": "the page is its own walkthrough: it shows how to build each idea, with three tappable examples",
     # Reading texts (2026-12-26): one phone switch; the chat words are the lesson.
     "read-texts": "one switch on the phone, then ask in your own words; its own section says how",
     "chat-tools": "a few named buttons in an answer's own menu; each says what it does",

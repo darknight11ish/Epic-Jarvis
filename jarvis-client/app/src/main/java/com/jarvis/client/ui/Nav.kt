@@ -105,6 +105,13 @@ enum class Screen {
     FEATURES,
 
     /**
+     * "Make your own" (ui/screens/MakeScreen.kt, the owner's ask of
+     * 2026-12-27): say an idea, see how to build it. Opened from "Everything
+     * Atlas can do" and from Find.
+     */
+    MAKE,
+
+    /**
      * "Find anything" (ui/screens/FindScreen.kt, ui/FindAnything.kt): the typed
      * search over every place in the app - the phone's half of the desktop's
      * command palette (Alt+Space), built for the last of the parity audit's

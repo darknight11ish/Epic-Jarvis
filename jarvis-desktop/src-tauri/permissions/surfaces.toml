@@ -2610,6 +2610,14 @@ identifier = "features-open"
 description = "Open the read-only \"Everything Jarvis can do\" window."
 permissions = ["allow-open-features"]
 
+# "Make your own" (make.html, shown in that same window; the owner's ask of
+# 2026-12-27): the one command it has puts a sentence in the chat box, for the
+# owner to read and send. It sends nothing and raises no card.
+[[set]]
+identifier = "make-chat"
+description = "Put a \"Make your own\" sentence in the chat box, unsent."
+permissions = ["allow-make-in-chat"]
+
 # ---------------------------------------------------------------------------
 # The first-run walkthrough: closes itself, and nothing else.
 #
