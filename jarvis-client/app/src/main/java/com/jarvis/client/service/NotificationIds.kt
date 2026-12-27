@@ -106,6 +106,10 @@ object NotificationIds {
     const val BATTERY_SAVER = 0x320D
     const val BATTERY_SETUP = 0x320E
 
+    // The play queue (PlayQueuePhone): its running notice, and "tap to play".
+    const val PLAY_QUEUE = 0x320F
+    const val PLAY_QUEUE_TAP = 0x3210
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -140,6 +144,8 @@ object NotificationIds {
         "WATCH_VIDEO" to WATCH_VIDEO,
         "BATTERY_SAVER" to BATTERY_SAVER,
         "BATTERY_SETUP" to BATTERY_SETUP,
+        "PLAY_QUEUE" to PLAY_QUEUE,
+        "PLAY_QUEUE_TAP" to PLAY_QUEUE_TAP,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,

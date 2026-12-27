@@ -502,7 +502,7 @@ OFF_HIDES: dict = {
     "handsfree": {"tools": ("send_text_message",)},
     "loose-ends": {"intents": ("loose_ends", "loose_ends_read")},
     "media": {"intents": ("media_pause", "media_play", "media_next",
-                          "media_previous", "media_now")},
+                          "media_previous", "media_now", "play_queue")},
     "mood": {"intents": ("mood_phrase",)},
     "news": {"intents": ("news_add", "news_list", "news_read", "news_remove")},
     "product-check": {"tools": ("product_check",)},

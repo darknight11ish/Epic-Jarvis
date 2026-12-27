@@ -2515,6 +2515,7 @@ $SHIPPED = @(
     'jarvis_backup.py'           # one locked backup file with a recovery code shown once; restore is one card plus Windows Hello
     # --- music and video control (2026-09-27, media.patch) ---
     'jarvis_media.py'            # media.patch: play/pause/next/previous and "what's playing", no card, no model tool
+    'jarvis_play_queue.py'       # "play this, then that, then pause": the PC's play queue; no route, no card
     # --- "tell me when this page changes" (a source of jarvis_tellme.py, no patch of its own) is IN jarvis_tellme.py above
     # --- news headlines in the morning briefing (2026-09-27, news.patch) ---
     'jarvis_news.py'             # news.patch: RSS/Atom feed addresses the owner adds, headlines only, one card per feed

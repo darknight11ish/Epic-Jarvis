@@ -41,6 +41,11 @@ all, so none is built here. What "only from the owner's own words" buys:
     jarvis_gate at all, so there is no action name to give a tier to and
     nothing here can be made to ask.
 
+THE PLAY QUEUE (2026-12-27)
+jarvis_play_queue.py plays several things in order under the same rule. It reads
+`players()` to see when one has ended and calls `pause_app()` on the player it
+started.
+
 WHAT IT NEVER DOES
 Seek, change shuffle or repeat, open an app, or choose
 WHICH app's session to control (it always asks Windows for "the current
@@ -171,6 +176,21 @@ async def _now_playing_async() -> dict:
             "artist": str(getattr(info, "artist", "") or "")}
 
 
+async def _pause_app_async(app: str) -> dict:
+    """Pause ONE named player (jarvis_play_queue.py, 2026-12-27), so a queue
+    stops what it started and not whatever Windows calls current."""
+    try:
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager as Manager,
+        )
+    except ImportError:
+        return {"ok": False, "reason": "not_installed"}
+    for session in list((await Manager.request_async()).get_sessions()):
+        if str(session.source_app_user_model_id or "") == app:
+            return {"ok": bool(await session.try_pause_async())}
+    return {"ok": False, "reason": "nothing"}
+
+
 def _seconds(value) -> float:
     """A Windows time span (a timedelta, or a plain number) in seconds; 0 when unreadable."""
     try:
@@ -225,6 +245,17 @@ def _default_players() -> dict:
         return asyncio.run(_players_async())
     except ImportError:
         return {"ok": False, "reason": "not_installed"}
+    except Exception as exc:
+        return {"ok": False, "reason": type(exc).__name__}
+
+
+def pause_app(app: str) -> dict:
+    """Pause the player Windows knows as `app`. Never raises, never a card."""
+    import sys
+    if sys.platform != "win32":
+        return {"ok": False, "reason": "not_windows"}
+    try:
+        return asyncio.run(_pause_app_async(str(app or "")))
     except Exception as exc:
         return {"ok": False, "reason": type(exc).__name__}
 

@@ -1873,7 +1873,7 @@
       "name": "Play or pause what is on this PC",
       "group": "Talking",
       "surface": "both",
-      "where": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC.",
+      "where": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC. For a play queue, name the things in one sentence: \"play lofi beats on YouTube, then Yellow on Tidal, then pause for 5 minutes\". On the phone it plays on the phone; add \"on my PC\" for the PC.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1884,7 +1884,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC.",
+        "location": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC. For a play queue, name the things in one sentence: \"play lofi beats on YouTube, then Yellow on Tidal, then pause for 5 minutes\". On the phone it plays on the phone; add \"on my PC\" for the PC.",
         "search": [
           "Play or pause what is on this PC"
         ],
@@ -1892,7 +1892,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC.",
+        "location": "Say the object with the action - \"pause the music\", \"next song\", \"what's playing\". Bare \"pause\" while a focus session is running is the focus session's; it controls the media session already playing on the PC. For a play queue, name the things in one sentence: \"play lofi beats on YouTube, then Yellow on Tidal, then pause for 5 minutes\". On the phone it plays on the phone; add \"on my PC\" for the PC.",
         "search": [
           "play or pause what is on this pc"
         ],

@@ -2266,6 +2266,9 @@ private fun ConversationList(
         // full screen this list is not composed at all. It is now the sheet
         // [QuickNoteSheet], drawn above both layouts.
 
+        // The play queue on this phone (2026-12-27), only while one runs.
+        item(key = "play-queue") { PlayQueuePlate() }
+
         // "Playing on your PC" (2026-09-28): play, pause, next, previous -
         // greyed while the link is stale (rule 4), no card.
         item(key = "pc-media") {

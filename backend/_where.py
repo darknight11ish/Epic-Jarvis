@@ -752,6 +752,9 @@ SHIPPED = (
     # music and video control on this PC: play/pause/next/previous and
     # "what's playing", never a card, never a model tool (media.patch)
     "jarvis_media.py",
+    # "play this, then that, then pause": the PC's play queue, read by
+    # jarvis_quick.py; no route, no card, no patch (2026-12-27)
+    "jarvis_play_queue.py",
     # news headlines in the morning briefing: RSS/Atom feed addresses the
     # owner adds, headlines only, one card per feed (news.patch)
     "jarvis_news.py",

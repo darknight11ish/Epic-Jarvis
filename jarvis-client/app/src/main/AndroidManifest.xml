@@ -54,6 +54,15 @@
         <intent>
             <action android:name="android.provider.Telephony.SMS_DELIVER" />
         </intent>
+        <!-- The play queue (2026-12-27, service/PlayQueuePhone.kt): which
+             apps say they can play something named, so "... on <app>" can be
+             matched to an installed app without a list of apps in the code. -->
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
     </queries>
 
     <!-- "Also on my phone" (2026-09-26): the owner's tap hands an alarm to the
@@ -65,6 +74,9 @@
 
     <!-- Short haptic cues (ui/Haptics.kt). A normal install-time permission. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The play queue's timed pause must end with the screen off
+         (service/PlayQueuePhone.kt). Held only while a queue runs. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- §3.1(2). specialUse is uncapped; dataSync is not. See strings.xml. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -697,6 +709,18 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="@string/fgs_special_use_reason" />
         </service>
+        <!-- "Play this, then that, then pause" (2026-12-27,
+             service/PlayQueuePhone.kt): watches the phone's media controls
+             while a queue runs, with Skip and Stop on its notification. -->
+        <service
+            android:name=".service.PlayQueueService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="@string/fgs_play_queue_reason" />
+        </service>
+
         <!-- Its own service and its own type, not "specialUse|microphone" on
              the link: the event stream must keep running when listening is
              switched off, and listening must be stoppable on its own

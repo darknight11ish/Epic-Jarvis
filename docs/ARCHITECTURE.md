@@ -3137,6 +3137,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Play queue (2026-12-27, JARVIS-API §285), on both sides**, with one difference: the phone lists a running queue on Home with Up, Remove, Skip and Stop, while the desktop lists and edits its queue by chat only ("what's in the queue", "remove number 2 from the queue"). Each device plays its own queue; a phone's sentence ending "on my PC" goes to the PC.
+
 **The Story desk (2026-12-25, JARVIS-API §268), on both sides**, with these differences: "Family is here" also goes full screen and hides Atlas's other windows on the PC only (a phone shows one screen at a time); the optional local grammar checker is the PC's only. Both hide the same private things, and on both it is a tidy view, not a lock. The desk sends nothing out: only the PC's own model is asked, and the book cover prompt is copied by a person.
 
 **View copy (2026-12-26, JARVIS-API §271), PC only for now:** the Brain's History tab makes a locked file of ticked chat messages or Story desk pages. The phone has no such screen yet: the file is written to a folder on the PC, where the Story desk folders are.

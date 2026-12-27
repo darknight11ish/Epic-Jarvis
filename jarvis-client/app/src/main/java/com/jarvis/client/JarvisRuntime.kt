@@ -879,6 +879,7 @@ object JarvisRuntime {
      */
     fun startScreenTask(text: String?): String? {
         val app = appContext ?: return null
+        playQueueCommand(text)?.let { return it }
         // "Search the play store for ..." (the app finder, 2026-12-26): this
         // phone's own job, typed or said, with or without App control.
         com.jarvis.client.net.PlayStoreSearch.parse(text)?.let { return openPlayStore(app, it) }
@@ -1027,6 +1028,7 @@ object JarvisRuntime {
      * comes back, so a model can never flip one of these switches.
      */
     fun phoneLocalCommand(text: String?): String? {
+        playQueueCommand(text)?.let { return it }
         readMemoriesLocalCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
@@ -1044,6 +1046,17 @@ object JarvisRuntime {
         // to the PC, whose own tools and cards own these jobs.
         if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
         return null
+    }
+
+    /**
+     * "Play this, then that, then pause 5 minutes" and "skip" / "stop the
+     * queue": this phone's own play queue
+     * ([com.jarvis.client.service.PlayQueuePhone]), with or without the PC.
+     * The owner's own typed or spoken words only; "on my PC" goes to the PC.
+     */
+    private fun playQueueCommand(text: String?): String? {
+        val app = appContext ?: return null
+        return com.jarvis.client.service.PlayQueuePhone.handle(app, text, _link.value == LinkState.CONNECTED)
     }
 
     /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
