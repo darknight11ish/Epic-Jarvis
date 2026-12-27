@@ -47901,3 +47901,46 @@ anywhere.** Every route needs the normal origin and key checks AND the
   Someone else's words, stored encrypted; they reach a chat only when the
   owner attaches them as a file.
 - `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.
+
+## 285. Phone items handed back to the PC (added 2026-12-27)
+
+`POST /api/phone-sync`, from the phone only, with the normal origin and key
+checks. `backend/jarvis_phone_sync.py`; its routes ride on
+`jarvis_setup.install()`, so there is no patch. Nothing leaves this PC and no
+model is involved.
+
+Request: `{"items": [...]}`, at most 50. Each item:
+
+| Field | |
+|---|---|
+| `id` | 8-64 of `A-Za-z0-9_-`, made on the phone |
+| `kind` | `reminder`, `alarm`, `timer`, `note` or `chat` |
+| `text` | the owner's words, at most 4000 characters |
+| `made` | when, epoch seconds |
+| `due` | for the three that ring, epoch seconds |
+| `answer` | for `chat`, what the phone's model said |
+| `retry` | `true` after the owner tapped "Try again" on a refused note |
+
+Answer: `{"ok": true, "results": [{"id", "state", "why"?, "job"?, "due"?}]}`.
+
+| `state` | The phone |
+|---|---|
+| `saved` | drops it. For a ring, `job` and `due` say which PC job the phone's Clock app already rings, so the phone does not set its own alarm for it |
+| `rang` | drops it: the time had passed, so nothing was set |
+| `waiting` | keeps it: a note's approval card is up |
+| `kept` | keeps it and tries again next time (`why`: no note app set up, too many jobs, ...) |
+| `refused` | keeps it, sends it again only on "Try again" (no on the card, or no answer) |
+| `dropped` | drops it: it will never be saved (chat history off, unreadable) |
+| `unsure` | keeps it, never resends: an earlier try broke half way |
+
+A ledger (`phone-sync.json` in the settings folder) holds each id's kind, state
+and time - never a word - so a repeated send adds nothing. A note is filed by
+`jarvis_note_capture.capture()` (Obsidian, then Logseq, then Joplin) through the
+same gate and card as any note, starting "From my phone, <date time>:". A
+reminder, alarm or timer is a one-off `jarvis_schedule` job (no card). A chat
+answered by the phone is recorded in chat history when history is on, as
+`device: "phone"`, provenance `unknown`, so automatic learning never takes a
+fact from it, in one conversation per day (`phone-YYYYMMDD`).
+
+A PC without this route answers 404: the phone keeps everything and says to
+update Atlas on the PC.

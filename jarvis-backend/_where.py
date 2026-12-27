@@ -2411,7 +2411,10 @@ SHIPPED = (
     # Reading the phone's texts when asked and on a schedule (the owner's
     # decision, 2026-12-26) - no patch: its routes go through jarvis_brain_reads.
     "jarvis_texts.py",
-    "jarvis_bench.py"
+    "jarvis_bench.py",
+    # The phone's notes, reminders and chats handed back to the PC (2026-12-27).
+    # Routes ride on jarvis_setup.install() - no patch.
+    "jarvis_phone_sync.py",
 )
 
 

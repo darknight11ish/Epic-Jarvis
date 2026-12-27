@@ -1,0 +1,1 @@
+- **Phone work comes back to your PC:** notes, timers, alarms, reminders and chats your phone answered while the PC was out of reach now reach the PC when you're connected again, and one line on the phone says what synced. A time that already passed isn't set again, nothing is added twice, and Incognito chats are never sent.
