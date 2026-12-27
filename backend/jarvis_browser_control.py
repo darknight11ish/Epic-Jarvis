@@ -1277,6 +1277,34 @@ _FULL_PAGE_HTML_JS = r"""
 
 # Runs in the page after a step: resolves once nothing in the DOM has
 # changed for `quiet` ms, or after `max` ms whatever happens.
+# Is the page broken by ad blocking: its visible words and how much can be
+# clicked or typed into (jarvis_adblock.broken_reason).
+_BROKEN_JS = r"""() => ({
+  text: ((document.body && document.body.innerText) || "").slice(0, 20000),
+  controls: document.querySelectorAll(
+    'a[href],button,input,select,textarea,[role=button]').length
+})"""
+# Has a person (or Atlas's keyboard) done anything in this document? A reload
+# would throw it away. Typed boxes alone are not enough: a rich-text box, a
+# chat widget in a frame or a page that copies what you type into the box's own
+# default all look untouched (_untouched). The name is random for each run so a
+# site cannot look for it.
+_WATCH_MARK = "__w" + _secrets.token_hex(6)
+_WATCH_INPUT_JS = """(() => {
+  window.%(m)s = window.%(m)s || {touched: false};
+  const touch = e => { if (e.isTrusted) window.%(m)s.touched = true; };
+  for (const k of ['input', 'change', 'keydown', 'pointerdown', 'paste', 'drop'])
+    window.addEventListener(k, touch, true);
+})()""" % {"m": _WATCH_MARK}
+_WATCHED_JS = "() => [!!window.%(m)s, !!(window.%(m)s && window.%(m)s.touched)]" % {
+    "m": _WATCH_MARK}
+# Has anything been typed or chosen here? A second look, beside the watch above.
+_TYPED_INTO_JS = r"""() => Array.from(document.querySelectorAll('input,textarea,select')).some(
+  e => e.tagName === 'SELECT'
+    ? Array.from(e.options).some(o => o.selected !== o.defaultSelected) && e.selectedIndex > 0
+    : e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked
+    : e.type !== 'hidden' && e.value !== e.defaultValue)"""
+
 _DOM_QUIET_JS = r"""
 ([quiet, max]) => new Promise((resolve) => {
   let t = null, m = null;
@@ -1374,6 +1402,152 @@ def _drain(session: str) -> list:
     return _events.pop(session, [])
 
 
+# --------------------------------------------------------------------------
+#   Ads and trackers (jarvis_adblock.py, 2026-12-27)
+# --------------------------------------------------------------------------
+# Blocked with Chrome's own Network.setBlockedURLs, on a DevTools connection
+# kept open for the page - NOT with a Playwright route: a route's handler only
+# runs while Python is inside a Playwright call, so a window the owner is using
+# by hand would freeze. Everything here fails open and silently: a browser
+# that cannot be told simply loads the page as it always did.
+_ads: dict = {}   # session -> {"cdp", "blocked": count, "applied": bool, "manual": bool}
+
+
+def _adblock():
+    try:
+        import jarvis_adblock
+        return jarvis_adblock
+    except Exception:
+        return None
+
+
+def _apply_blocking(session: str, page, url: str, *, off: bool = False,
+                    manual: bool = False) -> None:
+    """Tell the browser what not to load while on `url`. `off` blocks nothing;
+    `manual` keeps it that way while the owner uses the window."""
+    ab = _adblock()
+    if ab is None:
+        return
+    try:
+        patterns = [] if off else ab.patterns_for(url)
+        state = _ads.get(session)
+        if state is None:
+            if not patterns:
+                return
+            cdp = page.context.new_cdp_session(page)
+            cdp.send("Network.enable", {"maxTotalBufferSize": 0, "maxResourceBufferSize": 0})
+            state = _ads[session] = {"cdp": cdp, "blocked": 0, "applied": False,
+                                     "manual": False}
+        state["cdp"].send("Network.setBlockedURLs", {"urls": patterns})
+        state["applied"] = bool(patterns)
+        state["manual"] = manual
+    except Exception:
+        _ads.pop(session, None)
+
+
+def _page_broken(session: str, page) -> Optional[str]:
+    """Why the loaded page looks broken by the blocking, or None."""
+    ab = _adblock()
+    state = _ads.get(session)
+    if ab is None or not state or state.get("blocked", 0) <= 0:
+        return None
+
+    def look():
+        seen = page.evaluate(_BROKEN_JS)
+        return ab.broken_reason(state["blocked"], seen.get("text", ""),
+                                int(seen.get("controls", 0)))
+    try:
+        why = look()
+        if why and "blank" in why:      # a slow page is not a broken one
+            page.wait_for_timeout(1500)
+            why = look()
+        return why
+    except Exception:
+        return None
+
+
+def _open_address(session: str, page, url: str, *, timeout_ms: int = _NAV_TIMEOUT_MS) -> None:
+    """Open one address with ads and trackers blocked, and if that visibly
+    broke it, once more without - keeping that only if it helped."""
+    try:
+        _load_with_blocking(session, page, url, timeout_ms)
+    finally:
+        # Where Atlas's own load ended up, with nothing done on it yet
+        # (_untouched): the only page a later plan may reload.
+        state = _ads.get(session)
+        if state:
+            state["loaded"] = getattr(page, "url", "")
+            state["acted"] = False
+
+
+def _load_with_blocking(session: str, page, url: str, timeout_ms: int) -> None:
+    ab = _adblock()
+
+    def go(off: bool) -> None:
+        # `manual` while off, so a navigation event does not switch it back on.
+        _apply_blocking(session, page, url, off=off, manual=off)
+        if session in _ads:
+            _ads[session]["blocked"] = 0
+        page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+        _settle(page, "navigate")
+
+    def tell(words: str) -> None:
+        if words:
+            _record(session, {"kind": "adblock", "message": words})
+
+    try:
+        go(False)
+    except Exception as exc:
+        if ab is None or "ERR_BLOCKED_BY_CLIENT" not in str(exc) or not ab.may_turn_off(url):
+            raise
+        go(True)
+        tell(ab.turn_off_by_atlas(url, "the page would not load at all"))
+        _apply_blocking(session, page, url)
+        return
+    why = _page_broken(session, page)
+    if not why:
+        return
+    # After a redirect the switch that matters is the one of the site the page
+    # is on, not of the address that was asked for.
+    landed = page.url if str(page.url).startswith(("http://", "https://")) else url
+    if not ab.blocking_for(landed):
+        # Already off there, but the old site's list was still in force while
+        # it loaded: load it again with nothing blocked.
+        go(True)
+        _apply_blocking(session, page, landed)
+        return
+    if not ab.may_turn_off(landed):
+        tell(f"this page may be broken by ad blocking ({why}), and blocking is kept on for "
+             "it because you set it that way")
+        return
+    blocked = _ads[session]["blocked"]
+    go(True)
+    _ads.get(session, {})["blocked"] = blocked     # judge the reload the same way
+    still = _page_broken(session, page)
+    if not still:
+        tell(ab.turn_off_by_atlas(landed, why))
+    _apply_blocking(session, page, landed)         # the switch as it now stands
+
+
+def _untouched(session: str, page) -> bool:
+    """May this page be reloaded without losing anything? Only if Atlas's own
+    navigate loaded it, Atlas has done nothing on it since, and nobody has
+    typed, clicked, pasted or dropped anything in it or in any frame of it.
+    Anything that cannot be checked means no."""
+    state = _ads.get(session) or {}
+    if state.get("acted") or not state.get("loaded") or state.get("loaded") != page.url:
+        return False
+    try:
+        main = page.main_frame
+        for frame in page.frames:
+            watching, touched = frame.evaluate(_WATCHED_JS)
+            if touched or (frame == main and not watching):
+                return False
+        return not page.evaluate(_TYPED_INTO_JS)
+    except Exception:
+        return False
+
+
 def _wire_page(session: str, page) -> None:
     """Listen for the things that must stop a run.
 
@@ -1438,6 +1612,17 @@ def _wire_page(session: str, page) -> None:
         try:
             if frame == page.main_frame:
                 _record(session, {"kind": "navigation", "url": frame.url})
+                # A link can lead to another site, with its own switch.
+                state = _ads.get(session)
+                if state and not state.get("manual"):
+                    _apply_blocking(session, page, frame.url)
+        except Exception:
+            pass
+
+    def on_request_failed(request):
+        try:
+            if session in _ads and "ERR_BLOCKED_BY_CLIENT" in str(request.failure or ""):
+                _ads[session]["blocked"] += 1
         except Exception:
             pass
 
@@ -1447,6 +1632,11 @@ def _wire_page(session: str, page) -> None:
     page.on("crash", lambda *_: _record(session, {"kind": "crash"}))
     page.on("close", lambda *_: _record(session, {"kind": "closed"}))
     page.on("framenavigated", on_nav)
+    page.on("requestfailed", on_request_failed)
+    try:                    # before the first load, so every frame gets it
+        page.add_init_script(_WATCH_INPUT_JS)
+    except Exception:
+        pass
 
 
 def _make_guard(session: str):
@@ -1604,6 +1794,7 @@ def close(session: Optional[str] = None) -> None:
         _events.pop(name, None)
         _fences.pop(name, None)
         _guards.pop(name, None)
+        _ads.pop(name, None)
         _SIGNED_IN.pop(name, None)
         if page is not None:
             try:
@@ -1735,9 +1926,9 @@ def read_page_html(session: str, url: str, *,
     target = str(url or "").strip()
     if not re.match(r"^https?://", target, re.I):
         raise RuntimeError("read_page_html needs one http(s) address")
-    page = _reader_page(str(session or "default"))
-    page.goto(target, wait_until="domcontentloaded", timeout=int(timeout_ms))
-    _settle(page, "navigate")
+    name = str(session or "default")
+    page = _reader_page(name)
+    _open_address(name, page, target, timeout_ms=int(timeout_ms))
     html = page.evaluate(_FULL_PAGE_HTML_JS, int(max_chars))
     return html if isinstance(html, str) else ""
 
@@ -1756,6 +1947,9 @@ def open_page_for_owner(session: str, url: str, *,
     if not re.match(r"^https?://", target, re.I):
         raise RuntimeError("open_page_for_owner needs one http(s) address")
     page = _reader_page(str(session or "default"))
+    # The owner is about to sign in here by hand: block nothing, so a sign-in
+    # is never broken with nobody watching.
+    _apply_blocking(str(session or "default"), page, target, off=True, manual=True)
     page.goto(target, wait_until="domcontentloaded", timeout=int(timeout_ms))
     _settle(page, "navigate")
     return str(getattr(page, "url", "") or target)
@@ -1783,6 +1977,37 @@ def _probe(page) -> list:
     except Exception as exc:
         gone = _page_gone_events(page, exc)
         return gone or [{"kind": "unresponsive"}]
+
+
+@_browser_thread
+def _unblock_for_missing(session: str, missing: list) -> bool:
+    """A control the plan needs is not on the page and something was blocked:
+    reload without blocking and see whether it appears. True if the page was
+    reloaded (so it must be read again). Only a page nothing has happened on
+    since Atlas loaded it is ever reloaded (_untouched)."""
+    ab = _adblock()
+    page = _sessions.get(session)
+    state = _ads.get(session)
+    if ab is None or page is None or not state or not state.get("applied") \
+            or state.get("blocked", 0) <= 0:
+        return False
+    try:
+        url = page.url
+        if not ab.may_turn_off(url) or not _untouched(session, page):
+            return False
+        _apply_blocking(session, page, url, off=True, manual=True)
+        page.goto(url, wait_until="domcontentloaded", timeout=_NAV_TIMEOUT_MS)
+        _settle(page, "navigate")
+        found = any(page.get_by_role(role, name=name, exact=True).count() > 0
+                    for role, name in missing)
+    except Exception:
+        return False
+    if found:
+        words = ab.turn_off_by_atlas(url, "a button or box Atlas needed was missing")
+        if words:
+            _record(session, {"kind": "adblock", "message": words})
+    _apply_blocking(session, page, url)
+    return True
 
 
 @_browser_thread
@@ -1915,8 +2140,7 @@ def _default_act(step: Step) -> Optional[str]:
             "- see _default_read"
         ) from exc
     if step.action == "navigate":
-        page.goto(step.value or "", wait_until="domcontentloaded", timeout=_NAV_TIMEOUT_MS)
-        _settle(page, "navigate")
+        _open_address(step.session, page, step.value or "")
         return None
     if step.action == "read_page":
         page_html = page.evaluate(_MAIN_CONTENT_JS, _MAX_PAGE_HTML_CHARS)
@@ -1928,6 +2152,8 @@ def _default_act(step: Step) -> Optional[str]:
         _settle(page, "scroll")
         return None
     locator = _locate(page, step)
+    if step.action in ("click", "type", "select") and step.session in _ads:
+        _ads[step.session]["acted"] = True      # never reload over this
     if step.action == "click":
         # no_wait_after: a click that leaves the fence is answered with a 204
         # (see _make_guard), a navigation Playwright never sees finish - with
@@ -2010,6 +2236,8 @@ def _event_text(ev: dict) -> str:
                 "Jarvis blocked it before it loaded")
     if kind == "navigation":
         return f"the page went to {ev.get('url')}"
+    if kind == "adblock":
+        return str(ev.get("message") or "")
     return f"the page did something unexpected ({kind})"
 
 
@@ -2040,7 +2268,8 @@ def _engine_reject(engine: str, request) -> Optional[str]:
 def plan(goal: str, session: str, requests: list, *,
          allowed_domains: Optional[list] = None,
          read: Optional[Callable[[str], dict]] = None,
-         engine: str = "visible", engine_why: str = "") -> Plan:
+         engine: str = "visible", engine_why: str = "",
+         _unblocked: Optional[list] = None) -> Plan:
     """Work out the concrete steps. Reads the current page; sends no input.
 
     `requests` is a list of dicts, each naming what the caller wants to
@@ -2104,6 +2333,14 @@ def plan(goal: str, session: str, requests: list, *,
     if omitted:
         notices.append(f"this page has {omitted} more element(s) than Jarvis reads at once "
                        f"(the limit is {_MAX_ELEMENTS}); those cannot be steps")
+    notices += _unblocked or []
+    if read is None and hooks is None and _unblocked is None:
+        missing = [(str(r.get("role", "")), _norm(r.get("name"))) for r in requests
+                   if isinstance(r, dict) and r.get("action") in _ELEMENT_ACTIONS
+                   and not _candidates(elements, str(r.get("role", "")), _norm(r.get("name")))]
+        if missing and _unblock_for_missing(session, missing):
+            return plan(goal, session, requests, allowed_domains=allowed_domains,
+                        engine=engine, engine_why=engine_why, _unblocked=notices)
     steps, unmatched = [], []
     origin: list = []      # the request each step came from, in step order
     for r in requests:
@@ -2325,6 +2562,10 @@ def describe(p: Plan) -> str:
     if signed:
         lines += [f"Atlas stays signed in to {', '.join(signed)}, so these steps run "
                   "inside your account there.", ""]
+    ab = _adblock() if p.engine == "visible" else None
+    unblocked = ab.off_sites_among(_plan_hosts(p)) if ab else []
+    if unblocked:
+        lines += [f"Ad and tracker blocking is off for {', '.join(unblocked)}.", ""]
     lines.append(f"{len(p.steps)} step(s), {CARD_WEIGHT_LINE}")
     has_final = any(s.final for s in p.steps)
     if has_final:
@@ -2443,6 +2684,9 @@ def _page_problem(look: dict, allowed: Callable[[str], bool],
     for ev in look.get("events") or []:
         kind = ev.get("kind")
         if kind == "dialog" and ev.get("type") == "alert":
+            notes.append(_event_text(ev))
+            continue
+        if kind == "adblock":
             notes.append(_event_text(ev))
             continue
         if kind == "navigation":

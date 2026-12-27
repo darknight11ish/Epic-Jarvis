@@ -245,6 +245,7 @@ number voice_graphics_card_auto
 number voice_on_graphics_card
 number watch_star_floor
 number watch_star_jump
+toggle adblock-switch
 toggle autostart
 toggle be-switch
 toggle br-senders

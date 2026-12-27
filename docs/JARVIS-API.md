@@ -23168,6 +23168,22 @@ The switch, the default and the install status are decided on the PC like every 
 
 Tests: `backend/test_obscura.py` (the command line and environment, the tool allow-list and the one fixed-argument tool, one process at a time, the start gate, every limit, the watchdog, a quiet restart after idle, a state read that never waits, a write cut off, install state, the install line - one named release, checksums printed, nothing run, parsed as PowerShell - and the owner's check against a stand-in program), `backend/test_browser_engine.py` (off by default, ON is one card and changes nothing until yes, OFF is immediate, the mode rule, no action outside an approved plan, a whole headless plan end to end, the switch re-checked on every call, the fence before a click (backslashes, name@host, `<base href>`, `role=button` with an address, `formaction`, `form=`, unreadable replies, a click that must land on the approved box, no fence means refuse), a redirect and a self-moving page pinned as after-the-load, hidden text kept from the model, own-network addresses refused, captcha and sign-in hand-over (more wording, an unlabelled password box, email-first), sign-in wording in four languages, rule 1 for typed words and addresses, secrets and message lists refused, the chatbot files' imports, the visible browser's second-card rule, outside text, the agent's tool, the routes, no proxy anywhere), `jarvis-desktop/tests/browser-engine.mjs`, `BrowserEngineTest.kt`. The stand-in for Obscura is `backend/_fake_obscura.py`.
 
+### 97.6 Ads and trackers in the visible browser (added 2026-12-27)
+
+`jarvis_adblock.py`. Atlas's visible browser window does not load a short list of advert and tracker servers (`BLOCKED_HOSTS`, written for this project, never downloaded; sign-in, payment and "are you human" servers are left off; the page's own site is never blocked). On by default. It uses Chrome's `Network.setBlockedURLs` over the browser's DevTools connection, not a request interception, so a window the owner is using by hand never waits on Atlas. It only removes requests: the site fence, the request guard, approval cards and every step check are unchanged. The window opened for a sign-in by hand (`open_page_for_owner`) blocks nothing.
+
+**Self-fix.** If something was blocked and the page came up blank, asks for the ad blocker to be turned off, would not load at all, or lacks a button or box a plan needs, Atlas reloads it once with blocking off for that one site. It keeps that only if the reload fixed it, remembers it, and says so (in the run's `notes`, or on the plan card under "While reading the page"). Planning only reloads a page that Atlas loaded and that nothing has happened on since: no step of Atlas's, nothing typed, clicked, pasted or dropped in any frame. After a redirect the exception is kept for the site the page landed on. A site the owner switched back on is never switched off again by Atlas. A page's text can at most get blocking switched off for its own site.
+
+**Routes.** No new route: `GET /api/browser/engine` also answers `"adblock": {"on", "sites": [{"site", "block", "by": "atlas"|"owner", "why", "at"}], "line", "title", "detail", "switch"}`. `POST /api/browser/engine` takes `{"adblock": {"on": bool}}` or `{"adblock": {"site": "example.com", "block": true|false|null}}` (null forgets the site) and answers `{"ok", "message", "adblock"}`. No card: it changes only what the browser loads. Both apps hold a change that stops blocking while the event stream is stale.
+
+**Kept** in `ad-blocking.json` in the settings folder; every change is in the audit log (`adblock.on`, `adblock.off`, `adblock.site`, `adblock.site_forgotten`).
+
+**By chat** (whole sentences, `jarvis_quick`): "turn off ad blocking", "turn on ad blocking", "stop blocking ads on example.com", "block ads on example.com", "which sites have ad blocking off".
+
+The windowless browser (Obscura) is not affected by any of this.
+
+Tests: `backend/test_adblock.py`; the real-browser half is in `backend/test_browser_control_live.py`.
+
 ## 98. Fill a form, see it, then send it: the picture and the second card (added 2026-09-30)
 
 The owner's decision (CLAUDE.md, "Decided 2026-09-30"; `docs/FORM-REVIEW-DESIGN.md`):

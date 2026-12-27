@@ -9356,6 +9356,20 @@ object JarvisRuntime {
         }
     }
 
+    /**
+     * Ad and tracker blocking, on the same route. [body] is from
+     * [com.jarvis.client.net.BrowserEngine]; a change that stops blocking
+     * ([loosens]) waits for a fresh link (rule 4), blocking again never does.
+     * @return what to say if it did not work, or null.
+     */
+    suspend fun setAdBlocking(body: String, loosens: Boolean): String? {
+        if (loosens) actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.setBrowserEngineMode(body) }) {
+            is ApiResult.Ok -> (r.value as? com.jarvis.client.net.DesktopWrite.Outcome.Refused)?.let { "Not changed. ${it.why}" }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
     // ---------------------- the data and maths sandbox ----------------------
     // LM-1C, 2026-10-18; backend/jarvis_sandbox_exec.py and the drop-in folder
     // plugins/ready/sandbox/. This phone only shows what the PC says and asks

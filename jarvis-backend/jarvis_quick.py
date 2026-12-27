@@ -6095,6 +6095,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "block ads on x.com", "turn off ad blocking", "which sites have ad
+    # blocking off" (2026-12-27, jarvis_adblock.py). Whole sentences only. It
+    # changes only what Atlas's browser loads, so it is at once.
+    got = _ad_blocking(s)
+    if got is not None:
+        return got
+
     # --- "start study mode", "what would travel mode change?", "undo that mode"
     # (2026-12-08, modes). Same place and for the same reason as the layout
     # sentences: its undo must not be read as "cancel that" for a reminder.
@@ -28590,6 +28597,27 @@ def _run_site_logins(intent: Intent) -> Result:
         said = None
     return Result(said or "I could not reach your website logins just now. Nothing was "
                           "changed.", intent.name)
+
+
+def _ad_blocking(s: str) -> Optional[Intent]:
+    """A whole sentence about ad and tracker blocking (jarvis_adblock.py)."""
+    try:
+        import jarvis_adblock as AB
+        if AB.parse_words(s) is not None:
+            return Intent("ad_blocking", {"words": s})
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None
+
+
+def _run_ad_blocking(intent: Intent) -> Result:
+    try:
+        import jarvis_adblock as AB
+        said = AB.handle_words(intent.f.get("words", ""))
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = None
+    return Result(said or "I could not reach the ad blocker just now. Nothing was changed.",
+                  intent.name)
 
 
 def _run_ui_layout(intent: Intent) -> Result:
@@ -54008,6 +54036,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_ui_layout(intent)
     if n == "site_logins":
         return _run_site_logins(intent)
+    if n == "ad_blocking":
+        return _run_ad_blocking(intent)
     if n == "modes":
         return _run_modes(intent)
     if n == "standing_rules":

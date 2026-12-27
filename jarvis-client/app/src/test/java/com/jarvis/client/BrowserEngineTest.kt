@@ -36,6 +36,8 @@ class BrowserEngineTest {
     }
     private val words: JsonObject = table["words"]!!.jsonObject
 
+    private fun obj(text: String): JsonObject = JarvisJson.parseToJsonElement(text) as JsonObject
+
     private fun w(key: String): String = words[key]!!.jsonPrimitive.content
 
     @Test
@@ -180,5 +182,39 @@ class BrowserEngineTest {
             BrowserEngine.WAITING_LINE,
         ).joinToString(" ").lowercase()
         assertFalse(all.contains("proxy"))
+    }
+
+    // ------------------------------------------------ ads and trackers
+
+    @Test
+    fun `the ad blocker is read from the same answer, and is nothing on an older PC`() {
+        assertNull(BrowserEngine.adBlock(obj("""{"obscura":false}""")))
+        val ads = BrowserEngine.adBlock(
+            obj(
+                """{"adblock":{"on":true,"line":"On, except for 1 site.","title":"Ads and trackers",""" +
+                    """"detail":"d","switch":"Block ads and trackers",""" +
+                    """"sites":[{"site":"example.com","block":false,"by":"atlas","why":"the page came up blank"}]}}""",
+            ),
+        )!!
+        assertTrue(ads.on)
+        assertEquals(
+            "example.com: not blocked (Atlas: the page came up blank)",
+            ads.sites.single().words,
+        )
+    }
+
+    @Test
+    fun `the ad blocker is sent a switch or one website`() {
+        assertEquals("""{"adblock":{"on":false}}""", BrowserEngine.adBlockBody(false))
+        assertEquals(
+            """{"adblock":{"site":"example.com","block":false}}""",
+            BrowserEngine.adSiteBody(" example.com ", false),
+        )
+        assertEquals(
+            """{"adblock":{"site":"example.com","block":null}}""",
+            BrowserEngine.adSiteBody("example.com", null),
+        )
+        assertNull(BrowserEngine.adSiteBody("nodot", false))
+        assertNull(BrowserEngine.adSiteBody("two words.com", false))
     }
 }

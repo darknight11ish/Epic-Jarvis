@@ -971,6 +971,10 @@ SHIPPED = (
     # [web_tasks] switch - search then book, per-site logins and the rest.
     # Library only, no route and no patch: jarvis_agent imports it.
     "jarvis_web_tasks.py",
+    # Ads and trackers blocked in Atlas's browser, with a per-site switch and a
+    # self-fix for a site that breaks (2026-12-27). Library only: its switch
+    # shares /api/browser/engine, and jarvis_browser_control imports it.
+    "jarvis_adblock.py",
     # "Ask several and compare": several of the conversations above, ONE
     # card, ONE summary. No patch of its own: jarvis_chatbot.py loads it and
     # chatbot-routes.patch already installs the routes that reach it.
