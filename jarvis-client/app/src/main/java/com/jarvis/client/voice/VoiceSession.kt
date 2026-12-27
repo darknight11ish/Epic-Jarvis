@@ -69,6 +69,8 @@ class VoiceSession(
      * (ClientSettings, [HeardSound]). Read each time [heardYou] is called.
      */
     private val heardSoundOn: () -> Boolean = { false },
+    /** "Tidy what I say" on this phone (ClientSettings). Used only when the PC can. */
+    private val tidySpeechOn: () -> Boolean = { false },
     /**
      * What a press does while Atlas is busy ([MicPress]); the PC's one value,
      * as this phone last heard it. Read at the press.
@@ -1668,7 +1670,7 @@ class VoiceSession(
         if (_phase.value != Phase.OFF) {
             return Dictated.Nothing("Atlas is busy with a voice turn. Try again in a moment.")
         }
-        return Dictation.run(recorder, api, onLevel, stopWhen)
+        return Dictation.run(recorder, api, onLevel, stopWhen, tidy = tidyNow())
     }
 
     /**
@@ -1698,8 +1700,10 @@ class VoiceSession(
         if (!status.value.dictateUsable) {
             return Dictated.Nothing("Voice drafts need the newest Atlas on your PC.")
         }
-        return Dictation.send(api, wav)
+        return Dictation.send(api, wav, tidyNow())
     }
+
+    private fun tidyNow(): Boolean = tidySpeechOn() && status.value.dictate.tidy
 
     /** Plays one piece back through the phone's speaker. */
     suspend fun playDraftPiece(wav: ByteArray) {

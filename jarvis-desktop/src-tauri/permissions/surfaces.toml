@@ -80,6 +80,8 @@ permissions = [
   "allow-get-floating",
   "allow-set-floating",
   "allow-set-progress-box",
+  # "Turn tidying what I say on", asked in chat (tidy.rs).
+  "allow-set-tidy-speech",
 ]
 
 # The HUD's saved layout (H1 of the editable-HUD design, 2026-10-21; Gemini

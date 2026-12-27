@@ -33,6 +33,7 @@ export const PC_KEYS = Object.freeze({
   progress_box: ["on", "off"],
   follow_system: ["on", "off"],
   heard_sound: ["on", "off"],
+  tidy_speech: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
   // The one Motion setting (2026-12-21) and its Custom areas: motion.js.
@@ -202,6 +203,9 @@ export async function applyAppSetting(change, deps) {
         await deps.invoke("set_theme", { theme: THEME_IDS[change.value] });
         return "";
       }
+      case "tidy_speech":
+        await deps.invoke("set_tidy_speech", { on });
+        return "";
       case "heard_sound":
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":

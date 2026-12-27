@@ -206,6 +206,7 @@ CLASSIFICATION = {
     "/api/needs-input": ("ported", "The chats where Atlas asked you something and is waiting are listed with their question cards, and an answer carries that chat on with the words typed for you. Desktop: Brain, History, Needs input (needs-input.js, get_needs_input, brain_continue_chat with a reply). Phone: the top of History (net/NeedsInput.kt, QuestionCard.kt). A card only sends words; anything it starts still asks first."),
     # Tap-to-fix for dictation (2026-12-22): the word list and learned fixes,
     # kept on the PC (backend/jarvis_voice_fixes.py).
+    "/api/tidy": ("ported", "Tidy up (2026-12-27): spelling and grammar of one box, shown with Undo. Desktop: the chat box and Brain notes (tidy.rs, tidy.js). Phone: the chat box, notes and the Story desk page (TidyText.kt, TidyBar.kt). The desktop Story desk has its own on-device checker (story_grammar.rs). ARCHITECTURE section 8."),
     "/api/voice/fixes": ("ported", "The owner's words and the fixes learned from tapping a wrong word after Dictate, kept on the PC. Desktop: the words under the box (tap-words.js, voice_fix) and My words in Settings, Voice (voice-words-settings.js). Phone: the same words under the chat box and a note (HeardWordsStrip) and My words on the Voices screen (MyWordsPlate)."),
     # "What left this PC" (2026-12-21): every outside connection, kept on the PC
     # (backend/jarvis_outside_log.py; inventory in docs/OUTSIDE-EXITS.md).

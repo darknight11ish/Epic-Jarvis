@@ -192,8 +192,14 @@ def _lane() -> tuple:
             url = jarvis_models.ollama_url_on_this_pc()
         except Exception:
             url = None
-    model = _STATE["model"] or os.environ.get("JARVIS_LOCAL_MODEL") or MAIN_MODEL_DEFAULT
-    return str(url or "http://127.0.0.1:11434").rstrip("/"), model
+    model = _STATE["model"] or os.environ.get("JARVIS_LOCAL_MODEL")
+    if not model:
+        try:                    # the model chat already has loaded, not a second one
+            import jarvis_models
+            model = jarvis_models.current_model()
+        except Exception:
+            model = None
+    return str(url or "http://127.0.0.1:11434").rstrip("/"), str(model or MAIN_MODEL_DEFAULT)
 
 
 def _is_loopback(url: str) -> bool:
@@ -286,7 +292,8 @@ def polish(cleaned: str) -> dict:
     return {"text": cleaned, "polished": False}
 
 
-def handle(cleaned: str, *, redo_ok: bool = False, now: Optional[float] = None) -> dict:
+def handle(cleaned: str, *, redo_ok: bool = False, now: Optional[float] = None,
+           finish: Optional[Callable] = None) -> dict:
     """What jarvis_speech.hear() hands the desktop for a polished clip:
     {"text", "polished", "rewrite", "replaces_chars", "reason"}.
 
@@ -299,6 +306,10 @@ def handle(cleaned: str, *, redo_ok: bool = False, now: Optional[float] = None) 
     command = parse_command(cleaned) if redo_ok else None
     if command is None:
         out = polish(cleaned)
+        if out["text"] and finish:
+            # Before it is remembered, so a later change works on exactly what
+            # was typed ("new line" and the owner's own words included).
+            out["text"] = finish(out["text"])
         if out["text"]:
             remember(out["text"], now=now)
         return {"text": out["text"], "polished": out["polished"], "rewrite": False,

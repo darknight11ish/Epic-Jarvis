@@ -6784,6 +6784,7 @@ private fun Composer(
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
         var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
+        var tidyAsk by remember { mutableStateOf<com.jarvis.client.ui.parts.TidyAsk?>(null) }
         // Side by side, not a row each: every row here is a row the chat and
         // an approval card do not get. An open voice draft takes its own line.
         FlowRow(
@@ -6793,11 +6794,14 @@ private fun Composer(
             com.jarvis.client.ui.parts.DictateButton(
                 onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
                 onHeard = { heardWords = it },
+                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
             )
             com.jarvis.client.ui.parts.VoiceDraftBar(
                 onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
                 onHeard = { heardWords = it },
+                onCommand = { tidyAsk = com.jarvis.client.ui.parts.TidyAsk(it) },
             )
+            com.jarvis.client.ui.parts.TidyBar(text, actions.onDraftChange, ask = tidyAsk)
         }
         com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }

@@ -83,6 +83,8 @@ internal fun WakeWordSwitchesCard(
     onOneMoment: ((Boolean) -> Unit)? = null,
     heardSound: Boolean? = null,
     onHeardSound: ((Boolean) -> Unit)? = null,
+    tidySpeech: Boolean? = null,
+    onTidySpeech: ((Boolean) -> Unit)? = null,
     keepReading: Boolean? = null,
     onKeepReading: ((Boolean) -> Unit)? = null,
     hapticLevel: com.jarvis.client.ui.HapticLevel? = null,
@@ -566,6 +568,34 @@ internal fun WakeWordSwitchesCard(
                 enabled = true,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onHeardSound(!heardSound) },
+            )
+        }
+
+        // "Tidy what I say" (2026-12-27): this phone's own; the desktop has its own.
+        if (tidySpeech != null && onTidySpeech != null) {
+            Gap(12)
+            Text(
+                "Tidy what I say",
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                if (tidySpeech) {
+                    "On. Dictate takes out false starts and fixes punctuation, a few seconds slower. " +
+                        "Say \"make it shorter\" or \"undo that\" to change the words in the box."
+                } else {
+                    "Off. Dictate writes what you said, without the \"um\"s."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(6)
+            Secondary(
+                text = if (tidySpeech) "Write it as I say it" else "Tidy my words",
+                enabled = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onTidySpeech(!tidySpeech) },
             )
         }
 

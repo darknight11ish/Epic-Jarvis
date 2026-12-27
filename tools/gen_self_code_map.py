@@ -638,6 +638,7 @@ SUBSYSTEMS = (
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
                   "backend/test_live.py", "backend/test_voice_flow.py", "backend/test_polish.py",
+                  "backend/test_tidy.py",
                   "backend/test_voices.py", "backend/test_read_aloud.py",
                   "backend/test_mic_press.py"),
         "docs": ("docs/DESIGN-VOICE-BARGE-IN.md", "docs/VOICESTUDIO.md", "docs/ARCHITECTURE.md"),

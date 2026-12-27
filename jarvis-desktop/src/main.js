@@ -426,6 +426,9 @@ const $ = (id) => document.getElementById(id);
 /** Set once the prompt coach is mounted (see "Coach this" below). */
 let coachBoxChanged = () => {};
 
+/** "Tidy up" for the chat box (tidy.js), made where Dictate is set up. */
+let tidier = null;
+
 const dom = {
   root: document.documentElement,
   reactor: $("reactor"),
@@ -7533,7 +7536,7 @@ const tapWords = $("heard-words")
   : null;
 
 /** "Tidy up" for the chat box, and a spoken "make it shorter" (tidy.js). */
-const tidier = $("tidy") && $("tidy-strip")
+tidier = $("tidy") && $("tidy-strip")
   ? createTidy({
       invoke: invokeStrict,
       box: $("prompt"),

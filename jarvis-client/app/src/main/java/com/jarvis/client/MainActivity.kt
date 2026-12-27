@@ -1448,6 +1448,8 @@ class MainActivity : FragmentActivity() {
         val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val keepReadingOn by JarvisRuntime.settings.keepReading.collectAsState()
+        val tidySpeechOn by JarvisRuntime.settings.tidySpeech.collectAsState()
+        val tidyVoice by JarvisRuntime.voice.status.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Mic button while Atlas is busy" - the PC's one choice.
         val micPressNow by JarvisRuntime.settings.micPress.collectAsState()
@@ -1552,6 +1554,9 @@ class MainActivity : FragmentActivity() {
             // And whether the "I heard you" sound plays.
             heardSound = heardSoundOn,
             onHeardSound = { on -> JarvisRuntime.settings.setHeardSound(on) },
+            // Offered only when the PC can tidy.
+            tidySpeech = tidySpeechOn.takeIf { tidyVoice.dictate.tidy },
+            onTidySpeech = { on -> JarvisRuntime.settings.setTidySpeech(on) },
             keepReading = keepReadingOn,
             onKeepReading = { on -> JarvisRuntime.settings.setKeepReading(on) },
             hapticLevel = hapticLevelNow,
@@ -2589,6 +2594,9 @@ class MainActivity : FragmentActivity() {
                 "heard_sound" ->
                     if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
                     else settings.setHeardSound(on)
+                "tidy_speech" ->
+                    if (settings.tidySpeech.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setTidySpeech(on)
                 "keep_reading" ->
                     if (settings.keepReading.value == on) JarvisRuntime.setNotice(already)
                     else settings.setKeepReading(on)

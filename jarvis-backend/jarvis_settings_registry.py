@@ -5236,6 +5236,12 @@ APP_SETTINGS: tuple = (
                 "the heard you sound"),
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
+    # "Tidy what I say" (2026-12-27): dictation arrives tidied by the PC's model.
+    AppSetting("tidy_speech", "Tidy what I say", (APP_PC, APP_PHONE),
+               ("tidy what i say", "tidying what i say", "tidy my dictation",
+                "tidying my dictation", "tidy dictation"),
+               pc_row="vt-tidy",
+               noun="tidying what you say"),
     # The phone only: the desktop already reads on when a new message is sent.
     AppSetting("keep_reading", "When I send a new message, keep reading aloud", (APP_PHONE,),
                ("keep reading aloud when i send a new message", "keep reading aloud",

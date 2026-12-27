@@ -172,6 +172,7 @@ await check("the bar holds exactly the commands it calls, and no more", () => {
   assert.deepEqual(listed, [
     "allow-get-floating", "allow-get-theme-prefs", "allow-set-floating",
     "allow-set-progress-box", "allow-set-theme", "allow-set-theme-follow-system",
+    "allow-set-tidy-speech",
   ]);
   const src = read("src/app-settings-route.js");
   const called = [...new Set([...src.matchAll(/invoke\("([a-z_]+)"/g)].map((m) => m[1]))].sort();

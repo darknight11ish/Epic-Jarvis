@@ -4414,14 +4414,13 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         if source in (SOURCE_TALK_POLISHED, SOURCE_TALK_POLISHED_REDO):
             try:
                 import jarvis_polish
-                done = jarvis_polish.handle(cleaned, redo_ok=source == SOURCE_TALK_POLISHED_REDO)
+                done = jarvis_polish.handle(cleaned, redo_ok=source == SOURCE_TALK_POLISHED_REDO,
+                                            finish=finish_dictation)
             except Exception:
                 # No jarvis_polish.py, or it failed: the plainly cleaned words,
                 # which is what talk-to-type has always typed.
                 done = None
             if done is not None:
-                if not done.get("rewrite"):
-                    done = {**done, "text": finish_dictation(done["text"])}
                 return Heard(True, text=done["text"], engine=engine, reason=done["reason"],
                              polished=done["polished"], rewrite=done["rewrite"],
                              replaces_chars=done["replaces_chars"], **quiet)

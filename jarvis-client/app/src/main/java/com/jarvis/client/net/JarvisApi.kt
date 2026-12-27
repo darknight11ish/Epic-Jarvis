@@ -5005,6 +5005,10 @@ class JarvisApi(
      * answer leaves the button hidden rather than showing one that posts audio
      * into a 404.
      */
+    /** "Tidy up" one box's words ([TidyText]). Changes nothing on the PC. */
+    suspend fun tidy(text: String, how: String?): ApiResult<Pair<Int, JsonObject?>> =
+        postTold("/api/tidy", TidyText.body(text, how))
+
     /** Tap-to-fix's list, kept on the PC (docs/JARVIS-API.md). */
     suspend fun voiceFixes(): ApiResult<JsonObject> = probe("/api/voice/fixes")
 
@@ -5743,6 +5747,8 @@ class JarvisApi(
 
         /** Dictation into a text box (2026-12-10): words only, never a chat turn. */
         const val SOURCE_DICTATE = "dictate"
+        /** Dictation with "Tidy what I say" on. Sent only when the PC says `dictate.tidy`. */
+        const val SOURCE_DICTATE_POLISHED = "dictate_polished"
         const val SOURCE_WAKE_WORD = "wake_word"
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
