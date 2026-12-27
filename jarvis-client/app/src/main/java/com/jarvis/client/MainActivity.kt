@@ -5624,6 +5624,16 @@ class MainActivity : FragmentActivity() {
                                                 draftCoached = false
                                             }
                                         }
+                                    } else if (pic == null && doc == null && shared == null &&
+                                        JarvisRuntime.phoneModelTyped(text)
+                                    ) {
+                                        // "Help me choose a model for my phone",
+                                        // "test my phone model": answered in the
+                                        // chat by this phone, never sent to the
+                                        // PC (phonemodel/PhoneModelChat.kt).
+                                        draft = ""
+                                        draftPasted = false
+                                        draftCoached = false
                                     } else if (pic == null) {
                                         draft = ""
                                         draftPasted = false
@@ -5690,7 +5700,11 @@ class MainActivity : FragmentActivity() {
                                     // never cut off (net/SideQuestions.kt). With no task
                                     // running, or one side question already out, they
                                     // wait in line as before.
-                                    val aside = plain &&
+                                    // A sentence about this phone's model is
+                                    // answered here at once, never queued for
+                                    // the PC (phonemodel/PhoneModelChat.kt).
+                                    val mine = plain && JarvisRuntime.phoneModelTyped(text)
+                                    val aside = !mine && plain &&
                                         text.trim().length <= com.jarvis.client.net.FollowUpQueue.MAX_CHARS &&
                                         com.jarvis.client.net.SideQuestions.shouldAskOnTheSide(
                                             streaming = JarvisRuntime.chat.streaming.value,
@@ -5698,7 +5712,7 @@ class MainActivity : FragmentActivity() {
                                             sideInFlight = JarvisRuntime.sideQuestions.inFlight(),
                                         ) &&
                                         JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted, draftCoached))
-                                    if (aside) {
+                                    if (mine || aside) {
                                         draft = ""
                                         draftPasted = false
                                         draftCoached = false

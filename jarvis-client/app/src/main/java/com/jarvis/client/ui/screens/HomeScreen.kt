@@ -6488,6 +6488,9 @@ private fun Composer(
     state.phoneOffer?.let {
         com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
     }
+    // Choosing, downloading or testing the phone's model (phonemodel/).
+    val phoneModelCard by com.jarvis.client.JarvisRuntime.phoneModelCard.collectAsState()
+    phoneModelCard?.let { com.jarvis.client.ui.parts.PhoneModelCardView(it) }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
