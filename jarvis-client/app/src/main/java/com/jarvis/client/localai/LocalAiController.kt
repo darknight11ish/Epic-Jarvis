@@ -104,6 +104,10 @@ class LocalAiController(
     private val wallClockMillis: () -> Long = { System.currentTimeMillis() },
     /** The owner's chosen personality, as last heard from the PC; null for plain Atlas. */
     private val persona: () -> LocalPersona? = { null },
+    /** Told a model's file name once it is deleted, so its working files can go too. */
+    private val onModelDeleted: (String) -> Unit = {},
+    /** Android says memory is running out, and the owner lets Atlas free the model then. */
+    private val lowMemory: () -> Boolean = { false },
 ) {
 
     /** How the last successful load went, for the speed test to report. */
@@ -285,7 +289,9 @@ class LocalAiController(
         if (closed) return
         if (_state.value.busy || _state.value.generating) return
         if (_state.value.loadedModel == name) unload()
-        val deleted = withContext(dispatcher) { store.delete(name) }
+        val deleted = withContext(dispatcher) {
+            store.delete(name).also { gone -> if (gone) runCatching { onModelDeleted(name) } }
+        }
         refreshModels()
         _state.update {
             it.copy(
@@ -441,6 +447,13 @@ class LocalAiController(
     suspend fun send(text: String, systemPrompt: String = LocalAiPrompt.SYSTEM) {
         val prompt = text.trim()
         if (closed || prompt.isEmpty()) return
+        // The crisis check (offline/PhoneCrisis.kt): the PC's fixed words, and
+        // the model does not run. Not added to the chat, so it is never sent
+        // to the model as an earlier turn either.
+        if (com.jarvis.client.offline.PhoneCrisis.crisis(prompt)) {
+            notice(com.jarvis.client.offline.PhoneCrisis.plain(com.jarvis.client.offline.PhoneCrisis.reply(repeat = false, spoken = false)), problem = false)
+            return
+        }
         val current = _state.value
         if (!current.switchOn) {
             notice(LocalAiWords.TURN_ON_FIRST, problem = true)
@@ -771,6 +784,14 @@ class LocalAiController(
      */
     suspend fun tick() {
         if (closed) return
+        val now = _state.value
+        if (now.engine == EngineState.READY && !now.generating && !now.busy &&
+            policy.quietFor(LocalEnginePolicy.LOW_MEMORY_QUIET_MILLIS) && lowMemory()
+        ) {
+            unload()
+            _state.update { it.copy(notice = LocalAiWords.LOW_MEMORY_NOTE, noticeIsProblem = false) }
+            return
+        }
         when (policy.decide()) {
             LocalEnginePolicy.Decision.StopAtHardCap -> stopRequested.set(true)
 

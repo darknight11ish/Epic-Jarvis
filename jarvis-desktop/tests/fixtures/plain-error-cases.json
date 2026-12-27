@@ -379,7 +379,7 @@
    {
     "id": "warm",
     "label": "Warm and brief (default)",
-    "why": "Friendly and short, like a helpful person. No gushing, no filler and no emoji unless you use them."
+    "why": "Friendly and short, like a helpful person. No gushing, no filler and an emoji only now and then."
    },
    {
     "id": "plain",

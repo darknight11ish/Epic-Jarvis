@@ -642,6 +642,26 @@
         "fired": []
       }
     },
+    "texts_check": {
+      "listed": true,
+      "tag": "text check",
+      "snoozable": false,
+      "kind_module": "jarvis_texts",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
+    },
     "mode": {
       "listed": true,
       "tag": "scheduled mode",

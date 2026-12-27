@@ -11,7 +11,7 @@ import com.jarvis.client.net.SignedApproval
  * they decide who may use THIS phone, not what Jarvis may do. The PC's own
  * permission gate is unchanged by any of it.
  *
- * Five settings, all off or at today's behaviour by default:
+ * Five settings (and a few added later), all off or at today's behaviour by default:
  *
  * - [Security.appLock]: opening Jarvis needs the fingerprint or phone PIN.
  * - [Security.relockAfter]: how long Jarvis may be away before it locks again.
@@ -22,7 +22,9 @@ import com.jarvis.client.net.SignedApproval
  *   is today's rule (every risky card asks, the small ones included) and
  *   [ApprovalCheck.EVERY] asks on every card.
  * - [Security.privateLists]: Mind's memory lists stay hidden behind a Show.
- * - [Security.method]: fingerprint or PIN, or fingerprint only.
+ * - [Security.method]: the same lock as this phone (fingerprint, strong face,
+ *   PIN, pattern or password), fingerprint only, or Atlas's own PIN or
+ *   pattern (the owner, 2026-12-26; `data/AtlasLock.kt`).
  *
  * Loosening any of them needs a successful check first; tightening is
  * instant ([SecurityRules.loosens]). Denying an approval is never gated.
@@ -85,6 +87,11 @@ data class Security(
      * itself stays on.
      */
     val allowCapture: Boolean = false,
+    /**
+     * With Atlas's own PIN or pattern ([CheckMethod.ownLock]): the
+     * fingerprint is accepted too. Means nothing with the other two methods.
+     */
+    val atlasFingerprint: Boolean = false,
 ) {
     /**
      * True when the owner has asked for anything stricter than the defaults.
@@ -95,7 +102,7 @@ data class Security(
      */
     val anyLockOn: Boolean
         get() = appLock || approvals == ApprovalCheck.EVERY || privateLists ||
-            method == CheckMethod.FINGERPRINT_ONLY
+            method == CheckMethod.FINGERPRINT_ONLY || method.ownLock != null
 }
 
 /** How long Jarvis may be out of sight before opening it needs the check again. */
@@ -161,12 +168,29 @@ enum class ApprovalCheck(val wire: String, val label: String) {
 
 /** What counts as "it is you". */
 enum class CheckMethod(val wire: String, val label: String) {
-    /** A strong fingerprint (or face, where Android rates it strong), or the phone's PIN. */
-    FINGERPRINT_OR_PIN("fingerprint_or_pin", "Fingerprint or PIN"),
+    /**
+     * The same as unlocking the phone: a strong fingerprint (or face, where
+     * Android rates it strong), or the phone's PIN, pattern or password.
+     */
+    FINGERPRINT_OR_PIN("fingerprint_or_pin", "Same as this phone"),
 
     /** A strong fingerprint (or strong face) only. No PIN. */
     FINGERPRINT_ONLY("fingerprint_only", "Fingerprint only"),
+
+    /** A PIN that only opens Atlas. */
+    ATLAS_PIN("atlas_pin", "Atlas PIN"),
+
+    /** A pattern that only opens Atlas. */
+    ATLAS_PATTERN("atlas_pattern", "Atlas pattern"),
     ;
+
+    /** Atlas's own lock this method uses, or null when Android does the checking. */
+    val ownLock: AtlasLock.Kind?
+        get() = when (this) {
+            ATLAS_PIN -> AtlasLock.Kind.PIN
+            ATLAS_PATTERN -> AtlasLock.Kind.PATTERN
+            FINGERPRINT_OR_PIN, FINGERPRINT_ONLY -> null
+        }
 
     companion object {
         fun fromWire(s: String?): CheckMethod = entries.firstOrNull { it.wire == s } ?: FINGERPRINT_OR_PIN
@@ -186,7 +210,7 @@ enum class CheckOutcome {
 
     /**
      * This phone has no way to check at all with the chosen method: nothing
-     * set up (no fingerprint, and - for "Fingerprint or PIN" - no screen lock
+     * set up (no fingerprint, and - for any choice but "Fingerprint only" - no screen lock
      * either), or no hardware. What happens then is [SecurityRules]' call.
      */
     UNAVAILABLE,
@@ -432,6 +456,17 @@ object SecurityRules {
                 else -> Unit
             }
         }
+        val own = s.method.ownLock
+        if (own != null) {
+            val first = if (s.atlasFingerprint) "your fingerprint or Atlas ${own.word}" else "your Atlas ${own.word}"
+            // A signed approval also needs Android's own check: the PC trusts
+            // only the key that Android unlocks. With the fingerprint allowed,
+            // one touch does both.
+            val thenAndroid = signed == SignedApproval.State.ON && !s.atlasFingerprint &&
+                (item.alwaysChecked || riskyByToday(item))
+            return "Approve asks for $first" +
+                if (thenAndroid) ", then your fingerprint or the phone's PIN." else "."
+        }
         return if (s.method == CheckMethod.FINGERPRINT_ONLY) {
             APPROVE_ASKS_FINGERPRINT
         } else {
@@ -674,6 +709,15 @@ object SecurityRules {
             ScreenNever.removes(from.neverApps, to.neverApps)
 
     /**
+     * True when the lock itself changes: what counts as you, or whether the
+     * fingerprint also works with Atlas's own lock. Any such change asks for
+     * the CURRENT lock first, even a stricter one (the owner, 2026-12-26) -
+     * or someone holding the unlocked phone could set a PIN of their own.
+     */
+    fun lockChanged(from: Security, to: Security): Boolean =
+        from.method != to.method || from.atlasFingerprint != to.atlasFingerprint
+
+    /**
      * How much asking each choice does, smallest first: Small cards, then
      * Risky only (today's rule), then Every approval. Moving DOWN this ladder
      * is a loosening, so it asks for the fingerprint or PIN first.
@@ -725,6 +769,17 @@ object SecurityRules {
                 "Set one in Android's Settings (Security, Screen lock)."
         }
 
+    /** What the lock screen says opens Atlas. */
+    fun lockedDetail(s: Security): String {
+        val own = s.method.ownLock
+        return when {
+            own != null && s.atlasFingerprint -> "Use your fingerprint or Atlas ${own.word} to open it."
+            own != null -> "Use your Atlas ${own.word} to open it."
+            s.method == CheckMethod.FINGERPRINT_ONLY -> "Use your fingerprint to open it."
+            else -> "Use your fingerprint or the phone's PIN, pattern or password to open it."
+        }
+    }
+
     /** One line for the Security card on Checks. */
     fun summary(s: Security): String {
         val swipeOff = (if (s.swipeDecides) "" else " $SWIPE_OFF_SUMMARY") +
@@ -747,6 +802,7 @@ object SecurityRules {
             )
             if (s.privateLists) add("memory lists hidden")
             if (s.method == CheckMethod.FINGERPRINT_ONLY) add("fingerprint only")
+            s.method.ownLock?.let { add("Atlas's own ${it.word}") }
         }
         return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + "." + swipeOff
     }
@@ -807,6 +863,7 @@ object SecurityRules {
         KEY_HEADSET_LIVE to s.headsetStartsLive.toString(),
         KEY_NEVER_APPS to ScreenNever.toStored(s.neverApps),
         KEY_ALLOW_CAPTURE to s.allowCapture.toString(),
+        KEY_ATLAS_FINGERPRINT to s.atlasFingerprint.toString(),
     )
 
     /**
@@ -831,6 +888,8 @@ object SecurityRules {
         neverApps = ScreenNever.fromStored(get(KEY_NEVER_APPS)),
         // Missing or unreadable reads as OFF: screenshots stay blocked.
         allowCapture = get(KEY_ALLOW_CAPTURE) == "true",
+        // Missing or unreadable reads as OFF: only the Atlas PIN or pattern.
+        atlasFingerprint = get(KEY_ATLAS_FINGERPRINT) == "true",
     )
 
     const val KEY_APP_LOCK = "security_app_lock"
@@ -844,6 +903,14 @@ object SecurityRules {
     const val KEY_HEADSET_LIVE = "headset_starts_live"
     const val KEY_NEVER_APPS = "security_never_apps"
     const val KEY_ALLOW_CAPTURE = "security_allow_capture"
+    const val KEY_ATLAS_FINGERPRINT = "security_atlas_fingerprint"
+
+    const val METHOD_DETAIL =
+        "\"Same as this phone\" uses your fingerprint, or the phone's PIN, pattern or password. " +
+            "An Atlas PIN or pattern is separate and only opens Atlas. Face unlock counts only " +
+            "if Android rates this phone's face unlock as secure enough for apps; on many " +
+            "phones it does not, and Atlas cannot change that. Changing any of this asks for " +
+            "your current lock first."
 
     const val ALLOW_CAPTURE_TITLE = "Allow screenshots while locked"
     const val ALLOW_CAPTURE_DETAIL =

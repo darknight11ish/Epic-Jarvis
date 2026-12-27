@@ -398,8 +398,11 @@ def t_facts_match_the_owning_modules():
           (search.store_entries, tuple(WS.KEY_TARGETS.values())))
 
     chatbot = by_id["chatbot_keys"]
-    check("chatbot_keys: the six entries are jarvis_chatbot_api.KEY_TARGETS",
-          sorted(chatbot.store_entries) == sorted(CHAT.KEY_TARGETS.values()),
+    import jarvis_chatbot_chatgpt_plan as PLAN
+    check("chatbot_keys: the entries are jarvis_chatbot_api.KEY_TARGETS and the "
+          "ChatGPT plan sign-in",
+          sorted(chatbot.store_entries)
+          == sorted(list(CHAT.KEY_TARGETS.values()) + [PLAN.TARGET]),
           (chatbot.store_entries, tuple(CHAT.KEY_TARGETS.values())))
 
     google = by_id["google_calendar"]

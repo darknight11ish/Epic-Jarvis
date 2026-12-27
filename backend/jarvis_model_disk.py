@@ -27,9 +27,12 @@ patch is needed):
 """
 from __future__ import annotations
 
+import hashlib
+import importlib
 import json
 import os
 import shutil
+import subprocess
 import threading
 import time
 import urllib.parse
@@ -67,6 +70,9 @@ class Deps:
     previous: Optional[Callable[[], str]] = None
     seen_path: Optional[Path] = None
     clock: Callable[[], float] = time.time
+    drives: Optional[Callable[[], list]] = None
+    free: Optional[Callable[[Any], int]] = None
+    can_link: Optional[Callable[..., bool]] = None
 
 
 # --------------------------------------------------------------------------
@@ -503,16 +509,16 @@ def card_text(plan: dict) -> str:
     return "\n".join(lines)
 
 
-def _gate_check(deps: Deps, detail: dict, prompt: str):
+def _gate_check(deps: Deps, detail: dict, prompt: str, action: str = ACTION):
     if deps.gate is not None:
-        return deps.gate(ACTION, detail=detail, prompt=prompt)
+        return deps.gate(action, detail=detail, prompt=prompt)
     try:
         import jarvis_gate
     except Exception as exc:                                # pragma: no cover
         class _No:
             allowed, tier, reason = False, "unknown", f"the approval gate is not here ({exc})"
         return _No()
-    return jarvis_gate.check(ACTION, detail=detail, prompt=prompt)
+    return jarvis_gate.check(action, detail=detail, prompt=prompt)
 
 
 def _finish(state: str, refs: list, said: str, deps: Deps) -> dict:
@@ -598,6 +604,528 @@ def remove(refs: Any, *, deps: Optional[Deps] = None, wait: bool = False) -> tup
 
 
 # --------------------------------------------------------------------------
+#   Where models belong (the owner's ask, 2026-12-26)
+# --------------------------------------------------------------------------
+#
+# "Could atlas help make recommendations on where parts of the program or local
+# ai models should be stored based on the hardware / setup". This PC's drives,
+# what kind each is, and whether a model in use sits on a slower one than it
+# needs to. It only recommends. A move happens behind one card (`move_model`),
+# checks free space first, copies and checks every file against its own name
+# (Ollama names each file by its SHA-256) before the original goes, and leaves a
+# link in the old place so Ollama still finds it. "Move it back" undoes it.
+
+MOVE_ACTION = "move_model"
+#: Typical read speeds by kind of drive, in MB a second. ESTIMATES, used only
+#: to compare drives and to say roughly how long a load takes.
+DRIVE_SPEEDS = {"nvme": 2000, "ssd": 450, "usb": 150, "hdd": 120}
+DRIVE_WORDS = {"nvme": "an NVMe SSD (fastest)", "ssd": "a SATA SSD", "usb": "a USB drive",
+               "hdd": "a spinning hard disk (slow)", "": "a drive of unknown kind"}
+#: Room left free on a drive after a move.
+KEEP_FREE = 20 * GB
+#: The folder a moved model's files go into, at the top of the fast drive.
+MOVED_FOLDER = "AtlasModels"
+_DRIVE_SCRIPT = (
+    "Get-Partition | Where-Object DriveLetter | ForEach-Object { $d = $_ | Get-Disk; "
+    "$p = Get-PhysicalDisk | Where-Object DeviceId -eq $d.Number; "
+    "[pscustomobject]@{letter=[string]$_.DriveLetter; bus=[string]$d.BusType; "
+    "media=[string]$p.MediaType} } | ConvertTo-Json -Compress"
+)
+
+
+def drive_kind(bus: str, media: str) -> str:
+    bus, media = str(bus or "").lower(), str(media or "").lower()
+    if bus == "nvme":
+        return "nvme"
+    if bus == "usb":
+        return "usb"
+    if media == "ssd":
+        return "ssd"
+    if media == "hdd":
+        return "hdd"
+    return ""
+
+
+def _child_env():
+    """The filtered environment every program Atlas starts gets
+    (jarvis_child_env.inherited()), so the pairing token and other secrets
+    in Atlas's own environment never reach PowerShell or nvidia-smi."""
+    import jarvis_child_env
+    return jarvis_child_env.inherited()
+
+
+def _real_drives() -> list:
+    """[{"root", "kind", "free", "total"}] for this PC's drives. Windows only."""
+    if os.name != "nt":
+        return []
+    try:
+        done = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                               _DRIVE_SCRIPT], capture_output=True, text=True, timeout=30,
+                              env=_child_env(),
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        found = json.loads(done.stdout or "[]")
+    except (OSError, ValueError, ImportError, subprocess.SubprocessError):
+        return []
+    out = []
+    for row in found if isinstance(found, list) else [found]:
+        root = f"{str(row.get('letter') or '').strip()[:1].upper()}:\\"
+        try:
+            use = shutil.disk_usage(root)
+        except OSError:
+            continue
+        out.append({"root": root, "kind": drive_kind(row.get("bus"), row.get("media")),
+                    "free": use.free, "total": use.total})
+    return out
+
+
+def _drive_of(path, drives: list) -> Optional[dict]:
+    """The drive `path` is on: the longest root that starts it."""
+    text = os.path.normcase(os.path.abspath(str(path))) + os.sep
+    hits = [d for d in drives if text.startswith(os.path.normcase(d["root"]))]
+    return max(hits, key=lambda d: len(d["root"])) if hits else None
+
+
+def load_seconds(size_bytes: int, kind: str) -> Optional[int]:
+    """Roughly how long reading a model off that kind of drive takes."""
+    speed = DRIVE_SPEEDS.get(kind)
+    return max(1, round(size_bytes / (speed * 1_000_000))) if speed else None
+
+
+def _moves_path(deps: Deps) -> Optional[Path]:
+    seen = _seen_path(deps)
+    return seen.with_name("model-moves.json") if seen else None
+
+
+def moves(deps: Optional[Deps] = None) -> dict:
+    """model name -> the folder its files were moved to."""
+    path = _moves_path(deps or Deps())
+    try:
+        doc = json.loads(path.read_text("utf-8")) if path else {}
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _save_moves(deps: Deps, doc: dict) -> None:
+    path = _moves_path(deps)
+    if path is None:
+        raise OSError("no settings folder to record the move in")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(doc, indent=1), "utf-8")
+    os.replace(part, path)
+
+
+def placement(deps: Optional[Deps] = None) -> dict:
+    """What is where, how fast, and what would be better. Changes nothing."""
+    deps = deps or Deps()
+    got = _read(deps)
+    drives = (deps.drives or _real_drives)()
+    if got is None or got["store"] is None:
+        return {"ok": False, "error": "Ollama did not answer, so I cannot see where the models are."}
+    store = got["store"]
+    home = _drive_of(store, drives)
+    if home is None:
+        return {"ok": False, "error": "I could not read what kind of drives this PC has. "
+                                      f"The models are in {store}."}
+    moved = {full_name(n).lower() for n in moves(deps)}
+    fast = sorted((d for d in drives
+                   if DRIVE_SPEEDS.get(d["kind"], 0) > DRIVE_SPEEDS.get(home["kind"], 0)),
+                  key=lambda d: (-DRIVE_SPEEDS[d["kind"]], -d["free"]))
+    # The models that matter first: in use, then used by a preset, then seen lately.
+    rows = sorted(got["rows"], key=lambda r: (not r["in_use"], not r["presets"],
+                                             -(r["last_seen"] or 0)))
+    suggestions, room = [], {d["root"]: d["free"] - KEEP_FREE for d in fast}
+    for r in rows:
+        if full_name(r["name"]).lower() in moved or not (r["in_use"] or r["presets"]):
+            continue
+        target = next((d for d in fast if room[d["root"]] >= r["size_bytes"]), None)
+        if target is None:
+            continue
+        room[target["root"]] -= r["size_bytes"]
+        suggestions.append({"name": r["name"], "size_words": r["size_words"],
+                            "to": target["root"], "to_kind": target["kind"],
+                            "now_seconds": load_seconds(r["size_bytes"], home["kind"]),
+                            "then_seconds": load_seconds(r["size_bytes"], target["kind"])})
+    return {"ok": True, "store": str(store), "store_drive": home, "drives": drives,
+            "moved": sorted(moves(deps)), "suggestions": suggestions,
+            "fast_but_full": bool(fast) and not suggestions}
+
+
+def placement_words(deps: Optional[Deps] = None) -> str:
+    p = placement(deps)
+    if not p["ok"]:
+        return p["error"]
+    home = p["store_drive"]
+    lines = [f"Your models are in {p['store']}, on {home['root']}, {DRIVE_WORDS[home['kind']]}."]
+    for d in p["drives"]:
+        if d["root"] != home["root"]:
+            lines.append(f"- {d['root']} {DRIVE_WORDS[d['kind']]}, {gb_words(d['free'])} free.")
+    if p["moved"]:
+        lines.append("Already on a faster drive: " + ", ".join(p["moved"]) + ".")
+    for s in p["suggestions"]:
+        lines.append(f"I suggest moving {s['name']} ({s['size_words']}) to {s['to']}: loading it "
+                     f"would take about {s['then_seconds']} s instead of {s['now_seconds']} s "
+                     f"(estimates). Say \"move {s['name']} to the fast drive\".")
+    if not p["suggestions"]:
+        lines.append("The faster drive does not have room for another model you use." if
+                     p["fast_but_full"] else "Nothing needs to move.")
+    lines.append("Atlas itself, recordings and backups are small or rarely read, so they are "
+                 "fine where they are.")
+    return "\n".join(lines)
+
+
+def _blob_file(folder: Path, digest: str) -> Path:
+    return folder / digest.replace(":", "-")
+
+
+def _copy_checked(src: Path, dst: Path, digest: str) -> None:
+    """Copy `src` to `dst`, and keep it only if it is the file its name says."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    part = dst.with_name(dst.name + ".part")
+    seen = hashlib.sha256()
+    try:
+        with open(src, "rb") as read, open(part, "wb") as write:
+            while True:
+                chunk = read.read(4 * 1024 * 1024)
+                if not chunk:
+                    break
+                seen.update(chunk)
+                write.write(chunk)
+            write.flush()
+            os.fsync(write.fileno())
+        if "sha256:" + seen.hexdigest() != digest:
+            raise OSError(f"the copy of {src.name} did not match, so nothing was replaced")
+        os.replace(part, dst)
+    finally:
+        if part.exists():
+            part.unlink()
+
+
+def _can_link(at: Path, to: Path) -> bool:
+    """Windows allows file links only with Developer Mode or as administrator."""
+    probe, link = to / ".atlas-link-test", at / ".atlas-link-test"
+    try:
+        to.mkdir(parents=True, exist_ok=True)
+        probe.write_bytes(b"x")
+        os.symlink(probe, link)
+        return True
+    except OSError:
+        return False
+    finally:
+        for item in (link, probe):
+            try:
+                item.unlink()
+            except OSError:
+                pass
+
+
+def _move_plan(ref: Any, back: bool, deps: Deps) -> tuple:
+    got = _read(deps)
+    if got is None or got["store"] is None:
+        return None, "Ollama did not answer, so nothing was changed."
+    wanted = full_name(ref).lower()
+    row = next((r for r in got["rows"] if full_name(r["name"]).lower() == wanted), None)
+    if row is None:
+        return None, f"There is no installed model called {ref}."
+    if row["loaded"] is None or row["loaded"]:
+        return None, (f"{row['name']} is in memory right now (or this PC cannot tell). "
+                      "Switch to another model or unload it first.")
+    listed = manifests(got["store"])
+    blobs = next((v for k, v in (listed or {}).items() if full_name(k).lower() == wanted), None)
+    if not blobs:
+        return None, "I could not read which files that model is made of."
+    store = got["store"] / "blobs"
+    record = moves(deps)
+    if back:
+        if row["name"] not in record:
+            return None, f"{row['name']} has not been moved, so there is nothing to put back."
+        dest = Path(record[row["name"]])
+        need = sum(n for d, n in blobs.items() if _blob_file(store, d).is_symlink())
+        free = (deps.free or (lambda p: shutil.disk_usage(p).free))(store)
+        if free < need + KEEP_FREE:
+            return None, f"The old drive needs {gb_words(need + KEEP_FREE)} free and has {gb_words(free)}."
+    else:
+        if row["name"] in record:
+            return None, f"{row['name']} is already on a faster drive."
+        drives = (deps.drives or _real_drives)()
+        best = next((s for s in placement(deps).get("suggestions", [])
+                     if full_name(s["name"]).lower() == wanted), None)
+        if best is None:
+            return None, (f"I see no faster drive with room for {row['name']}. "
+                          "Ask \"where should my models go\" to see the drives.")
+        dest = Path(best["to"]) / MOVED_FOLDER / "blobs"
+        home = _drive_of(store, drives)
+        if home is not None and _drive_of(dest, drives) == home:
+            return None, "That is the drive it is already on."
+        if not (deps.can_link or _can_link)(store, dest):
+            return None, ("Windows would not let Atlas make a link file. Turn on Developer Mode "
+                          "(Settings, System, For developers) and ask again. Nothing was moved.")
+    return {"name": row["name"], "blobs": blobs, "store": store, "dest": dest, "back": back,
+            "size_words": row["size_words"]}, ""
+
+
+def move_card_text(plan: dict) -> str:
+    if plan["back"]:
+        return (f"Move {plan['name']} ({plan['size_words']}) back to {plan['store']}. Each file "
+                "is copied and checked first. Restart Ollama or reload the model afterwards.")
+    return (f"Move {plan['name']} ({plan['size_words']}) to {plan['dest']}, a faster drive. Each "
+            "file is copied and checked before the original is replaced with a link to it. "
+            "You can undo this with \"move it back\".")
+
+
+def _move_out(src: Path, dst: Path, digest: str) -> None:
+    if src.is_symlink():
+        return                                  # shared with a model moved earlier
+    _copy_checked(src, dst, digest)
+    old = src.with_name(src.name + ".atlas-old")
+    os.replace(src, old)
+    try:
+        os.symlink(dst, src)
+        if src.stat().st_size != old.stat().st_size:
+            raise OSError("the link does not read back the same size")
+    except OSError:
+        if src.is_symlink():
+            src.unlink()
+        os.replace(old, src)
+        raise
+    old.unlink()
+
+
+def _move_home(src: Path, digest: str) -> None:
+    if not src.is_symlink():
+        return
+    away = Path(os.path.realpath(src))
+    part = src.with_name(src.name + ".atlas-back")
+    _copy_checked(away, part, digest)
+    os.replace(part, src)                       # the link becomes the real file
+    away.unlink()
+
+
+def _carry_out_move(plan: dict, deps: Deps) -> dict:
+    name, back = plan["name"], plan["back"]
+    try:
+        v = _gate_check(deps, {"model": name, "to": str(plan["store"] if back else plan["dest"])},
+                        move_card_text(plan), action=MOVE_ACTION)
+        if getattr(v, "tier", "unknown") != "ask":
+            return _finish("refused", [name], "Nothing was moved: moving a model must ask first.", deps)
+        if not getattr(v, "allowed", False):
+            return _finish("declined", [name], "Nothing was moved.", deps)
+        record = moves(deps)
+        if not back:
+            # Written first, so a move cut off half way can still be put back.
+            record[name] = str(plan["dest"])
+            _save_moves(deps, record)
+        listed = manifests(plan["store"].parent) or {}
+        # A file another moved model also uses stays on the fast drive.
+        others = {full_name(o).lower() for o in record if o != name}
+        shared = {d for k, blobs in listed.items() if full_name(k).lower() in others for d in blobs}
+        for digest in plan["blobs"]:
+            src = _blob_file(plan["store"], digest)
+            if back:
+                if digest not in shared:
+                    _move_home(src, digest)
+            else:
+                _move_out(src, _blob_file(plan["dest"], digest), digest)
+        if back:
+            record.pop(name, None)
+            _save_moves(deps, record)
+        return _finish("done", [name], f"Moved {name} " + ("back." if back else
+                       f"to {plan['dest']}. Say \"move {name} back\" to undo it."), deps)
+    except Exception as exc:                                # noqa: BLE001
+        return _finish("failed", [name], f"The move stopped: {exc}. Files not yet moved are "
+                       f"where they were; say \"move {name} back\" to put the rest back.", deps)
+
+
+def move(ref: Any, *, back: bool = False, deps: Optional[Deps] = None, wait: bool = False) -> tuple:
+    """One model to the faster drive (or back), behind one card."""
+    deps = deps or Deps()
+    with _LOCK:
+        if _PENDING:
+            return 409, {"ok": False, "error": "A card about models is already waiting. Answer that one first."}
+        _PENDING["refs"] = []
+    try:
+        plan, why = _move_plan(ref, back, deps)
+    except Exception as exc:                                # noqa: BLE001
+        plan, why = None, f"Nothing was changed ({type(exc).__name__})."
+    if plan is None:
+        with _LOCK:
+            _PENDING.clear()
+        return 409, {"ok": False, "error": why}
+    with _LOCK:
+        _PENDING["refs"] = [plan["name"]]
+    if wait:
+        out = _carry_out_move(plan, deps)
+        return 200, {"ok": out["state"] == "done", **out}
+    threading.Thread(target=_carry_out_move, args=(plan, deps), daemon=True).start()
+    return 202, {"ok": True, "waiting": True, "preview": move_card_text(plan)}
+
+
+# --------------------------------------------------------------------------
+#   Keep the model loaded, or not (the owner's ask, 2026-12-26)
+# --------------------------------------------------------------------------
+#
+# The default is KEEP LOADED ("vram usage on gpus don't wear it down much or
+# use much energy"). The welcome setup owns the choice (keep / unload_idle /
+# unload_for_games) and what matters most (speed / balanced / quality); this
+# only acts on it. With "speed", or nothing chosen, nothing is ever unloaded.
+
+IDLE_MINUTES_DEFAULT = 30
+#: A preset's own model is kept when reading it back would take longer than this.
+SLOW_RELOAD_S = 20
+
+
+def _choice() -> tuple:
+    """(keep_loaded choice, priority) from the welcome setup; ("keep", "") without it."""
+    try:
+        # By name: the welcome setup is a separate change and may not be here.
+        W = importlib.import_module("jarvis_welcome")
+        choice = str(W.keep_loaded_choice() or "keep")
+    except Exception:                                       # noqa: BLE001
+        return "keep", ""
+    priority = ""
+    try:
+        doc = json.loads(_moves_path(Deps()).with_name("welcome.json").read_text("utf-8"))
+        priority = str((doc.get("answers") or {}).get("priority") or "")
+    except Exception:                                       # noqa: BLE001
+        pass
+    return choice, priority
+
+
+def idle_minutes(deps: Optional[Deps] = None) -> int:
+    path = _moves_path(deps or Deps())
+    try:
+        value = int(json.loads(path.with_name("model-loading.json").read_text("utf-8"))["idle_minutes"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return IDLE_MINUTES_DEFAULT
+    return min(max(value, 5), 24 * 60)
+
+
+def set_idle_minutes(minutes: int, deps: Optional[Deps] = None) -> int:
+    path = _moves_path(deps or Deps()).with_name("model-loading.json")
+    value = min(max(int(minutes), 5), 24 * 60)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"idle_minutes": value}), "utf-8")
+    return value
+
+
+def _idle_seconds() -> Optional[float]:
+    """How long Atlas has had nothing to do, or None when it is busy or unsure."""
+    try:
+        import jarvis_events
+        if jarvis_events.activity().get("state") != "idle":
+            return None
+        return jarvis_events.activity_age()
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def _game_running() -> bool:
+    """A full-screen game is in front (Windows's own answer)."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        state = ctypes.c_int(0)
+        ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+        return state.value == 3                 # QUNS_RUNNING_D3D_FULL_SCREEN
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+def to_unload(choice: str, priority: str, idle: Optional[float], game: bool,
+              rows: list, minutes: int, kind: str, chosen_titles: str = "") -> list:
+    """Which loaded models to unload now. Pure, so a suite can walk it."""
+    loaded = [r for r in rows if r.get("loaded")]
+    if choice == "unload_for_games":
+        return [r["name"] for r in loaded] if game and idle is not None else []
+    if choice != "unload_idle" or priority == "speed" or idle is None or idle < minutes * 60:
+        return []
+    out = []
+    for r in loaded:
+        wait = load_seconds(r.get("size_bytes") or 0, kind)
+        if chosen_titles and chosen_titles in (r.get("presets") or []) and (wait is None or wait > SLOW_RELOAD_S):
+            continue                            # your default preset, slow to read back
+        out.append(r["name"])
+    return out
+
+
+def idle_tick(deps: Optional[Deps] = None) -> list:
+    """One look. Unloads nothing unless the owner chose it."""
+    deps = deps or Deps()
+    choice, priority = _choice()
+    if choice == "keep":
+        return []
+    idle, game = _idle_seconds(), _game_running()
+    got = _read(deps)
+    if got is None:
+        return []
+    home = _drive_of(got["store"], (deps.drives or _real_drives)()) if got["store"] else None
+    chosen = _chosen(deps)
+    title = next((t for uses in preset_uses().values() for pid, t in uses if pid == chosen), "")
+    names = to_unload(choice, priority, idle, game, got["rows"], idle_minutes(deps),
+                      home["kind"] if home else "", title)
+    if names:
+        try:
+            import jarvis_power_switch as P
+            ollama = P.everyday_ollama()
+            for name in names:
+                ollama.unload(name)
+        except Exception:                                   # noqa: BLE001
+            return []
+    return names
+
+
+def _power_words() -> str:
+    """What the cards draw right now, from nvidia-smi. "" when it cannot say."""
+    try:
+        done = subprocess.run(["nvidia-smi", "--query-gpu=name,power.draw,memory.used",
+                               "--format=csv,noheader"], capture_output=True, text=True,
+                              timeout=10, env=_child_env(), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, ImportError, subprocess.SubprocessError):
+        return ""
+    rows = [r.strip() for r in (done.stdout or "").splitlines() if r.strip()]
+    return "" if done.returncode or not rows else "\n".join("- " + r for r in rows)
+
+
+def loading_words(deps: Optional[Deps] = None) -> str:
+    """The choice now, what it costs, and the questions Atlas asks first."""
+    deps = deps or Deps()
+    choice, priority = _choice()
+    said = {"keep": "Atlas keeps its model loaded (the default).",
+            "unload_idle": f"Atlas unloads the model after {idle_minutes(deps)} minutes with nothing to do.",
+            "unload_for_games": "Atlas unloads the model only while a full-screen game runs."}
+    lines = [said.get(choice, said["keep"])]
+    if choice == "unload_idle" and priority == "speed":
+        lines.append("You said speed matters most, so it stays loaded anyway.")
+    power = _power_words()
+    if power:
+        lines.append("Measured right now (card, power, memory in use):\n" + power)
+    lines.append("Which do you want? Say \"keep the model loaded\", \"unload the model when idle\" "
+                 "or \"unload the model only for games\". For idle unloading, say \"unload the model "
+                 "after 15 minutes\" to set how long.")
+    return "\n".join(lines)
+
+
+_WATCHER: dict = {}
+
+
+def start_idle_watcher(every: float = 60.0) -> None:
+    if _WATCHER:
+        return
+
+    def run():
+        while not _WATCHER["stop"].wait(every):
+            try:
+                idle_tick()
+            except Exception:                               # noqa: BLE001
+                pass
+
+    _WATCHER["stop"] = threading.Event()
+    threading.Thread(target=run, name="jarvis-idle-unload", daemon=True).start()
+
+
+# --------------------------------------------------------------------------
 #   The routes
 # --------------------------------------------------------------------------
 
@@ -607,6 +1135,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
     origin and token checks. A paired phone may use both: the list is read-only
     and a removal does nothing until its card is approved, the same shape as
     install and switch."""
+    start_idle_watcher()
     get0 = getattr(handler_cls, "do_GET", None)
     post0 = getattr(handler_cls, "do_POST", None)
     if getattr(post0, "_jarvis_model_disk", False):

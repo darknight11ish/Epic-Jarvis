@@ -339,5 +339,6 @@ object MenuPlaces {
         "animal-options" to "appearance",
         // "How full is this chat" (2026-12-13) is drawn inside the idle-new item.
         "chat-fullness" to "idle-new",
+        "welcome-setup" to "setup-questionnaire",
     )
 }

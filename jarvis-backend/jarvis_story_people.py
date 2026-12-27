@@ -818,6 +818,135 @@ def answer(heard: dict) -> str:
 
 
 # --------------------------------------------------------------------------
+#   The chat tools (jarvis_agent: story_look and story_add, 2026-12-26)
+# --------------------------------------------------------------------------
+# story_look hands the AI model on this PC a short sheet: counts, what is
+# missing, the next step, the board and a few of their own recorded words.
+# Never a page's text, a note, a "go gently" line or anything that touches one.
+# story_add saves words the owner said, and only after its card said yes. It
+# cannot set consent, start a recording or write a page.
+
+LOOK_HOW = ("Recordings are typed up into transcripts, things are picked up from them, ideas go on the "
+            "board, the owner writes the pages themselves, a writing check, then finishing and printing. "
+            "You never write the story and never fill in a fact nobody gave you.")
+ADD_WHAT = ("person", "idea", "note")
+ADD_LIMITS = {"person": 60, "idea": 600, "note": 4000}
+
+
+def _find_one(who: str) -> tuple:
+    """(folder, notes, name) for exactly one person, or D.Refused saying why not."""
+    if not D.root(must=False):
+        raise D.Refused("The Story desk has not been set up on this PC yet.", 409)
+    found = _named(who) if str(who or "").strip() else []
+    if not found and str(who or "").strip().casefold() in ("me", "my", "myself"):
+        found = _named("myself")
+    if not found:
+        raise D.Refused(f"There is nobody called {who} on the Story desk." if who else
+                        "Say whose story you mean.", 404)
+    if len(found) > 1:
+        raise D.Refused("That could be " + " or ".join(f"{n} ({r})" if r else n for _p, n, r in found[:4])
+                        + ". Ask which one they mean.", 409)
+    folder, notes = _open({"person": found[0][0]})
+    return folder, notes, found[0][1]
+
+
+def chat_sheet(who: str = "") -> dict:
+    """What story_look answers: the desk's people, or one person's story."""
+    try:
+        if not str(who or "").strip():
+            people = []
+            if D.root(must=False):
+                for folder in D._person_dirs()[:40]:
+                    about = D._notes(folder)["profile"]
+                    people.append({"name": about.get("called") or folder.name,
+                                   "who": about.get("relation") or ""})
+            return {"ok": True, "people": people, "how_it_works": LOOK_HOW}
+        folder, notes, name = _find_one(who)
+        recs = D._recording_files(folder)
+        files = D._page_files(folder)
+        texts = D._transcripts(folder)
+        rows = [D._recording_row(p, notes, texts, measure=False) for p in recs]
+        grown = tree(folder, notes, len(recs))
+        rec_names = {D._id("r", p.name): p.stem for p in recs}
+        hush(folder, notes)                                  # in memory only: nothing is saved here
+        board = [{"card": str(r.get("text"))[:200], "column": COLUMNS.get(r.get("col"), "")}
+                 for r in notes["board"] if r.get("text") and not touches(str(r.get("text")), notes, ("avoid", "unwritten"))]
+        said = [{"words": str(r.get("quote"))[:200], "recording": rec_names.get(r.get("rec"), ""),
+                 "at_seconds": int(r.get("at") or 0)}
+                for r in notes["noticed"] if r.get("quote") and not r.get("gone") and not r.get("wait")
+                and not touches(str(r.get("quote")), notes, ("avoid", "unwritten"))]
+        return {"ok": True, "name": name, "who": notes["profile"].get("relation") or "",
+                "agreed_to_be_recorded": CONSENT_WORDS.get(notes["consent"], "not asked yet"),
+                "stage": grown["name"], "recordings": len(recs), "typed_up": len(texts), "pages": len(files),
+                "still_missing": [m["question"] for m in missing(folder, notes)],
+                "next_step": D._next_step(folder.name, notes, rows, files),
+                "board": board[:20], "their_own_words": said[:8], "how_it_works": LOOK_HOW}
+    except D.Refused as exc:
+        return {"ok": False, "error": exc.said}
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "error": f"I could not open their notes just now ({type(exc).__name__})."}
+
+
+CONSENT_WORDS = {"unasked": "not asked yet", "yes": "yes", "no": "they said no"}
+
+
+def chat_plan(args: dict) -> tuple:
+    """(what story_add would save, the card's words). Writes nothing. A state with
+    a "problem" raises no card."""
+    title = "Add to the Story desk"
+    what = str(args.get("add") or "")
+    if what not in ADD_WHAT:
+        return {"problem": "I can only add a person, an idea or a note here, and nothing else."}, title
+    words = D._words(args.get("words"), ADD_LIMITS[what] + 1)
+    if what == "person":
+        words = D._clean_name(args.get("words") or args.get("name"))
+    if not words:
+        return {"problem": "there are no words to add."}, title
+    if len(words) > ADD_LIMITS[what]:
+        return {"problem": f"that is over {ADD_LIMITS[what]} characters, so it would be cut off."}, title
+    try:
+        if not D.root(must=False):
+            return {"problem": "the Story desk has not been set up on this PC yet. The owner opens it once."}, title
+        if what == "person":
+            relation = D._words(args.get("relation"), ABOUT["relation"])
+            if os.path.lexists(D.root() / words):
+                return {"problem": f"there is already a folder called {words}."}, title
+            card_words = (f"Add a person to the Story desk, on this PC:\n\nName: {words}\n"
+                          + (f"Who they are to you: {relation}\n" if relation else "")
+                          + "\nIt does not mark that they agreed to be recorded, and nothing is recorded.")
+            return {"add": what, "words": words, "relation": relation}, card_words
+        folder, _notes_, name = _find_one(args.get("name"))
+    except D.Refused as exc:
+        return {"problem": exc.said}, title
+    except (OSError, ValueError) as exc:
+        return {"problem": f"the Story desk could not be opened ({type(exc).__name__})."}, title
+    theirs = args.get("theirs") is True
+    head = (f"Add an idea card to {name}'s board ({'their idea' if theirs else 'your idea'}):" if what == "idea"
+            else f"Add a note about {name}:")
+    state = {"add": what, "words": words, "person": D._id("p", folder.name), "name": name, "theirs": theirs}
+    return state, f"{head}\n\n{words}\n\nSaved on this PC only. No page of the story is changed."
+
+
+def chat_run(state: dict) -> dict:
+    """The card said yes: save exactly what it showed."""
+    try:
+        if state["add"] == "person":
+            got = D.person_add({"name": state["words"]})
+            if state.get("relation"):
+                profile_set({"person": got["person"], "relation": state["relation"]})
+            return {"ok": True, "said": got["said"]}
+        if state["add"] == "idea":
+            card({"person": state["person"], "text": state["words"], "by": "them" if state["theirs"] else "me"})
+            return {"ok": True, "said": f"Added the idea to {state['name']}'s board."}
+        note({"person": state["person"], "words": state["words"]})
+        return {"ok": True, "said": f"Saved the note about {state['name']}."}
+    except D.Refused as exc:
+        return {"ok": False, "error": exc.said}
+    except (OSError, ValueError, KeyError) as exc:
+        return {"ok": False, "error": f"it could not be saved ({type(exc).__name__})"}
+
+
+# --------------------------------------------------------------------------
 #   Picked up over time, from their own recorded words
 # --------------------------------------------------------------------------
 
@@ -1175,7 +1304,8 @@ def view(folder: Path, notes: dict) -> dict:
             "noticed": [r for r in notes["noticed"] if not r.get("gone")],
             "board": notes["board"], "care": notes["care"], "notes": notes["notes"], "sittings": notes["sittings"][:30],
             "files": [{"id": D._id("x", p.name), "name": p.name, "picture": p.suffix.lower() in PICTURES,
-                       "bytes": p.stat().st_size, "about": str((notes["files"].get(p.name) or {}).get("about") or "")}
+                       "bytes": p.stat().st_size, "about": str((notes["files"].get(p.name) or {}).get("about") or ""),
+                       "typed": p.suffix.lower() in PICTURES and D._typing().typed_file(folder, notes, p.name) is not None}
                       for p in _files(folder)]}
 
 

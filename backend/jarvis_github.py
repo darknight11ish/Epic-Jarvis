@@ -263,11 +263,12 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Optional
 
 #: The one host this module may talk to. Every URL it builds starts with this.
@@ -946,7 +947,8 @@ CAPABILITIES = (
               "folder on this PC, make a NEW branch there, then push that branch "
               "and open ONE pull request from it into the base branch, on a "
               "second card showing every commit, every changed file, the exact "
-              "push command, the title and the whole body",
+              "push command, the title and the whole body; or combine several "
+              "open pull requests into one (\"batch\")",
      "card_fields": ("prepare: the repository, the base branch, the new branch "
                      "and the scratch folder it will copy into",
                      "write or edit: the one file, the exact change and the "
@@ -956,7 +958,11 @@ CAPABILITIES = (
                      "open: the base branch, the new branch, every commit, every "
                      "changed file, the checks Atlas ran on that exact commit, "
                      "whether it opens as a draft, the exact git push command, "
-                     "the pull request's title and its whole body"),
+                     "the pull request's title and its whole body",
+                     "batch: every pull request with its exact commit, the new "
+                     "branch and base, and whether the checks run in the locked "
+                     "box - one card for combining, checking, pushing and "
+                     "opening; it merges nothing"),
      "limit": "the new branch must not be main/master/release/* or hotfix/*; "
               "never a force-push, never a delete, never another repository, "
               "never a fork; the push goes only to the NEW branch and the pull "
@@ -964,7 +970,9 @@ CAPABILITIES = (
               "title over 200 characters, a body over 2,000, a change with more "
               "than 20 commits or changed files, or a copy whose checks were "
               "never run, were run for a different commit, or had a check FAIL "
-              "is refused before the open card",
+              "is refused before the open card; a batch takes 2 to 20 open, "
+              "ready pull requests of this repository, stops at a clash it "
+              "cannot settle and pushes nothing unless its checks passed",
      "default_state": "off",
      "absolute_bans": ("force_push", "push_to_main", "delete_branch"),
      "two_stage_kind": "prepare_edit_check_then_open"},
@@ -1429,6 +1437,7 @@ class Request:
     refs: tuple = ()              # branch names the card names, checked first
     scan: bool = False            # github_scan_repo: the bounded folder walk
     scan_ref: str = ""            # github_scan_repo: the branch it scans, or ""
+    batch: tuple = ()             # github_open_pr "batch": (number, head sha, title)
 
     def urls(self) -> tuple:
         return tuple(s.url() for s in self.steps)
@@ -1654,7 +1663,347 @@ def tier_for_action(action: str) -> Optional[str]:
     return write_tier(tool)
 
 
+# --------------------------------------------------------------------------
+#   Plain words on every card (the owner, 2026-12-26): "explain all better ...
+#   assume that a user who uses Atlas may not have any experience with GitHub
+#   even though they want to do projects. Also, I don't want to annoy more
+#   experience users". So a card starts with a short plain block unless the
+#   owner says they know GitHub. It only ADDS words above the card: every
+#   address, every line of the change and every card itself stays as it was,
+#   at both levels.
+# --------------------------------------------------------------------------
+EXPLAIN_BEGINNER = "beginner"
+EXPLAIN_EXPERIENCED = "experienced"
+EXPLAIN_LEVELS = (EXPLAIN_BEGINNER, EXPLAIN_EXPERIENCED)
+EXPLAIN_DEFAULT = EXPLAIN_BEGINNER
+PREFS_NAME = "github-prefs.json"
+
+_PR_IS = "A pull request is a set of changes waiting to be added to a project."
+_REPO_IS = "A repository is one project's folder on GitHub, with its history."
+_ISSUE_IS = "An issue is a note on a project about a bug or an idea."
+_COPY_IS = "Nothing on GitHub changes; this is a spare copy on your PC."
+
+
+def prefs_path() -> str:
+    """The Atlas settings folder's `github-prefs.json`."""
+    folder = ""
+    try:
+        import jarvis_framework
+        folder = str(getattr(jarvis_framework, "CONFIG_DIR", "") or "")
+    except Exception:                        # noqa: BLE001 - older install
+        folder = ""
+    if not folder:
+        folder = (os.environ.get("OPENJARVIS_CONFIG_DIR")
+                  or os.environ.get("JARVIS_CONFIG_DIR")
+                  or os.path.join(os.path.expanduser("~"), ".openjarvis"))
+    return os.path.join(os.path.expanduser(folder), PREFS_NAME)
+
+
+#: The three optional loosenings (the owner, 2026-12-26: "All three, off to
+#: start"). Each is off unless this file says exactly `true`, so a missing or
+#: damaged file means off. Turning one on is one card (jarvis_trusted.py);
+#: turning one off is instant.
+LOOSEN_SWITCHES = ("job_card", "skip_low_risk")
+_PREFS_LOCK = threading.Lock()
+
+
+def _read_prefs() -> dict:
+    try:
+        with open(prefs_path(), encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except Exception:                        # noqa: BLE001 - nothing saved
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _write_prefs(changes: dict) -> str:
+    """Merge `changes` into the file. "" when saved, else a plain sentence."""
+    path = prefs_path()
+    with _PREFS_LOCK:
+        doc = dict(_read_prefs(), **changes)
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(doc, fh)
+            os.replace(path + ".tmp", path)
+        except OSError as exc:
+            return f"could not save ({type(exc).__name__})"
+    return ""
+
+
+def explain_level() -> str:
+    """"beginner" (the default, also for a missing or damaged file) or
+    "experienced"."""
+    value = _read_prefs().get("explain")
+    return value if value in EXPLAIN_LEVELS else EXPLAIN_DEFAULT
+
+
+def set_explain_level(value: str) -> tuple:
+    """Save the level. -> (status, body). Words only, so no card either way."""
+    value = str(value or "").strip().lower()
+    if value not in EXPLAIN_LEVELS:
+        return 400, {"ok": False, "error": "Say beginner or experienced."}
+    said = ("GitHub cards will start with a plain explanation."
+            if value == EXPLAIN_BEGINNER else
+            "GitHub cards will leave out the plain explanation. Everything else "
+            "on them stays, and you are still asked the same way.")
+    problem = _write_prefs({"explain": value})
+    if problem:
+        return 500, {"ok": False, "error": problem}
+    return 200, {"ok": True, "said": said, "explain": value}
+
+
+def switch_on(name: str) -> bool:
+    """Whether one of LOOSEN_SWITCHES is on."""
+    return name in LOOSEN_SWITCHES and _read_prefs().get(name) is True
+
+
+def auto_merge_repos() -> tuple:
+    """The projects whose pull requests may merge by themselves."""
+    got = _read_prefs().get("auto_merge")
+    if not isinstance(got, list):
+        return ()
+    out, seen = [], set()
+    for item in got:
+        name = str(item or "").strip()
+        if name.count("/") == 1 and name.casefold() not in seen:
+            seen.add(name.casefold())
+            out.append(name)
+    return tuple(out)
+
+
+def save_switch(name: str, on: bool) -> str:
+    """Write one switch. "" when saved. Does no asking - jarvis_trusted does."""
+    if name not in LOOSEN_SWITCHES:
+        return "there is no such setting"
+    return _write_prefs({name: bool(on)})
+
+
+_FULL_NAME = re.compile(r"(?:(?:https?://)?(?:www\.)?github\.com/)?"
+                        r"([A-Za-z0-9][A-Za-z0-9_.-]{0,99})/([A-Za-z0-9_.-]{1,100}?)"
+                        r"(?:\.git)?/?", re.I)
+
+
+def clean_repo_name(text) -> str:
+    """"owner/name" from what a person typed (a github.com address is fine),
+    or ""."""
+    m = _FULL_NAME.fullmatch(str(text or "").strip().rstrip("."))
+    if not m or m.group(2) in (".", "..") or m.group(1) in (".", ".."):
+        return ""
+    return f"{m.group(1)}/{m.group(2)}"
+
+
+def save_account_login(login: str) -> None:
+    """The GitHub account the saved token belongs to (jarvis_connect_account
+    asked GitHub). Only used to decide whose project is the default one."""
+    login = str(login or "").strip()
+    if re.fullmatch(r"[A-Za-z0-9-]{1,39}", login):
+        _write_prefs({"login": login})
+
+
+#: "Set up GitHub" (2026-12-26): when it asked for the token, saving it puts
+#: up the next card (the GitHub tools). Once, within a quarter of an hour.
+_SETUP_DUE = [0.0]
+
+
+def expect_setup() -> None:
+    _SETUP_DUE[0] = time.monotonic() + 900
+
+
+def offer_tools_after_setup() -> str:
+    """The second step of "set up GitHub": one card for the GitHub tools.
+    "" when no setup asked for it."""
+    due, _SETUP_DUE[0] = _SETUP_DUE[0], 0.0
+    if time.monotonic() > due:
+        return ""
+    try:
+        import jarvis_asks_first as AF
+        code, out = AF.request_tool_enable({"tool": AF.GITHUB_TOOLS_GROUP,
+                                            "enabled": True}, here=True)
+    except Exception:                       # noqa: BLE001 - the words stand
+        return ""
+    if code == 202:
+        return ("One more card is up, to turn on the GitHub tools. Then say "
+                "\"set up GitHub\" to see what is left.")
+    if code == 200:
+        return "The GitHub tools are already on."
+    return str(out.get("error") or "")
+
+
+def chosen_main_repo() -> str:
+    """The project the owner chose as their main one, or ""."""
+    return clean_repo_name(_read_prefs().get("main_repo"))
+
+
+def main_repo() -> str:
+    """Whose project "my pull requests" means: the chosen one; else Atlas's own
+    when the saved token is that account's (or not yet known); else "" (ask)."""
+    chosen = chosen_main_repo()
+    if chosen:
+        return chosen
+    login = str(_read_prefs().get("login") or "")
+    if not login or login.casefold() == OWN_REPO.split("/")[0].casefold():
+        return OWN_REPO
+    return ""
+
+
+def set_main_repo(value: str, *, fetch: Optional[Callable] = None) -> tuple:
+    """Choose (or, with "", forget) the main project. -> (status, body). It
+    only decides what "my project" means when reading; every change still names
+    its project on the card."""
+    if not str(value or "").strip():
+        problem = _write_prefs({"main_repo": ""})
+        if problem:
+            return 500, {"ok": False, "error": problem}
+        return 200, {"ok": True, "said": "Forgot your main project.",
+                     "main_repo": main_repo()}
+    repo = clean_repo_name(value)
+    if not repo:
+        return 400, {"ok": False, "error": (
+            "Say the project as owner/name, as in its GitHub address "
+            "(github.com/owner/name). Pasting the whole address works too.")}
+    note = ""
+    try:
+        token = _token()
+    except Exception:                        # noqa: BLE001 - no store is "no"
+        token = ""
+    if token:
+        fetch = fetch or _default_fetch
+        doc, err = _read(fetch, _repo_path(repo), _headers(token), token)
+        if err or not isinstance(doc, dict):
+            return 404, {"ok": False, "error": (
+                f"I could not open {repo} with your GitHub token, so I did not "
+                f"save it. {err} Check the spelling, or give the token access to "
+                "that project on GitHub.")}
+        repo = clean_repo_name(doc.get("full_name")) or repo
+    else:
+        note = " I could not check it, because no GitHub token is saved yet."
+    problem = _write_prefs({"main_repo": repo})
+    if problem:
+        return 500, {"ok": False, "error": problem}
+    return 200, {"ok": True, "main_repo": repo,
+                 "said": (f"Your main project is now {repo}. \"My pull requests\" "
+                          f"means that one.{note}")}
+
+
+def save_auto_merge(repo: str, on: bool) -> str:
+    """Add or remove one project. "" when saved. Does no asking."""
+    keep = [r for r in auto_merge_repos() if r.casefold() != repo.casefold()]
+    if on:
+        keep.append(repo)
+    return _write_prefs({"auto_merge": keep})
+
+
+def _plain_parts(r: Request) -> tuple:
+    """(what a yes does, can it be undone, the GitHub words used) for one card,
+    or () for a request that needs no explaining."""
+    a = r.action
+    if a == ACTION_COMMENT:
+        return ("Your words are posted on GitHub under your name. If the project "
+                "is public, anyone can read them.",
+                "Atlas cannot take it back. You can delete it yourself on github.com.",
+                _PR_IS + " " + _ISSUE_IS)
+    if a == ACTION_OPEN_ISSUE:
+        return ("A new issue is added to the project under your name.",
+                "Atlas can close it later (it asks again), but cannot delete it.",
+                _ISSUE_IS)
+    if a == ACTION_RERUN:
+        return ("GitHub runs the project's tests again. No code changes.",
+                "There is nothing to undo.", "")
+    if a == ACTION_CREATE_REPO:
+        return ("A new, empty project is made on your GitHub account. Private "
+                "means only you and people you invite can see it.",
+                "Atlas cannot delete it. You can, in its Settings on github.com.",
+                _REPO_IS)
+    if a == ACTION_MERGE:
+        return (f"The changes in this pull request become part of the project's "
+                f"\"{r.base_ref or 'main'}\" branch (its main copy).",
+                "Atlas cannot undo it. On github.com the pull request has a Revert "
+                "button that takes the change back with a new one.",
+                _PR_IS)
+    if a == ACTION_FIX_WRITE:
+        return ("One file is changed in a spare copy of the project on your PC. "
+                "Nothing is sent to GitHub; sending asks you again.",
+                "Yes: the copy can simply be thrown away.", "")
+    if a == ACTION_FIX_PUSH:
+        if r.fix_stage == "check":
+            return ("The project's own tests run on the copy. This runs the "
+                    "project's code on your PC.",
+                    "There is nothing on GitHub to undo.",
+                    "Tests are small programs that check the code still works.")
+        if r.fix_stage == "push":
+            return ("The fix is sent to GitHub, into that pull request only. The "
+                    "project itself does not change until someone adds (merges) "
+                    "the pull request.",
+                    "Atlas cannot take it back. A new change can reverse it.",
+                    _PR_IS)
+        return ("Atlas makes a spare copy of the pull request on your PC so it "
+                "can work on it.", _COPY_IS, _PR_IS)
+    if a == ACTION_OPEN_PR:
+        if r.open_stage == "open":
+            return ("Your new changes are sent to GitHub, and GitHub is asked to "
+                    "add them to the project. Nothing is added until someone "
+                    "presses Merge.",
+                    "You can close the pull request on github.com.", _PR_IS)
+        return ("Atlas makes a spare copy of the project on your PC to work on.",
+                _COPY_IS, _PR_IS)
+    if a == ACTION_WORKFLOW:
+        if r.workflow_op == "cancel":
+            return ("One test run that is going now is stopped.",
+                    "You can run it again.", "")
+        return ("Only the tests that failed are run again.",
+                "There is nothing to undo.", "")
+    if a == ACTION_ISSUE_LABELS:
+        return ("Tags (GitHub calls them labels) are added to or removed from "
+                "one item.", "Yes, easily.", _ISSUE_IS)
+    if a == ACTION_EDIT_PR:
+        noun = "issue" if r.item_kind == "issue" else "pull request"
+        return (f"The title or description of one {noun} is replaced with the "
+                f"text below.", "Yes, it can be changed back.",
+                _ISSUE_IS if noun == "issue" else _PR_IS)
+    if a == ACTION_PR_REVIEW:
+        return ("Your review of the changes is posted under your name. Atlas "
+                "never approves changes for you.",
+                "Atlas cannot take it back.", _PR_IS)
+    if a == ACTION_ISSUE_STATE:
+        what = ("marked done (closed)" if r.issue_state == "closed"
+                else "opened again")
+        return (f"One issue is {what}.", "Yes, it can be switched back.", _ISSUE_IS)
+    if a == ACTION_INSPECT:
+        return ("Atlas only looks at your GitHub. Nothing on it changes.",
+                "There is nothing to undo.", "")
+    return ()
+
+
+def plain_words(r: Request) -> str:
+    """The short block a beginner sees above a card, or ""."""
+    if r is None or explain_level() != EXPLAIN_BEGINNER:
+        return ""
+    parts = _plain_parts(r)
+    if not parts:
+        return ""
+    does, undo, words = parts
+    lines = [f"IN PLAIN WORDS: {does}",
+             "If you say no: nothing happens.",
+             f"Can it be undone? {undo}"]
+    if words:
+        lines.append(f"New to GitHub? {words}")
+    return "\n".join(lines)
+
+
 def describe(r: Request) -> str:
+    """The card's words, with the plain block above them when it fits.
+
+    The block is left out rather than let a long card pass MAX_CARD_LENGTH, so
+    it can never turn an action that fitted into one that is refused."""
+    card = _describe_card(r)
+    plain = plain_words(r)
+    if plain and len(plain) + len(card) + 2 <= MAX_CARD_LENGTH:
+        return plain + "\n\n" + card
+    return card
+
+
+def _describe_card(r: Request) -> str:
     """The approval card's words: what, where, and what changes.
 
     Every address is printed LITERALLY, and the text of a comment or an issue is
@@ -2076,6 +2425,9 @@ _OWN_REPO_SELF = re.compile(
     r"|\bthis\s+(?:project'?s\s+)?(?:github\s+)?(?:repositor(?:y|ies)|repos?)\b"
     r"|\bour\s+(?:github\s+)?(?:repositor(?:y|ies)|repos?)\b",
     re.I)
+#: "my main project": the one the owner chose (2026-12-26).
+_MAIN_REPO_WORDS = re.compile(r"\bmy\s+main\s+(?:github\s+)?(?:project|repo(?:sitory)?)\b",
+                              re.I)
 #: A repository named IN FULL inside a sentence the model copied from the
 #: request ("the PRs on some-other-org/widgets"). When one is there it is the
 #: repository that was asked for, so it is never replaced by OWN_REPO.
@@ -2110,8 +2462,10 @@ def repo_from_words(text) -> str:
         # owner's own full name is the same repository in any case; any OTHER
         # full name is left to the caller exactly as it was given.
         return OWN_REPO if named[0].lower() == OWN_REPO.lower() else ""
-    if _OWN_REPO_WORD.search(low) or _OWN_REPO_SELF.search(low):
+    if _OWN_REPO_WORD.search(low):
         return OWN_REPO
+    if _OWN_REPO_SELF.search(low) or _MAIN_REPO_WORDS.search(low):
+        return main_repo()
     return ""
 
 
@@ -4417,6 +4771,69 @@ def _next_step(repo: str, number: str, new_branch: str) -> str:
             f"other pull request.")
 
 
+def _run_check_rows(commands, cwd: str, runner: Callable, *, env: dict,
+                    box=None, box_dir: str = "",
+                    budget: float = CHECK_TOTAL_BUDGET) -> list:
+    """Run each (name, argv, why, timeout) command; one PASS/FAIL/NOT-RUN row each."""
+    results = []
+    started = time.monotonic()
+    for name, argv, why, timeout in commands:
+        row = {"name": name, "command": " ".join(argv), "why": "", "seconds": None,
+               "tail": ""}
+        elapsed = time.monotonic() - started
+        if elapsed > budget:
+            row["status"] = "not-run"
+            row["why"] = (f"the {int(budget)} s total budget ran out "
+                          f"before this check started")
+            results.append(row)
+            continue
+        began = time.monotonic()
+        box_name = ""
+        try:
+            if box is not None:
+                box_name = box.new_name()
+                code, out, err = runner(
+                    box.test_box_argv(box_dir, _box_inner(argv), box_name),
+                    cwd=box_dir, env=box._env(), timeout=timeout)
+            else:
+                code, out, err = runner(list(argv), cwd=cwd, env=dict(env),
+                                        timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if box_name:
+                box.stop(box_name)
+            row["status"] = "not-run"
+            row["why"] = f"timed out after {int(timeout)} s (NOT-RUN, not a pass)"
+        except OSError as exc:
+            row["status"] = "not-run"
+            row["why"] = f"could not be started ({type(exc).__name__})"
+        except Exception as exc:
+            if box is None or not isinstance(exc, box.BoxRefused):
+                raise
+            row["status"] = "not-run"
+            row["why"] = f"the locked box refused it: {exc}"
+        else:
+            row["seconds"] = round(time.monotonic() - began, 2)
+            text = "\n".join(part for part in (out, err) if part)
+            refused = _not_run_words(text)
+            if box is not None and int(code) in (125, 126, 127):
+                # Docker's own codes: the box did not start the command.
+                row["status"] = "not-run"
+                row["why"] = f"the locked box could not run it (docker exit {int(code)})"
+                row["tail"] = _check_tail(out, err)
+            elif refused:
+                row["status"] = "not-run"
+                row["why"] = refused
+            elif int(code) == 0:
+                row["status"] = "pass"
+            else:
+                row["status"] = "fail"
+                row["why"] = f"exited {int(code)}"
+                row["tail"] = _check_tail(out, err)
+        results.append(row)
+
+    return results
+
+
 def _run_fix_check(r: Request, git: Callable,
                    runner: Optional[Callable] = None) -> dict:
     """Run the checks on the card, inside the copy, then record the table.
@@ -4505,61 +4922,8 @@ def _run_fix_check(r: Request, git: Callable,
         except (OSError, shutil.Error) as exc:
             return no(f"Atlas could not make the box's throwaway copy "
                       f"({type(exc).__name__}), so nothing was run.")
-    results = []
-    started = time.monotonic()
-    for name, argv, why, timeout in r.fix_checks:
-        row = {"name": name, "command": " ".join(argv), "why": "", "seconds": None,
-               "tail": ""}
-        elapsed = time.monotonic() - started
-        if elapsed > CHECK_TOTAL_BUDGET:
-            row["status"] = "not-run"
-            row["why"] = (f"the {int(CHECK_TOTAL_BUDGET)} s total budget ran out "
-                          f"before this check started")
-            results.append(row)
-            continue
-        began = time.monotonic()
-        box_name = ""
-        try:
-            if box is not None:
-                box_name = box.new_name()
-                code, out, err = runner(
-                    box.test_box_argv(box_dir, _box_inner(argv), box_name),
-                    cwd=box_dir, env=box._env(), timeout=timeout)
-            else:
-                code, out, err = runner(list(argv), cwd=worktree, env=dict(env),
-                                        timeout=timeout)
-        except subprocess.TimeoutExpired:
-            if box_name:
-                box.stop(box_name)
-            row["status"] = "not-run"
-            row["why"] = f"timed out after {int(timeout)} s (NOT-RUN, not a pass)"
-        except OSError as exc:
-            row["status"] = "not-run"
-            row["why"] = f"could not be started ({type(exc).__name__})"
-        except Exception as exc:
-            if box is None or not isinstance(exc, box.BoxRefused):
-                raise
-            row["status"] = "not-run"
-            row["why"] = f"the locked box refused it: {exc}"
-        else:
-            row["seconds"] = round(time.monotonic() - began, 2)
-            text = "\n".join(part for part in (out, err) if part)
-            refused = _not_run_words(text)
-            if box is not None and int(code) in (125, 126, 127):
-                # Docker's own codes: the box did not start the command.
-                row["status"] = "not-run"
-                row["why"] = f"the locked box could not run it (docker exit {int(code)})"
-                row["tail"] = _check_tail(out, err)
-            elif refused:
-                row["status"] = "not-run"
-                row["why"] = refused
-            elif int(code) == 0:
-                row["status"] = "pass"
-            else:
-                row["status"] = "fail"
-                row["why"] = f"exited {int(code)}"
-                row["tail"] = _check_tail(out, err)
-        results.append(row)
+    results = _run_check_rows(r.fix_checks, worktree, runner, env=env, box=box,
+                              box_dir=box_dir)
 
     if box_dir:
         _clear_scratch_tree(box_dir)
@@ -6605,7 +6969,7 @@ def _check_open_stage(value) -> str:
     """
     stage = str(value or "prepare").strip().lower()
     if stage not in ("prepare", "read", "search", "write", "edit", "check",
-                     "open"):
+                     "open", "batch"):
         raise GitHubError(
             'Atlas opens a pull request in six stages: "prepare" copies the '
             'repository into a scratch folder and makes the new branch there, '
@@ -6614,7 +6978,8 @@ def _check_open_stage(value) -> str:
             "repository's own checks inside it on its own card, and \"open\" "
             "shows every commit, every changed file and that check result on "
             "ONE card, then pushes the branch and opens the pull request. "
-            "Nothing else is a stage.")
+            'To combine several open pull requests into one, the stage is '
+            '"batch" (one card for the whole job). Nothing else is a stage.')
     return stage
 
 
@@ -6676,6 +7041,10 @@ def _open_arguments(args: dict, git: Callable) -> dict:
     draft = _check_draft(args.get("draft"))
     worktree = _open_worktree(args)
     marker = _read_open_marker(worktree)
+    if marker.get("batch"):
+        raise GitHubError('That folder is a batch of pull requests. Ask for '
+                          'stage "batch" again with the same list; it checks, '
+                          'pushes and opens it. Nothing was pushed.')
     base_sha = str(marker.get("base_sha") or "").strip()
     if not _SHA.match(base_sha):
         raise GitHubError("That scratch folder's note does not name the base "
@@ -6752,7 +7121,8 @@ def _open_arguments(args: dict, git: Callable) -> dict:
 
 
 def plan_open_pr(args: Optional[dict] = None, *,
-                 git: Optional[Callable] = None) -> Request:
+                 git: Optional[Callable] = None,
+                 fetch: Optional[Callable] = None) -> Request:
     """Open ONE pull request for a branch Atlas prepares - two stages, two cards.
 
     `stage="prepare"` copies the repository at the named base branch into the
@@ -6772,6 +7142,8 @@ def plan_open_pr(args: Optional[dict] = None, *,
     args = args or {}
     stage = _check_open_stage(args.get("stage"))
     git = git or _default_git
+    if stage == "batch":
+        return plan_batch(args, git=git, fetch=fetch)
     if stage == "open":
         parts = _open_arguments(args, git)
         marker = _read_open_marker(parts["worktree"])
@@ -6861,6 +7233,731 @@ def plan_open_pr(args: Optional[dict] = None, *,
         head_ref=branch,
         refs=(base,),
     )
+
+
+# --------------------------------------------------------------------------
+#   github_open_pr stage "batch": several pull requests into ONE (2026-12-26)
+# --------------------------------------------------------------------------
+# THE OWNER'S ASK: Atlas's own GitHub tools learn to batch. One card names every
+# pull request and its exact commit. One yes: copy the repository, merge them
+# one by one on a new branch, rebuild generated files, run the quick checks,
+# push that one branch and open one pull request. It STOPS at any clash it
+# cannot settle without judgement, and it never merges anything - merging the
+# batch is github_merge_pr, on its own card.
+#
+# It is a stage of github_open_pr rather than a new tool, so the switch that
+# turns "open a pull request" off turns this off too, and a clash is settled
+# with that tool's own read / write stages in the same copy. No window covers
+# it: `jarvis_trusted.write_of` knows no "batch" stage, so it always asks.
+
+MIN_BATCH = 2
+MAX_BATCH = 20
+
+#: Lists everyone only ever adds to (CLAUDE.md, "keep both"). A clash here is
+#: settled only when neither side changed or removed a line.
+BATCH_LISTS = ("docs/CLAIMS.tsv", "docs/defect-register.tsv",
+               "docs/DEFECT-REGISTER.md")
+
+#: (generator, the files it writes), in the order they must run. A clash in one
+#: of these files is settled by building the file again from the combined tree.
+BATCH_REBUILT = (
+    ("tools/gen_plugin_catalogue.py",
+     ("plugins/registry.json", "plugins/README.md")),
+    ("tools/gen_recent_changes.py",
+     ("backend/jarvis_recent_changes.py",
+      "jarvis-backend/jarvis_recent_changes.py")),
+    ("tools/gen_self_code_map.py",
+     ("backend/jarvis-self-code.json", "jarvis-backend/jarvis-self-code.json")),
+    ("tools/gen_docs_map.py", ("docs/README.md",)),
+)
+
+#: A page that is partly hand-written: rebuilt only when the two sides of every
+#: clash differ in numbers alone.
+BATCH_NUMBERS_ONLY = ("docs/README.md",)
+
+#: One generator's own time limit, seconds.
+BATCH_REBUILD_TIMEOUT = 300.0
+
+BATCH_TOUCHES = (
+    "This can PUSH one NEW branch to the repository and open ONE pull request "
+    "from it, in your name. It merges NOTHING and never turns on auto-merge: "
+    "merging that pull request is a separate card. It never force-pushes, never "
+    "pushes to main/master/release/* or hotfix/*, and never changes the pull "
+    "requests it combines. A pushed branch and an opened pull request cannot be "
+    "taken back by Atlas.")
+
+
+def _short(text: str, limit: int) -> str:
+    """One line, cut with an ellipsis."""
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "\u2026"
+
+
+def _batch_table(results: list) -> str:
+    """One row per check, and why a failed one failed."""
+    rows = ["Checks Atlas ran on the combined code:"]
+    for row in results:
+        status = {"pass": "PASS", "fail": "FAIL"}.get(row["status"], "NOT-RUN")
+        rows.append(f"  {status:<8}{row['name']}"
+                    + (f" - {row['why']}" if row.get("why") else ""))
+        if row["status"] == "fail" and row.get("tail"):
+            rows += ["            " + line[:180]
+                     for line in row["tail"].splitlines()[-6:]]
+    return "\n".join(rows)
+
+
+def _batch_numbers(value) -> list:
+    """The pull request numbers to combine, in the order given."""
+    if isinstance(value, str):
+        value = [v for v in re.split(r"[\s,;]+", value) if v]
+    if not isinstance(value, (list, tuple)):
+        raise GitHubError('Atlas needs the pull request numbers to combine, in '
+                          '`numbers`, for example ["12", "14"].')
+    numbers = [_check_number(str(v).strip().lstrip("#"), "pull request")
+               for v in value]
+    if len(set(numbers)) != len(numbers):
+        raise GitHubError("A pull request is in that list twice. Name each one "
+                          "once.")
+    if not MIN_BATCH <= len(numbers) <= MAX_BATCH:
+        raise GitHubError(f"Atlas combines from {MIN_BATCH} to {MAX_BATCH} pull "
+                          f"requests at once, so that one card can name them "
+                          f"all. That list has {len(numbers)}.")
+    return numbers
+
+
+def _batch_pull(fetch: Callable, headers: dict, token: str, repo: str,
+                number: str) -> dict:
+    """One pull request, read and checked fit to combine. Raises in plain words."""
+    doc, err = _read(fetch, f"{_repo_path(repo)}/pulls/{number}", headers, token)
+    if err:
+        raise GitHubError(f"Atlas could not read pull request #{number}. {err}")
+    if not isinstance(doc, dict):
+        raise GitHubError(f"GitHub answered without pull request #{number}.")
+    if (doc.get("merged") or doc.get("merged_at")
+            or str(doc.get("state") or "").lower() == "closed"):
+        raise GitHubError(f"Pull request #{number} is already merged or closed. "
+                          "Leave it out of the list.")
+    if doc.get("draft"):
+        raise GitHubError(f"Pull request #{number} is a draft, so it is not "
+                          "finished. Leave it out, or mark it ready first.")
+    head = doc.get("head") or {}
+    head_repo = str((head.get("repo") or {}).get("full_name") or "")
+    sha = str(head.get("sha") or "").strip().lower()
+    base = str((doc.get("base") or {}).get("ref") or "").strip()
+    if head_repo.lower() != repo.lower():
+        raise GitHubError(f"Pull request #{number} comes from a fork. Atlas "
+                          "runs checks on what it combines, so it only takes "
+                          "branches of this repository. Leave it out.")
+    if not _SHA.match(sha) or not base:
+        raise GitHubError(f"GitHub did not say which commit and base branch "
+                          f"pull request #{number} has.")
+    title = " ".join(_clean_github_text(doc.get("title"), wrap=False).split())
+    return {"number": number, "sha": sha, "base": base, "title": title}
+
+
+def plan_batch(args: Optional[dict] = None, *, git: Optional[Callable] = None,
+               fetch: Optional[Callable] = None) -> Request:
+    """The ONE card for combining pull requests. Reads each one; changes nothing."""
+    args = args or {}
+    git = git or _default_git
+    repo = _check_repo(args.get("repo"))
+    numbers = _batch_numbers(args.get("numbers"))
+    token = _need_token()
+    fetch = fetch or _default_fetch
+    pulls = [_batch_pull(fetch, _headers(token), token, repo, n)
+             for n in numbers]
+    base = _check_base_branch(args.get("base") or pulls[0]["base"])
+    for one in pulls:
+        if one["base"] != base:
+            raise GitHubError(
+                f"Pull request #{one['number']} merges into "
+                f"\"{_clean_github_text(one['base'], wrap=False)}\", not "
+                f"\"{base}\". Combine only pull requests that share a base.")
+    default = "atlas-batch-" + "-".join(numbers)
+    if len(default) > 60:
+        default = f"atlas-batch-{numbers[0]}-and-{len(numbers) - 1}-more"
+    branch = _check_new_branch(args.get("branch") or default)
+    if branch == base:
+        raise GitHubError("The new branch cannot be the base branch.")
+    listed = ", ".join(f"#{n}" for n in numbers)
+    title = str(args.get("title") or "").strip() or f"Batch: {listed}"
+    if len(title) > MAX_PR_TITLE:
+        title = f"Batch of {len(numbers)} pull requests"
+    title = _check_pr_title(title)
+    body = _check_pr_body("\n".join(
+        ["Several pull requests combined by Atlas, so they are tested "
+         "together:", ""]
+        + [f"- #{p['number']} {_short(p['title'], 50)} ({p['sha'][:12]})"
+           for p in pulls]))
+    worktree = os.path.join(scratch_root(), open_pr_folder_name(repo, branch))
+    carried, by_hand = [], []
+    if os.path.lexists(worktree):
+        marker = _read_open_marker(worktree)
+        if not _batch_same_copy(marker, repo, base, branch,
+                                [(p["number"], p["sha"]) for p in pulls]):
+            raise GitHubError(
+                f"A folder already exists at {worktree} and it is not a copy "
+                "for exactly this list at these commits. It may hold work, so "
+                "Atlas leaves it. Remove or rename it, or give a different "
+                "new branch name.")
+        left = _batch_unmerged(git, worktree)
+        if left:
+            raise GitHubError(_batch_clash_words(repo, base, branch, worktree,
+                                                 marker, left))
+        settled = list(marker.get("batch_settled") or []) + [
+            [marker.get("batch_stopped"), rel]
+            for rel in marker.get("conflict_files") or []]
+        carried = [f"{rel} (from #{n})" for n, rel in settled]
+        by_hand = _batch_own_commits(git, worktree, marker,
+                                     [p["sha"] for p in pulls])
+    choice = _check_box_choice()
+    if choice.refused:
+        raise GitHubError(choice.refused)
+    shown = [
+        f"Repository: {repo}",
+        f"New branch: {branch}",
+        f"Built on: {base}, as it is on GitHub when this starts",
+        f"Pull requests, combined in this order, each at exactly this commit:",
+    ]
+    shown += [f"  #{p['number']} {p['sha']} {_short(p['title'], 30)}"
+              for p in pulls]
+    if os.path.lexists(worktree):
+        shown.append("Carrying on in the copy Atlas already made.")
+    if carried:
+        shown.append("Clashes settled by hand in it: " + ", ".join(carried))
+    if by_hand:
+        shown.append("Changes Atlas already committed in it:")
+        shown += ["  " + _short(line, 80) for line in by_hand]
+    shown += [
+        "",
+        "One yes does all of this:",
+        "  1. merges them one by one in Atlas's own copy",
+        "  2. keeps both sides where each only added to a shared list, and "
+        "rebuilds generated files",
+        "  3. STOPS at any other clash - nothing is pushed",
+        "  4. runs the repository's quick checks on the result, which runs "
+        "these pull requests' code on this PC",
+        "  5. only if checks ran and none failed: pushes the new branch and "
+        f"opens ONE pull request into {base}",
+        "",
+        choice.line,
+        "",
+        f"Pull request title: {title}",
+    ]
+    card = "\n".join(shown)
+    if len(card) > MAX_CARD_LENGTH:
+        raise GitHubError(
+            "That list is too long for one card to name in full. Combine fewer "
+            "at once. Nothing was done.")
+    return Request(
+        ACTION_OPEN_PR,
+        f"Atlas will combine {len(pulls)} pull requests of {repo} into ONE "
+        "new pull request, as you:",
+        (Step("POST", f"{_repo_path(repo)}/pulls"),),
+        body={"title": title, "body": body, "head": branch, "base": base,
+              "draft": False},
+        shows=card,
+        touches=BATCH_TOUCHES,
+        open_stage="batch",
+        repo=repo,
+        base_ref=base,
+        head_ref=branch,
+        worktree=worktree,
+        pr_title=title,
+        pr_body=body,
+        refs=(base,),
+        check_boxed=bool(choice.boxed),
+        batch=tuple((p["number"], p["sha"], p["title"]) for p in pulls),
+    )
+
+
+def _batch_own_commits(git: Callable, worktree: str, marker: dict,
+                       heads: list) -> list:
+    """The commits in the copy that are Atlas's own, not a pull request's."""
+    base_sha = str(marker.get("base_sha") or "")
+    if not _SHA.match(base_sha):
+        return []
+    code, out, _err = _git(git, ["log", "--no-merges", "--oneline",
+                                 f"{base_sha}..HEAD",
+                                 *["^" + sha for sha in heads]], cwd=worktree)
+    if code != 0:
+        return []
+    return [line.strip() for line in str(out or "").splitlines() if line.strip()]
+
+
+def _batch_same_copy(marker: dict, repo: str, base: str, branch: str,
+                     pairs: list) -> bool:
+    return bool(
+        marker
+        and str(marker.get("repo") or "") == repo
+        and str(marker.get("base") or "") == base
+        and str(marker.get("branch") or "") == branch
+        and [(str(row[0]), str(row[1])) for row in marker.get("batch") or []]
+        == list(pairs))
+
+
+def _batch_unmerged(git: Callable, worktree: str) -> list:
+    code, out, err = _git(git, ["diff", "--name-only", "--diff-filter=U"],
+                          cwd=worktree)
+    if code != 0:
+        raise GitHubError(_git_words("Looking at the batch copy", err or out, ""))
+    return [line.strip() for line in str(out or "").splitlines() if line.strip()]
+
+
+def _batch_clash_words(repo: str, base: str, branch: str, worktree: str,
+                       marker: dict, left: list) -> str:
+    """Which pull request clashes, where, and the two ways forward."""
+    done = [str(n) for n in marker.get("batch_done") or []]
+    number = str((marker.get("batch_stopped") or "") or "?")
+    lines = [
+        f"STOPPED: pull request #{number} clashes with "
+        + (", ".join(f"#{n}" for n in done) if done else f"{base}")
+        + ", and Atlas cannot settle it without judgement. Files:",
+    ]
+    lines += [f"  {rel}" for rel in left]
+    if _is_atlas_own_repo(repo, worktree):
+        locked = [rel for rel in left if _self_code_refusal(
+            repo, worktree, [("M", rel)], allow_test=lambda _p: True)]
+        if locked:
+            lines.append("Atlas is not allowed to edit " + ", ".join(locked)
+                         + f", so leave #{number} out, or settle it yourself.")
+    lines += [
+        "Two ways on:",
+        f"  * ask for the batch again WITHOUT #{number}; or",
+        f"  * settle it in the copy at {os.path.normpath(worktree)}: "
+        "github_open_pr stage=\"read\" (path=...), then stage=\"write\" with "
+        "the text that keeps what BOTH sides meant and no marker lines (one "
+        "card per file). Then ask for stage \"batch\" again with the same list.",
+    ]
+    return "\n".join(lines)
+
+
+_CLASH_HUNK = re.compile(
+    r"(?ms)^<{7}(?:[ \t][^\n]*)?\n(?P<ours>.*?)"
+    r"^\|{7}(?:[ \t][^\n]*)?\n(?P<base>.*?)"
+    r"^={7}\n(?P<theirs>.*?)"
+    r"^>{7}(?:[ \t][^\n]*)?\n")
+
+
+def _batch_settle(git: Callable, worktree: str, rel: str) -> str:
+    """Settle one clashed file without judgement: "list", "rebuild" or "" (no).
+
+    "list": an add-only list where neither side touched a line that was there -
+    both additions are kept, the already-combined one first. "rebuild": a
+    generated file whose generator is in the tree - the clash is set aside (the
+    side already combined) and the file is built again after all merges.
+    """
+    generator = next((script for script, outputs in BATCH_REBUILT
+                      if rel in outputs), "")
+    if rel not in BATCH_LISTS and not (generator and os.path.isfile(
+            os.path.join(worktree, *generator.split("/")))):
+        return ""
+    target = os.path.join(worktree, *rel.split("/"))
+    if _reparse_point(target) or not os.path.isfile(target):
+        return ""
+    try:
+        with open(target, encoding="utf-8", newline="") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    hunks = list(_CLASH_HUNK.finditer(text))
+    if not hunks:
+        return ""
+    if rel in BATCH_LISTS:
+        if any(h["base"].strip() for h in hunks):
+            return ""
+        kind, keep = "list", lambda h: h["ours"] + h["theirs"]
+    else:
+        if rel in BATCH_NUMBERS_ONLY:
+            def shape(part):
+                return re.sub(r"\d[\d,.]*", "#", part)
+            if any(shape(h["ours"]) != shape(h["theirs"]) for h in hunks):
+                return ""
+        kind, keep = "rebuild", lambda h: h["ours"]
+    settled = _CLASH_HUNK.sub(keep, text)
+    if _conflict_markers_left(settled):
+        return ""
+    try:
+        with open(target, "w", encoding="utf-8", newline="") as handle:
+            handle.write(settled)
+    except OSError:
+        return ""
+    code, _out, _err = _git(git, ["add", "--", rel], cwd=worktree)
+    return kind if code == 0 else ""
+
+
+def _batch_identity() -> dict:
+    """Who the local merge commits are by. Environment only, never a token."""
+    return {"GIT_AUTHOR_NAME": COMMIT_NAME, "GIT_AUTHOR_EMAIL": COMMIT_EMAIL,
+            "GIT_COMMITTER_NAME": COMMIT_NAME,
+            "GIT_COMMITTER_EMAIL": COMMIT_EMAIL}
+
+
+def _batch_throwaway(worktree: str, box) -> str:
+    """A copy to run the pull requests' code in, so the folder that is pushed
+    from is never the folder their code ran in."""
+    if box is not None:
+        return _box_copy(box, worktree)
+    holder = tempfile.mkdtemp(prefix=".batch-", dir=scratch_root())
+    target = os.path.join(holder, "copy")
+    try:
+        shutil.copytree(worktree, target, symlinks=True)
+    except (OSError, shutil.Error):
+        _clear_scratch_tree(holder)
+        raise
+    return target
+
+
+def _batch_drop(throwaway: str, box) -> None:
+    if throwaway:
+        _clear_scratch_tree(throwaway if box is not None
+                            else os.path.dirname(throwaway))
+
+
+def _batch_rebuild(git: Callable, runner: Callable, worktree: str, box,
+                   script: str, outputs: tuple) -> str:
+    """Run one generator in a throwaway copy, bring back ONLY its own files, and
+    commit them. Returns "" or the reason it did not work."""
+    throwaway = _batch_throwaway(worktree, box)
+    try:
+        row = _run_check_rows(
+            ((script, (sys.executable, "-B", script), "",
+              BATCH_REBUILD_TIMEOUT),),
+            throwaway, runner, env=_check_env(), box=box, box_dir=throwaway,
+            budget=BATCH_REBUILD_TIMEOUT)[0]
+        if row["status"] != "pass":
+            return (f"Rebuilding a generated file with {script} did not work: "
+                    + (row["why"] or "it did not run")
+                    + (("\n" + row["tail"]) if row.get("tail") else ""))
+        for rel in outputs:
+            made = os.path.join(throwaway, *rel.split("/"))
+            real = os.path.join(worktree, *rel.split("/"))
+            if not os.path.isfile(made) or _reparse_point(made):
+                continue
+            if _reparse_point(real):
+                return f"{rel} is a link, so Atlas will not write it."
+            shutil.copyfile(made, real)
+            code, out, err = _git(git, ["add", "--", rel], cwd=worktree)
+            if code != 0:
+                return _git_words("Adding a rebuilt file", err or out, "")
+    finally:
+        _batch_drop(throwaway, box)
+    code, _out, _err = _git(git, ["diff", "--cached", "--quiet"], cwd=worktree)
+    if code == 0:
+        return ""                       # it came out the same: nothing to commit
+    code, out, err = _git(git, ["commit", "-m",
+                                f"Rebuild generated files ({script})"],
+                          cwd=worktree, env=_batch_identity())
+    return "" if code == 0 else _git_words("Committing a rebuilt file",
+                                           err or out, "")
+
+
+def _batch_new_copy(r: Request, git: Callable, token: str) -> str:
+    """Clone, make the new branch on the base, fetch each pinned commit."""
+    target = r.worktree
+    os.makedirs(scratch_root(), exist_ok=True)
+    os.makedirs(target)
+    env = _git_auth_env(token)
+    ok, _note, error = _clone_for_copy(git, r.repo, target, token, env)
+    if not ok:
+        return error
+    code, out, err = _git(git, ["fetch", "origin", r.base_ref], cwd=target,
+                          env=env)
+    if code != 0:
+        return _git_words("Fetching the base branch", err or out, token)
+    code, out, err = _git(git, ["checkout", "-b", r.head_ref, "FETCH_HEAD"],
+                          cwd=target)
+    if code != 0:
+        return _git_words("Making the new branch", err or out, token)
+    code, out, err = _git(git, ["rev-parse", "HEAD"], cwd=target)
+    base_sha = str(out or "").strip().lower()
+    if code != 0 or not _SHA.match(base_sha):
+        return "Atlas could not read the base branch's commit."
+    for number, sha, _title in r.batch:
+        code, out, err = _git(git, ["fetch", "origin", f"pull/{number}/head"],
+                              cwd=target, env=env)
+        if code != 0:
+            return _git_words(f"Fetching pull request #{number}", err or out,
+                              token)
+        code, out, err = _git(git, ["rev-parse", "FETCH_HEAD"], cwd=target)
+        if code != 0 or str(out or "").strip().lower() != sha:
+            return (f"Pull request #{number} is no longer at the commit on the "
+                    "card. Ask again.")
+    return _write_open_marker(target, {
+        "repo": r.repo, "base": r.base_ref, "branch": r.head_ref,
+        "base_sha": base_sha, "batch": [list(row) for row in r.batch],
+        "batch_done": [], "batch_settled": [], "batch_kept_both": [],
+        "batch_rebuild": []})
+
+
+def _batch_merge_all(r: Request, git: Callable, marker: dict) -> str:
+    """Merge every pull request not yet in. "" when all are; else why it stopped."""
+    target = r.worktree
+
+    def save() -> str:
+        note = dict(marker)
+        note.pop("kind", None)
+        return _write_open_marker(target, note)
+
+    done = [str(n) for n in marker.get("batch_done") or []]
+    stopped = str(marker.get("batch_stopped") or "")
+    if stopped:
+        # A clash settled with the write stage: its merge commit is made there.
+        code, _out, _err = _git(git, ["rev-parse", "-q", "--verify",
+                                      "MERGE_HEAD"], cwd=target)
+        if code == 0:
+            code, out, err = _git(git, ["commit", "--no-edit"], cwd=target,
+                                  env=_batch_identity())
+            if code != 0:
+                return _git_words("Finishing the settled merge", err or out, "")
+        marker["batch_settled"] = list(marker.get("batch_settled") or []) + [
+            [stopped, rel] for rel in marker.get("conflict_files") or []]
+        for key in ("conflict", "conflict_files", "batch_stopped"):
+            marker.pop(key, None)
+    for number, sha, title in r.batch:
+        if number in done:
+            continue
+        code, _out, _err = _git(git, ["merge-base", "--is-ancestor", sha, "HEAD"],
+                                cwd=target)
+        if code != 0:
+            # diff3 markers also show what was there before, which is how
+            # "only added" is told apart from "changed". Set through the
+            # environment, like every other one-command git setting here.
+            code, out, err = _git(
+                git, ["merge", "--no-ff", "--no-commit", sha], cwd=target,
+                env=dict(_batch_identity(), GIT_CONFIG_COUNT="1",
+                         GIT_CONFIG_KEY_0="merge.conflictStyle",
+                         GIT_CONFIG_VALUE_0="diff3"))
+            clashed = _batch_unmerged(git, target)
+            if code != 0 and not clashed:
+                return _git_words(f"Merging pull request #{number}", err or out,
+                                  "")
+            left = []
+            for rel in clashed:
+                how = _batch_settle(git, target, rel)
+                if how == "list":
+                    marker["batch_kept_both"] = sorted(
+                        set(marker.get("batch_kept_both") or []) | {rel})
+                elif how == "rebuild":
+                    marker["batch_rebuild"] = sorted(
+                        set(marker.get("batch_rebuild") or []) | {rel})
+                else:
+                    left.append(rel)
+                    # The usual two-sided markers, which make a smaller card
+                    # when it is settled. Refused for a delete/change clash,
+                    # which then stays as git left it.
+                    _git(git, ["checkout", "--conflict=merge", "--", rel],
+                         cwd=target)
+            if left:
+                marker.update(conflict=True, conflict_files=left,
+                              batch_stopped=number, batch_done=done)
+                bad = save()
+                return bad or _batch_clash_words(r.repo, r.base_ref, r.head_ref,
+                                                 target, marker, left)
+            code, out, err = _git(
+                git, ["commit", "-m", f"Merge pull request #{number}: "
+                      + _short(title, 120)], cwd=target,
+                env=_batch_identity())
+            if code != 0:
+                return _git_words(f"Committing pull request #{number}",
+                                  err or out, "")
+        done.append(number)
+        marker["batch_done"] = done
+        bad = save()
+        if bad:
+            return bad
+    marker["batch_done"] = done
+    return save()
+
+
+def _batch_own_changes_refusal(git: Callable, r: Request) -> str:
+    """Why the combined branch holds something no card covered, or "".
+
+    What the pull requests hold is already on GitHub and named on the card. What
+    Atlas added itself (hand-settled text, rebuilt files, a fix after a failed
+    check) still follows the rule for its own code.
+    """
+    target = r.worktree
+    heads = [sha for _n, sha, _t in r.batch]
+    outside = ["^" + sha for sha in heads]
+    base_sha = str(_read_open_marker(target).get("base_sha") or "")
+    code, out, err = _git(git, ["rev-list", "--merges", "--parents",
+                                f"{base_sha}..HEAD", *outside], cwd=target)
+    if code != 0:
+        return _git_words("Checking the batch's merges", err or out, "")
+    for line in str(out or "").splitlines():
+        parents = line.split()[1:]
+        if parents and (len(parents) != 2 or parents[1] not in heads):
+            return ("The batch copy holds a merge that is not one of the pull "
+                    "requests on the card.")
+    code, out, err = _git(git, ["log", "--no-merges", "--name-only",
+                                "--pretty=format:", f"{base_sha}..HEAD",
+                                *outside], cwd=target)
+    if code != 0:
+        return _git_words("Checking Atlas's own commits", err or out, "")
+    own = sorted({line.strip() for line in str(out or "").splitlines()
+                  if line.strip()})
+    approved = _approved_test_blobs(target)
+
+    def allow_test(path: str) -> bool:
+        blob = _head_blob(git, target, path)
+        return bool(blob) and blob in (approved.get(path) or [])
+
+    why = _self_code_refusal(r.repo, target, [("M", n) for n in own],
+                             allow_test=allow_test)
+    if why:
+        return why
+    code, out, err = _git(git, ["diff", "--name-only", base_sha, "HEAD"],
+                          cwd=target)
+    if code != 0:
+        return _git_words("Reading the batch's changed files", err or out, "")
+    bad = [n for n in str(out or "").splitlines() if _credential_path(n.strip())]
+    if bad:
+        return ("One of the combined files looks like it holds a key, a password "
+                f"or a token ({bad[0].strip()}), and that is never pushed.")
+    return ""
+
+
+def _run_batch(r: Request, fetch: Callable, token: str, headers: dict,
+               git: Callable, runner: Callable) -> dict:
+    """Everything the one batch card said, and nothing else."""
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why + "\nNothing was pushed and no pull "
+                                            "request was opened."}
+
+    if not r.batch or not _inside_scratch_root(r.worktree):
+        return no("Atlas does not have a list of pull requests and its own "
+                  "folder to combine them in.")
+    for number, sha, _title in r.batch:
+        try:
+            now = _batch_pull(fetch, headers, token, r.repo, number)
+        except GitHubError as exc:
+            return no(str(exc))
+        if now["sha"] != sha or now["base"] != r.base_ref:
+            return no(f"Pull request #{number} changed since the card was shown, "
+                      "so it is not the version you approved. Ask again.")
+    if not os.path.lexists(r.worktree):
+        try:
+            bad = _batch_new_copy(r, git, token)
+        except OSError as exc:
+            bad = (f"Atlas could not make its folder for this batch "
+                   f"({type(exc).__name__}).")
+        if bad:
+            _clear_scratch_tree(r.worktree)
+            return no(bad)
+    marker = _read_open_marker(r.worktree)
+    if not _batch_same_copy(marker, r.repo, r.base_ref, r.head_ref,
+                            [(n, s) for n, s, _t in r.batch]):
+        return no("The folder for this batch is not a copy of exactly this list.")
+    try:
+        left = _batch_unmerged(git, r.worktree)
+        if left:
+            return no(_batch_clash_words(r.repo, r.base_ref, r.head_ref,
+                                         r.worktree, marker, left))
+        why = _batch_merge_all(r, git, marker)
+    except GitHubError as exc:
+        why = str(exc)
+    if why:
+        return no(why)
+
+    box = _code_box() if r.check_boxed else None
+    if r.check_boxed:
+        choice = box.tests_choice() if box else None
+        if choice is None or not choice.boxed:
+            return no("The locked box stopped being ready after the card was "
+                      "shown, so no code was run. Ask again.")
+    throwaway = ""
+    try:
+        marker = _read_open_marker(r.worktree)
+        rebuild = set(marker.get("batch_rebuild") or [])
+        # A document count two pull requests each raised by one merges cleanly
+        # and is still wrong, so the page is checked even with no clash.
+        if os.path.isfile(os.path.join(r.worktree, "tools", "check_docs_map.py")):
+            throwaway = _batch_throwaway(r.worktree, box)
+            row = _run_check_rows(
+                (("check_docs_map",
+                  (sys.executable, "-B", "tools/check_docs_map.py"), "", 60.0),),
+                throwaway, runner, env=_check_env(), box=box,
+                box_dir=throwaway)[0]
+            _batch_drop(throwaway, box)
+            throwaway = ""
+            if row["status"] == "fail":
+                rebuild.add("docs/README.md")
+        rebuilt = []
+        for script, outputs in BATCH_REBUILT:
+            if rebuild.intersection(outputs) and os.path.isfile(
+                    os.path.join(r.worktree, *script.split("/"))):
+                bad = _batch_rebuild(git, runner, r.worktree, box, script,
+                                     outputs)
+                if bad:
+                    return no(bad)
+                rebuilt.append(script)
+
+        code, out, err = _git(git, ["rev-parse", "HEAD"], cwd=r.worktree)
+        head = str(out or "").strip().lower()
+        if code != 0 or not _SHA.match(head):
+            return no(_git_words("Reading the batch's commit", err, ""))
+        base_sha = str(marker.get("base_sha") or "")
+        code, out, err = _git(git, ["diff", "--name-only", base_sha, "HEAD"],
+                              cwd=r.worktree)
+        if code != 0:
+            return no(_git_words("Reading the batch's changed files", err, ""))
+        changed = [n.strip() for n in str(out or "").splitlines() if n.strip()]
+        try:
+            commands = _check_commands(r.worktree, changed, base_sha)
+        except GitHubError as exc:
+            return no(str(exc))
+        # A patch file's own context lines end in spaces; that is not an error.
+        commands = [
+            (name, argv + ("--", ".", ":(exclude)*.patch", ":(exclude)*.diff")
+             if name == "git diff --check" else argv, why_, limit)
+            for name, argv, why_, limit in commands]
+        throwaway = _batch_throwaway(r.worktree, box)
+        results = _run_check_rows(commands, throwaway, runner, env=_check_env(),
+                                  box=box, box_dir=throwaway)
+    except (OSError, shutil.Error) as exc:
+        return no(f"Atlas could not make its throwaway copy "
+                  f"({type(exc).__name__}).")
+    finally:
+        _batch_drop(throwaway, box)
+    failed = [row for row in results if row["status"] == "fail"]
+    passed = [row for row in results if row["status"] == "pass"]
+    verdict = "fail" if failed else ("pass" if passed else "not-run")
+    table = _batch_table(results)
+    if verdict != "pass":
+        return no(("A check failed on the combined code."
+                   if failed else "No check could run on the combined code.")
+                  + " The copy is kept at " + os.path.normpath(r.worktree)
+                  + ": fix it there with stage=\"write\", then ask for the "
+                  "batch again, or ask again with fewer pull requests.\n\n"
+                  + table)
+
+    code, out, err = _git(git, ["rev-parse", "HEAD"], cwd=r.worktree)
+    if code != 0 or str(out or "").strip().lower() != head:
+        return no("The batch copy's commit moved while the checks ran.")
+    code, out, err = _git(git, ["branch", "--show-current"], cwd=r.worktree)
+    if code != 0 or str(out or "").strip() != r.head_ref:
+        return no("The batch copy is no longer on the new branch.")
+    if _protected_branch(r.head_ref):
+        return no("Atlas never pushes to a protected branch.")
+    bad = _batch_own_changes_refusal(git, r)
+    if bad:
+        return no(bad)
+    done = _push_and_open(replace(r, expected_sha=head), fetch, token, headers,
+                          git, r.worktree)
+    if not done.get("ok"):
+        return done
+    said = [done["text"],
+            "Combined: " + ", ".join(f"#{n}" for n, _s, _t in r.batch) + "."]
+    if marker.get("batch_kept_both"):
+        said.append("Kept both sides in: "
+                    + ", ".join(marker["batch_kept_both"]) + ".")
+    if rebuilt:
+        said.append("Rebuilt with: " + ", ".join(rebuilt) + ".")
+    said.append("Nothing was merged. GitHub now tests the combined pull "
+                "request; merging it is a separate card.")
+    said += ["", table]
+    return dict(done, text="\n".join(said))
 
 
 def plan_issue_labels(args: Optional[dict] = None) -> Request:
@@ -7335,7 +8432,7 @@ def _retry_after(headers) -> str:
 
 
 def _plain_failure(status: int, *, token: Optional[str] = None,
-                   retry_after: str = "") -> str:
+                   retry_after: str = "", body: str = "") -> str:
     """A failure sentence with NO HTTP code in it, and what to do about it.
 
     The owner reads this, so "HTTP 403" tells them nothing they can act on. Each
@@ -7360,7 +8457,12 @@ def _plain_failure(status: int, *, token: Optional[str] = None,
         return (f"GitHub asked Atlas to wait {retry_after} before asking again, "
                 f"because too many requests came from this address in the last "
                 f"hour. Nothing was changed - ask again after that.")
-    if status == 403:
+    if status == 403 and "not accessible" in _github_message(body).lower():
+        # GitHub's own words for a key without the permission or the repository.
+        return ('The GitHub token saved on this PC is not allowed to do this. Say '
+                '"connect GitHub" and save a new token that includes this '
+                'repository and the permissions the card lists.')
+    if status == 403 and "rate limit" not in _github_message(body).lower():
         return ("GitHub said no for now. Either the token is not allowed to do "
                 "this, or too many requests were made from this address in the "
                 "last hour; it works again when GitHub's own limit resets.")
@@ -7372,7 +8474,7 @@ def _plain_failure(status: int, *, token: Optional[str] = None,
     if status == 422:
         return ("GitHub would not accept that, because something in it is not "
                 "valid to GitHub (an empty body, or a name it does not allow).")
-    if status == 429:
+    if status in (403, 429):
         return ("Too many requests were made from this address in the last hour. "
                 "It works again when GitHub's own limit resets.")
     if 500 <= status <= 599:
@@ -7463,8 +8565,8 @@ def _merge_failure(status: int, text: str, token: str,
         return ("GitHub refused to merge because this pull request is not "
                 "mergeable right now (required checks, review gate, or merge "
                 "queue). Nothing was merged.")
-    return _plain_failure(status, token=token,
-                          retry_after=retry_after) + " Nothing was merged."
+    return _plain_failure(status, token=token, retry_after=retry_after,
+                          body=text) + " Nothing was merged."
 
 
 def _push_refusal(why: str) -> str:
@@ -7759,7 +8861,8 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
     if r.action == ACTION_MERGE:
         return _run_merge(r, fetch, token, headers)
     if r.action == ACTION_OPEN_PR:
-        return _run_open_pr(r, fetch, token, headers, git=git or _default_git)
+        return _run_open_pr(r, fetch, token, headers, git=git or _default_git,
+                            runner=runner)
     if r.action == ACTION_WORKFLOW:
         return _run_workflow(r, fetch, token, headers)
     if r.action == ACTION_ISSUE_LABELS:
@@ -7811,7 +8914,8 @@ def run(r: Request, *, fetch: Optional[Callable] = None,
                 # on and a generic sentence would hide it.
                 return {"ok": False, "error": _github_refusal(status, text, token)}
             return {"ok": False, "error": _plain_failure(
-                status, token=token, retry_after=_retry_after(answer_headers))}
+                status, token=token, retry_after=_retry_after(answer_headers),
+                body=text)}
         answers.append((status, _scrub(text, token)))
         if "{commit}" not in "".join(s.path for s in r.steps):
             continue
@@ -8848,6 +9952,7 @@ def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
         said += f" as {sha}."
     else:
         said += "; GitHub did not send the merge commit back."
+    said += f" See it: https://github.com/{r.repo}/pull/{r.number}"
     if plan.get("plan_limited"):
         # The 2026-11-13 field test: say plainly WHY the generic rule applied,
         # so the owner can check the reasoning, not just the outcome.
@@ -10016,7 +11121,7 @@ def _run_workflow(r: Request, fetch: Callable, token: str, headers: dict) -> dic
     if status_code < 200 or status_code >= 300:
         said_err = _scrub(_github_message(text), token)
         return {"ok": False, "error": _plain_failure(
-            status_code, token=token,
+            status_code, token=token, body=text,
             retry_after=_retry_after(answer_headers))
                 + (" GitHub said: " + said_err + "." if said_err else "")
                 + " Nothing was changed."}
@@ -10124,9 +11229,19 @@ def _run_open_final(r: Request, fetch: Callable, token: str, headers: dict,
                                   then="open the pull request")
     if refusal:
         return no(refusal)
+    return _push_and_open(r, fetch, token, headers, git, parts["worktree"])
+
+
+def _push_and_open(r: Request, fetch: Callable, token: str, headers: dict,
+                   git: Callable, worktree: str) -> dict:
+    """One ordinary push of the new branch, then one pull request from it."""
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why + " Nothing was pushed and no pull "
+                                            "request was opened."}
+
     code, out, err_text = _git(
         git, ["push", "origin", f"HEAD:refs/heads/{r.head_ref}"],
-        cwd=parts["worktree"], env=_git_auth_env(token))
+        cwd=worktree, env=_git_auth_env(token))
     if code != 0:
         detail = _cut(_scrub(str(err_text or out).strip(), token), 400)
         low = detail.lower()
@@ -10175,12 +11290,15 @@ def _run_open_final(r: Request, fetch: Callable, token: str, headers: dict,
 
 
 def _run_open_pr(r: Request, fetch: Callable, token: str, headers: dict,
-                 git: Callable) -> dict:
+                 git: Callable, runner: Optional[Callable] = None) -> dict:
     """Which stage of opening a pull request this request is."""
     if r.open_stage == "prepare":
         return _run_open_prepare(r, fetch, token, headers, git)
     if r.open_stage == "open":
         return _run_open_final(r, fetch, token, headers, git)
+    if r.open_stage == "batch":
+        return _run_batch(r, fetch, token, headers, git,
+                          runner or _default_runner)
     return {"ok": False, "error": "Atlas does not know which stage of opening "
                                   "a pull request to run, so nothing was sent."}
 
@@ -10227,7 +11345,8 @@ def _run_issue_labels(r: Request, fetch: Callable, token: str,
     if status < 200 or status >= 300:
         said = _scrub(_github_message(text), token)
         return {"ok": False, "error": _plain_failure(
-            status, token=token, retry_after=_retry_after(answer_headers))
+            status, token=token, body=text,
+            retry_after=_retry_after(answer_headers))
                 + (" GitHub said: " + said + "." if said else "")
                 + " Nothing was changed."}
     answer = _payload(_scrub(text, token))
@@ -10286,7 +11405,8 @@ def _run_edit_pr(r: Request, fetch: Callable, token: str,
     if status < 200 or status >= 300:
         said = _scrub(_github_message(text), token)
         return {"ok": False, "error": _plain_failure(
-            status, token=token, retry_after=_retry_after(answer_headers))
+            status, token=token, body=text,
+            retry_after=_retry_after(answer_headers))
                 + (" GitHub said: " + said + "." if said else "")
                 + " Nothing was changed."}
     parts = []
@@ -10635,21 +11755,25 @@ def _said(r: Request, answers: list) -> str:
         return CUT_ANSWER
     doc = _payload(text)
     if r.action == ACTION_COMMENT:
-        return "The comment was posted."
+        return "The comment was posted." + _see_it(doc)
     if r.action == ACTION_OPEN_ISSUE:
         number = ""
         if isinstance(doc, dict):
             number = str(doc.get("number") or "")
-        return ("The issue was opened" + (f" as number {number}" if number else "") + ".")
+        return ("The issue was opened" + (f" as number {number}" if number else "")
+                + "." + _see_it(doc))
     if r.action == ACTION_RERUN:
+        run_id = re.search(r"/actions/runs/(\d+)/rerun$", path)
+        watch = (f" You can watch it at https://github.com/{r.repo}/actions/runs/"
+                 f"{run_id.group(1)}" if run_id else "")
         return ("GitHub accepted the re-run. It starts in a moment, and the newest "
-                "run's result is what github_ci_status will show.")
+                "run's result is what github_ci_status will show." + watch)
     if r.action == ACTION_PR_REVIEW:
         verdict = ""
         if isinstance(doc, dict):
             verdict = _clean_github_text(doc.get("state"), wrap=False)
         return ("The review was posted" + (f" as {verdict}" if verdict else "")
-                + ". It cannot be edited or taken back by Atlas.")
+                + ". It cannot be edited or taken back by Atlas." + _see_it(doc))
     if r.action == ACTION_CREATE_REPO:
         return _created_repo_words(doc)
     if r.action != ACTION_INSPECT:
@@ -10675,6 +11799,17 @@ def _said(r: Request, answers: list) -> str:
     # The fallback is a raw GitHub answer too: clean it, and wrap it as data.
     return (_clean_github_text(_cut(text), wrap=True)
             or "GitHub answered, and there was nothing to show.")
+
+
+def _see_it(doc) -> str:
+    """" See it: <address>" from the answer's own `html_url`, or "" - only ever
+    a github.com address."""
+    if not isinstance(doc, dict):
+        return ""
+    url = _clean_github_text(doc.get("html_url"), wrap=False)
+    if not url.startswith("https://github.com/") or " " in url:
+        return ""
+    return f" See it: {url}"
 
 
 def _list(doc):

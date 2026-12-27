@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Notes
@@ -334,6 +335,12 @@ private fun NoteEditor(
             modifier = Modifier.weight(1f),
         )
         Quiet("Close", onClick = onClose)
+    }
+    // Shows the SAVED note's words, not unsaved typing. Atlas sends nothing.
+    var sharing by remember(note.path) { mutableStateOf(false) }
+    Quiet(ShareCopy.BUTTON, onClick = { sharing = true })
+    if (sharing) {
+        ShareCopySheet(ShareCopy.Kind.NOTE, note.path, canAsk = true) { sharing = false }
     }
     Gap(8)
     TextInput(

@@ -57,7 +57,7 @@ object Manner {
         "plain" to "Plain",
     )
     val WHY: Map<String, String> = linkedMapOf(
-        "warm" to "Friendly and short, like a helpful person. No gushing, no filler and no emoji unless you use them.",
+        "warm" to "Friendly and short, like a helpful person. No gushing, no filler and an emoji only now and then.",
         "plain" to "Neutral and businesslike: just the answer, with no small talk.",
     )
     val SAID: Map<String, String> = linkedMapOf(

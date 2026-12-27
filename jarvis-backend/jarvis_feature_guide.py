@@ -602,6 +602,17 @@ def _read_search_everywhere(source):
     import jarvis_search_everywhere as M
     return M.source_on(source)
 
+def _read_chat_topic_notes():
+    """Topic notes from saved chats (2026-12-26). OFF unless switched on."""
+    import jarvis_chat_notes as M
+    return M.enabled()
+
+def _read_email_notes():
+    """Notes about new email (2026-12-26). OFF unless switched on."""
+    import jarvis_mail_notes as M
+    return M.enabled()
+
+
 def _read_routines():
     """"Run routines by name" (2026-12-13). ON unless the file says false -
     the module's own default, so this answer cannot disagree with a run."""
@@ -672,6 +683,16 @@ def _read_wifi_auto_reconnect():
     it", never as off."""
     import jarvis_wifi as M
     return M.enabled() is True
+
+
+def _read_job_helper():
+    import jarvis_job_hunt as M
+    return M.enabled() is True
+
+
+def _read_story_backup():
+    import jarvis_backup as M
+    return M.stories_on() is True
 
 
 def _read_watch_notify():
@@ -871,6 +892,8 @@ STATE_READERS = {
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
+    "job_helper": _read_job_helper,
+    "story_backup": _read_story_backup,
     "pr_worker": _read_pr_worker,
     "vault_organizer": _read_vault_organizer,
     "timeline_chats": lambda: _read_timeline("chats"),
@@ -899,6 +922,8 @@ STATE_READERS = {
 
     "routines_enabled": _read_routines,
     "talk_to_type": _read_talk_to_type,
+    "chat_topic_notes": _read_chat_topic_notes,
+    "email_notes": _read_email_notes,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
     "worth_cards": lambda: _read_smart("worth_cards"),
@@ -937,7 +962,12 @@ STATE_READERS = {
     # path itself uses, so the answer is the value Atlas acts on.
     "live_wake_alone_starts": _read_live_wake_alone,
     # "Search, then book" (2026-12-20), read through its limits row.
+    # A dropped file send carries on (2026-12-26), read through its limits row.
+    "upload_resume": lambda: _read_notify("upload_resume"),
+    "file_cleaner": lambda: _read_notify("file_cleaner"),
+    "screenshot_search": lambda: _read_notify("screenshot_search"),
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
+    "helpers_cloud_help": lambda: _read_notify("helpers_cloud_help"),
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
     "live_view": lambda: _read_notify("web_live_view"),
@@ -3224,6 +3254,7 @@ NO_COMMAND_REASON = {
     "parking": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "places": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "thinking-levels": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
+    "picture-cards": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "calculator": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "open-programs": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
     "github-research": ("not-a-setting", "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.", "none-needed"),
@@ -3259,6 +3290,7 @@ NO_COMMAND_REASON = {
     # (wake-word left this table and PLANNED_SWITCHABLE on 2026-11-13: it has
     # its own typed switch, so it is command-controllable and an allowlist row
     # for it would now be a stale excuse.)
+    "read-texts": ("not-a-setting", "Turned on with the phone's own switch, under Reading texts, because Android asks for the permission there. Stopping, skipping people and the schedule are asked for in chat.", "none-needed"),
     "read-aloud": ("planned", "The read-aloud switch, its chat and Live words and the speaker on each answer ship. This row is still marked planned only because the switch is its own saved setting rather than one of the registry switches, so the guide has no registry phrase to pin.", "voiceprint-wiring"),
     "spoken-style": ("planned", "spoken style is automatic, not a registered switch or typed control yet", "voiceprint-wiring"),
     "home-status": ("planned", "no own typed phrase is wired for the home-status feature yet", "voiceprint-wiring"),
@@ -3305,6 +3337,7 @@ NO_COMMAND_REASON = {
     "deep-questions": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "memory-as-of": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "import-chats": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
+    "share-copy": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "chat-tags": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "forget-range": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "galaxy": ('read-only', 'An information or navigation page - it shows facts or opens a place. There is no setting here to change.', 'none-needed'),
@@ -3312,6 +3345,10 @@ NO_COMMAND_REASON = {
     "photo-reminder": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "live-camera": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "story-desk": ("not-a-setting", "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each approval card it raises has its own row in What asks first.", "none-needed"),
+    "view-copy": ("not-a-setting", "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.", "none-needed"),
+    "facebook-drafts": ("not-a-setting", "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.", "none-needed"),
+    "subscription-list": ("not-a-setting", "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.", "none-needed"),
+    "decision-lab": ("not-a-setting", "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.", "none-needed"),
     "watch-together": ("not-a-setting", "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.", "none-needed"),
     "quiz": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "decks": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
@@ -3464,6 +3501,9 @@ NO_COMMAND_REASON = {
 EXTRA_CONTROLS = {
     # Both switches sit on one card with no Settings section of its own (2026-12-24).
     "speaks-up": ("feature_questions", "tool_ideas"),
+    # The file cleaner's switch is a Limits row, not a Settings section.
+    "file-cleaner": ("file_cleaner",),
+    "screenshot-search": ("screenshot_search",),
     # "Write like me" is enabled by its own voices control (POST
     # /api/voiceprint/enabled), not by a Settings toggle row.
     "write-like-me": ("write_like_me",),
@@ -3508,6 +3548,7 @@ EXTRA_CONTROLS = {
     # The product check's switch (2026-12-03): the row names the one chat phrase
     # in its `where`, not a Settings card, so the link cannot come from `covers`.
     "product-check": ("product_check",),
+    "job-helper": ("job_helper",),
     # The vault organizer's switch (2026-12-11, settings-by-chat audit): ON is ONE
     # card, OFF is instant; the row names the sentence in its `where`.
     "vault-organizer": ("vault_organizer",),
@@ -3561,6 +3602,11 @@ SETTINGS_GAPS = {
                     "reason": ("The typed switch is real, but neither app draws a "
                                "price-radar control yet - the next slice adds it to "
                                "Settings on both apps.")},
+    # The job helper (2026-12-27): the same state as the radar above.
+    "job-helper": {"controls": ("job_helper",),
+                   "desktop": "setup-ui", "phone": "setup-ui",
+                   "reason": ("The typed switch is real, but neither app draws a "
+                              "job helper control yet.")},
     # The product check (2026-12-03): the same state as the radar above.
     "product-check": {"controls": ("product_check",),
                       "desktop": "setup-ui", "phone": "setup-ui",
@@ -3657,6 +3703,10 @@ PC_ONLY_FEATURES = {"calendar", "phone-notifications", "phone-watch",
 #: Used by control_matrix() and the checker: a phrase is this feature's words
 #: only when it resolves to one of its OWN settings, not to a section-mate's.
 OWN_CONTROLS = {
+    # The quiet chat tools (2026-12-26): four named choices of the answer
+    # buttons, which no section cover can name without their section-mates.
+    "chat-tools": (("answer_buttons_again", "answer_buttons_follow",
+                    "answer_buttons_reply", "answer_buttons_side"), ("settings_choice",), {}),
     "animal-options": ((), ("animal_switch", "animal_sky", "animal_weather"), {}),
     "approvals": ((), ("settings_card_mode",), {}),
     "attention-budget": ((), ("settings_budget",), {}),
@@ -3672,6 +3722,8 @@ OWN_CONTROLS = {
     # DIFFERENT choice cannot be counted as this row's own.
     "speaks-up": (("feature_questions", "tool_ideas"), ("settings_bool",), {}),
     "face-studio": ((), ("face_extra", "face_color"), {}),
+    "file-cleaner": (("file_cleaner",), ("settings_bool",), {}),
+    "screenshot-search": (("screenshot_search",), ("settings_bool",), {}),
     "faces": (("face",), ("control_set", "settings_choice"), {}),
     "focus-presets": (("focus_preset",), ("control_set",), {}),
     "home-status": ((), ("settings_asks_first",), {"settings_asks_first": {"home_read"}}),
@@ -3950,8 +4002,10 @@ def _build_matrix() -> list:
                         adjust.append({"place": sid, "phrase": phrase,
                                        "intent": intent, "kind": kind})
         if R is not None:
+            # A row with no section may still own named choices outright.
+            own_choices = () if places else OWN_CONTROLS.get(fid, ((), (), {}))[0]
             for choice in R.CHOICE_SETTINGS:
-                if choice.where not in places:
+                if choice.where not in places and choice.key not in own_choices:
                     continue
                 options = choice.options()
                 if not options:
@@ -4078,6 +4132,7 @@ EXAMPLE_PHRASES = {
     "typing": "what is the weather today",
     "talk-button": "start listening",
     "read-aloud": "read that out loud",
+    "chat-tools": "turn on the follow up buttons",
     "interrupt": "stop talking",
     "coming-up": "what is coming up",
     "today": "what is on today",
@@ -4093,6 +4148,11 @@ EXAMPLE_PHRASES = {
     "documents": "ask about a pdf",
     "quiz": "quiz me on a text",
     "story-desk": "how do I use the story desk",
+    "view-copy": "how do I share a chat with someone",
+    "facebook-drafts": "what facebook posts do I have",
+    "subscription-list": "what subscriptions do I have",
+    "job-helper": "turn on the job helper",
+    "decision-lab": "stress-test this decision: buy a van",
     "watch-together": "watch a video with me",
     "decks": "my study decks",
     "notes-write": "write a note for me",
@@ -4211,11 +4271,17 @@ BOTH_PHONE_WRITES = {
 #: silently inherit the promise. Each entry quotes the switch's own rule and the
 #: line it was read from.
 CARD_ON_LOOSENING = frozenset({
+    # Screenshot word search (2026-12-26): ON is one `raise_a_limit` card.
+    "screenshot_search",
+    # The file cleaner (2026-12-26): ON is one `raise_a_limit` card.
+    "file_cleaner",
     # "either setting on raises an approval card; turning it off is immediate"
     "background_learning",   # jarvis_auto_learn.py:16, :260-264
     # 2026-11-02: ON is one card (learning_paraphrase_enable), OFF is
     # immediate - the same shape exactly.
     "learn_paraphrase",      # jarvis_auto_learn.py PARAPHRASE_ACTION
+    "job_helper",            # jarvis_settings_registry.py: ON gets the registry's one card
+    "story_backup",          # the same shape (jarvis_backup.py's switch)
     "briefing_senders",      # "ON through ONE approval card" jarvis_briefing.py:2116
     "chat_history",          # "OFF at once, ON is its own card" registry:967
     "talk_to_type",          # "ON is ONE card, OFF is at once" jarvis_voice_enroll.py ("talk_to_type", "on")

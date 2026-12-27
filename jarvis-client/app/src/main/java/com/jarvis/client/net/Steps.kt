@@ -55,6 +55,7 @@ object Steps {
     /** The desktop's `HEADLINES`: a tool's name in everyday words. */
     val HEADLINES: Map<String, String> = mapOf(
         "calculator" to "Doing the sums",
+        "show_visual" to "Drawing a card",
         "memory_search" to "Looking through memory",
         "file_read" to "Reading a file",
         "shell_exec" to "Running a command",

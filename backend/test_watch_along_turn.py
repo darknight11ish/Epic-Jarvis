@@ -280,6 +280,37 @@ def by_voice():
     check("study cards: a video's quiz is kept by asking", video is not None and [ns for _, ns in kept] == [[1]], (video, kept))
 
 
+def phone_live_is_the_phone() -> None:
+    """A phone's Atlas Live turn reaches the PC from 127.0.0.1 (jarvis_live_turn
+    calls it) and says "phone". It must not pass a "only from this PC" check."""
+    import jarvis_screen as SC
+
+    class Screen:
+        started = 0
+
+        def built(self):
+            return True
+
+        def status(self):
+            return {"on": False, "left_s": 0, "paused": False, "pause_words": ""}
+
+        def start(self, minutes):
+            Screen.started += 1
+            return {"ok": True, "status": {"left_s": 900}}
+
+    body = {"messages": [{"role": "user", "content": "watch with me",
+                          "live": True, "provenance": "voice"}]}
+    saved, SC.ENGINE = SC.ENGINE, Screen()
+    try:
+        res = Q.answer_turn(body, peer="127.0.0.1", local="127.0.0.1", client_surface="phone")
+        check("a phone's Live voice cannot start watching the PC's screen",
+              Screen.started == 0 and res is not None and res.reply == Q.SCREEN_PC_ONLY, res)
+        res = Q.answer_turn(body, peer="127.0.0.1", local="127.0.0.1", client_surface="hud")
+        check("the PC itself still can", Screen.started == 1, res)
+    finally:
+        SC.ENGINE = saved
+
+
 def main() -> int:
     WA.ENGINE = WA.Together(run_loop=False)
     sent, out, tools = turn("why did it rise?")
@@ -333,6 +364,7 @@ def main() -> int:
     check("stop", res is not None and WA.ENGINE.state == "idle" and "Stopped" in res.reply, res)
     by_voice()
     ordinary_requests()
+    phone_live_is_the_phone()
     print(f"\n{PASS} passed, {FAIL} failed")
     return 1 if FAIL else 0
 

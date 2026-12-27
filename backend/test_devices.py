@@ -1779,6 +1779,114 @@ def t_bring_back():
           code == 503 and D.load()[0]["shared"]["retired"] is True, out)
 
 
+# Cut off a lost phone (2026-12-26): one press, one chat sentence.
+
+def t_cut_off():
+    fresh()
+    with Clock():
+        phone, phone_key, _ = pair("Test phone")
+        laptop, laptop_key, _ = pair("Test laptop", peer="100.64.0.7", kind="laptop")
+    ok = D.wrap_token_ok(Original())
+    phone_stream = FakeHandler(path="/api/events", token=phone_key, peer=MESH)
+    check("before: the phone's key works", ok(phone_stream) is True)
+    D.install(FakeHandlerClass(), origin_ok=lambda h: True, token_ok=Original(),
+              read_body=lambda h: h.body)
+    check("from another device: refused, pc_only",
+          D.cut_off({}, here=False)[0] == 403 and D.is_live(phone))
+    check("a body with anything in it: 400", D.cut_off({"id": phone}, here=True)[0] == 400)
+    EVENTS.clear()
+    code, out = D.cut_off({}, here=True)
+    check("cut off: 200, names the phone", code == 200 and out["removed"] == ["Test phone"], out)
+    check("the phone's key is refused", ok(FakeHandler(token=phone_key, peer=MESH)) is False)
+    check("its open stream can no longer write", _cannot_write(phone_stream))
+    check("the laptop keeps its own key",
+          ok(FakeHandler(token=laptop_key, peer="100.64.0.7")) is True and D.is_live(laptop))
+    check("the old shared key is retired for other devices",
+          D.load()[0]["shared"]["retired"] is True
+          and ok(FakeHandler(token=SHARED, peer=MESH)) is False)
+    check("... and still works on this PC", ok(FakeHandler(token=SHARED)) is True)
+    check("audit and event", ("devices.cut_off", {"devices": [phone]}) in AUDIT
+          and ("devices", {}) in EVENTS, (AUDIT, EVENTS))
+    with Clock():
+        again, again_key, _ = pair("Test phone")
+    check("the phone pairs again with the QR code, with a new key",
+          again != phone and ok(FakeHandler(token=again_key, peer=MESH)) is True
+          and ok(FakeHandler(token=phone_key, peer=MESH)) is False)
+
+
+def t_cut_off_words_match_the_desktop():
+    js = (REPO / "jarvis-desktop" / "src" / "devices-words.js").read_text(encoding="utf-8")
+    body = js[js.index("export function cutOffQuestion"):]
+    body = body[body.index("return `"):body.index("\n}\n")]
+    said = "".join(re.findall(r'[`"]((?:[^`"\\])*)[`"]', body)).replace("${who}", "{who}")
+    check("the desktop asks in the PC's own words",
+          said == D.DEVICES_WORDS["cut_off_question"], said)
+
+
+def t_cut_off_a_phone_on_the_old_shared_key():
+    fresh()
+    D._ARMED = True
+    ok = D.wrap_token_ok(Original())
+    stream = FakeHandler(path="/api/events", token=SHARED, peer=MESH)
+    check("before: a phone typed in with the shared key gets in", ok(stream) is True)
+    check("its open connection is allowed", D.connection_allowed(stream) is True)
+    code, out = D.cut_off({}, here=True)
+    check("no paired phone: 200, and says the shared key is off",
+          code == 200 and out["removed"] == []
+          and out["said"].startswith(D.DEVICES_WORDS["cut_off_no_phone"]), out)
+    check("it is refused now", ok(FakeHandler(token=SHARED, peer=MESH)) is False)
+    check("and its open connection is cut", _cannot_write(stream)
+          and D.connection_allowed(stream) is False)
+    pc = FakeHandler(token=SHARED)
+    check("this PC's connection is never watched",
+          ok(pc) is True and D.connection_allowed(pc) is True)
+
+
+def t_cut_off_needs_the_running_server():
+    fresh()
+    D._ARMED = False
+    code, out = D.cut_off({}, here=True)
+    check("per-device keys not running: 503, nothing claimed",
+          code == 503 and out["error"] == D.DEVICES_WORDS["cut_off_not_running"], out)
+
+
+def t_cut_off_in_chat():
+    fresh()
+    D._ARMED = True
+    import jarvis_quick as Q
+    with Clock():
+        phone, phone_key, _ = pair("Test phone")
+    said = Q.answer("cut off my phone").reply
+    check("the first sentence only asks", D.is_live(phone) and "Test phone" in said
+          and "yes, cut off my phone" in said, said)
+    said = Q.answer("yes, cut off my phone", peer=MESH, local="100.64.0.1").reply
+    check("from the phone: nothing happens", D.is_live(phone) and said == Q.CUT_OFF_ON_PC, said)
+    said = Q.answer("yes, cut off my phone", client_surface="phone").reply
+    check("from the phone's Live loopback: nothing happens",
+          D.is_live(phone) and said == Q.CUT_OFF_ON_PC, said)
+    said = Q.answer("yes, cut off my phone", peer="127.0.0.1", local="127.0.0.1").reply
+    check("on the PC: cut off", not D.is_live(phone) and "Test phone" in said
+          and D.load()[0]["shared"]["retired"] is True, said)
+    for text in ("cut off my phone bill", "yes cut off my phone bill",
+                 "cut off my sister's phone", "disconnect my phone from wifi"):
+        got = Q.match(text)
+        check(f"not ours: {text!r}", got is None or not got.name.startswith("phone_cut_off"), got)
+
+
+def FakeHandlerClass():
+    class H(FakeHandler):
+        pass
+    return H
+
+
+def _cannot_write(handler) -> bool:
+    try:
+        handler.wfile.write(b"data: x\n\n")
+    except BrokenPipeError:
+        return True
+    return False
+
+
 # ==========================================================================
 #   6. The routes, through a handler
 # ==========================================================================
@@ -2328,7 +2436,8 @@ def t_the_settings_button_mints_a_key_only_on_the_pc():
     check("this PC is not a kind the button may make", pc.sent[-1][0] == 400, pc.sent)
 
     check("both ways are on by default, and the device list says so",
-          D.devices_view(you="pc", here=True)["mint"] == {"button": True, "terminal": True})
+          D.devices_view(you="pc", here=True)["mint"]
+          == {"button": True, "terminal": True, "scan": True})
     # The laptop's own key, from the mesh: a device key cannot change it either.
     far = H(D.MINT_METHODS_ROUTE, token=token, peer=MESH,
             body=json.dumps({"button": False}).encode())
@@ -2339,7 +2448,8 @@ def t_the_settings_button_mints_a_key_only_on_the_pc():
             body=json.dumps({"button": False}).encode())
     off.do_POST()
     check("from this PC the button can be switched off",
-          off.sent[-1][0] == 200 and off.sent[-1][1]["mint"] == {"button": False, "terminal": True},
+          off.sent[-1][0] == 200
+          and off.sent[-1][1]["mint"] == {"button": False, "terminal": True, "scan": True},
           off.sent)
     again = H(D.MINT_ROUTE, token=SHARED, peer="127.0.0.1", body=body)
     again.do_POST()
@@ -2349,8 +2459,9 @@ def t_the_settings_button_mints_a_key_only_on_the_pc():
     none = H(D.MINT_METHODS_ROUTE, token=SHARED, peer="127.0.0.1",
              body=json.dumps({"terminal": False}).encode())
     none.do_POST()
-    check("at least one way stays on",
-          none.sent[-1][0] == 400 and D.mint_methods() == {"button": False, "terminal": True},
+    check("at least one way of making a key stays on (scanning does not count)",
+          none.sent[-1][0] == 400
+          and D.mint_methods() == {"button": False, "terminal": True, "scan": True},
           none.sent)
     junk = H(D.MINT_METHODS_ROUTE, token=SHARED, peer="127.0.0.1",
              body=json.dumps({"button": "yes"}).encode())
@@ -2369,7 +2480,7 @@ def t_the_settings_button_mints_a_key_only_on_the_pc():
           and json.loads(D.registry_path().read_text(encoding="utf-8"))["devices"] == before,
           buf.getvalue())
     check("the switch is in the audit, the key never is",
-          ("devices.mint_methods", {"button": True, "terminal": False}) in AUDIT
+          ("devices.mint_methods", {"button": True, "terminal": False, "scan": True}) in AUDIT
           and token not in json.dumps(AUDIT))
     D._ARMED = False
 
@@ -2388,7 +2499,122 @@ def t_a_registry_with_a_bad_mint_block_counts_as_broken():
     doc["mint"] = {"button": False}
     p.write_text(json.dumps(doc), encoding="utf-8")
     check("a good one reads, and an absent switch is on",
-          not D.load()[1] and D.mint_methods() == {"button": False, "terminal": True})
+          not D.load()[1]
+          and D.mint_methods() == {"button": False, "terminal": True, "scan": True})
+
+
+# ==========================================================================
+#   "Sign in a browser" (docs/DESIGN-BROWSER-SIGN-IN.md, 2026-12-26)
+# ==========================================================================
+
+def _browser_start():
+    return D.start({"address": "jarvis-pc.tail1234.ts.net", "port": 4719, "for": "browser"},
+                   here=True, armed=lambda: True)
+
+
+def _browser_claim(out, name="iPad", method="qr", client="browser", nonce=None):
+    """The claim the sign-in page makes, from the link in the QR code."""
+    frag = out["qr"].split("#", 1)[1].split(".")
+    pair_id, secret = frag[1], D._unb64u(frag[2])
+    nonce = nonce or D._b64u(bytes(range(16)))
+    k = secret if method == "qr" else D.code_key(D.normalise_code(out["code"]))
+    t = D.transcript(method, pair_id if method == "qr" else "-", nonce, name)
+    body = {"method": method, "phone_nonce": nonce, "name": name, "kind": "tablet",
+            "proof": D.claim_proof(k, t)}
+    if client:
+        body["client"] = client
+    if method == "qr":
+        body["pair_id"] = pair_id
+    return body, k, nonce, pair_id
+
+
+def t_browser_sign_in_the_link_and_the_switch():
+    fresh()
+    code, out = _browser_start()
+    link = out.get("qr", "")
+    check("the QR code is this PC's own web address, with the secret after #",
+          code == 200 and re.fullmatch(
+              r"http://jarvis-pc\.tail1234\.ts\.net:4719/sign-in#1\.[0-9a-f]{16}\."
+              r"[A-Za-z0-9_-]{22}", link) is not None, out)
+    view = D.session_view(here=True)[1]
+    check("the PC says it is waiting for a browser",
+          view["browser"] is True and "browser" in view["message"], view)
+    code, out = D.start({"address": "jarvis-pc.tail1234.ts.net", "for": "car"}, here=True,
+                        armed=lambda: True)
+    check("a made-up kind of session is refused", code == 400, out)
+    D.set_mint_methods({"scan": False}, here=True)
+    check("switching scanning off ends the browser session",
+          D.session_view(here=True)[1]["state"] == "cancelled")
+    code, out = _browser_start()
+    check("switched off, no browser session starts",
+          code == 403 and out["reason"] == "scan_off", out)
+    D.set_mint_methods({"scan": True}, here=True)
+    saved = json.loads(D.registry_path().read_text(encoding="utf-8"))["mint"]
+    check("an on switch is not written, so an older version can still read the list",
+          saved == {"button": True, "terminal": True} and D.mint_methods()["scan"] is True, saved)
+    D.set_mint_methods({"scan": False}, here=True)
+    code, out = _start()
+    check("...and pairing a phone still works", code == 200, out)
+    check("...and the session is not a browser's", D.session_view(here=True)[1]["browser"] is False)
+
+
+def t_browser_and_phone_sessions_do_not_cross():
+    fresh()
+    with Clock():
+        _code, out = _browser_start()
+        body, *_ = _browser_claim(out, client=None, method="code")
+        code, ans = D.claim(body, peer=MESH, gate=Gate(), spawn=now_spawn)
+        check("the phone app cannot use a browser's code (410, not a try)",
+              code == 410 and D.session_view(here=True)[1]["tries_left"] == 3, ans)
+        _code, out = _start()
+        body, k, nonce = _claim_body(out, method="code")
+        body["client"] = "browser"
+        code, ans = D.claim(body, peer=MESH, gate=Gate(), spawn=now_spawn)
+        check("a browser cannot use a phone's code", code == 410, ans)
+
+
+def t_browser_sign_in_card_and_cookie():
+    H, orig = _installed(origin_ok=lambda h: False)
+    with Clock():
+        with_start = _browser_start()[1]
+        body, k, nonce, pair_id = _browser_claim(with_start)
+        gate, held = Gate(), []
+        name = "jarvis-pc.tail1234.ts.net:4719"
+        for label, origin, peer, want in (
+                ("another site's page", "http://evil.example", MESH, 403),
+                ("a page on this PC itself", f"http://{name}", "127.0.0.1", 403),
+                ("a page from the internet", f"http://{name}", "8.8.8.8", 403)):
+            h = H("/api/pair/claim", peer=peer, body=body,
+                  headers={"Origin": origin, "Host": name})
+            h.do_POST()
+            check(f"claim from {label}: refused", h.sent[-1][0] == want, h.sent)
+        code, ans = D.claim(body, peer=MESH, gate=gate, spawn=held.append)
+        check("the browser's claim raises the card", code == 202 and len(held) == 1, ans)
+        held[0]()
+        action, detail, prompt = gate.cards[0]
+        check("the card says it is a web browser, with the four words",
+              action == "pair_device" and "web browser" in prompt and "Sign in a browser" in prompt
+              and all(w in prompt for w in ans["words"])
+              and detail["what"] == "sign a web browser in", prompt)
+        h = H("/api/pair/collect", peer=MESH,
+              body={"pair_id": pair_id, "proof": D.collect_proof(k, pair_id, nonce)},
+              headers={"Origin": f"http://{name}", "Host": name})
+        h.do_POST()
+        code, got = h.sent[-1]
+        cookie = _cookie_of(h)
+        key = cookie.split(";")[0].split("=", 1)[1]
+        check("approved: the key goes into an HttpOnly cookie, never into the answer",
+              code == 200 and set(got) == {"state", "device_id"} and "HttpOnly" in cookie
+              and "SameSite=Strict" in cookie and key.startswith(f"jdk1.{got['device_id']}.")
+              and key not in json.dumps(got), (got, cookie))
+        row = D.paired_status()["devices"][0]
+        check("the browser is listed as a tablet, and Remove cuts it off",
+              row["name"] == "iPad" and row["kind"] == "tablet"
+              and D.wrap_token_ok(Original())(FakeHandler(cookie=key, peer=MESH)), row)
+        D.remove({"id": row["id"]}, you="pc")
+        check("...removed, its cookie stops working",
+              not D.wrap_token_ok(Original())(FakeHandler(cookie=key, peer=MESH)))
+    D._ARMED = False
 
 
 # ==========================================================================

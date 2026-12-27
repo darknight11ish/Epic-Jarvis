@@ -132,6 +132,10 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   "calendar_read", "notes_search", "append_obsidian_daily", "create_joplin_note",
   "append_logseq_journal", "set_timer", "set_reminder", "todo_add", "todo_done",
   "coming_up", "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "protect_from_jarvis", "github_search", "send_file_to_phone",
+  // Changing the Atlas calendar from chat (2026-12-26); one card per event
+  "calendar_write",
+  // The Story desk from chat (2026-12-26); one card per addition
+  "story_add",
   // The Obsidian vault's three composites (2026-11-30, PR-N1)
   "vault_read", "vault_write", "vault_delete",
   // Quiz me (2026-12-02)
@@ -147,6 +151,8 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // The everyday helpers that used to be "not this slice" (9)
   "calculator", "memory_search", "file_read", "web_search", "my_files",
   "propose_plan", "change_setting", "feature_guide",
+  // A picture card in the answer (2026-12-26): it draws and changes nothing.
+  "show_visual",
   // Reading one file of code inside a folder you listed (2026-11-09): the read
   // half of "Jarvis takes over dev work", decided under file_read's own action
   "project_read",
@@ -158,7 +164,7 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // Jarvis's own tools, which had no switch row at all before 2026-11-04 (25:
   // the original 12, plus the four pack-manager tools, hands-free's
   // send_text_message, the seventeen on-demand GitHub tools and the approval row)
-  "goals_list", "goal_add", "goal_progress", "goal_done",
+  "goals_list", "goal_add", "goal_progress", "goal_done", "story_look",
   "conversation_find", "conversation_open", "phone_apps", "plugin_list",
   "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove",
   "send_text_message", "refresh_abilities", "self_portrait", "setup_quiz",
@@ -420,8 +426,24 @@ function readTools(t) {
     effect: text(gm.effect) || GITHUB_MODE_EFFECT,
     where: text(gm.where) || GITHUB_MODE_WHERE,
   } : null;
+  // GITHUB SHORTCUTS (2026-12-26): the PC's `tools.github_prefs`, rows in its
+  // own words. An older PC sends none and no heading is drawn.
+  const gp = t.github_prefs && typeof t.github_prefs === "object" ? t.github_prefs : null;
+  const githubPrefs = gp && Array.isArray(gp.rows) ? {
+    title: text(gp.title),
+    note: text(gp.note),
+    rows: gp.rows.filter((r) => r && typeof r === "object" && text(r.id).startsWith("github_pref:"))
+      .map((r) => ({
+        id: text(r.id),
+        title: text(r.title),
+        line: text(r.line),
+        on: r.on === true,
+        canTurnOn: r.can_turn_on === true,
+        waiting: r.waiting === true,
+      })),
+  } : null;
   return { canEnable: t.can_enable === true, items, groups, vault, extra, notSwitchable,
-    newOff, githubGroup, githubMode };
+    newOff, githubGroup, githubMode, githubPrefs };
 }
 
 /**
@@ -812,6 +834,27 @@ export function githubModeSwitchView(m, tools, live) {
  */
 export function githubModeRow(tools) {
   return tools && tools.githubMode ? tools.githubMode : null;
+}
+
+/**
+ * One GitHub shortcut row's switch: {checked, disabled, lines}. Off is always
+ * possible; on needs the PC (`canTurnOn`) and a live link.
+ */
+export function githubPrefSwitchView(row, live) {
+  if (!row) return null;
+  const lines = [row.line].filter(Boolean);
+  let disabled = false;
+  if (row.waiting) {
+    lines.push(WAITING);
+    disabled = true;
+  } else if (!row.on) {
+    if (!row.canTurnOn) disabled = true;
+    else if (!live) {
+      lines.push(STALE);
+      disabled = true;
+    }
+  }
+  return { checked: row.on, disabled, lines };
 }
 
 /**

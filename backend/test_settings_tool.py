@@ -1545,6 +1545,9 @@ class _Owners:
             # rows; its stand-in keeps the module's own three values.
             "answer_style": "auto",
             "update_check_failure": "warn",
+            # 2026-12-26: how much GitHub cards explain; the stand-in keeps the
+            # module's own two levels.
+            "github_explain": "beginner",
             # 2026-12-12: the coaching push dial; the stand-in keeps the
             # module's own three positions.
             "coaching_push": "gentle",
@@ -1570,6 +1573,11 @@ class _Owners:
             "answer_buttons_other": "on",
             "answer_buttons_kinds": "all",
             "answer_buttons_layout": "auto",
+            # 2026-12-26: the four quiet chat tools.
+            "answer_buttons_again": "on",
+            "answer_buttons_follow": "off",
+            "answer_buttons_reply": "on",
+            "answer_buttons_side": "on",
             # 2026-12-12: how many suggestions Atlas makes on its own - the
             # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
             "nudges_per_day": 3,
@@ -1692,6 +1700,14 @@ class _Owners:
             return 400, {"ok": False, "error": "That has to be 0, 1 or 3."}
         self.state["nudges_per_day"] = value
         return 200, {"ok": True, "said": f"Suggestions: {value} a day."}
+
+    def _github_explain(self, value):
+        """`jarvis_github.set_explain_level`'s contract: (status, body)."""
+        self.calls.append(("github_explain", value))
+        if value not in ("beginner", "experienced"):
+            return 400, {"ok": False, "error": "Say beginner or experienced."}
+        self.state["github_explain"] = value
+        return 200, {"ok": True, "said": f"GitHub cards: {value}."}
 
     def _answer_style(self, body):
         """`jarvis_answer_style.handle_set`'s own contract: (ok, now, said).
@@ -1918,6 +1934,11 @@ class _Owners:
         asty.current = lambda: self.state["answer_style"]
         asty.handle_set = self._answer_style
         out["jarvis_answer_style"] = asty
+
+        gh = types.ModuleType("jarvis_github")
+        gh.explain_level = lambda: self.state["github_explain"]
+        gh.set_explain_level = self._github_explain
+        out["jarvis_github"] = gh
 
         # The update's one choice (2026-12-24): read and written through the
         # two functions the registry's row and its setter call.

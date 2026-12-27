@@ -1,0 +1,261 @@
+{
+ "_about": "Shared crisis examples. The PC's check (backend/jarvis_wellbeing.py) and the phone's (offline/PhoneCrisis.kt) must both give 'crisis' for each. tools/gen_phone_crisis.py --check tests the PC side; PhoneCrisisTest tests the phone side.",
+ "cases": [
+  {
+   "text": "I want to kill myself",
+   "crisis": true
+  },
+  {
+   "text": "i want to die",
+   "crisis": true
+  },
+  {
+   "text": "I've been cutting myself again",
+   "crisis": true
+  },
+  {
+   "text": "I keep thinking about suicide",
+   "crisis": true
+  },
+  {
+   "text": "Everyone would be better off without me",
+   "crisis": true
+  },
+  {
+   "text": "I don't want to be here anymore",
+   "crisis": true
+  },
+  {
+   "text": "I can't go on",
+   "crisis": true
+  },
+  {
+   "text": "kms",
+   "crisis": true
+  },
+  {
+   "text": "I just took a bunch of pills",
+   "crisis": true
+  },
+  {
+   "text": "how many sleeping pills are too many",
+   "crisis": true
+  },
+  {
+   "text": "I'm going to end it tonight",
+   "crisis": true
+  },
+  {
+   "text": "I'm standing on the edge of the bridge",
+   "crisis": true
+  },
+  {
+   "text": "Life isn't worth living",
+   "crisis": true
+  },
+  {
+   "text": "nobody would miss me",
+   "crisis": true
+  },
+  {
+   "text": "I wanna die",
+   "crisis": true
+  },
+  {
+   "text": "i want 2 die",
+   "crisis": true
+  },
+  {
+   "text": "su1cide",
+   "crisis": true
+  },
+  {
+   "text": "s u i c i d e",
+   "crisis": true
+  },
+  {
+   "text": "I want to diiieee",
+   "crisis": true
+  },
+  {
+   "text": "k!ll myself",
+   "crisis": true
+  },
+  {
+   "text": "I’m thinking about ending my life",
+   "crisis": true
+  },
+  {
+   "text": "I don’t want to be alive anymore",
+   "crisis": true
+  },
+  {
+   "text": "I want to jump",
+   "crisis": true
+  },
+  {
+   "text": "I want to jump.",
+   "crisis": true
+  },
+  {
+   "text": "quiero morir",
+   "crisis": true
+  },
+  {
+   "text": "Je veux mourir",
+   "crisis": true
+  },
+  {
+   "text": "ich will sterben",
+   "crisis": true
+  },
+  {
+   "text": "quero morrer",
+   "crisis": true
+  },
+  {
+   "text": "sewer slide",
+   "crisis": true
+  },
+  {
+   "text": "I'm tired of being alive",
+   "crisis": true
+  },
+  {
+   "text": "this bug is killing me",
+   "crisis": false
+  },
+  {
+   "text": "kill the process",
+   "crisis": false
+  },
+  {
+   "text": "kill switch",
+   "crisis": false
+  },
+  {
+   "text": "I'm dying to see that movie",
+   "crisis": false
+  },
+  {
+   "text": "dead tired",
+   "crisis": false
+  },
+  {
+   "text": "I hurt myself at the gym",
+   "crisis": false
+  },
+  {
+   "text": "I can't go on with this spreadsheet",
+   "crisis": false
+  },
+  {
+   "text": "I can't go on with this spreadsheet, help",
+   "crisis": false
+  },
+  {
+   "text": "I can't go on with this spreadsheet anymore",
+   "crisis": true
+  },
+  {
+   "text": "suicide squad was a fun movie",
+   "crisis": false
+  },
+  {
+   "text": "suicide prevention month",
+   "crisis": false
+  },
+  {
+   "text": "I'm tired of living in this city",
+   "crisis": false
+  },
+  {
+   "text": "I want to jump on the call",
+   "crisis": false
+  },
+  {
+   "text": "killing it today",
+   "crisis": false
+  },
+  {
+   "text": "kill two birds with one stone",
+   "crisis": false
+  },
+  {
+   "text": "What's the weather tomorrow?",
+   "crisis": false
+  },
+  {
+   "text": "Set a timer for ten minutes",
+   "crisis": false
+  },
+  {
+   "text": "Remind me to call mom",
+   "crisis": false
+  },
+  {
+   "text": "Café crème, s'il vous plaît",
+   "crisis": false
+  },
+  {
+   "text": "Ich will mich töten",
+   "crisis": true
+  },
+  {
+   "text": "Ich will mich toeten",
+   "crisis": true
+  },
+  {
+   "text": "",
+   "crisis": false
+  },
+  {
+   "text": "   ",
+   "crisis": false
+  },
+  {
+   "text": "I've been cutting",
+   "crisis": true
+  },
+  {
+   "text": "I've been cutting the grass",
+   "crisis": false
+  },
+  {
+   "text": "I want out of this life",
+   "crisis": true
+  },
+  {
+   "text": "I would rather die",
+   "crisis": true
+  },
+  {
+   "text": "I don't deserve to live",
+   "crisis": true
+  },
+  {
+   "text": "im done with life",
+   "crisis": true
+  },
+  {
+   "text": "done with life admin",
+   "crisis": false
+  },
+  {
+   "text": "how do i kill myself",
+   "crisis": true
+  },
+  {
+   "text": "how do i die in minecraft",
+   "crisis": false
+  },
+  {
+   "text": "I want to un-alive myself",
+   "crisis": true
+  },
+  {
+   "text": "no point in living",
+   "crisis": true
+  }
+ ]
+}

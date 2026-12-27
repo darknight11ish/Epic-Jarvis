@@ -1741,7 +1741,8 @@ pub async fn brain_history_archive(
     archive_answer(status, &text)
 }
 
-/// The HUD's History sidebar: pin or unpin ONE chat, file ONE chat under a
+/// The HUD's History sidebar and its "Side chat from here" (`fork`, which
+/// copies the start of ONE chat into a new one): pin or unpin ONE chat, file ONE chat under a
 /// tag, archive or unarchive ONE chat, or delete ONE chat (2026-10-27;
 /// JARVIS-API section 18.3; archiving added 2026-10-29).
 ///
@@ -1770,6 +1771,15 @@ pub async fn hud_history_act(
     title: Option<String>,
     other: Option<String>,
 ) -> Result<serde_json::Value, String> {
+    // "Side chat from here" (2026-12-26): the same command, checks and words
+    // as the Brain's "Fork from here". `other` carries the turn's number.
+    if action == "fork" {
+        let upto = other
+            .as_deref()
+            .and_then(|n| n.parse::<i64>().ok())
+            .ok_or_else(|| "That answer could not be found, so nothing was sent.".to_string())?;
+        return brain_history_fork(app, id, upto).await;
+    }
     if crate::lock::private_hidden(&app) {
         return Err(HISTORY_STILL_HIDDEN.to_string());
     }

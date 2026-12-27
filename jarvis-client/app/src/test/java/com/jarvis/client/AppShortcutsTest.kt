@@ -1,6 +1,7 @@
 package com.jarvis.client
 
 import com.jarvis.client.net.Sayable
+import com.jarvis.client.platform.ShareShortcut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -42,6 +43,13 @@ class AppShortcutsTest {
         assertTrue(xml.contains("android:action=\"${AppShortcuts.ACTION_ASK_BRIEF}\""))
         assertTrue(xml.contains("android:action=\"${AppShortcuts.ACTION_ASK_MISSED}\""))
         assertFalse(xml.contains("android:action=\"com.jarvis.client.action.OPEN_BRIEFING\""))
+    }
+
+    @Test
+    fun `the share target in shortcuts xml matches the shortcut the app publishes`() {
+        val xml = repoFile("jarvis-client/app/src/main/res/xml/shortcuts.xml").readText()
+        assertTrue(xml.contains("<share-target android:targetClass=\"com.jarvis.client.MainActivity\">"))
+        assertTrue(xml.contains("<category android:name=\"${ShareShortcut.CATEGORY}\" />"))
     }
 
     /** Walks up from Gradle's working folder (`jarvis-client/app`) to the repository. */

@@ -1,0 +1,1 @@
+- **Cut off a lost phone from the PC (2026-12-26).** Settings, Devices has "Cut off a lost phone", and chat on the PC understands "cut off my phone" (it asks first). Every paired phone is removed and the old shared key is retired in one step, open connections end (the Live audio stream included), and the phone pairs again with the QR code. It erases nothing on the phone.

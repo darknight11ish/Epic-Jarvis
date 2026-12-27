@@ -472,6 +472,12 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     # this same drop-in: GET/POST /api/answer-buttons, same token and origin
     # checks, so they need no patch and no plug-in folder of their own.
     def _buttons_route(route: str):
+        try:                                      # your emoji reaction (jarvis_emoji.py)
+            import jarvis_emoji
+            if route == jarvis_emoji.ROUTE:
+                return jarvis_emoji
+        except Exception:                         # noqa: BLE001 - an older backend
+            pass
         try:
             import jarvis_answer_buttons as JAB
         except Exception:                         # noqa: BLE001 - an older backend

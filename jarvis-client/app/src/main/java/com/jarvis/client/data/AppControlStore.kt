@@ -57,6 +57,23 @@ class AppControlStore(private val context: Context) {
         prefs.edit { putString(KEY_APPS, AppControl.storeJson(AppControl.remove(entries(), packageName))) }
     }
 
+    /** The owner's saved commands ([AppCommands]), on this phone only. */
+    fun commands(): List<AppCommands.Command> = AppCommands.parseStored(prefs.getString(KEY_COMMANDS, null))
+
+    fun addCommand(command: AppCommands.Command): AppCommands.Added {
+        val result = AppCommands.add(commands(), command, entries())
+        if (result.error == null) {
+            prefs.edit { putString(KEY_COMMANDS, AppCommands.storeJson(result.commands)) }
+        }
+        return result
+    }
+
+    fun removeCommand(phrase: String) {
+        prefs.edit {
+            putString(KEY_COMMANDS, AppCommands.storeJson(AppCommands.remove(commands(), phrase)))
+        }
+    }
+
     /** The app's own display name, or the package name when Android will not say. */
     fun labelOf(packageName: String): String = runCatching {
         val pm = context.packageManager
@@ -122,5 +139,6 @@ class AppControlStore(private val context: Context) {
         const val PREFS = "jarvis_app_control"
         const val KEY_OPTION = "option_on"
         const val KEY_APPS = "apps"
+        const val KEY_COMMANDS = "commands"
     }
 }

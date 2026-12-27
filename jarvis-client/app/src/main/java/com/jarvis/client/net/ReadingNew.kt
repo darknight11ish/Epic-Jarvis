@@ -20,6 +20,21 @@ import kotlinx.serialization.json.intOrNull
  */
 object ReadingNew {
     const val PATH = "/api/reading"
+    const val NOTES_PATH = "/api/chat-notes"
+    const val MAIL_NOTES_PATH = "/api/email-notes"
+    /** The sources whose notes are listed under them. */
+    const val CHATS = "chats"
+    const val EMAIL = "email"
+
+    /** Where a source's notes are read and changed, or null when it has none. */
+    fun notesPath(source: String): String? = when (source) {
+        CHATS -> NOTES_PATH
+        EMAIL -> MAIL_NOTES_PATH
+        else -> null
+    }
+
+    /** What a PC that sends no hint of its own leaves out: a folder. */
+    const val FOLDER_HINT = "A folder to leave out, like Holidays/Private"
     const val HEADING = "Reading new things"
 
     /** The section's note, one constant so ui/SettingsSearch.kt can hold it. */
@@ -48,7 +63,42 @@ object ReadingNew {
         /** Seconds since 1970, or 0 for never. */
         val lastRead: Double,
         val leaveOut: List<String>,
+        /** Switched on and off from this card (chat topic notes, email notes). */
+        val switchable: Boolean = false,
+        /** What the leave-out box asks for; "" hides the box. */
+        val leaveHint: String = FOLDER_HINT,
     )
+
+    data class NoteLine(
+        val id: String,
+        val text: String,
+        val newer: String,
+        val held: Boolean,
+        val yours: Boolean,
+    )
+
+    data class Topic(val topic: String, val lines: List<NoteLine>)
+
+    data class Notes(val hidden: Boolean, val waiting: Boolean, val topics: List<Topic>)
+
+    /** The topic notes, read. A line needs an id and words; an empty topic is left out. */
+    fun parseNotes(obj: JsonObject): Notes {
+        val topics = (obj["topics"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val lines = (o["lines"] as? JsonArray).orEmpty().mapNotNull { l ->
+                val lo = l as? JsonObject ?: return@mapNotNull null
+                val id = lo.text("id")
+                val words = lo.text("text")
+                if (id.isEmpty() || words.isEmpty()) {
+                    null
+                } else {
+                    NoteLine(id, words, lo.text("newer"), lo.flag("held") == true, lo.flag("yours") == true)
+                }
+            }
+            if (lines.isEmpty()) null else Topic(o.text("topic").ifEmpty { "Other" }, lines)
+        }
+        return Notes(obj.flag("hidden") == true, obj.flag("waiting") == true, topics)
+    }
 
     data class View(val settings: List<Setting>, val sources: List<Source>)
 
@@ -96,6 +146,9 @@ object ReadingNew {
                 couldNotRead = o.count("could_not_read"),
                 older = o.count("older"),
                 lastRead = (o["last_read"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
+                switchable = o.flag("switch") == true,
+                leaveHint = (o["leave_hint"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()
+                    ?: FOLDER_HINT,
                 leaveOut = (o["leave_out"] as? JsonArray).orEmpty().mapNotNull { f ->
                     (f as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.ifEmpty { null }
                 },
@@ -124,6 +177,18 @@ object ReadingNew {
     /** One setting: `{"setting": key, "value": value}`. */
     fun settingBody(key: String, value: String): String =
         body("setting" to JsonPrimitive(key), "value" to JsonPrimitive(value))
+
+    /** Switch a source on or off (chat or email notes: ON raises a card on the PC). */
+    fun onBody(source: String, on: Boolean): String =
+        body("source" to JsonPrimitive(source), "on" to JsonPrimitive(on))
+
+    /** ONE change to one note: `edit` (with [text]), `remove`, `keep` or `use_newer`. */
+    fun noteBody(line: String, action: String, text: String? = null): String =
+        if (text == null) {
+            body("line" to JsonPrimitive(line), "do" to JsonPrimitive(action))
+        } else {
+            body("line" to JsonPrimitive(line), "do" to JsonPrimitive(action), "text" to JsonPrimitive(text))
+        }
 
     /** Pause or resume one source. */
     fun pauseBody(source: String, paused: Boolean): String =

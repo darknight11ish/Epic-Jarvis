@@ -207,11 +207,12 @@ internal fun FoldersSection(
                         // file, exactly as before (2026-11-23).
                         val label = Upload.batchName(now.index, now.count, now.name)
                         Text(
-                            if (now.waiting) Upload.waitingLine(label)
+                            if (now.reconnecting) Upload.reconnectingLine(label)
+                            else if (now.waiting) Upload.waitingLine(label)
                             else if (now.total <= 0) Upload.preparing(label, now.read)
                             else Upload.progress(label, now.sent, now.total),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (now.waiting) chrome.warnInk else chrome.textMid,
+                            color = if (now.waiting || now.reconnecting) chrome.warnInk else chrome.textMid,
                         )
                     }
                     if (choosingFolder) {

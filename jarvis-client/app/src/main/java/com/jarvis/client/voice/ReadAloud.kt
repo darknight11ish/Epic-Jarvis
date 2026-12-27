@@ -384,7 +384,7 @@ object ReadAloud {
      * sentence at all, so it is dropped rather than read as silence.
      */
     fun spoken(text: String): String {
-        var out = text.replace("\r\n", "\n").replace('\r', '\n')
+        var out = com.jarvis.client.net.ChatEmoji.withoutEmoji(text).replace("\r\n", "\n").replace('\r', '\n')
         out = out.replace(Regex("<[^>]{1,40}>"), " ")
         // A link is said as its words, never its address (the desktop does the same).
         out = out.replace(Regex("\\[([^\\]\n]+)\\]\\(https?://[^)\\s]+\\)"), "$1")

@@ -22,6 +22,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 @Composable
 fun SpeechModelPart() {
     val context = LocalContext.current
+    // The phone's Offline switch: while on, a tap asks "Allow this once" first (offline/PhoneOffline.kt).
+    val offlineGate = com.jarvis.client.offline.rememberOfflineGate()
     val chrome = LocalChrome.current
     val state by SpeechModelDownload.state.collectAsState()
     val settingsChanges by ModelDownloadSettings.changes.collectAsState()
@@ -55,7 +57,9 @@ fun SpeechModelPart() {
                     Text(SpeechModelWords.WIFI_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                 }
                 Gap(6)
-                Primary(SpeechModelWords.button(), onClick = { SpeechModelDownload.download(context) })
+                Primary(SpeechModelWords.button(), onClick = {
+                    offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.MODEL_DOWNLOAD) { SpeechModelDownload.download(context) }
+                })
             }
         }
         val words = when (current) {

@@ -1105,8 +1105,9 @@ def t_settings_gaps_are_real_named_and_owned():
     # (ONE card, no Settings card yet), so it is the third recorded gap.
     # 2026-12-12: call recording's three switches joined the registry the same
     # way (ONE card each, no Settings card yet), so it is the fourth gap.
-    check("the only Settings gaps recorded today are the radar's, the product check's, the vault organizer's and call recording's, on purpose",
-          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer", "call-recording"},
+    check("the only Settings gaps recorded today are the radar's, the product check's, the vault organizer's, call recording's and the job helper's, on purpose",
+          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer", "call-recording",
+                                    "job-helper"},
           sorted(FG.SETTINGS_GAPS))
     for fid, gap in FG.SETTINGS_GAPS.items():
         row = by_id.get(fid)
@@ -2207,7 +2208,10 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # 22 on the merged tree: show me where to click joined (+1), and `manner`
     # LEFT the single-switch set when its card gained more switches (-1).
     # Measured, not chosen.
-    check("there are single-switch Switchable rows to check", len(single) == 22,
+    # 23 on 2026-12-26: the file cleaner joined. 24: screenshot search.
+    # 23 on 2026-12-27: the job helper's row joined (registry row `job_helper`; turning it
+    # on asks on the registry's one change_own_config card, no Settings card yet).
+    check("there are single-switch Switchable rows to check", len(single) == 25,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}

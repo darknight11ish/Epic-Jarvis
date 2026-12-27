@@ -1654,8 +1654,9 @@ def t_the_token_never_rides_a_git_argument():
                       and n.func.id == "_git_auth_env"]
         check("... and ONE environment helper is used by every authenticating "
                "git step (both clones; the prepare and conflict pull-request "
-               "fetches; the conflict base fetch; and both pushes)",
-               len(auth_calls) == 8, len(auth_calls))
+               "fetches; the conflict base fetch; both pushes; and the batch "
+               "copy's clone and fetches)",
+               len(auth_calls) == 9, len(auth_calls))
     finally:
         restore()
 

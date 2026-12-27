@@ -1,5 +1,8 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.net.BatteryRules
+import com.jarvis.client.net.LinkPace
+
 import android.content.Context
 import android.media.audiofx.AcousticEchoCanceler
 import androidx.core.content.edit
@@ -82,6 +85,111 @@ class ClientSettings(context: Context) : HostSource {
         val v = LiveRules.interruptChoice(value, null, null, echoCanceller)
         prefs.edit { putString(KEY_INTERRUPT, v) }
         _interrupt.value = v
+    }
+
+    // --- battery saving (net/BatteryRules, 2026-12-26). Each is the owner's to
+    // change on the checks screen or by asking Atlas.
+
+    private val _batteryNotice = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_NOTICE, true))
+
+    /** Say so when Battery Saver comes on and it affects something. */
+    val batteryNotice: StateFlow<Boolean> = _batteryNotice.asStateFlow()
+
+    fun setBatteryNotice(value: Boolean) {
+        prefs.edit { putBoolean(KEY_BATTERY_NOTICE, value) }
+        _batteryNotice.value = value
+    }
+
+    private val _batteryUpdateCheck = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_UPDATE_CHECK, true))
+
+    /** Remind about the battery settings after something may have reset them. */
+    val batteryUpdateCheck: StateFlow<Boolean> = _batteryUpdateCheck.asStateFlow()
+
+    fun setBatteryUpdateCheck(value: Boolean) {
+        prefs.edit { putBoolean(KEY_BATTERY_UPDATE_CHECK, value) }
+        _batteryUpdateCheck.value = value
+    }
+
+    private val _batteryMode = MutableStateFlow(BatteryRules.mode(prefs.getString(KEY_BATTERY_MODE, null)))
+
+    /** When to save battery: "off" (the default), "saver" or "low". */
+    val batteryMode: StateFlow<String> = _batteryMode.asStateFlow()
+
+    fun setBatteryMode(value: String) {
+        val v = BatteryRules.mode(value)
+        prefs.edit { putString(KEY_BATTERY_MODE, v) }
+        _batteryMode.value = v
+    }
+
+    private val _batteryPauseWake = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_PAUSE_WAKE, false))
+
+    /** While saving battery, "Hey Atlas" rests. Off by default: it loses hands-free. */
+    val batteryPauseWake: StateFlow<Boolean> = _batteryPauseWake.asStateFlow()
+
+    fun setBatteryPauseWake(value: Boolean) {
+        prefs.edit { putBoolean(KEY_BATTERY_PAUSE_WAKE, value) }
+        _batteryPauseWake.value = value
+    }
+
+    private val _offlineRetry = MutableStateFlow(BatteryRules.retry(prefs.getString(KEY_OFFLINE_RETRY, null)))
+
+    /** The longest wait between tries while the PC is off: "30s" (default), "2m", "5m". */
+    val offlineRetry: StateFlow<String> = _offlineRetry.asStateFlow()
+
+    fun setOfflineRetry(value: String) {
+        val v = BatteryRules.retry(value)
+        prefs.edit { putString(KEY_OFFLINE_RETRY, v) }
+        _offlineRetry.value = v
+    }
+
+    private val _freeAiMemory = MutableStateFlow(prefs.getBoolean(KEY_FREE_AI_MEMORY, true))
+
+    /** Unload the phone's model when Android says memory is running out. */
+    val freeAiMemory: StateFlow<Boolean> = _freeAiMemory.asStateFlow()
+
+    fun setFreeAiMemory(value: Boolean) {
+        prefs.edit { putBoolean(KEY_FREE_AI_MEMORY, value) }
+        _freeAiMemory.value = value
+    }
+
+    private val _downloadResume = MutableStateFlow(prefs.getBoolean(KEY_DOWNLOAD_RESUME, true))
+
+    /** A model download picks up where it stopped after a dropped connection. */
+    val downloadResume: StateFlow<Boolean> = _downloadResume.asStateFlow()
+
+    fun setDownloadResume(value: Boolean) {
+        prefs.edit { putBoolean(KEY_DOWNLOAD_RESUME, value) }
+        _downloadResume.value = value
+    }
+
+    /** The owner said they did the battery steps. */
+    var batterySetupDone: Boolean
+        get() = prefs.getBoolean(KEY_BATTERY_SETUP_DONE, false)
+        set(value) = prefs.edit { putBoolean(KEY_BATTERY_SETUP_DONE, value) }
+
+    /** Android's build the last time it was looked at, to notice an update. */
+    var batteryBuild: String?
+        get() = prefs.getString(KEY_BATTERY_BUILD, null)
+        set(value) = prefs.edit { putString(KEY_BATTERY_BUILD, value) }
+
+    /** Whether Atlas was allowed to run in the background at that time. */
+    var batteryWasAllowed: Boolean
+        get() = prefs.getBoolean(KEY_BATTERY_WAS_ALLOWED, false)
+        set(value) = prefs.edit { putBoolean(KEY_BATTERY_WAS_ALLOWED, value) }
+
+    private val _idlePing = MutableStateFlow(LinkPace.choice(prefs.getString(KEY_IDLE_PING, null)))
+
+    /**
+     * "Ping less often when the phone is idle" (net/LinkPace): "off" (the
+     * default), "45s", "60s" or "2m". Idle means on battery, the app out of
+     * sight and Live not running.
+     */
+    val idlePing: StateFlow<String> = _idlePing.asStateFlow()
+
+    fun setIdlePing(value: String) {
+        val v = LinkPace.choice(value)
+        prefs.edit { putString(KEY_IDLE_PING, v) }
+        _idlePing.value = v
     }
 
     private val _liveBargeStyle = MutableStateFlow(LiveRules.bargeStyle(prefs.getString(KEY_LIVE_BARGE_STYLE, null)))
@@ -536,6 +644,23 @@ class ClientSettings(context: Context) : HostSource {
         get() = prefs.getBoolean("pc_offline_seen", false)
         set(value) = prefs.edit { putBoolean("pc_offline_seen", value) }
 
+    private val _updateAtlasMeans = MutableStateFlow(
+        com.jarvis.client.net.UpdateAtlasMeaning.Mode.of(prefs.getString(KEY_UPDATE_ATLAS_MEANS, null)),
+    )
+
+    /**
+     * What "update Atlas" said on this phone does when it names no device
+     * (2026-12-26, the owner's "All, ask by default"): ask, both, or the PC
+     * only. Ask is the default.
+     */
+    val updateAtlasMeans: StateFlow<com.jarvis.client.net.UpdateAtlasMeaning.Mode> =
+        _updateAtlasMeans.asStateFlow()
+
+    fun setUpdateAtlasMeans(mode: com.jarvis.client.net.UpdateAtlasMeaning.Mode) {
+        prefs.edit { putString(KEY_UPDATE_ATLAS_MEANS, mode.key) }
+        _updateAtlasMeans.value = mode
+    }
+
     private val _updateChecks = MutableStateFlow(prefs.getBoolean(KEY_UPDATE_CHECKS, true))
 
     /**
@@ -648,6 +773,17 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"
         const val KEY_LIVE_INTERRUPT = "live_interrupt"
         const val KEY_INTERRUPT = "interrupt"
+        const val KEY_IDLE_PING = "idle_ping"
+        const val KEY_BATTERY_NOTICE = "battery_notice"
+        const val KEY_BATTERY_UPDATE_CHECK = "battery_update_check"
+        const val KEY_BATTERY_MODE = "battery_mode"
+        const val KEY_BATTERY_PAUSE_WAKE = "battery_pause_wake"
+        const val KEY_OFFLINE_RETRY = "offline_retry"
+        const val KEY_FREE_AI_MEMORY = "free_ai_memory"
+        const val KEY_DOWNLOAD_RESUME = "download_resume"
+        const val KEY_BATTERY_SETUP_DONE = "battery_setup_done"
+        const val KEY_BATTERY_BUILD = "battery_build"
+        const val KEY_BATTERY_WAS_ALLOWED = "battery_was_allowed"
         const val KEY_LIVE_BARGE_STYLE = "live_barge_style"
         const val KEY_WATCH_NOTIFICATIONS = "watch_notifications"
         const val KEY_PHONE_NOTIFICATIONS = "phone_notifications"
@@ -661,6 +797,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_ACTIVITY_PANEL = "activity_panel"
         const val KEY_ACTIVITY_PANEL_CONTROLS = "activity_panel_controls"
         const val KEY_UPDATE_CHECKS = "update_checks"
+        const val KEY_UPDATE_ATLAS_MEANS = "update_atlas_means"
         const val KEY_UPDATE_LAST_TRY = "update_last_try_ms"
         const val KEY_UPDATE_NEWER = "update_newer_line"
         /** Additive key: absent on installs that cached a line before it existed. */

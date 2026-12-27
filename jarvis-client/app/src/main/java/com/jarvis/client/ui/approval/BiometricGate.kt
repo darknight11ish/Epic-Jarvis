@@ -6,10 +6,13 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.jarvis.client.data.AtlasLock
 import com.jarvis.client.data.CheckAvailability
 import com.jarvis.client.data.CheckMethod
 import com.jarvis.client.data.CheckOutcome
 import com.jarvis.client.net.PendingItem
+import com.jarvis.client.platform.AtlasLockStore
+import com.jarvis.client.platform.DeviceSecure
 import java.security.Signature
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
@@ -34,6 +37,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * settings. This file only shows the system's prompt and reports how it
  * ended ([CheckOutcome]). The same prompt also unlocks the app, shows Mind's
  * private lists, and confirms a loosened setting - see [check].
+ *
+ * With Atlas's own PIN or pattern ([CheckMethod.ownLock]) the question is
+ * asked by [AtlasLockPrompt] instead, with the fingerprint beside it when the
+ * owner allows that. A SIGNED approval still ends with Android's own prompt:
+ * its key only opens for a fingerprint or the phone's lock, and that signature
+ * is what the PC trusts.
  */
 object BiometricGate {
 
@@ -45,6 +54,8 @@ object BiometricGate {
             val signature: Signature? = null,
         ) : Attempt
         data object Transient : Attempt
+        /** "Use Atlas PIN" on the fingerprint prompt. */
+        data object UseOwnLock : Attempt
     }
 
     /**
@@ -52,13 +63,15 @@ object BiometricGate {
      * setting is tightened, so the owner cannot lock themselves out.
      */
     fun availability(context: Context, method: CheckMethod): CheckAvailability =
+        // Atlas's own lock still needs the phone's screen lock behind it, so
+        // the answer for it is the answer for "Same as this phone".
         when (BiometricManager.from(context).canAuthenticate(allowed(method))) {
             BiometricManager.BIOMETRIC_SUCCESS -> CheckAvailability.READY
             BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> CheckAvailability.NOT_SET_UP
             // With the PIN allowed, "no hardware" still has a fix: a screen
             // lock. With fingerprint only, it has none.
             BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
-                if (method == CheckMethod.FINGERPRINT_OR_PIN) {
+                if (method != CheckMethod.FINGERPRINT_ONLY) {
                     CheckAvailability.NOT_SET_UP
                 } else {
                     CheckAvailability.NO_HARDWARE
@@ -85,8 +98,11 @@ object BiometricGate {
     }
 
     /** The check before approving [item], with its consequence on the prompt. */
-    suspend fun confirm(activity: FragmentActivity, item: PendingItem, method: CheckMethod): CheckOutcome =
-        check(
+    suspend fun confirm(activity: FragmentActivity, item: PendingItem, method: CheckMethod): CheckOutcome {
+        // "No lock, no risky approval" (the owner, 2026-09-25) holds with
+        // Atlas's own lock too.
+        if (method.ownLock != null && !DeviceSecure.isSecure(activity)) return CheckOutcome.UNAVAILABLE
+        return check(
             activity,
             title = item.title,
             // The consequence, in the server's own words, on the prompt
@@ -95,6 +111,7 @@ object BiometricGate {
             subtitle = item.risk.why.ifBlank { "Check the card before you confirm." },
             method = method,
         )
+    }
 
     /**
      * One fingerprint or PIN check, for anything: an approval, opening the
@@ -105,7 +122,45 @@ object BiometricGate {
         title: String,
         subtitle: String,
         method: CheckMethod,
-    ): CheckOutcome = checkWith(activity, title, subtitle, method, null).outcome
+    ): CheckOutcome {
+        val own = method.ownLock ?: return checkWith(activity, title, subtitle, method, null).outcome
+        val store = AtlasLockStore(activity)
+        val watch = if (fingerprintAllowed()) store.fingerprintSignature() else null
+        if (watch != null) {
+            val tried = fingerprintBeside(activity, title, subtitle, own, BiometricPrompt.CryptoObject(watch))
+            if (tried != null) {
+                if (tried.outcome == CheckOutcome.CONFIRMED) store.clearFailures()
+                return tried.outcome
+            }
+        }
+        return AtlasLockPrompt.verify(own, title, subtitle)
+    }
+
+    /**
+     * The fingerprint offered beside Atlas's own lock: its result, or null when
+     * the PIN or pattern should be asked instead.
+     */
+    private suspend fun fingerprintBeside(
+        activity: FragmentActivity,
+        title: String,
+        subtitle: String,
+        own: AtlasLock.Kind,
+        crypto: BiometricPrompt.CryptoObject,
+    ): Signed? {
+        val manager = BiometricManager.from(activity)
+        if (manager.canAuthenticate(allowed(CheckMethod.FINGERPRINT_ONLY)) != BiometricManager.BIOMETRIC_SUCCESS) {
+            return null
+        }
+        val result = promptOnce(
+            activity, title, subtitle, CheckMethod.FINGERPRINT_ONLY, crypto,
+            ownLockButton = "Use Atlas ${own.word}",
+        )
+        return if (result is Attempt.Done) Signed(result.outcome, result.signature) else null
+    }
+
+    /** Atlas's own lock accepts the fingerprint too (the owner's switch). */
+    private fun fingerprintAllowed(): Boolean =
+        com.jarvis.client.JarvisRuntime.settings.security.value.atlasFingerprint
 
     /** How a check made with a key ended: the outcome, and the unlocked signature when confirmed. */
     class Signed(val outcome: CheckOutcome, val signature: Signature?)
@@ -121,13 +176,19 @@ object BiometricGate {
         item: PendingItem,
         method: CheckMethod,
         signature: Signature,
-    ): Signed = checkWith(
-        activity,
-        title = item.title,
-        subtitle = item.risk.why.ifBlank { "Check the card before you confirm." },
-        method = method,
-        crypto = BiometricPrompt.CryptoObject(signature),
-    )
+    ): Signed {
+        val subtitle = item.risk.why.ifBlank { "Check the card before you confirm." }
+        val crypto = BiometricPrompt.CryptoObject(signature)
+        val own = method.ownLock ?: return checkWith(activity, item.title, subtitle, method, crypto)
+        // One touch is enough when the owner lets the fingerprint stand for the
+        // Atlas lock: it is also what opens the approval key.
+        if (fingerprintAllowed() && AtlasLockStore(activity).fingerprintSignature() != null) {
+            fingerprintBeside(activity, item.title, subtitle, own, crypto)?.let { return it }
+        }
+        val first = AtlasLockPrompt.verify(own, item.title, subtitle)
+        if (first != CheckOutcome.CONFIRMED) return Signed(first, null)
+        return checkWith(activity, item.title, "Now sign the approval.", CheckMethod.FINGERPRINT_OR_PIN, crypto)
+    }
 
     private suspend fun checkWith(
         activity: FragmentActivity,
@@ -155,6 +216,7 @@ object BiometricGate {
         subtitle: String,
         method: CheckMethod,
         crypto: BiometricPrompt.CryptoObject?,
+        ownLockButton: String? = null,
     ): Attempt =
         suspendCancellableCoroutine { cont ->
             val prompt = BiometricPrompt(
@@ -180,13 +242,17 @@ object BiometricGate {
                         // "Cancel" on a Fingerprint-only prompt
                         // (ERROR_NEGATIVE_BUTTON) is CANCELLED, like any
                         // other dismissal.
-                        val outcome = when (code) {
-                            BiometricPrompt.ERROR_HW_NOT_PRESENT,
-                            BiometricPrompt.ERROR_NO_BIOMETRICS,
-                            BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
-                            -> Attempt.Done(CheckOutcome.UNAVAILABLE)
-                            BiometricPrompt.ERROR_HW_UNAVAILABLE -> Attempt.Transient
-                            else -> Attempt.Done(CheckOutcome.CANCELLED)
+                        val outcome = if (ownLockButton != null && code in OWN_LOCK_INSTEAD) {
+                            Attempt.UseOwnLock
+                        } else {
+                            when (code) {
+                                BiometricPrompt.ERROR_HW_NOT_PRESENT,
+                                BiometricPrompt.ERROR_NO_BIOMETRICS,
+                                BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
+                                -> Attempt.Done(CheckOutcome.UNAVAILABLE)
+                                BiometricPrompt.ERROR_HW_UNAVAILABLE -> Attempt.Transient
+                                else -> Attempt.Done(CheckOutcome.CANCELLED)
+                            }
                         }
                         cont.resume(outcome)
                     }
@@ -223,7 +289,9 @@ object BiometricGate {
                     .setSubtitle(subtitle)
                     .setAllowedAuthenticators(allowed(method))
                     .setConfirmationRequired(true)
-                if (method == CheckMethod.FINGERPRINT_ONLY) builder.setNegativeButtonText("Cancel")
+                if (method == CheckMethod.FINGERPRINT_ONLY) {
+                    builder.setNegativeButtonText(ownLockButton ?: "Cancel")
+                }
                 if (crypto != null) prompt.authenticate(builder.build(), crypto) else prompt.authenticate(builder.build())
             }.onFailure {
                 // Not CANCELLED - the owner refused nothing - and not
@@ -241,6 +309,16 @@ object BiometricGate {
         }
 
     private const val TAG = "JarvisBiometric"
+
+    /** Prompt endings that mean "ask for the Atlas PIN or pattern instead". */
+    private val OWN_LOCK_INSTEAD = setOf(
+        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+        BiometricPrompt.ERROR_LOCKOUT,
+        BiometricPrompt.ERROR_LOCKOUT_PERMANENT,
+        BiometricPrompt.ERROR_HW_NOT_PRESENT,
+        BiometricPrompt.ERROR_HW_UNAVAILABLE,
+        BiometricPrompt.ERROR_NO_BIOMETRICS,
+    )
 
     /** Long enough for a sensor another app was holding to be let go. */
     private const val RETRY_DELAY_MS = 600L
@@ -260,7 +338,7 @@ object BiometricGate {
      * purpose, and counts as turning a lock on.
      */
     private fun allowed(method: CheckMethod): Int = when (method) {
-        CheckMethod.FINGERPRINT_OR_PIN ->
+        CheckMethod.FINGERPRINT_OR_PIN, CheckMethod.ATLAS_PIN, CheckMethod.ATLAS_PATTERN ->
             BiometricManager.Authenticators.BIOMETRIC_STRONG or
                 BiometricManager.Authenticators.DEVICE_CREDENTIAL
         CheckMethod.FINGERPRINT_ONLY -> BiometricManager.Authenticators.BIOMETRIC_STRONG

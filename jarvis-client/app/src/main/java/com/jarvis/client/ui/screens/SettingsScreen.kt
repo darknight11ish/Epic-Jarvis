@@ -133,6 +133,8 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "reading-new" to 10,
     "routines" to 11,
     "setup-questionnaire" to 12,
+    // The welcome setup is drawn inside the setup-questionnaire row.
+    "welcome-setup" to 12,
     // ── What Atlas may do ──
     "asks-first" to 13,
     "reach" to 14,
@@ -143,38 +145,40 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "handoff" to 19,
     "handoff-front" to 20,
     "email-sending" to 21,
-    "folders" to 22,
-    "files" to 23,
-    "protection" to 24,
-    "screen-look" to 25,
-    "sandbox" to 26,
+    "read-texts" to 22,
+    "folders" to 23,
+    "files" to 24,
+    "protection" to 25,
+    "screen-look" to 26,
+    "sandbox" to 27,
     // ── Security, devices and backups ──
-    "security" to 27,
-    "devices" to 28,
-    "backup" to 29,
-    "phone-backup" to 30,
+    "security" to 28,
+    "devices" to 29,
+    "backup" to 30,
+    "phone-backup" to 31,
     // ── Notifications ──
-    "watch-notify" to 31,
-    "phone-notify" to 32,
-    "jarvis-notify" to 33,
+    "watch-notify" to 32,
+    "phone-notify" to 33,
+    "jarvis-notify" to 34,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 34,
-    "animal-options" to 34,
-    "approval-cards" to 35,
-    "edit-hud" to 36,
-    "menu-visibility" to 37,
-    "floating-avatar" to 38,
-    "pip-mode" to 39,
-    "quick-tiles" to 40,
-    "screen-rate" to 41,
+    "appearance-card" to 35,
+    "animal-options" to 35,
+    "approval-cards" to 36,
+    "edit-hud" to 37,
+    "menu-visibility" to 38,
+    "reach-atlas" to 39,
+    "floating-avatar" to 40,
+    "pip-mode" to 41,
+    "quick-tiles" to 42,
+    "screen-rate" to 43,
     // ── AI model, limits and the rest ──
-    "model-lane" to 42,
-    "on-device-model" to 43,
-    "limits" to 44,
-    "calendar" to 45,
-    "all-features" to 46,
+    "model-lane" to 44,
+    "on-device-model" to 45,
+    "limits" to 46,
+    "calendar" to 47,
+    "all-features" to 48,
 )
 
 /**
@@ -316,6 +320,10 @@ fun SettingsScreen(
     /** "Quick Settings tiles" - saved on this phone only, like Floating Jarvis. */
     quickTiles: List<TileAction?> = List(QuickTiles.SLOTS) { null },
     onQuickTileChange: (slot: Int, action: TileAction?) -> Unit = { _, _ -> },
+    /** "Reach Atlas from anywhere": Android's assistant question and screen, and what the last try said. */
+    onRequestAssistantRole: () -> Unit = {},
+    onOpenAssistantSettings: () -> Unit = {},
+    assistantRoleNote: String? = null,
     /**
      * "A new conversation starts after ..." (the audit of 2026-10-08): how long
      * a conversation can sit idle before the next question starts a new one -
@@ -820,7 +828,14 @@ fun SettingsScreen(
             // and records no progress: the changes and the card's own state are
             // the PC's (docs/ARCHITECTURE.md section 8).
             if (drawn("setup-questionnaire")) item(key = "setup-questionnaire") {
-                SetupQuestionnaireSection()
+                // The welcome setup (2026-12-26; JARVIS-API section 275): the scan,
+                // presets as jobs, downloads and tests, drawn in the same row so
+                // no new menu id is needed (WelcomeSetupPlate.kt).
+                Column {
+                    // Start here: the PC's models first, then how Atlas behaves.
+                    WelcomeSetupSection()
+                    SetupQuestionnaireSection()
+                }
             }
 
             settingsHeading(SettingsJump.ALLOWED)
@@ -876,6 +891,10 @@ fun SettingsScreen(
 
             if (menus.shows("settings.email-sending")) if (drawn("email-sending")) if (menus.shows("settings.email-sending")) item(key = "email-sending") { MenuFrame(menus, "settings.email-sending") { EmailSendingSection() } }
 
+            // "Reading texts" (the owner's decision of 2026-12-26): this
+            // phone's own switch, off by default (ReadTextsSection.kt).
+            if (drawn("read-texts")) item(key = "read-texts") { ReadTextsSection() }
+
             if (menus.shows("settings.folders")) if (drawn("folders")) if (menus.shows("settings.folders")) item(key = "folders") { MenuFrame(menus, "settings.folders") { FoldersSection(canAct = canAct, onSendDocument = onSendDocument, onPickNotionZip = onPickNotionZip) ; if (menus.shows("settings.media-index")) MediaIndexSection() } }
 
             // "File from your PC" (2026-10-31, the owner's ask; Gemini Q7;
@@ -918,6 +937,11 @@ fun SettingsScreen(
             settingsHeading(SettingsJump.SAFETY)
 
             if (drawn("security")) item(key = "security") {
+                // The phone's Offline switch (2026-12-26, offline/PhoneOffline.kt):
+                // this phone's own choice, drawn with Security so it needs no row
+                // key of its own. Off unless the owner turns it on.
+                com.jarvis.client.offline.PhoneOfflineSection()
+                Gap(12)
                 // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
                 // list, drawn with the Security row so it needs no row key of its own.
                 OutsideLogSection()
@@ -1140,6 +1164,19 @@ fun SettingsScreen(
 
 // "Show or hide menus" (docs/JARVIS-API.md section 109): never hideable itself.
             if (drawn("menu-visibility")) item(key = "menu-visibility") { MenuVisibilitySection() }
+
+            // "Reach Atlas from anywhere" (2026-12-26): every way in from outside
+            // the app, above the floating face because it points to it.
+            if (drawn("reach-atlas")) item(key = "reach-atlas") {
+                ReachAtlasSection(
+                    onRequestAssistantRole = onRequestAssistantRole,
+                    onOpenAssistantSettings = onOpenAssistantSettings,
+                    assistantRoleNote = assistantRoleNote,
+                    onOpenSecurity = onOpenSecurity,
+                    // A search would hide the row jumped to, so it is cleared first.
+                    onOpenRow = { key -> query = ""; jumpTo = key; jumpTick += 1 },
+                )
+            }
 
             if (menus.shows("settings.floating-avatar")) if (drawn("floating-avatar")) if (menus.shows("settings.floating-avatar")) item(key = "floating-avatar") {
                 MenuFrame(menus, "settings.floating-avatar") {

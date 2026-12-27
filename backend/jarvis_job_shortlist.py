@@ -77,8 +77,10 @@ def mode(framework: Optional[dict] = None) -> str:
     return v if v in MODES else "off"
 
 
-OFF_MESSAGE = ("The job shortlist is switched off. Choose how it should work in the settings file: "
-               "`[jobs] shortlist = \"paste\"` (you paste postings) or `\"feeds\"` (company career pages).")
+OFF_MESSAGE = ("The job shortlist is switched off. Choose how it should work: under the "
+               "`[jobs]` heading already in the settings file (never a second one), add "
+               "`shortlist = \"paste\"` (you paste postings) or `shortlist = \"feeds\"` (company career "
+               "pages).")
 
 
 # ------------------------------------------------------------------ pasted list --

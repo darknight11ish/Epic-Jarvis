@@ -448,6 +448,21 @@ def _search(store, query: str, *, rerank: bool = False, said_again: bool = False
 
 
 def recall(store, query: str, k: int, now: Optional[float] = None) -> list:
+    """What a chat turn recalls: the facts (_recall_facts), then up to three
+    matching lines from the owner's chat topic notes, when he has them on
+    (jarvis_chat_notes, 2026-12-26). Each is labelled as a note that may be
+    wrong and carries no fact id, so nothing treats it as a saved fact."""
+    hits = _recall_facts(store, query, k, now)
+    if k <= 0:
+        return hits
+    try:
+        import jarvis_chat_notes
+        return hits + jarvis_chat_notes.recall_lines(query)
+    except Exception:
+        return hits
+
+
+def _recall_facts(store, query: str, k: int, now: Optional[float] = None) -> list:
     """What a chat turn recalls. Exactly store.search(query, k=k,
     entities=True, rerank=True, said_again=True) for an ordinary question; for a question about the past,
     that plus up to min(PAST_K, k) retired facts, labelled. k <= 0 is none

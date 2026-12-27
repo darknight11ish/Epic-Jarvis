@@ -42,7 +42,12 @@ So this module does three things, and refuses to do a fourth:
      a same-disk rename, never a copy across disks. One `_why-quarantined.json`
      in each run folder says why every item is there. Moving frees no space, so
      `set_aside` (2026-12-22, the owner's yes) DELETES those run folders, by the
-     same plan and card, when the owner asks for it by name.
+     same plan and card, when the owner asks for it by name. Two more are only
+     planned when asked for by name (2026-12-26, the owner: "Ask me before
+     deleting"): `old_update_backups` (`_jarvis-backup-<date>` folders older
+     than the newest KEEP_UPDATE_BACKUPS updates) and `duplicate_call_audio`
+     (a recording's `audio.pcm`, only when every byte of it is also in the
+     `audio.wav` beside it). Both are deleted, after the one card.
 
 THE RULES THIS FOLLOWS (the 2026-11-03 storage prior-art research,
 `.dsh-scratch/F6-2026-11-03/STORAGE-RESEARCH.md`)
@@ -187,6 +192,10 @@ ALLOWED_FOR = {
     # Not a root: check_path() asks _check_set_aside() instead, which allows the
     # folders this module made in quarantine_base() and nothing else.
     "set_aside": (),
+    "old_update_backups": (LIVE,),
+    # Not a root either: _check_call_copy() allows one file name in the folder
+    # jarvis_call_notes keeps recordings in, and nothing else.
+    "duplicate_call_audio": (),
 }
 
 # ---------------------------------------------------------------------------
@@ -234,7 +243,28 @@ CATEGORY_INFO = {
                  "at them first. Deleting them is what frees the space, and they "
                  "cannot be put back afterwards.",
     },
+    "old_update_backups": {
+        "label": "Old update backups (_jarvis-backup folders)",
+        "action": "delete",
+        "default": False,
+        "plain": "Copies of your files that an update saved before changing them. "
+                 "The newest 3 updates' backups are always kept. Deleted ones cannot "
+                 "be put back.",
+    },
+    "duplicate_call_audio": {
+        "label": "Second copies of call recordings' sound (audio.pcm)",
+        "action": "delete",
+        "default": False,
+        "plain": "The same sound, checked byte for byte, stays in audio.wav beside "
+                 "it. The recording, its transcript and its note are kept.",
+    },
 }
+#: The two categories added 2026-12-26. A card with either says "free up space".
+SPACE_CATEGORIES = ("old_update_backups", "duplicate_call_audio")
+#: How many updates' `_jarvis-backup-*` folders are never offered for deletion.
+KEEP_UPDATE_BACKUPS = 3
+#: apply-patches.ps1's own names: one run can leave two (one is `-endings`).
+_UPDATE_BACKUP_DIR = re.compile(r"^_jarvis-backup-(\d{4}-\d{2}-\d{2}-\d{6})(?:-endings)?$")
 ALL_CATEGORIES = tuple(CATEGORY_INFO)
 #: Only Python cache is planned when the caller names no categories (the
 #: owner's rule: propose the others, never default them).
@@ -563,12 +593,16 @@ def check_path(path, roots=None, *, category=None) -> tuple:
     for part in Path(norm).parts:
         if category == "set_aside":
             break           # ~/.openjarvis is where they are; judged below instead
+        if category == "duplicate_call_audio" and str(part).lower() == ".openjarvis":
+            continue        # recordings live there; _check_call_copy() judges it
         if str(part).lower() in DENY_PARTS:
             return False, "that path is in a place Jarvis never clears ({0})".format(part)
 
     rmap = _roots_map(roots)
     if category == "set_aside":
         return _check_set_aside(norm, quarantine_base(rmap))
+    if category == "duplicate_call_audio":
+        return _check_call_copy(norm, _call_audio_base(rmap))
     userdata = rmap.get(USERDATA) or userdata_dir()
     if _inside(norm, userdata):
         return False, ("Jarvis's saved data folder holds your memory, chat history, "
@@ -637,6 +671,13 @@ def _shape_ok(category: str, path) -> bool:
         if is_dir:
             return bool(_SNAPSHOT_DIR.search(name))
         return (not _is_reparse(path)) and bool(_SNAPSHOT_FILE.search(name))
+    if category == "old_update_backups":
+        return (is_dir and bool(_UPDATE_BACKUP_DIR.match(name))
+                and _code(os.path.normpath(os.fspath(path))) in
+                {_code(os.path.normpath(os.fspath(p))) for p in
+                 _old_update_backups(os.path.dirname(os.path.normpath(os.fspath(path))))})
+    if category == "duplicate_call_audio":
+        return name == "audio.pcm" and not is_dir
     if category == "temp_files":
         return any(name.startswith(prefix) for prefix in _TEMP_PREFIXES)
     if category == "set_aside":
@@ -924,6 +965,87 @@ def _find_temp_items(temp: Path, out: list, unsafe: list) -> None:
             continue
 
 
+def _old_update_backups(live) -> list:
+    """The `_jarvis-backup-*` folders older than the newest KEEP_UPDATE_BACKUPS
+    updates. Links and anything named differently are left out."""
+    found: list = []
+    try:
+        entries = list(os.scandir(live))
+    except OSError:
+        return []
+    for entry in entries:
+        match = _UPDATE_BACKUP_DIR.match(entry.name)
+        try:
+            if (match and not _is_reparse(entry.path)
+                    and entry.is_dir(follow_symlinks=False)):
+                found.append((match.group(1), Path(entry.path)))
+        except OSError:
+            continue
+    newest = set(sorted({stamp for stamp, _ in found}, reverse=True)[:KEEP_UPDATE_BACKUPS])
+    return [path for stamp, path in found if stamp not in newest]
+
+
+def _call_audio_base(rmap: dict) -> Optional[Path]:
+    """Where call recordings are kept, or None when these roots are not this
+    PC's own (a test world must never reach the real recordings)."""
+    try:
+        import jarvis_call_notes as calls
+        base = calls.recordings_root()
+    except Exception:                           # noqa: BLE001 - older install
+        return None
+    userdata = rmap.get(USERDATA)
+    chosen = any(os.environ.get(name, "").strip()
+                 for name in (calls.ROOT_ENV,) + tuple(calls.CONFIG_DIR_ENV))
+    if userdata is None and not chosen:
+        return None
+    if not chosen and not _inside(base, userdata):
+        return None
+    return base
+
+
+def _call_copies(base: Path) -> list:
+    """Each recording's `audio.pcm` that looks like a second copy (sizes only;
+    check_path() compares every byte before it is planned or deleted)."""
+    out: list = []
+    try:
+        import jarvis_call_notes as calls
+        folders = list(os.scandir(base))
+    except Exception:                           # noqa: BLE001
+        return out
+    for folder in folders:
+        try:
+            if (not _is_reparse(folder.path) and folder.is_dir(follow_symlinks=False)
+                    and calls.pcm_is_duplicate(folder.path, compare=False)):
+                out.append(Path(folder.path) / "audio.pcm")
+        except OSError:
+            continue
+    return out
+
+
+def _check_call_copy(norm: str, base) -> tuple:
+    """check_path() for `duplicate_call_audio`: one recording's spare copy, only,
+    and only while every byte of it is also in the WAV beside it."""
+    if base is None:
+        return False, "there are no call recordings here"
+    folder = os.path.dirname(norm)
+    if (os.path.basename(norm) != "audio.pcm"
+            or _code(os.path.dirname(folder))
+            != _code(os.path.normpath(os.path.abspath(os.fspath(base))))):
+        return False, "that is not a call recording's spare copy"
+    if not os.path.exists(norm):
+        return False, "it is not there any more"
+    if _is_reparse(base) or _is_reparse(folder) or _is_reparse(norm):
+        return False, "a link or junction is in the way, so it is not safe to clear"
+    try:
+        import jarvis_call_notes as calls
+        same = calls.pcm_is_duplicate(folder)
+    except Exception:                           # noqa: BLE001 - cannot tell: keep it
+        same = False
+    if not same:
+        return False, "it is not the same sound as the copy being kept, so it is left alone"
+    return True, ""
+
+
 def candidates(roots=None) -> dict:
     """The candidate categories, each with exact counts, bytes and items."""
     rmap = _roots_map(roots)
@@ -939,6 +1061,10 @@ def candidates(roots=None) -> dict:
         except OSError:
             pass
         _find_snapshot_items(live, found["old_deploy_snapshots"])
+        found["old_update_backups"].extend(_old_update_backups(live))
+    calls_base = _call_audio_base(rmap)
+    if calls_base is not None:
+        found["duplicate_call_audio"].extend(_call_copies(calls_base))
     if repo is not None:
         _find_pycache(repo, found["pycache"], unsafe, skip_names=REPO_WALK_SKIP)
     if temp is not None:
@@ -1143,8 +1269,8 @@ def summary_line(inv: dict) -> str:
     if clearable <= 0:
         return ("Jarvis is using {0}; nothing it is allowed to clear is temporary "
                 "right now.".format(_size(total)))
-    return ("Jarvis is using {0}; about {1} of temporary files can be cleared "
-            "safely.".format(_size(total), _size(clearable)))
+    return ("Jarvis is using {0}; about {1} of files it can do without can be "
+            "cleared safely.".format(_size(total), _size(clearable)))
 
 
 def scan(roots=None, *, now=None, refresh=False) -> dict:
@@ -1479,8 +1605,7 @@ def _plan_dict(chosen: list, every: list, cats: list, refused: list, rmap: dict,
                         for cat in cats},
         "items": chosen,
         "refused": refused,
-        "roots": ([os.fspath(qbase)] if cats == ["set_aside"] else
-                  [os.fspath(rmap[rid]) for rid in (LIVE, REPO, TEMP) if rid in rmap]),
+        "roots": _looked_in(cats, rmap, qbase),
         "quarantine_dir": quarantine,
         "token": _token_for(chosen, cats),
         "expires_at": _iso(int((now + PLAN_TTL_SECONDS) * 1e9)),
@@ -1488,6 +1613,19 @@ def _plan_dict(chosen: list, every: list, cats: list, refused: list, rmap: dict,
                     "approving the card is what runs it."),
     }
     return plan
+
+
+def _looked_in(cats: list, rmap: dict, qbase: Path) -> list:
+    """The folders the card says it looked in."""
+    if cats == ["set_aside"]:
+        return [os.fspath(qbase)]
+    if all(c in SPACE_CATEGORIES for c in cats):
+        out = ([os.fspath(rmap[LIVE])]
+               if "old_update_backups" in cats and LIVE in rmap else [])
+    else:
+        out = [os.fspath(rmap[rid]) for rid in (LIVE, REPO, TEMP) if rid in rmap]
+    base = _call_audio_base(rmap) if "duplicate_call_audio" in cats else None
+    return out + ([os.fspath(base)] if base is not None else [])
 
 
 def _fit_one_card(build: Callable[[list], dict], items: list) -> Optional[dict]:
@@ -1509,7 +1647,9 @@ def _card_detail(plan: dict, text: str) -> dict:
     """What the gate is handed for the one card."""
     return {
         "text": text,
-        "what": "delete or quarantine temporary files from this PC",
+        "what": ("delete files this PC no longer needs"
+                 if set(plan.get("categories") or ()) & set(SPACE_CATEGORIES)
+                 else "delete or quarantine temporary files from this PC"),
         "categories": list(plan.get("categories") or ()),
         "items": int(plan.get("count") or 0),
         "bytes": int(plan.get("bytes") or 0),
@@ -1900,7 +2040,8 @@ def card_text(plan: dict) -> str:
 
 
 def _card_words(plan: dict, listing: list) -> str:
-    lines = ["Clear temporary files from this PC?", ""]
+    lines = ["Free up space on this PC?" if set(plan.get("categories") or ())
+             & set(SPACE_CATEGORIES) else "Clear temporary files from this PC?", ""]
     items = plan.get("items") or ()
     days = sorted((i.get("newest") for i in items if i.get("newest")))
     dated = ""

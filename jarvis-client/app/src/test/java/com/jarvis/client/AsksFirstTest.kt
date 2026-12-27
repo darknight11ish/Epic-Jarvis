@@ -173,8 +173,10 @@ class AsksFirstTest {
         // vault_read, vault_write, vault_delete) are the 85th to the 87th.
         // quiz_me (2026-12-02, "quiz me" in chat and Atlas Live) is the 91st; send_message (2026-12-10) is the 92nd.
         // The phone still shows them read-only.
-        // web_archive (2026-12-21) is the 93rd.
-        assertEquals("93 one-tool switches", 93, rawIds.size)
+        // web_archive (2026-12-21) is the 93rd; calendar_write (2026-12-26) the 94th.
+        // show_visual (2026-12-26, picture cards in chat) is the 95th.
+        // The story desk's story_look and story_add are the 96th and 97th.
+        assertEquals("97 one-tool switches", 97, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",
@@ -407,5 +409,18 @@ class AsksFirstTest {
         assertNull(AsksFirst.parse(buildJsonObject { put("available", false) }))
         assertTrue(AsksFirst.missing(ApiError.NotFound))
         assertTrue(AsksFirst.missing(ApiError.NotAvailable))
+    }
+
+    @Test
+    fun githubShortcutRowsOnlyTurnOffFromThePhone() {
+        val off = AsksFirst.GithubPref("github_pref:job_card", "t", "l", on = false, waiting = false)
+        assertEquals(null, AsksFirst.githubPrefButton(off))
+        assertEquals(null, AsksFirst.githubPrefBody(off))
+        assertEquals("""{"tool":"github_pref:job_card","enabled":false}""",
+            AsksFirst.githubPrefBody(off.copy(on = true)))
+        val words = off.copy(id = AsksFirst.GITHUB_PREF_EXPLAIN)
+        assertEquals("""{"tool":"github_pref:explain","enabled":true}""",
+            AsksFirst.githubPrefBody(words))
+        assertEquals(null, AsksFirst.githubPrefButton(words.copy(waiting = true)))
     }
 }

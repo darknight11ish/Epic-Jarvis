@@ -238,14 +238,15 @@ jobs:
         with:
           workspaces: jarvis-desktop/src-tauri
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
+      # `bindings-export` so the exporter in `bindgen/` is still checked here.
+      - run: cargo clippy --all-targets --features bindings-export -- -D warnings
       - run: cargo test
 
   # Sharded 2026-10-23: the desktop suites are independent processes with
   # no shared state, and running them one after another in this one job had
   # grown to about 71 minutes (measured 71m12s and 72m42s that month), which
   # made every merge conflict cost a full re-run. The shards split them by
-  # their position in the sorted tests/*.mjs list, so each suite runs exactly
+  # their measured time (tools/run_desktop_suites.mjs), so each suite runs exactly
   # once, and the wall clock is about a fraction. The required ruleset check is
   # still named "frontend": the fan-in job lower in this workflow owns that
   # name and passes only when every shard succeeded. A shard that finds no
@@ -364,31 +365,12 @@ jobs:
           # from the matrix and silently skip a shard's worth of suites.
           SHARDS: ${{ strategy.job-total }}
         run: |
-          set -uo pipefail
-          failed=()
-          ran=0
-          i=0
-          for f in tests/*.mjs; do
-            name=$(basename "$f")
-            case "$name" in
-              uikit.mjs|shots.mjs|poll-hygiene-measure.mjs|make-before-overlay.mjs) continue ;;
-            esac
-            i=$((i+1))
-            if [ $(( (i-1) % SHARDS )) -ne $(( SHARD-1 )) ]; then continue; fi
-            ran=$((ran+1))
-            echo "::group::$name"
-            if node "$f"; then echo "ok  $name"; else failed+=("$name"); fi
-            echo "::endgroup::"
-          done
-          if [ "$ran" -eq 0 ]; then
-            echo "::error::shard ${SHARD}/${SHARDS} ran no suites - the split is broken"
-            exit 1
-          fi
-          if [ "${#failed[@]}" -gt 0 ]; then
-            echo "::error::${#failed[@]} desktop suite(s) failed in shard ${SHARD}/${SHARDS}: ${failed[*]}"
-            exit 1
-          fi
-          echo "Shard ${SHARD}/${SHARDS}: every one of its ${ran} suites passed."
+          # tools/run_desktop_suites.mjs (2026-12-27): every tests/*.mjs but the
+          # four named above, each as `node tests/<name>.mjs`, three at a time,
+          # in shards balanced by measured time. Three, not four: these suites
+          # draw in a headless browser with no graphics card, and some watch
+          # their own timing, so one processor is left free.
+          node ../tools/run_desktop_suites.mjs --shard "${SHARD}/${SHARDS}" --jobs 3
 
   # This is the required check named "frontend". It does no work of its own:
   # it exists so the ruleset's check name survives sharding. GitHub aggregates
@@ -842,7 +824,13 @@ jobs:
           exit "$status"
       # Desktop and phone call the same backend; a route one calls and the
       # other does not has to be a recorded decision (tools/check_parity.py).
+      # ONCE A RUN, NOT ONCE A SHARD (2026-12-27): the checks from here to the
+      # end of the job do not depend on the shard, so all four shards were
+      # repeating them (about 2.5 minutes each). They run in shard 2 only -
+      # not shard 1, which carries the two longest suites. The required
+      # `backend` check needs every shard green, so none of them can be lost.
       - name: Desktop / phone parity
+        if: matrix.shard == 2
         run: python tools/check_parity.py
       # The animal faces' shader is generated for both apps from one source
       # (tools/gen_critters.py), and must stay under the size Android's shader
@@ -851,6 +839,7 @@ jobs:
       # newer Skia on a PC, accept it without a word. The first red panda
       # shipped four times over and was caught only by the emulator test.
       - name: Animal faces - generated copies fresh, shader within Android's size limit
+        if: matrix.shard == 2
         run: |
           sudo apt-get install -y -q glslang-tools > /dev/null
           python tools/gen_critters.py --check
@@ -860,6 +849,7 @@ jobs:
       # its copy against a fixture the JavaScript writes. A stale fixture
       # would let the two drift apart with every test still green.
       - name: Lip-sync - the phone's golden fixture matches lipsync.js
+        if: matrix.shard == 2
         run: python tools/gen_lipsync.py --check
       # The Galaxy's eight flat looks are worked out twice - galaxy-presets.js on
       # the desktop, GalaxyLayouts.kt on the phone - and the phone's
@@ -869,6 +859,7 @@ jobs:
       # the phone's test fails naming the look it has never heard of until that
       # look is ported (2026-10-28, the owner's "galaxy models").
       - name: Galaxy looks - the phone's golden fixture matches galaxy-presets.js
+        if: matrix.shard == 2
         run: python tools/gen_galaxy_picture_cases.py --check
       # The sun, the moon and the weather behind the animals are worked out
       # twice - sky.js on the desktop, Sky.kt on the phone - and the phone's
@@ -876,6 +867,7 @@ jobs:
       # desktop's own test checks the astronomy against published times.
       # sky-cases.json is what GET /api/sky really answers, for both apps.
       - name: Sky - the phone's golden fixture matches sky.js, and the astronomy
+        if: matrix.shard == 2
         run: |
           python tools/gen_sky.py --check
           python tools/gen_sky_cases.py --check
@@ -884,6 +876,7 @@ jobs:
       # one rule for "make the animal sharper", made by jarvis_animal.py, for
       # both apps - so their fallback words and their stepping cannot drift.
       - name: Animal options - both apps' contract matches jarvis_animal.py
+        if: matrix.shard == 2
         run: |
           python tools/gen_animal_cases.py --check
           node jarvis-desktop/tests/animal-settings.mjs
@@ -896,6 +889,7 @@ jobs:
       # no row); settings-catalogue.mjs holds the page, the fixture and the
       # catalogue together, ROW ORDER included - which nothing checked before.
       - name: Settings switches - the one table, the page and both apps agree
+        if: matrix.shard == 2
         run: |
           python tools/gen_settings_cases.py --check
           python backend/test_settings_rows.py
@@ -907,6 +901,7 @@ jobs:
       # installed - animal-behaviours runs its browser-free half and skips
       # the face page, as sky.mjs does, and voice-speed needs no browser.
       - name: Animal behaviours and voice speed - the browser-free checks
+        if: matrix.shard == 2
         run: |
           node jarvis-desktop/tests/animal-behaviours.mjs
           node jarvis-desktop/tests/voice-speed.mjs
@@ -921,10 +916,12 @@ jobs:
       # three faces.html copies. --check proves both are what the recipe gives;
       # oklch-palette.mjs re-checks the result with its own colour maths.
       - name: Even palette - the OKLCH redo matches its recipe on both apps
+        if: matrix.shard == 2
         run: |
           python tools/gen_oklch_palette.py --check
           node jarvis-desktop/tests/oklch-palette.mjs
       - name: Seasonal touches - the phone's golden fixture matches season.js
+        if: matrix.shard == 2
         run: |
           python tools/gen_season.py --check
           node jarvis-desktop/tests/season.mjs
@@ -935,6 +932,7 @@ jobs:
       # same file, so the two clients cannot drift apart and the payload cannot
       # change shape without it being a decision.
       - name: Job list - both apps' contract matches jarvis_tasks.py
+        if: matrix.shard == 2
         run: |
           python tools/gen_tasks_cases.py --check
           node jarvis-desktop/tests/job-list.mjs
@@ -947,12 +945,14 @@ jobs:
       # generator was moved into tools/ on 2026-10-14, where people run things,
       # so this check is what stops the two drifting apart in silence again.
       - name: Picture card - the patch is what its generator builds
+        if: matrix.shard == 2
         run: python tools/gen_picture_card_patch.py --check
       # A command registered in lib.rs but missing from build.rs's own ACL
       # export list has no permission at all, and every window's call to it
       # is refused at runtime - a compile-time-invisible break that bit two
       # commands for real (bug audit 2026-09-27, desktop-rust finding #2).
       - name: Desktop command ACL parity
+        if: matrix.shard == 2
         run: python tools/check_command_acl.py
 
   # This is the required check named "backend". It does no work of its own: it
@@ -1345,7 +1345,7 @@ jobs:
     # rather than guessed. Measured on the owner's 24-core PC while another
     # audit was running: 31 minutes of suite time in repo mode with the live
     # model, 43 minutes in the CI-like pass with eight shards contending - that
-    # is the WHOLE list, which is now split four ways by position, so a shard is
+    # is the WHOLE list, which is now split four ways (balanced by time), so a shard is
     # roughly a quarter of it plus the ~4 minutes of setup every shard carries.
     # 60 is about four times the expected 15, the same generous shape as
     # `backend-shard`'s 60 for a 39-minute worst shard, and below the old 120
@@ -1716,60 +1716,18 @@ jobs:
             'test_wiki.py',
             'test_youtube.py'
           )
-          # PLACE EACH SUITE IN ONE SHARD BY POSITION - `position % N == I - 1`,
-          # the exact split `backend/run_suites.py --shard I/N` uses on the
-          # Ubuntu side, with I and N read from the matrix above. Every suite in
-          # the list runs in exactly one shard, the split is the same on every
-          # run, and a new name added to the list is picked up without touching
-          # this code.
-          $shard = [int]$env:SHARD
-          $shards = [int]$env:SHARDS
-          $suites = @()
-          for ($i = 0; $i -lt $all.Count; $i++) {
-            if (($i % $shards) -eq ($shard - 1)) {
-              $suites += $all[$i]
-            }
-          }
-          # A SHARD THAT SELECTS NO SUITE IS A FAILURE, NOT AN EMPTY GREEN. This
-          # is the rule `backend/test_suites_shard.py` proves for the Ubuntu
-          # runner; here it is four lines because a matrix that silently dropped
-          # a shard would otherwise report green having run nothing.
-          if ($suites.Count -eq 0) {
-            Write-Output "::error::shard $shard/$shards selected no suite - that is a failure, not an empty green"
-            exit 1
-          }
-          "Shard $shard/$($shards): $($suites.Count) of $($all.Count) backend suites selected"
-          # Each suite's output also goes to its own file, so a failure can name
-          # its own assertion in the annotation rather than only the file name.
-          # WHY: on 2026-10-12 one suite failed here and it took three people and
-          # a re-run to learn WHICH assertion - `--log-failed` collapses the
-          # `::group::` blocks and shows one line, the run kept no artifacts, and
-          # the only Windows machine that can reproduce it is the owner's.
-          # The failing assertion is the cheapest thing to put where people look.
-          $logdir = Join-Path $state 'suite-logs'
-          New-Item -ItemType Directory -Force -Path $logdir | Out-Null
-          $failed = @()
-          foreach ($suite in $suites) {
-            Write-Output "::group::$suite"
-            $out = Join-Path $logdir (($suite -replace '\.py$', '') + '.log')
-            python $suite 2>&1 | Tee-Object -FilePath $out
-            $code = $LASTEXITCODE
-            if ($code -ne 0) {
-              $failed += $suite
-              # The last few non-empty lines are where pytest puts its summary,
-              # and `%0A` is how an annotation carries a newline.
-              $tail = (Get-Content -LiteralPath $out -Tail 15 |
-                       Where-Object { $_.Trim() }) -join '%0A'
-              Write-Output "::error title=$suite exited $code::$tail"
-            }
-            Write-Output "::endgroup::"
-          }
-          "Shard $shard/$($shards): $($suites.Count) backend suites ran on Windows"
-          if ($failed.Count -gt 0) {
-            Write-Output "::error::$($failed.Count) backend suite(s) failed on Windows in shard $shard/$($shards): $($failed -join ', ')"
-            exit 1
-          }
-          "Every backend suite shard $shard/$($shards) selected passed on Windows."
+          # THE RUNNER (2026-12-27): tools/run_windows_suites.py takes the list
+          # above, picks this shard's part (balanced by measured time, every
+          # suite in exactly one shard) and runs four suites at once, because
+          # the runner has four processors. Each suite is still `python
+          # <suite>` from backend/; each worker gets its own state folder. A
+          # suite that fails does not stop the rest, a shard that selects no
+          # suite is a failure, and each failure names its assertion in an
+          # annotation (on 2026-10-12 learning which one took a re-run).
+          $list = Join-Path $state 'suites.txt'
+          Set-Content -LiteralPath $list -Value $all -Encoding ascii
+          python ../tools/run_windows_suites.py --list $list --shard "$($env:SHARD)/$($env:SHARDS)" --jobs 4
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
   # THIS IS THE REQUIRED CHECK NAMED `backend-windows`, AND THE NAME MUST NOT
   # MOVE. It is one of the ruleset's seven required status checks (CLAUDE.md),
@@ -1960,6 +1918,10 @@ jobs:
           # now says so when it is missing, so the copy carries it too.
           New-Item -ItemType Directory -Force -Path (Join-Path $repo 'jarvis-desktop\src-tauri') | Out-Null
           Copy-Item jarvis-desktop\src-tauri\Cargo.lock (Join-Path $repo 'jarvis-desktop\src-tauri')
+          # The new-PC step: the drop-in folders and the tool that adds them.
+          New-Item -ItemType Directory -Force -Path (Join-Path $repo 'tools') | Out-Null
+          Copy-Item tools\add_new_pc_plugins.py, tools\reconcile_live_backend.py -Destination (Join-Path $repo 'tools')
+          Copy-Item -Recurse plugins -Destination $repo
           Remove-Item (Join-Path $repo 'backend\*.patch')
           $ps1 = Join-Path $repo 'scripts\apply-patches.ps1'
           $t = [IO.File]::ReadAllText($ps1)
@@ -1996,6 +1958,18 @@ jobs:
           $toml = Join-Path $be 'jarvis-framework.toml'
           if (-not (Test-Path -LiteralPath $toml)) { throw "no jarvis-framework.toml was installed" }
 
+          # A first run on a new folder adds every drop-in, each switched off.
+          $pl = Join-Path $be 'jarvis_plugins'
+          if (-not (Test-Path -LiteralPath $pl)) { throw "no jarvis_plugins folder was made on a first run" }
+          $added = @(Get-ChildItem -Directory -LiteralPath $pl)
+          if ($added.Count -lt 40) { throw "only $($added.Count) drop-in folders were added" }
+          foreach ($d in $added) {
+            if (-not (Test-Path -LiteralPath (Join-Path $d.FullName 'disabled'))) { throw "$($d.Name) was added switched on" }
+          }
+          "$($added.Count) drop-in features were added, all switched off"
+          $switchedOn = Join-Path $added[0].FullName 'disabled'
+          Remove-Item -LiteralPath $switchedOn
+
           # The owner edits it; a second run must leave it exactly as it is.
           Add-Content -LiteralPath $toml -Value "`n[ci_owner_edit]`nkept = true"
           $before = (Get-FileHash $toml).Hash
@@ -2003,6 +1977,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "second run exited $LASTEXITCODE" }
           if ((Get-FileHash $toml).Hash -ne $before) { throw "the second run changed the owner's jarvis-framework.toml" }
           "the owner's settings file was left alone"
+          if (Test-Path -LiteralPath $switchedOn) { throw "the second run switched a feature back off" }
+          "a feature switched on stayed on"
       - name: apply-patches.ps1 in 5.1 replaces an OLDER version of a patch
         run: |
           # The owner may have run the script before some patches were edited

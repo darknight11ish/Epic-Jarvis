@@ -155,7 +155,14 @@ object StoryDesk {
     data class Care(val id: String, val kind: String, val words: String, val on: String)
     data class Note(val id: String, val words: String, val on: String, val mine: Boolean)
     data class Sitting(val id: String, val on: String, val went: String, val words: String)
-    data class FileRow(val id: String, val name: String, val picture: Boolean, val bytes: Long, val about: String)
+    data class FileRow(
+        val id: String, val name: String, val picture: Boolean, val bytes: Long, val about: String,
+        /** A photo of a page that already has its words typed out. */
+        val typed: Boolean = false,
+    )
+
+    /** The words read from one photo: [state] is "none", "reading", "failed" or "done". */
+    data class Typed(val state: String, val said: String, val text: String, val sha: String, val marks: Int)
 
     data class Progress(
         val recordedMinutes: Int, val recordings: Int, val transcripts: Int, val words: Int, val pages: Int,
@@ -356,7 +363,10 @@ object StoryDesk {
                 Sitting(it.str("id"), it.str("on"), it.str("went"), it.str("words"))
             },
             files = o.rows("files") {
-                FileRow(it.str("id"), it.str("name"), it.yes("picture"), it.long("bytes"), it.str("about"))
+                FileRow(
+                    it.str("id"), it.str("name"), it.yes("picture"), it.long("bytes"), it.str("about"),
+                    it.yes("typed"),
+                )
             },
             recordings = o.rows("recordings", ::recordingRow),
             pages = o.rows("pages") {
@@ -412,6 +422,11 @@ object StoryDesk {
     fun filePiece(o: JsonObject?): FilePiece? {
         if (o == null || o["data"] == null) return null
         return FilePiece(o.str("type"), o.long("size"), o.long("from"), o.long("next"), bytes(o.str("data")))
+    }
+
+    fun typed(o: JsonObject?): Typed? {
+        if (o == null || o.str("state").isEmpty()) return null
+        return Typed(o.str("state"), o.str("said"), o.str("text"), o.str("sha"), o.int("marks"))
     }
 
     fun sizes(o: JsonObject?) = Sizes(
@@ -548,6 +563,7 @@ object StoryDesk {
     fun filePath(person: String, file: String, from: Long) =
         "$PATH?what=file&person=${q(person)}&file=${q(file)}&from=$from"
     fun pagePath(person: String, page: String) = "$PATH?what=page&person=${q(person)}&page=${q(page)}"
+    fun typedPath(person: String, file: String) = "$PATH?what=typed&person=${q(person)}&file=${q(file)}"
 
     // ------------------------------------------------------------ bodies ----
 

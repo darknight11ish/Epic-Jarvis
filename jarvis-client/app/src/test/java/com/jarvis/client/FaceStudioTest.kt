@@ -57,7 +57,7 @@ class FaceStudioTest {
         for (t in FaceStudio.TABS) assertTrue("${t.id} is under no tab", FaceStudio.GROUPS.any { it.first == t.group })
         fun under(group: String) = view.tabs("steward").filter { it.group == group }.map { it.id }
         assertEquals(listOf("wear", "place", "holidays"), under("look"))
-        assertEquals(listOf("choose", "music", "moving", "extras"), under("more"))
+        assertEquals(listOf("choose", "music", "moving", "extras", "emoji"), under("more"))
     }
 
     @Test

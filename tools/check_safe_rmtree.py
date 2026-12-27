@@ -98,6 +98,10 @@ ALLOWLIST: dict[tuple, str] = {
         "`name` comes only from a fresh trim_plan(), which lists a folder only "
         "with the deploy tool's prefix and date stamp and journal, not a link "
         "or junction, not in use, not one of the newest, and old enough",
+    ("tools/add_new_pc_plugins.py", "add_switched_off", "staging"):
+        "not scratch in temp: it is this function's own half-built "
+        "`_adding-<name>` folder inside the backend's jarvis_plugins folder, "
+        "and `name` is a feature folder name listed from the repo's plugins/ready",
 }
 
 CONFINED, DANGER, UNKNOWN = "confined", "danger", "unknown"

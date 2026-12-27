@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -46,6 +48,7 @@ import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -657,6 +660,7 @@ private fun FilesSection(story: StoryController, p: StoryDesk.Person) {
                     Text(f.about, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                 }
                 if (f.picture) Quiet("Use as their picture") { scope.launch { story.setProfile(p.id, photo = f.id) } }
+                if (f.picture) TypedWords(story, p.id, f)
                 Quiet("Put aside") { scope.launch { story.putFileAside(p.id, f.id) } }
             }
         }
@@ -667,6 +671,81 @@ private fun FilesSection(story: StoryController, p: StoryDesk.Person) {
             pickSound.launch(arrayOf("audio/*", "video/*"))
         }
     }
+}
+
+/**
+ * "Type out this page": the PC reads the writing on the photo and the words are corrected
+ * here. The reading runs on the PC, so this asks again every few seconds until it is done.
+ */
+@Composable
+private fun TypedWords(story: StoryController, person: String, f: StoryDesk.FileRow) {
+    val scope = rememberCoroutineScope()
+    val chrome = LocalChrome.current
+    var open by rememberSaveable(f.id) { mutableStateOf(false) }
+    if (!open) {
+        Quiet(if (f.typed) "Typed words" else "Type out this page") { open = true }
+        return
+    }
+    var got by remember(f.id) { mutableStateOf<StoryDesk.Typed?>(null) }
+    var round by remember(f.id) { mutableIntStateOf(0) }
+    var words by rememberSaveable(f.id) { mutableStateOf("") }
+    var was by rememberSaveable(f.id) { mutableStateOf("") }
+    LaunchedEffect(f.id, round) {
+        while (true) {
+            val now = story.typed(person, f.id) ?: break
+            got = now
+            // A new reading replaces the box; the same one never wipes what is being typed.
+            if (now.sha.isNotEmpty() && now.sha != was) {
+                words = now.text
+                was = now.sha
+            }
+            if (now.state != "reading") break
+            delay(3_000)
+        }
+    }
+    val t = got
+    if (t == null) {
+        Text("Asking your PC…", style = MaterialTheme.typography.labelSmall)
+    } else if (t.said.isNotEmpty()) {
+        Text(t.said, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+    if (words.isNotEmpty() && t?.state != "reading") {
+        if (t != null) {
+            Text(
+                if (t.marks == 0) "No marks left." else "Places marked to check: ${t.marks}",
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+            )
+        }
+        BasicTextField(
+            value = words,
+            onValueChange = { words = it },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = chrome.textHi),
+            cursorBrush = SolidColor(LocalAccent.current),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(chrome.surface1)
+                .padding(10.dp)
+                .semantics { contentDescription = "The typed words" },
+        )
+        Secondary("Save corrections", Modifier.fillMaxWidth()) {
+            scope.launch {
+                val saved = story.saveTyped(person, f.id, words, was)
+                if (saved.ok) {
+                    was = saved.sha
+                    round++
+                }
+            }
+        }
+    }
+    if (t != null && t.state != "reading") {
+        Quiet(if (words.isEmpty()) "Type it out" else "Read it again (your corrected copy is kept)") {
+            scope.launch {
+                if (story.typeOut(person, f.id).ok) round++
+            }
+        }
+    }
+    Quiet("Close") { open = false }
 }
 
 /** A photo, fetched only when asked for. */
