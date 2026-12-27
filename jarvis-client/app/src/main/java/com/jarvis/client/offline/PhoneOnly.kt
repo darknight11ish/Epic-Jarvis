@@ -71,22 +71,41 @@ object PhoneOnlyWords {
     const val DONE = "Done"
     const val OFFLINE_NOW_ON = "Offline is now on. Atlas won't use the internet unless you say so."
 
-    const val HOME_LINE = "Just this phone"
-    const val NO_MODEL = "I can do timers, alarms and notes. To chat, add a model in Local AI."
+    const val HOME_LINE = "Just this phone · what works here"
+    const val NO_MODEL = "I can do timers, alarms, reminders, lists and notes. To chat, add a model in Local AI."
 
     const val NEEDS_PC_TITLE = "This needs a PC"
     const val NEEDS_PC_LINE =
-        "Atlas on this phone alone can chat, take notes and set timers, alarms and reminders. This part needs Atlas on a PC."
+        "Atlas on this phone alone can chat, take notes and keep your reminders, calendar and lists. " +
+            "This part needs Atlas on a PC."
     const val ADD_PC = "Connect to my PC"
     const val BACK = "Back"
 
+    /** A widget that only a PC can fill, on a phone set up with no PC. */
+    const val WIDGET_NEEDS_PC = "Needs Atlas on a PC"
+    const val WIDGET_TAP = "Tap to open Atlas"
+
+    const val MODEL_ON = "On. Chat is answered by the model on this phone."
+    const val MODEL_OFF = "Off. Reminders, calendar, lists, notes and timers still work."
+    const val NO_CLOUD_YET = "Cloud help isn't built for a phone on its own. Nothing is sent to any cloud."
+
     const val NOTES_ONLY_HERE = "These are only on this phone. Removing Atlas deletes them."
+
+    /**
+     * A line written for a phone whose PC is off, said to a phone that has no
+     * PC at all (the phone-only plan's gap: "while your PC is off").
+     */
+    fun withoutPc(line: String): String = line
+        .replace(Regex(" (?:while|when) your PC is off"), "")
+        .replace("Ask again when your PC is back, or ask", "Ask")
+        .replace("While your PC is off, this phone", "This phone")
 
     /** The phone's model with no PC at all: never told about a PC, and told what it cannot do. */
     const val SYSTEM =
         "You are Atlas, a small assistant that runs only on the owner's phone. This phone CAN set " +
-            "timers, alarms and reminders and keep notes, when the owner asks plainly, for example " +
-            "\"remind me in 20 minutes to stretch\"; never say it cannot. You have no memory of the " +
+            "timers, alarms and reminders (on any date), keep notes, lists and a calendar, and give a " +
+            "morning briefing, when the owner asks plainly, for example " +
+            "\"remind me on Friday at 3 pm to call Sam\"; never say it cannot. You have no memory of the " +
             "owner, no files, no internet and no tools of your own, and you cannot send email or " +
             "messages, read files or search. Your job: answer short everyday questions, reword text " +
             "and explain things, briefly and in plain words. If you cannot know or check something " +

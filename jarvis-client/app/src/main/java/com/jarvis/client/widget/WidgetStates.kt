@@ -140,9 +140,13 @@ object WidgetStates {
      * the widget's `when` branches on those two first, so these are never
      * asked for words.
      */
-    fun approvalWords(state: Approval): Pair<String, String> = when (state) {
+    fun approvalWords(state: Approval, justPhone: Boolean = false): Pair<String, String> = when (state) {
         Approval.NOT_STARTED -> "Atlas could not start" to "Tap to open and see why"
-        Approval.NOT_PAIRED -> "Approvals need a pairing token" to "Tap to open Atlas and pair"
+        Approval.NOT_PAIRED -> if (justPhone) {
+            com.jarvis.client.offline.PhoneOnlyWords.WIDGET_NEEDS_PC to com.jarvis.client.offline.PhoneOnlyWords.WIDGET_TAP
+        } else {
+            "Approvals need a pairing token" to "Tap to open Atlas and pair"
+        }
         Approval.NOT_CHECKED -> "Not checked yet" to "Tap to open Atlas and connect"
         Approval.UNREACHABLE ->
             "Approvals pending — desktop unreachable" to "Tap to open Atlas and reconnect"
@@ -198,9 +202,13 @@ object WidgetStates {
      * and the phone draw the same sentences (contract/widget-cases.json), and
      * a second copy is how they drift.
      */
-    fun boardWords(state: Board): Pair<String, String> = when (state) {
+    fun boardWords(state: Board, justPhone: Boolean = false): Pair<String, String> = when (state) {
         Board.NOT_STARTED -> JarvisWidgets.W_NOT_STARTED to JarvisWidgets.W_NOT_STARTED_SUB
-        Board.NOT_PAIRED -> JarvisWidgets.W_NOT_PAIRED to JarvisWidgets.W_NOT_PAIRED_SUB
+        Board.NOT_PAIRED -> if (justPhone) {
+            com.jarvis.client.offline.PhoneOnlyWords.WIDGET_NEEDS_PC to com.jarvis.client.offline.PhoneOnlyWords.WIDGET_TAP
+        } else {
+            JarvisWidgets.W_NOT_PAIRED to JarvisWidgets.W_NOT_PAIRED_SUB
+        }
         Board.NO_WIDGET -> JarvisWidgets.W_NONE to JarvisWidgets.W_NONE_SUB
         Board.STALE -> JarvisWidgets.W_STALE to JarvisWidgets.W_STALE_SUB
         Board.GONE -> JarvisWidgets.W_GONE to JarvisWidgets.W_NONE_SUB
@@ -236,9 +244,9 @@ object WidgetStates {
         else -> Link.OFFLINE
     }
 
-    fun linkWords(state: Link): String = when (state) {
+    fun linkWords(state: Link, justPhone: Boolean = false): String = when (state) {
         Link.NOT_STARTED -> "Open Atlas"
-        Link.NOT_PAIRED -> "Not paired"
+        Link.NOT_PAIRED -> if (justPhone) "Just this phone" else "Not paired"
         Link.OFFLINE -> "Offline"
         Link.RECONNECTING -> "Reconnecting"
         Link.CONNECTED -> "Connected"
@@ -313,9 +321,13 @@ object WidgetStates {
      * [Calendar.HIDDEN], [Calendar.STALE]) are taken from there rather than
      * re-typed, so the widget, the screen and the Brain row cannot drift apart.
      */
-    fun calendarWords(state: Cal): Pair<String, String> = when (state) {
+    fun calendarWords(state: Cal, justPhone: Boolean = false): Pair<String, String> = when (state) {
         Cal.NOT_STARTED -> "Atlas could not start" to "Tap to open and see why"
-        Cal.NOT_PAIRED -> "Calendar needs a pairing token" to "Tap to open Atlas and pair"
+        Cal.NOT_PAIRED -> if (justPhone) {
+            com.jarvis.client.offline.PhoneOnlyWords.WIDGET_NEEDS_PC to com.jarvis.client.offline.PhoneOnlyWords.WIDGET_TAP
+        } else {
+            "Calendar needs a pairing token" to "Tap to open Atlas and pair"
+        }
         Cal.OFF -> Calendar.OFF_WIDGET to Calendar.OFF_WIDGET_SUB
         Cal.STALE -> Calendar.STALE to Calendar.STALE_SUB
         Cal.TIMED_OUT -> "Could not reach your PC" to Calendar.STALE_SUB

@@ -60,8 +60,16 @@ private data class Faq(val q: String, val a: String)
 
 private val FAQS = listOf(
     Faq(
+        "Can I use Atlas without a PC?",
+        "Yes. Choose \"Just this phone\" on the first screen. The phone then keeps your " +
+            "reminders, calendar, lists and morning briefing itself, does timers, alarms and " +
+            "notes, and can chat with a model you add to it. Email, your PC's files, Atlas's " +
+            "memory and the other bigger features need Atlas on a PC. In Settings, \"What " +
+            "this phone can do\" lists each one.",
+    ),
+    Faq(
         "Do I need Tailscale for this to work?",
-        "You need a private mesh network between only the devices you own, " +
+        "Only to use a PC. You then need a private mesh network between only the devices you own, " +
             "never the open internet — Tailscale is one, and NordVPN's Meshnet " +
             "is another, if you already have a NordVPN account. Atlas's brain " +
             "runs on your desktop, and this phone only reaches it over that " +

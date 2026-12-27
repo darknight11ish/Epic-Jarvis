@@ -188,7 +188,8 @@ class HomeNavRowTest {
         )
         assertTrue(
             "the Settings screen's own Appearance row must still open the screen",
-            activity.contains("onOpenAppearance = if (paired)"),
+            // A phone with no PC has a look of its own to change (2026-12-27).
+            activity.contains("onOpenAppearance = if (paired || phoneOnlyMode)"),
         )
     }
 

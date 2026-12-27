@@ -22,12 +22,15 @@ fun Screen.reach(): Reach = when (this) {
     Screen.EDIT_HUD,
     Screen.FACE_STUDIO,
     Screen.FIND,
+    Screen.APPEARANCE,
+    Screen.PHONE_CAN,
+    Screen.HOW_YOU_LIKE,
+    Screen.MY_DAY,
     -> Reach.WORKS_ALONE
 
     // Everything here reads from, or acts on, Atlas on a PC.
     Screen.BRAIN,
     Screen.INBOX,
-    Screen.APPEARANCE,
     Screen.VOICE,
     Screen.VOICE_CHECK,
     Screen.VOICES,

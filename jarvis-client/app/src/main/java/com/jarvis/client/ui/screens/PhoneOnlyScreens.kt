@@ -59,6 +59,10 @@ fun WelcomeScreen(
             Text(PhoneOnlyWords.THIS_PHONE, style = MaterialTheme.typography.titleMedium, color = chrome.textHi)
             Gap(4)
             Text(PhoneOnlyWords.THIS_PHONE_WHY, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            Gap(6)
+            Text(com.jarvis.client.offline.PhoneCan.WORKS_LINE, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            Gap(4)
+            Text(com.jarvis.client.offline.PhoneCan.NEEDS_PC_LINE, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             Gap(10)
             Secondary(PhoneOnlyWords.THIS_PHONE, modifier = Modifier.fillMaxWidth(), onClick = onThisPhone)
         }
@@ -140,7 +144,12 @@ fun PhoneOnlySetUpScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
 
 /** What a screen marked "needs a PC" shows on a phone with no PC: why, and a way to add one. */
 @Composable
-fun NeedsPcScreen(onConnect: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun NeedsPcScreen(
+    onConnect: () -> Unit,
+    onBack: () -> Unit,
+    onWhatWorks: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val chrome = LocalChrome.current
     Column(modifier.padding(20.dp)) {
         Gap(24)
@@ -151,5 +160,7 @@ fun NeedsPcScreen(onConnect: () -> Unit, onBack: () -> Unit, modifier: Modifier 
         Primary(PhoneOnlyWords.BACK, modifier = Modifier.fillMaxWidth(), onClick = onBack)
         Gap(8)
         Secondary(PhoneOnlyWords.ADD_PC, modifier = Modifier.fillMaxWidth(), onClick = onConnect)
+        Gap(8)
+        Secondary(com.jarvis.client.offline.PhoneCan.TITLE, modifier = Modifier.fillMaxWidth(), onClick = onWhatWorks)
     }
 }

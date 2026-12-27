@@ -89,6 +89,7 @@ object SettingsBackup {
         "jarvis_phone_notifications" to "which apps may tell Atlas about a notification",
         "jarvis_nav_tabs" to "which buttons are on Home's tabs row, and their order",
         "jarvis_live_look" to "whether Atlas Live fills the screen or uses the classic layout",
+        "jarvis_how_you_like" to "how you like your phone: your name, answer length and your own preference lines",
     )
 
     /**

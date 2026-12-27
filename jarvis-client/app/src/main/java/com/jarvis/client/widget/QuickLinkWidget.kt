@@ -109,7 +109,7 @@ class QuickLinkWidget : GlanceAppWidget() {
             StatusDot(state)
             Spacer(GlanceModifier.width(8.dp))
             Text(
-                text = WidgetStates.linkWords(state),
+                text = WidgetStates.linkWords(state, com.jarvis.client.JarvisRuntime.phoneOnlyNow()),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(

@@ -3633,6 +3633,7 @@ class MainActivity : FragmentActivity() {
                 com.jarvis.client.ui.screens.NeedsPcScreen(
                     onConnect = { choosePairing = true },
                     onBack = { nav.resetTo(Screen.HOME) },
+                    onWhatWorks = { nav.resetTo(Screen.HOME); nav.go(Screen.PHONE_CAN) },
                     modifier = root,
                 )
                 return@JarvisTheme
@@ -4759,6 +4760,28 @@ class MainActivity : FragmentActivity() {
                         modifier = root,
                     )
 
+                    Screen.PHONE_CAN -> com.jarvis.client.ui.screens.PhoneCanScreen(
+                        onBack = { nav.back() },
+                        onOpenLocalAi = { nav.go(Screen.LOCAL_AI) },
+                        onOpenMyDay = { nav.go(Screen.MY_DAY) },
+                        onOpenHowYouLike = { nav.go(Screen.HOW_YOU_LIKE) },
+                        onOpenChecks = { nav.go(Screen.CHECKS) },
+                        modifier = root,
+                    )
+
+                    Screen.HOW_YOU_LIKE -> com.jarvis.client.ui.screens.HowYouLikeScreen(
+                        onBack = { nav.back() },
+                        onOpenLocalAi = { nav.go(Screen.LOCAL_AI) },
+                        onOpenHomeScreen = { nav.go(Screen.EDIT_HUD) },
+                        onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        modifier = root,
+                    )
+
+                    Screen.MY_DAY -> com.jarvis.client.ui.screens.MyDayScreen(
+                        onBack = { nav.back() },
+                        modifier = root,
+                    )
+
                     Screen.LIVE -> com.jarvis.client.ui.screens.LiveScreen(
                         memoryHidden = privateHidden,
                         onBack = { nav.back() },
@@ -5023,7 +5046,7 @@ class MainActivity : FragmentActivity() {
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
                         onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
-                        onOpenAppearance = if (paired) {
+                        onOpenAppearance = if (paired || phoneOnlyMode) {
                             { nav.go(Screen.APPEARANCE) }
                         } else {
                             null
@@ -5037,6 +5060,19 @@ class MainActivity : FragmentActivity() {
                         // class as the theme. A phone with no desktop still has
                         // a Home screen to arrange.
                         onOpenEditHud = { nav.go(Screen.EDIT_HUD) },
+                        // The phone-only screens (2026-12-27). My day stays
+                        // reachable after a PC is added while it holds anything,
+                        // so its reminders can still be seen and deleted.
+                        onOpenPhoneCan = if (phoneOnlyMode) ({ nav.go(Screen.PHONE_CAN) }) else null,
+                        onOpenHowYouLike = if (phoneOnlyMode) ({ nav.go(Screen.HOW_YOU_LIKE) }) else null,
+                        onOpenMyDay = if (phoneOnlyMode ||
+                            com.jarvis.client.offline.MyDayAndroid.book(this@MainActivity).data() !=
+                            com.jarvis.client.offline.MyDay.Data()
+                        ) {
+                            { nav.go(Screen.MY_DAY) }
+                        } else {
+                            null
+                        },
                         // "Send a file from your phone" and "Bring in a Notion
                         // export", on the Folders row (the owner's ask of
                         // 2026-11-05; any file type joined the first door on
@@ -5906,7 +5942,9 @@ class MainActivity : FragmentActivity() {
                                     scope.launch { JarvisRuntime.refreshAll() }
                                 },
                                 onDismissNotice = { JarvisRuntime.clearNotice() },
-                                onOpenChecks = { nav.go(Screen.CHECKS) },
+                                // With no PC the status line opens what this
+                                // phone can do, which links on to Checks.
+                                onOpenChecks = { nav.go(if (phoneOnlyMode) Screen.PHONE_CAN else Screen.CHECKS) },
                                 onOpenInbox = { nav.go(Screen.INBOX) },
                                 onOpenBrain = { nav.go(Screen.BRAIN) },
                                 // "Choose a model" (PlainErrors.MODELS). The

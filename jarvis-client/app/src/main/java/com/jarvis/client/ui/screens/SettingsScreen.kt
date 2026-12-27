@@ -253,6 +253,12 @@ fun SettingsScreen(
      * row is drawn without its button rather than with one that does nothing.
      */
     onOpenEditHud: (() -> Unit)? = null,
+    /** "What this phone can do", with no PC (2026-12-27). Null hides the button. */
+    onOpenPhoneCan: (() -> Unit)? = null,
+    /** "How you like your phone", with no PC. Null hides the button. */
+    onOpenHowYouLike: (() -> Unit)? = null,
+    /** The phone's own reminders, calendar and lists. Null hides the button. */
+    onOpenMyDay: (() -> Unit)? = null,
     /**
      * "Send a document or a photo", on the Folders row (the owner's ask of
      * 2026-11-05; the photo half added 2026-11-13 as a plain file copy;
@@ -1157,6 +1163,17 @@ fun SettingsScreen(
                         Gap(8)
                         onOpenEditHud?.let {
                             Secondary("Edit Home screen", modifier = Modifier.fillMaxWidth(), onClick = it)
+                        }
+                        // The screens for a phone on its own (2026-12-27).
+                        for ((label, open) in listOf(
+                            "My day" to onOpenMyDay,
+                            "How you like your phone" to onOpenHowYouLike,
+                            "What this phone can do" to onOpenPhoneCan,
+                        )) {
+                            if (open != null) {
+                                Gap(6)
+                                Secondary(label, modifier = Modifier.fillMaxWidth(), onClick = open)
+                            }
                         }
                     }
                 }

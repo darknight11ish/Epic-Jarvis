@@ -186,6 +186,15 @@ enum class Screen {
      */
     STORY,
 
+    /** "What this phone can do" (offline/PhoneCan.kt, 2026-12-27). */
+    PHONE_CAN,
+
+    /** "How you like your phone" (offline/HowYouLike.kt). */
+    HOW_YOU_LIKE,
+
+    /** The phone's own reminders, calendar, lists and briefing (offline/MyDay.kt). */
+    MY_DAY,
+
     /**
      * "Face studio" (ui/screens/FaceStudioScreen.kt, the owner's ask of
      * 2026-12-22): what the face wears, its place, the holidays, hanging out on

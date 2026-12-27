@@ -1254,7 +1254,13 @@ object JarvisRuntime {
             // The PC cannot be reached: the phone's own update still works.
             if (startPhoneUpdate(text)) return "Checking for a newer version of this phone's app."
             updateAtlasWords(text)?.let { return it }
-            val line = phoneLocalCommand(text)
+            val own = if (phoneOnlyNow()) {
+                phoneOnlyOwn(text, com.jarvis.client.net.Provenance.VOICE, chat.temporary.value)
+            } else {
+                null
+            }
+            val line = own
+                ?: phoneLocalCommand(text)?.let { if (phoneOnlyNow()) com.jarvis.client.offline.PhoneOnlyWords.withoutPc(it) else it }
                 ?: phoneToolAnswer(text)
                 ?: run {
                     val on = com.jarvis.client.localai.LocalAiSettings(
@@ -1319,8 +1325,35 @@ object JarvisRuntime {
 
     /** The phone model's instructions with no PC at all: it is never told about one. */
     private fun phoneOnlySystem(): String =
-        com.jarvis.client.offline.PhoneOnlyWords.SYSTEM + "\n" +
-            com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now())
+        listOf(
+            com.jarvis.client.offline.PhoneOnlyWords.SYSTEM,
+            appContext?.let { com.jarvis.client.offline.HowYouLikeAndroid.forModel(it) }.orEmpty(),
+            com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now()),
+        ).filter { it.isNotBlank() }.joinToString("\n")
+
+    /**
+     * The owner's own day and likes on a phone with no PC (offline/MyDay.kt,
+     * offline/HowYouLike.kt): dated reminders, calendar, lists, the briefing
+     * and "I prefer...". Only for words the owner typed or said, never shared
+     * or pasted ones; nothing is read or saved in an Incognito chat. Null when
+     * [text] is none of these.
+     */
+    private fun phoneOnlyOwn(text: String, provenance: String, incognito: Boolean): String? {
+        val app = appContext ?: return null
+        if (provenance != com.jarvis.client.net.Provenance.TYPED &&
+            provenance != com.jarvis.client.net.Provenance.VOICE
+        ) {
+            return null
+        }
+        val now = java.time.LocalDateTime.now()
+        com.jarvis.client.offline.MyDayWords.parse(text, now)?.let { command ->
+            if (incognito) return com.jarvis.client.offline.MyDayBook.INCOGNITO
+            return com.jarvis.client.offline.MyDayAndroid.book(app).run(command, now)
+        }
+        val said = com.jarvis.client.offline.HowYouLike.read(text) ?: return null
+        if (incognito) return com.jarvis.client.offline.HowYouLike.INCOGNITO_LINE
+        return com.jarvis.client.offline.HowYouLikeAndroid.book(app).run(said, now.toLocalDate().toString())
+    }
 
     /**
      * A typed message on a phone with no PC, answered in [com.jarvis.client.offline.PhoneOnly.ORDER]:
@@ -1336,9 +1369,14 @@ object JarvisRuntime {
         incognito: Boolean,
     ): String {
         phoneCrisisAnswer(message, spoken = false)?.let { return it }
-        phoneLocalCommand(message)?.let { line ->
+        phoneOnlyOwn(message, provenance, incognito)?.let { line ->
             chat.showPhoneAnswer(message, line)
             return line
+        }
+        phoneLocalCommand(message)?.let { line ->
+            val said = com.jarvis.client.offline.PhoneOnlyWords.withoutPc(line)
+            chat.showPhoneAnswer(message, said)
+            return said
         }
         val app = appContext
         val on = app != null && com.jarvis.client.localai.LocalAiSettings(
@@ -7337,6 +7375,9 @@ object JarvisRuntime {
      * owner is never told a send happened that did not (finding A1).
      */
     suspend fun pushAppearance() {
+        // No PC at all: the look is this phone's own, so there is nothing to
+        // send and nothing to say about a desktop.
+        if (phoneOnlyNow()) return
         if (!can("appearance")) {
             // Ask first, without applying what comes back: applying it here
             // would overwrite the change this push is about to send.
@@ -10863,7 +10904,8 @@ object JarvisRuntime {
         val known = com.jarvis.client.net.Schedule.knownIds(view)
         val gone = com.jarvis.client.net.Schedule.stopsWhenJobGone(
             com.jarvis.client.service.ScheduleNotifier.posted(context), known,
-        )
+        // The phone's own reminders are never on the PC's list.
+        ).filterNot { it.second.startsWith(com.jarvis.client.offline.MyDay.ID_PREFIX) }
         for ((tag, jobId) in gone) {
             Log.i(TAG, "a schedule notification for $jobId is still up, but the PC no longer lists that job: taking it away")
             runCatching { com.jarvis.client.service.ScheduleNotifier.cancel(context, jobId, tag) }
@@ -13633,8 +13675,11 @@ object JarvisRuntime {
         } else {
             emptyList()
         }
-        return com.jarvis.client.localai.PhoneFallbackWords.system(facts) + "\n" +
-            com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now())
+        return listOf(
+            com.jarvis.client.localai.PhoneFallbackWords.system(facts),
+            com.jarvis.client.offline.HowYouLikeAndroid.forModel(app),
+            com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now()),
+        ).filter { it.isNotBlank() }.joinToString("\n")
     }
 
     /** How long this PC usually takes to start answering (in memory only). */

@@ -6703,6 +6703,8 @@ copy; a stop from the phone reaches it through the ordinary `schedule` event.
 
 **One-sentence "watch this video with me": the floating icon step is the phone's (2026-12-25).** Either app, or voice, may ask for it. The PC opens a video only in its own browser and has no floating-icon step: a request for the icon always goes to the phone, which is the one with that icon. No route or switch differs otherwise.
 
+**A phone with no PC keeps its own day and preferences (2026-12-27, phone).** Dated reminders, a calendar, lists, a morning briefing (`offline/MyDay.kt`), "How you like your phone" (`offline/HowYouLike.kt`) and "What this phone can do" (`offline/PhoneCan.kt`) are for "Just this phone", where there is nothing else to keep them. The desktop gets no copy: the PC has its own reminders, lists, calendar reading and memory, and `/api/schedule` is unchanged. They are not sent to a PC that is added later; they stay on the phone, ring as before and stay deletable there. No route, no card: each change comes from the owner's own typed or spoken sentence or a button.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps
