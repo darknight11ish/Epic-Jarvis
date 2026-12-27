@@ -179,7 +179,7 @@ await check("it asks first; a no sends nothing; a yes offers to also delete the 
   await page.close();
   assert.deepEqual(askedYes, [eraseQuestion({ text: "Is building Jarvis, a local assistant." }),
     ERASE_ALSO_CHAT_CONFIRM]);
-  assert.deepEqual(afterYes, [{ cmd: "brain_memory_erase", id: 12, also_delete_conversation: true }]);
+  assert.deepEqual(afterYes, [{ cmd: "brain_memory_erase", id: 12, alsoDeleteConversation: true }]);
   assert.equal(left.length, 1, "the erased fact stayed in Saved automatically");
   assert.match(left[0], /Prefers tea/);
   assert.equal(toast, ERASED_AND_CHAT_DELETED, "the toast says the chat was also deleted");
@@ -194,7 +194,7 @@ await check("declining 'also delete the chat' still erases the words, and says o
   const sent = await page.evaluate(() => window.__memoryWrites);
   const toast = await page.locator("#toast").innerText();
   await page.close();
-  assert.deepEqual(sent, [{ cmd: "brain_memory_erase", id: 12, also_delete_conversation: false }]);
+  assert.deepEqual(sent, [{ cmd: "brain_memory_erase", id: 12, alsoDeleteConversation: false }]);
   assert.equal(toast, ERASED);
 });
 
@@ -243,7 +243,7 @@ await check("What Jarvis knows: a current fact has Forget and Erase; a forgotten
   assert.deepEqual(current, ["Reword", "Forget", ERASE_LABEL]);
   assert.equal(tag.trim().toLowerCase(), "retired");
   assert.deepEqual(retiredButtons, [ERASE_LABEL], "a forgotten fact cannot have its words erased");
-  assert.deepEqual(sent, [{ cmd: "brain_memory_erase", id: 4, also_delete_conversation: true }]);
+  assert.deepEqual(sent, [{ cmd: "brain_memory_erase", id: 4, alsoDeleteConversation: true }]);
 });
 
 await check("an erased fact shows 'Erased on <date>' - no words, no marker, nothing to press", async () => {

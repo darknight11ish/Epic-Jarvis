@@ -1,0 +1,1 @@
+- **Carrying on an archived chat takes it out of the archive on the PC (2026-12-27).** The Atlas window asked for this in a way the app itself refuses, so the chat stayed hidden under Archived with your new messages in it.

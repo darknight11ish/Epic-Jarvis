@@ -8435,11 +8435,23 @@ function roleName(role){ return ROLE_NAMES[role] || "system"; }
 // stream itself stays plain text; and if the module cannot be loaded, the
 // plain text simply stays - never an empty bubble.
 let renderMarkdown = null;
+// A link followed inside the app's window takes the whole HUD off this page,
+// with no way back. The window has no command that opens the real browser
+// (capabilities/hud.json), so there the address is shown as words, as the
+// Brain does (deep.js renderAnswer). In a plain browser it opens a new tab.
+function tameLinks(node){
+  for(const a of node.querySelectorAll("a")){
+    if(!window.__TAURI__){ a.target = "_blank"; a.rel = "noopener noreferrer"; continue; }
+    const href = a.getAttribute("href") || "", label = a.textContent || "";
+    a.replaceWith(document.createTextNode(label === href || !href ? label : label + " (" + href + ")"));
+  }
+}
 function formatAnswer(node, text, tail){
   if(!node || typeof text !== "string" || !text.trim()) return;
   const apply = () => {
     try{
       node.innerHTML = renderMarkdown(text);
+      tameLinks(node);
       if(tail){ const note = document.createElement("p"); note.textContent = tail; node.appendChild(document.createTextNode(" ")); node.appendChild(note); }
       node.classList.add("md");
     }catch(_){ /* the plain text already there stays */ }
@@ -9335,8 +9347,14 @@ async function send(){
   if(window.__jarvisArchivedContinue){
     const archivedId = window.__jarvisArchivedContinue;
     window.__jarvisArchivedContinue = "";
+    const tauri = window.__TAURI__;
     try{
-      await jfetch("/api/history/archive", {
+      // In the app the page's own POST is refused (hud_bootstrap.js), so it goes
+      // through the History sidebar's command.
+      if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+        await window.__TAURI__.core.invoke("hud_history_act",
+          { action: "archive", id: archivedId, archived: false });
+      }else await jfetch("/api/history/archive", {
         method:"POST",
         headers:{"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
         body: JSON.stringify({id: archivedId, archived: false})
