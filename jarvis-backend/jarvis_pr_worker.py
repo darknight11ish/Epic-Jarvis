@@ -1411,7 +1411,9 @@ def _outcome_words(answer: str, limit: int = 300) -> str:
 
 def fix_with_model(repo: str, doc: dict, failing: list, *,
                    turn: Optional[Callable] = None,
-                   deadline: Optional[float] = None) -> dict:
+                   deadline: Optional[float] = None,
+                   brief: Optional[str] = None,
+                   make_gate: Optional[Callable] = None) -> dict:
     """ONE fix try on the local model. {"answer", "notes", "tools_ran"}.
 
     For the real model turn (`turn is None`) the worker prepares the scratch
@@ -1424,6 +1426,10 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
     cannot push to the branch after the caller has already recorded the fix as
     timed out. The checks here are cooperative; the caller also runs this in a
     daemon thread with its own hard timeout.
+
+    `brief` and `make_gate(repo, number, notes)` replace FIX_BRIEF and
+    `worker_gate` for a caller that may do LESS (jarvis_bedtime: nothing is
+    pushed while the owner sleeps).
     """
     notes: list = []
     number = doc.get("number")
@@ -1445,14 +1451,14 @@ def fix_with_model(repo: str, doc: dict, failing: list, *,
             return {"answer": "", "notes": ["the fix attempt ran out of time before "
                                             "the model turn started"],
                     "tools_ran": []}
-    prompt = FIX_BRIEF.format(number=number, repo=repo,
+    prompt = (brief or FIX_BRIEF).format(number=number, repo=repo,
                                title=str(doc.get("title") or "")[:120],
                                sha=str((doc.get("head") or {}).get("sha") or "")[:12],
                                failing=", ".join(failing) or "(none named)",
                                worktree=(worktree.replace("\\", "/")
                                          or "(not prepared in this test)"),
                                evidence=evidence or "(no evidence was fetched in this test)")
-    gate = worker_gate(repo, number, notes)
+    gate = (make_gate or worker_gate)(repo, number, notes)
     if deadline is not None:
         base_gate = gate
 

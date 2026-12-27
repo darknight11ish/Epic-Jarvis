@@ -26002,11 +26002,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Fifty-six of them (`jarvis_limits.LIMITS` holds these
-fifty-six written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Fifty-seven of them (`jarvis_limits.LIMITS` holds these
+fifty-seven written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-sixty-four rows long. Only the fifty-six are listed here; the eight are built from
+sixty-five rows long. Only the fifty-seven are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -26043,6 +26043,7 @@ no-second-copy reason as the numbers below):
 | `live_early_start` | whether the phone sends a `source=live_draft` draft while Live waits after an unfinished-sounding pause, so the PC can start speech-to-text early (`[live].early_start`, ON by default, 2026-12-14) | neither direction asks | both |
 | `live_smaller_model` | whether Live uses its own smaller model (`[live].own_model`, off by default) instead of the chat's big model | neither direction asks | both |
 | `gap_watch` | whether Atlas checks a few times a day for dated to-dos still open after their time and puts one quiet line in the daily list (`[initiative].gap_watch`, on by default; no sound, no pop-up, at most 3 a day, each said once) | neither direction asks - it reads only this PC's own to-do list | both |
+| `bedtime_mode` | what "I'm going to bed, get as much done as you can without me" does: 1 safe prep (the default), 2 prep plus code, 3 just a list (`[bedtime].mode`; section 287; also "use just a list at bedtime") | choosing 2, prep plus code, asks one card (`raise_a_limit`); every other choice is at once | both |
 | `helpers_cloud_help` | whether a mini agent that did not finish may offer to send its piece to a cloud service (`[helpers].cloud_help`, off by default) | **on** asks; off is at once. Each send still asks its own card | both |
 | `helpers_max` | how many pieces one job may be split into among mini agents (`[helpers].max_helpers`, 3 by default, 2 to 5) | neither direction asks | both |
 | `helpers_minutes` | minutes each mini agent may work (`[helpers].helper_minutes`, 5 by default, 1 to 15) | neither direction asks | both |
@@ -48163,3 +48164,38 @@ know, or a waiting card carries a field it does not know. **Approve on such a
 card is paused on the phone; Deny, Stop everything and Lockdown never are.** A
 new capability or card field must be added to `net/VersionMatch.kt`
 (`backend/test_match.py` fails until it is).
+
+## 287. Bedtime work: "get as much done as you can without me" (added 2026-12-27)
+
+**No new route.** `jarvis_bedtime.py`, reached by the ordinary chat route (typed
+or in Atlas Live) through `jarvis_quick`. Saying "I'm going to bed, get as much
+done as you can without me" needs both an away cue and a work cue, so "good
+night" alone is left to ordinary chat.
+
+**The setting** is the Limits row `bedtime_mode` (section 121), drawn by both
+apps from `GET /api/limits` and written by `POST /api/limits/settings`:
+`1` Safe prep (default), `2` Prep plus code (turning it on raises one card),
+`3` Just a list. Chat: "use just a list at bedtime".
+
+**What it reads:** open to-do items, the next step of each active goal and the
+ready work items of projects. Plain code sorts each into research, summary,
+draft, or the owner's own (calls, payments, errands, anything unclear).
+
+**The card** (`bedtime_work`, tier `ask`, no standing rule from a denial) lists
+every task and every search word, and drops tasks from the end rather than be
+cut (the gate keeps 2000 characters). A yes starts one run of at most 6 hours, on
+its own thread; a restart ends it. Research uses only the printed words
+(the overnight research pieces). Drafts and summaries are written by the local
+model with no tools. Nothing is sent, pushed or changed.
+
+**Prep plus code** also tries up to two failing pull requests of the
+`[pr_worker] repo` (never a fork's): the pull request worker's fix turn with a
+narrower gate that allows read, search, edit and check in the copy, checks only
+inside the locked box, and refuses prepare, conflict and push. Skipped while the
+pull request worker is on or trusted mode is open. "Push the bedtime fix for pull
+request 12" raises the ordinary push card (`github_fix_and_push`).
+
+**Chat:** "what did you get done", "read bedtime item 2", "stop the bedtime work",
+"what can you do while I sleep" (starts nothing). The morning briefing carries a
+"While you were away" part with counts only. Results are kept in `bedtime.json`
+beside `jobs.db` for 3 days and are not sent as events.

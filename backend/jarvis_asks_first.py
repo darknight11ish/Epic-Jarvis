@@ -1768,6 +1768,9 @@ GROUPS = (
                       # Overnight research (jarvis_overnight.py, 2026-12-15): ONE card
                       # names tonight's question; the search runs after it is approved.
                       "overnight_research",
+                      # Bedtime work (jarvis_bedtime.py, 2026-12-27): ONE card names
+                      # every task and search word before a night's work starts.
+                      "bedtime_work",
                       # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
                       "helpers_start", "helpers_start_web", "helpers_read",
                       # Cloud help for one mini agent (2026-12-26): ONE card each time.

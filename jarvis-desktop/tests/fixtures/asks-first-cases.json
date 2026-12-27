@@ -1723,6 +1723,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -7090,6 +7108,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -12450,6 +12486,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -17824,6 +17878,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -23203,6 +23275,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -28573,6 +28663,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -33949,6 +34057,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -39317,6 +39443,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -44702,6 +44846,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -50078,6 +50240,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {
@@ -55459,6 +55639,24 @@
        "windows_hello": false
       },
       {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
+       "windows_hello": false
+      },
+      {
        "action": "helpers_start",
        "confirmations": 1,
        "fixed": false,
@@ -60829,6 +61027,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "bedtime_work",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "bedtime_work",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Work on your tasks while you are away",
        "windows_hello": false
       },
       {

@@ -1433,6 +1433,20 @@ def _lessons_section(now: float) -> Optional[dict]:
 MAX_GOAL_ITEMS = 3
 
 
+def _bedtime_section(now: float) -> Optional[dict]:
+    """"While you were away" (jarvis_bedtime, 2026-12-27): counts from the last
+    bedtime work the owner has not looked at yet. Never the words. None when
+    there is nothing, or on a PC without the module."""
+    try:
+        import jarvis_bedtime as BT
+        got = BT.briefing_section(now)
+    except Exception:                                    # noqa: BLE001
+        return None
+    if not got:
+        return None
+    return _section(got["key"], got["title"], "ok", _clean(got["summary"], 400), [])
+
+
 def _overnight_section(now: float) -> Optional[dict]:
     """"Overnight results" (jarvis_overnight, 2026-12-15): how many answers came back
     from overnight research since the owner last looked, and the questions, numbered
@@ -1704,6 +1718,9 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     reading = _reading_section(now)
     if reading is not None:
         sections.append(reading)
+    bedtime = _bedtime_section(now)
+    if bedtime is not None:
+        sections.append(bedtime)
     overnight = _overnight_section(now)
     if overnight is not None:
         sections.append(overnight)

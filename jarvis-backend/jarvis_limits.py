@@ -631,6 +631,11 @@ def _finish_wait_says(v) -> str:
     return f"{name} ({_finish_pause_says(v)})" if name else f"Custom ({_finish_pause_says(v)})"
 
 
+def _bedtime_says(v) -> str:
+    """The bedtime work choice in the owner's words (jarvis_bedtime)."""
+    return {1: "Safe prep", 2: "Prep plus code", 3: "Just a list"}.get(int(v), "Safe prep")
+
+
 def _live_speed_says(v) -> str:
     row = LIVE_SPEEDS.get(int(v))
     return row[0] if row else "Custom (you changed one of its settings on its own)"
@@ -1268,6 +1273,22 @@ LIMITS: tuple = (
     # may then offer to send its piece to a cloud service), so it asks one card;
     # every such send still asks its own card. The numbers loosen nothing: every
     # job already waits on its first question.
+    # BEDTIME WORK (2026-12-27, the owner's "I want all built as options"): what
+    # "I'm going to bed, get as much done as you can" does (jarvis_bedtime,
+    # `[bedtime] mode`). Only choosing Prep plus code is a loosening (it lets
+    # Atlas try code fixes with nobody there), so only that asks one card. Every
+    # night's work still asks its own `bedtime_work` card.
+    Limit("bedtime_mode", "bedtime", "mode", "When you say you're going to bed",
+          "int", 1, choices=(1, 2, 3),
+          labels=("Safe prep", "Prep plus code", "Just a list"),
+          app="both", loosening="up", loosens_at=2,
+          note="Safe prep researches, summarizes and drafts from your lists. Prep plus "
+               "code also tries your failing pull requests in a copy on this PC. Just "
+               "a list only says what it could do. Nothing is sent or changed while "
+               "you sleep.",
+          card_more="A night's work could then also try to fix failing pull requests "
+                    "in a copy on this PC. Nothing would be pushed.",
+          says=_bedtime_says),
     Limit("helpers_cloud_help", "helpers", "cloud_help",
           "Cloud help for mini agents", "bool", False,
           loosening="up", app="both", on_text="on", off_text="off",

@@ -851,7 +851,7 @@ def main(argv=None):
     # (Decision lab) as Command-Only, 106 -> 107.
     expected_label_counts = {
         LAB_SWITCH: 66, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 113, LAB_ALWAYS: 12,
+        LAB_COMMAND: 114, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

@@ -173,6 +173,10 @@ deep_research_read         = "ask"
 # and that yes is the one capability frozen onto the night's job. Must stay
 # "ask": anything else and nothing is queued.
 overnight_research         = "ask"
+# BEDTIME WORK (jarvis_bedtime.py, 2026-12-27): ONE card when the owner says they
+# are going to bed. It lists every task and every search word; nothing starts
+# before the yes. Must stay "ask".
+bedtime_work               = "ask"
 # MINI AGENTS (jarvis_helpers.py, 2026-12-19 and 2026-12-24): at most two cards
 # per job. The first prints every piece before any starts: helpers_start, or
 # helpers_start_web when a piece uses the web, with the exact search words.
@@ -3162,6 +3166,13 @@ pay_saved_card = false
 # ------------------------------------------------------------------------
 [deep_research]
 enabled = "on"
+
+[bedtime]
+# What "I'm going to bed, get as much done as you can without me" does
+# (jarvis_bedtime.py): 1 safe prep (research, summaries, drafts), 2 prep plus
+# code (also tries failing pull requests in a copy on this PC, never pushes),
+# 3 just a list. Both apps change it under Settings, Limits.
+mode = 1
 
 # ------------------------------------------------------------------------
 # MINI AGENTS (jarvis_helpers.py, 2026-12-19 and 2026-12-24)

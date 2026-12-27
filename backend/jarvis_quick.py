@@ -5530,6 +5530,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Bedtime work (2026-12-27): "I'm going to bed, get as much done as you can without me".
+    # Before overnight research, whose "overnight" word it may share; ONE card inside
+    # jarvis_bedtime, and option 3 ("just a list") starts nothing.
+    got = _bedtime_phrase(text)
+    if got is not None:
+        return got
     # Overnight research (2026-12-15): "tonight, research X", "what's queued for tonight",
     # "what did you find overnight"; ONE approval card inside jarvis_overnight.
     got = _overnight_phrase(text)
@@ -53750,6 +53756,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_trash(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
+    if n in ("bedtime", "bedtime_read"):
+        return _run_bedtime(intent.name, intent.f)
     if n in ("overnight", "overnight_read"):
         return _run_overnight(intent.name, intent.f)
     if n in ("loose_ends", "loose_ends_read"):
@@ -55546,6 +55554,9 @@ READ_ONLY_INTENTS = frozenset({
     # Reading overnight research by chat (2026-12-15): the queue and the answers, read from this
     # PC; queueing and cancelling are the separate "overnight" intent, which is not read-only.
     "overnight_read",
+    # Bedtime work by chat (2026-12-27): the plan preview, the setting and the results, read on
+    # this PC. Starting, stopping, pushing and changing it are the "bedtime" intent.
+    "bedtime_read",
     # Loose ends by chat (2026-12-24): reading the list only; changing its settings is "loose_ends".
     "loose_ends_read",
     # "Catch me up on this chat" (2026-12-26): reads one saved chat for the model on this PC;
@@ -61538,6 +61549,30 @@ _DR_SHOW = re.compile(
     r"^\W*(?:(?:show|read|give)\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:deep\s+)?research(?:\s+report)?"
     r"|how(?:'s|\s+is)\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:going|coming\s+along|doing)"
     r"|is\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+
+
+def _bedtime_phrase(text) -> Optional[Intent]:
+    """jarvis_bedtime.parse, or None when the module is missing."""
+    try:
+        import jarvis_bedtime as BT
+        act = BT.parse(text)
+    except Exception:                                        # noqa: BLE001 - not on this PC
+        return None
+    if not act:
+        return None
+    read = act.get("do") in ("preview", "did", "read", "show_mode")
+    return Intent("bedtime_read" if read else "bedtime", {"act": act})
+
+
+def _run_bedtime(name: str, f: dict) -> Result:
+    """Bedtime work: start (one card), stop, read what was done, or change the option."""
+    try:
+        import jarvis_bedtime as BT
+        said, outside = BT.handle((f or {}).get("act") or {})
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Bedtime work is not on this backend yet, so nothing was started.", name,
+                      private=True)
+    return Result(said, name, private=True, read=["web_search"] if outside else [])
 
 
 def _overnight_phrase(text) -> Optional[Intent]:
