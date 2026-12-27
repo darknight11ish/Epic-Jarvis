@@ -1462,7 +1462,7 @@
   "type": "function",
   "function": {
    "name": "story_add",
-   "description": "Add a person, an idea card or a note to the Story desk, using only words the owner said. The owner approves it on a card first. Never write the story, invent a name, date or fact, or say someone agreed to be recorded.",
+   "description": "Add a person, idea or note to the Story desk, in the owner's words only. A card asks first. Never write the story, invent facts, or say someone agreed to be recorded.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1480,7 +1480,7 @@
      },
      "words": {
       "type": "string",
-      "description": "the new person's name, or the idea or note in the owner's words"
+      "description": "new person's name, or the idea or note"
      },
      "relation": {
       "type": "string",
@@ -1488,7 +1488,23 @@
      },
      "theirs": {
       "type": "boolean",
-      "description": "idea: it was their idea, not the owner's"
+      "description": "idea: theirs, not the owner's"
+     },
+     "tree": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "fruit",
+       "orange",
+       "avocado",
+       "coffee",
+       "blossom",
+       "leafy",
+       "oak",
+       "willow",
+       "maple"
+      ],
+      "description": "person: only a tree the owner named"
      }
     },
     "required": [
