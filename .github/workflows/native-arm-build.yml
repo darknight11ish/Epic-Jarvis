@@ -34,6 +34,10 @@ jobs:
   tuned:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # TEMPORARY, approved by the owner for one run (removed before review):
+    # lets the last step commit the built library to this one branch.
+    permissions:
+      contents: write
     env:
       PRIVATELM_COMMIT: 8a5f3b0c0ca8c2108b76ac9619fe5faf6a6a098e
       NDK_VERSION: 27.2.12479018   # r27c, the NDK the generic library was built with
@@ -123,3 +127,15 @@ jobs:
           path: out/
           retention-days: 30
           if-no-files-found: error
+
+      - name: TEMPORARY - commit the built library to this branch
+        if: github.ref == 'refs/heads/claude/project-thread-de249h'
+        run: |
+          set -euo pipefail
+          cp out/libjarvis_llama_armv82.so jarvis-client/app/src/main/jniLibs/arm64-v8a/
+          cp out/BUILD-INFO-arm64-v8a-armv82.txt "$NATIVE/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jarvis-client/app/src/main/jniLibs/arm64-v8a/libjarvis_llama_armv82.so "$NATIVE/BUILD-INFO-arm64-v8a-armv82.txt"
+          git commit -m "Add the tuned phone engine library built by run $GITHUB_RUN_ID"
+          git push origin "HEAD:$GITHUB_REF"
