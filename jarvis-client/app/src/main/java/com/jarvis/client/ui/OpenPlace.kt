@@ -207,6 +207,8 @@ object OpenPlace {
         // "Search everywhere" (2026-12-13): its own Settings row
         // (SettingsScreen.kt, item "search-everywhere").
         "search-everywhere" to Where.Go(Screen.SETTINGS, "search-everywhere"),
+        // "Reading new things" (2026-12-26): its own Settings row.
+        "reading-new" to Where.Go(Screen.SETTINGS, "reading-new"),
 
         // "Routines" (2026-12-13): its own Settings row (SettingsScreen.kt,
         // item "routines").

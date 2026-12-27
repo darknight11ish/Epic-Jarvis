@@ -833,6 +833,22 @@
       "not_a_control": true
     },
     {
+      "id": "reading-new",
+      "title": "Read only new or changed things",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "set reading new things to only when i ask",
+      "example_ok": true,
+      "where": "desktop Settings: reading-new; phone: Settings, Reading new things",
+      "where_desktop": "reading-new",
+      "where_phone": "Settings, Reading new things",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "chat-tags",
       "title": "Chat tags",
       "group": "Memory",

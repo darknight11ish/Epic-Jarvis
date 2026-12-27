@@ -2098,6 +2098,24 @@ class _Owners:
         lim.change = _change
         lim.LIMITS = real_lim.LIMITS
         out["jarvis_limits"] = lim
+
+        # Reading new things (2026-12-26): its three choices, kept here.
+        reading = types.ModuleType("jarvis_reading_log")
+
+        class _LogError(Exception):
+            pass
+
+        def _set_new_reading(key, value):
+            self.calls.append(("reading_" + key, value))
+            self.state["reading_" + key] = value
+            return f"{key}: {value}."
+
+        for key, value in (("how_often", "nightly"), ("on_find", "briefing"), ("redo", "ask")):
+            self.state.setdefault("reading_" + key, value)
+        reading.LogError = _LogError
+        reading.set_setting = _set_new_reading
+        reading.load = lambda: {k: self.state["reading_" + k] for k in ("how_often", "on_find", "redo")}
+        out["jarvis_reading_log"] = reading
         return out
 
     def _limit_change(self, body, *, peer=None, local=None):

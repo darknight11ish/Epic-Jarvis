@@ -121,6 +121,9 @@ object MenuPlaces {
         // item "search-everywhere") and hideable menu
         // (`settings.search-everywhere`, backend/jarvis_menus.py).
         "search-everywhere" to "settings.search-everywhere",
+        // "Reading new things" (2026-12-26): its own row and hideable menu
+        // (`settings.reading-new`, backend/jarvis_menus.py).
+        "reading-new" to "settings.reading-new",
 
         // "Routines" (2026-12-13): its own row (SettingsScreen.kt, item
         // "routines") and hideable menu (`settings.routines`,

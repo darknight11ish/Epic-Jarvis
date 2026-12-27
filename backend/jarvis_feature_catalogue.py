@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 197 rows from features/features.json.
+The owner's feature list, as data: 198 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 9ffb6dad5684c04dcbd1171cfc42a9389bcf298cc8909980485932ae49da668a); the apps' Features pages read their own
+`features/features.json` (sha256 040b01c18afe7ccb4352c6fad3a4fe8ea52e5bf5e295c9c372ae4538c1f0a8ac); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "9ffb6dad5684c04dcbd1171cfc42a9389bcf298cc8909980485932ae49da668a"
+SOURCE_SHA256 = "040b01c18afe7ccb4352c6fad3a4fe8ea52e5bf5e295c9c372ae4538c1f0a8ac"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -614,6 +614,17 @@ FEATURES = (
         "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
         "surface": "both",
         "covers": ["settings.search-everywhere", "documents-and-search"],
+    },
+    {
+        "id": "reading-new",
+        "group": "Memory",
+        "title": "Read only new or changed things",
+        "what": "Atlas keeps one list of what it has already read on your PC, so a second look reads only new or changed things. Today that is photo search; other kinds of reading will join the same list.",
+        "where": "Settings, Reading new things: when it looks, what happens when it finds something, and for each kind pause it, leave a folder out, look now or forget. You can also say \"set reading new things to only when I ask\".",
+        "asks": "No card. Nothing here lets Atlas read more than each thing's own switch already allows.",
+        "limit": "Only what is already switched on is read. What was read and made from it stays sealed on your PC. Forget also drops any correction you made.",
+        "surface": "both",
+        "covers": ["settings.reading-new", "documents-and-search"],
     },
     {
         "id": "chat-tags",
