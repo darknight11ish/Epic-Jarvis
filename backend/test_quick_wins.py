@@ -1493,7 +1493,7 @@ def t_pairing_answers_cover_more_than_a_phone():
     r = Q.answer("Where do I turn on signed approvals for my phone?",
                  sched=S.get(), now=time.time())
     sreply = r.reply if r is not None else ""
-    for want in ("on the phone, not on this PC", "Security, devices and backups",
+    for want in ("on the phone, not on this PC", "Start and devices",
                  "Turn on signed approvals", "Windows Hello", "fingerprint or PIN",
                  "Devices card"):
         check(f"... the signed approvals answer says {want!r}", want in sreply, sreply)

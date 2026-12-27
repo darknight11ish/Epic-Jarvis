@@ -397,60 +397,56 @@ def t_jump_list_matches_the_page():
     """
     settings_html = (REPO / "jarvis-desktop" / "src" / "settings.html").read_text(encoding="utf-8")
 
-    # The page's one heading, with the exact text it carries.
+    # The page's seven headings (the owner's pick, 2026-12-27), in order. The
+    # phone's SettingsJump.kt uses the same seven.
+    names = ["Start and devices", "Talk and voice", "Daily help", "What Atlas may do",
+             "Look", "Safety and backups", "Model and updates"]
     headings = [(m.start(), m.group(1)) for m in
                 re.finditer(r'<h2 class="settings-group-heading">([^<]+)</h2>', settings_html)]
-    check("the page has one group heading, the read-only one",
-          [h for _, h in headings] == ["What Atlas does"],
-          [h for _, h in headings])
+    check("the page has the seven group headings, in order",
+          [h for _, h in headings] == names, [h for _, h in headings])
 
-    # Every card the page has, in page order, split by the heading it sits
-    # under (or under none, which is where every editable card now lives).
+    # Every card the page has, in page order, under the heading it sits below.
     card_ids = [m.group(1) for m in
                 re.finditer(r'<section class="card"[^>]*\bid="([^"]+)"', settings_html)]
     card_ids.append("more-options")          # the one top-level <details>
     card_pos = {cid: settings_html.index(f'id="{cid}"') for cid in card_ids}
-    band_of = {}
-    for n, (at, name) in enumerate(headings):
-        end = headings[n + 1][0] if n + 1 < len(headings) else len(settings_html)
-        for cid, pos in card_pos.items():
-            # "start-jarvis" and "crash-notes" are cards INSIDE the folded "More
-            # options" (<details id="more-options">), whose own row is the jump
-            # link - they are reached through it, so they are not rows here.
-            # (The same two are the named exceptions in
-            # t_every_real_settings_card_is_listed.)
-            if at < pos < end and cid not in ("start-jarvis", "crash-notes"):
-                band_of[cid] = name
+    card_ids.sort(key=card_pos.get)
+    under = {name: [] for name in names}
+    loose = []
+    for cid in card_ids:
+        # "start-jarvis" and "crash-notes" are cards INSIDE the folded "More
+        # options" (<details id="more-options">), whose own row is the jump
+        # link - they are reached through it, so they are not rows here.
+        # (The same two are the named exceptions in
+        # t_every_real_settings_card_is_listed.)
+        if cid in ("start-jarvis", "crash-notes"):
+            continue
+        above = [name for at, name in headings if at < card_pos[cid]]
+        if above and above[-1] in under:
+            under[above[-1]].append(cid)
+        else:
+            loose.append(cid)
+    check("every card sits under a heading", not loose, loose)
 
     nav_at = settings_html.index('class="settings-jump"')
     nav_end = settings_html.index("</nav>", nav_at)
     nav = settings_html[nav_at:nav_end]
 
-    # Read the list back the way a person does: each
-    # `<div class="settings-jump-group">` is one group, a group may carry ONE
-    # label, and the links belong to the group that holds them.
-    groups = []
-    for block in re.findall(
-            r'<div class="settings-jump-group">(.*?)\n        </div>', nav, re.S):
-        label = re.search(r'<span class="settings-jump-label">([^<]+)</span>', block)
-        groups.append({
-            "label": label.group(1) if label else None,
-            "links": re.findall(r'<a href="#([\w-]+)">', block),
-        })
-    check("the jump list has two groups: the settings, then the read-only group",
-          [g["label"] for g in groups] == [None, "What Atlas does"],
-          [g["label"] for g in groups])
-
-    editable = [cid for cid in card_ids
-                if cid not in band_of and cid not in ("start-jarvis", "crash-notes")]
-    read_only = [cid for cid in card_ids if band_of.get(cid) == "What Atlas does"]
-    for want, got, label in ((editable, groups[0]["links"] if groups else [], "settings"),
-                             (read_only, groups[1]["links"] if len(groups) > 1 else [],
-                              "What Atlas does")):
-        check(f"the {label} group lists every card that belongs to it, "
-              f"in the page's own order",
-              got == want,
-              f"listed {got}, page has {want}")
+    # Read the list back the way a person does: one row per group, the row's
+    # label and then its links.
+    rows = []
+    for block in re.findall(r'<div class="settings-jump-place">(.*?)</div>', nav, re.S):
+        label = re.search(r'<span class="settings-jump-place-label">([^<]+)</span>', block)
+        rows.append((label.group(1) if label else None,
+                     re.findall(r'<a href="#([\w-]+)">', block)))
+    check("the jump list has one row per heading, in the same order",
+          [label for label, _ in rows] == names, [label for label, _ in rows])
+    groups = [{"label": label, "links": links} for label, links in rows]
+    for label, links in rows:
+        want = under.get(label, [])
+        check(f"the {label} row lists every card under that heading, in page order",
+              links == want, f"listed {links}, page has {want}")
 
     every = [cid for g in groups for cid in g["links"]]
     check("no jump link is listed twice", len(every) == len(set(every)),
@@ -466,16 +462,7 @@ def t_jump_list_matches_the_page():
                   or R.section_by_id(c).app not in ("both", "desktop")]
     check("every jump link is a SECTION this app has", not unopenable, unopenable)
 
-    # The grouping is short rows inside a group, never a third level: a
-    # group's own direct children are its `.settings-jump-place` rows and
-    # its own label, nothing else.
-    for g in re.findall(r'<div class="settings-jump-group">(.*?)\n        </div>', nav, re.S):
-        check("a group holds only jump rows and its own label",
-              not re.search(r'<a\s', re.sub(r'<div class="settings-jump-place">.*?</div>', "", g, flags=re.S)),
-              g[:80])
-    check("no jump row is empty",
-          all(re.search(r'<a href="#', p) for p in
-              re.findall(r'<div class="settings-jump-place">(.*?)</div>', nav, re.S)))
+    check("no jump row is empty", all(g["links"] for g in groups))
 
 
 #: A row's `item(key = ...)`: either a quoted string or a `SettingsJump`

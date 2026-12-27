@@ -15051,10 +15051,12 @@ button to the Security screen's "Looking at your screen" switch, which the
 Security screen scrolls to.
 
 **The phone's Settings headings (2026-11-30, the phone UI audit; replaces the
-"Jump to:" list above).** The same rows sit under six headings, all closed to
-begin with, one open at a time: "Talking and learning", "What Atlas may do",
-"Security, devices and backups", "Notifications", "How it looks" and "AI model,
-limits and the rest" (`SettingsJump.GROUPS`). The section ids on the wire are
+"Jump to:" list above).** The same rows sit under seven headings, all closed to
+begin with, one open at a time (`SettingsJump.GROUPS`). Since 2026-12-27 both
+apps use the same seven, the owner's pick: "Start and devices", "Talk and
+voice", "Daily help", "What Atlas may do", "Look", "Safety and backups" and
+"Model and updates". On the desktop they are the page's headings and the rows
+of the "Jump to:" list (`settings.html`). The section ids on the wire are
 unchanged. "Open <a settings section>" opens the heading that holds the row and
 scrolls to it by its key; this now also works for rows that have no hideable
 menu (before, those opened Settings at the top). `SETTINGS_ITEM_INDEX` records

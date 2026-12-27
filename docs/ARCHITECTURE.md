@@ -5865,7 +5865,7 @@ Home -> "Buttons on the tabs row" picks which of Home's six tab buttons show and
 (`ui/NavTabs.kt`, kept in its own file `jarvis_nav_tabs`, which a phone settings backup
 carries); Settings can be moved but not hidden, because Appearance is opened from it, and the
 default is the old row exactly. (4) Atlas Live has its own section in Settings, under
-"Talking and learning" right after Hands-free (the owner's answer "2b"): it is the same
+"Talk and voice" right after Hands-free (the owner's answer "2b"): it is the same
 Limits card drawn for the `live_*` rows only (`LimitsSection(liveOnly = true)`), and the Limits
 card leaves those rows out and says where they went, so each Live setting has one home; it
 has no menu id and is always drawn. **The desktop gets no copy for now**: the ask was about the

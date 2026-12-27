@@ -61,49 +61,84 @@ object SettingsJump {
         val headingKey: String get() = "settings-heading:$id"
     }
 
-    val TALKING = Group(
-        "talking", "Talking and learning",
+    val START = Group(
+        "start", "Start and devices",
+        "Personalize Atlas and the paired devices.",
+        listOf(
+            "setup-questionnaire", "devices",
+        ),
+    )
+
+    val TALK = Group(
+        "talk", "Talk and voice",
         "Voice, hands-free, Atlas Live, how replies sound, what is learned.",
         listOf(
             "voice", "handsfree", "live", "manner", "prompt-coach", "idle-new", "learning",
-            "search-everywhere", "reading-new", "routines", "setup-questionnaire",
         ),
     )
+
+    val DAILY = Group(
+        "daily", "Daily help",
+        "Routines, reading new things, search, calendar, notifications.",
+        listOf(
+            "routines", "reading-new", "search-everywhere", "calendar", "watch-notify",
+            "phone-notify", "jarvis-notify",
+        ),
+    )
+
     val ALLOWED = Group(
         "allowed", "What Atlas may do",
         "What asks first, web search, email, files, your screen.",
         listOf(
-            "asks-first", "reach", "app-control", "web-search", "docker", "browser-engine", "handoff",
-            "handoff-front", "email-sending", "read-texts", "folders", "files", "protection", "screen-look",
+            "asks-first",
+            "reach",
+            "app-control",
+            "web-search",
+            "docker",
+            "browser-engine",
+            "handoff",
+            "handoff-front",
+            "email-sending",
+            "read-texts",
+            "folders",
+            "files",
+            "protection",
+            "screen-look",
             "sandbox",
         ),
     )
-    val SAFETY = Group(
-        "safety", "Security, devices and backups",
-        "App lock, paired devices, backups.",
-        listOf("security", "devices", "backup", "phone-backup"),
-    )
-    val NOTIFICATIONS = Group(
-        "notifications", "Notifications",
-        "Smartwatch, other phone apps, and Atlas's own.",
-        listOf("watch-notify", "phone-notify", "jarvis-notify"),
-    )
-    val LOOKS = Group(
-        "looks", "How it looks",
+
+    val LOOK = Group(
+        "look", "Look",
         "Theme, Home screen, menus, ways to reach Atlas, tiles.",
         listOf(
-            "appearance", "approval-cards", "edit-hud", "menu-visibility", "reach-atlas", "floating-avatar",
-            "pip-mode", "quick-tiles", "screen-rate",
+            "appearance", "approval-cards", "edit-hud", "menu-visibility", "reach-atlas",
+            "floating-avatar", "pip-mode", "quick-tiles", "screen-rate",
         ),
     )
-    val REST = Group(
-        "rest", "AI model, limits and the rest",
-        "The local AI model, limits, calendar, every feature.",
-        listOf("model-lane", "on-device-model", "car-reader", "limits", "calendar", "all-features"),
+
+    val SAFETY = Group(
+        "safety", "Safety and backups",
+        "App lock and backups.",
+        listOf(
+            "security", "backup", "phone-backup",
+        ),
+    )
+
+    val MODEL = Group(
+        "model", "Model and updates",
+        "The local AI model, limits, every feature.",
+        listOf(
+            "model-lane",
+            "on-device-model",
+            "car-reader",
+            "limits",
+            "all-features",
+        ),
     )
 
     /** The headings, in the order the screen draws them. */
-    val GROUPS: List<Group> = listOf(TALKING, ALLOWED, SAFETY, NOTIFICATIONS, LOOKS, REST)
+    val GROUPS: List<Group> = listOf(START, TALK, DAILY, ALLOWED, LOOK, SAFETY, MODEL)
 
     /**
      * Rows that wait behind "More settings" (the owner's choice, 2026-12-22):
@@ -129,7 +164,11 @@ object SettingsJump {
 
     /** In the order the sections appear on the screen, heading by heading. */
     val ENTRIES: List<Entry> = listOf(
-        // ── Talking and learning ──
+        // ── Start and devices ──
+        // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).
+        Entry("Personalize Atlas", "setup-questionnaire"),
+        Entry("Devices", "devices"),
+        // ── Talk and voice ──
         Entry("Voice", "voice"),
         // "Hands-free" (the owner's request, 2026-11-04): reads each approval
         // card out on this phone and listens for "confirm" or "deny". The
@@ -144,14 +183,19 @@ object SettingsJump {
         Entry("A new conversation starts after", "idle-new"),
         // The two learning switches, the same ones Brain's Memory tab draws.
         Entry("Learning", "learning"),
-        // Which places one "search everywhere for ..." looks in (2026-12-13).
-        Entry("Search everywhere", "search-everywhere"),
-        // What Atlas reads in the background on the PC (2026-12-26).
-        Entry("Reading new things", "reading-new"),
+        // ── Daily help ──
         // The routines saved by chat or Atlas Live, and their switch (2026-12-13).
         Entry("Routines", "routines"),
-        // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).
-        Entry("Personalize Atlas", "setup-questionnaire"),
+        // What Atlas reads in the background on the PC (2026-12-26).
+        Entry("Reading new things", "reading-new"),
+        // Which places one "search everywhere for ..." looks in (2026-12-13).
+        Entry("Search everywhere", "search-everywhere"),
+        // The calendar's own ON/OFF switch.
+        Entry("Atlas Calendar", "calendar"),
+        Entry("Smartwatch notifications", "watch-notify"),
+        Entry("Phone notifications", "phone-notify"),
+        // Points at Android's own per-app notification screen.
+        Entry("Notifications from Atlas", "jarvis-notify"),
         // ── What Atlas may do ──
         Entry("What asks first", "asks-first"),
         Entry("What Atlas can reach", "reach"),
@@ -175,18 +219,7 @@ object SettingsJump {
         Entry("Protected from Atlas", "protection"),
         Entry("Look at this and Watch with me", "screen-look"),
         Entry("Data and maths sandbox", "sandbox"),
-        // ── Security, devices and backups ──
-        Entry("Security", "security"),
-        Entry("Devices", "devices"),
-        Entry("Backups", "backup"),
-        // Phone-only: THIS phone's own settings, sealed into one file.
-        Entry("Phone settings backup", "phone-backup"),
-        // ── Notifications ──
-        Entry("Smartwatch notifications", "watch-notify"),
-        Entry("Phone notifications", "phone-notify"),
-        // Points at Android's own per-app notification screen.
-        Entry("Notifications from Atlas", "jarvis-notify"),
-        // ── How it looks ──
+        // ── Look ──
         Entry("Appearance", "appearance"),
         // How much of an approval card is shown at first.
         Entry("Approval cards", "approval-cards"),
@@ -201,15 +234,18 @@ object SettingsJump {
         Entry("Quick Settings tiles", "quick-tiles"),
         // Phone-only: the desktop draws on a monitor.
         Entry("Screen refresh rate", "screen-rate"),
-        // ── AI model, limits and the rest ──
+        // ── Safety and backups ──
+        Entry("Security", "security"),
+        Entry("Backups", "backup"),
+        // Phone-only: THIS phone's own settings, sealed into one file.
+        Entry("Phone settings backup", "phone-backup"),
+        // ── Model and updates ──
         Entry("The local model", "model-lane"),
         Entry("On-device AI model", "on-device-model"),
         // Phone-only: the phone is what is in the car.
         Entry("Car reader", "car-reader"),
         // The PC's own limits table (backend/jarvis_limits.py).
         Entry("Limits and how often Atlas does things", "limits"),
-        // The calendar's own ON/OFF switch.
-        Entry("Atlas Calendar", "calendar"),
         Entry("All features and abilities", "all-features"),
     )
 }
