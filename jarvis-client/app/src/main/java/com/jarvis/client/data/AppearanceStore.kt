@@ -624,6 +624,7 @@ class AppearanceStore(context: Context) {
         put("toggle_style", l.toggleStyle.id)
         put("needs_you_card", l.needsYouCard)
         put("tab_dots", l.tabDots)
+        put("simple_home", l.simpleHome)
         put("answer_thumbs", l.answerThumbs)
         put("answer_steps", l.answerSteps)
         put("answer_usage", l.answerUsage)
@@ -679,6 +680,7 @@ class AppearanceStore(context: Context) {
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
             tabDots = b("tab_dots", d.tabDots),
+            simpleHome = b("simple_home", d.simpleHome),
             answerThumbs = b("answer_thumbs", d.answerThumbs),
             answerSteps = b("answer_steps", d.answerSteps),
             answerUsage = b("answer_usage", d.answerUsage),
@@ -1016,6 +1018,12 @@ data class Look(
      * tab while something there waits for you. On by default since 2026-12-24.
      */
     val tabDots: Boolean = true,
+    /**
+     * Simple Home (2026-12-26, the owner's "Tidy plus Simple Home"): Home shows
+     * only Atlas's face, the chat and the typing box. Off by default. The
+     * safety signs, approval cards and the Stop card stay (ui/screens/SimpleHome.kt).
+     */
+    val simpleHome: Boolean = false,
     /**
      * Thumbs under every answer (2026-12-19): the existing Right and Wrong
      * marks as thumbs up and down right under the answer, not only in its

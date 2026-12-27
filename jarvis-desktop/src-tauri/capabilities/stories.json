@@ -13,6 +13,7 @@
     "core:webview:allow-set-webview-zoom",
     "core:webview:allow-internal-toggle-devtools",
     "theme-read",
-    "stories-desk"
+    "stories-desk",
+    "share-copy"
   ]
 }

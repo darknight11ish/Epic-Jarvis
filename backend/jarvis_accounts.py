@@ -745,13 +745,19 @@ FAMILIES: Tuple[Family, ...] = (
         kind="settings",
         words=("cloud ai", "chatbot", "chatbot key", "api key"),
         # jarvis_chatbot_api.KEY_TARGETS, one per PRESETS entry:
-        # OpenAI, DeepSeek, Mistral AI, xAI, OpenRouter and Groq.
+        # OpenAI, DeepSeek, Mistral AI, xAI, OpenRouter, Groq and (since
+        # 2026-12-26) Anthropic, Google (the Gemini API) and Poe; then
+        # jarvis_chatbot_chatgpt_plan.TARGET, the ChatGPT plan sign-in.
         store_entries=("Jarvis Backend/OpenAI API key",
                        "Jarvis Backend/DeepSeek API key",
                        "Jarvis Backend/Mistral AI API key",
                        "Jarvis Backend/xAI API key",
                        "Jarvis Backend/OpenRouter API key",
-                       "Jarvis Backend/Groq API key"),
+                       "Jarvis Backend/Groq API key",
+                       "Jarvis Backend/Anthropic API key",
+                       "Jarvis Backend/Google API key",
+                       "Jarvis Backend/Poe API key",
+                       "Jarvis Backend/ChatGPT plan sign-in"),
         address_keys=(),
         # No environment variable names a cloud key either: jarvis_chatbot_api.py
         # reads only OPENJARVIS_CONFIG_DIR / JARVIS_CONFIG_DIR from the
@@ -768,7 +774,8 @@ FAMILIES: Tuple[Family, ...] = (
         abilities=(),
         verify="none",
         change="Settings > Cloud AI: one box per service, and Remove beside each.",
-        remove="Remove each key there; a key is never shown back.",
+        remove=("Remove each key there; a key is never shown back. To sign out of "
+                "your ChatGPT plan, run jarvis_chatbot_chatgpt_plan.py sign-out."),
         limit="Only used when you choose a cloud lane; the everyday model is local.",
         can="Only if you ask for a cloud lane.",
     ),

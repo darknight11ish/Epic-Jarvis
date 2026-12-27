@@ -192,13 +192,14 @@ SITE = W.Site(
     module="jarvis_chatbot_gemini.py", profile_name="gemini",
     account="Google account", company="Google", selectors=SELECTORS,
     sign_in_hosts=SIGN_IN_HOSTS,
+    terms="Google's terms forbid automated use of its services.",
     # Google's "unusual traffic" page (google.<tld>/sorry/...).
     blocked_page=W.is_google_sorry,
     browser_env="JARVIS_GEMINI_BROWSER",
     card_note=("Jarvis types at a person's pace, in a window you can see, and never "
                "solves or skips a captcha - at a captcha, a sign-in or an \"unusual activity\" page it stops "
                "and asks you. It opens a new chat and reads only the replies to its own "
-               "messages. Google's terms forbid automated use of its services, so the "
+               "messages. Google's terms forbid automated use of its services. The "
                "spare account could be closed."))
 
 SIGN_IN_LINE = SITE.sign_in_line

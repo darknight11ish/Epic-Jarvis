@@ -222,5 +222,24 @@ check("delete_plain_copies removes the leftovers", J.delete_plain_copies() >= 2 
 J.vault_forget()
 J._KEY_STORE_FACTORY = None
 
+# the switch (2026-12-27): its own file, not a second [jobs] section in the settings file
+os.environ["JARVIS_JOB_SWITCH"] = os.path.join(tmp, "job_helper.json")
+check("with no switch file, the older [jobs] enabled = on still counts",
+      J._switch() is None and J.enabled(ON) is True)
+J.set_enabled(True)
+check("the switch file turns the helper on", J.enabled() is True)
+J.set_enabled(False)
+check("and off", J.enabled() is False)
+Path(J.switch_path()).write_text("{not json", encoding="utf-8")
+check("a damaged switch file reads as off", J.enabled() is False)
+del os.environ["JARVIS_JOB_SWITCH"]
+import jarvis_settings_registry as SR
+row = next(x for x in SR.BOOL_SETTINGS if x.key == "job_helper")
+os.environ["JARVIS_JOB_SWITCH"] = os.path.join(tmp, "job_helper2.json")
+check("turning it on in chat asks on a card first", SR.chat_change_needs_card(row, True)[0] is True)
+J.set_enabled(True)
+check("turning it off needs none", SR.chat_change_needs_card(row, False)[0] is False)
+del os.environ["JARVIS_JOB_SWITCH"]
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

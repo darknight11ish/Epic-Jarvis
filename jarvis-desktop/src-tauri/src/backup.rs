@@ -67,6 +67,10 @@ const LIST_PATH: &str = "/api/backup/list";
 const PREVIEW_PATH: &str = "/api/backup/restore/preview";
 const RESTORE_PATH: &str = "/api/backup/restore";
 const DELETE_OLDER_PATH: &str = "/api/backup/delete-older";
+/// "Also back up my story folders" (2026-12-27): the switch, and getting one
+/// backup's story copy back into a new folder. Both PC only.
+const STORIES_PATH: &str = "/api/backup/stories";
+const STORIES_RESTORE_PATH: &str = "/api/backup/restore/stories";
 /// The route a PHONE-started run is written with, from either side (2026-10-24,
 /// the owner's decision). The route already existed and is unchanged: since the
 /// one-tap upgrade any caller holding the run's one-time code may commit, so
@@ -94,6 +98,9 @@ const BACKUP_TIMEOUT: Duration = Duration::from_secs(60);
 /// this request decrypts again rather than trust a ticket held in memory)
 /// plus the safety backup and writing every file back.
 const RESTORE_TIMEOUT: Duration = Duration::from_secs(90);
+/// A backup or an unpack that carries the story folder too: recordings can be
+/// gigabytes. Under the page's own 900 s budget for the same commands.
+const STORY_TIMEOUT: Duration = Duration::from_secs(840);
 
 fn missing(code: u16, body: &str) -> bool {
     code == 404
@@ -453,7 +460,7 @@ pub async fn set_backup_folder(
 /// already approved and nothing here needs a live event stream.
 #[tauri::command]
 pub async fn backup_now(app: AppHandle) -> Result<serde_json::Value, String> {
-    post(&app, NOW_PATH, serde_json::json!({}), BACKUP_TIMEOUT).await
+    post(&app, NOW_PATH, serde_json::json!({}), STORY_TIMEOUT).await
 }
 
 /// "Write it" under "A backup was started from your phone": finishes the run
@@ -480,7 +487,7 @@ pub async fn finish_phone_backup(
         &app,
         COMMIT_PATH,
         serde_json::json!({ "code": code }),
-        BACKUP_TIMEOUT,
+        STORY_TIMEOUT,
     )
     .await
 }
@@ -529,6 +536,39 @@ pub async fn delete_older_backups(app: AppHandle) -> Result<serde_json::Value, S
         DELETE_OLDER_PATH,
         serde_json::json!({}),
         RESTORE_TIMEOUT,
+    )
+    .await
+}
+
+/// "Also back up my story folders": on raises ONE approval card and is held on
+/// a stale link; off only takes something away, so it is at once and never held.
+#[tauri::command]
+pub async fn set_backup_stories(app: AppHandle, on: bool) -> Result<serde_json::Value, String> {
+    if on && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(
+        &app,
+        STORIES_PATH,
+        serde_json::json!({ "on": on }),
+        BACKUP_TIMEOUT,
+    )
+    .await
+}
+
+/// Unpacks one backup's story copy into a NEW folder. No card: it changes
+/// nothing that is already there, and needs that backup's recovery code.
+#[tauri::command]
+pub async fn restore_stories(
+    app: AppHandle,
+    name: String,
+    code: String,
+) -> Result<serde_json::Value, String> {
+    post(
+        &app,
+        STORIES_RESTORE_PATH,
+        serde_json::json!({ "name": name, "code": code }),
+        STORY_TIMEOUT,
     )
     .await
 }

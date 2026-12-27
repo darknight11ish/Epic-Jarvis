@@ -1,0 +1,1 @@
+- **Emojis in chats** - Atlas marks your message with an emoji when it means something (good news, something funny, a thank-you, an idea), may use one in a reply, and you can react to its answer with one. Never on anything serious, never read aloud, and a reaction is never a yes. Switches in the Face studio under "Emojis", or say "turn off emojis".

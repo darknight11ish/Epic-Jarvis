@@ -147,6 +147,23 @@ object Upload {
     /** Nothing was sent because the PC answered something this app does not understand. */
     const val STOPPED = "The transfer stopped before the PC had the whole file. Nothing was saved."
 
+    /** The chip while a dropped send waits to carry on (the PC's own switch, off by default). */
+    fun reconnectingLine(name: String): String =
+        "Lost the connection to your PC - waiting to carry on with $name."
+
+    /** How many times in a row a dropped send tries to carry on before it gives up. */
+    const val DROP_RETRIES = 6
+
+    /** The pause before try [attempt] (1-based): 2, 4, 8, 16, 32 and 60 seconds. */
+    fun dropPauseMs(attempt: Int): Long =
+        minOf(60_000L, 2_000L shl (attempt.coerceIn(1, 6) - 1))
+
+    /**
+     * The PC could not be reached at all - thrown by a caller's `begin`,
+     * `chunk` or `finish`, and the one failure [send] may carry on from.
+     */
+    class Dropped(val said: String) : Exception(said)
+
     /** The PC refused without a sentence of its own. */
     const val REFUSED = "Your PC did not take that file, and did not say why."
 
@@ -360,7 +377,8 @@ object Upload {
 
     /**
      * `POST /api/upload/begin`'s body, exactly: `name`, `size`, `mime`,
-     * `sha256`, `purpose`, and `into` for a document.
+     * `sha256`, `purpose`, and `into` for a document. A document also sends
+     * `resume`, and a send that dropped sends `resume_only`.
      *
      * `into` is the chosen listed folder's path, EXACTLY as `GET /api/folders`
      * returned it - it is validated on the PC by equality against that list,
@@ -372,14 +390,23 @@ object Upload {
      * ignore a key it does not read - and it is what lets the PC prove the
      * bytes it assembled are the file the phone read before it moves anything
      * into place.
+     *
+     * `resume` asks the PC to carry on if it still holds part of this very
+     * file; `resume_only` also forbids starting a new transfer, so a dropped
+     * send can never raise a second approval card. Both do nothing while the
+     * PC's switch is off, and an older PC ignores them.
      */
-    fun beginBody(meta: Meta, into: String?): String = buildJsonObject {
+    fun beginBody(meta: Meta, into: String?, resumeOnly: Boolean = false): String = buildJsonObject {
         put("name", meta.name)
         put("size", meta.size)
         put("mime", meta.mime)
         put("sha256", meta.sha256)
         put("purpose", meta.purpose.wire)
         into?.takeIf { it.isNotBlank() }?.let { put("into", it) }
+        if (meta.purpose == Purpose.DOCUMENT) {
+            put("resume", true)
+            if (resumeOnly) put("resume_only", true)
+        }
     }.toString()
 
     /** `POST /api/upload/chunk`'s body: `id`, `index`, and the slice as base64. */
@@ -502,7 +529,16 @@ object Upload {
             val chunkBytes: Int,
             val maxBytes: Long,
             val said: String,
+            /** The PC will let a dropped send of this file carry on. */
+            val resumable: Boolean = false,
+            /** The next piece to send; above zero only when carrying on. */
+            val index: Int = 0,
+            /** The bytes the PC already holds. */
+            val received: Long = 0L,
         ) : Begin
+
+        /** A send that dropped had already been saved on the PC. */
+        data class Saved(val name: String, val folder: String, val said: String) : Begin
 
         /** The PC's own refusal, in its own sentence. */
         data class Refused(val why: String) : Begin
@@ -586,6 +622,13 @@ object Upload {
         val body = reply.body
         if (reply.code == 404 || reply.code == 501 || reply.code == 503) return Begin.NotHere
         if (reply.code in 200..299) {
+            if (body?.flag("saved") == true) {
+                return Begin.Saved(
+                    name = body.text("name").orEmpty(),
+                    folder = body.text("folder").orEmpty(),
+                    said = reason(body).orEmpty(),
+                )
+            }
             val id = body?.text("id") ?: return Begin.Refused(reason(body) ?: REFUSED)
             return Begin.Ok(
                 id = id,
@@ -594,6 +637,9 @@ object Upload {
                     ?: CHUNK_BYTES,
                 maxBytes = body.whole("max_bytes") ?: 0L,
                 said = reason(body).orEmpty(),
+                resumable = body.flag("resumable") ?: false,
+                index = body.wholeInt("index")?.coerceAtLeast(0) ?: 0,
+                received = body.whole("received")?.coerceAtLeast(0L) ?: 0L,
             )
         }
         return Begin.Refused(reason(body) ?: if (reply.code == 403) DENIED else REFUSED)
@@ -681,6 +727,12 @@ object Upload {
      * the same slice is posted again, up to [waits] times. When the budget is
      * spent the outcome is [Outcome.Waiting] and the screen says so; the PC
      * deletes its staging copy when its id expires.
+     *
+     * A [Dropped] connection carries on only when the PC said this send may
+     * ([Begin.Ok.resumable]): [retryPause] runs, the PC is asked with
+     * `resume_only`, and the file is opened again from the piece the PC names.
+     * Otherwise, and after [DROP_RETRIES] tries with no progress, the
+     * [Dropped] goes to the caller as before.
      */
     suspend fun send(
         meta: Meta,
@@ -693,14 +745,60 @@ object Upload {
         onWaiting: (String) -> Unit = {},
         waits: Int = WAITS,
         pause: suspend () -> Unit = {},
+        onDropped: (attempt: Int) -> Unit = {},
+        retryPause: suspend (attempt: Int) -> Unit = {},
     ): Outcome {
         // 1. The PC first. A PC without the routes never sees the file.
-        val began = readBegin(begin(beginBody(meta, into)))
-        val start = when (began) {
+        var start = when (val began = readBegin(begin(beginBody(meta, into)))) {
             Begin.NotHere -> return Outcome.NotHere
             is Begin.Refused -> return Outcome.Refused(began.why)
+            is Begin.Saved -> return Outcome.Saved(began.name.ifBlank { meta.name }, began.folder, began.said)
             is Begin.Ok -> began
         }
+        var drops = 0
+        while (true) {
+            try {
+                return transfer(meta, start, open, chunk, finish, onProgress, onWaiting, waits, pause) {
+                    drops = 0
+                }
+            } catch (lost: Dropped) {
+                if (!start.resumable) throw lost
+                var again: Begin? = null
+                while (again == null) {
+                    drops += 1
+                    if (drops > DROP_RETRIES) throw lost
+                    onDropped(drops)
+                    retryPause(drops)
+                    again = try {
+                        readBegin(begin(beginBody(meta, into, resumeOnly = true)))
+                    } catch (_: Dropped) {
+                        null
+                    }
+                }
+                start = when (again) {
+                    is Begin.Ok -> again
+                    is Begin.Saved ->
+                        return Outcome.Saved(again.name.ifBlank { meta.name }, again.folder, again.said)
+                    is Begin.Refused -> return Outcome.Refused(again.why)
+                    Begin.NotHere -> return Outcome.NotHere
+                }
+            }
+        }
+    }
+
+    /** The chunks and the finish of one [send], from wherever [start] says. */
+    private suspend fun transfer(
+        meta: Meta,
+        start: Begin.Ok,
+        open: () -> InputStream?,
+        chunk: suspend (String) -> Reply,
+        finish: suspend (String) -> Reply,
+        onProgress: (sent: Int, total: Int) -> Unit,
+        onWaiting: (String) -> Unit,
+        waits: Int,
+        pause: suspend () -> Unit,
+        onSent: () -> Unit,
+    ): Outcome {
         if (start.waiting) onWaiting(start.said.ifBlank { WAITING })
 
         // 2. The bytes, one chunk at a time, from a stream that is never kept.
@@ -711,12 +809,30 @@ object Upload {
         } ?: return Outcome.Refused(UNREADABLE)
 
         val total = chunks(meta.size, start.chunkBytes)
-        onProgress(0, total)
+        // Carrying on: the PC holds whole pieces only, so its count of bytes
+        // must be exactly the pieces before `index`.
+        val done = minOf(start.index.toLong() * start.chunkBytes, meta.size)
+        if (start.index > total || start.received != done) {
+            input.close()
+            return Outcome.Refused(STOPPED)
+        }
+        onProgress(start.index, total)
         input.use { stream ->
-            var index = 0
+            var index = start.index
             var waitingSpent = 0
             var read = 0L
             val buffer = ByteArray(start.chunkBytes)
+            // Read past what the PC already has (a provider's skip() is not
+            // to be trusted), keeping none of it.
+            while (read < done) {
+                val n = try {
+                    stream.read(buffer, 0, minOf(buffer.size.toLong(), done - read).toInt())
+                } catch (e: Exception) {
+                    -1
+                }
+                if (n < 0) return Outcome.Refused(CHANGED)
+                read += n
+            }
             while (index < total) {
                 val want = chunkLength(meta.size, index, start.chunkBytes)
                 val data = try {
@@ -730,6 +846,7 @@ object Upload {
                     when (val answer = readChunk(reply)) {
                         is Chunk.Sent -> {
                             index += 1
+                            onSent()
                             onProgress(index, total)
                             break
                         }

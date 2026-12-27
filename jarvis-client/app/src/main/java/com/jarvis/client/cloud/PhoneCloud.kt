@@ -171,6 +171,10 @@ object CloudPrivacy {
 
     /** Why [question] stays on the phone ("email", "passwords" ...), or null when it may go. */
     fun reason(question: String): String? {
+        // The crisis check (offline/PhoneCrisis.kt) runs first on every phone
+        // path, so this never shows in practice; it is here so the one check
+        // before a send can never let such a message go.
+        if (com.jarvis.client.offline.PhoneCrisis.crisis(question)) return "how you are feeling"
         if (EMAIL_ADDRESS.containsMatchIn(question)) return "an email address"
         if (LONG_NUMBER.containsMatchIn(question)) return "a long number"
         val lower = question.lowercase().replace('\u2019', '\'')

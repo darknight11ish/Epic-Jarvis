@@ -291,8 +291,13 @@ def t_every_real_settings_card_is_listed():
     # Live's own phone section is the PC's existing `live_*` limit rows drawn
     # apart from the Limits card - the same /api/limits route, no new setting
     # and no registry setter - so it has no Section of its own.
+    # "reach-atlas" (2026-12-26, #2503) is a phone-only page of Android's own
+    # ways in (assistant, tile, widget, share sheet): each button opens
+    # Android's own question, nothing is saved on or sent to the PC, so it
+    # has no Section of its own.
     phone_ok = {"appearance", "tail", "floating-avatar", "jump-list", "jarvis-notify",
-                "app-control", "model-lane", "on-device-model", "edit-hud", "live"}
+                "app-control", "model-lane", "on-device-model", "edit-hud", "live",
+                "reach-atlas"}
     check("every desktop settings card is a SECTION",
           not (desktop_ids - listed), sorted(desktop_ids - listed))
     check("every phone Settings row is a SECTION (bar the named spacers)",
@@ -549,7 +554,7 @@ def _check_settings_item_index(kt: str):
     # own note on this one intentional name mismatch) - checked against
     # "appearance" instead of expecting the wire id to appear verbatim.
     ALIAS = {"appearance-card": "appearance", "animal-options": "appearance",
-             "chat-fullness": "idle-new"}
+             "chat-fullness": "idle-new", "welcome-setup": "setup-questionnaire"}
     wrong = []
     for key, declared_i in declared.items():
         real_i = real_index.get(ALIAS.get(key, key))

@@ -75,6 +75,10 @@
       "title": "Atlas wants to read your calendar"
     },
     {
+      "action": "calendar_write",
+      "title": "Atlas wants to add, change or remove an event on your Atlas calendar"
+    },
+    {
       "action": "change_approval_policy",
       "title": "Atlas wants to stop asking so much about one thing"
     },
@@ -87,6 +91,10 @@
       "title": "Atlas wants to pin everyday chat to one graphics card"
     },
     {
+      "action": "chat_notes_on",
+      "title": "Atlas wants to keep topic notes from your saved chats"
+    },
+    {
       "action": "chat_tag_suggest",
       "title": "Atlas wants to file one chat under a tag it suggests"
     },
@@ -97,6 +105,10 @@
     {
       "action": "chatbot_session",
       "title": "Atlas wants to hold a conversation with an AI chatbot for you"
+    },
+    {
+      "action": "chatbot_terms_warning_off",
+      "title": "Atlas wants to stop showing the terms warning on chatbot cards"
     },
     {
       "action": "check_records",
@@ -231,6 +243,10 @@
       "title": "Atlas wants to change a note in your Obsidian vault"
     },
     {
+      "action": "email_notes_on",
+      "title": "Atlas wants to keep short notes on your new email"
+    },
+    {
       "action": "email_read",
       "title": "Atlas wants to read your email"
     },
@@ -253,6 +269,10 @@
     {
       "action": "fiction_roleplay_enable",
       "title": "Atlas wants to turn on a separate lane for fiction and role-play"
+    },
+    {
+      "action": "file_cleanup_recycle",
+      "title": "Atlas wants to move old pictures to the Recycle Bin"
     },
     {
       "action": "github_comment",
@@ -359,6 +379,10 @@
       "title": "Atlas wants to turn on hands-free mode"
     },
     {
+      "action": "helpers_cloud_help",
+      "title": "Atlas wants to ask the cloud to help one mini agent"
+    },
+    {
       "action": "helpers_read",
       "title": "Atlas wants to read web pages for your mini agents"
     },
@@ -439,6 +463,10 @@
       "title": "Atlas wants to lower the bar for your voice check"
     },
     {
+      "action": "make_view_copy",
+      "title": "Atlas wants to make a locked view copy for someone"
+    },
+    {
       "action": "memory_forget_range",
       "title": "Atlas wants to forget what it learned and delete chats from the days you chose"
     },
@@ -461,6 +489,10 @@
     {
       "action": "modify_own_code",
       "title": "Atlas wants to change its own code"
+    },
+    {
+      "action": "move_model",
+      "title": "Atlas wants to move a model to another drive"
     },
     {
       "action": "news_read",
@@ -713,6 +745,14 @@
     {
       "action": "storage_cleanup",
       "title": "Atlas wants to clear Atlas's temporary files"
+    },
+    {
+      "action": "story_add",
+      "title": "Atlas wants to add a person, an idea or a note to your Story desk"
+    },
+    {
+      "action": "story_look",
+      "title": "Atlas wants to look at your Story desk"
     },
     {
       "action": "support_chat",
@@ -1005,6 +1045,18 @@
       }
     },
     {
+      "action": "calendar_write",
+      "notice": {
+        "title": "Atlas wants to add, change or remove an event on your Atlas calendar",
+        "summary": "Atlas wants to change your Atlas calendar.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "change_approval_policy",
       "notice": {
         "title": "Atlas wants to stop asking so much about one thing",
@@ -1041,6 +1093,18 @@
       }
     },
     {
+      "action": "chat_notes_on",
+      "notice": {
+        "title": "Atlas wants to keep topic notes from your saved chats",
+        "summary": "Atlas wants to read your saved chats to keep topic notes.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "chat_tag_suggest",
       "notice": {
         "title": "Atlas wants to file one chat under a tag it suggests",
@@ -1071,6 +1135,18 @@
         "summary": "Atlas wants to talk to an AI chatbot for you.",
         "full": "holds a conversation with an AI chatbot website for you - Gemini first - sending the goal you approved word for word and then its own follow-up questions, typed into a browser window you can see, within the messages and minutes on the card; nothing private is sent, and what is sent cannot be taken back. nothing has happened yet.",
         "body": "holds a conversation with an AI chatbot website for you - Gemini first - sending the goal you approved word for word and then its own follow-up questions, typed into a browser window you can see, within the messages and minutes on the card; nothing private is sent, and what is sent cannot be taken back. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "chatbot_terms_warning_off",
+      "notice": {
+        "title": "Atlas wants to stop showing the terms warning on chatbot cards",
+        "summary": "Atlas wants to hide the chatbot terms warning.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -1473,6 +1549,18 @@
       }
     },
     {
+      "action": "email_notes_on",
+      "notice": {
+        "title": "Atlas wants to keep short notes on your new email",
+        "summary": "Atlas wants to read your new email to keep short notes.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "email_read",
       "notice": {
         "title": "Atlas wants to read your email",
@@ -1540,6 +1628,18 @@
         "full": "turns on one model set aside for stories and role-play, with its own instructions instead of the assistant's; it is never your everyday assistant, turning it on changes nothing about your normal questions, nothing from a scene is saved or learned and no tool is used from one, it runs on this PC and sends nothing anywhere, and turning it off again is instant. nothing has happened yet.",
         "body": "turns on one model set aside for stories and role-play, with its own instructions instead of the assistant's; it is never your everyday assistant, turning it on changes nothing about your normal questions, nothing from a scene is saved or learned and no tool is used from one, it runs on this PC and sends nothing anywhere, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "file_cleanup_recycle",
+      "notice": {
+        "title": "Atlas wants to move old pictures to the Recycle Bin",
+        "summary": "Atlas wants to move old pictures to the Recycle Bin.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
@@ -1857,6 +1957,18 @@
       }
     },
     {
+      "action": "helpers_cloud_help",
+      "notice": {
+        "title": "Atlas wants to ask the cloud to help one mini agent",
+        "summary": "Atlas wants to ask the cloud to help one mini agent.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "helpers_read",
       "notice": {
         "title": "Atlas wants to read web pages for your mini agents",
@@ -2097,6 +2209,18 @@
       }
     },
     {
+      "action": "make_view_copy",
+      "notice": {
+        "title": "Atlas wants to make a locked view copy for someone",
+        "summary": "Atlas wants to make a locked view copy for someone.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "memory_forget_range",
       "notice": {
         "title": "Atlas wants to forget what it learned and delete chats from the days you chose",
@@ -2161,6 +2285,18 @@
       "notice": {
         "title": "Atlas wants to change its own code",
         "summary": "Atlas wants to change its own code.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "move_model",
+      "notice": {
+        "title": "Atlas wants to move a model to another drive",
+        "summary": "Atlas wants to move a model.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2917,6 +3053,30 @@
       "notice": {
         "title": "Atlas wants to clear Atlas's temporary files",
         "summary": "Atlas wants to clear Atlas's temporary files.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "story_add",
+      "notice": {
+        "title": "Atlas wants to add a person, an idea or a note to your Story desk",
+        "summary": "Atlas wants to add to your Story desk.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "story_look",
+      "notice": {
+        "title": "Atlas wants to look at your Story desk",
+        "summary": "Atlas wants to look at your Story desk.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

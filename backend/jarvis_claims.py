@@ -214,11 +214,15 @@ READ_ONLY_TOOLS = frozenset({
     # change nothing; its write and delete are in ACTING_TOOLS.
     "vault_read",
     "quiz_me",
+    # Draws a card in the answer and changes nothing (2026-12-26).
+    "show_visual",
     "read_web_page", "read_web_pages", "web_archive", "propose_plan", "feature_guide",
     # goals_list (2026-11-02): it reads the owner's goals and their progress
     # back out of the store and changes nothing - the three goal WRITES are
     # in ACTING_TOOLS below.
     "goals_list",
+    # story_look (2026-12-26): reads one story sheet, changes nothing.
+    "story_look",
     # The three GitHub READS (2026-11-03): each one asks GitHub and hands back
     # words. Nothing on GitHub changes, so a claim like "your newest run failed"
     # is not a claim that an action ran - it is the answer. The three GitHub
@@ -295,8 +299,13 @@ READ_ONLY_TOOLS = frozenset({
 #: like any other action's when only the card was raised.
 ACTING_TOOLS = frozenset({
     "append_logseq_journal", "append_obsidian_daily", "browser_control",
+    # "calendar_write" (2026-12-26): adds, changes or removes a calendar event
+    # after its card, so a claimed "nothing was done" must not follow it.
+    "calendar_write",
     "change_setting", "connect_account", "control_computer", "control_phone",
     "create_joplin_note",
+    # "story_add" (2026-12-26): saves to the Story desk after its card.
+    "story_add",
     # "github_mode" (2026-11-25): turning full GitHub mode on writes
     # <settings>/github-mode.json and the twenty tool names after ONE card, and
     # turning it off writes the file and drops the conversation grants - so a
@@ -737,9 +746,32 @@ def action_succeeded(steps) -> bool:
     return False
 
 
+#: A picture card really was drawn (show_visual, which changes nothing else):
+#: "I've made the chart" or "I've changed it to a line chart" is then true.
+#: Words about saving, sending or the owner's lists are still a claim.
+_ABOUT_THE_CARD = re.compile(
+    r"\b(?:cards?|flash ?cards?|charts?|graphs?|flow ?charts?|diagrams?|quiz|guide|steps?)\b"
+    r"|\b(?:changed|updated|redrawn|redrew|redone|turned|made|drawn|drew)\s+"
+    r"(?:it|them|that|this)\s+(?:in)?to\b"
+    r"|^\W*(?:all\s+)?done\W*$", re.I)
+_MORE_THAN_THE_CARD = re.compile(
+    r"\b(?:sav(?:ed?|ing)|sent|send\w*|e-?mail\w*|shar\w+|export\w*|texted|calendar|"
+    r"remind\w*|notes?|list|deck|files?|phone|vault|lights?|settings?)\b", re.I)
+
+
+def _card_backs(sentence: str, steps) -> bool:
+    drawn = any(isinstance(s, dict) and s.get("tool") == "show_visual"
+                and s.get("ran") and s.get("ok") is True for s in steps or ())
+    return bool(drawn and _ABOUT_THE_CARD.search(sentence.strip())
+                and not _MORE_THAN_THE_CARD.search(sentence))
+
+
 def unbacked_claim(text: str, steps) -> bool:
     """True when `text` claims an action and no action tool succeeded."""
-    return claims_done(text) and not action_succeeded(steps)
+    if action_succeeded(steps):
+        return False
+    return any(sentence_claims_action(m.group(0)) and not _card_backs(m.group(0), steps)
+               for m in _SENTENCE.finditer(text or ""))
 
 
 #: "I will call a tool." - the model saying it will act in place of acting
@@ -835,7 +867,8 @@ def strip_false_completion(text: str, steps) -> tuple:
     kept: list = []
     dropped = 0
     for i, part in enumerate(parts):
-        if i % 2 == 1 and part.strip() and sentence_claims_action(part):
+        if i % 2 == 1 and part.strip() and sentence_claims_action(part) \
+                and not _card_backs(part, steps):
             dropped += 1
             continue
         kept.append(part)

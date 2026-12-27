@@ -34,7 +34,6 @@ Keys are only ever added.
 """
 import importlib.util
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -102,61 +101,12 @@ WORDS = {
 # ── The three drawing rules, in Python, so the worked examples have ONE author ──
 
 
-def flow_rows(visual):
-    """Rows of a flowchart, top to bottom, and the order Next step walks.
-
-    Starts: every node marked "start", then every node no arrow points into, in
-    the order the nodes were written; if that is none, the first node. Each
-    node's row is its shortest arrow-count from a start (arrows followed in the
-    order they were written). A node no arrow reaches goes on one more row after
-    the last, in written order. Inside a row, nodes keep their written order.
-    The step order is the rows read top to bottom, left to right."""
-    ids = [n["id"] for n in visual["nodes"]]
-    shape = {n["id"]: n["shape"] for n in visual["nodes"]}
-    has_in = {e["to"] for e in visual["edges"]}
-    starts = [i for i in ids if shape[i] == "start"]
-    starts += [i for i in ids if i not in has_in and i not in starts]
-    if not starts:
-        starts = ids[:1]
-    row = {i: 0 for i in starts}
-    queue = list(starts)
-    while queue:
-        a = queue.pop(0)
-        for e in visual["edges"]:
-            if e["from"] == a and e["to"] not in row:
-                row[e["to"]] = row[a] + 1
-                queue.append(e["to"])
-    last = max(row.values()) if row else -1
-    for i in ids:
-        if i not in row:
-            row[i] = last + 1
-    rows = []
-    for r in range(max(row.values()) + 1):
-        rows.append([i for i in ids if row[i] == r])
-    rows = [r for r in rows if r]
-    return {"rows": rows, "order": [i for r in rows for i in r]}
-
-
-def step_line(visual, node_id):
-    """One step said in words: its text, then each labelled arrow out of it as
-    "; <label>: <the step it goes to>" in the order the arrows were written. The
-    step-through line and the list of all the steps both say this."""
-    text = {n["id"]: n["text"] for n in visual["nodes"]}
-    out = text[node_id]
-    for e in visual["edges"]:
-        if e["from"] == node_id and e.get("label"):
-            out += f"; {e['label']}: {text[e['to']]}"
-    return out
-
-
-def chart_scale(visual):
-    """The value range a chart is drawn on: it always includes zero, so a bar's
-    length is never a lie; a flat chart gets a range of one."""
-    vals = [p["value"] for p in visual["points"]]
-    lo, hi = min(0.0, min(vals)), max(0.0, max(vals))
-    if hi == lo:
-        hi = lo + 1.0
-    return {"lo": lo, "hi": hi}
+# The PC saves a card as a file too (jarvis_visuals.export), so these four rules
+# live in the module and the worked examples below are made from them.
+flow_rows = V.flow_rows
+step_line = V.step_line
+chart_scale = V.chart_scale
+value_words = V.value_words
 
 
 def quiz_line(question, picked):
@@ -175,21 +125,6 @@ def quiz_line(question, picked):
     if question.get("explain"):
         out += " " + question["explain"]
     return out
-
-
-def value_words(value, unit=""):
-    """How a value is said: rounded to hundredths (half away from zero, worked in
-    whole hundredths so every app gets the same digits), no trailing zeros, a
-    comma between thousands, a plain minus (never on a zero), then the unit after
-    a space."""
-    cents = math.floor(abs(value) * 100 + 0.5)
-    whole, frac = divmod(cents, 100)
-    text = f"{whole:,}"
-    if frac:
-        text += "." + f"{frac:02d}".rstrip("0")
-    if value < 0 and cents:
-        text = "-" + text
-    return f"{text} {unit}" if unit else text
 
 
 # ── The cases ──────────────────────────────────────────────────────────────

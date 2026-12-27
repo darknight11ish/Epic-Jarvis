@@ -1066,13 +1066,19 @@ def t_senders_never_touch_the_mailbox():
           'SENDER_FETCH' in src and MAIL.SENDER_FETCH == "(BODY.PEEK[HEADER.FIELDS (FROM)])"
           and "readonly=True" in src and "RFC822" not in src)
     check("... and no command in jarvis_email.py changes anything on the server",
-          not re.search(r"conn\.(store|copy|move|expunge|append|uid|delete)\(|\\\\Seen|"
+          not re.search(r"conn\.(store|copy|move|expunge|append|delete)\(|\\\\Seen|"
                         r"\+FLAGS", code, re.I),
-          re.findall(r"conn\.(store|copy|move|expunge|append|uid|delete)\(", code))
+          re.findall(r"conn\.(store|copy|move|expunge|append|delete)\(", code))
+    # UID (2026-12-26, the email notes) is a prefix, not a command of its own:
+    # only its two reading forms are allowed, on the read-only mailbox.
+    asked = re.findall(r"conn\.uid\(\s*([^,)]+)", code)
+    check("... and UID is only ever used to SEARCH and FETCH",
+          set(asked) <= {'"SEARCH"', '"FETCH"'} and code.count("conn.uid(") == len(asked),
+          asked)
     check("... and the only things asked on a connection are login, select read-only, "
           "search, fetch, close and logout",
           set(re.findall(r"conn\.([a-z_]+)\(", code)) == {"login", "select", "search", "fetch",
-                                                         "close", "logout"},
+                                                         "response", "uid", "close", "logout"},
           set(re.findall(r"conn\.([a-z_]+)\(", code)))
     p = MAIL.plan(1)
     check("senders() needs approved=True, like run() and count()",

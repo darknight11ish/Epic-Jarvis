@@ -514,6 +514,66 @@ def _hide(text: str, subject: str = "", *, cap: int = _MAX_HEADER_CHARS) -> str:
     return MASK.cap(MASK.hide(text, subject=subject), cap)
 
 
+class Box:
+    """A logged-in, READ-ONLY look at the mailbox by message number (UID), for
+    the reading log's email notes (jarvis_mail_notes). Same connection rules as
+    the preview above: nothing is marked as read, no attachment, no whole
+    message. Use as `with Box(plan) as box:`."""
+
+    def __init__(self, p: Plan):
+        if not p.authenticated:
+            raise RuntimeError("email is not connected: no IMAP username is configured")
+        self.plan = p
+        self.conn = None
+        self.validity = ""
+
+    def __enter__(self):
+        import imaplib
+        self.conn = imaplib.IMAP4_SSL(self.plan.host, self.plan.port, timeout=_FETCH_TIMEOUT,
+                                      ssl_context=tls_context(self.plan.host))
+        try:
+            self.conn.login(imap_user(), imap_password())
+            self.conn.select(self.plan.mailbox, readonly=True)
+            got = self.conn.response("UIDVALIDITY")[1]
+            self.validity = (got[0] or b"").decode("ascii", "replace") if got else ""
+        except Exception:
+            self.__exit__(None, None, None)
+            raise
+        return self
+
+    def __exit__(self, *_exc):
+        for step in ("close", "logout"):
+            try:
+                getattr(self.conn, step)()
+            except Exception:
+                pass
+        return False
+
+    def uids(self, since: str = "") -> list:
+        """Message numbers, oldest first: all, or those since an IMAP date
+        like "12-Dec-2026"."""
+        args = ("SINCE", since) if since else ("ALL",)
+        status, data = self.conn.uid("SEARCH", None, *args)
+        if status != "OK":
+            raise RuntimeError(f"SEARCH failed: {status}")
+        return [u.decode("ascii", "replace") for u in (data[0] or b"").split()]
+
+    def fetch(self, uid: str) -> Optional[bytes]:
+        """Headers and a short preview of one message, or None."""
+        status, msg_data = self.conn.uid("FETCH", uid, _FETCH_ITEM)
+        if status != "OK" or not msg_data:
+            return None
+        parts = [item[1] for item in msg_data
+                 if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], bytes)]
+        if not parts:
+            return None
+        headers = parts[0]
+        body = parts[1] if len(parts) > 1 else b""
+        if b"\r\n\r\n" not in headers and b"\n\n" not in headers:
+            headers = headers + b"\r\n\r\n"
+        return headers + body
+
+
 def _parse_message(raw: bytes) -> dict:
     msg = email.message_from_bytes(raw)
     return {

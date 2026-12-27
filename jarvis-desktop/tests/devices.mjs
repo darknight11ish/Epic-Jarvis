@@ -59,8 +59,9 @@ const check = async (name, fn) => {
 const NOW = Math.floor(Date.now() / 1000);
 
 /** GET /api/devices as the design (6.4) gives it. */
-function list({ shared = {}, pairing = {}, extra = [] } = {}) {
+function list({ shared = {}, pairing = {}, extra = [], mint } = {}) {
   return {
+    ...(mint ? { mint } : {}),
     you: "pc",
     devices: [
       { id: "pc", name: "This PC", shown: "This PC", label: null, kind: "pc", removable: false },
@@ -436,6 +437,26 @@ await check("naming a device: a refusal is the PC's own sentence, and no page er
   assert.deepEqual(errors || [], [], "a refusal is words, never a page error");
 });
 
+await check("a lost phone: asks first, and nothing is sent on No", async () => {
+  const page = await open({ devices: { list: list() } });
+  await page.waitForTimeout(400);
+  const asked = [];
+  page.once("dialog", (d) => { asked.push(d.message()); d.dismiss(); });
+  await page.locator("#dv-cut-off").click();
+  await page.waitForTimeout(300);
+  const before = await calls(page, "devices_cut_off");
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#dv-cut-off").click();
+  await page.waitForTimeout(400);
+  const after = await calls(page, "devices_cut_off");
+  const said = await page.locator("#dv-status").innerText();
+  await page.close();
+  assert.match(asked[0] || "", /^Cut off .+\? It stops reaching Atlas at once/);
+  assert.equal(before.length, 0);
+  assert.equal(after.length, 1);
+  assert.match(said, /can no longer reach Atlas/);
+});
+
 await check("the old key: used elsewhere lately - named, Retire asks, then it is retired", async () => {
   const page = await open({ devices: { list: list({ shared: {
     last_other_seen: NOW - 7200, last_other_address: "100.101.2.3" } }) } });
@@ -578,6 +599,44 @@ await check("Pair a phone: the picture as drawn, the code, the countdown, then t
   assert.ok(reads.length >= 2, "the list was read again after connecting");
   assert.ok(!html.includes("jarvis-pair:"), "the QR text is never on the page");
   assert.deepEqual(errors || [], []);
+});
+
+await check("Sign in a browser: asked for as a browser, the camera words and the address", async () => {
+  const page = await open({ devices: {
+    list: list({ mint: { button: true, terminal: true, scan: true } }),
+    address: { address: "jarvis-pc.tail1234.ts.net", source: "remembered" },
+    start: { ...START, page: "http://jarvis-pc.tail1234.ts.net:4719/sign-in" },
+    sessions: [{ state: "waiting_for_phone", browser: true, expires_in: 598, tries_left: 3,
+                 device_name: null, words: null, wrong_tries_from: [],
+                 message: "Waiting for the browser to open the link..." }],
+  } });
+  await page.waitForTimeout(400);
+  await page.locator("#dv-browser").click();
+  await page.waitForTimeout(300);
+  const sent = await calls(page, "pair_start");
+  const say = await page.locator("#dv-code-say").innerText();
+  const alt = await page.locator("#dv-qr").getAttribute("alt");
+  await page.close();
+  assert.deepEqual(sent, [{ address: "jarvis-pc.tail1234.ts.net", browser: true }]);
+  assert.match(say, /Point the iPad's camera at it/);
+  assert.match(say, /http:\/\/jarvis-pc\.tail1234\.ts\.net:4719\/sign-in/);
+  assert.match(alt, /sign-in code/);
+});
+
+await check("Sign in a browser: off when switched off, and not shown by a PC without it", async () => {
+  const off = await open({ devices: {
+    list: list({ mint: { button: true, terminal: true, scan: false } }),
+    address: { address: "jarvis-pc.tail1234.ts.net", source: "remembered" }, start: START } });
+  await off.waitForTimeout(400);
+  const disabled = await off.locator("#dv-browser").isDisabled();
+  await off.close();
+  const old = await open({ devices: {
+    list: list(), address: { address: "jarvis-pc.tail1234.ts.net", source: "remembered" },
+    start: START } });
+  await old.waitForTimeout(400);
+  const hidden = await old.locator("#dv-browser").isHidden();
+  await old.close();
+  assert.ok(disabled && hidden);
 });
 
 await check("a burnt code: the PC's sentence, and where the wrong tries came from", async () => {
@@ -1009,7 +1068,8 @@ function fnBody(src, name) {
 await check("CONTROL: the Devices commands are in the settings window's set only", async () => {
   const sets = SURFACES.split("[[set]]");
   for (const cmd of ["pair-phone-address", "pair-start", "pair-session", "pair-cancel",
-    "devices-list", "devices-remove", "devices-label", "devices-shared", "devices-cleanup"]) {
+    "devices-list", "devices-remove", "devices-cut-off", "devices-label", "devices-shared",
+    "devices-cleanup"]) {
     const holders = sets.filter((s) => s.includes(`"allow-${cmd}"`));
     assert.equal(holders.length, 1, `${cmd} is in ${holders.length} sets`);
     assert.match(holders[0], /identifier = "settings-surface"/, cmd);

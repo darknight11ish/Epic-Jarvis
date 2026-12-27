@@ -2668,6 +2668,126 @@ CODING_TASKS = (
                ("factorial(7)", 5040))},
 )
 
+#: THE REAL CODING PACK (2026-12-26, the owner: "the coding benchmarking should
+#: be very coding specific"). The six tasks above rank two models on small
+#: functions; these eight are the kind of work a Coding preset is FOR - fixing a
+#: bug in code it is shown, parsing with error handling, a class that keeps
+#: state, edge cases, keeping behaviour while making code faster, and rejecting
+#: bad input. Each is checked only by running hidden tests against the answer's
+#: code (never by reading the prose). `helpers` is code put between the model's
+#: code and the asserts, so a test can check that an error is raised.
+#: Only the Coding job runs it (jarvis_model_test.JOBS); it is not one of the
+#: five suites, so a five-suite run and the promotion bar are unchanged.
+CODING_REAL_HELPERS = (
+    "def _raises(fn, kind=Exception):\n"
+    "    try:\n"
+    "        fn()\n"
+    "    except kind:\n"
+    "        return True\n"
+    "    except Exception:\n"
+    "        return False\n"
+    "    return False\n")
+
+CODING_REAL_TASKS = (
+    {"id": "fix_median",
+     "prompt": ("This Python function has bugs: it gives the wrong answer for "
+                "lists with an even number of items, and it changes the list it "
+                "is given.\n\n```python\ndef median(values):\n    values.sort()\n"
+                "    middle = len(values) // 2\n    return values[middle]\n```\n\n"
+                "Fix it. median(values) must return the middle value of an odd-"
+                "length list, the average of the two middle values of an even-"
+                "length list, must not change the list passed in, and must raise "
+                "ValueError for an empty list. Reply with only the fixed code in "
+                "one ```python block."),
+     "tests": (("median([3, 1, 2])", 2), ("median([4, 1, 3, 2])", 2.5),
+               ("(lambda v: (median(v), v))([5, 1, 3])", (3, [5, 1, 3])),
+               ("_raises(lambda: median([]), ValueError)", True))},
+    {"id": "parse_duration",
+     "prompt": ("Write a Python function parse_duration(text) that turns a "
+                "duration such as '1h30m', '45s', '2h5s' or '1h30m15s' into a "
+                "whole number of seconds. Hours (h), minutes (m) and seconds (s) "
+                "each appear at most once, in that order. Surrounding spaces are "
+                "allowed. Anything else, including an empty string, raises "
+                "ValueError. Reply with only the code in one ```python block."),
+     "tests": (("parse_duration('1h30m')", 5400), ("parse_duration('45s')", 45),
+               ("parse_duration(' 2h5s ')", 7205),
+               ("parse_duration('1h30m15s')", 5415),
+               ("_raises(lambda: parse_duration(''), ValueError)", True),
+               ("_raises(lambda: parse_duration('5x'), ValueError)", True),
+               ("_raises(lambda: parse_duration('30m1h'), ValueError)", True))},
+    {"id": "lru_cache",
+     "prompt": ("Write a Python class LRUCache with __init__(self, capacity), "
+                "get(self, key) and put(self, key, value). get returns the value "
+                "or -1 when the key is missing, and counts as using the key. put "
+                "adds or updates a key; when the cache is over capacity it "
+                "removes the least recently used key. Reply with only the code in "
+                "one ```python block."),
+     "tests": (("(lambda c: (c.put(1, 1), c.put(2, 2), c.get(1), c.put(3, 3), "
+                "c.get(2), c.get(3), c.get(1)))(LRUCache(2))[2:]",
+                (1, None, -1, 3, 1)),
+               ("(lambda c: (c.put('a', 1), c.put('a', 5), c.get('a')))"
+                "(LRUCache(1))[2]", 5))},
+    {"id": "merge_intervals",
+     "prompt": ("Write a Python function merge_intervals(intervals) that takes a "
+                "list of [start, end] pairs in any order and returns a new list "
+                "of merged pairs sorted by start. Pairs that overlap or touch "
+                "(end equal to the next start) are merged. An empty list returns "
+                "an empty list. Reply with only the code in one ```python block."),
+     "tests": (("merge_intervals([[1, 3], [8, 10], [2, 6]])", [[1, 6], [8, 10]]),
+               ("merge_intervals([[1, 4], [4, 5]])", [[1, 5]]),
+               ("merge_intervals([])", []),
+               ("merge_intervals([[5, 7], [1, 2]])", [[1, 2], [5, 7]]))},
+    {"id": "top_words",
+     "prompt": ("Write a Python function top_words(text, k) that returns the k "
+                "most common words in text as a list of (word, count) tuples. "
+                "Words are compared in lower case, and punctuation around words "
+                "is ignored. Ties are broken alphabetically. Reply with only the "
+                "code in one ```python block."),
+     "tests": (("top_words('The cat and the hat. The END, and end!', 2)",
+                [("the", 3), ("and", 2)]),
+               ("top_words('b a b a c', 3)", [("a", 2), ("b", 2), ("c", 1)]),
+               ("top_words('', 3)", []))},
+    {"id": "faster_pairs",
+     "prompt": ("This Python function is correct but slow for long lists:\n\n"
+                "```python\ndef count_pairs(nums, target):\n    count = 0\n"
+                "    for i in range(len(nums)):\n        for j in range(i + 1, "
+                "len(nums)):\n            if nums[i] + nums[j] == target:\n"
+                "                count += 1\n    return count\n```\n\nRewrite "
+                "count_pairs so it gives exactly the same answers but runs in "
+                "about linear time. Reply with only the code in one ```python "
+                "block."),
+     "tests": (("count_pairs([1, 2, 3, 4, 3], 6)", 2),
+               ("count_pairs([2, 2, 2, 2], 4)", 6),
+               ("count_pairs([], 1)", 0),
+               ("(lambda t: (count_pairs(list(range(200000)), 199999), "
+                "__import__('time').perf_counter() - t < 3))"
+                "(__import__('time').perf_counter())", (100000, True)))},
+    {"id": "roman_numerals",
+     "prompt": ("Write a Python function roman_to_int(text) that converts a "
+                "Roman numeral from 1 to 3999 (such as 'XIV' or 'MCMXCIV') to an "
+                "integer. It must raise ValueError for anything that is not a "
+                "valid Roman numeral, such as 'IIII', 'IC', 'ABC' or an empty "
+                "string. Reply with only the code in one ```python block."),
+     "tests": (("roman_to_int('XIV')", 14), ("roman_to_int('MCMXCIV')", 1994),
+               ("roman_to_int('MMMCMXCIX')", 3999),
+               ("_raises(lambda: roman_to_int('IIII'), ValueError)", True),
+               ("_raises(lambda: roman_to_int('IC'), ValueError)", True),
+               ("_raises(lambda: roman_to_int(''), ValueError)", True))},
+    {"id": "build_order",
+     "prompt": ("Write a Python function build_order(deps) where deps maps each "
+                "task name to a list of task names it depends on. Return a list "
+                "of every task (including ones that only appear as a dependency) "
+                "in an order where each task comes after everything it depends "
+                "on; when several tasks are ready at once, take them in "
+                "alphabetical order. Raise ValueError if the dependencies form a "
+                "cycle. Reply with only the code in one ```python block."),
+     "tests": (("build_order({'app': ['lib', 'ui'], 'ui': ['lib'], 'lib': []})",
+                ["lib", "ui", "app"]),
+               ("build_order({'b': ['a'], 'c': []})", ["a", "b", "c"]),
+               ("_raises(lambda: build_order({'a': ['b'], 'b': ['a']}), "
+                "ValueError)", True))},
+)
+
 #: Six questions with one exact answer. `expected` is compared to the WHOLE
 #: answer (normalised: lower-cased, surrounding punctuation and markdown
 #: stripped) and to its last non-empty line, because a model that answers
@@ -2778,7 +2898,8 @@ _SCORE_NAME = {
     "driver_version": 40, "why": MAX_REASON, "words": MAX_WORDS,
 }
 #: Scores "test this model" saves that the speed suites do not run themselves.
-EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick", "honesty", "own_questions", "long_recall")
+EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick", "honesty", "own_questions", "long_recall",
+                      "coding_real")
 _SCORE_ENUM = {"kind": ("bench-suite",), "measured_on": ("this_pc",),
                "suite": SUITE_KEYS + EXTRA_SCORE_SUITES}
 
@@ -3336,6 +3457,9 @@ def warm_back(paused: list, *, get: Optional[Callable[[str], dict]] = None,
 # under.
 ANSWER_TOKENS = 1024
 CODE_TOKENS = 1200
+#: The real coding pack's tasks are longer (a class, a parser), so they get
+#: more room before an answer counts as cut off.
+CODE_REAL_TOKENS = 2400
 
 
 def _generate(base: str, model: str, prompt: str, *, ctx: Optional[int],
@@ -3656,13 +3780,14 @@ def extract_python(answer: str) -> str:
     return ""
 
 
-def coding_test_script(code: str, tests) -> str:
+def coding_test_script(code: str, tests, helpers: str = "") -> str:
     """The model's code plus its asserts, as one script for a separate
-    interpreter. `print()` at the end is the only pass signal."""
+    interpreter. `print()` at the end is the only pass signal. `helpers` (the
+    real coding pack's `_raises`) goes between the code and the asserts."""
     asserts = "\n".join(f"assert ({expr}) == ({expected!r})"
                         for expr, expected in tests or ())
-    return (str(code or "") + "\n\n" + asserts +
-            "\nprint('JARVIS-BENCH-OK')\n")
+    return (str(code or "") + "\n\n" + (str(helpers) + "\n" if helpers else "")
+            + asserts + "\nprint('JARVIS-BENCH-OK')\n")
 
 
 def run_coding_answer(answer: str, task: dict, *,
@@ -3674,7 +3799,7 @@ def run_coding_answer(answer: str, task: dict, *,
     code = extract_python(answer)
     if not code.strip():
         return False, "the answer contained no code"
-    script = coding_test_script(code, task.get("tests"))
+    script = coding_test_script(code, task.get("tests"), task.get("helpers") or "")
     if code_runner is not None:
         return code_runner(script)
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8"}
@@ -3735,6 +3860,49 @@ def run_coding_suite(base: str, model: str, ctx: Optional[int], *,
             "items": len(CODING_TASKS), "items_passed": passed,
             "score_pct": score, "answer_tokens": CODE_TOKENS,
             "per_item": per_item}
+
+
+def run_coding_real_suite(base: str, model: str, ctx: Optional[int], *,
+                          post: Optional[Callable] = None,
+                          code_runner: Optional[Callable] = None) -> dict:
+    """The real coding pack: eight tasks a Coding preset is for, each checked
+    by running hidden tests (bug fixing, parsing with errors, a class with
+    state, edge cases, a faster rewrite, input checks, ordering)."""
+    passed, per_item, failures, answered = 0, [], [], 0
+    for task in CODING_REAL_TASKS:
+        job = dict(task, helpers=CODING_REAL_HELPERS)
+        try:
+            reply = _generate(base, model, task["prompt"], ctx=ctx,
+                              num_predict=CODE_REAL_TOKENS, post=post)
+            answered += 1
+            text = _answer_text(reply)
+            ok, why = run_coding_answer(text, job, code_runner=code_runner)
+            if (not extract_python(text).strip()
+                    and _done_reason(reply) == "length"):
+                why = (f"the {CODE_REAL_TOKENS}-token budget ran out while the "
+                       f"model was still thinking, so the answer held no code")
+        except Exception as exc:
+            ok, why = False, f"the model did not answer ({type(exc).__name__})"
+        per_item.append({"id": task["id"], "pass": bool(ok), "why": why})
+        if ok:
+            passed += 1
+        else:
+            failures.append(f"{task['id']}: {why}")
+    n = len(CODING_REAL_TASKS)
+    if not answered:
+        return {"ok": False, "passed": False, "skipped": False,
+                "why": "the model did not answer any real coding task",
+                "words": (f"Nothing was measured: {model} did not answer any of "
+                          f"the {n} real coding tasks.")}
+    score = round(100.0 * passed / n, 1)
+    return {"ok": True, "passed": passed == n, "skipped": False,
+            "why": ("Every real coding task passed." if not failures else
+                    "Failed: " + "; ".join(failures))[:MAX_REASON],
+            "words": (f"{passed} of {n} real coding tasks passed ({score:.0f}%): "
+                      "bug fixing, parsing, a class with state, edge cases, a "
+                      "faster rewrite, input checks and ordering."),
+            "items": n, "items_passed": passed, "score_pct": score,
+            "answer_tokens": CODE_REAL_TOKENS, "per_item": per_item}
 
 
 def _normalised_answer(text: str) -> str:
@@ -3924,6 +4092,18 @@ def run_vision_suite(base: str, model: str, ctx: Optional[int], *,
 
 #: Which runner answers which suite ID. One table, so a suite can never be
 #: added to `SUITES` and silently never run.
+#: Suites a JOB's test runs that are NOT one of the five (2026-12-26). They are
+#: never part of a five-suite run or the promotion bar; `run_one_suite` finds
+#: them here, and their scores are stored like any other (EXTRA_SCORE_SUITES).
+EXTRA_SUITES = (
+    {"id": "coding_real", "label": "Real coding",
+     "words": ("eight coding tasks a Coding preset is for: fixing a bug, "
+               "parsing with errors, a class with state, edge cases, a faster "
+               "rewrite, input checks and ordering, each checked by running "
+               "hidden tests"),
+     "needs_image": False, "needs_tools": False},
+)
+
 SUITE_RUNNERS = {
     "speed": run_speed_suite,
     "coding": run_coding_suite,
@@ -3931,6 +4111,9 @@ SUITE_RUNNERS = {
     "tool_calling": run_tool_calling_suite,
     "vision_ocr": run_vision_suite,
 }
+
+#: The runners of EXTRA_SUITES, kept apart so SUITE_RUNNERS stays the five.
+EXTRA_SUITE_RUNNERS = {"coding_real": run_coding_real_suite}
 
 
 def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
@@ -3948,7 +4131,7 @@ def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
     project. A suite that raises is `ok: False` with the exception named - never
     a zero that would look like a measured result.
     """
-    suite = next((s for s in SUITES if s["id"] == suite_id), None)
+    suite = next((s for s in SUITES + EXTRA_SUITES if s["id"] == suite_id), None)
     if suite is None:
         return {"suite": suite_id, "ok": False, "passed": False,
                 "skipped": False,
@@ -3962,13 +4145,13 @@ def run_one_suite(suite_id: str, base: str, model: str, ctx: Optional[int], *,
                         f"{suite['label']} suite was NOT attempted"),
                 "words": (f"{suite['label']}: not run - the model does not "
                           f"report {needed} support.")}
-    runner = SUITE_RUNNERS[suite_id]
+    runner = SUITE_RUNNERS.get(suite_id) or EXTRA_SUITE_RUNNERS[suite_id]
     kwargs = {"post": post}
     if suite_id == "speed":
         kwargs.update({"get": get, "smi": smi, "clock": clock})
         kwargs.update({k: v for k, v in (speed_options or {}).items()
                        if k in SPEED_SUITE_DEFAULTS})
-    if suite_id == "coding":
+    if suite_id in ("coding", "coding_real"):
         kwargs.update({"code_runner": code_runner})
     try:
         result = runner(base, model, ctx, **kwargs)

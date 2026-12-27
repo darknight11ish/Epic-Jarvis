@@ -41,6 +41,20 @@ class StoryDeskTest {
         assertNull(StoryDesk.desk(null))
     }
 
+    @Test fun readsTypedWordsAndWhichPhotoHasThem() {
+        val p = StoryDesk.person(
+            obj("""{"ok":true,"id":"p_1","files":[{"id":"x_1","name":"a.jpg","picture":true,"typed":true},
+                {"id":"x_2","name":"b.jpg","picture":true}]}"""),
+        )!!
+        assertTrue(p.files[0].typed)
+        assertFalse(p.files[1].typed)
+        val t = StoryDesk.typed(obj("""{"ok":true,"state":"done","text":"Dear Ann [?]","sha":"s","marks":1}"""))!!
+        assertEquals("done", t.state)
+        assertEquals(1, t.marks)
+        assertNull(StoryDesk.typed(obj("{}")))
+        assertEquals("/api/stories?what=typed&person=p_1&file=x_1", StoryDesk.typedPath("p_1", "x_1"))
+    }
+
     @Test fun readsAPerson() {
         val p = StoryDesk.person(
             obj(

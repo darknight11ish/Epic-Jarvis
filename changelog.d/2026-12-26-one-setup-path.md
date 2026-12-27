@@ -1,0 +1,1 @@
+- **Setup is one path.** On the PC, Settings now says Start here: step 1 Set up Atlas, step 2 Welcome setup, step 3 Personalize Atlas, and the first-run walkthrough opens at step 1. On the phone, Welcome setup sits above the questions and Settings search finds it.

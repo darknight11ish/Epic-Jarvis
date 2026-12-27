@@ -326,6 +326,40 @@ internal fun AsksFirstSection(canAct: Boolean) {
                                     onClick = { change { JarvisRuntime.turnOffGithubMode() } })
                             }
                         }
+                        // GITHUB SHORTCUTS (2026-12-26): the PC's rows. The phone
+                        // turns them off; turning one on is a card from the PC,
+                        // except the plain-words switch, which is words only.
+                        t.githubPrefs?.let { gp ->
+                            Gap(10)
+                            Text(gp.title, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi)
+                            gp.rows.forEach { r ->
+                                Gap(6)
+                                Text(r.title, style = MaterialTheme.typography.titleSmall,
+                                    color = chrome.textHi)
+                                Text(r.line, style = MaterialTheme.typography.labelSmall,
+                                    color = chrome.textMid)
+                                Text(
+                                    when {
+                                        r.waiting -> AsksFirst.WAITING
+                                        r.on -> AsksFirst.GITHUB_PREF_ON
+                                        else -> AsksFirst.GITHUB_PREF_OFF
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (r.on || r.waiting) chrome.textHi else chrome.textMid)
+                                val label = AsksFirst.githubPrefButton(r)
+                                if (label != null) {
+                                    Quiet(label, color = chrome.warnInk, enabled = !busy,
+                                        onClick = { change { JarvisRuntime.setGithubPref(r) } })
+                                } else if (!r.on && !r.waiting) {
+                                    Text(AsksFirst.GITHUB_PREF_PC_ONLY,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textLo)
+                                }
+                            }
+                            Text(gp.note, style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textMid)
+                        }
                         t.groups.forEach { tg ->
                             Gap(8)
                             if (tg.title.isNotEmpty()) {

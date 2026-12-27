@@ -463,6 +463,8 @@ permissions = [
   # The right/wrong mark on the answer on screen - one answer, one mark.
   # Changes no memory by itself; see commands.rs mark_answer.
   "allow-mark-answer",
+  # Your emoji reaction to that answer: held for the next turn, approves nothing.
+  "allow-react-answer",
   # `#log` / `#joplin` / `#obs` / Alt+Shift+N: the quickbar files the owner's own
   # words straight to /api/notes/capture instead of asking a model to, and
   # reports how it ended. The write itself still goes through the gate.
@@ -895,6 +897,8 @@ permissions = [
   # link: nothing here lets it read more than each source's own switch allows.
   "allow-get-reading",
   "allow-set-reading",
+  "allow-get-chat-notes",
+  "allow-change-chat-note",
   # The search box's "Change" row (setting_preview.rs), Settings window only.
   "allow-preview-setting",
   "allow-apply-setting",
@@ -975,6 +979,10 @@ permissions = [
   "allow-preview-restore",
   "allow-restore-backup",
   "allow-delete-older-backups",
+  # "Also back up my story folders" (2026-12-27): the switch (on is one card),
+  # and getting one backup's copy back into a new folder.
+  "allow-set-backup-stories",
+  "allow-restore-stories",
   # "Devices" (docs/PAIRING-DESIGN.md, phase 1, 2026-09-28): pairing a phone
   # by QR code, with a key per device. Starting a pairing is PC only on the
   # backend too; the QR code is drawn in Rust and only the picture reaches
@@ -994,6 +1002,8 @@ permissions = [
   "allow-pair-cancel",
   "allow-devices-list",
   "allow-devices-remove",
+  # "Cut off a lost phone" (2026-12-26): it only takes access away.
+  "allow-devices-cut-off",
   "allow-devices-label",
   # The key button (the owner's choice of 2026-12-12): makes a browser/laptop
   # key from the PC's own Settings, and changes which ways may make one. Both
@@ -2089,6 +2099,18 @@ permissions = [
   "allow-chat-table",
 ]
 
+# Picture cards in chat (JARVIS-API section 275). The Jarvis bar reads the card
+# an answer announced, by id, and saves it to a file the owner picks in
+# Windows' own box (refused in Rust while the private lists are hidden or App
+# lock has locked Atlas).
+[[set]]
+identifier = "chat-visual"
+description = "Read the picture card a chat answer announced, and save it to a file the owner picks."
+permissions = [
+  "allow-chat-visual",
+  "allow-save-visual",
+]
+
 # The Settings box for the same feature: read the saved bank layouts and the
 # categories, check the columns of a new bank file, save or forget a layout,
 # save or reset the category words, ask for suggestions. PC only on the
@@ -2347,6 +2369,16 @@ identifier = "setup-questionnaire"
 description = "Read the setup questionnaire's questions, current values and last outcomes; ask for a read-only plan; and apply the owner's confirmed answers through the PC's existing setters, one change at a time. Settings only; nothing here approves a card."
 permissions = ["allow-setup-questionnaire"]
 
+# The welcome setup (2026-12-26, the owner's five picks; welcome_setup.rs; the
+# PC's module is backend/jarvis_welcome.py, JARVIS-API section 275): Settings
+# asks to scan this PC, reads the scan, sends the answers, saves the presets as
+# jobs, and starts downloads, tests and the web lookup - each of which the PC
+# asks on its OWN existing card. Only Settings shows it; nothing here approves.
+[[set]]
+identifier = "welcome-setup"
+description = "Run the welcome setup: ask to scan this PC, read the plan, save presets as jobs, and start downloads, tests and the expected-results lookup, each on the PC's own approval card. Settings only; nothing here approves a card."
+permissions = ["allow-welcome-setup"]
+
 # "Write like me" (PR #665, 2026-10-20; voiceprint.rs; the PC's module is
 # backend/jarvis_voiceprint.py, JARVIS-API section 133): Settings reads the
 # owner's OWN writing samples and their computed voiceprint, keeps ONE sample
@@ -2513,11 +2545,46 @@ identifier = "faces-open"
 description = "Open the Faces window."
 permissions = ["allow-open-faces"]
 
+# "Subscriptions and posts" (my_lists.rs): the Brain's card on Work.
+[[set]]
+identifier = "my-lists"
+description = "See the subscription list and Facebook drafts, and make one change to an entry. It answers no approval."
+permissions = ["allow-my-lists-get", "allow-my-lists-do"]
+
+# View copy (view_copy.rs): the Brain's "Make a view copy" card. `make` raises the PC's card.
+[[set]]
+identifier = "view-copy"
+description = "List chats and Story desk pages, preview a view copy, and ask the PC to make one (its own approval card). It answers no approval."
+permissions = ["allow-view-copy-get", "allow-view-copy-do"]
+
 # The Story desk window (stories.rs). Only that window holds this set.
 [[set]]
 identifier = "stories-desk"
 description = "Read the Story desk, do ONE allow-listed thing to it, switch its family view (full screen, Atlas's other windows put away) and check spelling on this PC. It answers no approval."
 permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-story-grammar"]
+
+# Share a copy (share_copy.rs, docs/DESIGN-SEND-A-COPY.md): the Brain's
+# chats, notes and projects, and the Story desk's pages. Atlas sends nothing.
+[[set]]
+identifier = "share-copy"
+description = "See the exact words of one chat, note, project summary or story page, save them as a file, and keep or delete the replies pasted back onto it. Sends nothing anywhere."
+permissions = [
+  "allow-share-copy-preview",
+  "allow-share-copy-replies",
+  "allow-share-copy-reply-add",
+  "allow-share-copy-reply-delete",
+  "allow-share-copy-save",
+  # "Copy": kept out of Windows Clipboard History and cloud sync, like the
+  # bar's own Copy (clipboard_privacy.rs).
+  "allow-write-clipboard-private",
+]
+
+# "Ask Atlas about this": a pasted reply goes to the bar as an attached file.
+# The Brain only.
+[[set]]
+identifier = "share-copy-ask"
+description = "Attach one pasted reply to the Jarvis bar as a file, so the owner can ask about it. Sends nothing by itself."
+permissions = ["allow-share-copy-attach"]
 
 # Opens the Story desk, from the HUD or the Brain. Changes nothing by itself.
 [[set]]

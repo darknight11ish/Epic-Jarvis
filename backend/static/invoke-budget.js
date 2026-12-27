@@ -82,6 +82,7 @@ const LONG = new Set([
   "finish_phone_backup", // the same write, for a run the phone started
   "restore_backup",    // rewrites them, and waits on an approval card first
   "delete_older_backups",
+  "restore_stories",   // unpacks recordings that can be gigabytes
   "set_backup_folder", // a native folder picker: the owner may take minutes
   "hud_cloud_kind",    // more cloud for one kind waits on the PC's approval card
 ]);

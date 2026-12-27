@@ -74,6 +74,9 @@ object AppControl {
     /** The only actions the phone will ever perform for a step. */
     val ACTIONS = listOf("tap", "swipe", "type", "back", "home")
 
+    /** An app's own shortcut, from a saved command only ([AppCommands]); never planned by the model. */
+    const val SHORTCUT = "shortcut"
+
     // ------------------------------------------------------- plain words ----
 
     const val OPTION_TITLE = "Let Atlas control this phone"
@@ -640,12 +643,23 @@ object AppControl {
     }
 
     /** `POST /api/app-control/run`'s body. The allow-list rides with every request. */
-    fun runBody(allowed: List<AppEntry>, app: String, appName: String, step: Step, snapshot: Snapshot): String =
+    fun runBody(
+        allowed: List<AppEntry>,
+        app: String,
+        appName: String,
+        step: Step,
+        snapshot: Snapshot,
+        why: String = "",
+    ): String =
         buildJsonObject {
             put("allowed", buildJsonArray { allowed.forEach { add(JsonPrimitive(it.packageName)) } })
             put("app", app)
             put("app_name", appName)
-            put("step", stepJson(step))
+            put(
+                "step",
+                if (why.isBlank()) stepJson(step)
+                else JsonObject(stepJson(step) + ("why" to JsonPrimitive(why))),
+            )
             put("snapshot", snapshotJson(snapshot))
         }.toString()
 

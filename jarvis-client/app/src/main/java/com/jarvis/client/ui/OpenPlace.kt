@@ -83,6 +83,8 @@ object OpenPlace {
         // screen, keyed "files" - so "open my files" / "what did Jarvis send me"
         // lands on the row that lists the one approved file.
         "files" to Where.Go(Screen.SETTINGS, "files"),
+        // "Reading texts" (2026-12-26): the phone's own switch for its texts.
+        "read-texts" to Where.Go(Screen.SETTINGS, "read-texts"),
         // "Searchable recordings and videos" (2026-12-12): the phone shows the
         // PC's state, counts and disclosure, read-only, inside the Folders row.
         // It was a PC-only answer until the owner made the phone their main app.
@@ -221,6 +223,8 @@ object OpenPlace {
         // lands on it rather than the top of Settings; the changes themselves
         // are made on the PC.
         "setup-questionnaire" to Where.Go(Screen.SETTINGS, "setup-questionnaire"),
+        // The welcome setup is drawn inside the same row (2026-12-26).
+        "welcome-setup" to Where.Go(Screen.SETTINGS, "setup-questionnaire"),
         // "All features and abilities" (2026-10-22, #749): the phone's own
         // directory row (SettingsScreen.kt, item "all-features"), so "open all
         // features and abilities" lands on it. A PHONE-ONLY registry Section:

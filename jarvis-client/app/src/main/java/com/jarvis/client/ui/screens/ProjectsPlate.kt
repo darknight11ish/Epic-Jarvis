@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.ChatProject
@@ -524,6 +525,12 @@ private fun ProjectView(
     Text(p.name, style = MaterialTheme.typography.titleMedium, color = chrome.textHi)
     Text(if (p.kind == "coding") Projects.w("kind_coding") else Projects.w("kind_life"),
         style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    // A summary to send someone: name, aim, milestones and work by title.
+    var sharing by remember(p.id) { mutableStateOf(false) }
+    Quiet(ShareCopy.BUTTON, onClick = { sharing = true })
+    if (sharing) {
+        ShareCopySheet(ShareCopy.Kind.PROJECT, p.id, canAsk = true) { sharing = false }
+    }
 
     Gap(10)
     TextInput(

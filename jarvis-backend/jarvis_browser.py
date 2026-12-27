@@ -4,7 +4,10 @@ The page a browser opens is the desktop's own HUD (`jarvis_hud.html`, with
 `hud-web-bridge.js`). This module is what the PC has to do so that a browser can
 actually get to it (all found by running it, 2026-12-26):
 
-  1. SIGN IN. The server answers `/` only to a request that already carries a
+  1. SIGN IN. Two ways, neither of which types the key into a chat or a note:
+     scanning (the PC's "Sign in a browser": `/sign-in` proves it knows the
+     code on the PC's screen, and a card on the PC must be approved), or
+     pasting a key made on the PC. The server answers `/` only to a request that already carries a
      key, so a new iPad saw a "401" text page and never reached the box for
      pasting its key. A browser on the owner's own private network that has no
      key now gets a small sign-in page (one box, nothing of the owner's on it);
@@ -404,6 +407,7 @@ button{{background:#12323c;color:#e6edf5;border:1px solid #2ee6e6}}
  aria-label="This device's key" placeholder="jdk1.…">
 <button id="go" type="button">Sign in</button>
 <p id="e" role="alert"></p>
+<p class="s">Rather not type a key? <a href="{SIGNIN_PATH}">Sign in by scanning a code</a>.</p>
 <p class="s">No key yet? On your PC: Settings, Devices, Make a key (choose tablet for an iPad).
 Never send a key in a chat or a note.</p>
 <p class="s">On an iPad, add this page to the Home Screen first (Share, Add to Home Screen) and
@@ -431,7 +435,218 @@ k.addEventListener("keydown",function(ev){{if(ev.key==="Enter")submit();}});
 </script></body></html>"""
 
 
+# ----------------------------------------------------------- sign in by scanning
+
+#: The page "Sign in a browser"'s QR code opens (jarvis_devices.BROWSER_PATH).
+SIGNIN_PATH = "/sign-in"
+
+#: The page's own style, the same look as the key sign-in page.
+_STYLE = """
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+background:#04070c;color:#e6edf5;font:16px/1.5 system-ui,sans-serif;padding:16px;box-sizing:border-box}
+main{width:100%;max-width:520px;background:#0c141e;border:1px solid #3a5264;border-radius:12px;padding:20px}
+h1{margin:0 0 8px;font-size:20px} p{margin:0 0 12px;color:#b9c6d4} .s{font-size:13px;color:#8ea1b4}
+input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:8px;padding:12px;margin:0 0 12px}
+input{background:#04070c;color:#e6edf5;border:1px solid #3a5264}
+button{background:#12323c;color:#e6edf5;border:1px solid #2ee6e6}
+#w{font-size:22px;color:#e6edf5;text-align:center} #e{color:#ffb38a;min-height:1.5em} a{color:#2ee6e6}
+[hidden]{display:none}
+"""
+
+#: The sums, in the page's own script. A browser only lends its built-in ones
+#: (crypto.subtle) to an https page, and this one must work before any
+#: certificate is made, so it carries SHA-256 itself. test_browser_signin.py
+#: runs it against Python's.
+SHA256_JS = """
+var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(data){
+  var h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var len=data.length, total=((len+8>>6)+1)<<6, m=new Uint8Array(total), w=new Array(64), i, o;
+  m.set(data); m[len]=0x80;
+  var bits=len*8;
+  for(i=0;i<8;i++){m[total-1-i]=Math.floor(bits/Math.pow(2,8*i))&255;}
+  function r(x,n){return (x>>>n)|(x<<(32-n));}
+  for(o=0;o<total;o+=64){
+    for(i=0;i<16;i++){w[i]=((m[o+4*i]<<24)|(m[o+4*i+1]<<16)|(m[o+4*i+2]<<8)|m[o+4*i+3])|0;}
+    for(i=16;i<64;i++){
+      var s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3), s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],z=h[7];
+    for(i=0;i<64;i++){
+      var t1=(z+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      var t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      z=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    h=[(h[0]+a)|0,(h[1]+b)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+z)|0];
+  }
+  var out=new Uint8Array(32);
+  for(i=0;i<8;i++){out[4*i]=h[i]>>>24;out[4*i+1]=(h[i]>>>16)&255;out[4*i+2]=(h[i]>>>8)&255;out[4*i+3]=h[i]&255;}
+  return out;
+}
+function hmac(key,msg){
+  if(key.length>64){key=sha256(key);}
+  var i, inner=new Uint8Array(64+msg.length), outer=new Uint8Array(96);
+  for(i=0;i<64;i++){inner[i]=(key[i]||0)^0x36;outer[i]=(key[i]||0)^0x5c;}
+  inner.set(msg,64); outer.set(sha256(inner),64);
+  return sha256(outer);
+}
+function utf8(s){return new TextEncoder().encode(s);}
+function join(parts){
+  var bytes=parts.map(function(p){return typeof p==="string"?utf8(p):p;});
+  var n=bytes.length-1; bytes.forEach(function(b){n+=b.length;});
+  var out=new Uint8Array(n), at=0;
+  bytes.forEach(function(b,i){out.set(b,at);at+=b.length;if(i<bytes.length-1){out[at++]=0;}});
+  return out;
+}
+function b64u(b){
+  var s="",i; for(i=0;i<b.length;i++){s+=String.fromCharCode(b[i]);}
+  return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+}
+function unb64u(t){
+  var s=atob(t.replace(/-/g,"+").replace(/_/g,"/")), out=new Uint8Array(s.length), i;
+  for(i=0;i<s.length;i++){out[i]=s.charCodeAt(i);}
+  return out;
+}
+function normaliseCode(text){
+  var t=String(text).toUpperCase().replace(/[ -]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1");
+  return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(t)?t:null;
+}
+function codeKey(code){return sha256(join(["jarvis-pair-code-v1",code]));}
+function transcript(method,ref,nonce,name){return join(["jarvis-pair-v1",method,ref,nonce,name]);}
+function claimProof(k,t){return b64u(hmac(k,join(["claim",t])));}
+function pcProof(k,t,pcNonce){return b64u(hmac(k,join(["pc",t,pcNonce])));}
+function wordNumbers(k,t,pcNonce){
+  var d=hmac(k,join(["words",t,pcNonce])), out=[], i;
+  for(i=0;i<4;i++){out.push((d[2*i]*256+d[2*i+1])%1296);}
+  return out;
+}
+function collectProof(k,pairId,nonce){return b64u(hmac(k,join(["collect",pairId,nonce])));}
+"""
+
+_SIGNIN_JS = """
+var $=function(id){return document.getElementById(id);};
+var note=$("n"), err=$("e"), wordsBox=$("w"), form=$("f"), box=$("c"), go=$("go");
+var link=/^#1\\.([0-9a-f]{16})\\.([A-Za-z0-9_-]{22})$/.exec(location.hash||"");
+// The secret leaves the address bar (and history) at once.
+if(location.hash){history.replaceState(null,"",location.pathname);}
+function device(){
+  var ua=navigator.userAgent, touch=(navigator.maxTouchPoints||0)>1;
+  if(/iPad/.test(ua)||(/Macintosh/.test(ua)&&touch)){return ["iPad","tablet"];}
+  if(/iPhone/.test(ua)){return ["iPhone","phone"];}
+  if(/Android/.test(ua)){return ["Android browser",/Mobile/.test(ua)?"phone":"tablet"];}
+  if(/Windows/.test(ua)){return ["Windows browser","laptop"];}
+  if(/Macintosh/.test(ua)){return ["Mac browser","laptop"];}
+  return ["Web browser","laptop"];
+}
+function deviceName(){
+  var n=device()[0];
+  return navigator.standalone?n+" home screen":n;
+}
+function stop(text){
+  wordsBox.hidden=true; note.textContent=""; err.textContent=text; form.hidden=false; go.disabled=false;
+}
+function send(path,body){
+  return fetch(path,{method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{"X-Jarvis-Client":"hud","Content-Type":"application/json"},body:JSON.stringify(body)})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(b){return [r.status,b];});});
+}
+var SAID={not_mesh:"Open this page over NordVPN Meshnet or Tailscale, from another device than the PC.",
+  gone:"This code no longer works. On your PC, press Sign in a browser again.",
+  card:"Your PC could not show the approval card. Try again.",
+  wrong_proof:"That code is not right. Check it, or press Sign in a browser again on your PC.",
+  claimed:"Another device already used this code. On your PC, deny the card, then start again."};
+function wait(k,pairId,nonce,misses){
+  setTimeout(function(){
+    send("/api/pair/collect",{pair_id:pairId,proof:collectProof(k,pairId,nonce)}).then(function(a){
+      var status=a[0], body=a[1];
+      if(status===202){wait(k,pairId,nonce,0);return;}
+      if(status===200){wordsBox.hidden=true;note.textContent="Signed in.";location.replace("/");return;}
+      if(status===503&&body.state==="approved"){wait(k,pairId,nonce,misses+1);return;}
+      stop(body.state==="denied"?"You said no on your PC. Nothing was signed in.":
+        "The sign-in ran out of time or was cancelled. On your PC, press Sign in a browser again.");
+    }).catch(function(){
+      if(misses<30){wait(k,pairId,nonce,misses+1);}
+      else{stop("Could not reach your PC. Is Meshnet on?");}
+    });
+  },2000);
+}
+function claim(method,k,pairId){
+  var random=new Uint8Array(16); crypto.getRandomValues(random);
+  var nonce=b64u(random), name=deviceName(), kind=device()[1];
+  var t=transcript(method,method==="qr"?pairId:"-",nonce,name);
+  var body={method:method,client:"browser",phone_nonce:nonce,name:name,kind:kind,proof:claimProof(k,t)};
+  if(method==="qr"){body.pair_id=pairId;}
+  form.hidden=true; err.textContent=""; note.textContent="Asking your PC\\u2026";
+  send("/api/pair/claim",body).then(function(a){
+    var status=a[0], got=a[1];
+    if(status!==202){stop(SAID[got.claimed?"claimed":got.reason]||"Your PC did not accept that. Start again on the PC.");return;}
+    if(got.pc_proof!==pcProof(k,t,got.pc_nonce)){stop("That did not come from your PC. Do not approve the card.");return;}
+    var mine=wordNumbers(k,t,got.pc_nonce).map(function(i){return WORDS[i];});
+    wordsBox.textContent=mine.join(" \\u00b7 "); wordsBox.hidden=false;
+    note.textContent="On your PC, check the card shows these same four words, then approve it.";
+    wait(k,got.pair_id,nonce,0);
+  }).catch(function(){stop("Could not reach your PC. Is Meshnet on?");});
+}
+go.addEventListener("click",function(){
+  var code=normaliseCode(box.value);
+  if(!code){err.textContent="The code is 8 letters and numbers, like K7QM-4TXD.";return;}
+  go.disabled=true; box.value=""; claim("code",codeKey(code),null);
+});
+box.addEventListener("keydown",function(ev){if(ev.key==="Enter"){go.click();}});
+if(link){claim("qr",unb64u(link[2]),link[1]);}else{form.hidden=false;}
+"""
+
+
+def scan_page(nonce: str, words: str) -> str:
+    """The page the QR code opens. `words` is the pairing word list, so the
+    browser works the four words out itself, as the phone does."""
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in to Atlas</title>
+<style nonce="{nonce}">{_STYLE}</style></head><body><main>
+<h1>Sign in to Atlas</h1>
+<p id="n" role="status" aria-live="polite"></p>
+<p id="w" hidden></p>
+<div id="f" hidden>
+<p>On your PC: Settings, Devices, <b>Sign in a browser</b>. Scan the QR code with this device's
+camera, or type the code shown under it here.</p>
+<input id="c" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+ aria-label="The code on your PC" placeholder="K7QM-4TXD">
+<button id="go" type="button">Sign in</button>
+<p class="s"><a href="/">Paste a device key instead</a></p>
+</div>
+<p id="e" role="alert"></p>
+<noscript><p>This page needs JavaScript.</p></noscript>
+</main><script nonce="{nonce}">
+(function(){{
+"use strict";
+var WORDS={json.dumps(words.split())};
+{SHA256_JS}
+{_SIGNIN_JS}
+}})();
+</script></body></html>"""
+
+
 # ---------------------------------------------------------------------- routes
+
+def _page_headers(nonce: str) -> list:
+    """A sign-in page may run only its own script and talk only to this PC."""
+    return [("Referrer-Policy", "no-referrer"),
+            ("X-Content-Type-Options", "nosniff"),
+            ("Content-Security-Policy",
+             f"default-src 'none'; script-src 'nonce-{nonce}'; "
+             f"style-src 'nonce-{nonce}'; connect-src 'self'; "
+             "frame-ancestors 'none'; base-uri 'none'")]
+
 
 def install(handler_cls, *, devices, token_ok, server=None) -> str:
     """Wrap `do_GET`/`do_POST`, and start https when there is a certificate.
@@ -493,6 +708,11 @@ def install(handler_cls, *, devices, token_ok, server=None) -> str:
             self._send(200, found.read_bytes(), ctype,
                        extra_headers=[("X-Content-Type-Options", "nosniff")])
             return True
+        if path == SIGNIN_PATH and _near(self):
+            nonce = secrets.token_urlsafe(16)
+            self._send(200, scan_page(nonce, " ".join(devices.WORDS)),
+                       "text/html; charset=utf-8", extra_headers=_page_headers(nonce))
+            return True
         if path not in ("/", "/index.html") or not _near(self):
             return False
         if token_ok(self):
@@ -512,13 +732,7 @@ def install(handler_cls, *, devices, token_ok, server=None) -> str:
             return True
         nonce = secrets.token_urlsafe(16)
         self._send(401, signin_page(nonce, cert_offered=have_certificate()),
-                   "text/html; charset=utf-8", extra_headers=[
-                       ("Referrer-Policy", "no-referrer"),
-                       ("X-Content-Type-Options", "nosniff"),
-                       ("Content-Security-Policy",
-                        f"default-src 'none'; script-src 'nonce-{nonce}'; "
-                        f"style-src 'nonce-{nonce}'; connect-src 'self'; "
-                        "frame-ancestors 'none'; base-uri 'none'")])
+                   "text/html; charset=utf-8", extra_headers=_page_headers(nonce))
         return True
 
     def do_GET(self):

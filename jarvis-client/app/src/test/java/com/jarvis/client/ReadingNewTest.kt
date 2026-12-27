@@ -55,6 +55,28 @@ class ReadingNewTest {
     }
 
     @Test
+    fun topicNotesAreReadAndChangedOneAtATime() {
+        val notes = ReadingNew.parseNotes(
+            obj(
+                """{"ok": true, "topics": [{"topic": "Garden", "lines": [{"id": "a1", "text": "Beds.", "held": true},
+                {"id": ""}]}, {"topic": "Empty", "lines": []}]}""",
+            ),
+        )
+        assertEquals(1, notes.topics.size)
+        assertEquals(true, notes.topics[0].lines[0].held)
+        assertEquals("""{"line":"a1","do":"keep"}""", ReadingNew.noteBody("a1", "keep"))
+        assertEquals("""{"line":"a1","do":"edit","text":"x"}""", ReadingNew.noteBody("a1", "edit", "x"))
+        assertEquals("""{"source":"chats","on":true}""", ReadingNew.onBody("chats", true))
+    }
+
+    @Test
+    fun emailNotesHaveTheirOwnPathAndLeaveOutSenders() {
+        assertEquals("/api/email-notes", ReadingNew.notesPath("email"))
+        assertEquals("/api/chat-notes", ReadingNew.notesPath("chats"))
+        assertEquals(null, ReadingNew.notesPath("photos"))
+    }
+
+    @Test
     fun theMissingLineMatchesTheDesktop() {
         val js = listOf(File("../../jarvis-desktop/src/reading-new-settings.js"), File("../jarvis-desktop/src/reading-new-settings.js"))
             .firstOrNull { it.exists() } ?: return

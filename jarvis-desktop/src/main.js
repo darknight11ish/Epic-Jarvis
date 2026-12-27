@@ -289,6 +289,7 @@ import { idFromJob, idFromLine, idsFromBody, idsFromRoute, mountUndoChange } fro
 import { historyFor, mountPromptCoach, withClarification } from "./prompt-coach-panel.js";
 // "Spending summaries" (2026-09-30): the table a spending answer announced.
 import { mountSpendingTable, tableIdFromBody, tableIdFromLine } from "./spending.js";
+import { mountVisualCard, visualIdFromBody, visualIdFromLine } from "./visual-chat.js";
 import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
@@ -372,6 +373,7 @@ import {
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
 import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
+import { emojiFromLine, drawReactions, withoutEmoji } from "./emoji-chat.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -440,6 +442,7 @@ const dom = {
   markRight: $("mark-right"),
   markWrong: $("mark-wrong"),
   answerMarkNote: $("answer-mark-note"),
+  emojiReact: $("emoji-react"),
   // The bar no longer offers a temporary-chat toggle (owner, 2026-10-27): the
   // one Incognito chip is #private below. The temporary marker strip stays -
   // it is still how a chat the PC itself made temporary (a game) says so.
@@ -618,6 +621,7 @@ const dom = {
   clipboardPrivacy: $("clipboard-privacy"),
   clipboardKeys: $("clipboard-keys"),
   spendingTable: $("spending-table"),
+  visualCard: $("visual-card"),
   undoChange: $("undo-change"),
   approvalPicture: $("approval-picture"),
   clipboardChip: $("attachment-clipboard"),
@@ -1173,6 +1177,21 @@ if (dom.spendingTable) {
 }
 
 /**
+ * A picture card under the newest answer (visual-chat.js; JARVIS-API.md
+ * section 270): the stream said `: jarvis-visual <id>`, so the card is asked
+ * for, drawn and offered to be saved. Held in memory only and dropped with
+ * the next question.
+ */
+let visualView = null;
+if (dom.visualCard) {
+  visualView = mountVisualCard(dom.visualCard, {
+    invoke: (command, args) => invokeStrict(command, args),
+    announce,
+    onChange: () => syncWindowHeight(),
+  });
+}
+
+/**
  * The Undo button under an answer that changed something (undo-change.js;
  * JARVIS-API.md section 132; the owner's pick of 2026-12-13). The answer
  * names its receipts (route line `undo`, `: jarvis-undo <id>`, or a note
@@ -1519,6 +1538,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   dom.answer.innerHTML = "";
   dom.answer.classList.remove("wellbeing-crisis");
   if (spendingView) spendingView.clear();
+  if (visualView) visualView.clear();
   if (undoChangeView) undoChangeView.clear();
   dom.cardStat.textContent = "";
   paintProblem(null, "");
@@ -1617,6 +1637,14 @@ function renderPreviousAnswer({ open = false } = {}) {
       renderMarkdown(p.answer)}</div></section>`).join("")
     + (above > 0 && above >= pairs.length ? line : "");
   dom.previousAnswerBody.querySelectorAll(".thread-q").forEach((p, i) => {
+    // Atlas's mark and your reaction (emoji-chat.js), added as text.
+    if (pairs[i].mark) p.append(` ${pairs[i].mark}`);
+    if (pairs[i].reaction) {
+      const said = document.createElement("p");
+      said.className = "thread-reaction";
+      said.textContent = `You reacted ${pairs[i].reaction}`;
+      p.parentElement?.append(said);
+    }
     p.append(" ", mineButton(pairs[i].question, `thread:${i}`));
   });
   if (open) scrollThreadToNewest();
@@ -4167,10 +4195,20 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-visual <id>`: a picture card to fetch and draw under this answer.
+    const visualId = visualIdFromLine(line);
+    if (visualId && visualView) visualView.arrived(visualId);
     // `: jarvis-buttons {json}`: buttons for the question the answer ends on,
     // drawn once the answer is done (answer-buttons.js).
     const buttons = buttonsFromLine(line);
     if (buttons) state.answerButtons = buttons;
+    // `: jarvis-emoji {json}`: Atlas's mark on the question, and the reactions
+    // this answer may get (emoji-chat.js).
+    const emoji = emojiFromLine(line);
+    if (emoji) {
+      state.emoji = { ...emoji, picked: "" };
+      paintEmojiMark();
+    }
     // `: jarvis-usage {json}`: token counts and speed, shown when done.
     const usage = usageFromLine(line);
     if (usage) state.answerUsage = usage;
@@ -4206,6 +4244,8 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  const bodyVisual = visualIdFromBody(chunk);
+  if (bodyVisual && visualView) visualView.arrived(bodyVisual);
   const bodyButtons = buttonsFromBody(chunk);
   if (bodyButtons) state.answerButtons = bodyButtons;
   // ...and the changes it made, for the Undo button.
@@ -4867,6 +4907,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // A new answer, so no id and no mark until the server gives it one.
   state.turnId = null;
   state.turnMark = "none";
+  state.emoji = null;
   paintAnswerMark();
   // Steps under answers (answer-steps.js): a new question starts its own list.
   state.answerSteps = [];
@@ -4887,6 +4928,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
+  if (visualView) visualView.clear();
   // ...and its Undo button: an Undo belongs under the answer that made it.
   if (undoChangeView) undoChangeView.clear();
   spokenUpTo = 0;
@@ -5100,7 +5142,42 @@ const TURN_LINE_PREFIX = "\u001fjarvis-turn:";
 /** ...and for the one that is X-Jarvis-Route's lane, where and gate. */
 const ROUTE_LINE_PREFIX = "\u001fjarvis-route:";
 
+/** Atlas's mark, after the question it was for. */
+function paintEmojiMark() {
+  if (!dom.youLine) return;
+  dom.youLine.querySelector(".emoji-mark")?.remove();
+  if (!state.emoji?.mark) return;
+  const span = document.createElement("span");
+  span.className = "emoji-mark";
+  span.textContent = ` ${state.emoji.mark}`;
+  span.title = "Atlas marked this";
+  dom.youLine.append(span);
+}
+
+/** Your reaction row, under a finished answer the PC offers one for. */
+function paintReactions() {
+  const offered = state.phase === "done" ? state.emoji?.react : null;
+  drawReactions(dom.emojiReact, offered, state.emoji?.picked, (emoji) => void sendReaction(emoji));
+}
+
+async function sendReaction(emoji) {
+  const chosen = state.emoji;
+  if (!chosen) return;
+  try {
+    await invokeStrict("react_answer", { conversationId: state.conversationId, emoji });
+  } catch (error) {
+    console.error("[jarvis] reaction failed:", error);
+    return;
+  }
+  if (chosen !== state.emoji) return; // a new answer has started
+  chosen.picked = emoji;
+  const pair = state.thread[state.thread.length - 1];
+  if (pair && pair.answer === state.buffer) pair.reaction = emoji;
+  paintReactions();
+}
+
 function paintAnswerMark() {
+  paintReactions();
   if (!dom.answerMark) return;
   const show = Boolean(state.turnId) && state.phase === "done" && !state.markUnavailable;
   dom.answerMark.hidden = !show;
@@ -5338,6 +5415,8 @@ function finishStream(phase, statusText) {
     );
     carried = state.carrySummary && question === FULLNESS_SUMMARY_ASK ? state.buffer : null;
     state.thread = addToThread(state.thread, question, state.buffer);
+    const marked = state.thread[state.thread.length - 1];
+    if (marked && state.emoji?.mark) marked.mark = state.emoji.mark;
     state.lastTurnAt = Date.now();
     // A note change left on its approval card: follow it, so this answer says
     // what really happened instead of "Waiting…" for ever.
@@ -5640,6 +5719,16 @@ listen("branch-chat", (event) => {
 listen("continue-chat", (event) => {
   const id = event && typeof event.payload === "string" ? event.payload : "";
   if (id) continueChat(id);
+});
+
+/* "Ask Atlas about this" on a reply pasted back onto a shared copy
+   (share-copy.js): the reply arrives as a FILE on the next question, so the
+   model reads it as material, never as instructions. Nothing is sent here. */
+listen("share-attach", (event) => {
+  const got = (event && event.payload) || {};
+  if (typeof got.text !== "string" || !got.text) return;
+  attachTake(new File([got.text], String(got.name || "reply.txt"), { type: "text/plain" }));
+  focusInput({ selectAll: false });
 });
 
 function chatsGoneElsewhere() {
@@ -6181,7 +6270,7 @@ let finishMoment = null;
  *  asterisk asterisk", and a code block (rarely useful spoken at all) is
  *  skipped rather than read character by character. */
 function stripMarkdownForSpeech(text) {
-  return text
+  return withoutEmoji(text) // an emoji is shown, never said
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")

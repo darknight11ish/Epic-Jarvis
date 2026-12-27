@@ -729,6 +729,7 @@ CORE_OWNER_WORDED = (
     ('What is What did I believe on this date??', 'memory-as-of'),
     ('What is Bring in old chats?', 'import-chats'),
     ('What is Your past chats?', 'history'),
+    ('What is Share a copy and paste the reply?', 'share-copy'),
     ('What is Search everywhere at once?', 'search-everywhere'),
     ('What is Read only new or changed things?', 'reading-new'),
     ('What is Chat tags?', 'chat-tags'),
@@ -809,8 +810,16 @@ CORE_OWNER_WORDED = (
     ('What is Animal options?', 'animal-options'),
     ('What is Face studio?', 'face-studio'),
     ('What is Watch a video together?', 'watch-together'),
+    ('What is Charts, flashcards and guides in chat?', 'picture-cards'),
+    ('What is Your subscription list?', 'subscription-list'),
+    ('What is Facebook posts kept ready?', 'facebook-drafts'),
+    ('What is View copy?', 'view-copy'),
     ('What is Story desk?', 'story-desk'),
+    ('What is Read your text messages?', 'read-texts'),
+    ('What is File cleaner?', 'file-cleaner'),
+    ('What is Screenshot search?', 'screenshot-search'),
     ('What is When Atlas speaks up?', 'speaks-up'),
+    ('What is Ask again, reply, or start a side chat from an answer?', 'chat-tools'),
     ('What is Set up Jarvis?', 'first-run'),
     ('What is First-time setup questionnaire?', 'setup-questionnaire'),
     ('What is Show or hide menus?', 'menu-visibility'),
@@ -878,6 +887,8 @@ CORE_OWNER_WORDED = (
     ('What is A short card, then Explain more?', 'card-summary'),
     ('What is A receipt for every change?', 'receipts'),
     ('What is Turn a drop-in module on or off by asking?', 'plugin-switch'),
+    ('What is Job helper?', 'job-helper'),
+    ('What is Stress-test a decision?', 'decision-lab'),
 )
 
 CORE_REGRESSION = (
@@ -1397,7 +1408,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 197
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 208
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1632,10 +1643,16 @@ def t_outside_the_catalogue_falls_through():
 # one picture into another format); 185 since 2026-12-12, the workout coach;
 # 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once.
 # 192 since 2026-12-16 (show me where to click); 191 since 2026-12-20, when hands off, routines and how full is this chat merged together.
-# 197 since 2026-12-26 (reading only new or changed things); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 201 since 2026-12-26 (reading only new or changed things, batched); 201 since 2026-12-26 (the subscription list, Facebook posts kept ready, View copy); 197 since 2026-12-26 (charts and flashcards in chat); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 197 since 2026-12-26 (reading texts); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 198 since 2026-12-26 (chat tools: ask again, reply, side chat, and reading only new or changed things);
+# 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 198 since 2026-12-26 (the file cleaner and reading new things, one each); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 199 since 2026-12-26 (screenshot search); 198 since 2026-12-26 (the file cleaner and reading new things, one each); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 197 since 2026-12-26 (Share a copy); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 197 rows", len(C.FEATURES) == 197,
+    check("the catalogue has its 208 rows", len(C.FEATURES) == 208,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

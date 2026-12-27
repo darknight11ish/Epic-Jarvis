@@ -45,12 +45,26 @@ def reply(text):
 
 def main() -> int:
     # --- study cards by asking -------------------------------------------------
-    for words in ("make study cards about the planets", "Make me 3 flashcards about photosynthesis",
-                  "can you create some study cards from that"):
-        got = reply(words)
-        check(f"{words!r} is answered in code", got[0] == "study_cards_ask", got)
-        check("...says nothing was saved and how to make them",
-              "Nothing was saved" in got[1] and "quiz" in got[1].lower(), got)
+    cards_on = Q._picture_cards_on
+    Q._picture_cards_on = lambda: False
+    try:
+        for words in ("make study cards about the planets", "Make me 3 flashcards about photosynthesis",
+                      "can you create some study cards from that"):
+            got = reply(words)
+            check(f"{words!r} is answered in code", got[0] == "study_cards_ask", got)
+            check("...says nothing was saved and how to make them",
+                  "Nothing was saved" in got[1] and "quiz" in got[1].lower(), got)
+        # With picture cards on (2026-12-26) the model can show plain
+        # flashcards as a card; asking to KEEP cards is still answered in code.
+        Q._picture_cards_on = lambda: True
+        got = reply("Make me 3 flashcards about photosynthesis")
+        check("with picture cards on, plain flashcards go to the model",
+              got[0] != "study_cards_ask", got)
+        got = reply("make study cards about the planets")
+        check("...but study cards to keep are still answered in code",
+              got[0] == "study_cards_ask", got)
+    finally:
+        Q._picture_cards_on = cards_on
     check("a note about study cards is still a note",
           reply("add to my note Exams: make study cards")[0] != "study_cards_ask")
 

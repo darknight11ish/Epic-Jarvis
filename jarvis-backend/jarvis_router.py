@@ -140,6 +140,12 @@ _PRIVATE_TERMS = [
     # count only as the owner's own: "my" or "our", with at most one word
     # between ("my Obsidian vault", "my meeting notes", "my bullet journal").
     r"\b(?:my|our)\s+(?:[\w'-]+\s+)?(?:vaults?|wikis?|notes?|journals?)\b",
+    # The owner's own text messages (2026-12-26: Atlas can now read them when
+    # asked, jarvis_texts.py). "my texts", "my new messages", "did Sam text
+    # me", "text message"; not a bare "text" or "message".
+    r"\b(?:my|our)\s+(?:(?:new|unread|latest|recent|last)\s+)?(?:texts|messages|text message)\b",
+    r"\btext messages?\b", r"\bsms\b", r"\btext(?:s|ed) (?:me|us)\b",
+    r"\b(?:did|has) [\w'-]+ text (?:me|us)\b",
     # Mood, mental health and crisis words (cutting-edge round 4, "Keep
     # distress off the cloud offer" - CLAUDE.md, 2026-09-27): missing here
     # entirely before this. A long distress message could otherwise reach

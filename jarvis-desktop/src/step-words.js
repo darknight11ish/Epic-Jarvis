@@ -52,6 +52,7 @@ export function stepText(data) {
  */
 export const HEADLINES = Object.freeze({
   calculator: "Doing the sums",
+  show_visual: "Drawing a card",
   memory_search: "Looking through memory",
   file_read: "Reading a file",
   shell_exec: "Running a command",

@@ -45,6 +45,7 @@ KT_TEST = REPO / "jarvis-client" / "app" / "src" / "test" / "java" / "com" / "ja
 
 STORE = (KT / "data" / "AppearanceStore.kt").read_text(encoding="utf-8")
 HOME = (KT / "ui" / "screens" / "HomeScreen.kt").read_text(encoding="utf-8")
+SIMPLE_HOME = (KT / "ui" / "screens" / "SimpleHome.kt").read_text(encoding="utf-8")
 APPEARANCE = (KT / "ui" / "screens" / "AppearanceScreen.kt").read_text(encoding="utf-8")
 LOOK_TEST = (KT_TEST / "data" / "LookTest.kt").read_text(encoding="utf-8")
 
@@ -114,7 +115,9 @@ def t_hide_it_is_still_an_option():
 def t_home_still_hides_it_when_asked():
     """The row is drawn from the setting, and the swipe still opens it."""
     check("Home shows the row when the setting says so, or when it was swiped open",
-          "val navPinned = state.navAlwaysShown && !shortScreen" in HOME
+          # Simple Home (2026-12-26) folds the row too, through SimpleHome.navPinned.
+          "val navPinned = SimpleHome.navPinned(state.navAlwaysShown, shortScreen, state.simpleHome)" in HOME
+          and "navAlwaysShown && !shortScreen && !simpleHome" in SIMPLE_HOME
           and "val navShown = navPinned || navOpen" in HOME)
     check("... and the swipe/tap toggle is still wired when it is hidden",
           "onNavToggle = if (navPinned) null else" in HOME)

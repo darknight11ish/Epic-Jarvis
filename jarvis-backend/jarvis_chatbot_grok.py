@@ -135,7 +135,7 @@ SITE = W.Site(
     sign_in_hosts=SIGN_IN_HOSTS,
     sign_in_paths='^/(?:sign-in|sign-up|login)(?:/|$)',
     chat_address='^/c/[\\w-]+/?$',
-    terms="xAI's terms restrict automated access.",
+    terms="xAI's terms forbid using bots to access Grok.",
     browser_env="JARVIS_GROK_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line

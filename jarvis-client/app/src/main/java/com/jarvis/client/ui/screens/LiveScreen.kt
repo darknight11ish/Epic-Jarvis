@@ -269,10 +269,24 @@ fun LiveScreen(
     val crisis by JarvisRuntime.chat.crisis.collectAsState()
     // A question card or numbered choices stand in for Live's own Yes/No chips.
     val liveChipsShown = if (choices.isEmpty() && answerButtons == null) chips else emptyList()
-    val hasExtras = choices.isNotEmpty() || answerButtons != null || cloudOffer != null || undoIds.isNotEmpty()
+    // This answer's picture card (2026-12-26): Live draws it as Home does.
+    val visualId by JarvisRuntime.chat.visualId.collectAsState()
+    val hasExtras = choices.isNotEmpty() || answerButtons != null || cloudOffer != null ||
+        undoIds.isNotEmpty() || visualId != null
     // Under the captions, in both layouts. A tap types words, as chat does,
     // and keeps Live open; it approves nothing.
     val extras: @Composable (String) -> Unit = { shownReply ->
+        // The card can arrive before any words do, so it does not wait for them.
+        if (!crisis && !LiveRules.isSideTalk(reply)) {
+            VisualAnswerBlock(
+                VisualAnswer(
+                    visualId = visualId,
+                    hidden = memoryHidden,
+                    load = { vid -> JarvisRuntime.visualCard(vid) },
+                    export = { card, format -> JarvisRuntime.exportVisual(card, format) },
+                ),
+            )
+        }
         if (shownReply.isNotBlank() && !LiveRules.isSideTalk(reply)) {
             if (!crisis) {
                 ChoiceButtons(choices, { id -> JarvisRuntime.liveTap(id) }, { JarvisRuntime.chat.dismissChoices() })

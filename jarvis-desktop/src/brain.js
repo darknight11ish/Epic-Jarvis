@@ -45,10 +45,13 @@ import {
 import "./day-counters.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
 import { NEEDS_INPUT, mountNeedsInput } from "./needs-input.js";
+import { mountViewCopy } from "./view-copy.js";
+import { mountMyLists } from "./my-lists.js";
 import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
@@ -5791,6 +5794,7 @@ function paintNotes() {
     onClose: closeNotesNote,
     onRename: renameNotesNote,
     onMove: moveNotesNote,
+    onShare: (path) => openShareCopy({ kind: "note", id: path, invoke, canAsk: true }),
     changing: notes.changing,
     // Formatting/toolbar edits belong to the page; a repaint must keep them.
     onDraft: (text) => {
@@ -6726,6 +6730,7 @@ function transcriptNode() {
     }
     if (chats.openFacts) t.append(factsTaughtNode(chats.openFacts));
     t.append(branchNode(chats.open));
+    t.append(shareNode(chats.open));
     t.append(findBar());
     const turns = el("div", "history-transcript-turns");
     turns.id = "history-transcript-turns";
@@ -6804,6 +6809,17 @@ async function showBranched(id) {
   chats.openId = null;
   await toggleConversation(id);
 }
+/** "Share a copy" (share-copy.js): only the owner's own chats with Jarvis,
+ *  never a support, chatbot or comparison record, and never while the
+ *  private lists are hidden - the PC refuses those too. */
+function shareNode(conv) {
+  const box = el("div", "row-actions history-share");
+  if (!CONTINUABLE_KINDS.includes(conv.kind) || (chats.view && chats.view.hidden)) return box;
+  box.append(button(SHARE_BUTTON, () => openShareCopy({ kind: "chat", id: conv.id, invoke, canAsk: true }),
+    { title: "Shows exactly what would leave. Atlas sends nothing." }));
+  return box;
+}
+
 function branchNode(conv) {
   const box = el("div", "row-actions history-branch");
   if (!conv.forkable || (chats.view && chats.view.hidden)) return box;
@@ -18629,6 +18645,14 @@ mountNeedsInput(document.getElementById("needs-input"), {
   toast,
   showing: () => state.view === "history" && !document.hidden,
 });
+// "Make a view copy" (view-copy.js), on History.
+mountViewCopy(document.getElementById("view-copy"), {
+  invoke,
+  toast,
+  showing: () => state.view === "history" && !document.hidden,
+});
+// "Subscriptions and posts" (my-lists.js), on Work.
+mountMyLists(document.getElementById("my-lists"), { invoke, toast });
 // "What left this PC" (outside-log.js): the list of outside connections, on Trust.
 { const n = document.getElementById("outside-log-note"); if (n) n.textContent = "Every time Atlas reached outside this PC: when, which feature, which service and how much. Never what was said, and never a password or key. This list stays on this PC."; }
 mountOutsideLog(document.getElementById("outside-log"), {

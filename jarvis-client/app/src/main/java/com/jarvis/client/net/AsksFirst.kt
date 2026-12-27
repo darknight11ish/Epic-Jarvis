@@ -386,7 +386,45 @@ object AsksFirst {
         val newOff: NewOff? = null,
         /** FULL GITHUB MODE (2026-11-25); null from a PC older than it. */
         val githubMode: GithubMode? = null,
+        /** GitHub shortcuts (2026-12-26); null from a PC older than them. */
+        val githubPrefs: GithubPrefs? = null,
     )
+
+    /** One GitHub shortcut row, in the PC's own words (`tools.github_prefs`). */
+    data class GithubPref(
+        val id: String,
+        val title: String,
+        val line: String,
+        val on: Boolean,
+        val waiting: Boolean,
+    )
+
+    data class GithubPrefs(val title: String, val note: String, val rows: List<GithubPref>)
+
+    const val GITHUB_PREF_PREFIX = "github_pref:"
+
+    /** The one row whose ON the phone may send: words only, no card. */
+    const val GITHUB_PREF_EXPLAIN = GITHUB_PREF_PREFIX + "explain"
+
+    const val GITHUB_PREF_ON = "On."
+    const val GITHUB_PREF_OFF = "Off."
+    const val GITHUB_PREF_PC_ONLY = "Turning this on is done on the PC."
+
+    /** What the button says, or null when the phone offers none (turning a
+     * shortcut ON is one card from the PC). */
+    fun githubPrefButton(r: GithubPref): String? = when {
+        r.waiting -> null
+        r.on -> "Turn off"
+        r.id == GITHUB_PREF_EXPLAIN -> "Turn on"
+        else -> null
+    }
+
+    /** The body for a row's button: only what [githubPrefButton] offers. */
+    fun githubPrefBody(r: GithubPref): String? {
+        if (githubPrefButton(r) == null || !r.id.startsWith(GITHUB_PREF_PREFIX)) return null
+        val id = JsonPrimitive(r.id).toString()
+        return "{\"tool\":$id,\"enabled\":${!r.on}}"
+    }
 
     /**
      * FULL GITHUB MODE as the PC sends it: `on`, `can_enable`, `effect` and
@@ -692,6 +730,22 @@ object AsksFirst {
                 where = m.text("where") ?: GITHUB_MODE_WHERE,
             )
         }
+        // GitHub shortcuts (2026-12-26): the PC's own rows and words.
+        val githubPrefs = (o["github_prefs"] as? JsonObject)?.let { g ->
+            val rows = (g["rows"] as? JsonArray)?.mapNotNull { el ->
+                val r = el as? JsonObject ?: return@mapNotNull null
+                val id = r.text("id")?.takeIf { it.startsWith(GITHUB_PREF_PREFIX) }
+                    ?: return@mapNotNull null
+                GithubPref(
+                    id = id,
+                    title = r.text("title") ?: id,
+                    line = r.text("line") ?: "",
+                    on = r.flag("on") == true,
+                    waiting = r.flag("waiting") == true,
+                )
+            } ?: return@let null
+            GithubPrefs(g.text("title") ?: "GitHub shortcuts", g.text("note") ?: "", rows)
+        }
         return Tools(
             label = label,
             detail = o.text("detail") ?: "",
@@ -701,6 +755,7 @@ object AsksFirst {
             notSwitchable = notSwitchable,
             newOff = newOff,
             githubMode = githubMode,
+            githubPrefs = githubPrefs,
         )
     }
 

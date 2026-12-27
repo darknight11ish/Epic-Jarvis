@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-my-lists-get"
+description = "Enables the my_lists_get command without any pre-configured scope."
+commands.allow = ["my_lists_get"]
+
+[[permission]]
+identifier = "deny-my-lists-get"
+description = "Denies the my_lists_get command without any pre-configured scope."
+commands.deny = ["my_lists_get"]

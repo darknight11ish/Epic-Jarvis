@@ -58,8 +58,16 @@ internal fun ReadingNewSection(canAct: Boolean) {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    var notes by remember { mutableStateOf<Map<String, ReadingNew.Notes>>(emptyMap()) }
 
     LaunchedEffect(reads) {
+        notes = listOf(ReadingNew.CHATS, ReadingNew.EMAIL).mapNotNull { id ->
+            val path = ReadingNew.notesPath(id) ?: return@mapNotNull null
+            when (val n = JarvisRuntime.sourceNotes(path)) {
+                is ApiResult.Ok -> id to ReadingNew.parseNotes(n.value)
+                is ApiResult.Failed -> null
+            }
+        }.toMap()
         when (val r = JarvisRuntime.reading()) {
             is ApiResult.Ok -> {
                 val problem = ReadingNew.problem(r.value)
@@ -85,19 +93,24 @@ internal fun ReadingNewSection(canAct: Boolean) {
     }
 
     val enabled = canAct && !busy
-    val send: (String) -> Unit = { body ->
+    // ONE change at a time, to a setting or a source, or to one note.
+    val run: (suspend () -> String) -> Unit = { call ->
         if (!busy) {
             busy = true
             said = null
             scope.launch {
                 try {
-                    said = JarvisRuntime.changeReading(body)
+                    said = call()
                 } finally {
                     busy = false
                     reads += 1
                 }
             }
         }
+    }
+    val send: (String) -> Unit = { body -> run { JarvisRuntime.changeReading(body) } }
+    val sendNote: (String, String) -> Unit = { path, body ->
+        run { JarvisRuntime.changeSourceNote(path, body) }
     }
 
     Section(ReadingNew.HEADING, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
@@ -132,7 +145,14 @@ internal fun ReadingNewSection(canAct: Boolean) {
                         }
                     }
                     for (source in v.sources) {
-                        key(source.id) { ReadingSourceBlock(source, enabled, send) }
+                        key(source.id) {
+                            ReadingSourceBlock(source, enabled, send)
+                            val path = ReadingNew.notesPath(source.id)
+                            val shown = notes[source.id]
+                            if (path != null && shown != null) {
+                                SourceNotesList(shown, enabled) { body -> sendNote(path, body) }
+                            }
+                        }
                     }
                 }
             }
@@ -168,6 +188,15 @@ private fun ReadingSourceBlock(source: ReadingNew.Source, enabled: Boolean, send
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,
     )
+    if (source.switchable) {
+        SwitchRow(
+            title = "${source.label} on",
+            detail = null,
+            checked = source.on,
+            enabled = enabled,
+            onChange = { want -> send(ReadingNew.onBody(source.id, want)) },
+        )
+    }
     SwitchRow(
         title = "Read new ${source.things}",
         detail = null,
@@ -206,21 +235,88 @@ private fun ReadingSourceBlock(source: ReadingNew.Source, enabled: Boolean, send
             Quiet("Read it again", enabled = enabled, onClick = { send(ReadingNew.leaveOutBody(source.id, left, false)) })
         }
     }
-    OutlinedTextField(
-        value = folder,
-        onValueChange = { folder = it },
-        singleLine = true,
-        label = { Text("A folder to leave out, like Holidays/Private") },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Quiet(
-        "Leave out",
-        enabled = enabled && folder.isNotBlank(),
-        onClick = {
-            send(ReadingNew.leaveOutBody(source.id, folder.trim(), true))
-            folder = ""
-        },
-    )
+    if (source.leaveHint.isNotEmpty()) {
+        OutlinedTextField(
+            value = folder,
+            onValueChange = { folder = it },
+            singleLine = true,
+            label = { Text(source.leaveHint) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Quiet(
+            "Leave out",
+            enabled = enabled && folder.isNotBlank(),
+            onClick = {
+                send(ReadingNew.leaveOutBody(source.id, folder.trim(), true))
+                folder = ""
+            },
+        )
+    }
+}
+
+/** A source's notes (chat topics, email by sender), each with Edit, Remove and, when held, Keep. */
+@Composable
+private fun SourceNotesList(notes: ReadingNew.Notes, enabled: Boolean, send: (String) -> Unit) {
+    val chrome = LocalChrome.current
+    var editing by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    if (notes.waiting) {
+        Text("Waiting for your yes on the approval card.", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+    if (notes.hidden) {
+        Text(
+            "The notes are hidden while your memory lists are hidden.",
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textMid,
+        )
+        return
+    }
+    for (topic in notes.topics) {
+        Gap(8)
+        Text(topic.topic, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
+        for (line in topic.lines) {
+            if (editing == line.id) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text("What this note should say") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Quiet(
+                    "Save",
+                    enabled = enabled && draft.isNotBlank(),
+                    onClick = {
+                        send(ReadingNew.noteBody(line.id, "edit", draft.trim()))
+                        editing = ""
+                    },
+                )
+                Quiet("Cancel", onClick = { editing = "" })
+            } else {
+                Text(
+                    if (line.held) "${line.text} (sensitive: waiting for your yes)" else line.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = chrome.textHi,
+                )
+                if (line.held) {
+                    Quiet("Keep", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "keep")) })
+                }
+                if (line.newer.isNotEmpty()) {
+                    Text("Newer: ${line.newer}", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    Quiet("Use the newer one", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "use_newer")) })
+                    Quiet("Keep mine", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "keep")) })
+                }
+                Quiet(
+                    "Edit",
+                    enabled = enabled,
+                    onClick = {
+                        editing = line.id
+                        draft = line.text
+                    },
+                )
+                Quiet("Remove", enabled = enabled, onClick = { send(ReadingNew.noteBody(line.id, "remove")) })
+            }
+        }
+    }
 }
 
 /** One choice of one setting: a radio, the PC's name for it, and its line. */

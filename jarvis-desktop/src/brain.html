@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="retirement.css" />
     <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="switches.css" />
+    <link rel="stylesheet" href="share-copy.css" />
     <script type="module" src="switches-on.js"></script>
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
@@ -668,6 +669,12 @@
               <h2>Pinned messages</h2>
               <div id="message-pins"></div>
             </div>
+            <!-- "Make a view copy" (view-copy.js; docs/SHARING-VIEW-ONLY-DESIGN.md):
+                 one locked file of what is ticked, behind the PC's own card. -->
+            <div class="card card-wide" id="view-copy-card">
+              <h2>Make a view copy</h2>
+              <div id="view-copy"></div>
+            </div>
             <div class="card card-wide" id="conversations-card" data-menu-id="brain.history.conversations">
               <h2>Conversations</h2>
               <p class="note">
@@ -924,6 +931,11 @@
                 <button id="widgets-make" class="btn small" type="submit">Make a preview</button>
               </form>
               <p class="note" id="widgets-hint">For example: "my next 3 reminders, my to-do count and a 10-minute timer button". You can also say "make me a widget showing ..." to Atlas. Show one on your desktop from the widget window's "Your widget" list, or on your phone's home screen as an Atlas widget.</p>
+            </div>
+            <!-- "Subscriptions and posts" (my-lists.js): the two lists, with buttons. -->
+            <div class="card card-wide" id="my-lists-card">
+              <h2>Subscriptions and posts</h2>
+              <div id="my-lists"></div>
             </div>
             <div class="card card-wide" id="coming-up-card" data-menu-id="brain.work.coming-up">
               <h2>Coming up</h2>

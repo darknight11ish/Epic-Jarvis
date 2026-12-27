@@ -5,7 +5,7 @@
  * last few"; backend jarvis_backup.py, backup.patch; JARVIS-API.md section
  * 44).
  *
- * Six Rust commands (src-tauri/src/backup.rs), Settings only:
+ * Rust commands (src-tauri/src/backup.rs), Settings only:
  *  - get_backup: GET /api/backup - the folder, a waiting card, the last
  *    backup and the last restore's outcome. A read.
  *  - set_backup_folder: the Windows folder picker (the same one "Folders
@@ -19,6 +19,10 @@
  *    left waiting. Same existing commit route, no new route, and no card for
  *    the same reason as "Back up now": the write is the owner's own click,
  *    code in hand.
+ *  - set_backup_stories(on): "also back up my story folders" (2026-12-27).
+ *    On is ONE approval card and is held on a stale link; off is instant.
+ *  - restore_stories(name, code): unpacks that backup's story copy into a NEW
+ *    folder. No card: it changes nothing that is already there.
  *  - list_backups: the files in the folder, newest first. A read.
  *  - preview_restore(name, code): decrypts to show counts and a date -
  *    never content. Changes nothing.
@@ -60,6 +64,7 @@ const WHICH_BACKUP = (at) => "This code opens only the backup made " +
   (at ? `${when(at)}` : "just now") + ". Every backup has its own code, so write the " +
   "date down next to it.";
 const NO_FOLDER_WHY = "Choose a folder before backing up.";
+const STALE = "The connection to Atlas is catching up, so nothing can be sent until it does.";
 /** The block a run the PHONE started puts here (2026-10-24). The deadline is
  * the backend's own `expires_at`, so the owner knows how long the code has;
  * and it says plainly that NOTHING has been written yet - the same line the
@@ -92,6 +97,8 @@ const el = {
   folderWhy: $("bk-folder-why"),
   now: $("bk-now"),
   last: $("bk-last"),
+  stories: $("bk-stories"),
+  storiesLine: $("bk-stories-line"),
   phone: $("bk-phone"),
   phoneWhen: $("bk-phone-when"),
   phoneCode: $("bk-phone-code"),
@@ -182,6 +189,27 @@ function keptWords(kept) {
     : "No backup has been made yet.";
 }
 
+/** The one line beside the Story folders button. */
+function storiesLine(info) {
+  if (info.waiting) return "Waiting for your approval on the PC.";
+  const size = info.desk
+    ? `${info.files} file${info.files === 1 ? "" : "s"}, ${info.words}`
+    : "no Story desk folder yet";
+  return info.on
+    ? `Backed up in a second locked file (${size}), kept for the newest ${info.keep} backups.`
+    : `Not backed up (${size}).`;
+}
+
+function paintStories() {
+  if (!el.stories) return;
+  const info = view.stories;
+  el.stories.closest(".row").hidden = !info;
+  if (!info) return;
+  el.storiesLine.textContent = storiesLine(info);
+  el.stories.textContent = info.on ? "Stop backing them up" : "Also back them up";
+  el.stories.disabled = busy || Boolean(info.waiting);
+}
+
 function restoreRow(b) {
   const li = node("li", "sc-gpu");
   li.append(node("span", "sc-gpu-name", when(b.at)));
@@ -196,10 +224,15 @@ function restoreRow(b) {
   const restore = node("button", "btn small", "Restore…");
   restore.type = "button";
   const out = node("p", "note", "");
-  preview.addEventListener("click", () => doPreview(b.name, codeInput.value, out));
+  const getStories = node("button", "btn small", "Get stories back");
+  getStories.type = "button";
+  getStories.hidden = true;
+  getStories.addEventListener("click", () => doGetStories(b.name, codeInput.value, out));
+  preview.addEventListener("click",
+    () => doPreview(b.name, codeInput.value, out, getStories));
   restore.addEventListener("click", () => doRestore(b.name, codeInput.value, out));
   const row = node("div", "row");
-  row.append(codeInput, preview, restore);
+  row.append(codeInput, preview, restore, getStories);
   li.append(row, out);
   return li;
 }
@@ -223,6 +256,7 @@ function paint() {
     : (!view.folder ? NO_FOLDER_WHY : "");
   el.folderWhy.hidden = !el.folderWhy.textContent;
   el.now.disabled = busy || !view.folder;
+  paintStories();
   // A run the PHONE started, waiting for this PC to write it. The read carries
   // only `{at, expires_at}` - never the code or the run id - so the code can
   // only be typed by someone holding it, which is the point: the write proves
@@ -412,7 +446,44 @@ async function finishPhone() {
   await load();
 }
 
-async function doPreview(name, code, out) {
+async function toggleStories() {
+  const on = !(view && view.stories && view.stories.on);
+  if (on && !live()) {
+    say(STALE, "bad");
+    return;
+  }
+  busy = true;
+  paint();
+  try {
+    const out = await TAURI.core.invoke("set_backup_stories", { on });
+    say(String((out && (out.message || out.error)) || "Done."),
+      out && out.ok === false ? "bad" : (out && out.waiting ? "" : "ok"));
+  } catch (error) {
+    say(problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await load();
+}
+
+async function doGetStories(name, code, out) {
+  if (!code) {
+    out.textContent = "Type the recovery code first.";
+    return;
+  }
+  out.textContent = "Unpacking your stories. This can take a while.";
+  try {
+    const resp = await TAURI.core.invoke("restore_stories", { name, code });
+    out.textContent = resp && resp.ok
+      ? String(resp.message)
+      : problemWords(resp && resp.error);
+  } catch (error) {
+    out.textContent = problemWords(error);
+  }
+}
+
+async function doPreview(name, code, out, getStories) {
+  if (getStories) getStories.hidden = true;
   if (!code) {
     out.textContent = "Type the recovery code first.";
     return;
@@ -438,6 +509,16 @@ async function doPreview(name, code, out) {
       if (leftOut.length) {
         warns.push(`${leftOut.join(", ")} ${leftOut.length === 1 ? "is" : "are"} NOT in this ` +
           "backup.");
+      }
+      // The story copy is a second file beside the backup (2026-12-27): say
+      // whether this one has it, and offer it only when it does.
+      const stories = counts.stories;
+      if (stories && stories.left_out) {
+        warns.push(`Your story folder is NOT backed up with it: ${stories.left_out}.`);
+      } else if (stories && stories.files) {
+        warns.push(`It also has a copy of your story folder (${stories.files} files), ` +
+          "which a restore does not touch.");
+        if (getStories) getStories.hidden = false;
       }
       out.textContent = `Made ${when(resp.created_at)}. ${dbs ? dbs + ". " : ""}` +
         `${counts.settings_files || 0} settings files, ${counts.notes_files || 0} notes.` +
@@ -520,6 +601,7 @@ if (el.section) {
     });
   }
   if (el.deleteOlder) el.deleteOlder.addEventListener("click", deleteOlder);
+  if (el.stories) el.stories.addEventListener("click", toggleStories);
   el.codeCopy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(el.code.textContent || "");

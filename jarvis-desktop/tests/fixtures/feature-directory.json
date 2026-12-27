@@ -33,6 +33,22 @@
       "not_a_control": true
     },
     {
+      "id": "chat-tools",
+      "title": "Ask again, reply, or start a side chat from an answer",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the follow up buttons",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "prompt-coach",
       "title": "Check a prompt before you send it",
       "group": "Talking",
@@ -801,6 +817,22 @@
       "not_a_control": true
     },
     {
+      "id": "share-copy",
+      "title": "Share a copy and paste the reply",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Share a copy and paste the reply",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "search-everywhere",
       "title": "Search everywhere at once",
       "group": "Memory",
@@ -1249,6 +1281,22 @@
       "not_a_control": true
     },
     {
+      "id": "decision-lab",
+      "title": "Stress-test a decision",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Stress-test a decision",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "github-watchlist",
       "title": "What's new on GitHub",
       "group": "Notes and files",
@@ -1393,6 +1441,38 @@
       "not_a_control": true
     },
     {
+      "id": "file-cleaner",
+      "title": "File cleaner",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the file cleaner",
+      "example_ok": true,
+      "where": "desktop Settings: limits; phone: limits",
+      "where_desktop": "limits",
+      "where_phone": "limits",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "screenshot-search",
+      "title": "Screenshot search",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on screenshot search",
+      "example_ok": true,
+      "where": "desktop Settings: limits; phone: limits",
+      "where_desktop": "limits",
+      "where_phone": "limits",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "notion-import",
       "title": "Import a Notion export into an Obsidian vault",
       "group": "Notes and files",
@@ -1425,6 +1505,38 @@
       "not_a_control": true
     },
     {
+      "id": "facebook-drafts",
+      "title": "Facebook posts kept ready",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Facebook posts kept ready",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "view-copy",
+      "title": "View copy",
+      "group": "Notes and files",
+      "surface": "desktop",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on View copy",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "spending",
       "title": "Spending summaries",
       "group": "Money and health",
@@ -1438,6 +1550,22 @@
       "where_desktop": "spending",
       "where_phone": "All features and abilities",
       "note": "Real switch/choice; multi-field typed path is planned and its setter proof is pending",
+      "not_a_control": true
+    },
+    {
+      "id": "subscription-list",
+      "title": "Your subscription list",
+      "group": "Money and health",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Your subscription list",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
       "not_a_control": true
     },
     {
@@ -1805,6 +1933,22 @@
       "where": "desktop Settings: devices; phone: points to the PC (security boundary)",
       "where_desktop": "devices",
       "where_phone": "points to the PC (security boundary)",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "read-texts",
+      "title": "Read your text messages",
+      "group": "Phone",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Read your text messages",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
       "note": "",
       "not_a_control": true
     },
@@ -2641,6 +2785,22 @@
       "not_a_control": true
     },
     {
+      "id": "picture-cards",
+      "title": "Charts, flashcards and guides in chat",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Charts, flashcards and guides in chat",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "calculator",
       "title": "Do arithmetic",
       "group": "The PC itself",
@@ -3086,6 +3246,22 @@
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
       "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "job-helper",
+      "title": "Job helper",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "planned",
+      "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on).",
+      "example": "turn on the job helper",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "Settings control still to come: the switch works in chat today (ONE card to turn it on).",
       "not_a_control": true
     },
     {

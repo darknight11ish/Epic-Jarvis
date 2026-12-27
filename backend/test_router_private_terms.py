@@ -429,6 +429,16 @@ def t_personal_life_stays_local_but_ordinary_tech_does_not():
         check(f"CONTROL {q!r} is not private", not RT.is_private(q))
 
 
+def t_the_owners_text_messages_stay_local():
+    # 2026-12-26: Atlas can read the phone's texts when asked (jarvis_texts.py).
+    for said in ("read my texts", "summarize my messages", "my new messages",
+                 "what did Sam text me", "did Mom text me", "Sam texted me",
+                 "that text message from Sam"):
+        check(f"{said!r} stays on this PC", RT.is_private(said))
+    for said in ("fix my text editor", "explain this text", "my commit messages"):
+        check(f"{said!r} is not a private text message", not RT.is_private(said))
+
+
 def t_an_ollama_cloud_model_is_never_local():
     """Ollama runs "-cloud" models through 127.0.0.1 but answers on
     ollama.com. Set as the "local" model, memory used to be injected into
@@ -499,6 +509,7 @@ if __name__ == "__main__":
                t_a_social_security_number_said_the_everyday_way,
                t_diagnos_is_private_only_in_a_medical_context,
                t_personal_life_stays_local_but_ordinary_tech_does_not,
+               t_the_owners_text_messages_stay_local,
                t_an_ollama_cloud_model_is_never_local,
                t_a_turn_carrying_the_screen_stays_local):
         print(f"\n--- {fn.__name__} ---")

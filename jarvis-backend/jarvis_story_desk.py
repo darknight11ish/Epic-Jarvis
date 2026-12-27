@@ -203,6 +203,12 @@ def _print():
     return jarvis_story_publish
 
 
+def _typing():
+    """"Type out this page": the words on a photo of a handwritten page, read on this PC."""
+    import jarvis_story_typing
+    return jarvis_story_typing
+
+
 def _tr():
     import jarvis_transcripts
     return jarvis_transcripts
@@ -2030,6 +2036,8 @@ def view(query: dict) -> tuple:
             return 200, audio(_person(query.get("person")), query.get("rec"), query.get("from"))
         if what == "file":
             return 200, _who().file_view(_person(query.get("person")), query.get("file"), query.get("from"))
+        if what == "typed":
+            return 200, _typing().typed_view(_person(query.get("person")), query.get("file"))
         if what == "page":
             path = _page(_person(query.get("person")), query.get("page"))
             text, sha = _page_text(path)
@@ -2051,12 +2059,12 @@ SLOW = ("feedback", "listen", "make", "dictate", "say", "aloud")
 
 
 def handle_post(body) -> tuple:
-    dos = {**DOS, **_who().DOS, **_cover().DOS, **_print().DOS}
+    dos = {**DOS, **_who().DOS, **_cover().DOS, **_print().DOS, **_typing().DOS}
     if not isinstance(body, dict) or not isinstance(body.get("do"), str) or body["do"] not in dos:
         return 400, {"ok": False, "said": "That is not something the Story desk can do."}
     verb = body["do"]
     try:
-        if verb in SLOW or verb in _who().SLOW or verb in _cover().SLOW:
+        if verb in SLOW or verb in _who().SLOW or verb in _cover().SLOW or verb in _typing().SLOW:
             return 200, {"ok": True, **dos[verb](body)}
         with _LOCK:
             return 200, {"ok": True, **dos[verb](body)}

@@ -7,6 +7,8 @@ import com.jarvis.client.localai.DeviceTiersAndroid
 import com.jarvis.client.localai.ModelStore
 import com.jarvis.client.localai.ModelStoreAndroid
 import com.jarvis.client.localai.SharedPrefsLocalAiFlags
+import com.jarvis.client.offline.PhoneOffline
+import com.jarvis.client.offline.PhoneOfflineAndroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,7 +24,9 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import com.jarvis.client.JarvisRuntime
 import java.io.IOException
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
@@ -92,18 +96,43 @@ object ModelDownloadAndroid {
             .cache(null)
             .dns(publicDns)
             .addNetworkInterceptor(publicOnly)
+            // The Offline switch (offline/PhoneOffline.kt): every hop, redirects included.
+            // Before DNS and the connection, so a refused request never connects.
+            .addInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.MODEL_DOWNLOAD))
+            .addNetworkInterceptor(PhoneOfflineAndroid.guard(PhoneOffline.Use.MODEL_DOWNLOAD))
             .build()
     }
 
     fun settings(context: Context): ModelDownloadSettings = ModelDownloadSettings(SharedPrefsLocalAiFlags(context))
 
+    /**
+     * The owner's "Allow this once" for the link being checked and downloaded
+     * now (offline/PhoneOffline.kt), or null. Taken when the check starts and
+     * dropped when that job ends, so it never covers another download.
+     */
+    @Volatile private var pass: PhoneOffline.Pass? = null
+
+    private fun Request.Builder.offlinePass(p: PhoneOffline.Pass?): Request.Builder =
+        tag(PhoneOffline.Pass::class.java, p)
+
+    /** Offline was turned on: a download running without the owner's "allow this once" stops. */
+    fun stopIfNotAllowed() {
+        val s = _state.value
+        if ((s is State.Downloading || s == State.Checking) && pass == null) cancel()
+    }
+
     /** Back to the empty form, unless a download is running. */
     fun reset() {
-        if (_state.value !is State.Downloading && _state.value != State.Checking) _state.value = State.Idle
+        if (_state.value !is State.Downloading && _state.value != State.Checking) {
+            _state.value = State.Idle
+            pass = null
+        }
     }
 
     /** Why nothing may download right now (no internet, or not on Wi-Fi while that rule is on), or null. */
-    internal fun networkProblem(context: Context): String? {
+    internal fun networkProblem(context: Context, pass: PhoneOffline.Pass? = null): String? {
+        PhoneOfflineAndroid.remember(context)
+        PhoneOfflineAndroid.problem(PhoneOffline.Use.MODEL_DOWNLOAD, pass)?.let { return it }
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return ModelDownloadWords.NO_NETWORK
         val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
             ?: return ModelDownloadWords.NO_NETWORK
@@ -137,13 +166,15 @@ object ModelDownloadAndroid {
         val name = ModelDownloadRules.fileName(clean) ?: run {
             _state.value = State.Failed(ModelDownloadWords.LINK_NOT_GGUF); return
         }
-        networkProblem(app)?.let { _state.value = State.Failed(it); return }
+        PhoneOfflineAndroid.remember(app)
+        pass = PhoneOfflineAndroid.takeNext(PhoneOffline.Use.MODEL_DOWNLOAD)
+        networkProblem(app, pass)?.let { _state.value = State.Failed(it); pass = null; return }
         _state.value = State.Checking
         job = scope.launch {
             val tier = DeviceTiersAndroid.read(app)
             val store = ModelStoreAndroid.forApp(app)
             val result = runCatching {
-                val request = Request.Builder().url(clean).head().header("User-Agent", AGENT).build()
+                val request = Request.Builder().url(clean).head().header("User-Agent", AGENT).offlinePass(pass).build()
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@runCatching Result.failure<Long?>(IOException(ModelDownloadWords.siteRefused(response.code)))
                     Result.success(
@@ -165,7 +196,11 @@ object ModelDownloadAndroid {
                 },
                 onFailure = { State.Failed(plain(it)) },
             )
-            if (thenDownload && _state.value is State.Checked) download(app)
+            if (thenDownload && _state.value is State.Checked) {
+                download(app)
+            } else if (_state.value !is State.Checked) {
+                pass = null
+            }
         }
     }
 
@@ -174,7 +209,7 @@ object ModelDownloadAndroid {
         val checked = _state.value as? State.Checked ?: return
         if (!checked.fits) return
         val app = context.applicationContext
-        networkProblem(app)?.let { _state.value = State.Failed(it); return }
+        networkProblem(app, pass)?.let { _state.value = State.Failed(it); pass = null; return }
         cancelled = false
         _state.value = State.Downloading(checked.name, 0L, checked.bytes)
         job = scope.launch {
@@ -182,7 +217,10 @@ object ModelDownloadAndroid {
             val cap = ModelDownloadRules.byteCap(checked.bytes, tier.maxModelBytes)
             var stream: CheckedStream? = null
             _state.value = try {
-                val request = Request.Builder().url(checked.link).get().header("User-Agent", AGENT).build()
+                val request = Request.Builder().url(checked.link).get().header("User-Agent", AGENT)
+                    // The bytes as they are, so "the rest from byte N" means the same N.
+                    .header("Accept-Encoding", "identity")
+                    .offlinePass(pass).build()
                 val running = client.newCall(request)
                 call = running
                 running.execute().use { response ->
@@ -194,7 +232,8 @@ object ModelDownloadAndroid {
                         if (total != null && total > tier.maxModelBytes) {
                             State.Failed(ModelDownloadWords.tooBig(total, tier.maxModelBytes))
                         } else {
-                            val checkedStream = CheckedStream(body.byteStream(), cap, checked.fingerprint)
+                            val bytes = resuming(request, response.header("ETag"), body.byteStream(), total)
+                            val checkedStream = CheckedStream(bytes, cap, checked.fingerprint)
                             stream = checkedStream
                             val result = ModelStoreAndroid.forApp(app).import(checked.name, total, checkedStream) { copied, all ->
                                 _state.value = State.Downloading(checked.name, copied, all)
@@ -211,6 +250,7 @@ object ModelDownloadAndroid {
                 State.Failed(stream?.let { refusal(it, plain(failure), cap) } ?: plain(failure))
             } finally {
                 call = null
+                pass = null
             }
         }
     }
@@ -219,6 +259,44 @@ object ModelDownloadAndroid {
     internal sealed interface Pinned {
         data object Ok : Pinned
         data class Refused(val words: String, val mismatch: Boolean = false) : Pinned
+    }
+
+    /**
+     * [first] as it is, or, when the owner leaves "resume downloads" on, a
+     * stream that asks the site for the rest after a dropped connection.
+     */
+    private fun resuming(request: Request, tag: String?, first: InputStream, total: Long?): InputStream {
+        val wanted = runCatching { JarvisRuntime.settings.downloadResume.value }.getOrDefault(true)
+        if (!wanted) return first
+        val strongTag = tag?.takeUnless { it.startsWith("W/") }
+        return ResumingStream(
+            first = first,
+            total = total,
+            reopen = { from ->
+                val again = request.newBuilder().header("Range", "bytes=$from-")
+                // The site sends the whole file instead if it has changed.
+                strongTag?.let { again.header("If-Range", it) }
+                val next = client.newCall(again.build())
+                call = next
+                if (cancelled) next.cancel()
+                val response = next.execute()
+                when {
+                    response.code == 206 &&
+                        ResumingStream.startsAt(response.header("Content-Range"), from) ->
+                        response.body?.byteStream() ?: run { response.close(); null }
+                    response.code >= 500 || response.code == 429 -> {
+                        response.close()
+                        throw IOException("the site is busy")
+                    }
+                    else -> {
+                        response.close()
+                        null
+                    }
+                }
+            },
+            mayRetry = { !cancelled },
+            pause = { tries -> Thread.sleep(ResumingStream.waitMs(tries)) },
+        )
     }
 
     /**
@@ -237,12 +315,13 @@ object ModelDownloadAndroid {
         target: File,
         register: (Call?) -> Unit,
         onProgress: (Long) -> Unit,
+        offlinePass: PhoneOffline.Pass? = null,
     ): Pinned {
         val part = File(target.parentFile, target.name + ".part")
         part.delete()
         var stream: CheckedStream? = null
         try {
-            val request = Request.Builder().url(link).get().header("User-Agent", AGENT).build()
+            val request = Request.Builder().url(link).get().header("User-Agent", AGENT).offlinePass(offlinePass).build()
             val running = client.newCall(request)
             register(running)
             running.execute().use { response ->
@@ -285,6 +364,7 @@ object ModelDownloadAndroid {
                 checked?.mismatch == true -> Pinned.Refused(SpeechModelWords.MISMATCH, mismatch = true)
                 checked?.overCap == true -> Pinned.Refused(SpeechModelWords.WRONG_SIZE)
                 failure.message == ModelDownloadWords.REDIRECT_REFUSED -> Pinned.Refused(ModelDownloadWords.REDIRECT_REFUSED)
+                failure is PhoneOffline.Refused -> Pinned.Refused(failure.message.orEmpty())
                 failure is UnknownHostException -> Pinned.Refused(ModelDownloadWords.NO_NETWORK)
                 else -> Pinned.Refused(ModelDownloadWords.failed())
             }
@@ -296,6 +376,7 @@ object ModelDownloadAndroid {
     /** Stops a running download; the half file is removed by the store. */
     fun cancel() {
         cancelled = true
+        pass = null
         call?.cancel()
         job?.cancel()
         _state.value = State.Failed(ModelDownloadWords.CANCELLED)
@@ -313,6 +394,7 @@ object ModelDownloadAndroid {
         cancelled -> ModelDownloadWords.CANCELLED
         failure.message == ModelDownloadWords.REDIRECT_REFUSED -> ModelDownloadWords.REDIRECT_REFUSED
         failure.message?.startsWith("The site answered") == true -> failure.message!!
+        failure is PhoneOffline.Refused -> failure.message.orEmpty()
         failure is UnknownHostException -> ModelDownloadWords.NO_NETWORK
         else -> ModelDownloadWords.failed()
     }

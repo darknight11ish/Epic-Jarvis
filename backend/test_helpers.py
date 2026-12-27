@@ -51,11 +51,15 @@ class V:
 check("on when the section is missing", H.enabled({}) is True)
 check("on when it says on", H.enabled({"helpers": {"enabled": "on"}}) is True)
 check("off when it says off", H.enabled({"helpers": {"enabled": "off"}}) is False)
-check("defaults", H.settings({}) == {"max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4},
+check("defaults", H.settings({}) == {"max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4,
+                                    "cloud_help": False},
       H.settings({}))
 got = H.settings({"helpers": {"max_helpers": 40, "helper_minutes": 0, "helper_rounds": "x"}})
 check("numbers are kept inside their bounds", got == {"max_helpers": 5, "helper_minutes": 1,
-                                                       "helper_rounds": 4}, got)
+                                                       "helper_rounds": 4, "cloud_help": False}, got)
+check("cloud help is on only when the line says on",
+      H.settings({"helpers": {"cloud_help": "on"}})["cloud_help"] is True
+      and H.settings({"helpers": {"cloud_help": "maybe"}})["cloud_help"] is False)
 
 # ---- every kind only reads ---------------------------------------------------------
 ACTING = {"send_email", "send_message", "send_text_message", "github_fix_and_push", "github_merge_pr",
@@ -627,6 +631,82 @@ for t in ("my helpers are coming tomorrow", "what are helpers", "helpers", "help
 check("helpers are not on a private chat's safe list", "helpers" not in getattr(Q, "_PRIVATE_SAFE_INTENTS", ()))
 check("the door's answer is never spoken as a change", "helpers" in Q.READ_ONLY_INTENTS)
 
+# ---- cloud help for one mini agent (2026-12-26) -----------------------------------------
+check("a files mini agent never asks the cloud", not H.wants_cloud({"kind": "files"}, {"state": "failed"}))
+check("a stopped mini agent is never offered cloud help",
+      not H.wants_cloud({"kind": "web"}, {"state": "stopped"}))
+check("a finished mini agent with a full report needs no cloud help",
+      not H.wants_cloud({"kind": "github"}, {"state": "done", "report": "x" * 400}))
+check("a mini agent that did not finish may be offered cloud help",
+      H.wants_cloud({"kind": "github"}, {"state": "failed"}) and
+      H.wants_cloud({"kind": "web"}, {"state": "done", "report": "almost nothing"}))
+check("a files piece is never routed to the cloud", H.cloud_offer("files")["ok"] is False)
+check("the kinds map web to research and GitHub to debugging (a code kind)",
+      H.CLOUD_KIND == {"web": "research", "github": "debugging"})
+
+PIECE = {"task": "Read why pull request 2199's checks fail", "kind": "github"}
+pk = H.cloud_packet(PIECE, {"report": "test_x fails"}, scrub=lambda t: (t.replace("sk-SECRET", "[hidden]"), 0))
+check("the packet holds only the instruction, the piece and what it found",
+      pk["ok"] and PIECE["task"] in pk["text"] and "test_x fails" in pk["text"] and JOB not in pk["text"])
+pk2 = H.cloud_packet(PIECE, {"report": "x"}, scrub=lambda t: (_ for _ in ()).throw(RuntimeError("no")))
+check("when the secret check cannot run, nothing is offered", pk2["ok"] is False)
+OFFER = {"ok": True, "pid": "openrouter_api", "model": "m1", "name": "OpenRouter", "host": "openrouter.ai"}
+words, detail, sent = H.cloud_card(2, OFFER, {"text": "short text", "hidden": 1})
+check("the card prints every word sent, the service, its address and its model",
+      "short text" in words and "OpenRouter" in words and "openrouter.ai" in words and "m1" in words
+      and sent == "short text" and "1 piece(s)" in words)
+import json as _json  # noqa: E402
+_, big, sent_big = H.cloud_card(1, OFFER, {"text": "y " * 4000, "hidden": 0})
+check("a long packet is cut to fit, and the card still prints all of what is sent",
+      len(_json.dumps(big)) <= H.CLOUD_DETAIL_LIMIT and sent_big in big["text"], len(_json.dumps(big)))
+
+cloud_cards, sends = [], []
+
+
+def cloud_yes(action, detail, prompt):
+    cloud_cards.append((action, prompt))
+    return V(True)
+
+
+def cloud_no(action, detail, prompt):
+    cloud_cards.append((action, prompt))
+    return V(False, "denied")
+
+
+def turn_fail_github(messages, gate, tools, rounds):
+    return {"answer": "", "tools_ran": []}
+
+
+def run_cloud(on, gate2, offer=lambda k: OFFER, stopped=lambda: ""):
+    ran.clear(); cloud_cards.clear(); sends.clear()
+    H._forget_for_tests()
+    H.chat_start(JOB, enabled_now=True, spawn=False, stopped="", cfg=dict(CFG, cloud_help=on),
+                 model=model_split(THREE), gate=gate_yes, turn=turn_fail_github, web_on=lambda: True,
+                 cloud_gate=gate2, cloud_offer=offer, cloud_stopped=stopped,
+                 scrub=lambda t: (t, 0),
+                 cloud_send=lambda o, t: sends.append(t) or "PR 2199 fails at test_x line 40.")
+    return H.chat_status()
+
+
+ans = run_cloud(False, cloud_yes)
+check("with cloud help off, no cloud card and nothing sent", not cloud_cards and not sends)
+ans = run_cloud(True, cloud_no)
+check("with cloud help on, ONE card per mini agent that did not finish",
+      [a for a, _ in cloud_cards] == ["helpers_cloud_help"] * 3, cloud_cards)
+check("a no on the cloud card sends nothing, and the answer says so",
+      not sends and "the card was not approved" in ans, ans)
+ans = run_cloud(True, cloud_yes)
+check("a yes sends exactly the words the card printed, once each",
+      len(sends) == 3 and all(t in p for t, (_, p) in zip(sends, cloud_cards)), (len(sends), len(cloud_cards)))
+check("the cloud answer reaches the report, marked as cloud help",
+      "cloud help from OpenRouter" in ans and H.last_read_web() is True, ans)
+ans = run_cloud(True, cloud_yes, offer=lambda k: {"ok": False, "why": "no cloud service is chosen in the Presets menu"})
+check("with no service ready, no card and the answer says why",
+      not cloud_cards and not sends and "no cloud service is chosen" in ans, ans)
+ans = run_cloud(True, cloud_yes, stopped=lambda: "Lockdown is on")
+check("Lockdown stops cloud help before any card", not cloud_cards and not sends and "Lockdown is on" in ans)
+H._forget_for_tests()
+
 # ---- the shipped rows -----------------------------------------------------------------
 import ast  # noqa: E402
 import tomllib  # noqa: E402
@@ -663,10 +743,13 @@ for toml in (HERE / "rebuilt" / "jarvis-framework.toml", ROOT / "jarvis-backend"
     check(f"{toml.parent.name}: the card's tier is ask",
           doc.get("autonomy", {}).get("tiers", {}).get("helpers_start") == "ask")
     check(f"{toml.parent.name}: the [helpers] section ships on with its numbers",
-          doc.get("helpers") == {"enabled": "on", "max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4},
+          doc.get("helpers") == {"enabled": "on", "max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4,
+                                 "cloud_help": "off"},
           doc.get("helpers"))
     check(f"{toml.parent.name}: the module reads those numbers as shipped", H.enabled(doc) and
-          H.settings(doc) == {"max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4})
+          H.settings(doc) == {"max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4, "cloud_help": False})
+    check(f"{toml.parent.name}: the cloud help card's tier is ask",
+          doc.get("autonomy", {}).get("tiers", {}).get("helpers_cloud_help") == "ask")
 import jarvis_face_extras as FX  # noqa: E402
 for _row in H.CHECK_INS:
     check("the check-in question is short enough to be said", len(_row["ask"].split()) <= 14, _row["ask"])
@@ -690,14 +773,32 @@ check("the card's short words say what it starts", "mini agents" in CW.summary_f
 tree = ast.parse((HERE / "jarvis_helpers.py").read_text(encoding="utf-8"))
 called = {n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", "") for n in ast.walk(tree)
           if isinstance(n, ast.Call)}
-check("it never writes a file", not ({"open", "write_text", "write_bytes", "mkdir"} & called), called)
+builtin = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+check("it never writes a file", "open" not in builtin and not ({"write_text", "write_bytes", "mkdir"} & called),
+      called)
 check("it never reads memory, email or files itself",
       not ({"recall", "search_memory", "email_read", "read_text"} & called))
 imported = {a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))
             for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-check("it never imports a cloud chatbot or a sender",
-      not {m for m in imported if m and ("chatbot" in m or "email" in m or "messaging" in m or "cloud" in m)},
+def _imports_in():
+    got = {}
+    for f in ast.walk(tree):
+        if isinstance(f, ast.FunctionDef):
+            for n in ast.walk(f):
+                if isinstance(n, ast.Import):
+                    for a in n.names:
+                        got.setdefault(a.name, set()).add(f.name)
+    return got
+
+
+_where_cloud = _imports_in()
+check("it never imports a sender of mail or messages", not {m for m in imported if m and ("email" in m or "messaging" in m)},
       imported)
+check("the cloud modules are imported ONLY by the cloud help step",
+      all(fns <= {"cloud_offer", "_cloud_send"} for m, fns in _where_cloud.items() if "chatbot" in m or "cloud" in m)
+      and not any(("chatbot" in (a.name or "") or "cloud" in (a.name or ""))
+                  for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names),
+      {m: f for m, f in _where_cloud.items() if "chatbot" in m or "cloud" in m})
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

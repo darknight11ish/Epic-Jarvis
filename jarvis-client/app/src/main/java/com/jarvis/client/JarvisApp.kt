@@ -77,6 +77,9 @@ class JarvisApp : Application() {
         // draws. Once per process; see GpuProbe.
         GpuProbe.start()
 
+        // Atlas in the share sheet's top row ("reach Atlas anywhere").
+        com.jarvis.client.platform.ShareShortcut.publish(this)
+
         // Place reminders (2026-12-12): Android forgets proximity alerts when the
         // app is updated, so the saved ones are handed back at every start.
         // Nothing is asked and nothing leaves the phone.

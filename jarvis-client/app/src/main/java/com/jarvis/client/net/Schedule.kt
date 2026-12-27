@@ -417,6 +417,8 @@ object Schedule {
         // A scheduled mode (backend jarvis_scheduled_modes.KIND): the row's
         // title is the steps in the owner's own words.
         "mode" -> "scheduled mode"
+        // Reading new texts on the owner's schedule (backend jarvis_texts.KIND).
+        "texts_check" -> "text check"
         else -> kind
     }
 

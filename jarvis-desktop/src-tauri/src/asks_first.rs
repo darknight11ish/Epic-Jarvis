@@ -122,6 +122,31 @@ pub(crate) const GITHUB_TOOLS_GROUP: &str = "github_tools_group";
 /// `403 pc_only` from anywhere else; OFF is one click from either app.
 pub(crate) const GITHUB_MODE: &str = "github_mode";
 
+/// The GitHub shortcut rows (2026-12-26, the PC's `tools.github_prefs`): the
+/// same route with this in front of the row's key. Turning a shortcut on is one
+/// card on the PC; off is instant. Merging by itself is only ever turned off here.
+pub(crate) const GITHUB_PREF: &str = "github_pref:";
+
+/// Whether `key` (after [`GITHUB_PREF`]) is a row the PC can switch this way.
+fn github_pref_ok(key: &str, enabled: bool) -> bool {
+    if matches!(key, "explain" | "job_card" | "skip_low_risk") {
+        return true;
+    }
+    let Some(repo) = key.strip_prefix("auto_merge:") else {
+        return false;
+    };
+    let part = |p: &str| {
+        !p.is_empty()
+            && p.len() <= 100
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    };
+    !enabled
+        && repo
+            .split_once('/')
+            .is_some_and(|(owner, name)| part(owner) && part(name))
+}
+
 /// The two row ids [`tool_body`] accepts that are NOT model tools: the master
 /// GitHub group switch and Full GitHub mode. Every OTHER id must be on
 /// [`TOOLS_SWITCHABLE`] to be turned on.
@@ -145,7 +170,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 95] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -164,6 +189,8 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "protect_from_jarvis",
     "github_search",
     "send_file_to_phone",
+    // Writing to the calendar from chat (2026-12-26, PR 2500)
+    "calendar_write",
     // The Obsidian vault's three composites (2026-11-30, PR-N1)
     "vault_read",
     "vault_write",
@@ -205,6 +232,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     "propose_plan",
     "change_setting",
     "feature_guide",
+    "show_visual",
     "project_read",
     // The two local, cardless pre-push gates (2026-11-10, wave 16E): the
     // review packet and the repository record check. The switch is the only
@@ -425,6 +453,12 @@ pub(crate) fn choice_body(action: &str, choice: &str) -> Result<serde_json::Valu
 /// every real tool name is sent, and the PC itself decides (200 and the line is
 /// removed, or its own 403 when nothing is on by that name).
 pub(crate) fn tool_body(tool: &str, enabled: bool) -> Result<serde_json::Value, String> {
+    if let Some(key) = tool.strip_prefix(GITHUB_PREF) {
+        if !github_pref_ok(key, enabled) {
+            return Err(TOOLS_NOT_ON_LIST.to_string());
+        }
+        return Ok(serde_json::json!({ "tool": tool, "enabled": enabled }));
+    }
     if !plausible_tool_name(tool) {
         return Err(TOOLS_NOT_ON_LIST.to_string());
     }
@@ -653,7 +687,7 @@ pub(crate) fn tools_many_body(tools: &[String]) -> Result<serde_json::Value, Str
         return Err("At most 60 abilities on one card - untick a few.".to_string());
     }
     for tool in tools {
-        if tool == GITHUB_TOOLS_GROUP || tool == GITHUB_MODE {
+        if tool == GITHUB_TOOLS_GROUP || tool == GITHUB_MODE || tool.starts_with(GITHUB_PREF) {
             return Err(TOOLS_NOT_ON_LIST.to_string());
         }
         tool_body(tool, true)?;
@@ -932,6 +966,15 @@ mod tests {
         // and it is a different name from the group switch it sits beside.
         assert!(!TOOLS_SWITCHABLE.contains(&GITHUB_MODE));
         assert_ne!(GITHUB_MODE, GITHUB_TOOLS_GROUP);
+        for key in ["explain", "job_card", "skip_low_risk"] {
+            let id = format!("github_pref:{key}");
+            assert_eq!(tool_body(&id, true).unwrap()["tool"], id.as_str());
+            assert!(tool_body(&id, false).is_ok());
+        }
+        assert!(tool_body("github_pref:auto_merge:Octo/blog.io", false).is_ok());
+        assert!(tool_body("github_pref:auto_merge:octo/blog", true).is_err());
+        assert!(tool_body("github_pref:auto_merge:octo", false).is_err());
+        assert!(tool_body("github_pref:anything", false).is_err());
     }
 
     #[test]

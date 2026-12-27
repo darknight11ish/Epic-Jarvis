@@ -630,6 +630,32 @@ TOOL_TASKS = {
     "github_issue_edit": "GitHub: changing an issue{n}",
 }
 
+#: The two tools that do several stages under one name. A check or a copy can
+#: run for many minutes, so the label says which stage it is in. The stage is
+#: looked up in this table and never shown itself: an unknown one keeps the
+#: tool's ordinary label above.
+STAGE_TASKS = {
+    "github_fix_and_push": {
+        "prepare": "GitHub: copying pull request{n}",
+        "conflict": "GitHub: sorting out a clash in pull request{n}",
+        "read": "GitHub: reading the fix copy{n}",
+        "search": "GitHub: searching the fix copy{n}",
+        "write": "GitHub: changing a file for pull request{n}",
+        "edit": "GitHub: changing a file for pull request{n}",
+        "check": "GitHub: running the tests for pull request{n}",
+        "push": "GitHub: sending the fix for pull request{n}",
+    },
+    "github_open_pr": {
+        "prepare": "GitHub: copying the project for a new pull request",
+        "read": "GitHub: reading the new copy",
+        "search": "GitHub: searching the new copy",
+        "write": "GitHub: changing a file in the new copy",
+        "edit": "GitHub: changing a file in the new copy",
+        "check": "GitHub: running the tests on the new copy",
+        "open": "GitHub: opening a pull request",
+    },
+}
+
 #: The longest task label a generic tool's own plain words are cut to. The
 #: backend's activity line caps at jarvis_events.ACTIVITY_TASK_MAX (80); this
 #: keeps the floating box's one-line title shorter still.
@@ -692,6 +718,9 @@ def tool_task(tool: str, args=None) -> str:
     if not name:
         return ""
     template = TOOL_TASKS.get(name)
+    if name in STAGE_TASKS and isinstance(args, dict):
+        stage = str(args.get("stage") or "").strip().lower()
+        template = STAGE_TASKS[name].get(stage, template)
     if template is None:
         if name.startswith("github_"):
             return "GitHub: working on GitHub"

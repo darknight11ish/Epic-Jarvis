@@ -135,6 +135,8 @@ class VoiceSession(
     private val onQuickStopCommand: (suspend (QuickStop.Change) -> String?)? = null,
     /** "Update my phone", spoken: true when the phone has taken it on (nothing is sent). */
     private val onPhoneUpdateCommand: ((String) -> Boolean)? = null,
+    /** "update Atlas" with no device named: the line to say, or null when not these words. */
+    private val onUpdateAtlasCommand: ((String) -> String?)? = null,
     /**
      * "Open Clock and ..." spoken (screen control, 2026-12-25): the line to
      * say when the phone has taken it on, null for an ordinary question.
@@ -1947,6 +1949,14 @@ class VoiceSession(
             setPhase(turn, Phase.THINKING)
             speaker.arm()
             runCatching { sayLine("Checking for a newer version of this phone's app. It shows in the chat.") }
+            setPhase(turn, Phase.OFF)
+            return heard
+        }
+        // "update Atlas" with no device named (2026-12-26): the owner's setting.
+        onUpdateAtlasCommand?.invoke(text)?.let { line ->
+            setPhase(turn, Phase.THINKING)
+            speaker.arm()
+            runCatching { sayLine(line) }
             setPhase(turn, Phase.OFF)
             return heard
         }

@@ -83,13 +83,14 @@ class SpeechModelFilesTest {
     fun itStartsOnlyFromATapAndUsesTheSameClient() {
         val download = source("SpeechModelDownload.kt")
         assertTrue("through the shared client", download.contains("ModelDownloadAndroid.fetchPinned("))
-        assertTrue("the same Wi-Fi and network rule", download.contains("ModelDownloadAndroid.networkProblem(app)"))
+        assertTrue("the same Wi-Fi and network rule", download.contains("ModelDownloadAndroid.networkProblem(app, allowed)"))
         for (word in listOf("WorkManager", "AlarmManager", "BOOT_COMPLETED", "JobScheduler", "OkHttpClient")) {
             assertFalse("$word in SpeechModelDownload", download.contains(word))
         }
         val part = source("SpeechModelPart.kt")
         assertEquals(1, Regex(Regex.escape("SpeechModelDownload.download(")).findAll(part).count())
-        assertTrue(part.contains("Primary(SpeechModelWords.button(), onClick = { SpeechModelDownload.download(context) })"))
+        // The button's own tap, asked "Allow this once" first while the phone is offline.
+        assertTrue(part.contains("offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.MODEL_DOWNLOAD) { SpeechModelDownload.download(context) }"))
         val screen = File("src/main/java/com/jarvis/client/localai/LocalAiScreen.kt").readText()
         // The screen starts it only inside the switch's own tap.
         assertEquals(1, Regex(Regex.escape("SpeechModelDownload.download(")).findAll(screen).count())
