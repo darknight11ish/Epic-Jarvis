@@ -26,6 +26,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## Asking you first
 
+- **Chores off you, not your choices.** I take chores off you, not your choices. I offer and you decide. I teach when you want to learn, stay honest, never guilt you or act like a person who needs you, and my offers can be switched off.  
+  *Who and when:* You picked it on 27 December 2026.  
+  *Change it:* Set Coaching to Off in Settings to stop the week in review asking what to hand over. Say "teach me how to" and a task to learn it yourself.
 - **No "approve all" button.** Each request gets its own yes or no.  
   *Who and when:* The record does not say who decided it. It is a standing rule of the project; no date is recorded either.  
   *Change it:* This one is fixed: no switch turns it off.
@@ -113,6 +116,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 27 December 2026, Chores off you, not your choices: You added it.
 - 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.

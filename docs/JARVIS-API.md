@@ -37536,9 +37536,20 @@ scheduler's own `fired_since`), and how many days of the week hold a mood row
 the review day, so it is the week that passed. A count that could not be read
 prints "not read on this PC", never a confident zero.
 
+Since 2026-12-27 it also shows progress on the active goals and asks "What would
+you like to hand over next?", with at most one idea: the next open step of a
+goal, else a plain to-do at least 14 days old, each as a sentence to say back.
+It sets nothing up, and there are no streaks or scores. With Coaching set to Off
+or paused, it asks nothing.
+
+"Teach me how to ..." (also "walk me through ...", "show me how to ...") adds one
+line for the model: give one step at a time, let the owner do it, and change or
+send nothing unless asked. "Teach me about ..." still opens a lesson (the quiz
+tool's teach mode). No route, card or setting.
+
 | Route | What it does | Card |
 |---|---|---|
-| `GET /api/habits/week` | the four counts above, the renderer's own text, and whether the review job is on | none |
+| `GET /api/habits/week` | the four counts above, `goals` (`text`, `done`, `total` for up to 3 active goals), `ask_hand_over`, `hand_over` (at most one idea, or ""), the renderer's own text, and whether the review job is on | none |
 | `POST /api/habits/week/start` | turns the review on: ONE repeating job of kind `week_review`, at once | **none** - the same `plain_repeat` class as a repeating reminder |
 | `POST /api/habits/week/stop` | turns it off, in one tap | none |
 

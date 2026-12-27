@@ -235,6 +235,19 @@ RULES = (
        "you", "The record calls it your decision, from 25 September 2026.", _KEEP,
        ("docs/ARCHITECTURE.md", "A temporary chat uses and makes no memory"),
        r"(?:temporary|private|incognito) chats?"),
+    _r("growth", "asking", "Chores off you, not your choices",
+       "I take chores off you, not your choices. I offer and you decide. I teach when "
+       "you want to learn, stay honest, never guilt you or act like a person who needs "
+       "you, and my offers can be switched off.",
+       "You said you do not want a user getting dumbed down or overly reliant on a "
+       "program like Atlas.",
+       "picked", "You picked it on 27 December 2026.",
+       "Set Coaching to Off in Settings to stop the week in review asking what to hand "
+       "over. Say \"teach me how to\" and a task to learn it yourself.",
+       ("docs/ARCHITECTURE.md", "Atlas takes chores off you, not your choices"),
+       r"chores|(?:over.?)?relian(?:t|ce)|depend(?:ent|ence|ing) on (?:you|atlas)|"
+       r"dumb(?:ed|ing)? down|teach(?:ing)? me",
+       changed=(("2026-12-27", "You added it."),)),
     _r("mood", "memory", "Habits and moods are never learned",
        "What you log as a habit or a mood stays in that log. It never becomes a saved "
        "fact about you.",
@@ -406,7 +419,8 @@ _BY_ID = {r["id"]: r for r in RULES}
 
 #: The rules whose reason is written in the record itself, not worked out later.
 _WHY_RECORDED = frozenset({"own_words", "corrections", "reworded", "old_chats", "mood",
-                           "erase", "measured", "modes", "outside_text"})
+                           "erase", "measured", "modes", "outside_text",
+                           "growth"})
 
 
 # --------------------------------------------------------------------------

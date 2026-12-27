@@ -179,5 +179,15 @@ h = A.multi_request_hint("what is 12 times 12, what's the capital of France, and
 check("model path gets a several-requests line", "3 separate requests" in h and "(3) how many tokens" in h, h)
 check("one request gets no line", A.multi_request_hint("what's the weather") == "")
 
+# "Teach me how to ..." on any task asks the model to walk him through it.
+for said in ("teach me how to cook rice", "can you teach me to write a cover letter?",
+             "walk me through making a budget", "draft the email and teach me"):
+    check("teach me: %r gets the walk-through line" % said,
+          "one step at a time" in A.teach_me_hint(said))
+for said in ("teach me about photosynthesis", "walk me through my day", "quiz me",
+             "remind me to teach my sister piano", "walk me through everything on my calendar",
+             "walk me through morning briefing"):
+    check("teach me: %r is left as it was" % said, A.teach_me_hint(said) == "")
+
 print("\n%d passed, %d skipped, %d failed" % (len(PASSED), 0, len(FAILS)))
 sys.exit(1 if FAILS else 0)
