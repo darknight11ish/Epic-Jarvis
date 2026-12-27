@@ -1,5 +1,8 @@
 # What the desktop half of "approval cards read short" still needs
 
+**Built 2026-12-27** (`card-fold.js`, `card_prefs.rs`, `card-prefs-settings.js`).
+What follows is the plan as it was written, kept for the record.
+
 Written 2026-10-10 for the conversation that owns `jarvis-desktop/` and
 `src-tauri/`. **Nothing in those two folders was edited by the branch that
 wrote this page** (`feat/cards-read-short`) - the owner's brief for that branch

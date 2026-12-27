@@ -1,0 +1,1 @@
+- **Approval cards start short on the PC too.** The PC's cards now show one plain line and an "Explain more" button, as the phone's already do; a card that cannot be undone, or that leaves the PC, cannot be approved until you have opened it. Settings -> Approval cards, or saying "show the whole approval card", brings back the whole card, and the choice is shared by both apps.

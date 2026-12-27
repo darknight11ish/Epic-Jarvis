@@ -26516,6 +26516,10 @@ and the phone's `net/CardSummary.kt` + `ui/screens/ApprovalCardsPlate.kt` +
 `CardSummaryTest.kt`. **This section exists because the route and the two fields
 were not written down anywhere else.**
 
+**The PC draws it too (2026-12-27):** the bar (`card-fold.js`), the HUD page and
+Settings -> Approval cards (`card_prefs.rs`, `card-prefs-settings.js`) read the
+same route, so one choice covers both apps.
+
 ### 127.1 One line first, the whole card one tap away
 
 Every pending row already carried `notice` (`approval-notice.patch`, §3). It now

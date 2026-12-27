@@ -3,7 +3,7 @@
 The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
+`features/features.json` (sha256 adcb2a33caa197ec0d062d940aae9126a0d09fb2c3a14a1b67fcdee618c83d3e); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
+SOURCE_SHA256 = "adcb2a33caa197ec0d062d940aae9126a0d09fb2c3a14a1b67fcdee618c83d3e"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2441,8 +2441,8 @@ FEATURES = (
         "id": "card-summary",
         "group": "Safety",
         "title": "A short card, then Explain more",
-        "what": "On the phone, approval cards can open short with an Explain more button, or show everything at once. The desktop draws the whole card, with no fold yet.",
-        "where": "Settings, Approval cards, on the phone. That is the only place it can be changed today; the desktop draws the whole card and has no fold or Explain more button yet.",
+        "what": "Approval cards can open short with an Explain more button, or show everything at once. It works on the phone and on the desktop.",
+        "where": "Settings, Approval cards, on either app, or just ask Atlas in chat, for example: turn off Explain more.",
         "asks": "No card to read or expand a card; the setting is stored on this PC.",
         "limit": "Only how much of a card is shown at first, not whether it asks or what it does. Start short is the default; Always full is the other choice.",
         "surface": "both",

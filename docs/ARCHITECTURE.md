@@ -4391,18 +4391,12 @@ that keeps it:
   swipe and the desktop has none, and a pill is a label rather than a control in
   that app's design language. The adjudication is the PC's (`risk_for`), and no
   client re-derives `swipe_ok`.
-- **"Start short" with "Explain more" is the phone's alone today, and that is a
-  named follow-up, not a decision.** `GET/POST /api/card-prefs`
-  (`jarvis_card_summary.py`) is `desktop-todo` in `tools/check_parity.py`: the
-  phone folds every card to `notice.summary` with the owner's "Explain more"
-  control (his request of 2026-10-09), and the desktop still draws the whole
-  card, so the setting changes nothing there. `docs/DESKTOP-APPROVAL-CARD-PREF.md`
-  is the bounded plan (it needs `notice.summary`/`full` added to
-  `jarvis-link.js`'s `normaliseApproval`, the fold in `refreshApproval`, a
-  Settings card and a read of the route - which does need a Rust command, the way
-  `get_animal` reads `/api/animal`, whatever that page's section 3 says). Until
-  then the desktop's card shows the same words, unfolded, which is why this is a
-  difference in how much is shown rather than in what is said.
+- **"Start short" with "Explain more" is on both apps** (the PC's half,
+  2026-12-27). `GET/POST /api/card-prefs` (`jarvis_card_summary.py`) is one
+  choice on the PC that both apps read: the phone folds with `CardSummary.kt`,
+  the bar with `card-fold.js`, and the HUD page folds its own cards the same
+  way. A heavy card cannot be approved on any of them until it has been opened
+  once. On the PC the change is made in Settings -> Approval cards or by asking.
 - **Credentials never appear on a phone card, and the secret hand-off card is
   the HUD's.** The owner-secret hand-off (§8 above, 2026-10-26) is typed into
   the PC's own HUD card and is not a `/api/pending` row at all, so no phone

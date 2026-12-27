@@ -10958,7 +10958,7 @@
       "name": "A short card, then Explain more",
       "group": "Safety",
       "surface": "both",
-      "where": "Settings, Approval cards, on the phone. That is the only place it can be changed today; the desktop draws the whole card and has no fold or Explain more button yet.",
+      "where": "Settings, Approval cards, on either app, or just ask Atlas in chat, for example: turn off Explain more.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -13710,7 +13710,7 @@
         "cards read short",
         "the short summary"
       ],
-      "app": "phone",
+      "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
       "in_phone_settings": true

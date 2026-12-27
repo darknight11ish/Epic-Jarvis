@@ -22,11 +22,13 @@ pub mod account_addresses;
 pub mod account_secrets;
 pub mod aec;
 pub mod animal;
+// "Approval cards" short/full (GET/POST /api/card-prefs).
 pub mod antislop;
 pub mod appearance;
 pub mod asks_first;
 pub mod attention;
 pub mod autostart;
+pub mod card_prefs;
 pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
@@ -2016,6 +2018,8 @@ pub fn run() {
             plain_errors::open_fix_place,
             sky::get_sky,
             sky::set_sky,
+            card_prefs::get_card_prefs,
+            card_prefs::set_card_prefs,
             animal::get_animal,
             animal::set_animal,
             animal::get_face_extras,
