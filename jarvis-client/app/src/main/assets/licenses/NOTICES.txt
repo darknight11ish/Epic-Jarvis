@@ -66,6 +66,15 @@ License 2.0. Copyright 2025 Google LLC.
 https://github.com/google-ai-edge/LiteRT-LM
   Runs .litertlm models (such as Gemma 4 E2B) on the phone's Local AI screen.
 
+llama.cpp and ggml 0.25.1 - MIT License. Copyright (c) 2023-2026 The ggml
+authors. https://github.com/ggml-org/llama.cpp
+  Runs GGUF models on the phone's Local AI screen (libjarvis_llama.so).
+
+PrivateLM's llama.cpp Android plugin (orailnoor/cross-platform-llm-client) -
+MIT License. Copyright (c) 2025 dragneel2074.
+https://github.com/orailnoor/cross-platform-llm-client
+  Its JNI wrapper and build file are adapted for that library.
+
 Tesseract4Android 4.9.0 (cz.adaptech.tesseract4android:tesseract4android) -
 Apache License 2.0. Copyright Robert Pösel and tess-two contributors.
 https://github.com/adaptech-cz/Tesseract4Android
