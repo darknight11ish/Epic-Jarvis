@@ -1445,6 +1445,13 @@ def _apply_blocking(session: str, page, url: str, *, off: bool = False,
         _ads.pop(session, None)
 
 
+def _was_blocked(failure) -> bool:
+    """Did our own blocking stop this? Chromium words it two ways: the older
+    ERR_BLOCKED_BY_CLIENT, and "inspector" for a request DevTools blocked."""
+    words = str(failure or "")
+    return "ERR_BLOCKED_BY_CLIENT" in words or words == "inspector"
+
+
 def _page_broken(session: str, page) -> Optional[str]:
     """Why the loaded page looks broken by the blocking, or None."""
     ab = _adblock()
@@ -1498,7 +1505,7 @@ def _load_with_blocking(session: str, page, url: str, timeout_ms: int) -> None:
     try:
         go(False)
     except Exception as exc:
-        if ab is None or "ERR_BLOCKED_BY_CLIENT" not in str(exc) or not ab.may_turn_off(url):
+        if ab is None or not _was_blocked(exc) or not ab.may_turn_off(url):
             raise
         go(True)
         tell(ab.turn_off_by_atlas(url, "the page would not load at all"))
@@ -1621,7 +1628,7 @@ def _wire_page(session: str, page) -> None:
 
     def on_request_failed(request):
         try:
-            if session in _ads and "ERR_BLOCKED_BY_CLIENT" in str(request.failure or ""):
+            if session in _ads and _was_blocked(request.failure):
                 _ads[session]["blocked"] += 1
         except Exception:
             pass
