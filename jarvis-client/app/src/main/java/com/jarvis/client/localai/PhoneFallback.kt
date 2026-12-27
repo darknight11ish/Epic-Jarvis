@@ -70,11 +70,17 @@ object PhoneFallbackPolicy {
 
     /**
      * Whether to try the phone's own model: the PC cannot be reached, the
-     * owner already switched Local AI on, and the question is plain words (a
-     * photo or a file needs the PC's tools to read it).
+     * owner already switched Local AI on, and the question is plain words, or
+     * comes with a photo and a model here can look at it ([PhonePhotos]). A
+     * file still needs the PC's tools to read it.
      */
-    fun eligible(kind: String?, localAiOn: Boolean, hasPicture: Boolean, hasFile: Boolean): Boolean =
-        localAiOn && !hasPicture && !hasFile && pcUnreachable(kind)
+    fun eligible(
+        kind: String?,
+        localAiOn: Boolean,
+        hasPicture: Boolean,
+        hasFile: Boolean,
+        photoModel: Boolean = false,
+    ): Boolean = localAiOn && (!hasPicture || photoModel) && !hasFile && pcUnreachable(kind)
 
     /**
      * Whether Send may be pressed while the link to the PC is NOT up.
@@ -89,9 +95,13 @@ object PhoneFallbackPolicy {
      */
     fun sendsWithoutLink(linkUp: Boolean, localAiOn: Boolean): Boolean = !linkUp && localAiOn
 
-    /** The biggest model the phone's tier says it can hold, or null when none fits. */
-    fun pick(models: List<LocalAiModel>): LocalAiModel? =
-        models.filter { it.verdict.fits }.maxByOrNull { it.bytes }
+    /**
+     * The biggest model the phone's tier says it can hold, or null when none
+     * fits. With [pictures], only one that can look at a photo.
+     */
+    fun pick(models: List<LocalAiModel>, pictures: Boolean = false): LocalAiModel? =
+        models.filter { it.verdict.fits && (!pictures || PhonePhotos.takesPictures(it.name)) }
+            .maxByOrNull { it.bytes }
 
     fun label(answer: String): String = PhoneFallbackWords.PREFIX + answer.trim()
 }
@@ -119,7 +129,8 @@ class PhoneFallback(
         question: String,
         system: String = PhoneFallbackWords.SYSTEM,
         onTool: (PhoneSuggest.Tool) -> Unit = {},
-    ): String? = answerPlain(question, system)?.let { reply ->
+        picture: ByteArray? = null,
+    ): String? = answerPlain(question, system, picture)?.let { reply ->
         // The tool line is for the app, never shown (offline/PhoneSuggest.kt).
         val (words, tool) = PhoneSuggest.split(reply)
         tool?.let(onTool)
@@ -131,7 +142,7 @@ class PhoneFallback(
      * answer. [answer] labels them for the PC-unreachable case; a quick answer
      * while the PC is slow labels them its own way ([ConnectedHelpWords.quickLabel]).
      */
-    suspend fun answerPlain(question: String, system: String): String? = if (
+    suspend fun answerPlain(question: String, system: String, picture: ByteArray? = null): String? = if (
         // The crisis check (offline/PhoneCrisis.kt): the model never runs for
         // such a message. Callers show the PC's fixed words before reaching here.
         com.jarvis.client.offline.PhoneCrisis.crisis(question)
@@ -142,21 +153,22 @@ class PhoneFallback(
             drop(cancelTicker = true)
             return@withLock null
         }
-        if (ready.engine != EngineState.READY || ready.loadedModel == null) {
+        val wantsPicture = picture != null
+        if (ready.engine != EngineState.READY || ready.loadedModel == null || (wantsPicture && !ready.picturesReady)) {
             c.refreshModels()
-            val model = PhoneFallbackPolicy.pick(c.state.value.models)
+            val model = PhoneFallbackPolicy.pick(c.state.value.models, pictures = wantsPicture)
             if (model == null) {
                 drop(cancelTicker = true)
                 return@withLock null
             }
-            c.load(model.name)
+            c.load(model.name, pictures = wantsPicture)
             if (c.state.value.engine != EngineState.READY) {
                 drop(cancelTicker = true)
                 return@withLock null
             }
         }
         val before = c.state.value.lines.size
-        c.send(question, system)
+        c.send(question, system, picture)
         val lines = c.state.value.lines
         val last = lines.lastOrNull()
         startTicker()

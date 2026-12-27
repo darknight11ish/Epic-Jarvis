@@ -59424,8 +59424,9 @@ ONDEVICE_MODEL_ANSWER = (
     "internet; it has no network path at all. Turn it on in Home -> More -> "
     "Local AI, or say \"turn on the phone's model\" to the phone. Once it is "
     "on, a typed question the phone sends while this PC can't be reached is "
-    "answered by that phone model instead, marked as answered on the phone. It "
-    "has no link to this PC: it cannot see your memory, your files or your "
+    "answered by that phone model instead, marked as answered on the phone. With "
+    "Google's Gemma 4 model on the phone it can also look at a photo you attach "
+    "then, and the photo stays on the phone. It has no link to this PC: it cannot see your memory, your files or your "
     "tools, and nothing it says comes from this PC. The ordinary Atlas chat "
     "still uses the model on this PC whenever it can be reached, which is the "
     "one that knows your things.")

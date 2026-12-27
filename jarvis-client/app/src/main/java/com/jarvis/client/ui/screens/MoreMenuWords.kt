@@ -164,6 +164,9 @@ internal object MoreMenuWords {
      */
     const val FILE = "Attach a file"
 
+    /** Under "Attach a file" while this phone's own model is the one that would look. */
+    const val FILE_PHONE_DETAIL = "A photo only for now. This phone looks at it itself; nothing is sent."
+
     /**
      * Under "Attach a file": what really happens to it, so the row is not
      * mistaken for an upload that is kept somewhere. Every kind and every

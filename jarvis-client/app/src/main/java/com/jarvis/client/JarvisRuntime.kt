@@ -1317,6 +1317,27 @@ object JarvisRuntime {
     fun phoneOnlyNow(): Boolean = started && com.jarvis.client.offline.PhoneOnly.mode(isPaired(), phoneOnlyChosen()) ==
         com.jarvis.client.offline.PhoneOnly.Mode.JUST_THIS_PHONE
 
+    /** A model on this phone can look at a photo, and Local AI is on. */
+    fun phoneSeesPictures(): Boolean {
+        val app = appContext ?: return false
+        val on = com.jarvis.client.localai.LocalAiSettings(
+            com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
+        ).enabled
+        return on && runCatching {
+            com.jarvis.client.localai.PhonePhotos.anyTakesPictures(
+                com.jarvis.client.localai.ModelStoreAndroid.forApp(app).names(),
+            )
+        }.getOrDefault(false)
+    }
+
+    /**
+     * A photo attached now would be answered on this phone: there is no PC, or
+     * it cannot be reached, and a model here can look at it
+     * ([com.jarvis.client.localai.PhonePhotos]).
+     */
+    fun photosAnsweredHere(): Boolean =
+        (phoneOnlyNow() || _link.value != LinkState.CONNECTED) && phoneSeesPictures()
+
     /** The phone model's instructions with no PC at all: it is never told about one. */
     private fun phoneOnlySystem(): String =
         com.jarvis.client.offline.PhoneOnlyWords.SYSTEM + "\n" +
@@ -1331,7 +1352,7 @@ object JarvisRuntime {
     private suspend fun phoneOnlyAnswer(
         message: String,
         provenance: String,
-        hasPicture: Boolean,
+        picture: String?,
         hasFile: Boolean,
         incognito: Boolean,
     ): String {
@@ -1344,15 +1365,25 @@ object JarvisRuntime {
         val on = app != null && com.jarvis.client.localai.LocalAiSettings(
             com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
         ).enabled
-        if (app != null && on && !hasPicture && !hasFile) {
-            val words = runCatching { phoneFallback(app).answerPlain(message, phoneOnlySystem()) }.getOrNull()
+        val photo = com.jarvis.client.localai.PhonePhotos.bytes(picture)
+        if (picture != null && (photo == null || !phoneSeesPictures())) {
+            chat.showPhoneAnswer(message, com.jarvis.client.localai.PhonePhotos.NEED_MODEL, picture = true)
+            return com.jarvis.client.localai.PhonePhotos.NEED_MODEL
+        }
+        if (app != null && on && !hasFile) {
+            val system = if (photo == null) {
+                phoneOnlySystem()
+            } else {
+                phoneOnlySystem() + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
+            }
+            val words = runCatching { phoneFallback(app).answerPlain(message, system, photo) }.getOrNull()
             if (!words.isNullOrBlank()) {
                 val (said, tool) = com.jarvis.client.offline.PhoneSuggest.split(words)
                 if (said.isNotBlank()) {
                     // A timer, alarm or note the model suggests still needs the owner's tap.
                     offerPhoneTool(tool, message, provenance, incognito, mayKeep = false)
                     val shown = com.jarvis.client.localai.PhoneFallbackPolicy.label(said)
-                    chat.showPhoneAnswer(message, shown)
+                    chat.showPhoneAnswer(message, shown, picture = photo != null)
                     return shown
                 }
             }
@@ -6793,6 +6824,9 @@ object JarvisRuntime {
      * see it.
      */
     suspend fun pictureBlocker(): String? {
+        // No PC, or out of reach, and a model here can see it: this phone answers.
+        if (photosAnsweredHere()) return null
+        if (phoneOnlyNow()) return com.jarvis.client.localai.PhonePhotos.NEED_MODEL
         actionBlocker()?.let { return it }
         refreshSecondCard()
         val read = _secondCard.value
@@ -13602,7 +13636,7 @@ object JarvisRuntime {
 
     private suspend fun phoneFallbackAnswer(
         question: String,
-        hasPicture: Boolean,
+        picture: String?,
         hasFile: Boolean,
         onTool: (com.jarvis.client.offline.PhoneSuggest.Tool) -> Unit = {},
     ): String? {
@@ -13610,11 +13644,21 @@ object JarvisRuntime {
         val on = com.jarvis.client.localai.LocalAiSettings(
             com.jarvis.client.localai.SharedPrefsLocalAiFlags(app),
         ).enabled
-        if (!com.jarvis.client.localai.PhoneFallbackPolicy.eligible(chat.problem.value?.kind, on, hasPicture, hasFile)) {
+        val photo = com.jarvis.client.localai.PhonePhotos.bytes(picture)
+        if (!com.jarvis.client.localai.PhoneFallbackPolicy.eligible(
+                chat.problem.value?.kind, on, picture != null, hasFile,
+                photoModel = photo != null && phoneSeesPictures(),
+            )
+        ) {
             return null
         }
         setNotice(com.jarvis.client.localai.PhoneFallbackWords.WORKING)
-        return runCatching { phoneFallback(app).answer(question, phoneSystem(app), onTool) }.getOrNull()
+        val system = if (photo == null) {
+            phoneSystem(app)
+        } else {
+            phoneSystem(app) + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
+        }
+        return runCatching { phoneFallback(app).answer(question, system, onTool, photo) }.getOrNull()
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
     }
 
@@ -14129,7 +14173,7 @@ object JarvisRuntime {
         val incognito = chat.temporary.value
         // "Just this phone": no PC to try first, so straight to the phone's own answers.
         if (!fromPcWait && phoneOnlyNow()) {
-            return phoneOnlyAnswer(message, provenance, picture != null, attachment != null, incognito)
+            return phoneOnlyAnswer(message, provenance, picture, attachment != null, incognito)
         }
         val start = readAloudWatch()
         var header: String? = null
@@ -14210,7 +14254,7 @@ object JarvisRuntime {
             } == true
             if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
             var tool: com.jarvis.client.offline.PhoneSuggest.Tool? = null
-            phoneFallbackAnswer(message, picture != null, attachment != null) { tool = it }?.let { labelled ->
+            phoneFallbackAnswer(message, picture, attachment != null) { tool = it }?.let { labelled ->
                 if (kept != null && !incognito) {
                     pcWait.noteAnswer(message, labelled.removePrefix(com.jarvis.client.localai.PhoneFallbackWords.PREFIX))
                 }
@@ -14221,7 +14265,7 @@ object JarvisRuntime {
                         com.jarvis.client.offline.PcWaitRules.keeps(provenance, false, false, false),
                 )
                 val shown = kept?.let { "$labelled\n\n$it" } ?: labelled
-                chat.showPhoneAnswer(message, shown)
+                chat.showPhoneAnswer(message, shown, picture = picture != null)
                 return shown
             }
             if (cloudOffer != null) return cloudOfferOrAnswer(message, cloudOffer, kept)

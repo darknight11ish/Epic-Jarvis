@@ -73,6 +73,8 @@ data class LoadPlan(
     val threads: Int,
     val contextTokens: Int,
     val maxTokens: Int,
+    /** Load the model so it can also look at a photo ([PhonePhotos]). */
+    val pictures: Boolean = false,
 )
 
 /** What one generation produced. */
@@ -158,6 +160,22 @@ interface LocalEngine {
         onToken: (String) -> Unit,
         stopped: () -> Boolean,
     ): GenerationResult = GenerationResult.NotReady(NO_CHAT_WORDS)
+
+    /**
+     * One reply about a photo ([PhonePhotos]): [picture] is the image file's own
+     * bytes. Only for a model loaded with [LoadPlan.pictures]; every other
+     * engine refuses.
+     */
+    fun generateWithPicture(
+        system: String,
+        history: List<LocalAiPrompt.Turn>,
+        message: String,
+        picture: ByteArray,
+        maxTokens: Int,
+        temperature: Float,
+        onToken: (String) -> Unit,
+        stopped: () -> Boolean,
+    ): GenerationResult = GenerationResult.NotReady(PhonePhotos.CANNOT_SEE)
 
     /** Frees the model, keeping the handle. */
     fun unload()

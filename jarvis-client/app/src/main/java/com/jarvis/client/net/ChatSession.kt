@@ -1539,13 +1539,13 @@ class ChatSession(
      * be handed back to Atlas as if Atlas had said them. [answer] already
      * carries its "on this phone" label.
      */
-    fun showPhoneAnswer(question: String, answer: String) {
+    fun showPhoneAnswer(question: String, answer: String, picture: Boolean = false) {
         if (question.isBlank() || answer.isBlank()) return
         _problem.value = null
         _error.value = null
         _reply.value = answer
         _thread.update {
-            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null), answer)
+            ChatHistory.addToThread(it, ChatHistory.asking(question, Provenance.TYPED, null, picture = picture), answer)
         }
         lastTurnAt = System.currentTimeMillis()
     }

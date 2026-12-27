@@ -506,7 +506,9 @@ private fun AboutCard() {
                 "sound models it runs only listen for the wake word, the end " +
                 "of your sentence and \"stop\". The optional Local AI chat " +
                 "(More, then Local AI) runs a model file on this phone " +
-                "instead, separately. There is no approve-all anywhere in " +
+                "instead, separately. With Google's Gemma 4 model there, it " +
+                "can also look at a photo you attach while your PC can't be " +
+                "reached, and the photo stays on this phone. There is no approve-all anywhere in " +
                 "this app, and anything risky still asks first, one at a " +
                 "time. \"What asks first\" on Brain lists exactly what asks " +
                 "and what does not.",
