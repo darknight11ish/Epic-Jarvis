@@ -390,6 +390,23 @@ class ClientSettings(context: Context) : HostSource {
         _floatingAvatar.value = mode
     }
 
+    private val _extras = MutableStateFlow(
+        PhoneExtras.Switch.entries.filter { prefs.getBoolean(it.key, false) }.toSet(),
+    )
+
+    /**
+     * The [PhoneExtras] switches that are on (the owner's pick of 2026-12-27).
+     * All off by default. Saved on this phone only.
+     */
+    val extras: StateFlow<Set<PhoneExtras.Switch>> = _extras.asStateFlow()
+
+    fun extraOn(switch: PhoneExtras.Switch): Boolean = switch in _extras.value
+
+    fun setExtra(switch: PhoneExtras.Switch, on: Boolean) {
+        prefs.edit { putBoolean(switch.key, on) }
+        _extras.value = if (on) _extras.value + switch else _extras.value - switch
+    }
+
     private val _floatingIconSize = MutableStateFlow(
         FloatingIconSize.fromWire(prefs.getString(KEY_FLOATING_ICON_SIZE, null)),
     )

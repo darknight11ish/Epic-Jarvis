@@ -1028,6 +1028,7 @@ object JarvisRuntime {
      */
     fun phoneLocalCommand(text: String?): String? {
         readMemoriesLocalCommand(text)?.let { return it }
+        phoneExtrasCommand(text)?.let { return it }
         com.jarvis.client.voice.WakeAwayCommand.command(text)?.let { return wakeAwayCommand(it) }
         com.jarvis.client.data.NotificationDigestCommand.command(text)?.let {
             return notificationDigestCommand(it)
@@ -1044,6 +1045,25 @@ object JarvisRuntime {
         // to the PC, whose own tools and cards own these jobs.
         if (_link.value != LinkState.CONNECTED) phoneToolAnswer(text)?.let { return it }
         return null
+    }
+
+    /** "turn on the Atlas panel" and the rest ([com.jarvis.client.data.PhoneExtrasCommand]). */
+    fun phoneExtrasCommand(text: String?): String? {
+        val asked = com.jarvis.client.data.PhoneExtrasCommand.command(text) ?: return null
+        if (!::settings.isInitialized) return null
+        when (asked.change) {
+            com.jarvis.client.data.PhoneExtrasCommand.Change.ON -> settings.setExtra(asked.switch, true)
+            com.jarvis.client.data.PhoneExtrasCommand.Change.OFF -> settings.setExtra(asked.switch, false)
+            com.jarvis.client.data.PhoneExtrasCommand.Change.ASK -> Unit
+        }
+        return com.jarvis.client.data.PhoneExtrasCommand.line(
+            asked.switch, asked.change, settings.extraOn(asked.switch),
+        )
+    }
+
+    /** A typed question from a screen that may close before the answer (the assistant panel). */
+    fun sendTypedChatSoon(words: String) {
+        scope.launch { sendTypedChat(words) }
     }
 
     /** "turn on/off the free cloud" / "is the free cloud on?" ([com.jarvis.client.cloud.CloudBackupCommand]). */
@@ -2259,7 +2279,7 @@ object JarvisRuntime {
             onPhoneUpdateCommand = { words -> startPhoneUpdate(words) },
             // "update Atlas" with no device named (2026-12-26): the owner's setting.
             onUpdateAtlasCommand = { words -> updateAtlasWords(words) },
-            onScreenTaskCommand = { words -> startScreenTask(words) },
+            onScreenTaskCommand = { words -> phoneExtrasCommand(words) ?: startScreenTask(words) },
             onStatusAnswered = { s ->
                 settings.wakeLastOn = s.wakeWordOn
                 settings.wakeLastThreshold = com.jarvis.client.voice.WakeRules.threshold(s)

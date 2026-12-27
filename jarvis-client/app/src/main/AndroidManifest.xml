@@ -426,6 +426,19 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- The small panel over other apps (2026-12-27,
+             assistant/AssistPanelActivity.kt). Only the assistant gesture
+             opens it, and only when the owner turned it on. NOT exported, so
+             no other app can open it or its microphone; kept out of Recents.
+             Translucent: the app in front stays visible behind it. -->
+        <activity
+            android:name=".assistant.AssistPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Jarvis.Panel" />
+
         <!-- "Ask Atlas" in the menu that appears when text is selected in
              another app (owner, 2026-12-22). It only hands the words to the
              normal share path below: held in the composer, outside text,

@@ -10,7 +10,7 @@ object ReachWords {
         "Every way to get to Atlas from outside the app. Not one of them sends anything " +
             "or acts until you say so."
 
-    const val HOME_TITLE = "Hold the home button"
+    const val HOME_TITLE = "Hold the home or power button"
     const val MAKE_ASSISTANT = "Make Atlas the assistant"
     const val ASSISTANT_SETTINGS = "Open Android's assistant settings"
     const val SCREEN_SETTING = "Let it read the screen (Security)"
@@ -25,6 +25,13 @@ object ReachWords {
             "On: it opens Atlas with the screen in front, so you can ask about it. " +
                 "\"Show what Atlas sees\" lists what it read."
     }
+
+    const val PANEL_TITLE = "Small panel over other apps"
+    const val PANEL =
+        "Holding the button opens a small Atlas panel instead of the whole app. It never " +
+            "shows over the lock screen and never answers approval cards."
+    const val PANEL_LISTEN_TITLE = "Listen as it opens"
+    const val PANEL_LISTEN = "The microphone starts by itself and stops when you pause."
 
     const val SHARE_TITLE = "Share from any app"
     const val SHARE =

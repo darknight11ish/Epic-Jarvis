@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.R
+import com.jarvis.client.data.PhoneExtras
 import com.jarvis.client.net.ReachWords
 import com.jarvis.client.platform.PlatformReadiness
 import com.jarvis.client.service.LiveTileService
@@ -55,6 +56,7 @@ internal fun ReachAtlasSection(
     val chrome = LocalChrome.current
     val context = LocalContext.current
     val security by JarvisRuntime.settings.security.collectAsState()
+    val extras by JarvisRuntime.settings.extras.collectAsState()
 
     // Read again on every return to the app: the answer is given on Android's screens.
     var held by remember { mutableStateOf(PlatformReadiness.assistantRoleHeld(context)) }
@@ -83,6 +85,25 @@ internal fun ReachAtlasSection(
             } else if (!security.screenRead) {
                 Gap(6)
                 Secondary(ReachWords.SCREEN_SETTING, modifier = Modifier.fillMaxWidth(), onClick = onOpenSecurity)
+            }
+
+            if (held) {
+                Gap(6)
+                val panel = PhoneExtras.Switch.PANEL in extras
+                SwitchRow(
+                    title = ReachWords.PANEL_TITLE,
+                    detail = ReachWords.PANEL,
+                    checked = panel,
+                    onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.PANEL, it) },
+                )
+                if (panel) {
+                    SwitchRow(
+                        title = ReachWords.PANEL_LISTEN_TITLE,
+                        detail = ReachWords.PANEL_LISTEN,
+                        checked = PhoneExtras.Switch.PANEL_LISTEN in extras,
+                        onChange = { JarvisRuntime.settings.setExtra(PhoneExtras.Switch.PANEL_LISTEN, it) },
+                    )
+                }
             }
 
             Way(ReachWords.SHARE_TITLE, ReachWords.SHARE)
