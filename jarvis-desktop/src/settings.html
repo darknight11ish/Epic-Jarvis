@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="settings.css" />
     <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="switches.css" />
+    <link rel="stylesheet" href="status-art.css" />
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
     <link rel="stylesheet" href="font-choice.css" />
@@ -2258,7 +2259,7 @@
           </span>
         </label>
 
-        <h3 class="subhead">Quiet hours</h3>
+        <h3 class="subhead">Quiet hours <span id="notif-quiet-art" class="status-art-slot" hidden></span> <span id="notif-quiet-now" class="note" hidden>Quiet now</span></h3>
         <p class="note">
           Silences non-urgent notifications during these hours, and your paired phone follows the same hours. Quiet hours never silence urgent alerts or decisions waiting for you.
         </p>
@@ -4424,6 +4425,7 @@
           </div>
         </div>
 
+        <span id="update-art" class="status-art-slot" hidden></span>
         <div class="progress-track" id="update-progress" hidden>
           <div class="progress-fill" id="update-progress-fill"></div>
         </div>

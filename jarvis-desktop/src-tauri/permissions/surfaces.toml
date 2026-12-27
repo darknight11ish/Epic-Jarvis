@@ -2454,6 +2454,13 @@ permissions = [
   "allow-focus-act",
 ]
 
+# The moon on the widget while quiet hours are on (widget-quiet.js, the owner,
+# 2026-12-27). The read only: `allow-set-limit` is not here.
+[[set]]
+identifier = "widget-quiet"
+description = "Read the limits table, so the widget can show a moon while quiet hours are on. A read; it changes nothing."
+permissions = ["allow-get-limits"]
+
 [[set]]
 identifier = "widget-habits"
 description = "The always-on widget's habit row: read the habit list (names hidden with the private lists) and tick ONE habit for today with one tap. No card; the tick is held on a stale link. Widget window only."

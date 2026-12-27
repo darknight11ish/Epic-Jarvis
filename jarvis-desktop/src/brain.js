@@ -787,6 +787,7 @@ import { loadModelsCache, saveModelsCache } from "./models-cache.js";
 // `model-advisor.js` holds the words and the reading, so they can be proved
 // without a browser; this window draws them.
 import * as Advisor from "./model-advisor.js";
+import { setFill, statusArt } from "./status-art.js";
 import * as BenchChoices from "./bench-choices.js";
 import { applyPreset } from "./focus-presets-bridge.js";
 // The one budget every window sends its commands with. The advisor passes its
@@ -1989,6 +1990,13 @@ function renderModels() {
 /** A download's line, and "Continue" after it stopped (a new approval card). */
 function downloadBanner(line) {
   const wrap = el("div", "model-download");
+  // The orb fills with the line's own percentage (status-art.js).
+  const pct = /(\d+)%/.exec(line.text);
+  if (/^Downloading /.test(line.text)) {
+    const art = statusArt("fill", { size: 24 });
+    setFill(art, pct ? Number(pct[1]) / 100 : null);
+    wrap.append(art);
+  }
   wrap.append(el("p", "banner model-download-line", line.text));
   if (line.canContinue) {
     const go = button("Continue", () => modelAction("install", line.ref), {

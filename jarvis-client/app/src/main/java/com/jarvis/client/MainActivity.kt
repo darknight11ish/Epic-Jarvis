@@ -2718,7 +2718,9 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(motionChoice = want))
                 }
-                "motion_faces", "motion_switches", "motion_pages", "motion_cards" -> {
+                "motion_faces", "motion_switches", "motion_pages", "motion_cards",
+                "motion_hourglass", "motion_checkmark", "motion_plane",
+                "motion_fill", "motion_padlock", "motion_moon" -> {
                     val nowLook = appearance.look.value
                     val area = com.jarvis.client.ui.theme.MotionArea.byId(change.key.removePrefix("motion_"))
                     val want = area?.let { nowLook.motionChoice.withArea(it, change.value == "on") }
@@ -6331,6 +6333,9 @@ class MainActivity : FragmentActivity() {
             com.jarvis.client.ui.screens.ConnectAccountHost(
                 save = { card, typed -> signedConnectSave(card, typed) },
             )
+            // The paper plane and the opening padlock, over whatever is shown;
+            // it takes no touches (ui/parts/StatusArt.kt).
+            if (!pipNow.value) com.jarvis.client.ui.parts.StatusMomentHost()
         }
     }
 

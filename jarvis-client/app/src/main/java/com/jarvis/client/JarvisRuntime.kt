@@ -8755,6 +8755,8 @@ object JarvisRuntime {
             when (result) {
                 is ApiResult.Ok -> {
                     refreshPending()
+                    // The padlock opens only once the yes has really landed.
+                    if (approve) com.jarvis.client.ui.parts.StatusMoments.play(com.jarvis.client.ui.theme.MotionArea.PADLOCK)
                     // An inbox tidy approved here: its Undo strip shows at once.
                     if (approve && item.action == "tidy_inbox") watchInboxTidyQuickly()
                     if (approve) {
@@ -14794,6 +14796,7 @@ object JarvisRuntime {
         val watchEnd = watch?.let { w ->
             kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { w.cancel() }
         }
+        com.jarvis.client.ui.parts.StatusMoments.play(com.jarvis.client.ui.theme.MotionArea.PLANE)
         val answer = chat.send(
             message,
             picture = picture,

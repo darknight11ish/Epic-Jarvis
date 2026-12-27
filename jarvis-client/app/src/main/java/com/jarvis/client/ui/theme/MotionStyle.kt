@@ -34,6 +34,15 @@ enum class MotionArea(val id: String, val label: String) {
     SWITCHES("switches", "Switches"),
     PAGES("pages", "Pages and tabs"),
     CARDS("cards", "Cards"),
+
+    // The six status pictures (ui/parts/StatusArt.kt, 2026-12-27), same ids
+    // as motion.js.
+    HOURGLASS("hourglass", "Waiting hourglass"),
+    CHECKMARK("checkmark", "Done checkmark"),
+    PLANE("plane", "Sending plane"),
+    FILL("fill", "Download fill"),
+    PADLOCK("padlock", "Approval padlock"),
+    MOON("moon", "Quiet-hours moon"),
     ;
 
     companion object {
@@ -87,6 +96,8 @@ data class MotionChoice(
             reduced = still,
             cardsStill = areaStill(MotionArea.CARDS, systemStill),
             switchesStill = areaStill(MotionArea.SWITCHES, systemStill),
+            held = MotionArea.entries.filter { areaStill(it, systemStill) }.toSet(),
+            loopPace = if (style == MotionStyle.CALM) 1.6f else 1f,
         )
     }
 }
