@@ -3944,6 +3944,30 @@ def t_the_live_hud_probe_is_an_honest_failure_without_a_hud():
           result["total"] == 3, result)
 
 
+def t_a_failed_live_hud_probe_names_the_route_that_failed():
+    root = _make_root()
+    backend = root / "fake-live"
+    backend.mkdir()
+    (backend / "jarvis_hud.py").write_text(
+        "import os\n"
+        "from http.server import BaseHTTPRequestHandler, HTTPServer\n"
+        "class H(BaseHTTPRequestHandler):\n"
+        "    def do_GET(self):\n"
+        "        self.send_response(503 if self.path == '/api/presets' else 200)\n"
+        "        self.send_header('Content-Length', '0')\n"
+        "        self.end_headers()\n"
+        "    def log_message(self, *a):\n"
+        "        pass\n"
+        "HTTPServer(('127.0.0.1', int(os.environ['JARVIS_HUD_PORT'])), H)"
+        ".serve_forever()\n", encoding="utf-8")
+    result = U.probe_live_hud(backend, say=lambda line: None)
+    check("a route that answers 503 fails the probe",
+          result["ok"] is False and result["answered"] == 2, result)
+    check("... and the reason saved in the report names it and its answer",
+          "/api/presets -> 503" in result["why"]
+          and "/api/status" not in result["why"], result)
+
+
 def t_a_bounded_ending_never_claims_the_full_check():
     root = _make_root()
     repo, backend = _make_repo(root)
