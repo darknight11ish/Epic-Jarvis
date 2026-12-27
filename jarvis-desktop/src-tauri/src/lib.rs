@@ -195,6 +195,7 @@ pub mod setup_questionnaire;
 // Wave B (2026-11-03): the one "Personalize Jarvis" offer - the toast, the tray
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
 pub mod setup_offer;
+pub mod share_copy;
 pub mod sidecar;
 pub mod skills_menu;
 pub mod sky;
@@ -1685,6 +1686,12 @@ pub fn run() {
             commands::open_features,
             // The Story desk (stories.rs): one window for a family's recordings
             // and pages. Only that window holds the first three.
+            share_copy::share_copy_preview,
+            share_copy::share_copy_replies,
+            share_copy::share_copy_reply_add,
+            share_copy::share_copy_reply_delete,
+            share_copy::share_copy_save,
+            share_copy::share_copy_attach,
             stories::stories_get,
             stories::stories_do,
             stories::stories_family,

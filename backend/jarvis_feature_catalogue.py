@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 196 rows from features/features.json.
+The owner's feature list, as data: 197 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81); the apps' Features pages read their own
+`features/features.json` (sha256 434af5334f1711b1087c5c7d127393407f04b8b8d699cead843fe138f906fc62); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "279b26cd10417ef87ab3e86e317b31aabe982a1d913b065fe5043ac866f85a81"
+SOURCE_SHA256 = "434af5334f1711b1087c5c7d127393407f04b8b8d699cead843fe138f906fc62"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -591,6 +591,18 @@ FEATURES = (
         "limit": "Kept on the PC, encrypted, by default. This phone keeps none of it.",
         "surface": "both",
         "covers": ["brain.tab.history", "brain.history.conversations", "entry.history", "records", "settings.security"],
+    },
+    {
+        "id": "share-copy",
+        "group": "Memory",
+        "title": "Share a copy and paste the reply",
+        "what": "Make a copy of one chat, note, project summary or story page to send someone yourself. You see the exact words first, private-looking lines are marked, and you can paste their reply back.",
+        "where": "PC: Share a copy on an open chat, note or project in Brain, or on a Story desk page. Phone: the same button on the same four.",
+        "asks": "No card. Atlas sends nothing: you save a file or copy, and send it yourself.",
+        "limit": "Once you send it, it cannot be taken back. Atlas cannot catch every private detail. Not in a web browser.",
+        "surface": "both",
+        "aliases": ["share a copy of a chat or note with someone", "paste a reply someone sent me"],
+        "covers": [],
     },
     {
         "id": "search-everywhere",

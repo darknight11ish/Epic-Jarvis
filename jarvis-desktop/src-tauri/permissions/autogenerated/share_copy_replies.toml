@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-share-copy-replies"
+description = "Enables the share_copy_replies command without any pre-configured scope."
+commands.allow = ["share_copy_replies"]
+
+[[permission]]
+identifier = "deny-share-copy-replies"
+description = "Denies the share_copy_replies command without any pre-configured scope."
+commands.deny = ["share_copy_replies"]

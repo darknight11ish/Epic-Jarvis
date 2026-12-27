@@ -1719,6 +1719,16 @@ class MainActivity : FragmentActivity() {
             nav.resetTo(Screen.HOME)
         }
 
+        // "Ask Atlas about this" on a reply pasted onto a shared copy: it
+        // arrives as an attached file. The owner types the question.
+        val replyFile by JarvisRuntime.shareAttach.collectAsState()
+        LaunchedEffect(replyFile) {
+            val file = replyFile ?: return@LaunchedEffect
+            attachedFile.value = file
+            JarvisRuntime.shareAttach.value = null
+            nav.resetTo(Screen.HOME)
+        }
+
         // "Rewrite with Atlas": the same Shared text chip, plus a suggested
         // question in the box when the box is empty. The owner still taps Send.
         LaunchedEffect(processText.value) {

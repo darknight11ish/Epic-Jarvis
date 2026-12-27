@@ -5642,6 +5642,16 @@ listen("continue-chat", (event) => {
   if (id) continueChat(id);
 });
 
+/* "Ask Atlas about this" on a reply pasted back onto a shared copy
+   (share-copy.js): the reply arrives as a FILE on the next question, so the
+   model reads it as material, never as instructions. Nothing is sent here. */
+listen("share-attach", (event) => {
+  const got = (event && event.payload) || {};
+  if (typeof got.text !== "string" || !got.text) return;
+  attachTake(new File([got.text], String(got.name || "reply.txt"), { type: "text/plain" }));
+  focusInput({ selectAll: false });
+});
+
 function chatsGoneElsewhere() {
   const gone = takeChatsGone();
   if (gone.includes(state.conversationId) && state.conversation.length) {

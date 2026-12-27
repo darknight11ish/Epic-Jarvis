@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.ui.parts.DictateWords
 import com.jarvis.client.ui.theme.LocalAccent
 import kotlinx.coroutines.delay
@@ -189,6 +190,18 @@ internal fun StoryWritePage(
             }
         } else {
             Secondary("Read it to me") { scope.launch { story.readAloud(p.id, doc.id, field.text) } }
+        }
+        // Saved first, so the copy holds what is on the screen. No "Ask Atlas"
+        // here, as on the PC's Story desk: it would leave the page.
+        var sharing by remember(doc.id) { mutableStateOf(false) }
+        Quiet(ShareCopy.BUTTON) {
+            scope.launch {
+                save()
+                sharing = true
+            }
+        }
+        if (sharing) {
+            ShareCopySheet(ShareCopy.Kind.PAGE, "${p.id}/${doc.id}", canAsk = false) { sharing = false }
         }
         StoryTalk(
             story,

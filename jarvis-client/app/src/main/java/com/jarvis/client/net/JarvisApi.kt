@@ -889,6 +889,23 @@ class JarvisApi(
     /** One note's text and the sha256 the edit must start from. */
     suspend fun notesRead(path: String): ApiResult<JsonObject> = getExplained(Notes.readPath(path))
 
+    // ------------------------------------------------------ share a copy ----
+    // See [ShareCopy] for the shapes and rules; these only carry them. Atlas
+    // sends nothing: the PC only writes the words and keeps pasted replies.
+
+    suspend fun sharePreview(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        postExplained(ShareCopy.PREVIEW_PATH, ShareCopy.body(kind, id))
+
+    suspend fun shareReplies(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        getExplained(ShareCopy.repliesPath(kind, id))
+
+    suspend fun shareReplyAdd(kind: ShareCopy.Kind, id: String, from: String, text: String):
+        ApiResult<JsonObject> =
+        postExplained(ShareCopy.REPLIES_PATH, ShareCopy.addBody(kind, id, from, text))
+
+    suspend fun shareReplyDelete(replyId: String): ApiResult<JsonObject> =
+        postExplained(ShareCopy.DELETE_PATH, ShareCopy.deleteBody(replyId))
+
     /**
      * Save one note's text. The desktop raises ONE `edit_vault_note` approval
      * card and answers `waiting` (202); the write happens only after the owner

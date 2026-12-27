@@ -1,0 +1,1 @@
+- **Share a copy, and paste the reply (2026-12-26).** Both apps: on a chat, note, project or story page, see exactly what would leave, untick lines, then save a file or copy it - Atlas sends nothing. A pasted reply is kept as theirs and reaches the chat only as an attached file. Not yet tried on a real PC or phone.

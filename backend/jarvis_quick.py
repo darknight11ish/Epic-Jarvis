@@ -17665,6 +17665,7 @@ PLUGIN_CATALOGUE = (
     ('self-improve', "two read-only diagnostic GETs: a file:line-cited answer to a question about Jarvis's own source, and the three-outcome check that Ollama is telling..."),
     ('self-portrait', "what Jarvis is made of on this PC: every place it can open (imported from the Settings and menu registries), every setting with its live on/off value, what asks first, its abilities, its drop-in plugins, its stores' counts and the installer's recorded identity - fixed registry data and live state only, never a secret, a path or a word of chat."),
     ('self-review', "Atlas looks over itself one step at a time and lists suggestions, applying none: new tools and features against what chat understands. GET/POST /api/self_review, and \"run a self-review\" in chat."),
+    ('send-copy', "share a copy of one chat, note, project summary or story page that you send yourself; you see every line first, Atlas sends nothing, and pasted replies are kept apart."),
     ('send-file', "send ONE file from the owner's listed folders to the phone: one card, up to 2 GB, fetched in 1 MiB pieces; one completed transfer uses it up."),
     ('setup', 'the setup questionnaire: a guided path through settings that already exist.'),
     ('skill-hub', "the skill library's other doors: a reference manual read only when it is asked for, leading /skill and /bundle chains, a project's own skills, and..."),

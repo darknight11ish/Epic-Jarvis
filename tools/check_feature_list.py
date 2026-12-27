@@ -388,6 +388,9 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    # Share a copy (2026-12-26): the screen itself says what leaves and that
+    # Atlas sends nothing.
+    "share-copy": "the preview shows exactly what leaves and says Atlas sends nothing; nothing to teach beyond the screen",
     # When Atlas speaks up (2026-12-24): it explains itself when it asks.
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.

@@ -989,6 +989,21 @@
     "lesson_id": "records"
   },
   {
+    "id": "share-copy",
+    "group": "Memory",
+    "title": "Share a copy and paste the reply",
+    "what": "Make a copy of one chat, note, project summary or story page to send someone yourself. You see the exact words first, private-looking lines are marked, and you can paste their reply back.",
+    "where": "PC: Share a copy on an open chat, note or project in Brain, or on a Story desk page. Phone: the same button on the same four.",
+    "asks": "No card. Atlas sends nothing: you save a file or copy, and send it yourself.",
+    "limit": "Once you send it, it cannot be taken back. Atlas cannot catch every private detail. Not in a web browser.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "share a copy of a chat or note with someone",
+      "paste a reply someone sent me"
+    ]
+  },
+  {
     "id": "search-everywhere",
     "group": "Memory",
     "title": "Search everywhere at once",

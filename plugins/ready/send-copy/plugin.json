@@ -1,0 +1,7 @@
+{
+  "name": "send-copy",
+  "summary": "Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted.",
+  "module": "jarvis_send_copy",
+  "install": "handler",
+  "stack_order": 209
+}

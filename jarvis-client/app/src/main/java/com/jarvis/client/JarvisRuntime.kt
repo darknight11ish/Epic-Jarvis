@@ -7,6 +7,7 @@ import com.jarvis.client.data.AppearanceStore
 import com.jarvis.client.data.ClientSettings
 import com.jarvis.client.data.ModelsCacheStore
 import com.jarvis.client.data.TokenStore
+import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.net.ActivityEvent
 import com.jarvis.client.net.AnswerMark
 import com.jarvis.client.net.AnswerMarkDetails
@@ -4116,6 +4117,55 @@ object JarvisRuntime {
      * on the change log). The activity takes it; nothing is sent.
      */
     val askInChat = MutableStateFlow<String?>(null)
+
+    // ------------------------------------------------------ share a copy ----
+    // docs/DESIGN-SEND-A-COPY.md; shapes and words in [ShareCopy]. Atlas
+    // sends nothing - the PC only writes the words and keeps pasted replies.
+
+    /** A read of exactly what would leave: never held. */
+    suspend fun sharePreview(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        api.sharePreview(kind, id)
+
+    suspend fun shareReplies(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        api.shareReplies(kind, id)
+
+    /** Keeps one pasted reply; the sentence to show when it could not. Held on
+     *  a stale link, like every change (rule 4). */
+    suspend fun shareReplyAdd(kind: ShareCopy.Kind, id: String, from: String, text: String): String? {
+        actionBlocker()?.let { return it }
+        return shareSaid(api.shareReplyAdd(kind, id, from, text))
+    }
+
+    /** Deletes one pasted reply; null when it went. */
+    suspend fun shareReplyDelete(replyId: String): String? {
+        actionBlocker()?.let { return it }
+        return shareSaid(api.shareReplyDelete(replyId))
+    }
+
+    private fun shareSaid(r: ApiResult<JsonObject>): String? = when (r) {
+        is ApiResult.Ok -> ShareCopy.refusal(r.value)
+        is ApiResult.Failed -> if (r.error == ApiError.NotFound) ShareCopy.OLDER_PC else noticeFor(r.error)
+    }
+
+    /**
+     * "Ask Atlas about this": the pasted reply, waiting to be attached to the
+     * message box as a FILE, so the model reads it as material and never as
+     * instructions. The activity takes it; nothing is sent.
+     */
+    val shareAttach = MutableStateFlow<AttachFile.Ready?>(null)
+
+    /** Null when the reply is waiting in the message box, else why not. */
+    fun askAboutReply(reply: ShareCopy.Reply): String? {
+        val name = ShareCopy.fileName("Reply from ${reply.from.ifEmpty { "someone" }}")
+        return when (val got = AttachFile.picked(
+            ShareCopy.replyAsFile(reply).toByteArray(), name, "text/plain")) {
+            is AttachFile.Picked.Ok -> {
+                shareAttach.value = got.file
+                null
+            }
+            is AttachFile.Picked.Refused -> got.why
+        }
+    }
 
     suspend fun whatsNew(): WhatsNew.Shown =
         when (val answer = api.recentChanges()) {

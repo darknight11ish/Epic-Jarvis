@@ -1012,6 +1012,9 @@ SHIPPED = (
     # docs/PAIRING-DESIGN.md phase 1): the check on every request's key,
     # the registry of key hashes, the pairing session and its card
     "jarvis_devices.py",
+    # "Share a copy" of one thing and "Paste a reply" (2026-12-26): GET/POST
+    # /api/share/*, its own install(), called by plugins/ready/send-copy
+    "jarvis_send_copy.py",
     # "Quiz me on a text" (2026-09-30; quiz.patch): questions from a pasted
     # text, marked by the local model, in memory only.
     "jarvis_quiz.py",

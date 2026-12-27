@@ -47251,3 +47251,20 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 
 "Family is here" is done by the apps: they hide the "go gently" notes, notes with `mine`, `noticed` rows with `wait`,
 sitting logs and other people's profiles. It is a tidy view, not a lock. Anyone who can open the folder can read it.
+
+## 269. Share a copy, and paste the reply (added 2026-12-26)
+
+`jarvis_send_copy.py`; docs/DESIGN-SEND-A-COPY.md. **Nothing is sent
+anywhere.** Every route needs the normal origin and key checks AND the
+`X-Jarvis-Token` header: a browser's cookie is refused (403).
+
+- `POST /api/share/preview` `{"kind": "chat"|"note"|"project"|"page", "id"}` -
+  `{ok, kind, id, title, lines: [{text, marks: [words]}], marked, warning,
+  notes: [words]}`. A note's `id` is its path; a page's is
+  `"<person>/<page>"`. At most 800 lines or 60,000 characters; `notes` says
+  what was left out. 403 for a hidden or private-only chat, 404 when gone.
+- `GET /api/share/replies?kind=&id=` - `{ok, replies: [{id, from, text, at}]}`.
+- `POST /api/share/replies` `{kind, id, from, text}` - `{ok, reply_id}`.
+  Someone else's words, stored encrypted; they reach a chat only when the
+  owner attaches them as a file.
+- `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.
