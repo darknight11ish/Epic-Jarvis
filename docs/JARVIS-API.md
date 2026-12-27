@@ -20601,6 +20601,7 @@ that session, or `""`.
 | Route | Body / query | What it does |
 |---|---|---|
 | `POST /api/chatbot/handoff/start` | `{"kind", "id"}` | Starts passing that one window on - **no card** (nothing leaves the owner's devices; nothing is done but what the owner does). The hosts the window may show meanwhile are fixed now: the site's own, its sign-in hosts, and the one it shows at this moment. One hand-off at a time: a new one ends the old. 409 with the reason when nothing waits. Returns `handoff` (`ho_` + 16 hex), `frames_per_s`, `idle_s` |
+| `GET /api/chatbot/handoff/preview?kind=&id=` | | ONE picture of a window waiting at a **captcha**, for the phone's alert (2026-12-27): 409 for anything else (a sign-in or code page may show account details), 429 within 5 seconds of the last one. Starts no hand-off, passes nothing, keeps nothing on the PC |
 | `GET /api/chatbot/handoff/frame?h=` | | ONE picture: Playwright's own screenshot of that ONE page (never the screen, another window or a tab) as a JPEG in page pixels, base64 in `jpeg`, with `width`, `height`, `seq`. Kept nowhere - not on disk, not in memory after the answer. At most 2 a second (429 with `retry_ms`) |
 | `POST /api/chatbot/handoff/input` | `{"h", "type": "tap", "x", "y"}` (fractions 0..1 of the last picture), `{"type": "text", "text"}` (1-200 characters, no control characters), `{"type": "key", "key"}` (Enter, Backspace, Delete, Tab, Escape, Space, the arrows - nothing that reaches the browser itself), `{"type": "scroll", "dy"}` (capped at 1500) | ONE input from the owner, to that page only. At most 30 in 3 seconds. The audit line has counts and key names, never typed text |
 | `POST /api/chatbot/handoff/end` | `{"h"}` | Ends it. Never held, never a card |
@@ -20619,7 +20620,12 @@ both apps' `handoff-cases.json` from the real routes).
 
 **What the apps must do.**
 - **Phone** (`net/Handoff.kt`, `ui/screens/HandoffScreen.kt`,
-  `service/HandoffNotifier.kt`): an alert when `handoff` becomes available -
+  `service/HandoffNotifier.kt`): on the `handoff` event, or any status read, it
+  reads `GET /api/chatbot/status` and raises an alert; while the alert is up it
+  looks again every 15 seconds and takes it away once nothing waits. A captcha
+  alert also carries the `preview` picture, never while the words are hidden and
+  never on the lock screen. The picture stays in the phone's notification until
+  the alert goes. An alert when `handoff` becomes available -
   its own channel, **always kept on the phone** (`setLocalOnly(true)`), the
   site and the reason only; while App lock or "Hide memory lists and chat
   history" is on, only "A website Jarvis is using needs you", and the lock

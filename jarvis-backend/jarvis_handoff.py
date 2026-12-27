@@ -65,7 +65,8 @@ WHAT IT NEVER DOES
   * Keep a picture, or log a typed character: the audit line carries counts
     and the key's name for special keys, never text.
   * Run while nothing is paused at an owner page. No route answers a picture
-    or passes an input otherwise (test_handoff.py checks that, in code and in
+    (preview(), for the phone's alert, included: captcha only, one at most
+    every few seconds) or passes an input otherwise (test_handoff.py checks that, in code and in
     behaviour).
   * Solve a captcha, or add any spoofing of its own: it is the same visible
     window (a real browser), no script injected into the page, no captcha
@@ -113,6 +114,8 @@ JPEG_QUALITY = 60
 #: setting: the safe direction, "Stop early", and the ceiling both share.
 STOP_AFTER_FALLBACK_S = 60.0
 CEILING_FALLBACK_S = 15 * 60.0
+#: At most one picture for the phone's alert in this many seconds.
+PREVIEW_EVERY_S = 5.0
 #: Typed characters in one input.
 TEXT_MOST = 200
 #: One scroll, in page pixels, either way.
@@ -233,6 +236,7 @@ _ENDED: dict = {}
 _ENDED_AT: dict = {}
 _ENDED_KIND: dict = {}
 _clock: Callable[[], float] = time.monotonic
+_PREVIEWED = -1e18
 
 
 def _audit(event: str, detail: dict) -> None:
@@ -665,6 +669,41 @@ def frame(hid) -> tuple:
                  "width": w, "height": ht, "seq": seq, "site": h.site, "reason": h.reason}
 
 
+def preview(kind, target) -> tuple:
+    """ONE picture of a window waiting at a captcha, for the phone's alert
+    (the owner's ask of 2026-12-27). Only a captcha: a sign-in or code page may
+    show his own account details. It starts no hand-off, passes no input and
+    keeps nothing; the phone does not ask while its app lock or "Hide memory
+    lists and chat history" is on."""
+    global _PREVIEWED
+    row = _target(str(kind or ""), str(target or ""))
+    if row is None or row[3] != "captcha":
+        return 409, {"ok": False, "error": "No captcha is waiting in that window."}
+    now = _clock()
+    with _LOCK:
+        wait = _PREVIEWED + PREVIEW_EVERY_S - now
+        if wait > 0:
+            return 429, {"ok": False, "retry_ms": int(wait * 1000) + 1,
+                         "error": "Too soon for another picture."}
+        _PREVIEWED = now
+    adapter = row[4]
+
+    def shot():
+        if not adapter._page_alive():
+            raise _Left("closed")
+        return adapter._page.screenshot(type="jpeg", quality=JPEG_QUALITY, scale="css",
+                                        timeout=8000)
+    try:
+        data = bytes(adapter._call(shot, 20.0) or b"")
+    except Exception as exc:
+        return 503, {"ok": False, "error": f"The picture could not be taken "
+                                           f"({type(exc).__name__})."}
+    w, ht = jpeg_size(data)
+    _audit("preview", {"kind": str(kind)})
+    return 200, {"ok": True, "jpeg": base64.b64encode(data).decode("ascii"),
+                 "width": w, "height": ht}
+
+
 def _event(body: dict, h: Handoff):
     """The one input, checked: (kind, args) or raises ValueError."""
     kind = str(body.get("type") or "")
@@ -765,9 +804,10 @@ def _stop_everything() -> Optional[str]:
 
 
 def _reset_for_tests(clock: Optional[Callable[[], float]] = None) -> None:
-    global _CURRENT, _clock
+    global _CURRENT, _clock, _PREVIEWED
     with _LOCK:
         _CURRENT = None
+        _PREVIEWED = -1e18
         _ENDED.clear()
         _ENDED_AT.clear()
         _NOTIFIED_TARGETS.clear()
