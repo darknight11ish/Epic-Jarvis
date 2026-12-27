@@ -216,7 +216,7 @@ function drawRail() {
       p.broken ? el("span", { class: "st-next" }, "Their notes file could not be read.") : null)));
   }));
   const add = state.family ? null : details("add", "Add a person", addPersonForm("rail"));
-  const start = state.family ? null : details("start", "Start from recordings", startForm());
+  const start = state.family ? null : details("start", "Start from recordings", startForm("rail"));
   redraw(rail, list, add, start, state.family || !d.folder ? null : el("p", { class: "st-folder" }, `Kept in: ${d.folder}`));
 }
 
@@ -247,19 +247,26 @@ function drawSetup() {
       }, "st-btn st-primary")));
   }
   return redraw(box, card("", "st-welcome", ...intro, addPersonForm("first"),
-    details("start", "Or start from recordings", startForm())));
+    details("start", "Or start from recordings", startForm("first"))));
 }
 
 /* ---- starting from recordings ----------------------------------------- */
 
 /** Name, consent and the sound files. Atlas makes the page, saves the recordings and asks to
  *  type them up (one card). What it cannot know it asks afterwards, under "Atlas needs to know". */
-function startForm() {
-  const name = line("start-name", "", 60, { autocomplete: "off" });
-  const consent = input("start-consent", "unasked", {}, [{ id: "unasked", name: "Not asked yet" },
+/** Kept between re-draws, or the chosen files would be lost. One per place on screen. */
+const startForms = new Map();
+function startForm(where) {
+  if (!startForms.has(where)) startForms.set(where, buildStartForm(where));
+  return startForms.get(where);
+}
+
+function buildStartForm(where) {
+  const name = line(`${where}-start-name`, "", 60, { autocomplete: "off" });
+  const consent = input(`${where}-start-consent`, "unasked", {}, [{ id: "unasked", name: "Not asked yet" },
     { id: "yes", name: "Yes, they are happy to be recorded" }, { id: "no", name: "No" }]);
-  const files = el("input", { type: "file", multiple: true, accept: "audio/*,video/*", "data-k": "start-files",
-    id: "st-k-start-files" });
+  const files = el("input", { type: "file", multiple: true, accept: "audio/*,video/*",
+    "data-k": `${where}-start-files`, id: `st-k-${where}-start-files` });
   const note = el("p", { class: "st-quiet-text", role: "status" });
   const go = btn("Start from these", async () => {
     const chosen = [...files.files];
@@ -277,8 +284,9 @@ function startForm() {
       if (!got.ok) failed = got;
     }
     S.say(failed || (await S.do({ do: "make", person: res.person, what: "transcribe" })));
-    drafts.delete("start-name");
+    drafts.delete(`${where}-start-name`);
     opened.delete("start");
+    startForms.delete(where);
     await S.refresh();
     await S.openPerson(res.person);
   }, "st-btn st-primary");
