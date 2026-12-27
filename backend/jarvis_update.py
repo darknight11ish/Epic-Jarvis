@@ -2204,21 +2204,30 @@ def missing_ratings(backend, repo) -> dict:
     return {k: newest[k] for k in sorted(newest) if k not in live}
 
 
+def _plain_action(name: str) -> str:
+    """The action in words ("Look at your Story desk"), else its own name."""
+    try:
+        import jarvis_card_words
+        words = jarvis_card_words.SUMMARY.get(name)
+    except Exception:  # noqa: BLE001 - an older install without the words
+        words = None
+    return words[0].upper() + words[1:] if words else name
+
+
 def ratings_card_text(rows: dict) -> str:
     undo_words = {"yes": "easy to undo", "hard": "hard to undo", "no": "cannot be undone"}
     listed = "\n".join(
-        f"* {name}: {undo_words[v]}, "
+        f"* {_plain_action(name)}: {undo_words[v]}, "
         f"{'leaves this PC' if scope == 'outbound' else 'stays on this PC'} - {words}"
         for name, (v, scope, words) in rows.items())
     return (
-        f"Add {len(rows)} missing approval ratings on this PC?\n\n"
-        "A rating tells Atlas how careful to be with one kind of action. Without "
-        "one, Atlas treats the action as the riskiest kind. Adding a rating can "
-        "therefore make its card easier to approve.\n\n"
-        "If you say yes: exactly these are added, no existing rating or setting "
-        "changes, a copy of the file is kept, and they apply the next time Atlas "
-        "starts.\n\n"
-        "If you say no: nothing changes.\n\n" + listed
+        f"Add {len(rows)} missing safety ratings on this PC?\n\n"
+        "A rating says how careful Atlas is with one kind of action. Without one "
+        "it is treated as the riskiest kind, so adding one can make its card "
+        "easier to approve.\n\n" + listed + "\n\n"
+        "Yes: exactly these are added, nothing else changes, a copy of the file "
+        "is kept, and it takes effect the next time Atlas starts.\n"
+        "No: nothing changes."
     )
 
 

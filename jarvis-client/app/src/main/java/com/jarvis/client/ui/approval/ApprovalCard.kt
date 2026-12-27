@@ -52,6 +52,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.net.CardDetail
+import com.jarvis.client.net.CardBodyWords
 import com.jarvis.client.net.CardSummary
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.FormReview
@@ -688,12 +689,17 @@ fun ApprovalCard(
             // outside text pushed it up, that nothing has happened yet) and the
             // row's own `detail` (the exact line, command or value being agreed
             // to). Both together are everything a person is agreeing to.
+            // Words the PC wrote for a person read in the ordinary face; a
+            // command, a diff or a plan keeps the code face.
+            val written = remember(item.detail) { CardBodyWords.isWritten(item.detail) }
             Text(
                 text = shown.body,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = JarvisType.mono,
-                ),
-                color = chrome.textMid,
+                style = if (written) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.bodySmall.copy(fontFamily = JarvisType.mono)
+                },
+                color = if (written) chrome.textHi else chrome.textMid,
                 modifier = Modifier
                     .padding(top = 2.dp)
                     .heightIn(max = 320.dp)
