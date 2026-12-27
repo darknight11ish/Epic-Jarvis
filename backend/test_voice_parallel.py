@@ -377,6 +377,17 @@ def t_a_failing_transcriber_is_reported_not_raised():
     check("...and no thread is left behind", workers_alive() == [], workers_alive())
 
 
+def t_a_failing_transcriber_does_not_switch_hey_atlas_off():
+    # Switched on, and inside the window after a bare "Hey Atlas".
+    with World(owner=True, transcribe_boom=True) as w, \
+            mock.patch.object(S, "_wake_enabled", lambda: True), \
+            mock.patch.object(S, "_take_awake", lambda *a, **k: True):
+        heard = _hear(w, source="wake_word", mic="phone")
+    check("a wake-word clip that could not be turned into words leaves listening on",
+          heard.available and heard.text == ""
+          and "transcription failed (ValueError)" in heard.reason, heard)
+
+
 # ---------------------------------------------------------------------------
 #   3. Where the old serial rule still holds
 # ---------------------------------------------------------------------------

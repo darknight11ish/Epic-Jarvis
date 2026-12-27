@@ -7071,7 +7071,13 @@ listen("voice-heard", (event) => {
     return;
   }
   const text = String(heard.text || "").trim();
-  if (!text) return;
+  if (!text) {
+    // The PC heard "hey Atlas" but could not turn the rest into words.
+    if (heard.wakeHeard && String(heard.reason || "").startsWith("transcription failed")) {
+      announce("Atlas couldn't make out the words. Say it again.");
+    }
+    return;
+  }
   state.voiceTurn = true;
   // This VOICE turn may be read aloud; the PC's own switch decides (a typed
   // turn never gets here). Re-read before the answer starts arriving.
