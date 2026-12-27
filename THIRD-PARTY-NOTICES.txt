@@ -1594,6 +1594,11 @@ llama.cpp (The ggml authors), MIT - https://github.com/ggml-org/llama.cpp
   record which upstream llama.cpp commit its snapshot came from, so the
   PrivateLM commit plus that tree hash are the strongest provenance available;
   this is a stated limit, not a guess.
+  A second arm64-v8a build of the same source, tuned for newer Arm cores,
+  ships beside it: jarvis-client/app/src/main/jniLibs/arm64-v8a/
+  libjarvis_llama_armv82.so (4,312,832 bytes, SHA-256
+  8277292637bd20f5054f442f7860446c52aece1de15ce1fcdb3eb668fc351b15), built
+  by .github/workflows/native-arm-build.yml.
   The full MIT text, and llama.cpp's own copyright line, are also in
   jarvis-client/native/licenses/LICENSE-llama.cpp and in the generated MIT
   section below.
