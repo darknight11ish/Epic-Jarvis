@@ -336,6 +336,8 @@ from __future__ import annotations
 import json
 import math
 import os
+import datetime
+import functools
 import itertools
 import re
 import sys
@@ -974,6 +976,10 @@ def _run_reminder_cancel(intent: Intent, sched, now: float, conversation=None) -
 # event goes on the Atlas calendar, and the answer says which calendar it was.
 
 _CAL_LEAD = r"(?:(?:can you|could you|would you|will you|please|go ahead and)\s+)*"
+#: The same words under a name of their own: `_CAL_LEAD` is defined again far
+#: below (the set-up questions), and a regex compiled on first use would get
+#: that one - "how do i skip gym" is a question, never a command.
+_CAL_PLEASE = _CAL_LEAD
 _CAL_ON_RE = re.compile(
     _CAL_LEAD + r"(?P<verb>add|put|pop|stick|schedule|enter|write|pencil(?:\s+in)?|book)\s+"
     r"(?P<a>.+?)\s+(?:to|on|in|into|onto)\s+(?:my|the|our)\s+"
@@ -1174,6 +1180,16 @@ def _cal_event_from(body: str, raw, now: float, default_title: str = ""):
     return out
 
 
+#: "add it to my calendar", "put the first one on my calendar": words that
+#: point back at something said or read, not a title.
+_CAL_POINTS_BACK = re.compile(
+    r"(?:(?:can you|could you|please)\s+)*(?:add|put|pop|stick|schedule|book|enter|"
+    r"pencil(?:\s+in)?)\s+(?:it|that|this|them|those|(?:that|this)\s+one|"
+    r"the\s+(?:first|second|third)(?:\s+one)?|(?:that|the|this)\s+(?:event|appointment|date)"
+    r"(?:\s+(?:from|in)\s+(?:my|the|that|this)\s+(?:e-?mail|picture|photo))?)\s+"
+    r"(?:to|on|in|into|onto)\s+(?:my|the)\s+(?:(?:atlas|jarvis)\s+)?calendar(?:\s+.*)?")
+
+
 def _calendar_add_phrase(s: str, raw) -> Optional[Intent]:
     """"add dentist to my calendar Friday at 3", "schedule a meeting with Sam
     tomorrow at 2pm", "put lunch with Mom on my calendar Saturday at noon"."""
@@ -1181,10 +1197,16 @@ def _calendar_add_phrase(s: str, raw) -> Optional[Intent]:
     if "google calendar" in s or re.search(r"\b(?:remind|reminder|alarm|timer|todo|to-do"
                                            r"|task)\b", head):
         return None
+    points_back = _CAL_POINTS_BACK.fullmatch(s) is not None
+    if points_back and "calendar_write" in _enabled_tools_turn():
+        return None              # the model knows what "it" was, and a card asks
     m = _CAL_ON_RE.fullmatch(s)
     if m:
         body = (m.group("a") + " " + (m.group("b") or "")).strip()
         ev = _cal_event_from(body, raw, now=_CAL_NOW[0])
+        if points_back and (ev is not None or _cal_no_time(body)):
+            # It would have saved something called "It": ask for the name.
+            return Intent("calendar_add", {"need_title": True, "raw": str(raw or "")})
         if ev is not None:
             return Intent("calendar_add", dict(ev, raw=str(raw or "")))
         if _cal_no_time(body):
@@ -1225,12 +1247,57 @@ def _cal_no_time(body: str) -> bool:
 _CAL_NOW = [0.0]
 
 
+#: Which ONE date of a repeating event a sentence means (2026-12-26): a day
+#: ("on Friday", "tomorrow's", "next Monday"), a week ("this week's") or just
+#: "the next one". Compiled on first use: the weekday words (_WD) are defined
+#: further down this file.
+@functools.lru_cache(maxsize=1)
+def _cal_one_res() -> tuple:
+    """(the ways to name the date, "skip ...", "cancel tomorrow's ...")."""
+    one_day = r"(?:today|tonight|tomorrow|(?:(?:this|next)\s+)?(?:" + _WD + r"))"
+    ways = (
+        re.compile(r"(?P<what>.+?)\s+(?:on|for)\s+(?P<day>.+)"),
+        re.compile(r"(?P<day>" + one_day + r")'s\s+(?P<what>.+)"),
+        re.compile(r"(?P<week>this|next)\s+week's\s+(?P<what>.+)"),
+        re.compile(r"(?P<what>.+?)\s+(?P<week>this|next)\s+week"),
+        re.compile(r"(?P<what>.+?)\s+(?P<day>today|tonight|tomorrow|(?:this|next)\s+(?:"
+                   + _WD + r"))"),
+        re.compile(r"(?:the\s+|my\s+|our\s+)?(?P<next>next)\s+(?P<what>.+)"),
+    )
+    skip = re.compile(_CAL_PLEASE + r"skip\s+(?:the\s+|my\s+|our\s+)?(?P<what>[a-z0-9' ]{1,80}?)"
+                      r"(?:\s+(?:on|in|from)\s+(?:my|the)\s+calendar)?")
+    cancel = re.compile(_CAL_PLEASE + r"(?:cancel|delete|remove)\s+(?P<what>(?:" + one_day
+                        + r"|(?:this|next)\s+week)'s\s+[a-z0-9' ]{1,60}?)")
+    return ways, skip, cancel
+
+
+def _cal_split_one(what: str, now: float) -> tuple:
+    """(what, which) where `which` is None, "next", "this_week", "next_week"
+    or a day "YYYY-MM-DD" - the one date the words name."""
+    for rx in _cal_one_res()[0]:
+        m = rx.fullmatch(what)
+        if not m:
+            continue
+        got = m.groupdict()
+        rest = " ".join(got["what"].split())
+        if got.get("next"):
+            return rest, "next"
+        if got.get("week"):
+            return rest, got["week"] + "_week"
+        words = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", got["day"].strip())
+        dp = _parse_day(words)
+        ymd = _ymd(dp[0], now) if dp is not None and dp[1] in (None, "tonight") else None
+        if ymd is not None:
+            return rest, f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
+    return what, None
+
+
 def _calendar_move_phrase(s: str, now: float) -> Optional[Intent]:
     """"move my dentist to Friday", "reschedule lunch with Mom to 1pm"."""
     m = _CAL_MOVE_RE.fullmatch(s)
     if not m:
         return None
-    what = " ".join(m.group("what").split())
+    what, which = _cal_split_one(" ".join(m.group("what").split()), now)
     if what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what):
         return None
     said = re.sub(r"^(?:on|at)\s+", "", normalise(m.group("when")))
@@ -1240,16 +1307,35 @@ def _calendar_move_phrase(s: str, now: float) -> Optional[Intent]:
     w = parse_when(said, now, "reminder")
     if w is None or w.at is None or w.rule is not None:
         return None
-    return Intent("calendar_move", {"what": what, "said": said})
+    return Intent("calendar_move", {"what": what, "said": said, "which": which})
+
+
+def _calendar_one_date_phrase(s: str, now: float) -> Optional[Intent]:
+    """"skip gym on Friday", "skip the next standup", "cancel this week's gym":
+    one date of a repeating event. `soft`: when no event fits, these are not
+    calendar sentences at all, and the model gets them."""
+    _ways, skip, cancel = _cal_one_res()
+    m = cancel.fullmatch(s) or skip.fullmatch(s)
+    if not m:
+        return None
+    what, which = _cal_split_one(" ".join(m.group("what").split()), now)
+    keys = [x for x in what.split() if x not in _CAL_FILLER]
+    if which is None or what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what) or not keys \
+            or any(x in ("all", "every", "everything") for x in what.split()):
+        return None
+    return Intent("calendar_cancel", {"what": what, "which": which, "soft": True})
 
 
 def _calendar_cancel_phrase(s: str, now: float) -> Optional[Intent]:
     """"cancel my dentist appointment", "delete lunch with Mom from my calendar"."""
+    one = _calendar_one_date_phrase(s, now)
+    if one is not None:
+        return one
     for rx in _CAL_CANCEL_RE:
         m = rx.fullmatch(s)
         if not m:
             continue
-        what = " ".join(m.group("what").split())
+        what, which = _cal_split_one(" ".join(m.group("what").split()), now)
         keys = [x for x in what.split() if x not in _CAL_FILLER]
         if what in _CAL_VAGUE or _CAL_NOT_EVENT.search(what) or not keys \
                 or any(x in ("all", "every", "everything") for x in what.split()):
@@ -1262,7 +1348,7 @@ def _calendar_cancel_phrase(s: str, now: float) -> Optional[Intent]:
             if ymd is None:
                 return None
             day = f"{ymd[0]:04d}-{ymd[1]:02d}-{ymd[2]:02d}"
-        return Intent("calendar_cancel", {"what": what, "day": day})
+        return Intent("calendar_cancel", {"what": what, "which": day or which})
     return None
 
 
@@ -1362,6 +1448,13 @@ def _run_calendar_add(intent: Intent, now: float, conversation=None) -> Optional
     if LC is None:
         return None
     target = f.get("target")
+    if f.get("need_title"):
+        if not LC.is_on():
+            return Result(CALENDAR_OFF_SAID, n)
+        return Result("What should I call it? Say it all in one go, like \"add dentist "
+                      "to my calendar Friday at 3\". To have me use what was just said "
+                      "or read, say \"turn on the calendar write tool\" first; you "
+                      "approve each one on a card.", n)
     if f.get("need_time"):
         if _google_calendar_writable() and _calendar_preferred(LC) == "google":
             return None
@@ -1456,12 +1549,82 @@ def _cal_pick(LC, intent: Intent, hits: list, now: float, conversation, verb: st
                   "changed. Say which one more exactly.", intent.name)
 
 
+def _cal_dates(LC, ev: dict, which: str, now: float) -> list:
+    """The dates of the repeating event `ev` that `which` names: "next",
+    "this_week", "next_week" or "YYYY-MM-DD". Today counts only while its start
+    time is still ahead, except when that day was named."""
+    import datetime as _dt
+    lt = time.localtime(now)
+    today = _dt.date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", which):
+        day = _dt.date.fromisoformat(which)
+        return LC.dates_between(ev, day, day + _dt.timedelta(days=1)) if day >= today else []
+    monday = today - _dt.timedelta(days=today.weekday())
+    first, after = {"this_week": (today, monday + _dt.timedelta(days=7)),
+                    "next_week": (monday + _dt.timedelta(days=7),
+                                  monday + _dt.timedelta(days=14))}.get(
+        which, (today, today + _dt.timedelta(days=400)))
+    found = LC.dates_between(ev, first, after)
+    if found and found[0] == today and ev.get("time") and not ev.get("all_day"):
+        at = _cal_event_epoch(dict(ev, date=today.isoformat()))
+        if at is not None and at <= now:
+            found = found[1:]
+    return found[:1] if which == "next" else found
+
+
+def _cal_day_words(day: str) -> str:
+    import jarvis_schedule as S
+    import datetime as _dt
+    d = _dt.date.fromisoformat(day)
+    return f"{S.WEEKDAYS[d.weekday()]} {d.day} {S.MONTHS[d.month - 1]}"
+
+
+def _cal_one_date(LC, ev: dict, which: str, now: float) -> tuple:
+    """(the date meant, "") or (None, a sentence saying why there is not one)."""
+    dates = _cal_dates(LC, ev, which, now)
+    if len(dates) == 1:
+        return dates[0].isoformat(), ""
+    title = str(ev.get("title") or "That event")
+    if dates:
+        named = ", ".join(_cal_day_words(d.isoformat()) for d in dates[:CW_MOST_NAMED])
+        return None, f"{title} is on more than one day then ({named}). Say which day."
+    coming = _cal_dates(LC, ev, "next", now)
+    words = f"{title} is not on the calendar then."
+    if coming:
+        words += f" Its next date is {_cal_day_words(coming[0].isoformat())}."
+    return None, words
+
+
 def _cal_find(LC, intent: Intent, now: float):
     pick = str(intent.f.get("id") or "")
     if pick:
         ev = LC.get_one(pick)
         return [ev] if ev else []
-    return _cal_matches(LC, str(intent.f.get("what") or ""), intent.f.get("day"), now)
+    which = str(intent.f.get("which") or "")
+    day = which if re.fullmatch(r"\d{4}-\d{2}-\d{2}", which) else None
+    hits = _cal_matches(LC, str(intent.f.get("what") or ""), day, now)
+    if which and len(hits) > 0:
+        # A repeating event is listed for any day by _cal_matches: keep the
+        # ones that really happen then, when any does. A single event named
+        # by a week must be in that week.
+        fit = [e for e in hits
+               if (str(e.get("recurrence") or "none") != "none" and _cal_dates(LC, e, which, now))
+               or (str(e.get("recurrence") or "none") == "none"
+                   and (day or which == "next" or _cal_in_week(e, which, now)))]
+        if fit:
+            hits = fit[:1] if which == "next" and all(
+                str(e.get("recurrence") or "none") == "none" for e in fit) else fit
+    return hits
+
+
+def _cal_in_week(ev: dict, which: str, now: float) -> bool:
+    import datetime as _dt
+    lt = time.localtime(now)
+    today = _dt.date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+    monday = today - _dt.timedelta(days=today.weekday())
+    if which == "next_week":
+        monday += _dt.timedelta(days=7)
+    return monday <= _dt.date.fromisoformat(str(ev["date"])) < monday + _dt.timedelta(days=7)
 
 
 def _cal_reminder_fits(sched, what: str) -> bool:
@@ -1543,6 +1706,25 @@ def _cal_moved_fields(ev: dict, date: str, clock_at: Optional[str]) -> dict:
     return out
 
 
+def _cal_ask_one(LC, intent: Intent, ev: dict, now: float, conversation, verb: str):
+    """"Just Monday 4 January, or every week?" for a repeating event when no
+    date was said. None where nobody can be asked (or titles are hidden): the
+    whole series is meant, as before."""
+    hidden, _w = _calendar_hidden()
+    coming = _cal_dates(LC, ev, "next", now)
+    if not conversation or hidden or not coming:
+        return None
+    day = coming[0].isoformat()
+    again = {"daily": "Every day", "weekly": "Every week",
+             "monthly": "Every month"}.get(str(ev.get("recurrence")), "Every repeat")
+    base = dict(intent.f, id=str(ev["id"]))
+    return _ask_choice(conversation, f"{ev['title']} repeats. {verb} which?", [
+        (f"Just {_cal_day_words(day)}", "Only that date",
+         Intent(intent.name, dict(base, which=day))),
+        (again, "The whole series", Intent(intent.name, dict(base, whole=True))),
+    ], now, intent=intent.name)
+
+
 def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> Optional[Result]:
     n = intent.name
     LC = _local_calendar_module()
@@ -1565,6 +1747,19 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
     ev = _cal_pick(LC, intent, hits, now, conversation, "Move")
     if isinstance(ev, Result):
         return ev
+    only = None
+    series = str(ev.get("recurrence") or "none") != "none"
+    if series and not intent.f.get("whole"):
+        which = str(intent.f.get("which") or "")
+        if which:
+            only, why = _cal_one_date(LC, ev, which, now)
+            if only is None:
+                return Result(f"{why} Nothing was changed.", n)
+            ev = LC.occurrence(ev, only)
+        else:
+            asked = _cal_ask_one(LC, intent, ev, now, conversation, "Move")
+            if asked is not None:
+                return asked
     got = _cal_new_start(ev, str(intent.f.get("said") or ""), now)
     if got is None:
         return Result("I could not read that time, so nothing was changed.", n)
@@ -1574,6 +1769,8 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
         return Result(f"{S.when_words(at, now)} has already passed, so nothing was "
                       "changed. Say another time.", n)
     body = dict({"id": ev["id"], "do": "update"}, **_cal_moved_fields(ev, date, clock_at))
+    if only:
+        body["only_date"] = only
     try:
         code, out = LC.handle_act(body)
     except Exception as exc:                                    # noqa: BLE001
@@ -1583,7 +1780,9 @@ def _run_calendar_move(intent: Intent, sched, now: float, conversation=None) -> 
         why = str((out or {}).get("error") or "it could not be changed").rstrip(".")
         return Result(f"That was not moved: {why}. Nothing was changed.", n)
     words = f"Moved on your Atlas calendar: {_cal_said(out.get('event') or ev, now)}."
-    if str(ev.get("recurrence") or "none") != "none":
+    if only:
+        words += f" Only {_cal_day_words(only)} moved; the other dates stay."
+    elif str(ev.get("recurrence") or "none") != "none":
         words += " The whole series moved with it."
     words += _cal_clash_words(out, now)
     return Result(words, n)
@@ -1599,10 +1798,30 @@ def _run_calendar_cancel(intent: Intent, sched, now: float, conversation=None) -
         return Result(CALENDAR_OFF_SAID, n)
     hits = _cal_find(LC, intent, now)
     if not hits:
-        return _cal_not_found(what)
+        return None if intent.f.get("soft") else _cal_not_found(what)
+    if intent.f.get("soft") and not intent.f.get("id"):
+        repeating = [e for e in hits if str(e.get("recurrence") or "none") != "none"]
+        hits = repeating or hits
     ev = _cal_pick(LC, intent, hits, now, conversation, "Cancel")
     if isinstance(ev, Result):
         return ev
+    series = str(ev.get("recurrence") or "none") != "none"
+    if series and not intent.f.get("whole"):
+        which = str(intent.f.get("which") or "")
+        if not which:
+            asked = _cal_ask_one(LC, intent, ev, now, conversation, "Cancel")
+            if asked is not None:
+                return asked
+        else:
+            only, why = _cal_one_date(LC, ev, which, now)
+            if only is None:
+                return Result(f"{why} Nothing was changed.", n)
+            code, out = LC.handle_act({"id": ev["id"], "do": "skip", "date": only})
+            if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+                why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
+                return Result(f"That was not cancelled: {why}. Nothing was changed.", n)
+            return Result(f"Skipped {ev['title']} on {_cal_day_words(only)}. The other "
+                          "dates stay on your Atlas calendar.", n)
     try:
         code, out = LC.handle_act({"id": ev["id"], "do": "delete"})
     except Exception as exc:                                    # noqa: BLE001
@@ -1756,15 +1975,15 @@ def _cw_find(LC, args: dict, now: float) -> tuple:
     what = normalise(_cw_given(args, "title"))
     if not what:
         return None, {"problem": "which event? Send words from its title as `title`."}
-    day = _cw_day(_cw_given(args, "on"), now) if _cw_given(args, "on") else None
+    on = _cw_given(args, "on") or _cw_given(args, "just_date")
+    day = _cw_day(on, now) if on else None
     hits = _cal_matches(LC, what, day, now)
     if _cw_given(args, "at"):
         clock_at = _cw_clock(_cw_given(args, "at"))
         hits = [e for e in hits if str(e.get("time") or "") == clock_at]
     if not hits:
         return None, {"problem": f'no coming event on the Atlas calendar matches "{what}". '
-                                 "Events in Google Calendar or a calendar link cannot be "
-                                 "changed with this tool."}
+                                 "Events in a calendar link cannot be changed."}
     if len(hits) > 1:
         return None, {"problem": "several events fit. Ask the owner which one, then send "
                                  "`on` (its day) and `at` (its start time).",
@@ -1862,6 +2081,211 @@ def _cw_changes(LC, ev: dict, args: dict, now: float) -> dict:
     return body
 
 
+# ---- the same tool on Google Calendar (2026-12-26) --------------------------
+#
+# ONE card, asked under Google's own action name (google_calendar_write), and
+# the write itself still goes through jarvis_google_calendar's own create /
+# update / delete, which refuse anything but a person's yes.
+
+#: How far ahead a Google event can be found to change or remove.
+CW_GOOGLE_DAYS = 60
+
+_CW_NOT_GOOGLE = ("Google Calendar can only be changed with the Google sign-in way, "
+                  "which is not set up on this PC.")
+
+
+def _cw_calendar(args: dict) -> str:
+    """"google", "atlas", or "" when the call does not say."""
+    said = _cw_given(args, "calendar").lower()
+    if not said:
+        return ""
+    return "google" if said in ("google", "gmail") else "atlas"
+
+
+def _cw_google_rows(now: float) -> tuple:
+    """(events in the Atlas calendar's shape, None) or (None, why not)."""
+    try:
+        import jarvis_google_calendar as G
+        got = G.list_events(CW_GOOGLE_DAYS, now=datetime.datetime.fromtimestamp(
+            now, datetime.timezone.utc))
+    except Exception:
+        got = {}
+    if not got.get("ok"):
+        return None, "Google Calendar could not be read just now."
+    out = []
+    for row in got.get("events") or []:
+        start, end = _free_stamp(row.get("start")), _free_stamp(row.get("end"))
+        if start is None or not row.get("id"):
+            continue
+        ev = {"id": str(row["id"]), "title": str(row.get("summary") or "(no title)"),
+              "place": str(row.get("where") or ""), "recurrence": "none",
+              "raw": {k: str(row.get(k) or "") for k in ("summary", "start", "end", "where")}}
+        if isinstance(start, datetime.datetime):
+            end = end if isinstance(end, datetime.datetime) and end > start \
+                else start + datetime.timedelta(minutes=60)
+            ev.update(date=start.date().isoformat(), time=f"{start:%H:%M}", all_day=False,
+                      end_date=end.date().isoformat(), end_time=f"{end:%H:%M}")
+        else:
+            # Google's all-day end is the day AFTER the last one.
+            last = end - datetime.timedelta(days=1) if end and end > start else start
+            ev.update(date=start.isoformat(), time=None, all_day=True,
+                      end_date=last.isoformat(), end_time=None)
+        out.append(ev)
+    return out, None
+
+
+def _cw_google_find(rows: list, args: dict, now: float) -> tuple:
+    """(the ONE event meant, None) or (None, a state saying why not)."""
+    what = normalise(_cw_given(args, "title"))
+    if not what:
+        return None, {"problem": "which event? Send words from its title as `title`."}
+    keys = [w for w in what.split() if w not in _CAL_FILLER] or what.split()
+    on = _cw_given(args, "on") or _cw_given(args, "just_date")
+    day = _cw_day(on, now) if on else None
+    hits = [e for e in rows if all(k in normalise(e["title"]).split() for k in keys)
+            and (day is None or e["date"] == day)]
+    if _cw_given(args, "at"):
+        clock_at = _cw_clock(_cw_given(args, "at"))
+        hits = [e for e in hits if str(e.get("time") or "") == clock_at]
+    # A repeating event comes back once per date: the soonest is the one meant
+    # unless the call named a day.
+    if day is None and len({(e["title"], e.get("time")) for e in hits}) == 1:
+        hits = hits[:1]
+    if not hits:
+        return None, {"problem": f'no event in Google Calendar in the next {CW_GOOGLE_DAYS} '
+                                 f'days matches "{what}".', "missing": True}
+    if len(hits) > 1:
+        return None, {"problem": "several events fit. Ask the owner which one, then send "
+                                 "`on` (its day) and `at` (its start time).",
+                      "events": [_cal_said(e, now) for e in hits[:CW_MOST_NAMED]]}
+    return hits[0], None
+
+
+def _cw_google_fields(ev: dict) -> dict:
+    """The five values Google is sent, times with that day's own UTC offset."""
+    def stamp(day: str, clock_at: str) -> str:
+        return datetime.datetime.combine(
+            datetime.date.fromisoformat(day),
+            datetime.time.fromisoformat(clock_at)).astimezone().isoformat()
+
+    last = str(ev.get("end_date") or ev["date"])
+    if ev.get("all_day") or not ev.get("time"):
+        start = str(ev["date"])
+        end = (datetime.date.fromisoformat(last) + datetime.timedelta(days=1)).isoformat()
+    else:
+        start = stamp(ev["date"], ev["time"])
+        if ev.get("end_time"):
+            end = stamp(last, ev["end_time"])
+        else:
+            end = (datetime.datetime.fromisoformat(start)
+                   + datetime.timedelta(minutes=60)).isoformat()
+    return {"summary": str(ev.get("title") or "")[:300], "start": start, "end": end,
+            "where": str(ev.get("place") or "")[:300],
+            "description": str(ev.get("notes") or "")[:2000]}
+
+
+def _cw_google_plan(LC, do: str, args: dict, now: float) -> tuple:
+    """`calendar_write_plan` for Google Calendar. Writes nothing."""
+    def no(why: str) -> tuple:
+        return {"problem": why}, "Change the calendar"
+
+    if not _google_calendar_writable():
+        return no(_CW_NOT_GOOGLE)
+    if _cw_given(args, "repeat") not in ("", "none") or _cw_given(args, "remind_minutes"):
+        return no("a repeat or a reminder cannot be set on a Google event from here. "
+                  "Use the Atlas calendar for that, or set it in Google Calendar.")
+    rows, why_not = _cw_google_rows(now)
+    if rows is None:
+        return no(why_not)
+    try:
+        before = None
+        if do != "add":
+            before, why = _cw_google_find(rows, args, now)
+            if why is not None:
+                return why, "Change the calendar"
+        if do == "remove":
+            lines = ["Remove this event from your Google Calendar?", ""] + _cw_lines(before)
+            lines += ["", "If it repeats, only this one date goes. Atlas cannot bring it "
+                          "back. Nothing changes unless you approve it."]
+            return ({"do": do, "calendar": "google", "id": before["id"],
+                     "before": before["raw"]}, "\n".join(lines))
+        if do == "add":
+            after = LC._fields(_cw_new_fields(LC, args, now), None)
+        else:
+            merged = dict(before, **_cw_changes(LC, before, args, now))
+            after = LC._fields({k: merged[k] for k in
+                                ("title", "date", "time", "all_day", "end_date",
+                                 "end_time", "place") if k in merged}, None)
+            if _cw_given(args, "notes"):
+                after["notes"] = _cw_given(args, "notes")
+    except ValueError as exc:
+        return no(str(exc))
+    if len(after.get("notes") or "") > CW_MAX_NOTES:
+        return no(f"the notes are too long to show on one card. Keep them under "
+                  f"{CW_MAX_NOTES} characters.")
+    shown = dict(after, recurrence="none", remind_minutes=None)
+    if shown.get("time") and not shown.get("all_day") and not shown.get("end_time"):
+        # Google needs an end, so the card shows the hour it will be given.
+        ends = datetime.datetime.combine(
+            datetime.date.fromisoformat(shown["date"]),
+            datetime.time.fromisoformat(shown["time"])) + datetime.timedelta(minutes=60)
+        shown.update(end_date=ends.date().isoformat(), end_time=f"{ends:%H:%M}")
+    same = ("title", "date", "time", "all_day", "end_date", "end_time", "place")
+    if before is not None and not shown.get("notes") \
+            and all((shown.get(k) or "") == (before.get(k) or "") for k in same):
+        return no("that would change nothing: the event already says that.")
+    moved = before is None or any(shown.get(k) != before.get(k)
+                                  for k in ("date", "time", "all_day"))
+    if moved and _cw_passed(shown, now):
+        return no("that time has already passed. Ask the owner for another one.")
+    if before is None:
+        lines = ["Add this event to your Google Calendar?", ""] + _cw_lines(shown)
+    else:
+        lines = ["Change this event in your Google Calendar?", "", "Now:"]
+        lines += _cw_lines(before) + ["", "After:"] + _cw_lines(shown)
+        lines += ["", "If it repeats, only this one date changes."]
+    lines += ["", "This is your Google Calendar, so it is sent to Google. Nothing changes "
+                  "unless you approve it."]
+    state = {"do": do, "calendar": "google", "fields": _cw_google_fields(shown)}
+    if before is not None:
+        state.update(id=before["id"], before=before["raw"])
+    return state, "\n".join(lines)
+
+
+def _cw_google_run(state: dict, now: float, verdict) -> dict:
+    """Send what the approved Google card showed."""
+    def no(why: str) -> dict:
+        return {"ok": False, "error": why}
+
+    try:
+        import jarvis_google_calendar as G
+    except Exception:
+        return no("Google Calendar is not available here. Nothing was changed.")
+    # The card above IS Google's card: its verdict is handed to the module,
+    # which checks it is a person's yes. Without one it asks for itself.
+    gate = (lambda *_a, **_k: verdict) if verdict is not None else None
+    do = state["do"]
+    if do != "add":
+        rows, _why = _cw_google_rows(now)
+        row = next((e for e in rows or [] if e["id"] == state.get("id")), None)
+        if row is None or row["raw"] != state.get("before"):
+            return no("that event changed while the card was waiting, or could not be "
+                      "read, so nothing was done. Ask again.")
+    if do == "add":
+        code, out = G.create_event(dict(state["fields"]), gate=gate)
+    elif do == "change":
+        code, out = G.update_event(dict(state["fields"], event_id=state["id"]), gate=gate)
+    else:
+        code, out = G.delete_event({"event_id": state["id"]}, gate=gate)
+    if code != 200 or not isinstance(out, dict) or not out.get("ok"):
+        why = str((out or {}).get("error") or "Google did not take it").rstrip(".")
+        return no(f"{why}. Nothing was changed.")
+    title = (state.get("fields") or {}).get("summary") \
+        or (state.get("before") or {}).get("summary") or "the event"
+    verb = {"add": "Added to", "change": "Changed on", "remove": "Removed from"}[do]
+    return {"ok": True, "said": f"{verb} your Google Calendar: {title}."}
+
+
 def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     """(state, card) for one `calendar_write` call. Writes nothing.
 
@@ -1877,17 +2301,48 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     LC = _local_calendar_module()
     if LC is None:
         return no("the Atlas calendar is not part of this PC's copy of Atlas yet.")
-    if not LC.is_on():
-        return no(CALENDAR_OFF_SAID)
     do = _CW_DO.get(_cw_given(args, "do").lower())
     if do is None:
         return no('`do` is "add", "change" or "remove".')
+    # Which calendar: the one the call names, else the one the owner prefers.
+    named = _cw_calendar(args)
+    preferred_google = _calendar_preferred(LC) == "google" and _google_calendar_writable()
+    if named == "google" or (not named and preferred_google):
+        state, card = _cw_google_plan(LC, do, args, now)
+        # Not named and not in Google: it may be one of the Atlas ones.
+        if named or not state.get("missing") or not LC.is_on():
+            return state, card
+    if not LC.is_on():
+        return no(CALENDAR_OFF_SAID)
     try:
         before = None
+        only = None
         if do != "add":
             before, why = _cw_find(LC, args, now)
             if why is not None:
+                # Not on the Atlas calendar and none named: look in Google.
+                if not named and not preferred_google and not why.get("events") \
+                        and _cw_given(args, "title") and _google_calendar_writable():
+                    state, card = _cw_google_plan(LC, do, args, now)
+                    if not state.get("missing"):
+                        return state, card
                 return why, "Change the calendar"
+            if _cw_given(args, "just_date"):
+                if str(before.get("recurrence") or "none") == "none":
+                    return no("that event does not repeat, so leave `just_date` out.")
+                only, why_not = _cal_one_date(
+                    LC, before, _cw_day(_cw_given(args, "just_date"), now), now)
+                if only is None:
+                    return no(why_not)
+        series = before
+        if only:
+            before = LC.occurrence(series, only)
+        if do == "remove" and only:
+            lines = ["Skip this one date on your Atlas calendar?", ""] + _cw_lines(before)
+            lines += ["", "Only this date goes. The other dates stay. Nothing changes "
+                          "unless you approve it."]
+            return ({"do": "skip", "id": series["id"], "updated": series.get("updated"),
+                     "only_date": only}, "\n".join(lines))
         if do == "remove":
             head = "Remove this event from your Atlas calendar?"
             lines = [head, ""] + _cw_lines(before)
@@ -1898,6 +2353,8 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
                     "\n".join(lines))
         body = _cw_new_fields(LC, args, now) if do == "add" \
             else _cw_changes(LC, before, args, now)
+        if only and body.get("recurrence", "none") != "none":
+            return no("one date on its own cannot repeat: leave `repeat` out.")
         after = LC._fields(body, before)
         if len(after.get("notes") or "") > CW_MAX_NOTES:
             return no(f"the notes are too long to show on one card. Keep them under "
@@ -1908,7 +2365,7 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     moved = before is None or any(after[k] != before.get(k)
                                   for k in ("date", "time", "all_day", "recurrence"))
     if before is not None and not any(after[k] != before.get(k) for k in LC.FIELDS
-                                      if k != "tz"):
+                                      if k not in ("tz", "skip_dates")):
         return no("that would change nothing: the event already says that.")
     if moved and _cw_passed(after, now):
         return no("that time has already passed. Ask the owner for another one.")
@@ -1920,7 +2377,9 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     else:
         lines = ["Change this event on your Atlas calendar?", "", "Now:"]
         lines += _cw_lines(before) + ["", "After:"] + _cw_lines(after)
-        if str(before.get("recurrence") or "none") != "none":
+        if only:
+            lines += ["", "Only this date changes. The other dates stay."]
+        elif str(before.get("recurrence") or "none") != "none":
             lines += ["", "It repeats, and the whole series changes."]
     if clash:
         lines += ["", clash]
@@ -1929,10 +2388,13 @@ def calendar_write_plan(args: dict, now: Optional[float] = None) -> tuple:
     state = {"do": do, "body": body}
     if before is not None:
         state.update({"id": before["id"], "updated": before.get("updated")})
+    if only:
+        state["only_date"] = only
     return state, "\n".join(lines)
 
 
-def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
+def calendar_write_run(state: dict, now: Optional[float] = None,
+                       verdict=None) -> dict:
     """Do what the approved card showed, and say what was done."""
     now = time.time() if now is None else float(now)
 
@@ -1941,6 +2403,8 @@ def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
 
     if not isinstance(state, dict) or state.get("problem") or not state.get("do"):
         return no(str((state or {}).get("problem") or "there was nothing to do."))
+    if state.get("calendar") == "google":
+        return _cw_google_run(state, now, verdict)
     LC = _local_calendar_module()
     if LC is None or not LC.is_on():
         return no(CALENDAR_OFF_SAID)
@@ -1954,17 +2418,28 @@ def calendar_write_run(state: dict, now: Optional[float] = None) -> dict:
     if do == "add":
         code, out = LC.handle_add(dict(state["body"]))
     elif do == "change":
-        code, out = LC.handle_act(dict(state["body"], id=state["id"], do="update"))
+        body = dict(state["body"], id=state["id"], do="update")
+        if state.get("only_date"):
+            body["only_date"] = state["only_date"]
+        code, out = LC.handle_act(body)
+    elif do == "skip":
+        code, out = LC.handle_act({"id": state["id"], "do": "skip",
+                                   "date": state["only_date"]})
     else:
         code, out = LC.handle_act({"id": state["id"], "do": "delete"})
     if code != 200 or not isinstance(out, dict) or not out.get("ok"):
         why = str((out or {}).get("error") or "it could not be saved").rstrip(".")
         return no(f"{why}. Nothing was changed.")
+    if do == "skip":
+        return {"ok": True, "said": f"Skipped {before['title']} on "
+                f"{_cal_day_words(state['only_date'])}. The other dates stay."}
     ev = out.get("event") or before
     verb = {"add": "Added to", "change": "Changed on", "remove": "Removed from"}[do]
     said = f"{verb} your Atlas calendar: {_cal_said(ev, now)}."
     if do != "remove":
         said += _cal_clash_words(out, now)
+    if state.get("only_date"):
+        said += " Only that date changed; the other dates stay."
     return {"ok": True, "said": said}
 
 
@@ -5333,6 +5808,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
     got = _calendar_preference_prompt(s)
+    if got is not None:
+        return got
+    got = _free_time_prompt(s, now)
     if got is not None:
         return got
     got = _local_calendar_prompt(s)
@@ -21814,6 +22292,32 @@ def _run_calendar_preference(f: dict) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None
+    if f.get("do") == "spot":
+        try:
+            LC.set_spot_events(bool(f.get("on")))
+        except Exception:
+            return Result("I could not save that on this PC. Nothing was changed.",
+                          "calendar_preference")
+        return Result("Done. When I see a date in an email or picture you show me, "
+                      "I will offer to put it on your calendar." if f.get("on") else
+                      "Done. I will not offer to put dates from emails or pictures "
+                      "on your calendar.", "calendar_preference")
+    if f.get("do") == "free_hours_read":
+        start, end = LC.free_hours()
+        return Result(f"I count free time from {start} to {end}. "
+                      "To change it, say \"count my free time from 9am to 6pm\".",
+                      "calendar_preference")
+    if f.get("do") == "free_hours":
+        try:
+            LC.set_free_hours(f["from"], f["to"])
+        except ValueError:
+            return Result("The start has to be before the end, so nothing was changed.",
+                          "calendar_preference")
+        except Exception:
+            return Result("I could not save that on this PC. Nothing was changed.",
+                          "calendar_preference")
+        return Result(f"Done. I now count free time from {f['from']} to {f['to']}.",
+                      "calendar_preference")
     if f.get("do") == "read":
         try:
             now_pref = LC.preferred()
@@ -21870,6 +22374,8 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
     LC = _local_calendar_module()
     if LC is None:
         return None                    # no module: keep the old road
+    if f.get("window") == "freetime":
+        return _run_free_time(LC, f, now)
     try:
         settings = LC.settings()
     except Exception:
@@ -21945,12 +22451,20 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
                   and mm is not None and mm <= 59 else "")
         same = [ev for ev in events if ev.get("date") == print_start
                 and (ev.get("time") or "") == wanted] if wanted else []
+        if wanted and not same:
+            # One that started earlier and is still on then is not free either.
+            same = [ev for ev in events if ev.get("date") == print_start
+                    and (ev.get("time") or "") < wanted < (ev.get("end_time") or "")
+                    and not ev.get("all_day")]
         if not display or not wanted:
             words = ("Tell me a time, like \"am I free at 3\", and I will check "
                      "your calendar.")
         elif same and hidden:
             noun = "event" if len(same) == 1 else "events"
             words = (f"You have {len(same)} {noun} at {display}. {withheld}".strip())
+        elif same and (same[0].get("time") or "") != wanted:
+            words = (f"No. {shown(same[0])} is on at {display}, until "
+                     f"{same[0].get('end_time')}.")
         elif same:
             words = f"You have {one(same[0])[:-1]} at {display}."
         else:
@@ -21995,6 +22509,425 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         if note:
             words = f"{words} {note}"
     return Result(words, "local_calendar_read")
+
+
+# ---- "when am I free?" (2026-12-26) ---------------------------------------
+#
+# The owner's ask: find free time. Fixed sentences read by plain code, typed
+# or said in Atlas Live: no model, no card, nothing written. The answer holds
+# TIMES only, never an event's title, so no outside words come with it.
+# Calendars read: the Atlas one, and Google when it is connected (its own
+# card-free read). Anything else is said to be left out.
+
+_FREE_DAY = (r"(?:today|tonight|tomorrow|this (?:morning|afternoon|evening|week|weekend)"
+             r"|next week|the weekend)")
+_FREE_LEN = (r"(?P<len>(?:a |an )?half(?: an)? hour|half an hour"
+             r"|(?:an?|one|two|three|four|five|six|\d{1,3})(?: and a half)?[ -]"
+             r"(?:hours?|hrs?|minutes?|mins?)(?: and a half)?)")
+_FREE_PART = {"morning": (None, "12:00"), "afternoon": ("12:00", "17:00"),
+              "evening": ("17:00", None), "night": ("17:00", None),
+              "tonight": ("17:00", None), "lunch": ("11:30", "14:00"),
+              "lunchtime": ("11:30", "14:00")}
+#: Each must be the whole sentence. `rest` holds the day, the part of the day,
+#: a range and "for an hour", in any order people say them.
+_FREE_ASK = (
+    re.compile(r"when (?:am i|will i be) free(?P<rest>.*)"),
+    re.compile(r"when (?:do|will) i have (?:any |some )?(?:" + _FREE_LEN + r" )?"
+               r"(?:free(?: time| slot)?|spare time)(?P<rest>.*)"),
+    re.compile(r"(?:what(?:'s| is)|show(?: me)?|tell me) (?:my )?free (?:time|slots)"
+               r"(?P<rest>.*)"),
+    re.compile(r"(?:find(?: me)?|look for) (?:some |my |a |an )?(?:" + _FREE_LEN + r" )?"
+               r"(?:of )?(?:free|spare)(?: time| slot| gap)?(?P<rest>.*)"),
+    re.compile(r"(?:find(?: me)?|look for) (?:a )?(?:free )?(?:slot|gap)(?P<rest>.*)"),
+    re.compile(r"(?:do i have|have i got) (?:any |some |a )?(?:" + _FREE_LEN + r" )?"
+               r"(?:free(?: time| slot)?|spare time|gap)(?P<rest>.*)"),
+    re.compile(r"(?P<am>am i free)(?P<rest> .+)"),
+)
+_FREE_RANGE = re.compile(r"(?:^| )(?:between (?P<a>.+?) and |from (?P<c>.+?) (?:to|until|till) )"
+                         r"(?P<b>(?:\d{1,2}(?::\d{2})?(?: ?(?:am|pm))?|noon|midday|midnight))(?= |$)")
+_FREE_AT = re.compile(r"(?:^| )at (?P<t>\d{1,2}(?::\d{2})?(?: ?(?:am|pm))?|noon|midday)(?= |$)")
+_FREE_FOR = re.compile(r"(?:^| )for (?:at least )?" + _FREE_LEN + r"(?= |$)")
+
+_FREE_HOURS_SET = re.compile(
+    r"(?:only )?(?:count|set|change) (?:my |the )?free[ -]time(?: hours)?"
+    r"(?: to)?(?: from| between)? (?P<a>.+?) (?:to|and|until|till|-) (?P<b>.+)")
+#: Offering a date seen in an email or picture, on or off.
+_SPOT_SET = re.compile(
+    r"(?P<verb>stop|don't|do not|quit|turn off|switch off|start|turn on|switch on|keep)\s+"
+    r"(?:offering|offer|suggesting|suggest)\s+(?:me\s+)?(?:calendar\s+)?"
+    r"(?:events|dates|appointments)(?:\s+(?:from|in)\s+(?:my\s+)?"
+    r"(?:e-?mails?|photos?|pictures?)(?:\s+(?:and|or)\s+"
+    r"(?:e-?mails?|photos?|pictures?))?)?(?:\s+again)?")
+_FREE_HOURS_ASK = re.compile(
+    r"(?:what|which) (?:hours|times) (?:do you )?(?:count|counts?)(?: as)?(?: my)? free(?: time)?")
+
+
+def _free_clock(text: str, end_after: Optional[str] = None) -> Optional[str]:
+    """"9", "9am", "5:30 pm", "noon" -> "HH:MM". A bare 1 to 6 is the
+    afternoon; an end that would fall before its start gets the afternoon."""
+    said = str(text or "").strip()
+    c = parse_clock(said)
+    if c is None:
+        return None
+    hour = c.hh
+    if c.mer == "am":
+        hour %= 12
+    elif c.mer == "pm":
+        hour = hour % 12 + 12
+    elif c.mer is None:
+        if 1 <= hour <= 6:
+            hour += 12
+        elif hour == 12:
+            hour = 12                  # a bare "12" in a range is noon
+    got = f"{hour:02d}:{c.mm:02d}"
+    if end_after and got <= end_after and hour < 12 and c.mer is None:
+        got = f"{hour + 12:02d}:{c.mm:02d}"
+    return got
+
+
+def _free_minutes(words: str) -> Optional[int]:
+    text = " ".join(str(words or "").replace("-", " ").split())
+    if re.fullmatch(r"(?:a |an )?half(?: an)? hour", text):
+        return 30
+    seconds = parse_duration(text)
+    if not seconds or seconds < 60 or seconds > 24 * 3600:
+        return None
+    return int(seconds // 60)
+
+
+def _free_days(words: str, now: float) -> Optional[tuple]:
+    """(the days asked about, "morning"/... or None), or None when `words`
+    do not name a day this can read."""
+    today = datetime.date(*_day_of(now, 0))
+    w = " ".join(words.split())
+    part = None
+    m = re.fullmatch(r"(?:(.*?) )?(?:(?:in|during) the |at )?"
+                     r"(morning|afternoon|evening|night|lunch|lunchtime)", w)
+    if m:
+        part, w = m.group(2), (m.group(1) or "").strip()
+    w = re.sub(r"^(?:on|for|in|during)\s+", "", w)
+    if w in ("", "this"):
+        return [today], part
+    if w == "tonight":
+        return [today], "tonight"
+    if w == "this week":
+        return [today + datetime.timedelta(days=n) for n in range(7 - today.weekday())], part
+    if w == "next week":
+        monday = today + datetime.timedelta(days=7 - today.weekday())
+        return [monday + datetime.timedelta(days=n) for n in range(7)], part
+    if w in ("this weekend", "the weekend", "at the weekend"):
+        saturday = today + datetime.timedelta(days=(5 - today.weekday()) % 7)
+        if today.weekday() == 6:
+            return [today], part
+        return [saturday, saturday + datetime.timedelta(days=1)], part
+    w = re.sub(r"\bthis\s+(" + _WD + r")\b", r"\1", w)
+    dp = _parse_day(w)
+    if dp is None:
+        return None
+    ymd = _ymd(dp[0], now)
+    if ymd is None:
+        return None
+    return [datetime.date(*ymd)], part or dp[1]
+
+
+def _free_time_prompt(s: str, now: float) -> Optional[Intent]:
+    """"when am I free Thursday?", "find me an hour free this week", or the
+    hours free time is counted in. None for anything else."""
+    m = _SPOT_SET.fullmatch(s)
+    if m:
+        on = m.group("verb") in ("start", "turn on", "switch on", "keep")
+        return Intent("calendar_preference", {"do": "spot", "on": on})
+    if _FREE_HOURS_ASK.fullmatch(s):
+        return Intent("calendar_preference", {"do": "free_hours_read"})
+    m = _FREE_HOURS_SET.fullmatch(s)
+    if m:
+        start = _free_clock(m.group("a"))
+        end = _free_clock(m.group("b"), start)
+        if start and end:
+            return Intent("calendar_preference",
+                          {"do": "free_hours", "from": start, "to": end})
+        return None
+    m = None
+    for rx in _FREE_ASK:
+        m = rx.fullmatch(s)
+        if m:
+            break
+    if not m:
+        return None
+    got = m.groupdict()
+    rest = " ".join(got.get("rest", "").split())
+    if got.get("am") and not rest:
+        return None
+    length = got.get("len")
+    start = end = None
+    hit = _FREE_RANGE.search(rest)
+    if hit:
+        start = _free_clock(hit.group("a") or hit.group("c"))
+        end = _free_clock(hit.group("b"), start)
+        if not start or not end or end <= start:
+            return None
+        rest = (rest[:hit.start()] + " " + rest[hit.end():]).strip()
+    hit = _FREE_FOR.search(rest)
+    if hit:
+        length = hit.group("len")
+        rest = (rest[:hit.start()] + " " + rest[hit.end():]).strip()
+    at = None
+    hit = _FREE_AT.search(rest)
+    if hit:
+        at = _free_clock(hit.group("t"))
+        rest = (rest[:hit.start()] + " " + rest[hit.end():]).strip()
+        if at is None or not rest:
+            return None                 # "am I free at 3" is the older sentence
+    days = _free_days(rest, now)
+    if days is None:
+        return None                     # "am I free to help"
+    if at and len(days[0]) != 1:
+        return None
+    minutes = _free_minutes(length) if length else 30
+    if minutes is None:
+        return None
+    return Intent("local_calendar_read",
+                  {"window": "freetime", "days": [d.isoformat() for d in days[0]],
+                   "part": days[1], "from": start, "to": end, "minutes": minutes,
+                   "at": at, "yes_no": bool(got.get("am"))})
+
+
+_FREE_STAMP = re.compile(r"(\d{4})-?(\d{2})-?(\d{2})"
+                         r"(?:[T ](\d{2}):?(\d{2})(?::?\d{2}(?:\.\d+)?)?"
+                         r"(Z|[+-]\d{2}:?\d{2})?)?")
+
+
+def _free_stamp(text: str):
+    """A Google or .ics time as this PC's wall clock: a date (all day), a
+    datetime, or None when it cannot be read."""
+    m = _FREE_STAMP.fullmatch(str(text or "").strip())
+    if not m:
+        return None
+    try:
+        if m.group(4) is None:
+            return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        when = datetime.datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                                 int(m.group(4)), int(m.group(5)))
+        zone = m.group(6)
+        if zone:
+            shift = datetime.timedelta()
+            if zone != "Z":
+                digits = zone[1:].replace(":", "")
+                shift = datetime.timedelta(hours=int(digits[:2]), minutes=int(digits[2:]))
+                if zone[0] == "-":
+                    shift = -shift
+            aware = when.replace(tzinfo=datetime.timezone(shift))
+            when = aware.astimezone().replace(tzinfo=None)
+        return when
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _free_google(days: list, now: float) -> tuple:
+    """(spans, all_day_days, what to say about Google) for the days asked."""
+    try:
+        import jarvis_google_calendar as G
+        if G.mode() == "off":
+            return None, {}, "off"
+        ahead = (days[-1] - datetime.date(*_day_of(now, 0))).days + 2
+        if ahead > 60:
+            return None, {}, "far"
+        got = G.list_events(ahead, now=datetime.datetime.fromtimestamp(
+            now, datetime.timezone.utc))
+    except Exception:
+        return None, {}, "failed"
+    if not got.get("ok"):
+        return None, {}, "failed"
+    spans, all_day, odd = [], {}, False
+    for row in got.get("events") or []:
+        start = _free_stamp(row.get("start"))
+        end = _free_stamp(row.get("end"))
+        if start is None:
+            odd = True
+            continue
+        if not isinstance(start, datetime.datetime):
+            last = end - datetime.timedelta(days=1) if end and end > start else start
+            for n in range(min((last - start).days, 366) + 1):
+                day = start + datetime.timedelta(days=n)
+                all_day[day] = all_day.get(day, 0) + 1
+            continue
+        if not isinstance(end, datetime.datetime) or end <= start:
+            end = start + datetime.timedelta(minutes=60)
+        spans.append((start, end))
+    return spans, all_day, "partly" if odd or len(got.get("events") or []) >= 50 else "read"
+
+
+def _free_length_words(minutes: int) -> str:
+    if minutes % 60 == 0:
+        hours = minutes // 60
+        return "an hour" if hours == 1 else f"{hours} hours"
+    return f"{minutes} minutes"
+
+
+def _free_day_name(day, today) -> str:
+    import jarvis_local_calendar as LC
+    if day == today:
+        return "today"
+    if day == today + datetime.timedelta(days=1):
+        return "tomorrow"
+    return f"{LC.WEEKDAY_NAMES[day.weekday()]} {day.day} {LC.MONTH_NAMES[day.month - 1]}"
+
+
+def _free_list(gaps: list, closing: str) -> str:
+    parts = [f"{a:%H:%M} to {'midnight' if b.date() > a.date() else format(b, '%H:%M')}"
+             for a, b in gaps]
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + f" {closing} " + parts[-1]
+
+
+#: Where a morning starts when free time is otherwise counted from noon or later.
+DEFAULT_MORNING = "08:00"
+
+
+def _free_checked(settings: dict, google_state: str) -> str:
+    """Which calendars the answer stands on, in one sentence."""
+    if not settings.get("on"):
+        return "Your Atlas calendar is off, so this is Google Calendar only."
+    if google_state == "read":
+        return "I checked your Atlas and Google calendars."
+    if google_state == "partly":
+        return "I could not read all of your Google Calendar, so check it too."
+    if google_state == "far":
+        return ("I could not check Google Calendar that far ahead, so this is your "
+                "Atlas calendar only.")
+    if google_state == "failed":
+        return "I could not check Google Calendar, so this is your Atlas calendar only."
+    return "I checked your Atlas calendar only."
+
+
+def _free_at(at: str, day, today, spans: list, all_day: bool, checked: str,
+             now: float) -> Result:
+    """"Am I free on Thursday at 3?": yes or no, and until when."""
+    moment = datetime.datetime.combine(day, datetime.time.fromisoformat(at))
+    name = _free_day_name(day, today)
+    when = name if name in ("today", "tomorrow") else f"on {name}"
+    taken = [b for a, b in spans if a <= moment < b]
+    if moment < datetime.datetime.fromtimestamp(now):
+        words = f"{at} {when} has already gone."
+    elif taken:
+        words = f"No. Something is on at {at} {when}, until {max(taken):%H:%M}."
+    else:
+        later = [a for a, _b in spans if a > moment and a.date() == day]
+        words = (f"Yes. You are free at {at} {when}"
+                 + (f", until {min(later):%H:%M}." if later else "."))
+    extra = " There is also an all-day event that day." if all_day else ""
+    return Result(f"{words}{extra} {checked}", "local_calendar_read")
+
+
+def _run_free_time(LC, f: dict, now: float) -> Result:
+    """The answer to "when am I free?". A read: nothing is written."""
+    settings = LC.settings()
+    days = [datetime.date.fromisoformat(d) for d in f.get("days") or []]
+    today = datetime.date(*_day_of(now, 0))
+    days = [d for d in days if d >= today][:7]
+    if not days:
+        return Result("That day has already gone. Ask about today or a later day.",
+                      "local_calendar_read")
+    start, end = LC.free_hours()
+    part = _FREE_PART.get(f.get("part") or "")
+    if part:
+        # A named part of the day is its own window: "tonight" still means
+        # the evening when free time is otherwise counted 9 to 6.
+        if part[0] is None:             # the morning
+            start, end = (start if start < part[1] else DEFAULT_MORNING), part[1]
+        elif part[1] is None:           # the evening
+            start, end = part[0], max(end, "22:00")
+        else:
+            start, end = part
+    if f.get("at"):
+        start, end = "00:00", "23:59"
+    if f.get("from"):
+        start, end = f["from"], f["to"]
+    google, google_days, google_state = _free_google(days, now)
+    if not settings.get("on"):
+        if google is None:
+            return Result("The Atlas calendar is off on this PC, so I cannot tell when "
+                          "you are free. Turning it back on is instant: Settings, "
+                          "Atlas Calendar.", "local_calendar_read")
+        mine = {"spans": [], "all_day": {}, "no_end": 0}
+    else:
+        try:
+            mine = LC.busy_between(days[0], days[-1])
+        except Exception:
+            return Result("The calendar could not be read on this PC, so I cannot tell "
+                          "when you are free.", "local_calendar_read")
+    spans = list(mine["spans"]) + list(google or [])
+    if f.get("at"):
+        return _free_at(f["at"], days[0], today, spans,
+                        bool(mine["all_day"].get(days[0]) or google_days.get(days[0])),
+                        _free_checked(settings, google_state), now)
+    minutes = int(f.get("minutes") or 30)
+    lines, any_free, all_day_named = [], False, []
+    for day in days:
+        first = datetime.datetime.combine(day, datetime.time.fromisoformat(start))
+        last = datetime.datetime.combine(day, datetime.time.fromisoformat(end))
+        if day == today:
+            current = datetime.datetime.fromtimestamp(now).replace(second=0, microsecond=0)
+            current += datetime.timedelta(minutes=(-current.minute) % 15)
+            first = max(first, current)
+        name = _free_day_name(day, today)
+        if day == today and f.get("part") in ("morning", "afternoon", "evening",
+                                              "night", "tonight"):
+            name = "this " + {"night": "evening", "tonight": "evening"}.get(
+                f["part"], f["part"])
+        if mine["all_day"].get(day) or google_days.get(day):
+            all_day_named.append(name)
+        if first >= last:
+            lines.append((name, None, False))
+            continue
+        gaps = LC.free_gaps(first, last, spans, minutes)
+        whole = gaps == [(first, last)]
+        any_free = any_free or bool(gaps)
+        lines.append((name, gaps, whole))
+    length = _free_length_words(minutes)
+    asked_length = f" for {length} or more" if minutes != 30 else ""
+    words = []
+    if len(lines) == 1:
+        name, gaps, whole = lines[0]
+        when = (name if name in ("today", "tomorrow") or name.startswith("this ")
+                else f"on {name}")
+        if gaps is None:
+            words.append(f"Today's hours, up to {end}, are over. Say \"when am I free "
+                         "tomorrow\".")
+        elif not gaps:
+            words.append(f"You have no free stretch of {length} {when} between "
+                         f"{start} and {end}.")
+        elif whole:
+            head = "Yes. " if f.get("yes_no") else ""
+            words.append(f"{head}You are free the whole time {when}, {_free_list(gaps, 'and')}.")
+        else:
+            words.append(f"{when[0].upper()}{when[1:]} you are free {_free_list(gaps, 'and')}"
+                         f"{asked_length}.")
+    else:
+        if any_free:
+            words.append(f"Your free time{asked_length}, between {start} and {end}:")
+        else:
+            words.append(f"You have no free stretch of {length} between {start} and "
+                         f"{end} on those days.")
+        for name, gaps, whole in lines:
+            if not any_free:
+                break
+            shown = ("the day's hours are over" if gaps is None else
+                     "nothing free" if not gaps else
+                     "all free" if whole else _free_list(gaps, "and"))
+            words.append(f"- {name[0].upper()}{name[1:]}: {shown}")
+    notes = []
+    if all_day_named:
+        notes.append("There is also an all-day event " +
+                     ("that day." if len(days) == 1 else
+                      "on " + ", ".join(all_day_named) + "."))
+    if mine["no_end"]:
+        notes.append("Events with no end time are counted as an hour.")
+    notes.append(_free_checked(settings, google_state))
+    body = "\n".join(words)
+    return Result(f"{body}\n{' '.join(notes)}" if len(words) > 1
+                  else f"{body} {' '.join(notes)}", "local_calendar_read")
 
 
 # ---- the honest action sentences ------------------------------------------

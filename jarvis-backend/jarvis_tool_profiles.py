@@ -1787,8 +1787,8 @@ PROFILES: dict = {
 
     "calendar_write": {
         "id": "calendar_write",
-        "title": "Change your Atlas calendar",
-        "what": "Adds, changes or removes ONE event on the Atlas calendar when the "
+        "title": "Change your calendar",
+        "what": "Adds, changes or removes ONE event on the Atlas or Google calendar when the "
                 "owner asks in their own way of putting it. An approval card shows "
                 "everything that will be saved, and nothing is written until the "
                 "owner says yes.",
@@ -1799,10 +1799,10 @@ PROFILES: dict = {
         ],
         "touches": "files",
         "limits": [
-            "The Atlas calendar on this PC only. It never writes to Google Calendar "
-            "or a calendar link",
-            "One event at a time: no bulk change and no delete-all, and a repeating "
-            "event changes or goes as a whole series",
+            "Google Calendar only with the Google sign-in way, under its own card, "
+            "and without repeats or reminders. A calendar link is never changed",
+            "One event at a time: no bulk change and no delete-all. A repeating "
+            "event changes or goes as a whole series, or just one date of it",
             "The short sentences Atlas already understands, like \"add dentist to "
             "my calendar Friday at 3\", are handled without it and without a card",
             "Not in the shipped `[tools].enabled` list",

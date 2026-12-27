@@ -231,6 +231,12 @@ DEFAULT_ON = True
 #: still goes through that calendar's own rule (Google: one approval card).
 PREFERRED_CHOICES = ("google", "local", "ask")
 DEFAULT_PREFERRED = "ask"
+#: The hours "when am I free?" looks at (2026-12-26). Changed by saying so.
+DEFAULT_FREE_FROM = "08:00"
+DEFAULT_FREE_TO = "22:00"
+#: An event saved with no end time is counted as this long for free time only.
+#: (A clash counts it as one minute; "free" must not promise the minutes after.)
+FREE_NO_END_MINUTES = 60
 
 _ID_RE = re.compile(r"^c[0-9a-f]{10}$")
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
@@ -240,7 +246,7 @@ _TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 #: ignored: a typo must not read back as "your event was saved".
 FIELDS = ("title", "date", "time", "end_date", "end_time", "all_day", "place",
           "notes", "remind_minutes", "recurrence", "recur_count", "recur_until",
-          "tz")
+          "tz", "skip_dates")
 
 _LOCK = threading.RLock()
 
@@ -319,6 +325,79 @@ def settings() -> dict:
         }
 
 
+def _free_hours(start, end) -> tuple:
+    """Two good "HH:MM" words with the first before the second, or the defaults."""
+    ok = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
+    if (isinstance(start, str) and isinstance(end, str) and ok.fullmatch(start)
+            and ok.fullmatch(end) and start < end):
+        return start, end
+    return DEFAULT_FREE_FROM, DEFAULT_FREE_TO
+
+
+def free_hours() -> tuple:
+    """("HH:MM", "HH:MM"): the hours free time is counted in."""
+    try:
+        data = json.loads(settings_path().read_text(encoding="utf-8"))
+        return _free_hours(data.get("free_from"), data.get("free_to"))
+    except (OSError, ValueError, AttributeError):
+        return DEFAULT_FREE_FROM, DEFAULT_FREE_TO
+
+
+def spot_events() -> bool:
+    """Whether Atlas may offer a date it saw in an email or picture. On until
+    the owner says otherwise; an offer writes nothing."""
+    try:
+        data = json.loads(settings_path().read_text(encoding="utf-8"))
+        return data.get("spot_events") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def set_spot_events(on: bool) -> None:
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_settings(path, _keep(settings(), spot_events=bool(on)))
+    _audit("calendar.settings", {"spot_events": bool(on)})
+    _publish("settings")
+
+
+def on_calendar(date: str, time_of_day: str) -> bool:
+    """True when something on this calendar already starts then (an empty time
+    asks about an all-day event)."""
+    try:
+        day = datetime.date.fromisoformat(date)
+        for row in _all_rows():
+            for occ in _occurrences(_view(row), day, day + datetime.timedelta(days=1)):
+                if occ.get("date") == date and (occ.get("time") or "") == time_of_day:
+                    return True
+    except (sqlite3.Error, OSError, ValueError):
+        pass
+    return False
+
+
+def _keep(current: dict, **changes) -> dict:
+    """The settings file's whole contents after `changes`, so saving one value
+    never drops another."""
+    start, end = free_hours()
+    data = {"on": current["on"], "changed": time.time(),
+            "preferred": current["preferred"], "free_from": start, "free_to": end,
+            "spot_events": spot_events()}
+    data.update(changes)
+    return data
+
+
+def set_free_hours(start: str, end: str) -> tuple:
+    """The hours free time is counted in. A preference: no card either way."""
+    if _free_hours(start, end) != (start, end):
+        raise ValueError("free time needs a start before an end, as HH:MM")
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_settings(path, _keep(settings(), free_from=start, free_to=end))
+    _audit("calendar.settings", {"free_from": start, "free_to": end})
+    _publish("settings")
+    return free_hours()
+
+
 def is_on() -> bool:
     """The switch, for another module's "is it on?" answer."""
     return settings()["on"] is True
@@ -330,9 +409,7 @@ def set_on(on: bool) -> dict:
         raise ValueError("on must be true or false")
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"on": on, "changed": time.time(),
-            "preferred": settings()["preferred"]}
-    _write_settings(path, data)
+    _write_settings(path, _keep(settings(), on=on))
     _audit("calendar.settings", {"on": on})
     _publish("settings")
     return settings()
@@ -357,8 +434,7 @@ def set_preferred(choice) -> dict:
         raise ValueError("preferred must be google, local or ask")
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    on = settings()["on"]
-    _write_settings(path, {"on": on, "changed": time.time(), "preferred": choice})
+    _write_settings(path, _keep(settings(), preferred=choice))
     _audit("calendar.settings", {"preferred": choice})
     _publish("settings")
     return settings()
@@ -403,7 +479,13 @@ CREATE TABLE IF NOT EXISTS reminder_jobs (
 #: shipped store needs no second migration yet). The tuple is kept so v2's
 #: column costs three lines and no migration script, exactly as the design
 #: says.
-_ADDED_COLUMNS: tuple = ()
+_ADDED_COLUMNS: tuple = (
+    # The dates a repeating event does NOT happen on (2026-12-26): one date
+    # skipped, or moved away into an event of its own. A JSON list, or "".
+    ("skip_dates", "TEXT NOT NULL DEFAULT ''"),
+)
+#: The most dates one series can have skipped or moved.
+MAX_SKIPS = 500
 
 
 def _init_schema(conn) -> None:
@@ -446,7 +528,7 @@ def _stored_count() -> int:
 def _view(row) -> dict:
     """One stored row as the contract's event object (source: "local")."""
     remind = row["remind_minutes"]
-    return {
+    out = {
         "id": str(row["id"]),
         "title": str(row["title"]),
         "date": str(row["date"]),
@@ -465,6 +547,13 @@ def _view(row) -> dict:
         "updated": float(row["updated"]),
         "source": SOURCE,
     }
+    try:
+        skips = json.loads(row["skip_dates"] or "[]")
+    except (ValueError, IndexError, KeyError):
+        skips = []
+    if isinstance(skips, list) and skips:
+        out["skip_dates"] = [str(d) for d in skips]
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -640,8 +729,9 @@ def _series_dates(ev: dict, from_day: datetime.date,
         n = max(0, (from_day - base).days // step)
     else:
         n = max(0, (from_day.year - base.year) * 12 + from_day.month - base.month - 1)
+    skips = set(ev.get("skip_dates") or ())
     out = []
-    for _ in range(MAX_PER_EVENT + 1):
+    for _ in range(MAX_PER_EVENT + 1 + len(skips)):
         if count is not None and n >= count:
             break
         day = _nth(base, mode, n)
@@ -649,7 +739,7 @@ def _series_dates(ev: dict, from_day: datetime.date,
             break
         if day >= to_day:
             break
-        if day >= from_day:
+        if day >= from_day and day.isoformat() not in skips:
             out.append(day)
             if len(out) >= MAX_PER_EVENT:
                 break
@@ -773,15 +863,28 @@ def _fields(body: dict, existing: Optional[dict]) -> dict:
         body.get("recur_until", old.get("recur_until")),
     )
     tz = _clean(body.get("tz", old.get("tz")) or _local_tz(), MAX_TZ, multiline=False)
+    skips = body.get("skip_dates")
+    if skips is None:
+        skips = old.get("skip_dates") or []
+    if not isinstance(skips, list) or len(skips) > MAX_SKIPS:
+        raise ValueError(f"skip_dates is a list of at most {MAX_SKIPS} dates.")
+    # A single event has no dates to skip.
+    skips = sorted({_iso_date(d).isoformat() for d in skips}) if mode != "none" else []
     return {"title": title, "date": date.isoformat(), "time": time_text,
             "end_date": end_date.isoformat(), "end_time": end_time,
             "all_day": all_day, "place": place, "notes": notes,
             "remind_minutes": remind, "recurrence": mode,
-            "recur_count": count, "recur_until": until, "tz": tz}
+            "recur_count": count, "recur_until": until, "tz": tz,
+            "skip_dates": skips}
 
 
 def _new_id() -> str:
     return "c" + secrets.token_hex(5)
+
+
+def _skips_text(fields: dict) -> str:
+    skips = fields.get("skip_dates")
+    return json.dumps(skips) if skips else ""
 
 
 def _insert(fields: dict) -> dict:
@@ -796,12 +899,12 @@ def _insert(fields: dict) -> dict:
         c.execute(
             "INSERT INTO events (id, title, date, time, end_date, end_time, all_day,"
             " place, notes, remind_minutes, recurrence, recur_count, recur_until,"
-            " tz, created, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " tz, created, updated, skip_dates) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (eid, fields["title"], fields["date"], fields["time"],
              fields["end_date"], fields["end_time"], 1 if fields["all_day"] else 0,
              fields["place"], fields["notes"], fields["remind_minutes"],
              fields["recurrence"], fields["recur_count"], fields["recur_until"],
-             fields["tz"], now, now))
+             fields["tz"], now, now, _skips_text(fields)))
     row = _row(eid)
     _audit("calendar.add", {"id": eid, "repeats": fields["recurrence"] != "none"})
     _resync()
@@ -814,12 +917,12 @@ def _save(eid: str, fields: dict) -> dict:
         c.execute(
             "UPDATE events SET title=?, date=?, time=?, end_date=?, end_time=?,"
             " all_day=?, place=?, notes=?, remind_minutes=?, recurrence=?,"
-            " recur_count=?, recur_until=?, tz=?, updated=? WHERE id=?",
+            " recur_count=?, recur_until=?, tz=?, updated=?, skip_dates=? WHERE id=?",
             (fields["title"], fields["date"], fields["time"], fields["end_date"],
              fields["end_time"], 1 if fields["all_day"] else 0, fields["place"],
              fields["notes"], fields["remind_minutes"], fields["recurrence"],
              fields["recur_count"], fields["recur_until"], fields["tz"],
-             time.time(), eid))
+             time.time(), _skips_text(fields), eid))
     row = _row(eid)
     _audit("calendar.change", {"id": eid})
     _resync()
@@ -1000,6 +1103,76 @@ def _occurrences(ev: dict, start: datetime.date, end: datetime.date) -> list:
 
 
 # --------------------------------------------------------------------------
+#   One date of a repeating event (2026-12-26)
+# --------------------------------------------------------------------------
+
+def dates_between(ev: dict, first: datetime.date, after: datetime.date) -> list:
+    """The days `ev` happens on in [first, after), skipped ones left out."""
+    return _series_dates(ev, first, after)
+
+
+def occurrence(ev: dict, day: str) -> dict:
+    """The one date `day` of a repeating event, as a single event: the same
+    title, time, length, place, notes and reminder, repeating nothing."""
+    start = _iso_date(day)
+    span = (datetime.date.fromisoformat(ev["end_date"])
+            - datetime.date.fromisoformat(ev["date"])).days
+    one = dict(ev)
+    one.update({"date": start.isoformat(),
+                "end_date": (start + datetime.timedelta(days=span)).isoformat(),
+                "recurrence": "none", "recur_count": None, "recur_until": None})
+    one.pop("skip_dates", None)
+    return one
+
+
+def _one_date(row, body: dict, do: str) -> tuple:
+    """Skip one date of a series, or (do="update") move or change just that
+    date: it leaves the series and becomes an event of its own, in one write."""
+    series = _view(row)
+    day = str(body.pop("only_date" if do == "update" else "date", "") or "")
+    if series["recurrence"] == "none":
+        return 400, {"ok": False, "error": "That event does not repeat."}
+    try:
+        start = _iso_date(day)
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    if not _series_dates(series, start, start + datetime.timedelta(days=1)):
+        return 404, {"ok": False, "reason": "no_such_date",
+                     "error": "That event does not happen on that date."}
+    skips = list(series.get("skip_dates") or []) + [start.isoformat()]
+    try:
+        kept = _fields({"skip_dates": skips}, series)
+        single = None
+        if do == "update":
+            if body.get("recurrence", "none") != "none" or "skip_dates" in body:
+                raise ValueError("One date on its own cannot repeat.")
+            single = _fields(body, occurrence(series, day))
+    except ValueError as exc:
+        return 400, {"ok": False, "error": str(exc)}
+    with _LOCK:
+        try:
+            if single is not None and _stored_count() >= MAX_STORED:
+                return 409, {"ok": False, "reason": "full",
+                             "error": "The Atlas calendar is full. Delete an event first - "
+                                      "nothing was changed."}
+            # The series gives up the date first: if adding the new event then
+            # fails, the date is put back, so nothing is lost or doubled.
+            _save(series["id"], kept)
+            if single is None:
+                return 200, {"ok": True, "id": series["id"], "date": day,
+                             "said": "Skipped that date."}
+            try:
+                ev = _insert(single)
+            except (sqlite3.Error, OSError):
+                _save(series["id"], _fields({}, series))
+                raise
+        except (sqlite3.Error, OSError) as exc:
+            return 503, {"ok": False, "error": type(exc).__name__,
+                         "message": "the change could not be saved"}
+    return 200, _with_clashes({"ok": True, "event": ev, "said": _said(ev)})
+
+
+# --------------------------------------------------------------------------
 #   Clash warnings (2026-12-12): a new or moved event that overlaps another
 # --------------------------------------------------------------------------
 
@@ -1032,6 +1205,55 @@ def _span(item: dict):
         return start, end
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def busy_between(first: datetime.date, last: datetime.date) -> dict:
+    """What is taken on this calendar from `first` to `last`, both included:
+    {"spans": [(start, end) wall-clock datetimes], "all_day": {day: count},
+    "no_end": events counted as an hour because they have no end time}.
+    Times only - no title leaves this function."""
+    spans, all_day, no_end = [], {}, 0
+    for row in _all_rows():
+        ev = _view(row)
+        # One day earlier too: a night shift can run into the first day.
+        for occ in _occurrences(ev, first - datetime.timedelta(days=1),
+                                last + datetime.timedelta(days=1)):
+            span = _span(occ)
+            if span is None:
+                try:
+                    day = datetime.date.fromisoformat(str(occ["date"]))
+                    until = datetime.date.fromisoformat(str(occ.get("end_date") or occ["date"]))
+                except (KeyError, ValueError):
+                    continue
+                for n in range((min(until, last) - day).days + 1):
+                    other = day + datetime.timedelta(days=n)
+                    if other >= first:
+                        all_day[other] = all_day.get(other, 0) + 1
+                continue
+            start, end = span
+            if not occ.get("end_time"):
+                end = start + datetime.timedelta(minutes=FREE_NO_END_MINUTES)
+                if first <= start.date() <= last:
+                    no_end += 1
+            spans.append((start, end))
+    return {"spans": spans, "all_day": all_day, "no_end": no_end}
+
+
+def free_gaps(start: datetime.datetime, end: datetime.datetime, spans,
+              minutes: int = 30) -> list:
+    """The stretches of at least `minutes` between `start` and `end` that no
+    span touches, soonest first."""
+    least = datetime.timedelta(minutes=max(1, minutes))
+    out, at = [], start
+    for a, b in sorted(spans):
+        if b <= at or a >= end:
+            continue
+        if a - at >= least:
+            out.append((at, a))
+        at = max(at, b)
+    if end - at >= least:
+        out.append((at, end))
+    return out
 
 
 def clashes(ev: dict, today: Optional[datetime.date] = None) -> dict:
@@ -1295,7 +1517,9 @@ def _with_clashes(answer: dict) -> dict:
 
 
 def handle_act(body) -> tuple:
-    """POST /api/calendar/act - ONE event: {"id", "do": "delete" | "update"}.
+    """POST /api/calendar/act - ONE event: {"id", "do": "delete" | "update"},
+    and for one date of a repeating event {"id", "do": "skip", "date"} or
+    {"id", "do": "update", "only_date", ...}.
 
     There is deliberately no "delete all", no clear-range and no bulk form:
     the same rule `/api/schedule/act` keeps. A body that asks for one gets the
@@ -1311,8 +1535,8 @@ def handle_act(body) -> tuple:
         return 400, {"ok": False, "reason": "no_bulk",
                      "error": ("One event at a time: the Atlas calendar has no "
                                "delete-all and no bulk change.")}
-    if do not in ("delete", "update"):
-        return 400, {"ok": False, "error": 'do is "delete" or "update"'}
+    if do not in ("delete", "update", "skip"):
+        return 400, {"ok": False, "error": 'do is "delete", "update" or "skip"'}
     row = _row(event_id)
     if row is None:
         return 404, {"ok": False, "reason": "no_such_event",
@@ -1329,6 +1553,8 @@ def handle_act(body) -> tuple:
         return 200, {"ok": True, "id": event_id, "said": "Deleted."}
     existing = _view(row)
     body = {k: v for k, v in body.items() if k not in ("id", "do")}
+    if do == "skip" or body.get("only_date"):
+        return _one_date(row, body, do)
     try:
         fields = _fields(body, existing)
     except ValueError as exc:
@@ -1540,6 +1766,11 @@ def export_ics() -> dict:
             elif ev.get("recur_until"):
                 rule += f";UNTIL={_ics_stamp_day(ev['recur_until'])}"
             lines.append(rule)
+            for day in ev.get("skip_dates") or ():
+                if ev.get("all_day") or not ev.get("time"):
+                    lines.append(f"EXDATE;VALUE=DATE:{_ics_stamp_day(day)}")
+                else:
+                    lines.append(f"EXDATE:{_ics_stamp_time(day, ev['time'])}")
         if ev.get("remind_minutes") is not None:
             lines += ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reminder",
                       f"TRIGGER:-PT{int(ev['remind_minutes'])}M", "END:VALARM"]
@@ -1622,6 +1853,7 @@ def _ics_event(block: list) -> tuple:
     """(fields dict, [notes]) from one VEVENT's lines, or raises ValueError."""
     notes: list = []
     props: dict = {}
+    skipped: list = []
     remind = None
     depth = 0
     for line in block:
@@ -1639,6 +1871,8 @@ def _ics_event(block: list) -> tuple:
             if name == "TRIGGER" and remind is None:
                 remind = _ics_trigger_minutes(value)
             continue
+        if name == "EXDATE":
+            skipped += [(params, one) for one in value.split(",") if one.strip()]
         props.setdefault(name, (params, value))
     if "DTSTART" not in props:
         raise ValueError("it has no start date")
@@ -1681,6 +1915,14 @@ def _ics_event(block: list) -> tuple:
                   and not any(k in rule for k in ("BYDAY", "BYMONTHDAY", "BYSETPOS", "BYMONTH")))
         if simple:
             fields["recurrence"] = mode
+            days = []
+            for params, one in skipped[:MAX_SKIPS]:
+                try:
+                    days.append(_ics_when(params, one)[0])
+                except (ValueError, IndexError):
+                    notes.append("one skipped date could not be read")
+            if days:
+                fields["skip_dates"] = days
             try:
                 if "COUNT" in rule:
                     fields["recur_count"] = int(rule["COUNT"])
