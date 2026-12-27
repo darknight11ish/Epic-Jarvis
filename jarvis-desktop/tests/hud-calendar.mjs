@@ -886,7 +886,7 @@ await check("the read is on the proxy's fixed list, with one bounded query", () 
   // being read.
   // 17 since "/api/manner" joined for "pick up where we left off" (2026-12-12).
   // 18 with "/api/browser/live" (watching a website job).
-  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 18\]/);
+  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 19\]/);
   assert.match(PROXY, /"\/api\/calendar",/);
   assert.match(PROXY, /const CALENDAR_PATH: &str = "\/api\/calendar";/);
   assert.match(PROXY, /let value = query\?\.strip_prefix\("days="\)\?;/);

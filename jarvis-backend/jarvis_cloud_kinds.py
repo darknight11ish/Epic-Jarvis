@@ -19,7 +19,12 @@ NEW MODULE, shipped whole (2026-12-19). The owner's picks from the doc
                 data retention (`provider.zdr`, added in jarvis_chatbot_api);
                 or "openai_direct" - OpenAI's own API, which its docs say is
                 not used for training and is kept up to 30 days for abuse
-                checks (developers.openai.com, "your data", read 2026-12-19).
+                checks (developers.openai.com, "your data", read 2026-12-19);
+                or "anthropic_direct" - Claude's own API (2026-12-26, the
+                owner's "Yes, as an option"), which Anthropic's privacy pages
+                say is not used for training and is deleted within 30 days
+                (privacy.claude.com, read 2026-12-26). Off until he saves his
+                own key, like every route.
         amount  "slice" - only the failing test and the functions it touches;
                 or "full" - the whole change, redacted. Read by the code
                 senders (the cloud review card), not by chat, where only the
@@ -151,6 +156,7 @@ CODE_KINDS = frozenset({"code_review", "debugging", "planning"})
 ROUTES = {
     "openrouter_zdr": ("openrouter_api", "OpenRouter, keeping nothing (zero data retention)"),
     "openai_direct": ("openai_api", "OpenAI's own API (no training; kept up to 30 days for abuse checks)"),
+    "anthropic_direct": ("anthropic_api", "Claude's own API (no training; deleted within 30 days)"),
 }
 DEFAULT_ROUTE = "openrouter_zdr"
 

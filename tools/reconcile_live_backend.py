@@ -3466,6 +3466,9 @@ CROSS_FILE_DEPENDENCIES = (
     CrossFileDependency("jarvis_models.py", "_get"),
     CrossFileDependency("jarvis_models.py", "_pull_lines"),
     CrossFileDependency("jarvis_models.py", "is_installed"),
+    # 2026-12-26 (#2524): the welcome setup's model downloads go through the
+    # existing download card, jarvis_models.install(ref).
+    CrossFileDependency("jarvis_models.py", "install"),
 )
 
 #: One sentence appended to a cross-file refusal: the deploy is fail-closed here.
@@ -4309,11 +4312,12 @@ def run_probes(live: Path, base_url: str = "", *,
 
     probes = []   # (name, method, path, body, expected status, extra check or None)
     probes.append(("setup", "GET", "/api/setup", None, 200, None))
-    if (Path(live) / "jarvis_plugins" / "media-index").is_dir():
+    media_index = Path(live) / "jarvis_plugins" / "media-index"
+    if media_index.is_dir() and not (media_index / "disabled").exists():
         probes.append(("media-index", "GET", "/api/media-index", None, 200, None))
     else:
         probes.append(("media-index", "", "", None, None,
-                       "the media-index plug-in is not installed"))
+                       "the media-index plug-in is not installed or is switched off"))
     if _app_control_absent(live):
         probes.append(("app-control", "POST", "/api/app-control/run", {}, 409, None))
     else:

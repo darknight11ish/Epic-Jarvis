@@ -72,7 +72,6 @@ def write_wav(name="clip.wav", seconds=1.0, rate=16000):
 def write_loud_wav(name="loud.wav", seconds=12.0, rate=16000):
     """A WAV a transcript can be made from: loud enough not to be a silence window.
 
-    12 s because `_windows` drops a piece shorter than half a 10 s window, and
     `_decode_default`/`_decode_wav_bytes` really decode these bytes (numpy).
     """
     import struct
@@ -449,6 +448,29 @@ def t_a_real_m4a_decodes_through_the_bytes_door():
           "words from a real m4a" in str(out.get("text")), out)
     check("... at the real length", isinstance(out.get("seconds"), (int, float))
           and out["seconds"] > 10.0, out.get("seconds"))
+
+
+def t_the_end_of_a_recording_is_never_dropped():
+    # 2026-12-27: a 23 s recording lost its last sentence, and a 3 s one read as
+    # "no speech". The windows must cover every sample exactly once.
+    for seconds in (3, 10, 12, 23, 25, 27, 40):
+        samples = list(range(seconds * 100))
+        got = [x for _a, _b, piece, _p in M._windows(samples, 100) for x in piece]
+        check(f"all of a {seconds} s recording is heard", got == samples,
+              f"{len(got)} of {len(samples)}")
+    out = M.read_media(str(write_loud_wav("short.wav", seconds=3.0)),
+                       transcribe=fake_transcribe("short but heard"))
+    check("a 3 s recording is read", "short but heard" in str(out), out)
+
+
+def t_a_missing_speech_model_is_not_called_silence():
+    saved = M._transcribe_default, M._speech_ready
+    M._transcribe_default, M._speech_ready = fake_transcribe(""), lambda: False
+    try:
+        out = M.read_media(str(write_loud_wav("nomodel.wav")))
+    finally:
+        M._transcribe_default, M._speech_ready = saved
+    check("it says speech-to-text is not set up", "not set up" in str(out.get("error")), out)
 
 
 if __name__ == "__main__":

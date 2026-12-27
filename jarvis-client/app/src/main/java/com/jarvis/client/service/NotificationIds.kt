@@ -101,6 +101,11 @@ object NotificationIds {
     // "Watch a video together" (2026-12-25, WatchSteps): the video to tap, or "it has ended".
     const val WATCH_VIDEO = 0x320C
 
+    // Battery notes (service/BatteryWatch, 2026-12-26): Battery Saver came on,
+    // and "check the battery settings".
+    const val BATTERY_SAVER = 0x320D
+    const val BATTERY_SETUP = 0x320E
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -133,6 +138,8 @@ object NotificationIds {
         "QUOTE" to QUOTE,
         "CHOICE" to CHOICE,
         "WATCH_VIDEO" to WATCH_VIDEO,
+        "BATTERY_SAVER" to BATTERY_SAVER,
+        "BATTERY_SETUP" to BATTERY_SETUP,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,

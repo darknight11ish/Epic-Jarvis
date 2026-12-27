@@ -91,9 +91,10 @@ backend folder as written in INSTALL.md; change it if yours moved.
 
    **Old backups pile up.** Every run that changes something makes a
    `_jarvis-backup-<date>` folder (and `-endings` ones) inside your backend
-   folder, and nothing deletes them. The last screen prints where this run's
-   backup is. After a good run you can delete the old `_jarvis-backup-*`
-   folders (keep the newest one for a while).
+   folder, and nothing deletes them on its own. The last screen prints where
+   this run's backup is. To clear old ones, tell Atlas "clear old update
+   backups": it shows a card listing what it would delete, keeps the newest 3
+   updates' backups, and deletes only after you approve it (2026-12-26).
 
    **Worked if:** it ends with the green "ALL DONE" (or the yellow "DONE" and
    you understand the line under it), and a line naming the log file (in

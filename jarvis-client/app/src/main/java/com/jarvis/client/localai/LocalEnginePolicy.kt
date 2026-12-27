@@ -128,6 +128,13 @@ class LocalEnginePolicy(
     }
 
     /** True when the running generation has reached the hard cap. */
+    /** Nothing has been asked of the model for [millis], and it is not answering. */
+    fun quietFor(millis: Long, now: Long = clock.nowMillis()): Boolean {
+        if (isGenerating()) return false
+        val last = lastRequestAt ?: return false
+        return now - last >= millis
+    }
+
     fun hardCapDue(now: Long = clock.nowMillis()): Boolean {
         val started = generationStartedAt ?: return false
         return now - started >= hardCapMillis
@@ -160,5 +167,8 @@ class LocalEnginePolicy(
 
         /** One reply is hard-capped at 180 seconds. */
         const val HARD_CAP_MILLIS: Long = 180_000L
+
+        /** Low memory frees the model only after this long with nothing asked of it. */
+        const val LOW_MEMORY_QUIET_MILLIS: Long = 30_000L
     }
 }

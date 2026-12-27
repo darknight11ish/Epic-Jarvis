@@ -234,6 +234,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -486,6 +504,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -1324,6 +1378,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -1702,6 +1774,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -2669,6 +2759,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -3409,6 +3517,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -3590,6 +3716,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -3624,6 +3786,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -4045,6 +4225,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -4056,7 +4266,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -4069,7 +4281,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -4120,6 +4333,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -4249,6 +4463,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -4310,6 +4540,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -4550,6 +4788,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -5071,6 +5317,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -5351,6 +5601,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -5603,6 +5871,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -6441,6 +6745,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -6819,6 +7141,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -7786,6 +8126,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -8526,6 +8884,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -8707,6 +9083,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -8741,6 +9153,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -9162,6 +9592,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -9173,7 +9633,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -9186,7 +9648,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -9237,6 +9700,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -9366,6 +9830,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -9427,6 +9907,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -9667,6 +10155,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -10184,6 +10680,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -10464,6 +10964,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -10716,6 +11234,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -11554,6 +12108,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -11932,6 +12504,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -12899,6 +13489,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -13639,6 +14247,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -13820,6 +14446,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -13854,6 +14516,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -14275,6 +14955,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -14286,7 +14996,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -14299,7 +15011,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -14350,6 +15063,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -14479,6 +15193,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -14540,6 +15270,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -14780,6 +15518,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -15305,6 +16051,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -15588,6 +16338,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -15840,6 +16608,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -16678,6 +17482,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -17056,6 +17878,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -18024,6 +18864,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -18765,6 +19623,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -18946,6 +19822,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -18980,6 +19892,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -19401,6 +20331,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -19412,7 +20372,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -19425,7 +20387,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -19476,6 +20439,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -19605,6 +20569,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -19666,6 +20646,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -19906,6 +20894,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -20431,6 +21427,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -20714,6 +21714,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -20966,6 +21984,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -21804,6 +22858,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -22182,6 +23254,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -23150,6 +24240,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -23891,6 +24999,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -24072,6 +25198,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -24106,6 +25268,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -24527,6 +25707,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -24538,7 +25748,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -24551,7 +25763,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -24602,6 +25815,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -24731,6 +25945,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -24792,6 +26022,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -25032,6 +26270,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -25557,6 +26803,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -25837,6 +27087,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -26089,6 +27357,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -26927,6 +28231,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -27305,6 +28627,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -28272,6 +29612,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -29012,6 +30370,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -29193,6 +30569,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -29227,6 +30639,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -29648,6 +31078,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -29659,7 +31119,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -29672,7 +31134,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -29723,6 +31186,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -29852,6 +31316,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -29913,6 +31393,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -30153,6 +31641,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -30678,6 +32174,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -30958,6 +32458,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -31212,6 +32730,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -32050,6 +33604,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -32428,6 +34000,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -33395,6 +34985,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -34135,6 +35743,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -34316,6 +35942,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -34350,6 +36012,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -34771,6 +36451,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -34782,7 +36492,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -34795,7 +36507,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -34846,6 +36559,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -34975,6 +36689,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -35036,6 +36766,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -35276,6 +37014,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -35801,6 +37547,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -36081,6 +37831,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -36333,6 +38101,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -37171,6 +38975,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -37549,6 +39371,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -38516,6 +40356,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -39256,6 +41114,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -39437,6 +41313,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -39471,6 +41383,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -39907,6 +41837,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -39918,7 +41878,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -39931,7 +41893,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -39982,6 +41945,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -40111,6 +42075,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -40172,6 +42152,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -40412,6 +42400,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -40933,6 +42929,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -41213,6 +43213,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -41465,6 +43483,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -42303,6 +44357,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -42681,6 +44753,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -43648,6 +45738,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -44388,6 +46496,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -44569,6 +46695,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -44603,6 +46765,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -45034,6 +47214,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": true,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -45045,7 +47255,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -45058,7 +47270,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -45109,6 +47322,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -45238,6 +47452,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -45299,6 +47529,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -45539,6 +47777,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -46060,6 +48306,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -46340,6 +48590,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -46594,6 +48862,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -47432,6 +49736,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -47810,6 +50132,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -48777,6 +51117,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -49517,6 +51875,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -49698,6 +52074,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -49732,6 +52144,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -50153,6 +52583,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -50164,7 +52624,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -50177,7 +52639,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -50228,6 +52691,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -50357,6 +52821,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -50418,6 +52898,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -50658,6 +53146,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -51183,6 +53679,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -51470,6 +53970,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -51722,6 +54240,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -52560,6 +55114,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -52938,6 +55510,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -53906,6 +56496,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -54647,6 +57255,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -54828,6 +57454,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -54862,6 +57524,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -55283,6 +57963,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -55294,7 +58004,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -55307,7 +58019,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -55358,6 +58071,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -55487,6 +58201,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -55548,6 +58278,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -55788,6 +58526,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -56313,6 +59059,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -56593,6 +59343,24 @@
        "tier": "auto",
        "title": "Read a page in Logseq",
        "windows_hello": false
+      },
+      {
+       "action": "story_look",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_look",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Look at your Story desk",
+       "windows_hello": false
       }
      ],
      "title": "Reading your own things"
@@ -56845,6 +59613,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Send a file from your PC to your phone",
+       "windows_hello": false
+      },
+      {
+       "action": "calendar_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "calendar_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add, change or remove an event on your Atlas calendar",
+       "windows_hello": false
+      },
+      {
+       "action": "story_add",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "story_add",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a person, an idea or a note to your Story desk",
        "windows_hello": false
       },
       {
@@ -57683,6 +60487,24 @@
        "windows_hello": false
       },
       {
+       "action": "make_view_copy",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "make_view_copy",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a locked view copy for someone",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -58061,6 +60883,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -59028,6 +61868,24 @@
        "windows_hello": false
       },
       {
+       "action": "move_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "move_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "hard"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move a model to another drive",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -59768,6 +62626,24 @@
        "windows_hello": false
       },
       {
+       "action": "file_cleanup_recycle",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "file_cleanup_recycle",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Move old pictures to the Recycle Bin",
+       "windows_hello": false
+      },
+      {
        "action": "user_profile_manage",
        "confirmations": 1,
        "fixed": false,
@@ -59949,6 +62825,42 @@
        "windows_hello": false
       },
       {
+       "action": "chat_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chat_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep topic notes from your saved chats",
+       "windows_hello": false
+      },
+      {
+       "action": "email_notes_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "email_notes_on",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep short notes on your new email",
+       "windows_hello": false
+      },
+      {
        "action": "raise_api_limit",
        "confirmations": 1,
        "fixed": false,
@@ -59983,6 +62895,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Lower a chatbot's monthly spending limit",
+       "windows_hello": false
+      },
+      {
+       "action": "chatbot_terms_warning_off",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "chatbot_terms_warning_off",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Stop showing the terms warning on chatbot cards",
        "windows_hello": false
       },
       {
@@ -60404,6 +63334,36 @@
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
+    "github_prefs": {
+     "note": "Your main project: darknight11ish/Epic-Jarvis (not chosen yet). To change it, say \"my main project is owner/name\" in chat. To let a project merge by itself, say \"merge owner/name by itself\".",
+     "rows": [
+      {
+       "can_turn_on": true,
+       "id": "github_pref:explain",
+       "line": "GitHub cards start with what a yes does and whether it can be undone. Words only: what asks stays the same.",
+       "on": true,
+       "title": "Explain GitHub in plain words",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:job_card",
+       "line": "A yes to a job's first card also covers its file changes, checks in the locked box, push and draft. Never a merge. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "One card for a whole GitHub job",
+       "waiting": false
+      },
+      {
+       "can_turn_on": false,
+       "id": "github_pref:skip_low_risk",
+       "line": "Re-running a test or opening a draft happens without a card. Turning it on is one card, from the PC.",
+       "on": false,
+       "title": "No cards for low-risk GitHub steps",
+       "waiting": false
+      }
+     ],
+     "title": "GitHub shortcuts"
+    },
     "groups": [
      {
       "ids": [
@@ -60415,7 +63375,9 @@
        "vault_read",
        "vault_write",
        "vault_delete",
-       "quiz_me"
+       "quiz_me",
+       "story_look",
+       "story_add"
       ],
       "title": "Notes and reading"
      },
@@ -60428,7 +63390,8 @@
        "coming_up",
        "cancel_scheduled",
        "snooze_scheduled",
-       "edit_scheduled"
+       "edit_scheduled",
+       "calendar_write"
       ],
       "title": "Timers, lists and plans"
      },
@@ -60479,6 +63442,7 @@
        "propose_plan",
        "change_setting",
        "feature_guide",
+       "show_visual",
        "project_read",
        "review_changes",
        "check_records"
@@ -60608,6 +63572,22 @@
       "waiting": false
      },
      {
+      "group": "Notes and reading",
+      "id": "story_look",
+      "last": null,
+      "on": false,
+      "title": "Looking at your Story desk",
+      "waiting": false
+     },
+     {
+      "group": "Notes and reading",
+      "id": "story_add",
+      "last": null,
+      "on": false,
+      "title": "Adding a person, idea or note to your Story desk (one card each)",
+      "waiting": false
+     },
+     {
       "group": "Timers, lists and plans",
       "id": "set_timer",
       "last": null,
@@ -60669,6 +63649,14 @@
       "last": null,
       "on": false,
       "title": "Changing a timer, an alarm, a reminder or a to-do item",
+      "waiting": false
+     },
+     {
+      "group": "Timers, lists and plans",
+      "id": "calendar_write",
+      "last": null,
+      "on": false,
+      "title": "Adding, changing and removing Atlas calendar events (one card each)",
       "waiting": false
      },
      {
@@ -60909,6 +63897,14 @@
       "last": null,
       "on": false,
       "title": "Explaining and checking one of Jarvis's own features (read-only)",
+      "waiting": false
+     },
+     {
+      "group": "Everyday helpers",
+      "id": "show_visual",
+      "last": null,
+      "on": false,
+      "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
       "waiting": false
      },
      {
@@ -61434,6 +64430,10 @@
       {
        "id": "goal_done",
        "title": "Marking one of your goals done (kept, with its progress)"
+      },
+      {
+       "id": "show_visual",
+       "title": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide"
       }
      ],
      "label": "New — currently off",
@@ -61534,6 +64534,8 @@
   "protect_from_jarvis",
   "github_search",
   "send_file_to_phone",
+  "calendar_write",
+  "story_add",
   "vault_read",
   "vault_write",
   "vault_delete",
@@ -61565,6 +64567,7 @@
   "propose_plan",
   "change_setting",
   "feature_guide",
+  "show_visual",
   "project_read",
   "review_changes",
   "check_records",
@@ -61572,6 +64575,7 @@
   "goal_add",
   "goal_progress",
   "goal_done",
+  "story_look",
   "conversation_find",
   "conversation_open",
   "phone_apps",

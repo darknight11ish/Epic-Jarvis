@@ -284,6 +284,12 @@ def t_each_phrasing_reaches_its_own_intent():
         ("enable the news plugin", "plugin_on", "news"),
         ("turn off plugin news", "plugin_off", "news"),
         ("turn off the news plugin", "plugin_off", "news"),
+        # "add-on" is the word the app and the chat replies use.
+        ("turn off the news add-on", "plugin_off", "news"),
+        ("turn the news add-on on", "plugin_on", "news"),
+        ("disable the news addon", "plugin_off", "news"),
+        ("switch off the news add on", "plugin_off", "news"),
+        ("which add-ons are switched off", "plugin_off_list", None),
         ("disable the news plugin", "plugin_off", "news"),
         ("disable plugin notes-edit", "plugin_off", "notes-edit"),
         ("which plugins are switched off", "plugin_off_list", None),

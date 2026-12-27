@@ -82,12 +82,16 @@ class ChatStreamContractTest {
                 }
                 // A spending table's id (`: jarvis-table <id>`): not text, not a stop.
                 is ChatChunkParser.Result.Table -> false
+                // A picture card's id (`: jarvis-visual <id>`): not text, not a stop.
+                is ChatChunkParser.Result.Visual -> false
                 // Buttons for the question the answer ends on: not text, not a stop.
                 is ChatChunkParser.Result.Buttons -> false
                 // A change the answer made (`: jarvis-undo <id>`): not text, not a stop.
                 is ChatChunkParser.Result.Undo -> false
                 // Token counts and speed (`: jarvis-usage`): not text, not a stop.
                 is ChatChunkParser.Result.Usage -> false
+                // Atlas's mark and the reactions offered (`: jarvis-emoji`): not text, not a stop.
+                is ChatChunkParser.Result.Emoji -> false
                 ChatChunkParser.Result.Ignored -> false
             }
             if (stop) break

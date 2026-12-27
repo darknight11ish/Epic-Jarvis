@@ -120,7 +120,7 @@ SITE = W.Site(
     sign_in_hosts=SIGN_IN_HOSTS,
     sign_in_paths='^/(?:sign_in|sign_up|login)(?:/|$)',
     chat_address='^/a/chat/s/[\\w-]+/?$',
-    terms="DeepSeek's terms restrict automated access.",
+    terms="DeepSeek's terms forbid copying content by automatic means.",
     browser_env="JARVIS_DEEPSEEK_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line

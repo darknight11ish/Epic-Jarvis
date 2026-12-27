@@ -1112,6 +1112,55 @@ def t_peek_and_the_app_being_opened():
     check("peek: the step then comes from a fresh screen, as before",
           out.get("status") == "step", (code, out))
 
+def t_a_shortcut_step_from_a_saved_command():
+    fresh()
+    gate = HeldGate(Verdict(True, outcome="approved"))
+    short = {"allowed": [APP], "app": APP, "app_name": LABEL,
+             "step": {"action": "shortcut",
+                      "target": {"id": "sound_id", "text": "Start Sound ID"},
+                      "why": "record bird sounds for me"}}
+    code, out = stage(short, gate, fork=None)
+    run = out.get("run")
+    gate.asked.wait(5)
+    prompt = gate.calls[0][2] if gate.calls else ""
+    check("shortcut: one card, no screen needed", code == 202 and len(gate.calls) == 1,
+          (code, out))
+    check("shortcut: the card names the app, the shortcut and what was said",
+          f"1 step in {LABEL}" in prompt and 'run the app\'s own shortcut "Start Sound ID"' in prompt
+          and "You asked: record bird sounds for me." in prompt
+          and "checks the screen" not in prompt, prompt)
+    gate.release.set()
+    wait_answered()
+    code, out = step_call({"run": run, "peek": True})
+    check("shortcut: peek says approved", out.get("status") == "approved", (code, out))
+    code, out = step_call({"run": run})
+    step = out.get("step") or {}
+    check("shortcut: the step is the card's shortcut, with no screen sent",
+          out.get("status") == "step" and step.get("action") == "shortcut"
+          and step.get("target", {}).get("id") == "sound_id"
+          and step.get("target", {}).get("text") == "Start Sound ID", (code, out))
+    code, out = step_call({"run": run, "result": "done"})
+    check("shortcut: reported done ends the run", out.get("status") == "done", (code, out))
+
+    for bad, why in (({"id": "new_post", "text": "New post"}, "a posting shortcut"),
+                     ({"id": "x", "text": "Delete all"}, "a deleting shortcut"),
+                     ({"id": "", "text": "Start"}, "no id"),
+                     ({"id": "x", "text": ""}, "no name")):
+        fresh()
+        g = HeldGate(Verdict(True, outcome="approved"))
+        body = dict(short, step=dict(short["step"], target=bad))
+        code, out = stage(body, g)
+        check(f"shortcut: {why} is refused before any card",
+              code in (400, 409) and not g.calls, (code, out))
+    fresh()
+    g = HeldGate(Verdict(True, outcome="approved"))
+    code, out = stage(dict(short, allowed=[]), g)
+    check("shortcut: an empty app list allows nothing", code == 409 and not g.calls, (code, out))
+    check("shortcut: the planning model is never offered it",
+          "shortcut" not in A.PROPOSAL_SCHEMA["properties"]["action"]["enum"]
+          and A.parse_proposal(json.dumps({"action": "shortcut",
+                                           "target": {"id": "a", "text": "b"}}))[0] is None)
+
 
 if __name__ == "__main__":
     for fn in (t_off_by_default, t_empty_allow_list_refuses_everything,
@@ -1140,6 +1189,7 @@ if __name__ == "__main__":
                t_goal_words_are_not_actions,
                t_what_a_control_does_is_still_refused,
                t_peek_and_the_app_being_opened,
+               t_a_shortcut_step_from_a_saved_command,
                t_patch_is_what_the_stack_applies):
         print(f"\n--- {fn.__name__} ---")
         try:

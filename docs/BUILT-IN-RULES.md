@@ -17,9 +17,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Keys are kept secret.** Atlas may hold keys for services you connect. A key goes only to the service it belongs to, is never written in a log, and is never saved as plain text.  
   *Who and when:* You decided on 17 September 2026 to allow keys. Before that they were banned completely.  
   *Change it:* This one is fixed: no switch turns it off.
-- **Atlas never approves its own requests.** When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. If an app may be showing old information, you cannot approve until it reconnects.  
-  *Who and when:* It is the fourth of the five fixed rules. You reworded it on 23 December 2026 so a yes can cover one job or one hour.  
-  *Change it:* This one is fixed: no switch turns it off.
+- **Atlas never approves its own requests.** When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. GitHub has three shortcuts you may switch on: one card for a whole job, no card to re-run a test or open a draft, and projects whose pull requests merge by themselves. The last two stay on until you turn them off. If an app may be showing old information, you cannot approve until it reconnects.  
+  *Who and when:* It is the fourth of the five fixed rules. You reworded it on 23 December 2026 so a yes can cover one job or one hour, and on 26 December 2026 you added three GitHub shortcuts, each off until you turn it on.  
+  *Change it:* Say "which GitHub shortcuts are on" to see them. Turning one off is instant.
 - **Atlas is not for sale.** Atlas is a personal project. It is not sold or listed in the Play Store.  
   *Who and when:* It is the fifth fixed rule. You said on 28 September 2026 that it will never be commercialized.  
   *Change it:* This one is fixed: no switch turns it off.
@@ -65,8 +65,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Facts must use your own words.** If I had to reword what you said to make a fact, I ask before saving it.  
   *Who and when:* The check was written on 24 September 2026. On 2 November 2026 you picked a switch that lets reworded facts save by themselves.  
   *Change it:* The switch is in Settings, Learning: "Save facts even when Jarvis had to reword them". Turning it on asks for your yes.
-- **Old chats are for you, not the AI.** You can search your old chats on screen. The AI is not given them to answer with.  
-  *Who and when:* You picked it on 27 September 2026 from a list of options. On 22 December 2026 you chose to change it: the AI on your PC may read old chats when you ask about the past. That is planned but not built yet.  
+- **Old chats are for you, not the AI.** You can search your old chats on screen. The AI is not given them to answer with. If you switch on chat topic notes, it is given short notes made from them.  
+  *Who and when:* You picked it on 27 September 2026 from a list of options. On 22 December 2026 you chose to change it: the AI on your PC may read old chats when you ask about the past. That is planned but not built yet. On 26 December 2026 you also allowed topic notes made from saved chats, off until you switch them on. The notes are built.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 - **Your chats are kept on your PC, locked.** Chats and what you say by voice are saved on your PC, encrypted, which means scrambled so other programs cannot read them.  
   *Who and when:* You decided it on 24 September 2026.  
@@ -98,8 +98,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **The phone may do more than it used to.** The phone may browse the model list, edit the memory map and edit deep settings, with the same approval cards as the PC. Allowed does not always mean built yet. Still not on the phone: approving in bulk and clearing a rush latch.  
   *Who and when:* You decided it on 23 December 2026. It replaced an older limit.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
-- **Your PC turns speech into words.** The phone sends what you say to your PC to be written down. The one exception: while the PC cannot be reached, the talk button on an unlocked phone may do it on the phone, and sends nothing.  
-  *Who and when:* The record does not say who decided it. It is a standing rule of the project. On 14 December 2026 you chose the exception for when the PC is off.  
+- **Your PC turns speech into words.** The phone sends what you say to your PC to be written down. The one exception: while the PC cannot be reached, or on a phone set up as "Just this phone" with no PC at all, the talk button on an unlocked phone may do it on the phone, and sends nothing.  
+  *Who and when:* The record does not say who decided it. It is a standing rule of the project. On 14 December 2026 you chose the exception for when the PC is off, and on 26 December 2026 the same for a phone with no PC.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 - **One preset's model at a time.** Only one preset's model is loaded at a time. Choosing another unloads the first, so each preset can use all three graphics cards.  
   *Who and when:* It was decided on 17 and 18 November 2026.  
@@ -113,6 +113,9 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
+- 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
+- 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.
 - 23 December 2026, A new AI model needs your yes: You allowed the phone to browse the list of new models.
 - 23 December 2026, The phone may do more than it used to: You allowed the model list, memory map editing and deep settings on the phone.
 - 22 December 2026, Private things stay on your PC: You allowed one exception: an email or file result in Atlas Live may go to an online AI, after a card every time.

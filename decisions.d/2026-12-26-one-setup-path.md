@@ -1,0 +1,1 @@
+- **2026-12-26 — Setup is one path:** After the ease-of-use audit the owner said "Build all three", one of them setup in one flow on top of the welcome setup. The three existing setup cards stay and are numbered in order (Set up Atlas, Welcome setup, Personalize Atlas); the walkthrough hands over to step 1 instead of the quiz. Rules: none.

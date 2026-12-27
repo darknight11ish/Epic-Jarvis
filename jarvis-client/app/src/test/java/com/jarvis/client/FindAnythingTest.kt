@@ -430,6 +430,9 @@ class FindAnythingTest {
                 // the row is always drawn, like Limits itself.
                 "settings-row.live",
                 "settings-row.app-control",
+                // "Reading texts" (2026-12-26): the phone's own switch for reading
+                // its texts - phone only, so there is no catalogue menu id.
+                "settings-row.read-texts",
                 // "Phone settings backup" (2026-11-13, the copy-over wave):
                 // the phone backs up its OWN settings, so there is no PC switch
                 // and no catalogue menu id; the row is always drawn, like the
@@ -443,6 +446,9 @@ class FindAnythingTest {
                 // HUD's own CARDS are menus and find their places the normal
                 // way; it is the EDITOR row that has none.
                 "settings-row.edit-hud",
+                // "Reach Atlas from anywhere" (2026-12-26): a page of ways in,
+                // not a feature switch, so no catalogue menu id either.
+                "settings-row.reach-atlas",
                 // "The local model" (2026-10-31): the automatic-restart card
                 // moved out of Home; it has no catalogue menu id (it is not a
                 // feature switch), so it is always drawn too.

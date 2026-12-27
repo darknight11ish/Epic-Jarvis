@@ -198,11 +198,13 @@ TOOL_NAMES = {
     # on. Listed here because test_reach.py requires every tool to have plain
     # words for the "What can Jarvis reach" page.
     "feature_guide": "Explaining and checking one of Jarvis's own features (read-only)",
+    "show_visual": "Drawing a card in the answer: flashcards, a chart, a flowchart, a quiz or a guide",
     # Send one file to the phone (2026-10-31, the owner's ask; Gemini Q7): the
     # reach page lists every tool the model can offer, so this one has plain
     # words too. It SENDS (outbound) - one file, one card, up to 2 GB, fetched
     # in pieces that keep the link alive; one completed transfer uses it up.
     "send_file_to_phone": "Sending one file from your PC to your phone (one card each)",
+    "calendar_write": "Adding, changing and removing Atlas calendar events (one card each)",
     # Text one contact (2026-11-04, hands-free mode). It SENDS a real message
     # in the owner's name from the owner's own number - one card each, and a
     # sent text cannot be unsent.
@@ -212,6 +214,8 @@ TOOL_NAMES = {
     # and a progress line are the owner's own words in the owner's own store,
     # the same shape as the to-do list above. Nothing here deletes anything.
     "goals_list": "Reading your goals and what you have recorded on them",
+    "story_look": "Looking at your Story desk",
+    "story_add": "Adding a person, idea or note to your Story desk (one card each)",
     "goal_add": "Adding a goal, in your words",
     "goal_progress": "Recording one progress line on one of your goals",
     "goal_done": "Marking one of your goals done (kept, with its progress)",

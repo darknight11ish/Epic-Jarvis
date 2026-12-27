@@ -37,6 +37,8 @@ import com.jarvis.client.ui.theme.LocalChrome
 @Composable
 fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
     val context = LocalContext.current
+    // The phone's Offline switch: while on, a tap asks "Allow this once" first (offline/PhoneOffline.kt).
+    val offlineGate = com.jarvis.client.offline.rememberOfflineGate()
     val chrome = LocalChrome.current
     val state by ModelDownloadAndroid.state.collectAsState()
     val settingsChanges by ModelDownloadSettings.changes.collectAsState()
@@ -98,6 +100,7 @@ fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
                         Primary(
                             ModelDownloadWords.DOWNLOAD,
                             enabled = enabled,
+                            // The check already took this download's "allow this once".
                             onClick = { ModelDownloadAndroid.download(context) },
                         )
                     }
@@ -107,7 +110,11 @@ fun ModelFromLinkPlate(enabled: Boolean, onLanded: () -> Unit) {
                         ModelDownloadWords.CHECK,
                         enabled = enabled && !running && link.isNotBlank(),
                         busy = current == ModelDownloadAndroid.State.Checking,
-                        onClick = { ModelDownloadAndroid.check(context, link, fingerprint) },
+                        onClick = {
+                            offlineGate.run(com.jarvis.client.offline.PhoneOffline.Use.MODEL_DOWNLOAD) {
+                                ModelDownloadAndroid.check(context, link, fingerprint)
+                            }
+                        },
                     )
                     when (current) {
                         is ModelDownloadAndroid.State.Failed -> {

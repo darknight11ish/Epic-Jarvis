@@ -357,6 +357,13 @@ pub async fn set_update_auto_install(
         )
         .await?;
     }
+    write_auto_install(&app, enabled)?;
+    Ok(enabled)
+}
+
+/// Writes the quiet-install switch. The one writer, for Settings and for the
+/// chat card ([`auto_update_card_value`]); every caller asks first.
+pub fn write_auto_install(app: &AppHandle, enabled: bool) -> Result<(), String> {
     let store = app
         .store(commands::SETTINGS_STORE)
         .map_err(|e| format!("settings store unavailable: {e}"))?;
@@ -364,7 +371,36 @@ pub async fn set_update_auto_install(
     store
         .save()
         .map_err(|e| format!("could not write the settings store: {e}"))?;
-    Ok(enabled)
+    crate::logfile::log(&format!(
+        "[jarvis] auto-update turned {}",
+        if enabled { "on" } else { "off" }
+    ));
+    Ok(())
+}
+
+/// The value a chat card asks for, when the pending row is the backend's
+/// "turn auto-update on/off" card (2026-12-26, the owner's pick "Both": on or
+/// off by chat, after a card). The card is `change_own_config` with
+/// `detail.setting` set to this module's own store key by the backend's own
+/// code (`jarvis_quick._run_auto_update`), never by the model's words.
+/// Anything else, or anything unreadable, is `None`, so nothing changes.
+pub fn auto_update_card_value(item: &serde_json::Value) -> Option<bool> {
+    if item.get("action")?.as_str()? != "change_own_config" {
+        return None;
+    }
+    let detail = item.get("detail")?;
+    let parsed;
+    let detail = match detail.as_str() {
+        Some(text) => {
+            parsed = serde_json::from_str::<serde_json::Value>(text).ok()?;
+            &parsed
+        }
+        None => detail,
+    };
+    if detail.get("setting")?.as_str()? != AUTO_INSTALL {
+        return None;
+    }
+    detail.get("value")?.as_bool()
 }
 
 fn version(app: &AppHandle) -> String {
@@ -3038,7 +3074,11 @@ pub fn restart_app(app: AppHandle) {
 /// an update key. A page cannot supply either - the HUD's chat payload keeps
 /// only the fields the page sends, and this is added in Rust after it.
 pub fn desktop_chat_facts(app: &AppHandle) -> serde_json::Value {
-    chat_facts(&version(app), configured(app))
+    let mut facts = chat_facts(&version(app), configured(app));
+    // "Is auto-update on?" and "turn auto-update off" answered in chat
+    // (2026-12-26): the backend reads the switch from here, never guesses it.
+    facts["auto_update"] = serde_json::Value::Bool(auto_install_enabled(app));
+    facts
 }
 
 /// The shape [`desktop_chat_facts`] sends, kept pure so the test can read it.
@@ -3122,20 +3162,29 @@ pub fn spawn_startup_check(app: &AppHandle) {
         // The quiet path (off by default): the same both-halves run the card
         // starts, with the same signature check, without the Windows Hello
         // prompt on the card. One try per version.
-        let tried = handle
-            .store(commands::SETTINGS_STORE)
-            .ok()
-            .and_then(|store| store.get(AUTO_INSTALL_TRIED))
-            .and_then(|v| v.as_str().map(str::to_string));
-        let decision = quiet_install_decision(
-            auto_install_enabled(&handle),
-            status.supported,
-            status.available.as_deref(),
-            crate::lock::current(&handle).app_lock,
-            backend_half_blocked(&handle).as_deref(),
-            tried.as_deref(),
-        );
-        if decision.is_ok() {
+        try_quiet_install(&handle, &status, "at startup").await;
+    });
+}
+
+/// The quiet install, if every condition holds ([`quiet_install_decision`]).
+/// Shared by the startup check and the check while running, so both follow
+/// exactly one rule. `when` only names the moment in the log.
+async fn try_quiet_install(handle: &AppHandle, status: &Status, when: &str) {
+    let tried = handle
+        .store(commands::SETTINGS_STORE)
+        .ok()
+        .and_then(|store| store.get(AUTO_INSTALL_TRIED))
+        .and_then(|v| v.as_str().map(str::to_string));
+    let decision = quiet_install_decision(
+        auto_install_enabled(handle),
+        status.supported,
+        status.available.as_deref(),
+        crate::lock::current(handle).app_lock,
+        backend_half_blocked(handle).as_deref(),
+        tried.as_deref(),
+    );
+    match decision {
+        Ok(()) => {
             if let (Some(version), Ok(store)) = (
                 status.available.as_deref(),
                 handle.store(commands::SETTINGS_STORE),
@@ -3146,13 +3195,88 @@ pub fn spawn_startup_check(app: &AppHandle) {
                 );
                 let _ = store.save();
                 crate::logfile::log(&format!(
-                    "[jarvis] quiet update to {version}: setting on, signature checked by the updater"
+                    "[jarvis] quiet update to {version} {when}: setting on, signature checked by the updater"
                 ));
                 run_approved_update(handle.clone()).await;
             }
-        } else if let Err(why) = decision {
-            if auto_install_enabled(&handle) && status.available.is_some() {
-                crate::logfile::log(&format!("[jarvis] quiet update not started: {why}"));
+        }
+        Err(why) => {
+            if auto_install_enabled(handle) && status.available.is_some() {
+                crate::logfile::log(&format!("[jarvis] quiet update not started {when}: {why}"));
+            }
+        }
+    }
+}
+
+/// How often the check while running looks (2026-12-26, the owner's pick
+/// "Both": "it also looks every few hours and installs while you're away").
+const RUNNING_CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(4 * 60 * 60);
+
+/// How long the PC must have had no keyboard or mouse input before a quiet
+/// install found while running may start. The installer closes Atlas, so it
+/// waits for the owner to be away rather than closing it under their hands.
+pub const AWAY_AFTER_SECS: u64 = 15 * 60;
+
+/// How often "is the owner away yet?" is asked while an update waits.
+const AWAY_POLL: std::time::Duration = std::time::Duration::from_secs(2 * 60);
+
+/// True when nobody has touched the keyboard or mouse for [`AWAY_AFTER_SECS`].
+/// Unknown (not Windows, or the call failed) is NOT away, so nothing installs.
+pub fn owner_away(idle_secs: Option<u64>) -> bool {
+    idle_secs.is_some_and(|secs| secs >= AWAY_AFTER_SECS)
+}
+
+/// Seconds since the last keyboard or mouse input on this PC.
+#[cfg(windows)]
+fn idle_seconds() -> Option<u64> {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // SAFETY: `info` is a valid, sized LASTINPUTINFO this function owns.
+    if unsafe { GetLastInputInfo(&mut info) } == 0 {
+        return None;
+    }
+    // SAFETY: a plain Win32 call with no arguments.
+    let now = unsafe { GetTickCount() };
+    Some(u64::from(now.wrapping_sub(info.dwTime)) / 1000)
+}
+
+#[cfg(not(windows))]
+fn idle_seconds() -> Option<u64> {
+    None
+}
+
+/// The check while running: only while the owner has quiet installs ON (off
+/// by default) and checks left on. Every [`RUNNING_CHECK_EVERY`] it looks once;
+/// when something newer is there it waits for the owner to be away, then runs
+/// the same quiet install as startup, under the same rule (one try per
+/// version, App lock, both halves). Nothing here installs with the switch off.
+pub fn spawn_running_check(app: &AppHandle) {
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(RUNNING_CHECK_EVERY).await;
+            if !auto_install_enabled(&handle) || !check_on_start(&handle) || !configured(&handle) {
+                continue;
+            }
+            let status = look(&handle).await;
+            handle.state::<UpdateState>().put(status.clone());
+            crate::tray::on_update_status(&handle, &status);
+            let _ = handle.emit(crate::events::UPDATE_STATUS, status.clone());
+            if status.available.is_none() {
+                continue;
+            }
+            let mut waited = std::time::Duration::ZERO;
+            while waited < RUNNING_CHECK_EVERY && auto_install_enabled(&handle) {
+                if owner_away(idle_seconds()) {
+                    try_quiet_install(&handle, &status, "while running").await;
+                    break;
+                }
+                tokio::time::sleep(AWAY_POLL).await;
+                waited += AWAY_POLL;
             }
         }
     });
@@ -3173,6 +3297,37 @@ mod tests {
         DESKTOP_SKIPPED_DETAIL, DESKTOP_UNPROVEN_DETAIL, INSTALL_CLOSES_AND_RESTARTS, PAINT_FLUSH,
         PENDING_FILE, STEP_BACKEND, STEP_DESKTOP,
     };
+
+    #[test]
+    fn an_install_while_running_waits_for_the_owner_to_be_away() {
+        use super::{owner_away, AWAY_AFTER_SECS};
+        assert!(!owner_away(None));
+        assert!(!owner_away(Some(0)));
+        assert!(!owner_away(Some(AWAY_AFTER_SECS - 1)));
+        assert!(owner_away(Some(AWAY_AFTER_SECS)));
+    }
+
+    #[test]
+    fn only_the_backends_own_auto_update_card_changes_the_switch() {
+        use super::auto_update_card_value as v;
+        let key = "updates.auto_install_signed";
+        let on = serde_json::json!({"action": "change_own_config",
+            "detail": {"setting": key, "value": true}});
+        assert_eq!(v(&on), Some(true));
+        let off_as_text = serde_json::json!({"action": "change_own_config",
+            "detail": format!("{{\"setting\": \"{key}\", \"value\": false}}")});
+        assert_eq!(v(&off_as_text), Some(false));
+        for row in [
+            serde_json::json!({"action": "desktop_update", "detail": {"setting": key, "value": true}}),
+            serde_json::json!({"action": "change_own_config", "detail": {"setting": "other", "value": true}}),
+            serde_json::json!({"action": "change_own_config", "detail": {"setting": key, "value": "yes"}}),
+            serde_json::json!({"action": "change_own_config", "detail": "{\"setting\": \"upd"}),
+            serde_json::json!({"action": "change_own_config"}),
+            serde_json::json!(null),
+        ] {
+            assert_eq!(v(&row), None, "{row}");
+        }
+    }
 
     #[test]
     fn the_quiet_install_needs_every_condition() {

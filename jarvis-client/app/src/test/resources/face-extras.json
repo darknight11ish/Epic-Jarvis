@@ -55,6 +55,11 @@
     "id": "touches",
     "title": "Small touches",
     "detail": "Little extras. Turn off any you do not want."
+   },
+   {
+    "id": "emoji",
+    "title": "Emojis in chats",
+    "detail": "Each emoji means one thing. None on anything serious, and none is ever read aloud."
    }
   ],
   "options": [
@@ -2172,6 +2177,56 @@
     "kind": "switch",
     "default": true,
     "value": true
+   },
+   {
+    "id": "emoji_marks",
+    "section": "emoji",
+    "label": "Atlas marks your messages",
+    "detail": "A party popper for good news, a laughing face for something funny, a smile for a thank-you, a light bulb for an idea.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "emoji_replies",
+    "section": "emoji",
+    "label": "Emojis in Atlas's replies",
+    "detail": "Typed answers only.",
+    "kind": "choice",
+    "default": "few",
+    "value": "few",
+    "choices": [
+     {
+      "id": "off",
+      "label": "None"
+     },
+     {
+      "id": "few",
+      "label": "One now and then"
+     },
+     {
+      "id": "more",
+      "label": "A few more"
+     }
+    ]
+   },
+   {
+    "id": "emoji_react",
+    "section": "emoji",
+    "label": "React to Atlas's answers",
+    "detail": "A small row of emoji under an answer. A reaction is never a yes to anything.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "emoji_notice",
+    "section": "emoji",
+    "label": "Atlas notices your reaction",
+    "detail": "Your next message's answer takes it into account. Nothing is saved.",
+    "kind": "switch",
+    "default": true,
+    "value": true
    }
   ],
   "own": {
@@ -2330,7 +2385,11 @@
     "send_pet": true,
     "tricks": true,
     "watch_face": true,
-    "choice_ready": true
+    "choice_ready": true,
+    "emoji_marks": true,
+    "emoji_replies": "few",
+    "emoji_react": true,
+    "emoji_notice": true
    },
    "now": {
     "place": "home",
@@ -2506,7 +2565,11 @@
     "send_pet": true,
     "tricks": true,
     "watch_face": true,
-    "choice_ready": true
+    "choice_ready": true,
+    "emoji_marks": true,
+    "emoji_replies": "few",
+    "emoji_react": true,
+    "emoji_notice": true
    },
    "now": {
     "place": "home",
@@ -2610,7 +2673,11 @@
     "send_pet": true,
     "tricks": true,
     "watch_face": true,
-    "choice_ready": true
+    "choice_ready": true,
+    "emoji_marks": true,
+    "emoji_replies": "few",
+    "emoji_react": true,
+    "emoji_notice": true
    },
    "now": {
     "place": "home",

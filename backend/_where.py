@@ -165,8 +165,12 @@ def _stage_a_direct_run() -> None:
             import run_suites as _R
         except Exception:
             return
-        # Already inside a sweep: `<sweep>/tmp`. Its root owns this already.
-        if here.name == _R.SUITE_TEMP_NAME and _R.REAPABLE.match(here.parent.name or ""):
+        # Already inside a sweep: `<sweep>/tmp`, or `<sweep>/state-K/tmp` for
+        # a `--jobs` worker. Its root owns this already.
+        owner = here.parent
+        if owner.name.startswith(_R.STATE_NAME + "-"):
+            owner = owner.parent
+        if here.name == _R.SUITE_TEMP_NAME and _R.REAPABLE.match(owner.name or ""):
             return
         root = Path(tempfile.mkdtemp(prefix=_R.DIRECT_PREFIX, dir=str(here)))
         lock = _R.claim(root, "direct")
@@ -421,6 +425,8 @@ SHIPPED = (
     # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
     "jarvis_photo_search.py",
     "jarvis_reading_log.py",
+    "jarvis_chat_notes.py",
+    "jarvis_mail_notes.py",
     # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
     # voice, saved as a new .wav and .txt on this PC; chat door - no patch
     "jarvis_audio_episode.py",
@@ -447,6 +453,8 @@ SHIPPED = (
     # Recording transcripts (2026-12-12): one recording in a listed folder into ONE new transcript
     # file beside it, after one card; reached through my_files' `transcribe` - no patch
     "jarvis_transcripts.py",
+    "jarvis_file_cleaner.py",
+    "jarvis_screenshot_words.py",
     # Atlas's trash bin (2026-12-13): anything Atlas deletes waits there for the owner's keep time
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule
@@ -467,6 +475,9 @@ SHIPPED = (
     # Loose ends (2026-12-24): GET/POST /api/loose-ends from its own install(), called by
     # plugins/ready/loose-ends - no patch. One quiet list; nothing on it runs or approves anything.
     "jarvis_loose_ends.py",
+    # "Catch me up on this chat" (2026-12-26): answered by the fast path, no route and no patch. The model on this PC
+    # sums up one saved chat, only when asked.
+    "jarvis_catch_up.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",
@@ -611,15 +622,26 @@ SHIPPED = (
     # jarvis_story_people.py is its other half (profiles and help with asking), and
     # jarvis_story_cover.py builds a book cover prompt the person copies; it sends nothing.
     # jarvis_story_publish.py is help getting family copies printed; it orders nothing.
+    # View copy (2026-12-26): one locked file of what was ticked, behind one card.
+    # GET/POST /api/view_copy come from its own install(), called by
+    # plugins/ready/view-copy - no patch of its own.
+    "jarvis_view_copy.py",
+    # The PC card for the subscription list and Facebook drafts (2026-12-26):
+    # GET/POST /api/my_lists from its own install(), called by plugins/ready/my-lists.
+    "jarvis_my_lists.py",
+    # jarvis_story_typing.py (2026-12-26) types out a photo of a handwritten page with a
+    # model on this PC, and saves the words beside the photo.
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",
     "jarvis_story_publish.py",
+    "jarvis_story_typing.py",
     # The face reacting to what you talk about (2026-12-24): reads Atlas's own
     # finished answer by fixed rules and sends one word, "laugh", "cheer" or
     # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and
     # jarvis_face_extras.py read it lazily.
     "jarvis_chat_react.py",
+    "jarvis_emoji.py",        # emojis in chats: marks, reply emojis, reactions (2026-12-26)
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the
@@ -870,6 +892,13 @@ SHIPPED = (
     "jarvis_chatbot_grok.py",
     "jarvis_chatbot_lechat.py",
     "jarvis_chatbot_metaai.py",
+    # ... the terms-warning switch, the websites the owner teaches, "Sign in
+    # with ChatGPT", and "ask Gemini ..." from chat (2026-12-26). No patch of
+    # their own: jarvis_chatbot.py and jarvis_quick.py load them.
+    "jarvis_chatbot_terms.py",
+    "jarvis_chatbot_taught.py",
+    "jarvis_chatbot_chatgpt_plan.py",
+    "jarvis_chatbot_ask.py",
     # ... its API adapters (OpenAI-style Chat Completions: OpenAI, DeepSeek,
     # Mistral, xAI, OpenRouter, Groq; keys in Credential Manager) and "a
     # second AI on this PC" (another Ollama model, loopback only). No patch
@@ -1015,6 +1044,9 @@ SHIPPED = (
     "jarvis_devices.py",
     # a browser with no app (an iPad): sign-in page, mesh names, optional https
     "jarvis_browser.py",
+    # "Share a copy" of one thing and "Paste a reply" (2026-12-26): GET/POST
+    # /api/share/*, its own install(), called by plugins/ready/send-copy
+    "jarvis_send_copy.py",
     # "Quiz me on a text" (2026-09-30; quiz.patch): questions from a pasted
     # text, marked by the local model, in memory only.
     "jarvis_quiz.py",
@@ -1043,6 +1075,12 @@ SHIPPED = (
     # export, and the money/date reader it and the retirement what-if share.
     "jarvis_spending.py",
     "jarvis_money_parse.py",
+    # "Subscription list" (2026-12-26): the owner's own subscriptions, their
+    # renewal reminders and whether signing in worked. No patch, no route.
+    "jarvis_subscriptions.py",
+    # "Facebook draft and reminder" (2026-12-26): a post kept ready and an
+    # ordinary reminder to make it. Atlas posts nothing. No patch, no route.
+    "jarvis_post_drafts.py",
     # "Retirement what-if" (2026-09-30; retirement.patch): a simplified
     # what-if from numbers the owner typed, answered only as ranges.
     "jarvis_retirement.py",
@@ -1759,6 +1797,12 @@ SHIPPED = (
     # Reached through jarvis_agent.choose_lane and jarvis_quick; no patch. Same
     # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_model_pick.py",
+    # The welcome setup (2026-12-26, the owner's five picks): ask to scan, scan
+    # every Windows card, presets as jobs in job-presets.json, downloads and each
+    # job's own tests, each on its existing card. Its routes ride on
+    # jarvis_setup.install() - the ONE call setup.patch already makes - so no
+    # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_welcome.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card
@@ -2362,6 +2406,11 @@ SHIPPED = (
     # Noticing and updating Ollama itself on one card (2026-12-21); started by
     # jarvis_tool_updates, reached by chat.
     "jarvis_ollama_update.py",
+    # Find me an app (2026-12-26): F-Droid, GitHub and the web through the web search - no patch.
+    "jarvis_app_finder.py",
+    # Reading the phone's texts when asked and on a schedule (the owner's
+    # decision, 2026-12-26) - no patch: its routes go through jarvis_brain_reads.
+    "jarvis_texts.py",
     "jarvis_bench.py"
 )
 

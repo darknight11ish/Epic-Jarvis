@@ -1,0 +1,1 @@
+- **Android app builder: ask in chat for an app with several screens (2026-12-26).** Until now the multi-screen kind could only be made by pasting an `app.json` file in on the PC. Chat can now send the screens itself (text, list and form, up to 8), checked before anything is written; the build and install cards are unchanged. Not tried with a real model, Gradle build or phone.

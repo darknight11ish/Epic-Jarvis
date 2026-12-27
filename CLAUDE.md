@@ -144,7 +144,10 @@ exception, the owner's choice of 2026-12-14: while the PC cannot be reached, the
 phone's talk button on an unlocked phone may turn speech into words ON THE PHONE
 for the phone's own tools and model, sending nothing - `offline/speech`,
 `decisions.d/2026-12-14-phone-speech-while-pc-off.md`. With the PC up the PC
-still writes every word.) Never build a
+still writes every word. The owner's choice of 2026-12-26 widens it to a phone
+set up as "Just this phone", with no PC at all, on the same terms: talk button
+only, unlocked phone only, nothing sent - `offline/PhoneOnly.kt`,
+`decisions.d/2026-12-26-just-this-phone.md`.) Never build a
 control that clears a rush latch or approves in bulk. Send
 `X-Jarvis-Client: hud` on every request. Never log the token.
 
@@ -197,6 +200,16 @@ This replaces the phone limits above: "do not build" those three, "browsing is
 still off the phone", and the read-only Galaxy picture. Still off: approving in
 bulk, clearing a rush latch, public tunnels and speech-to-text in a client
 (with the one offline exception above).
+
+Amended by the owner on 2026-12-26: **GitHub has three shortcuts, each off
+until he turns it on with one card.** (1) One card may cover one whole GitHub
+job: a named job like any other, for one repository and pull request or new
+branch, at most an hour, never a merge. (2) Re-running a test and opening a
+draft pull request may run with no card. (3) A project he names may merge his
+own pull requests by itself once every check passes. The last two stay on
+until he turns them off, and merging by itself also works with no app open,
+like the pull request worker. This is for GitHub only; ask before loosening it
+further.
 
 Atlas answers "what are your rules?" from `backend/jarvis_rules.py`, never from
 the model's memory. A change to a rule changes that file too

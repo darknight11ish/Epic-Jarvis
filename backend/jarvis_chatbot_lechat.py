@@ -134,7 +134,7 @@ SITE = W.Site(
     sign_in_hosts=SIGN_IN_HOSTS,
     sign_in_paths='^/(?:login|signin|sign-in)(?:/|$)',
     chat_address='^/chat/[\\w-]+/?$',
-    terms="Mistral AI's terms restrict automated access.",
+    terms="Mistral's terms name no bots, but bar taking content out except as the product allows.",
     browser_env="JARVIS_LECHAT_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line

@@ -14,6 +14,7 @@
 export const SEARCH_WORDS = Object.freeze({
   "first-run": "setup wizard tutorial intro getting started walkthrough onboarding",
   "setup-questionnaire": "quiz questions setup preferences onboarding customize",
+  "welcome-setup": "new computer install getting started scan this PC download models benchmark speed test best AI for coding study gaming GPU",
   connection: "server address token pairing QR code Tailscale Meshnet NordVPN network keep PC awake sleep",
   devices: "pair phone laptop browser paired devices remove device key clipboard",
   "appearance-card": "dark mode light mode theme colors colours font text size background glow floating face avatar bubble window progress box look",

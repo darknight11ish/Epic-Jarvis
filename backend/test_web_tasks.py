@@ -549,6 +549,8 @@ class SignInPage:
 
     def read(self, session):
         names = FOCUS + self.extra
+        if self.url.endswith("/account"):       # signed in: no password box any more
+            names = [("link", "Sign out")] + self.extra
         return {"url": self.url, "title": self.title, "events": [], "elements": [
             {"role": r, "name": n, "text": n, "enabled": True,
              "password": n == "Password"} for r, n in names]}
@@ -572,6 +574,7 @@ SIGN_IN = {"role": "button", "name": "Sign in", "action": "click", "why": "sign 
 
 def sign_in_run(url, reqs, *, hook=None, **page_kw):
     page = SignInPage(url, **page_kw)
+    WT.allow_site("evergreenbeauty.example")    # each case starts not paused
     p = B.plan("sign in", "signin-test", [dict(r) for r in reqs], read=page.read)
     B._clear_waiting("signin-test")
     out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
@@ -662,6 +665,279 @@ check("logins switched off: the sign-in page stops as before",
       res.get("code") == "needs_owner" and page.typed == [], repr(res))
 logins(True)
 B._clear_waiting("signin-test")
+
+# -- account by account, and one try then stop (2026-12-26) ----------------------
+
+B._SIGNIN_RECHECK_S = 0
+ACCT = "evergreenbeauty.example"
+
+
+def again(url, reqs, *, hook=None, **page_kw):
+    """Like sign_in_run, but it does NOT clear a pause first."""
+    page = SignInPage(url, **page_kw)
+    p = B.plan("sign in", "signin-test", [dict(r) for r in reqs], read=page.read)
+    B._clear_waiting("signin-test")
+    out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
+                secrets=hook or WT.make_secrets(gate_says(True)))
+    return page, out
+
+
+def row():
+    return [r for r in WT.saved_sites() if r["site"] == ACCT][0]
+
+
+LOGIN = "https://evergreenbeauty.example/login"
+WT.forget_login(ACCT)
+WT.store_login(ACCT, USER, PW)
+check("a newly saved account is off until its card is approved",
+      row()["first_use_ok"] is False)
+page, res = again(LOGIN, FULL, goes=HOME)
+check("a sign-in that works is not paused",
+      res["ok"] is True and row()["failed_at"] == 0, repr((res, row())))
+
+notes = []
+page, res = again(LOGIN, FULL, hook=WT.make_secrets(gate_says(True), notes=notes))
+check("a sign-in the site does not accept stops the run",
+      res["ok"] is False and res.get("code") == "needs_owner"
+      and "did not accept" in res.get("reason", ""), repr(res))
+check("...pauses that account, and says so",
+      row()["failed_at"] > 0 and any("stopped" in n for n in notes), repr(notes))
+page, res = again(LOGIN, FULL)
+check("...and nothing is typed there again", page.typed == [] and res["ok"] is False,
+      repr(page.typed))
+check("the list says which account stopped", "did not work: " + ACCT in WT.list_words(),
+      WT.list_words())
+said = WT.handle_login_words("let Atlas sign in to " + ACCT)
+check("the owner can say to try again", row()["failed_at"] == 0 and ACCT in said, said)
+page, res = again(LOGIN, FULL, goes=HOME)
+check("...and then it signs in", res["ok"] is True and page.typed == [USER, PW], repr(res))
+
+page, res = again(LOGIN, FULL, goes={"Sign in": "https://evergreenbeauty.example/help"},
+                  extra=[])
+check("a new page that still has a password box, not a sign-in one, is not called a failure",
+      row()["failed_at"] == 0, repr(row()))
+WT.allow_site(ACCT)
+for _ in range(WT.MAX_UNCONFIRMED_TRIES):
+    again(LOGIN, [TYPE_PASS])          # typed, never sent: nothing confirms it
+page, res = again(LOGIN, [TYPE_PASS])
+check("after three passwords with no sign-in seen to work, it stops typing",
+      page.typed == [], repr(page.typed))
+
+WT.store_login(ACCT, USER, PW)
+check("saving the password again clears the pause and asks the card again",
+      row()["failed_at"] == 0 and row()["first_use_ok"] is False, repr(row()))
+
+again(LOGIN, FULL, goes=HOME)
+said = WT.handle_login_words("stop signing in to " + ACCT)
+cards.clear()
+page, res = again(LOGIN, FULL, goes=HOME)
+check("an account that is turned off gets nothing typed and no card",
+      row()["off"] and page.typed == [] and not cards, repr((said, page.typed, cards)))
+check("...and keeps its saved login", WT.has_login(ACCT))
+check("the list says it is off", "Turned off: " + ACCT in WT.list_words(), WT.list_words())
+WT.handle_login_words("turn on sign-in for " + ACCT)
+cards.clear()
+page, res = again(LOGIN, FULL, goes=HOME)
+check("turned back on, the first-use card asks again",
+      len(cards) == 1 and page.typed == [USER, PW], repr((cards, page.typed)))
+
+for words, kind in (("stop signing in to shop.example", "stop"),
+                    ("don't sign in to shop.example", "stop"),
+                    ("let atlas sign in to shop.example", "allow"),
+                    ("try signing in to shop.example again", "allow")):
+    it = Q.match(words)
+    check(f"'{words}' is the logins sentence ({kind})",
+          getattr(it, "name", None) == "site_logins"
+          and (WT.parse_login_words(words) or ("",))[0] == kind, repr(it))
+for words in ("stop", "stop signing", "let atlas sign in", "sign in to shop"):
+    check(f"'{words}' is not taken as a logins sentence", WT.parse_login_words(words) is None)
+B._clear_waiting("signin-test")
+
+# -- the warning, and turning it off (2026-12-26) --------------------------------
+
+check("the sign-in warning is on unless turned off",
+      WT.sign_in_warning_on() and WT.sign_in_warning_on({}) and
+      not WT.sign_in_warning_on({"web_tasks": {"sign_in_warning": False}}))
+check("...and is on the first-use card", WT.SIGNIN_WARNING in WT.first_use_prompt(ACCT))
+view = CA.raise_site_login_card(ACCT, "x")
+check("...and on the save-a-login card", WT.SIGNIN_WARNING in view["note"], view["note"])
+CA.cancel_card(view["card_id"])
+warn = L.find(WT.SIGNIN_WARNING_LIMIT)
+check("its Limits row: on by default, both apps, OFF asks and ON does not",
+      warn is not None and warn.default is True and warn.app == "both"
+      and L._must_ask(warn, True, False) and not L._must_ask(warn, False, True))
+for words, how in (("turn off the sign-in warning", "off"),
+                   ("Atlas, turn off the sign in warning", "off"),
+                   ("turn the login warning on", "on")):
+    it = Q.match(words)
+    check(f"'{words}' is the warning sentence ({how})",
+          getattr(it, "name", None) == "site_logins"
+          and WT.parse_login_words(words) == ("warning", how), repr(it))
+check("'turn off the warning' alone is not taken", WT.parse_login_words("turn off the warning") is None)
+L.set_limit(WT.SIGNIN_WARNING_LIMIT, False)
+view = CA.raise_site_login_card(ACCT, "x")
+check("turned off, neither card carries it",
+      WT.SIGNIN_WARNING not in WT.first_use_prompt(ACCT) and WT.SIGNIN_WARNING not in view["note"])
+CA.cancel_card(view["card_id"])
+said = WT.handle_login_words("turn on the sign-in warning")
+check("turning it back on is at once", WT.sign_in_warning_on() and said.startswith("Done"), said)
+
+# -- staying signed in, account by account (2026-12-26) --------------------------
+
+WT.store_login(ACCT, USER, PW)
+COOKIE = {"name": "sid", "value": "sess-12345-made-up", "domain": "." + ACCT, "path": "/",
+          "expires": -1, "httpOnly": True, "secure": True, "sameSite": "Lax"}
+OTHER = dict(COOKIE, domain=".elsewhere.example", value="other-made-up")
+kept_file = TMP / WT.STAY_DIR / (ACCT + ".bin")
+check("off until asked", not WT.stays_signed_in(ACCT) and WT.stay_hook() is None
+      and not WT.save_sign_in(ACCT, [COOKIE]) and not kept_file.exists())
+said = WT.handle_login_words("stay signed in to " + ACCT)
+check("asking approves nothing: the card asks again and says what it means",
+      "card will ask" in said and not WT.stays_signed_in(ACCT)
+      and "stay signed in" in WT.first_use_prompt(ACCT)
+      and "Windows user could use it" in WT.first_use_prompt(ACCT), said)
+cards.clear()
+again(LOGIN, FULL, goes=HOME, hook=WT.make_secrets(gate_says(False)))
+check("a no on that card: nothing typed, nothing kept",
+      len(cards) == 1 and not WT.stays_signed_in(ACCT) and not kept_file.exists())
+
+
+class Jar:
+    def __init__(self, cookies=()):
+        self.cookies, self.added = list(cookies), []
+
+    def get(self, session):
+        return list(self.cookies)
+
+    def add(self, session, cookies):
+        self.added.append(list(cookies))
+        self.cookies += cookies
+
+
+def stay_run(url, reqs, jar, **page_kw):
+    page = SignInPage(url, **page_kw)
+    p = B.plan("sign in", "stay-test", [dict(r) for r in reqs], read=page.read)
+    B._clear_waiting("stay-test")
+    out = B.run(p, read=page.read, act=page.act, observe=page.read, approved=True,
+                secrets=WT.make_secrets(gate_says(True)), stay=WT.stay_hook(),
+                jar=(jar.get, jar.add))
+    return p, page, out
+
+
+B._SIGNED_IN.clear()
+p, page, res = stay_run(LOGIN, FULL, Jar([COOKIE, OTHER]), goes=HOME)
+check("after a yes and a sign-in that worked, only this site's cookie is kept",
+      res["ok"] and kept_file.exists() and [c["value"] for c in WT.load_sign_in(ACCT)]
+      == [COOKIE["value"]], repr((res, WT.load_sign_in(ACCT))))
+raw = kept_file.read_bytes()
+check("...scrambled on disk, with no cookie, site or password readable in it",
+      raw.startswith(b"JSIGN1") and b"sess-12345" not in raw and ACCT.encode() not in raw
+      and PW.encode() not in raw)
+check("...and the result never holds the cookie", "sess-12345" not in json.dumps(res))
+check("the list says so", "Stays signed in: " + ACCT in WT.list_words(), WT.list_words())
+
+B._SIGNED_IN.clear()
+jar = Jar()
+GO = [{"action": "navigate", "value": "https://evergreenbeauty.example/account", "why": "x"}]
+p, page, res = stay_run("about:blank", GO, jar)
+check("going back to the site puts the kept sign-in back first",
+      res["ok"] and jar.added and jar.added[0][0]["value"] == COOKIE["value"],
+      repr((jar.added, res)))
+check("the plan card says the steps run inside the account",
+      "stays signed in to " + ACCT in B.describe(p), B.describe(p))
+check("reading that site then needs a card, even when you named it",
+      B.read_named_problem(p, "read " + ACCT, shaped="") == "a site Atlas stays signed in to",
+      B.read_named_problem(p, "read " + ACCT, shaped=""))
+for url in ("https://elsewhere.example/account", "http://evergreenbeauty.example/account",
+            "https://evergreenbeauty.example.evil.test/account"):
+    B._SIGNED_IN.clear()
+    jar = Jar()
+    stay_run("about:blank", [dict(GO[0], value=url)], jar)
+    check(f"nothing is put back for {url}", not jar.added, repr(jar.added))
+
+B._SIGNED_IN.clear()
+had = kept_file.exists()
+WT.STAY_DAYS = -1
+gone = WT.load_sign_in(ACCT) == []
+WT.STAY_DAYS = 30
+check("a kept sign-in is thrown away after a month unused",
+      had and gone and not kept_file.exists())
+
+
+def stay_on():
+    WT.store_login(ACCT, USER, PW)
+    WT.stay_site(ACCT)
+    WT._mark_first_use(ACCT)
+    WT.save_sign_in(ACCT, [COOKIE])
+    return kept_file.exists()
+
+
+for what, end in (("signing out", lambda: WT.handle_login_words("sign out of " + ACCT)),
+                  ("turning the account off",
+                   lambda: WT.handle_login_words("stop signing in to " + ACCT)),
+                  ("a refused password", lambda: WT.sign_in_result(ACCT, "failed")),
+                  ("forgetting the login", lambda: WT.forget_login(ACCT))):
+    had = stay_on()
+    end()
+    check(f"{what} deletes the kept sign-in", had and not kept_file.exists()
+          and WT.load_sign_in(ACCT) == [], repr(had))
+stay_on()
+logins(False)
+check("website logins switched off: nothing is put back", WT.load_sign_in(ACCT) == [])
+logins(True)
+for words, kind in (("stay signed in to shop.example", "stay"),
+                    ("keep me logged in to shop.example", "stay"),
+                    ("stop staying signed in to shop.example", "unstay"),
+                    ("sign out of shop.example", "unstay")):
+    it = Q.match(words)
+    check(f"'{words}' is the logins sentence ({kind})",
+          getattr(it, "name", None) == "site_logins"
+          and (WT.parse_login_words(words) or ("",))[0] == kind, repr(it))
+for words in ("sign out", "stay signed in", "keep me posted on shop.example"):
+    check(f"'{words}' is not taken as a logins sentence", WT.parse_login_words(words) is None)
+WT.forget_login(ACCT)
+B._clear_waiting("stay-test")
+
+# -- the same switches in both apps' Limits screens (2026-12-26) -----------------
+
+
+def screen_rows(app):
+    return {r["key"]: r for r in L.view(app=app)["limits"] if r["key"].startswith("signin_")}
+
+
+for name in [r["site"] for r in WT.saved_sites()]:
+    WT.forget_login(name)
+check("no saved login, no switches", screen_rows(None) == {})
+WT.store_login(ACCT, USER, PW)
+on_key, stay_key = "signin_on:" + ACCT, "signin_stay:" + ACCT
+for app in ("desktop", "phone"):
+    got = screen_rows(app)
+    check(f"the {app} app gets two switches for a saved login",
+          set(got) == {on_key, stay_key} and got[on_key]["value"] is True
+          and got[stay_key]["value"] is False and got[on_key]["kind"] == "bool", repr(got))
+check("no switch ever carries a username or password",
+      USER not in json.dumps(screen_rows(None)) and PW not in json.dumps(screen_rows(None)))
+code, out = L.change({"key": on_key, "value": False})
+check("turning signing in off from a screen is at once",
+      code == 200 and WT.saved_sites()[0]["off"] and not out["loosening"], repr(out))
+code, out = L.change({"key": on_key, "value": True})
+check("...and back on keeps the first-use card in front of it",
+      code == 200 and not WT.saved_sites()[0]["off"]
+      and not WT.saved_sites()[0]["first_use_ok"], repr(out))
+code, out = L.change({"key": stay_key, "value": True})
+check("staying signed in from a screen keeps nothing before the card",
+      code == 200 and WT.saved_sites()[0]["stay"] and not WT.stays_signed_in(ACCT), repr(out))
+code, out = L.change({"key": stay_key, "value": False})
+check("...and off is at once", code == 200 and not WT.saved_sites()[0]["stay"], repr(out))
+WT.sign_in_result(ACCT, "failed")
+row = screen_rows(None)[on_key]
+check("a paused account shows off, and says why",
+      row["value"] is False and "Paused" in row["note"], repr(row))
+code, out = L.change({"key": on_key, "value": True})
+check("...and turning it on tries again", WT.saved_sites()[0]["failed_at"] == 0, repr(out))
+WT.forget_login(ACCT)
+code, out = L.change({"key": on_key, "value": True})
+check("a switch for a login that is gone changes nothing", code == 400, repr((code, out)))
 
 TS._STORE_FACTORY = None
 
@@ -1102,6 +1378,151 @@ check("a site a search found: allowed, and the first card shows the address and 
 cards, typed, out = turn(fwatch("fill in the form at 127.0.0.1:8099"), TYPE_ONLY,
                          url="http://127.0.0.1:8099/f")
 check("a local address you typed counts as named", len(cards) == 1, repr((cards, out)))
+
+
+# -- "sign me in": one step, one card, fixed code --------------------------------
+
+ME = "onestep.example"
+
+
+class Site:
+    """A test website: a sign-in page, then an account page. Nothing real."""
+
+    def __init__(self, *, two_pages=False, accepts=True, lands=None, boxes=True, extra=()):
+        self.url, self.two, self.accepts = "about:blank", two_pages, accepts
+        self.lands, self.boxes, self.extra = lands, boxes, list(extra)
+        self.typed, self.clicked, self.opened = [], [], []
+
+    def read(self, session):
+        if self.url.endswith("/account"):
+            names = [("link", "Sign out")]
+        elif not self.boxes:
+            names = [("link", "Home")]
+        elif self.two and self.url.endswith("/login"):
+            names = [("textbox", "Email"), ("button", "Continue")]
+        elif self.two:
+            names = [("textbox", "Password"), ("button", "Sign in")]
+        else:
+            names = FOCUS
+        return {"url": self.url, "title": "Test", "events": [], "elements": [
+            {"role": r, "name": n, "text": n, "enabled": True,
+             "password": n == "Password"} for r, n in names + self.extra]}
+
+    def act(self, step):
+        if step.action == "navigate":
+            self.opened.append(step.value)
+            self.url = self.lands or step.value
+        elif step.action == "type":
+            self.typed.append(step.value)
+        else:
+            self.clicked.append(step.name)
+            if step.name == "Continue":
+                self.url = f"https://{ME}/login/password"
+            elif self.accepts:
+                self.url = f"https://{ME}/account"
+
+    def hooks(self):
+        return {"read": self.read, "act": self.act, "observe": self.read}
+
+
+def sign_me_in(site, *, yes=True, keep=False):
+    if not keep:
+        WT.allow_site(ME)
+    B._clear_waiting(WT.SIGNIN_SESSION)
+    cards.clear()
+    return WT.sign_in_now(ME, checker=gate_says(yes), hooks=site.hooks(),
+                          store_factory=FakeStore)
+
+
+logins(True)
+WT._browser_tool_on = lambda: True
+B._SIGNIN_RECHECK_S = 0
+WT.forget_login(ME, store_factory=FakeStore)
+asked_save = []
+said = WT.sign_in_now(ME, raise_card=lambda d, why: asked_save.append(d),
+                      checker=gate_says(True))
+check("sign me in with no login saved: the save card comes up, nothing else",
+      asked_save == [ME] and "no saved login" in said, said)
+WT.store_login(ME, USER, PW, store_factory=FakeStore)
+
+site = Site()
+said = sign_me_in(site)
+check("sign me in: one card, then the sign-in page, the login and the button",
+      said == f"Signed in to {ME}." and len(cards) == 1 and cards[0][0] == WT.USE_ACTION
+      and site.opened == [f"https://{ME}/login"] and site.typed == [USER, PW]
+      and site.clicked == ["Sign in"], repr((said, cards, site.opened, site.clicked)))
+check("the one card names the page it will open and never the password",
+      f"https://{ME}/login" in cards[0][1]["text"] and PW not in json.dumps(cards[0][1])
+      and PW not in said, cards[0][1]["text"])
+check("a sign-in that worked leaves no try counted",
+      WT._load_index()[ME]["tries"] == 0 and WT._load_index()[ME]["failed_at"] == 0)
+
+site = Site()
+said = sign_me_in(site, yes=False)
+check("a no: nothing is opened and nothing typed",
+      site.opened == [] and site.typed == [] and "did not say yes" in said, said)
+
+site = Site(two_pages=True)
+said = sign_me_in(site)
+check("a site that asks for the name first is followed to the password page",
+      said == f"Signed in to {ME}." and site.typed == [USER, PW]
+      and site.clicked == ["Continue", "Sign in"] and len(cards) == 1,
+      repr((said, site.typed, site.clicked, site.url)))
+
+site = Site(accepts=False)
+said = sign_me_in(site)
+check("a sign-in the site refuses: one try, then stopped",
+      "did not accept" in said and site.typed == [USER, PW]
+      and WT._load_index()[ME]["failed_at"] > 0, repr((said, site.typed)))
+again = Site()
+said = sign_me_in(again, keep=True)
+check("...and asking again types nothing until the owner says to try again",
+      again.opened == [] and again.typed == [] and cards == [] and "Nothing was done" in said, said)
+
+site = Site(lands="https://other.example/login")
+said = sign_me_in(site)
+check("a sign-in page that moves to another site: nothing is typed there",
+      site.typed == [] and "nothing" in said.lower(), said)
+site = Site(extra=[("textbox", "Please complete the CAPTCHA")])
+said = sign_me_in(site)
+check("a captcha stops it before anything is typed", site.typed == [], said)
+site = Site(extra=[("textbox", "Account email")])
+said = sign_me_in(site)
+check("two name boxes: it stops rather than guess",
+      site.typed == [] and "rather than guess" in said, said)
+site = Site(boxes=False)
+said = sign_me_in(site)
+check("no sign-in boxes: says so and how to give the page's address",
+      site.typed == [] and "sign-in page for" in said, said)
+
+check("the sign-in page sentence keeps the address's capitals and drops a token",
+      WT.parse_login_words(f"the sign-in page for {ME} is https://{ME}/My/Account?t=abc")
+      == ("page", ME, f"https://{ME}/My/Account?t=abc"))
+said = WT.handle_login_words(f"the sign-in page for {ME} is https://{ME}/My/Login?t=abc")
+check("...it is saved", WT.sign_in_page(ME) == f"https://{ME}/My/Login" and "Done" in said, said)
+for bad_page in (f"http://{ME}/login", "https://evil.example/login",
+                 f"https://{ME}.evil.example/login"):
+    check(f"{bad_page} is not taken as the sign-in page",
+          WT.set_sign_in_page(ME, bad_page) is False)
+WT.store_login(ME, USER, PW, store_factory=FakeStore)
+check("saving the login again keeps the sign-in page", WT.sign_in_page(ME).endswith("/My/Login"))
+
+for words in (f"sign me in to {ME}", f"log me into {ME}", f"Atlas, sign in to {ME}.",
+              f"please log in to {ME}"):
+    check(f"{words!r} is the one-step sign-in", WT.parse_login_words(words) == ("now", ME),
+          repr(WT.parse_login_words(words)))
+for words in (f"sign in to {ME} and check my orders", "sign me in", f"sign out of {ME}"):
+    got = WT.parse_login_words(words)
+    check(f"{words!r} is not the one-step sign-in", not got or got[0] != "now", repr(got))
+logins(False)
+check("with logins off the sentence is left to the model, as before",
+      WT.parse_login_words(f"sign me in to {ME}") is None)
+logins(True)
+WT._browser_tool_on = lambda: False
+cards.clear()
+said = WT.sign_in_now(ME, checker=gate_says(True))
+check("browser control off: no card, no window", cards == [] and "switched off" in said, said)
+WT.stop_site(ME)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

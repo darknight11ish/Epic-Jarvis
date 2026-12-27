@@ -304,5 +304,37 @@ check("Needs input is empty, in words, when cards are off",
 code, out = B.handle_get(B.NEEDS_PATH)
 check("GET /api/needs-input answers with a list, never an error", code == 200 and "items" in out, out)
 
+# -- the quiet chat tools (2026-12-26) ----------------------------------------
+def t_chat_tools():
+    import os
+    import tempfile
+    os.environ["JARVIS_CONFIG_DIR"] = tempfile.mkdtemp()
+    import jarvis_quick as Q
+    now = B.current()
+    check("asking again, replying and side chats start on; the row under the answer starts off",
+          [now[k] for k in ("again", "follow", "reply", "side")] == ["on", "off", "on", "on"], now)
+    for said, key, value in (
+            ("turn on the follow up buttons", "follow", "on"),
+            ("turn off the try again buttons", "again", "off"),
+            ("hide the edit and reply buttons", "reply", "off"),
+            ("turn side chats off", "side", "off")):
+        got = Q.match(said)
+        check(f"{said!r} is the {key} switch",
+              got is not None and got.name == "settings_choice"
+              and got.f == {"key": "answer_buttons_" + key, "value": value}, got)
+        ok, words = B.handle_set({key: value})
+        check(f"the {key} switch is saved", ok and B.current()[key] == value, words)
+    check("\"reply buttons\" alone still means the question cards",
+          Q.match("turn off the reply buttons").f["key"] == "answer_buttons_show")
+    state = B.state()
+    check("the apps are told what each follow-up sends",
+          [f["id"] for f in state["follow_ups"]] == ["again", "shorter", "simpler", "longer"], state["follow_ups"])
+    for f in state["follow_ups"]:
+        check(f"{f['label']} says not to act again, and no fast path takes its words",
+              "do not" in f["send"].lower() and Q.match(f["send"]) is None, f["send"])
+
+
+t_chat_tools()
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

@@ -11781,7 +11781,7 @@ changes at once, with no approval card, because it does not trust, show or
 send anything more.
 
 - *Warm and brief (default)*: friendly and short, like a helpful person. No
-  gushing, no filler, and no emoji unless you use them.
+  gushing, no filler, and an emoji only now and then.
 - *Plain*: neutral and businesslike - just the answer.
 
 How it works: the local model gets one short extra line saying which manner
@@ -21483,3 +21483,46 @@ as the Android one (it downloads a Python image, git and packages from PyPI).
 Web search can start its own SearXNG container after one approval card in
 Settings, Docker. A backend installed before this needs
 `python tools/repair_live_backend_gaps.py` for the new gate row.
+
+# Any chatbot: more official routes, teach a website, ask by chat (2026-12-26)
+
+## In plain words
+
+Atlas can now talk to more chatbots. None of this has been tried against the
+real services yet. Every conversation still shows one approval card with the
+words before anything is sent, and Atlas stops at captchas, sign-ins, limits
+and blocks.
+
+## What to do on the PC (only for the ones you want)
+
+In PowerShell. Each line is a whole command on its own.
+
+Sign in with your ChatGPT Plus or Pro plan:
+
+```
+cd "<your backend folder>"; py -3 jarvis_chatbot_chatgpt_plan.py sign-in
+```
+
+A key for Gemini or Poe (then set a monthly money limit; Poe also needs a price):
+
+```
+cd "<your backend folder>"; py -3 jarvis_chatbot_api.py key gemini
+cd "<your backend folder>"; py -3 jarvis_chatbot_api.py limit gemini 5
+cd "<your backend folder>"; py -3 jarvis_chatbot_api.py key poe
+cd "<your backend folder>"; py -3 jarvis_chatbot_api.py price poe <in> <out>
+cd "<your backend folder>"; py -3 jarvis_chatbot_api.py limit poe 5
+```
+
+Your own address: set `custom_api_url`, `custom_api_name` and `custom_api_model` under
+`[chatbot]` in `jarvis-framework.toml`, restart Atlas, then save its key and limit
+with `key custom` and `limit custom 5`. That one is set on the PC only.
+
+Teach it any other chatbot website (needs Playwright, as the other websites do):
+
+```
+cd "<your backend folder>"; py -3 jarvis_chatbot_taught.py teach https://chat.example.com Example Chat
+```
+
+A window opens. Click the message box, the send button and one reply.
+
+Then say in chat or Live: "ask Gemini what ...".

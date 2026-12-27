@@ -1481,6 +1481,9 @@
     var answer = "";
     var readItem = null;
     var copyItem = null;
+    // The page's own chat tools (2026-12-26): Try again, Shorter, Reply, Side
+    // chat. Drawn fresh each time the menu opens, from what the page offers now.
+    var toolItems = [];
     // 2026-12-08: "Save question as a test", shown only on an answer marked wrong.
     var testItem = null;
     // TASK-51 (2026-11-09): Pause/Resume and Stop reading, drawn beside Read
@@ -1549,7 +1552,27 @@
       if (pinItem) pinItem.hidden = !answer;
       if (testItem) testItem.hidden = !(answer && current === "wrong");
       paintSpeech();
+      paintChatTools();
     };
+
+    function paintChatTools() {
+      toolItems.forEach(function (button) {
+        if (button.parentNode) button.parentNode.removeChild(button);
+        var at = tools.items.indexOf(button);
+        if (at >= 0) tools.items.splice(at, 1);
+      });
+      toolItems = [];
+      var hook = window.__jarvisChatTools;
+      var offered = typeof hook === "function" ? hook(msg) : null;
+      (offered || []).forEach(function (tool) {
+        toolItems.push(item(tool.label, function (button) {
+          Promise.resolve(tool.run()).then(function (words) {
+            if (words) receipt(button, words);
+            else closeAnswerMenu(false);
+          });
+        }));
+      });
+    }
     tools.paintSpeech = paintSpeech;
 
     /** The page's player state for THIS answer, or "idle" when the page is an

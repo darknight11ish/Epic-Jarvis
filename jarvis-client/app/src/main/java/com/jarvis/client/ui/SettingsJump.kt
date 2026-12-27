@@ -74,7 +74,7 @@ object SettingsJump {
         "What asks first, web search, email, files, your screen.",
         listOf(
             "asks-first", "reach", "app-control", "web-search", "docker", "browser-engine", "handoff",
-            "handoff-front", "email-sending", "folders", "files", "protection", "screen-look",
+            "handoff-front", "email-sending", "read-texts", "folders", "files", "protection", "screen-look",
             "sandbox",
         ),
     )
@@ -90,9 +90,9 @@ object SettingsJump {
     )
     val LOOKS = Group(
         "looks", "How it looks",
-        "Theme, Home screen, menus, the floating face, tiles.",
+        "Theme, Home screen, menus, ways to reach Atlas, tiles.",
         listOf(
-            "appearance", "approval-cards", "edit-hud", "menu-visibility", "floating-avatar",
+            "appearance", "approval-cards", "edit-hud", "menu-visibility", "reach-atlas", "floating-avatar",
             "pip-mode", "quick-tiles", "screen-rate",
         ),
     )
@@ -166,6 +166,8 @@ object SettingsJump {
         Entry("When the phone does not answer", "handoff"),
         Entry("When a captcha stops Jarvis", "handoff-front"),
         Entry("Sending email", "email-sending"),
+        // Phone-only: the texts are on this phone and its switch is here.
+        Entry("Reading texts", "read-texts"),
         Entry("Folders Jarvis may look in", "folders"),
         // ONE file Jarvis sent after its own approval card (JARVIS-API 172).
         Entry("File from your PC", "files"),
@@ -191,6 +193,8 @@ object SettingsJump {
         // The phone's own Edit HUD. Phone-only, so the label is its own title.
         Entry("Home screen", "edit-hud"),
         Entry("Show or hide menus", "menu-visibility"),
+        // Phone-only: every way into Atlas from outside the app.
+        Entry("Reach Atlas from anywhere", "reach-atlas"),
         Entry("Floating Jarvis", "floating-avatar"),
         // Its own row: it and Floating Jarvis may both be on (PIP-DESIGN §2.2).
         Entry("Picture-in-picture", "pip-mode"),

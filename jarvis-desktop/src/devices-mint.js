@@ -6,9 +6,10 @@
  *
  *  - devices_mint({name, kind}) asks Windows Hello, then the PC's own
  *    POST /api/devices/mint; it answers {device_id, token} once.
- *  - devices_mint_methods({button, terminal}) asks Windows Hello, then
- *    POST /api/devices/mint-methods; the PC keeps at least one way on.
- *  - devices_list's answer carries `mint: {button, terminal}`. This file does
+ *  - devices_mint_methods({button, terminal, scan}) asks Windows Hello, then
+ *    POST /api/devices/mint-methods; the PC keeps at least one way of making
+ *    a key on. `scan` is "Sign in a browser"; a PC without it sends none.
+ *  - devices_list's answer carries `mint: {button, terminal, scan}`. This file does
  *    not call it: devices.js reads the list (at start and on every devices
  *    event) and hands each answer over as an `atlas-devices-view` event, so
  *    one devices event stays one read.
@@ -36,6 +37,8 @@ const el = {
   hide: $("dv-mint-hide"),
   button: $("dv-mint-button"),
   terminal: $("dv-mint-terminal"),
+  scan: $("dv-mint-scan"),
+  scanRow: $("dv-mint-scan-row"),
   methodsStatus: $("dv-mint-methods-status"),
 };
 
@@ -76,6 +79,9 @@ function paintMethods() {
   el.button.checked = methods.button !== false;
   el.terminal.checked = methods.terminal !== false;
   el.make.disabled = methods.button === false;
+  const knowsScan = typeof methods.scan === "boolean";
+  el.scanRow.hidden = !knowsScan;
+  el.scan.checked = methods.scan === true;
 }
 
 /** Takes the `mint` part of the list devices.js just read. A failed read has
@@ -83,6 +89,7 @@ function paintMethods() {
 function takeView(view) {
   if (view && view.mint && typeof view.mint === "object") {
     methods = { button: view.mint.button !== false, terminal: view.mint.terminal !== false };
+    if (typeof view.mint.scan === "boolean") methods.scan = view.mint.scan;
     el.box.hidden = false;
     paintMethods();
   }
@@ -119,7 +126,8 @@ async function makeKey() {
 
 async function changeMethods(event) {
   const wanted = { button: el.button.checked, terminal: el.terminal.checked };
-  el.button.disabled = el.terminal.disabled = true;
+  if (typeof methods.scan === "boolean") wanted.scan = el.scan.checked;
+  el.button.disabled = el.terminal.disabled = el.scan.disabled = true;
   say(el.methodsStatus, "Confirm with Windows Hello…");
   try {
     const out = await TAURI.core.invoke("devices_mint_methods", wanted);
@@ -128,7 +136,7 @@ async function changeMethods(event) {
   } catch (error) {
     say(el.methodsStatus, words(error), "bad");
   } finally {
-    el.button.disabled = el.terminal.disabled = false;
+    el.button.disabled = el.terminal.disabled = el.scan.disabled = false;
     paintMethods();
     if (event && event.target) event.target.focus();
   }
@@ -139,5 +147,6 @@ if (el.box && IS_TAURI) {
   el.hide.addEventListener("click", hideKey);
   el.button.addEventListener("change", changeMethods);
   el.terminal.addEventListener("change", changeMethods);
+  el.scan.addEventListener("change", changeMethods);
   window.addEventListener("atlas-devices-view", (event) => takeView(event.detail));
 }

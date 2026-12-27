@@ -489,8 +489,14 @@ def apply_change(name: str, task: str, changes: list, summary: str) -> dict:
                 target.write_bytes(content.encode("utf-8"))
             else:
                 target.unlink()
-        _git(["add", "-A"], tdir)
-        if not _git(["status", "--porcelain"], tdir).stdout.strip():
+        # What is already saved, and the files in THIS change. Not everything
+        # in the folder: a built Android task also holds the fixed project
+        # and a binary wrapper that no merge card can show.
+        _git(["add", "-u"], tdir)
+        for _op, rel, _target, _content in checked:
+            # One at a time, unchecked: a file .gitignore drops stays dropped.
+            _git(["--literal-pathspecs", "add", "-A", "--", rel], tdir, check=False)
+        if not _git(["diff", "--cached", "--name-only"], tdir).stdout.strip():
             return {"ok": True, "changed": 0}
         msg = " ".join(str(summary or "").split())[:200] or "Change by Jarvis"
         _git(["commit", "-q", "-m", msg], tdir)

@@ -6,6 +6,7 @@
 
 export const WARN_FALLBACK = "These may be wrong. Atlas will look through your saved chats on this PC.";
 export const EMPTY = "No loose ends right now.";
+export const CATCH_UP = "Catch me up on a chat when I ask";
 
 /** The lines in their four groups. */
 export function groups(view) {
@@ -144,6 +145,9 @@ export function createLooseEnds({ root, invoke, isTauri, toast, canAct, live, er
     const box = make("details", "loose-end-settings");
     box.append(make("summary", "", "Loose ends settings"));
     box.append(toggle("Keep a list of loose ends", view.on, (on) => ({ on })));
+    if (typeof view.catch_up === "boolean") {
+      box.append(toggle(CATCH_UP, view.catch_up, (catch_up) => ({ catch_up })));
+    }
     box.append(choice("What Loose ends shows", view.show_choices, view.show, "show"));
     box.append(make("p", "note", view.guess_warning || WARN_FALLBACK));
     box.append(choice("Fade after", view.fade_choices, view.fade_days, "fade_days"));

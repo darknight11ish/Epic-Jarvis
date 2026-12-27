@@ -1214,9 +1214,10 @@ def t_the_open_flow_reads_edits_and_checks_its_own_copy():
 
 def t_the_open_tool_wires_the_new_stages():
     tool = AG.TOOLS["github_open_pr"]
-    check("the open tool advertises all seven stages",
+    check("the open tool advertises all eight stages",
           set(tool.parameters["properties"]["stage"]["enum"])
-          == {"prepare", "read", "search", "write", "edit", "check", "open"},
+          == {"prepare", "read", "search", "write", "edit", "check", "open",
+              "batch"},
           tool.parameters["properties"]["stage"]["enum"])
     check("... and `stage` is required, so a missing one is refused by the schema",
           "stage" in (tool.parameters.get("required") or ()),

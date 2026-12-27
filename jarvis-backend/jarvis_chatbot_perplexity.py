@@ -144,7 +144,10 @@ SITE = W.Site(
     sign_in_paths='^/(?:auth|login|signin)(?:/|$)',
     chat_address='^/search/[^/]+/?$',
     terms=("It copies the sources Perplexity lists as text and never opens them. "
-           "Perplexity's terms restrict automated access."),
+           "Perplexity's terms may forbid automated access: its usage policy names no bots, "
+           "and its main terms page could not be read."),
+    warning=("Perplexity's terms may forbid automated access: its usage policy names no "
+             "bots, and its main terms page could not be read."),
     browser_env="JARVIS_PERPLEXITY_BROWSER")
 
 SIGN_IN_LINE = SITE.sign_in_line

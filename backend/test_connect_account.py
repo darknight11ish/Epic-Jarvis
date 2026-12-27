@@ -662,6 +662,9 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
            # stores ONLY through jarvis_token_store.store_secret and keeps a
            # non-secret index of site names (test_web_tasks.py proves both).
            "jarvis_web_tasks",
+           # GitHub (2026-12-26): the account name (not secret) kept to
+           # pick the default project, and the "set up GitHub" next card.
+           "jarvis_github",
            # Slack's one entry name is the messaging module's own constant
            # (2026-12-10), same rule: every caller passes its OWN target.
            "jarvis_messaging",

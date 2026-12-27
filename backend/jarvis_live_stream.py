@@ -351,6 +351,16 @@ def _plain_refusal(sock, why: str, code: int = 1008) -> None:
     close_stream(sock, code)
 
 
+def _still_allowed(handler) -> bool:
+    """jarvis_devices.connection_allowed, asked for every frame. Without that
+    module there is no per-device key to take away."""
+    try:
+        import jarvis_devices
+    except Exception:
+        return True
+    return jarvis_devices.connection_allowed(handler)
+
+
 def serve(handler, *, engine=None, sink=None,
           idle_timeout: float = IDLE_TIMEOUT_S) -> bool:
     """Serve one upgraded Live stream. Returns True when it was served.
@@ -397,6 +407,10 @@ def serve(handler, *, engine=None, sink=None,
                 break
             except StreamRefused as exc:
                 _plain_refusal(sock, exc.why, code=1002)
+                break
+            if not _still_allowed(handler):
+                # The phone was cut off on the PC while this stream was open:
+                # nothing more it sends is heard or acted on.
                 break
             if opcode == 0x8:            # close
                 try:

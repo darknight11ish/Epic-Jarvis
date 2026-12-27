@@ -3047,7 +3047,8 @@ def learner_model() -> tuple:
 _SOCKET_SLACK = 2.0
 
 
-def ollama_caller(url: str, model: str, timeout: float = MODEL_TIMEOUT) -> Callable:
+def ollama_caller(url: str, model: str, timeout: float = MODEL_TIMEOUT,
+                  num_predict: int = 60) -> Callable:
     """ask(prompt) -> text or None: one non-streamed answer from this PC's
     Ollama. Never through a proxy (jarvis_local_http). Raises nothing.
 
@@ -3062,7 +3063,7 @@ def ollama_caller(url: str, model: str, timeout: float = MODEL_TIMEOUT) -> Calla
         import urllib.error
         import urllib.request
         body = {"model": model, "prompt": prompt, "stream": False, "format": "json",
-                "think": False, "options": {"temperature": 0, "num_predict": 60}}
+                "think": False, "options": {"temperature": 0, "num_predict": num_predict}}
         for attempt in (1, 2):
             req = urllib.request.Request(
                 url.rstrip("/") + "/api/generate", data=json.dumps(body).encode("utf-8"),

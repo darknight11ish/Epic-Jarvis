@@ -931,6 +931,19 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             ));
         }
 
+        // The owner said yes to opening a program at its time (backend
+        // jarvis_schedule.py, 2026-12-26): `{"id", "state": "open_app"}`,
+        // never a name. This PC takes the one-time offer and opens it
+        // (reminder_open.rs open_scheduled).
+        "schedule" if event.data["state"].as_str() == Some("open_app") => {
+            if let Some(id) = event.data["id"].as_str() {
+                tauri::async_runtime::spawn(crate::reminder_open::open_scheduled(
+                    app.clone(),
+                    id.to_string(),
+                ));
+            }
+        }
+
         // A job changed - snoozed, deleted or done on the phone, by voice or
         // in the Brain: its "went off" toast goes, and a ringing alarm stops
         // (brain/schedule.rs on_changed). Fanned out below too.

@@ -71,8 +71,8 @@ THIN_WORDS = 60
 REFUSED_HOSTS = ("linkedin.com", "indeed.com", "glassdoor.com", "ziprecruiter.com", "monster.com",
                  "careerbuilder.com", "simplyhired.com", "snagajob.com", "dice.com", "wellfound.com")
 
-OFF_MESSAGE = ("The job helper is switched off, so I have not opened anything. Turn it on in the "
-               "settings file (`[jobs] enabled = \"on\"`).")
+OFF_MESSAGE = ("The job helper is switched off, so I have not opened anything. Say \"turn on the job "
+               "helper\" and approve the card.")
 
 NOT_LOOKED_UP_BEYOND = ("I read only that one page. I did not follow any link on it, look up the "
                         "company, or check how old the website is.")

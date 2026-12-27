@@ -400,6 +400,42 @@ class _LiveSpeed:
 #: carries no `[table].key` at all.
 SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar(), LIVE_SPEED_SOURCE: _LiveSpeed()}
 
+#: Sources that exist once per saved website login, so they are made when asked
+#: for ("signin_on:example.com"), not listed above.
+_ACCOUNT_SOURCES = ("signin_on", "signin_stay")
+
+
+class _Account:
+    """One saved website login's switch (jarvis_web_tasks, "account by
+    account"). Nothing is stored here: the login list is the one home."""
+
+    def __init__(self, what: str, site: str):
+        self.what, self.site = what, site
+
+    def read(self) -> bool:
+        import jarvis_web_tasks as WT
+        row = next((r for r in WT.saved_sites() if r["site"] == self.site), None)
+        if row is None:
+            return False
+        if self.what == "signin_stay":
+            return bool(row["stay"])
+        return not row["off"] and not row["failed_at"]
+
+    def write(self, on: bool) -> None:
+        import jarvis_web_tasks as WT
+        if self.what == "signin_stay":
+            done = WT.stay_site(self.site) if on else WT.unstay_site(self.site)
+        else:
+            done = WT.allow_site(self.site) if on else WT.stop_site(self.site)
+        if not done:
+            raise SettingsFileError("That website login is not saved any more, so "
+                                    "nothing was changed.")
+
+
+def _source(name: str):
+    what, _, site = str(name).partition(":")
+    return _Account(what, site) if what in _ACCOUNT_SOURCES else SOURCES[name]
+
 
 # ---------------------------------------------------------------------------
 #   The table
@@ -497,6 +533,13 @@ class Limit:
         if self.kind == KIND_WORDS:
             return f"{value}" if str(value or "").strip() else "none yet"
         return f"{_words(value)}{(' ' + self.unit) if self.unit else ''}"
+
+
+def _drop_sign_ins() -> None:
+    """Website logins switched: open task tabs drop their cookies, so "off"
+    means off at once (jarvis_web_tasks, staying signed in)."""
+    import jarvis_web_tasks as WT
+    WT.drop_open_sign_ins()
 
 
 def _ttl_says(v) -> str:
@@ -931,7 +974,8 @@ LIMITS: tuple = (
                "asks once before it first uses each one. Say \"what website logins have "
                "you saved\" to see them.",
           card_more="Atlas could then type a login you saved, on that website only. It "
-                    "asks you once more before it first uses each one."),
+                    "asks you once more before it first uses each one.",
+          after=_drop_sign_ins),
     # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
     # 2026-12-20): a low-risk tool the owner's own words need is on for that
     # request only; a tool that touches privacy asks the Tools page's own card.
@@ -967,6 +1011,18 @@ LIMITS: tuple = (
           note="Off by default. On, the browser Atlas works in starts minimized, so a job "
                "does not take over your PC's screen. Watch it in the live view, or open "
                "the window from the taskbar. Applies the next time the browser starts."),
+    # The sentence on the two cards that switch a saved login on
+    # (jarvis_web_tasks.py, the owner's ask of 2026-12-26): some sites forbid
+    # automated sign-in. ON unless turned off. Hiding a warning is the
+    # loosening, so OFF asks one card and ON is at once.
+    Limit("web_sign_in_warning", "web_tasks", "sign_in_warning",
+          "Warn me that some sites forbid automated sign-in", "bool", True,
+          loosening="down", app="both",
+          note="On by default. The warning shows when you save a website login and "
+               "before Atlas first uses it. Turning it off hides that sentence only; "
+               "Atlas still asks before it uses a login.",
+          card_more="Atlas would stop warning you that a site may forbid automated "
+                    "sign-in and lock your account."),
     # Paying with a card the website saved (jarvis_web_tasks.py part 5, the
     # owner's pick of 2026-12-20): at a payment page, the PAY card shows the
     # total and Atlas clicks Pay only after a yes. Off, the page is handed back
@@ -1037,6 +1093,44 @@ LIMITS: tuple = (
     # a pause in a sentence Smart Turn calls unfinished is kept up to this
     # long. Shorter answers sooner and may cut you off mid-thought; longer
     # waits. Neither direction loosens anything - Live must already be running.
+    # A DROPPED FILE SEND CARRIES ON (2026-12-26, the owner's "build all of it,
+    # decide defaults later"): `[upload] resume`, read by jarvis_upload at each
+    # `begin`. OFF by default. Neither direction loosens anything: it only lets
+    # the phone continue the SAME file (name, size, folder and SHA-256) that
+    # was already approved, within the upload's own 30 minutes - so no card.
+    Limit("upload_resume", "upload", "resume",
+          "Carry on a dropped file send from your phone", "bool", False,
+          app="both",
+          note="Off by default. When on, a file send that loses its connection "
+               "continues where it stopped instead of starting again. The PC "
+               "keeps the part it has for 30 minutes."),
+    # SCREENSHOT SEARCH (2026-12-26): jarvis_screenshot_words reads it each time.
+    # OFF by default; turning it ON asks one card (Atlas then reads the words in
+    # the owner's screenshots in the background and keeps them), OFF is at once.
+    Limit("screenshot_search", "screenshot_search", "enabled",
+          "Search the words in my screenshots", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Jarvis read the words in the pictures in your Screenshots "
+                    "folder, also while you are away, and keep them on this PC so you can "
+                    "search them.",
+          note="Off by default. When on, say \"search my screenshots for ...\". "
+               "Forget them any time."),
+    # THE FILE CLEANER (2026-12-26): jarvis_file_cleaner reads both keys each
+    # time. OFF by default; turning it ON asks one card (it lets Atlas offer to
+    # move the owner's own pictures), OFF is at once. Each clean-up still asks
+    # its own card naming every file.
+    Limit("file_cleaner", "file_cleaner", "enabled",
+          "Clear old screenshots, keeping the details", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Jarvis read the words in old pictures in a folder you "
+                    "name, and offer to move them to the Recycle Bin. Each clean-up "
+                    "still asks first.",
+          note="Off by default. When on, say \"clean up my Screenshots folder\". "
+               "Nothing moves until you approve a card naming every file."),
+    Limit("file_cleaner_days", "file_cleaner", "older_than_days",
+          "Only clear pictures older than", "int", 30, low=0, high=3650, step=5,
+          app="both", unit="days",
+          note="The file cleaner leaves anything newer alone."),
     Limit("live_finish_pause_ms", "live", "max_pause_ms",
           "How long Live waits for you to finish talking",
           "int", 1500, low=500, high=4000, step=250, app="both",
@@ -1167,6 +1261,31 @@ LIMITS: tuple = (
           note="A few times a day Atlas looks for dated to-dos still open after "
                "their time and adds one quiet line to your daily list. No sound, "
                "no pop-up, at most 3 a day, each said once."),
+    # MINI AGENTS (jarvis_helpers.py, `[helpers]`). The three numbers the module
+    # already reads, with its own bounds and defaults, and cloud help
+    # (2026-12-26, the owner's "Build it in Duet": off by default, changeable in
+    # settings and by chat). Turning cloud help ON is a loosening (a mini agent
+    # may then offer to send its piece to a cloud service), so it asks one card;
+    # every such send still asks its own card. The numbers loosen nothing: every
+    # job already waits on its first question.
+    Limit("helpers_cloud_help", "helpers", "cloud_help",
+          "Cloud help for mini agents", "bool", False,
+          loosening="up", app="both", on_text="on", off_text="off",
+          note="Off by default. On lets a mini agent that did not finish ask the "
+               "cloud service chosen in Presets, on one card each time that shows "
+               "every word sent. Files never go, and code goes only by your code route.",
+          card_more="A mini agent that did not finish could then offer to send its "
+                    "piece to a cloud service. Each send still asks its own card."),
+    Limit("helpers_max", "helpers", "max_helpers",
+          "Mini agents for one job", "int", 3, 2, 5, app="both", unit="mini agents",
+          note="How many pieces one job may be split into. They take turns on the "
+               "model you already have loaded."),
+    Limit("helpers_minutes", "helpers", "helper_minutes",
+          "Minutes each mini agent may work", "int", 5, 1, 15, app="both", unit="minutes",
+          note="Its own work only: the clock stands still while a card waits for you."),
+    Limit("helpers_rounds", "helpers", "helper_rounds",
+          "Tool rounds each mini agent may take", "int", 4, 2, 8, app="both", unit="rounds",
+          note="How many times one mini agent may read something before it reports."),
     # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
     # Everyday preset's, the 9B when this was built) for quick requests, the
     # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).
@@ -1373,7 +1492,37 @@ LIMITS: tuple = (
 
 
 def find(key: str) -> Optional[Limit]:
-    return next((x for x in LIMITS if x.key == key), None)
+    rows = account_rows() if str(key).startswith("signin_") else LIMITS
+    return next((x for x in rows if x.key == key), None)
+
+
+def account_rows() -> tuple:
+    """Two switches for each saved website login, for both apps' Limits
+    screens: may Atlas sign in there, and may it stay signed in. Neither needs
+    its own card: turning one on still meets the login's first-use card before
+    anything is typed or kept, and turning one off only lets Atlas do less."""
+    try:
+        import jarvis_web_tasks as WT
+        sites = WT.saved_sites()
+    except Exception:                                    # noqa: BLE001 - no rows
+        return ()
+    rows = []
+    for r in sites:
+        site, paused = r["site"], bool(r["failed_at"]) and not r["off"]
+        rows.append(Limit(
+            f"signin_on:{site}", "", "", f"Sign in to {site}", "bool", False,
+            app="both", source=f"signin_on:{site}",
+            note=("Paused: the last sign-in did not work, so Atlas has stopped trying. "
+                  "Turn on to try again." if paused else
+                  "Off, Atlas types nothing there and your login stays saved. On, a card "
+                  "still asks before the login is first used.")))
+        rows.append(Limit(
+            f"signin_stay:{site}", "", "", f"Stay signed in to {site}", "bool", False,
+            app="both", source=f"signin_stay:{site}",
+            note="Off, Atlas signs in fresh each time. On, a card asks at the next "
+                 "sign-in before anything is kept. Other programs running under your "
+                 "Windows user could use a kept sign-in."))
+    return tuple(rows)
 
 
 def limits_for(app: str) -> tuple:
@@ -1406,7 +1555,7 @@ def value_of(limit: Limit):
     A source-backed row has no key in the settings file at all: its value comes
     from the module that owns it (`_VoiceBar.read` asks `jarvis_voice`)."""
     if limit.source:
-        return SOURCES[limit.source].read()
+        return _source(limit.source).read()
     raw = _table(_config(), limit.section).get(limit.name, limit.default)
     try:
         if limit.kind == "bool":
@@ -1609,7 +1758,7 @@ def set_limit(key: str, value, *, path: Optional[Path] = None) -> dict:
         if want == now:
             return {"ok": True, "key": key, "from": now, "to": want,
                     "changed": False, "loosening": False}
-        SOURCES[limit.source].write(want)
+        _source(limit.source).write(want)
         return {"ok": True, "key": key, "from": now, "to": want, "changed": True,
                 "loosening": bool(asks)}
     p = path or _toml_path()
@@ -1780,7 +1929,7 @@ def view(*, app: Optional[str] = None) -> dict:
     the desktop's card did before this change and is not wrong, only untidier."""
     quiet_on = bool(value_of(find(NOTIFY_QUIET_ON))) if find(NOTIFY_QUIET_ON) else False
     rows = []
-    for limit in (LIMITS if app is None else limits_for(app)):
+    for limit in (LIMITS if app is None else limits_for(app)) + account_rows():
         now = value_of(limit)
         rows.append({"key": limit.key, "title": limit.title, "kind": limit.kind,
                      "value": now, "words": limit.words(now),

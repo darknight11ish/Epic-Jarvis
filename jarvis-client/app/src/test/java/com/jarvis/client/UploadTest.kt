@@ -104,7 +104,8 @@ class UploadTest {
         assertEquals("ab".repeat(32), o["sha256"]!!.jsonPrimitive.content)
         assertEquals("document", o["purpose"]!!.jsonPrimitive.content)
         assertEquals("C:\\Users\\owner\\Documents", o["into"]!!.jsonPrimitive.content)
-        assertEquals(setOf("name", "size", "mime", "sha256", "purpose", "into"), o.keys)
+        assertEquals("true", o["resume"]!!.jsonPrimitive.content)
+        assertEquals(setOf("name", "size", "mime", "sha256", "purpose", "into", "resume"), o.keys)
     }
 
     @Test
@@ -130,6 +131,101 @@ class UploadTest {
         val o = json(Upload.finishBody("0a1b"))
         assertEquals("0a1b", o["id"]!!.jsonPrimitive.content)
         assertEquals(setOf("id"), o.keys)
+    }
+
+    // --------------------------------------------- carrying on a dropped send ---
+
+    /** A stand-in PC that loses the connection once, at chunk [dropAt]. */
+    private class DroppingPc(val dropAt: Int, val resumable: Boolean) {
+        val got = java.io.ByteArrayOutputStream()
+        val begins = mutableListOf<String>()
+        var pieces = 0
+        private var dropped = false
+
+        fun begin(body: String): Upload.Reply {
+            begins += body
+            val index = pieces
+            return Upload.Reply(
+                if (index == 0) 202 else 200,
+                JarvisJson.parseToJsonElement(
+                    """{"ok":true,"id":"a1","waiting":false,"resumable":$resumable,""" +
+                        """"index":$index,"received":${got.size()}}""",
+                ) as JsonObject,
+            )
+        }
+
+        fun chunk(body: String): Upload.Reply {
+            val o = JarvisJson.parseToJsonElement(body) as JsonObject
+            val index = o["index"]!!.jsonPrimitive.content.toInt()
+            if (index == dropAt && !dropped) {
+                dropped = true
+                throw Upload.Dropped("Your PC could not be reached.")
+            }
+            assertEquals("pieces arrive in order", pieces, index)
+            got.write(Base64.getDecoder().decode(o["data"]!!.jsonPrimitive.content))
+            pieces += 1
+            return Upload.Reply(200, JarvisJson.parseToJsonElement("""{"ok":true}""") as JsonObject)
+        }
+
+        fun finish(): Upload.Reply = Upload.Reply(
+            200,
+            JarvisJson.parseToJsonElement("""{"ok":true,"saved":true,"said":"Saved."}""") as JsonObject,
+        )
+    }
+
+    @Test
+    fun `a dropped send carries on from the piece the PC names`() = runBlocking {
+        val data = bytes(2 * Upload.CHUNK_BYTES + 5)
+        val pc = DroppingPc(dropAt = 1, resumable = true)
+        var opened = 0
+        val waited = mutableListOf<Int>()
+        val outcome = Upload.send(
+            meta = meta(size = data.size.toLong()),
+            into = "C:\\Docs",
+            open = { opened += 1; ByteArrayInputStream(data) },
+            begin = { pc.begin(it) },
+            chunk = { pc.chunk(it) },
+            finish = { pc.finish() },
+            retryPause = { waited += it },
+        )
+        assertTrue(outcome is Upload.Outcome.Saved)
+        assertArrayEqualsBytes(data, pc.got.toByteArray())
+        assertEquals("the file is read again from the start and skipped forward", 2, opened)
+        assertEquals(listOf(1), waited)
+        assertEquals(2, pc.begins.size)
+        assertTrue("the second begin may never start a new transfer",
+            pc.begins[1].contains("\"resume_only\":true"))
+    }
+
+    @Test
+    fun `a drop is not retried when the PC did not offer it`() = runBlocking {
+        val data = bytes(Upload.CHUNK_BYTES + 1)
+        val pc = DroppingPc(dropAt = 1, resumable = false)
+        var lost = false
+        try {
+            Upload.send(
+                meta = meta(size = data.size.toLong()),
+                into = "C:\\Docs",
+                open = { ByteArrayInputStream(data) },
+                begin = { pc.begin(it) },
+                chunk = { pc.chunk(it) },
+                finish = { pc.finish() },
+            )
+        } catch (e: Upload.Dropped) {
+            lost = true
+        }
+        assertTrue(lost)
+        assertEquals("the PC is not asked again", 1, pc.begins.size)
+    }
+
+    @Test
+    fun `a send that was saved before the drop says so`() {
+        val saved = Upload.readBegin(
+            Upload.Reply(200, json("""{"ok":true,"saved":true,"name":"a.wav","folder":"Docs","said":"Saved."}""")),
+        ) as Upload.Begin.Saved
+        assertEquals("a.wav", saved.name)
+        assertEquals(60_000L, Upload.dropPauseMs(6))
+        assertEquals(2_000L, Upload.dropPauseMs(1))
     }
 
     // ------------------------------------------------------------- measure ---

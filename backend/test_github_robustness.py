@@ -353,7 +353,9 @@ VALID = (
 #: The planners whose arguments need a REAL prepared folder on this PC, so their
 #: addresses are covered by `backend/test_github_tools.py` (which builds one in a
 #: temp folder) rather than here. Named so a NEW planner cannot be forgotten.
-NEEDS_A_FOLDER = ("plan_fix_and_push",)
+#: `plan_batch` reads each pull request first; `test_github_batch.py` drives it
+#: with a fake API and checks its address there.
+NEEDS_A_FOLDER = ("plan_fix_and_push", "plan_batch")
 
 #: The only query keys the module itself writes. A model's value may fill one of
 #: these; it may never ADD one, and it may never add a fragment.

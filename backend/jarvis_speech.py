@@ -4513,6 +4513,12 @@ def say(text: str, mic: str = "") -> Optional[bytes]:
     outcome for a case that should not occur in practice.
     """
     text = (text or "").strip()
+    # An emoji is shown, never said (jarvis_emoji.py, 2026-12-26).
+    try:
+        import jarvis_emoji
+        text = jarvis_emoji.speakable(text)
+    except Exception:
+        pass
     if not text:
         return None
     # Remembered (in memory, for STOP_ECHO_SECONDS) only so Jarvis saying

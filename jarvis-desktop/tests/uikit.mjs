@@ -3972,6 +3972,14 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             return { ok: true, id: args.id, ability: args.ability, on: a.on,
                      abilities: row.abilities, said: `${row.shown} was changed.`, http: 200 };
           }
+          case "devices_cut_off": {
+            const d = window.__devices;
+            if (d.cutOffFails) throw new Error(d.cutOffFails);
+            d.list.devices = d.list.devices.filter((x) => x.kind !== "phone");
+            d.list.shared = { ...d.list.shared, retired: true, retired_at: 1790000000 };
+            return { ok: true, retired: true, said: "Done. The phone can no longer reach Atlas.",
+                     http: 200 };
+          }
           case "devices_shared": {
             const d = window.__devices;
             if (d.sharedFails) throw new Error(d.sharedFails);

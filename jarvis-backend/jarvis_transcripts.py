@@ -938,7 +938,7 @@ def _read_transcript(path: str) -> tuple:
     with open(path, "rb") as handle:
         data = handle.read()
     try:
-        text = data.decode("utf-8")
+        text = data.decode("utf-8").replace("\r\n", "\n")  # a Windows editor
     except UnicodeDecodeError:
         raise ValueError("that file is not a transcript Atlas made")
     if not _is_transcript(text):

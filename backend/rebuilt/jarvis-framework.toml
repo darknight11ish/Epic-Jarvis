@@ -179,6 +179,10 @@ overnight_research         = "ask"
 # helpers_read lists every web page before any is read. All must stay "ask".
 # The switch and the numbers are `[helpers]` below.
 helpers_start              = "ask"
+# CLOUD HELP FOR ONE MINI AGENT (jarvis_helpers.py, 2026-12-26): ONE card each
+# time, printing every word sent and the service. Must stay "ask". Off until
+# `[helpers] cloud_help` is "on".
+helpers_cloud_help         = "ask"
 helpers_start_web          = "ask"
 helpers_read               = "ask"
 # BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning
@@ -252,6 +256,9 @@ lower_the_voice_check_bar = "ask"
 # The same accident was fixed for four other names on 2026-10-06, and the
 # sibling raise_api_limit above has always had its own line.
 raise_a_limit             = "ask"
+# Switching OFF the terms warning on chatbot cards (jarvis_chatbot_terms.py):
+# it hides a warning, so it asks. Switching it back on never does.
+chatbot_terms_warning_off = "ask"
 # RAISING the interruption budget (jarvis_arbiter.py's own RAISE_ACTION). This
 # name reached "ask" only by falling through, because jarvis_arbiter.py's
 # comment said it was deliberately absent from the tier table. The tier was
@@ -603,6 +610,15 @@ write_notes_after_outside_text = "ask"
 # FORCED to "ask", with its own outbound worst-case line (never looser). A
 # follow-up patch can classify it; keep this line at "ask".
 send_file_to_phone       = "ask"
+# One event added, changed or removed on the Atlas calendar by the chat tool
+# (2026-12-26, jarvis_quick.calendar_write_plan). ONE card per event, showing
+# everything that will be saved. Keep this at "ask".
+calendar_write           = "ask"
+# One person, idea card or note added to the Story desk by the chat tool
+# (2026-12-26). ONE card each, showing the exact words. Keep this at "ask".
+story_add                = "ask"
+# Looking at the Story desk from chat (2026-12-26): a read on this PC, no card.
+story_look               = "auto"
 # "Text a contact for me" (2026-11-04, hands-free mode; jarvis_handsfree.py,
 # backend/handsfree.patch). ONE card per text, naming the contact and the EXACT
 # message word for word; nothing is sent until that card is answered. The phone
@@ -816,6 +832,12 @@ referee_tick = "ask"
 # is filed only when a person taps Approve. Nothing leaves this PC. Both must stay
 # "ask": jarvis_tag_suggest.py files nothing and switches nothing on at any other tier.
 chat_tags_suggest_on = "ask"
+# Topic notes from saved chats (jarvis_chat_notes.py): turning them on lets
+# the local model read what you wrote. Always a card.
+chat_notes_on = "ask"
+# Notes about new email (jarvis_mail_notes.py): turning them on lets the
+# local model read new mail. Always a card. Each read still follows email_read.
+email_notes_on = "ask"
 chat_tag_suggest = "ask"
 
 # --- Picture mode for "Look at this" and "Watch with me" (2026-09-29) -----
@@ -937,6 +959,8 @@ conversation_clear        = "ask"
 # tier rather than let this line become the yes. A file without this line asks
 # too (unknown_action_tier).
 storage_cleanup           = "ask"
+# The file cleaner (2026-12-26): old pictures to the Recycle Bin, asks every time.
+file_cleanup_recycle      = "ask"
 
 # "Clear old chats by date" (2026-11-04, the owner's own request: "how long does
 # it take for you to clear old chats if i batched a lot of them together?",
@@ -1168,6 +1192,10 @@ transcript_clean_write = "ask"
 # Making a Word draft of a book from the transcripts in one folder
 # (jarvis_transcripts.py step 5, 2026-12-12): one card per book.
 family_book_write = "ask"
+
+# A locked view copy (jarvis_view_copy.py, 2026-12-26): one card per copy, listing
+# every message or page in it. The module refuses any tier but "ask".
+make_view_copy = "ask"
 
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
@@ -1666,13 +1694,26 @@ full_version = false
 # default; one line changes it (read when Jarvis starts). The key itself
 # is never here - it goes into Windows Credential Manager with:
 #     py -3 jarvis_chatbot_api.py key openai    (or deepseek, mistral, xai,
-#                                                 openrouter, groq)
+#                                                 openrouter, groq, claude,
+#                                                 gemini, poe, custom)
 # openai_api_model     = "gpt-5-mini"
 # deepseek_api_model   = "deepseek-chat"
 # mistral_api_model    = "mistral-small-latest"
 # xai_api_model        = "grok-4.6"
 # openrouter_api_model = "openai/gpt-5-mini"
 # groq_api_model       = "openai/gpt-oss-20b"
+# anthropic_api_model  = "claude-opus-5-6"   (Claude's own API; also
+#                        "claude-sonnet-5-6" or "claude-haiku-5-5", cheaper)
+# gemini_api_model     = "gemini-3.8-flash"
+# poe_api_model        = "Claude-Sonnet-4.6"   (a bot's name on poe.com)
+# A service at an address you choose, speaking the same Chat Completions
+# shape (https only; then "key custom" and "limit custom", as above):
+# custom_api_url       = "https://api.example.com/v1"
+# custom_api_name      = "Example"
+# custom_api_model     = "example-model"
+# "ChatGPT (your plan)": sign in with jarvis_chatbot_chatgpt_plan.py sign-in;
+# Jarvis uses the first model your account lists unless you name one:
+# chatgpt_plan_model   = ""
 # "A second AI on this PC" (jarvis_chatbot_local.py): which model it is -
 # a name `ollama list` shows, never a cloud one. On one graphics card only
 # the everyday model itself is allowed; any model on the second card.
@@ -2567,11 +2608,34 @@ star_floor = 25        # ...but never fewer than this many
 # control_computer, control_phone, read_web_page and the rest - each for the
 # reasons its own row of backend/README.md gives.
 [tools]
-enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calculator", "memory_search", "my_files", "plugin_list", "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove", "self_portrait", "conversation_find", "conversation_open", "refresh_abilities", "send_text_message", "approval_policy", "review_changes", "check_records", "project_create", "project_seed_plan", "project_decompose_plan", "work_item_add", "work_item_update_status", "work_item_link_dependency", "project_checkpoint_reflect", "project_export_obsidian_hub", "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up", "goals_list", "goal_add", "goal_progress", "goal_done"]
+enabled = ["web_search", "change_setting", "feature_guide", "phone_apps", "calculator", "memory_search", "my_files", "plugin_list", "plugin_switch", "pack_list", "pack_inspect", "pack_install", "pack_remove", "self_portrait", "conversation_find", "conversation_open", "refresh_abilities", "send_text_message", "approval_policy", "review_changes", "check_records", "project_create", "project_seed_plan", "project_decompose_plan", "work_item_add", "work_item_update_status", "work_item_link_dependency", "project_checkpoint_reflect", "project_export_obsidian_hub", "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up", "goals_list", "goal_add", "goal_progress", "goal_done", "show_visual"]
 # A question that matches no tool hint gets a short tool list (false, the
 # default) or every allowed tool (true). Settings, Limits, or say
 # "turn on the full tool list" in chat or Atlas Live (2026-12-13).
 full_list_fallback = false
+
+# A file sent from your phone that loses its connection carries on where it
+# stopped, instead of starting again. The PC keeps the part it already has
+# for 30 minutes. Off (false) by default. Settings, Limits, or say
+# "turn on resume uploads" in chat or Atlas Live (2026-12-26).
+[upload]
+resume = false
+
+# Clearing old screenshots (jarvis_file_cleaner). Off (false) by default.
+# It reads the words in pictures older than older_than_days in a folder you
+# name, and only after a card moves them to the Recycle Bin. Settings,
+# Limits, or say "turn on the file cleaner" (2026-12-26).
+[file_cleaner]
+enabled = false
+older_than_days = 30
+
+# Searching the words in your screenshots (jarvis_screenshot_words). Off (false)
+# by default. It reads the pictures in a folder called folder_name that is on
+# Folders Jarvis may look in, and keeps the words on this PC, sealed. Settings,
+# Limits, or say "turn on screenshot search" (2026-12-26).
+[screenshot_search]
+enabled = false
+folder_name = "screenshots"
 
 # ------------------------------------------------------------------------
 # YOUR PHONE'S OWN APPS - which ones Jarvis may open and search in (2026-11-01)
@@ -3072,7 +3136,11 @@ enabled = "off"
 # it shows you a card with the total and pays only after your yes, with a card
 # the website already saved. It never sees or types a card number. Turning it
 # on asks one card.
+#
+# sign_in_warning: the cards that switch a saved login on say that some sites
+# forbid automated sign-in and can lock an account. Turning it off asks one card.
 [web_tasks]
+sign_in_warning = true
 book_after_search = false
 site_logins = false
 auto_tools = false
@@ -3115,6 +3183,11 @@ enabled = "on"
 max_helpers = 3
 helper_minutes = 5
 helper_rounds = 4
+# Cloud help (2026-12-26): a mini agent that did not finish may ask the cloud
+# service chosen in the Presets menu, on ONE card each time that prints every
+# word sent. Files never go; code goes only by your code route. OFF by
+# default; turning it on asks one card. Limits row "helpers_cloud_help".
+cloud_help = "off"
 # PHOTO SEARCH (jarvis_photo_search.py, 2026-12-12)
 #
 # "Find photos of the dog at the lake." Name ONE folder of photos on this PC

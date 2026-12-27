@@ -46,7 +46,7 @@ class FakeLog:
         return {"conversations": [{"id": "bbbbbbbb-2", "updated": 1_798_000_000}]}
 
     def search(self, q, **_):
-        return {"results": [{"id": "bbbbbbbb-2"}] if "boiler" in q else []}
+        return {"conversations": [{"id": "bbbbbbbb-2"}] if "boiler" in q else []}
 
 
 CR._log = lambda: FakeLog()

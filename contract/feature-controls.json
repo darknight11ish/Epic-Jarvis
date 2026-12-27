@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 197,
+  "feature_count": 208,
   "features": [
     {
       "id": "typing",
@@ -69,6 +69,71 @@
       },
       "own_keys": [],
       "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "chat-tools",
+      "name": "Ask again, reply, or start a side chat from an answer",
+      "group": "Talking",
+      "surface": "both",
+      "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+      "control": {
+        "type": "choice",
+        "setting_keys": [
+          "answer_buttons_again",
+          "answer_buttons_follow",
+          "answer_buttons_reply",
+          "answer_buttons_side"
+        ],
+        "turn_on": "turn on the follow up buttons",
+        "turn_off": "turn off the follow up buttons",
+        "adjust": [],
+        "intent": "settings_choice"
+      },
+      "desktop": {
+        "section": "manner",
+        "location": "Settings > How Jarvis talks > Answer buttons",
+        "search": [
+          "answer buttons",
+          "ask again, reply, or start a side chat from an answer"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "manner",
+        "location": "Settings > How Jarvis talks > Answer buttons",
+        "search": [
+          "answer buttons",
+          "ask again, reply, or start a side chat from an answer"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "four typed switches and the Answer buttons rows in both apps' Settings",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on the follow up buttons",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "answer_buttons_again",
+        "answer_buttons_follow",
+        "answer_buttons_reply",
+        "answer_buttons_side"
+      ],
+      "own_intents": [
+        "settings_choice"
+      ],
       "own_actions": {},
       "label_note": ""
     },
@@ -2715,6 +2780,57 @@
       "label_note": "Real switch; its control is drawn by hand in the Security card (chat-history-settings.js, so it has no generated toggle row), and the phone changes it in its own History screen, not in Settings. The retention choice is not typed (2026-10-22 decision: no spoken path to immediate deletion)"
     },
     {
+      "id": "share-copy",
+      "name": "Share a copy and paste the reply",
+      "group": "Memory",
+      "surface": "both",
+      "where": "PC: Share a copy on an open chat, note or project in Brain, or on a Story desk page. Phone: the same button on the same four.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Share a copy and paste the reply",
+        "turn_off": "turn off Share a copy and paste the reply",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Share a copy on an open chat, note, project or story page.",
+        "search": [
+          "Share a copy"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Share a copy on an open chat, note, project or story page.",
+        "search": [
+          "Share a copy"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Share a copy and paste the reply",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "search-everywhere",
       "name": "Search everywhere at once",
       "group": "Memory",
@@ -3109,7 +3225,7 @@
       "name": "Look at this",
       "group": "Screen and pictures",
       "surface": "both",
-      "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture. The picture waits in the question box.",
+      "where": "Press Alt+Shift+S on the PC, or say \"look at this\". On the phone, the assistant gesture; \"Show what Atlas sees\" then lists the buttons, switches, boxes and words. The picture waits in the question box.",
       "control": {
         "type": "title",
         "setting_keys": [
@@ -4236,6 +4352,57 @@
       "label_note": "typed control works; no phone Settings location"
     },
     {
+     "id": "decision-lab",
+     "name": "Stress-test a decision",
+     "group": "Notes and files",
+     "surface": "both",
+     "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+     "control": {
+      "type": "refused",
+      "setting_keys": [],
+      "turn_on": "turn on Stress-test a decision",
+      "turn_off": "turn off Stress-test a decision",
+      "adjust": [],
+      "intent": "feature_switch_refused"
+     },
+     "desktop": {
+      "section": null,
+      "location": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+      "search": [
+       "Stress-test a decision"
+      ],
+      "found": true
+     },
+     "phone": {
+      "section": null,
+      "location": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+      "search": [
+       "stress-test a decision"
+      ],
+      "found": false
+     },
+     "status": "not-a-setting",
+     "owner": "none-needed",
+     "reason": "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.",
+     "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+     "label_evidence": {
+      "example_phrase": "turn on Stress-test a decision",
+      "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+     },
+     "command": {
+      "status": "not-a-setting",
+      "reason_code": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.",
+      "settings_gap": null,
+      "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+     },
+     "own_keys": [],
+     "own_intents": [],
+     "own_actions": {},
+     "label_note": ""
+    },
+    {
       "id": "github-watchlist",
       "name": "What's new on GitHub",
       "group": "Notes and files",
@@ -4696,6 +4863,116 @@
       "label_note": ""
     },
     {
+      "id": "file-cleaner",
+      "name": "File cleaner",
+      "group": "Notes and files",
+      "surface": "both",
+      "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"clean up my Screenshots folder\", and \"clean up all of them\" or \"clean up 1 and 3\". The folder must be on the Folders list on the PC, or directly inside one that is.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "file_cleaner"
+        ],
+        "turn_on": "turn on the file cleaner",
+        "turn_off": "turn off the file cleaner",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "limits",
+        "location": "Settings > Limits > File cleaner",
+        "search": [
+          "File cleaner"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "limits",
+        "location": "Settings > Limits > File cleaner",
+        "search": [
+          "File cleaner"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch on both apps' Limits screen, changed by asking too. Turning it on asks one card, and every clean-up asks its own card.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on the file cleaner",
+        "screen_path": "desktop Settings: limits; phone: limits"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "file_cleaner"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "screenshot-search",
+      "name": "Screenshot search",
+      "group": "Notes and files",
+      "surface": "both",
+      "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "screenshot_search"
+        ],
+        "turn_on": "turn on screenshot search",
+        "turn_off": "turn off screenshot search",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "limits",
+        "location": "Settings > Limits > Screenshot search",
+        "search": [
+          "Screenshot search"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "limits",
+        "location": "Settings > Limits > Screenshot search",
+        "search": [
+          "Screenshot search"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch on both apps' Limits screen, changed by asking too. Turning it on asks one card.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on screenshot search",
+        "screen_path": "desktop Settings: limits; phone: limits"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "screenshot_search"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "notion-import",
       "name": "Import a Notion export into an Obsidian vault",
       "group": "Notes and files",
@@ -4811,6 +5088,110 @@
       "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on), and the Settings card is setup-ui's next slice."
     },
     {
+      "id": "facebook-drafts",
+      "name": "Facebook posts kept ready",
+      "group": "Notes and files",
+      "surface": "both",
+      "where": "Chat, in either app: \"draft a facebook post for Garden Club on Saturday at 10: your words\", or ask Atlas to write one and say \"save that as a facebook post for Garden Club tomorrow at 9\"; \"show my Garden Club post\"; \"I posted the Garden Club post\". The reminder is under Coming up. The PC also has a \"Subscriptions and posts\" card with buttons to change them; on the phone, say it in chat.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Facebook posts kept ready",
+        "turn_off": "turn off Facebook posts kept ready",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": "about",
+        "location": "Settings > about jarvis",
+        "search": [
+          "about jarvis",
+          "Facebook posts kept ready"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "about",
+        "location": "Settings > about jarvis",
+        "search": [
+          "about jarvis",
+          "facebook posts kept ready"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Facebook posts kept ready",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "view-copy",
+      "name": "View copy",
+      "group": "Notes and files",
+      "surface": "desktop",
+      "where": "PC: Brain, History, \"Make a view copy\".",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on View copy",
+        "turn_off": "turn off View copy",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "PC: Brain, History, \"Make a view copy\".",
+        "search": [
+          "View copy"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "PC: Brain, History, \"Make a view copy\".",
+        "search": [
+          "view copy"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on View copy",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "spending",
       "name": "Spending summaries",
       "group": "Money and health",
@@ -4862,6 +5243,59 @@
       "own_intents": [],
       "own_actions": {},
       "label_note": "Real switch/choice; multi-field typed path is planned and its setter proof is pending"
+    },
+    {
+      "id": "subscription-list",
+      "name": "Your subscription list",
+      "group": "Money and health",
+      "surface": "both",
+      "where": "Chat, in either app: \"add a subscription: Netflix, £10.99 a month, renews on the 5th\", \"what subscriptions do I have\", \"when does Netflix renew\", \"I cancelled Netflix\". The reminders are under Coming up. The PC also has a \"Subscriptions and posts\" card with buttons to change them; on the phone, say it in chat.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Your subscription list",
+        "turn_off": "turn off Your subscription list",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": "about",
+        "location": "Settings > about jarvis",
+        "search": [
+          "about jarvis",
+          "Your subscription list"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "about",
+        "location": "Settings > about jarvis",
+        "search": [
+          "about jarvis",
+          "your subscription list"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Your subscription list",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
     },
     {
       "id": "retirement",
@@ -6082,7 +6516,7 @@
       "name": "Devices",
       "group": "Phone",
       "surface": "both",
-      "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". A laptop, tablet, iPad or browser gets its key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
+      "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". An iPad or other browser can sign in by scanning: on this PC, Settings, Devices, then \"Sign in a browser\", and approve the card here. A laptop, tablet, iPad or browser can also get a key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -6125,6 +6559,57 @@
         "reason": "Credentials and pairing are never typed or spoken into a chat - the owner's 2026-10-22 decision keeps Accounts/keys and the pairing token Settings-only. Say \"open accounts\" to jump there.",
         "settings_gap": null,
         "label_source": "Always On (Core Safety Rule — Cannot Be Turned Off)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "read-texts",
+      "name": "Read your text messages",
+      "group": "Phone",
+      "surface": "both",
+      "where": "Phone: Settings, Reading texts, to switch it on. Then ask in chat or Atlas Live from either app.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Read your text messages",
+        "turn_off": "turn off Read your text messages",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Ask in chat or Atlas Live.",
+        "search": [
+          "read your text messages"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Settings, Reading texts.",
+        "search": [
+          "read your text messages"
+        ],
+        "found": true
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Turned on with the phone's own switch, under Reading texts, because Android asks for the permission there. Stopping, skipping people and the schedule are asked for in chat.",
+      "label": "Command-Only (Runs When You Ask \u2014 No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Read your text messages",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "Turned on with the phone's own switch, under Reading texts, because Android asks for the permission there. Stopping, skipping people and the schedule are asked for in chat.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask \u2014 No Switch Needed)"
       },
       "own_keys": [],
       "own_intents": [],
@@ -6371,7 +6856,7 @@
       "name": "Quick Settings tiles",
       "group": "Phone",
       "surface": "phone",
-      "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor.",
+      "where": "Settings, Quick Settings tiles, then add the tile in Android's own editor. On the phone, the page called Reach Atlas from anywhere (in Settings) adds the Live tile for you and lists every way into Atlas.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7349,7 +7834,7 @@
         "search": [
           "models"
         ],
-        "found": false
+        "found": true
       },
       "status": "planned",
       "owner": "voiceprint-wiring",
@@ -9058,6 +9543,57 @@
       "label_note": ""
     },
     {
+      "id": "picture-cards",
+      "name": "Charts, flashcards and guides in chat",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on Charts, flashcards and guides in chat",
+        "turn_off": "turn off Charts, flashcards and guides in chat",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+        "search": [
+          "Charts, flashcards and guides in chat"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Just ask in chat on either app, for example \"make me a flowchart of making tea\". The save buttons are under the card.",
+        "search": [
+          "charts, flashcards and guides in chat"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "turn on Charts, flashcards and guides in chat",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "calculator",
       "name": "Do arithmetic",
       "group": "The PC itself",
@@ -10571,6 +11107,68 @@
       "label_note": ""
     },
     {
+     "id": "job-helper",
+     "name": "Job helper",
+     "group": "Notes and files",
+     "surface": "both",
+     "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+     "control": {
+      "type": "title",
+      "setting_keys": [
+       "job_helper"
+      ],
+      "turn_on": "turn on the job helper",
+      "turn_off": "turn off the job helper",
+      "adjust": [],
+      "intent": "settings_bool"
+     },
+     "desktop": {
+      "section": null,
+      "location": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+      "search": [
+       "Job helper"
+      ],
+      "found": false
+     },
+     "phone": {
+      "section": null,
+      "location": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+      "search": [
+       "job helper"
+      ],
+      "found": false
+     },
+     "status": "planned",
+     "owner": "setup-ui",
+     "reason": "The typed switch is real - 'turn on the job helper' raises ONE approval card and turning it off is instant - but neither app draws a job helper Settings control yet; both list it only in the All-features directory.",
+     "label": "Switchable / Adjustable (Typed & Settings)",
+     "label_evidence": {
+      "example_phrase": "turn on the job helper",
+      "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+     },
+     "command": {
+      "status": "switch",
+      "reason_code": "command",
+      "owner": "voiceprint-wiring",
+      "reason": "",
+      "settings_gap": {
+       "controls": [
+        "job_helper"
+       ],
+       "desktop": "setup-ui",
+       "phone": "setup-ui",
+       "reason": "The typed switch is real, but neither app draws a job helper control yet."
+      },
+      "label_source": "Switchable / Adjustable (Typed & Settings)"
+     },
+     "own_keys": [
+      "job_helper"
+     ],
+     "own_intents": [],
+     "own_actions": {},
+     "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on)."
+    },
+    {
       "id": "product-check",
       "name": "Check a product's reviews",
       "group": "Money and health",
@@ -10854,6 +11452,40 @@
     }
   ],
   "bool_settings": [
+    {
+      "key": "chat_topic_notes",
+      "names": [
+        "chat topic notes",
+        "topic notes",
+        "chat notes",
+        "notes from my chats"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on chat topic notes",
+      "turn_off": "turn off chat topic notes",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
+    {
+      "key": "email_notes",
+      "names": [
+        "email notes",
+        "notes about my email",
+        "notes from my email",
+        "mail notes"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on email notes",
+      "turn_off": "turn off email notes",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
     {
       "key": "ask_before_every_search",
       "names": [
@@ -11738,6 +12370,36 @@
       "reason": "typed switch works but neither app draws a price-radar Settings card yet, so asking is the switch's only control"
     },
     {
+     "key": "job_helper",
+     "names": [
+      "job helper",
+      "the job helper",
+      "job search helper",
+      "job hunt helper",
+      "resume helper"
+     ],
+     "section": null,
+     "desktop_row": null,
+     "turn_on": "turn on job helper",
+     "turn_off": "turn off job helper",
+     "resolved": true,
+     "status": "planned",
+     "owner": "setup-ui",
+     "reason": "typed switch works but neither app draws a job helper Settings card yet, so asking is the switch's only control"
+    },
+    {
+     "key": "story_backup",
+     "names": ["story backup", "story folder backup", "story folders backup", "back up my story folders", "backup of my stories"],
+     "section": null,
+     "desktop_row": null,
+     "turn_on": "turn on story backup",
+     "turn_off": "turn off story backup",
+     "resolved": true,
+     "status": "switch",
+     "owner": "none-needed",
+     "reason": ""
+    },
+    {
       "key": "product_check",
       "names": [
         "product check",
@@ -12131,6 +12793,61 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "upload_resume",
+      "names": [
+        "resuming uploads",
+        "resume uploads",
+        "upload resume",
+        "resuming dropped uploads",
+        "resuming dropped file sends",
+        "carrying on dropped file sends",
+        "carry on dropped sends"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on resuming uploads",
+      "turn_off": "turn off resuming uploads",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "file_cleaner",
+      "names": [
+        "the file cleaner",
+        "file cleaner",
+        "the screenshot cleaner",
+        "screenshot cleaner",
+        "screenshot clean up"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the file cleaner",
+      "turn_off": "turn off the file cleaner",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "screenshot_search",
+      "names": [
+        "screenshot search",
+        "screenshot word search",
+        "searching my screenshots",
+        "reading my screenshots"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on screenshot search",
+      "turn_off": "turn off screenshot search",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "forms_after_search",
       "names": [
         "forms after a web search",
@@ -12144,6 +12861,25 @@
       "desktop_row": null,
       "turn_on": "turn on forms after a web search",
       "turn_off": "turn off forms after a web search",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "helpers_cloud_help",
+      "names": [
+        "cloud help for mini agents",
+        "cloud help for the mini agents",
+        "mini agents cloud help",
+        "cloud help for helpers",
+        "cloud help for my helpers",
+        "mini agent cloud help"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on cloud help for mini agents",
+      "turn_off": "turn off cloud help for mini agents",
       "resolved": true,
       "status": "planned",
       "owner": "setup-ui",
@@ -12904,6 +13640,20 @@
       "in_phone_settings": true
     },
     {
+      "id": "welcome-setup",
+      "names": [
+        "welcome setup",
+        "the welcome setup",
+        "the hardware scan",
+        "scan this pc",
+        "presets as jobs"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "connection",
       "names": [
         "connection",
@@ -13244,6 +13994,18 @@
       "app": "both",
       "where": "settings",
       "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
+      "id": "read-texts",
+      "names": [
+        "reading texts",
+        "the reading texts switch",
+        "my text settings"
+      ],
+      "app": "phone",
+      "where": "settings",
+      "in_desktop_settings": false,
       "in_phone_settings": true
     },
     {
@@ -13834,6 +14596,20 @@
   ],
   "known_gaps": [
     {
+      "kind": "bool-setting",
+      "id": "chat_topic_notes",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
+    {
+      "kind": "bool-setting",
+      "id": "email_notes",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work; its switch is drawn by the Reading new things card from the PC's source list, not a generated SETTINGS_ROWS toggle (2026-12-26)"
+    },
+    {
       "kind": "feature",
       "id": "typing",
       "status": "not-a-setting",
@@ -14198,6 +14974,13 @@
       "reason": "typed control works; no phone Settings location"
     },
     {
+     "kind": "feature",
+     "id": "decision-lab",
+     "status": "not-a-setting",
+     "owner": "none-needed",
+     "reason": "A sentence in a chat: one decision, one answer. There is nothing to turn on or off."
+    },
+    {
       "kind": "feature",
       "id": "github-watchlist",
       "status": "not-a-setting",
@@ -14245,6 +15028,20 @@
       "status": "planned",
       "owner": "voiceprint-wiring",
       "reason": "Real switch/choice; multi-field typed path is planned and its setter proof is pending"
+    },
+    {
+      "kind": "feature",
+      "id": "subscription-list",
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row."
+    },
+    {
+      "kind": "feature",
+      "id": "subscription-list",
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row."
     },
     {
       "kind": "feature",
@@ -14350,6 +15147,13 @@
       "status": "not-a-setting",
       "owner": "none-needed",
       "reason": "Always on by design: canonical safety allowlist (owner + Gemini Q8), no off switch"
+    },
+    {
+      "kind": "feature",
+      "id": "read-texts",
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "Turned on with the phone's own switch, under Reading texts, because Android asks for the permission there. Stopping, skipping people and the schedule are asked for in chat."
     },
     {
       "kind": "feature",
@@ -15309,6 +16113,13 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and chat paths save through jarvis_update.change_setting (2026-12-24); both apps draw it on their update screen"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "github_explain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and chat paths save through jarvis_github.set_explain_level (2026-12-26); neither app's settings screen draws it yet"
     }
   ],
   "settings_only": [
@@ -17431,6 +18242,110 @@
       "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
     },
     {
+      "key": "answer_buttons_again",
+      "names": [
+        "the try again buttons",
+        "try again buttons",
+        "the shorter and simpler buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "In the answer's menu (default)": "on",
+        "Off": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_again",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_follow",
+      "names": [
+        "the follow up buttons",
+        "follow up buttons",
+        "follow-up buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "Off - only in the answer's menu (default)": "off",
+        "On - show them under the answer": "on",
+        "off": "off",
+        "on": "on",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_follow",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_reply",
+      "names": [
+        "the edit and reply buttons",
+        "edit and reply buttons",
+        "the reply and edit buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "Show them (default)": "on",
+        "Off": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_reply",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_side",
+      "names": [
+        "the side chat button",
+        "side chat button",
+        "side chats from an answer"
+      ],
+      "section": "manner",
+      "options": {
+        "In the answer's menu (default)": "on",
+        "Off": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_side",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
       "key": "chat_history_exchanges",
       "names": [
         "earlier questions",
@@ -17736,12 +18651,24 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and chat paths save through jarvis_update.change_setting (2026-12-24); both apps draw it on their update screen"
+    },
+    {
+      "key": "github_explain",
+      "names": ["github explanations", "the github explanations", "how github is explained", "github help level", "the github help level"],
+      "section": null,
+      "options": {"beginner": "beginner", "simple": "beginner", "full": "beginner", "on": "beginner", "experienced": "experienced", "expert": "experienced", "short": "experienced", "off": "experienced"},
+      "desktop_found": false,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_github_explain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and chat paths save through jarvis_github.set_explain_level (2026-12-26); neither app's settings screen draws it yet"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 106
+      "not-a-setting": 109
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
       "pc-only": 15
@@ -17753,17 +18680,17 @@
       "open-only": 2
     },
     "Switchable / Adjustable (Typed & Settings)": {
-      "planned": 31,
+      "planned": 32,
       "enforced": 29,
       "pc-only": 2
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 106,
-    "Switchable / Adjustable (Typed & Settings)": 62,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 113,
+    "Switchable / Adjustable (Typed & Settings)": 66,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
   },
-  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen. 2026-12-19 (hands off, you take over): its row joined as Switchable/Adjustable - one switch and one named choice on the PC's Hands off card, changed by asking: +1 Switchable, 188 features. Measured from the contract, not chosen. 2026-12-12 (call recording's switches): the call-recording row LEFT Command-Only for Switchable/Adjustable when its three switches joined the registry (ON is ONE card each): +1 Switchable/Adjustable, 106 -> 105 Command-Only, 188 features. It has no Settings card on either app yet, so it is a planned Switchable row. Measured from the contract, not chosen. 2026-12-13 (search everywhere): its row joined as an enforced Switchable row - four switches, one per place, on a Settings card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (routines you say once): its row joined as Switchable/Adjustable - one switch, Run routines by name, on a Routines card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (how full is this chat): its row joined as Switchable/Adjustable - one switch in both apps' A new conversation starts after card: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-16 (show me where to click): its row joined as Switchable/Adjustable - one switch on the PC's Show me where to click card, changed by asking: +1 Switchable, +1 feature. Measured from the contract, not chosen. 2026-12-20 (the settings review): picture in picture, Appearance (the theme), Floating Atlas and interrupting Atlas each change by asking now, applied by the app that keeps them, so they moved to Switchable/Adjustable (55 -> 59 Switchable, 18 -> 15 PC-Only, 105 -> 104 Command-Only, 192 features). Measured from the contract, not chosen. 2026-12-22 (the Face studio): its row joined as Switchable/Adjustable - every option changes by asking or on its own screen in both apps: +1 Switchable (59 -> 60), 193 features. Measured from the contract, not chosen. 2026-12-23 (watching a video together): its row joined as Command-Only - it is started one video at a time, and its three switches are on its own block in both apps: 104 -> 105 Command-Only, 194 features. Measured from the contract, not chosen. 2026-12-24 (when Atlas speaks up): its row joined as Switchable/Adjustable - both switches are on its own card in both apps and change by asking: 60 -> 61 Switchable, 195 features. Measured from the contract, not chosen. 2026-12-25 (the Story desk): its row joined as Command-Only - a place you open and work in, with no stored switch: 105 -> 106 Command-Only, 196 features. Measured from the contract, not chosen."
+  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen. 2026-12-19 (hands off, you take over): its row joined as Switchable/Adjustable - one switch and one named choice on the PC's Hands off card, changed by asking: +1 Switchable, 188 features. Measured from the contract, not chosen. 2026-12-12 (call recording's switches): the call-recording row LEFT Command-Only for Switchable/Adjustable when its three switches joined the registry (ON is ONE card each): +1 Switchable/Adjustable, 106 -> 105 Command-Only, 188 features. It has no Settings card on either app yet, so it is a planned Switchable row. Measured from the contract, not chosen. 2026-12-13 (search everywhere): its row joined as an enforced Switchable row - four switches, one per place, on a Settings card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (routines you say once): its row joined as Switchable/Adjustable - one switch, Run routines by name, on a Routines card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (how full is this chat): its row joined as Switchable/Adjustable - one switch in both apps' A new conversation starts after card: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-16 (show me where to click): its row joined as Switchable/Adjustable - one switch on the PC's Show me where to click card, changed by asking: +1 Switchable, +1 feature. Measured from the contract, not chosen. 2026-12-20 (the settings review): picture in picture, Appearance (the theme), Floating Atlas and interrupting Atlas each change by asking now, applied by the app that keeps them, so they moved to Switchable/Adjustable (55 -> 59 Switchable, 18 -> 15 PC-Only, 105 -> 104 Command-Only, 192 features). Measured from the contract, not chosen. 2026-12-22 (the Face studio): its row joined as Switchable/Adjustable - every option changes by asking or on its own screen in both apps: +1 Switchable (59 -> 60), 193 features. Measured from the contract, not chosen. 2026-12-23 (watching a video together): its row joined as Command-Only - it is started one video at a time, and its three switches are on its own block in both apps: 104 -> 105 Command-Only, 194 features. Measured from the contract, not chosen. 2026-12-24 (when Atlas speaks up): its row joined as Switchable/Adjustable - both switches are on its own card in both apps and change by asking: 60 -> 61 Switchable, 195 features. Measured from the contract, not chosen. 2026-12-25 (the Story desk): its row joined as Command-Only - a place you open and work in, with no stored switch: 105 -> 106 Command-Only, 196 features. Measured from the contract, not chosen. 2026-12-26 (picture cards in chat): its row joined as Command-Only - you ask and it draws: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-26 (reading texts): its row joined as Command-Only - turned on by the phone's own switch, because Android asks for the permission there: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen. 2026-12-26 (the file cleaner): its row joined as Switchable/Adjustable - one switch on the Limits screen of both apps, changed by asking: 61 -> 62 Switchable, 197 features. Measured from the contract, not chosen. 2026-12-26 (reading only new or changed things): its row joined as Switchable/Adjustable: 62 -> 63 Switchable, 198 features. Measured from the contract, not chosen. 2026-12-26 (screenshot search): its row joined as Switchable/Adjustable: 63 -> 64 Switchable, 199 features. Measured from the contract, not chosen. 2026-12-26 (Share a copy): its row joined as Command-Only - a button on a chat, note, project or story page, with no stored switch: 106 -> 107 Command-Only, 197 features. Measured from the contract, not chosen."
 }

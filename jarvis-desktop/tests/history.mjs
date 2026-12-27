@@ -750,8 +750,8 @@ await check("opening one shows it read-only, with where pasted, shared or clipbo
   // (read-mine.js, 2026-12-21), neither of which changes anything; above the words, "Continue this chat" and
   // the find bar's two steps.
   assert.deepEqual([...new Set(buttons)].sort(), ["Copy", "Read aloud"], "a read-only transcript has controls in it");
-  assert.deepEqual(findButtons.filter((t) => t !== "Read aloud"), ["Continue this chat", "Previous", "Next", "Copy"],
-    "only Continue, the find bar's two steps and Copy");
+  assert.deepEqual(findButtons.filter((t) => t !== "Read aloud"), ["Continue this chat", "Share a copy", "Previous", "Next", "Copy"],
+    "only Share a copy, Continue, the find bar's two steps and Copy");
   assert.match(note, /did not come from you/);
   assert.equal(closed, 0);
 });
@@ -1341,7 +1341,7 @@ await check("an old answer's markdown is drawn, escaped, and Copy copies it priv
   const strong = await page.locator("#history-transcript .history-md strong").count();
   const scripts = await page.locator("#history-transcript .history-md script").count();
   const md = await page.locator("#history-transcript .history-md").innerText();
-  await page.getByRole("button", { name: "Copy" }).click();
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
   await page.waitForTimeout(100);
   const copied = await calls(page, "write_clipboard_private");
   await page.close();
