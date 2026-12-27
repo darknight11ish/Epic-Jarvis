@@ -5079,7 +5079,7 @@ _PHONE_MODEL_ASK = re.compile(
     r"(?:choose|pick|recommend|suggest|download|install|fetch|get|benchmark|speed[- ]?test|test|"
     r"show|list|which|what|how fast)\b[^.?!]*[.?!]*")
 _PHONE_MODEL_PHONE = re.compile(
-    r"\b(?:(?:for|on|to|onto) (?:my|the|this) phone|(?:my|the) phone (?:use|run|get|download)|"
+    r"\b(?:(?:for|on|to|onto) (?:my|the|this) phone|(?:should|can|could) (?:my|the) phone (?:use|run|get|download)|"
     r"phone(?:'s)? (?:(?:local|ai|on-device) )*models?)\b")
 #: "what's my phone model" asks which PHONE it is, not for a model to run.
 _PHONE_MODEL_HANDSET = re.compile(
