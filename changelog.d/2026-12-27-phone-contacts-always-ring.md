@@ -1,0 +1,1 @@
+- **"Silence unknown callers" never silences a contact (2026-12-27).** Once Atlas was allowed to read contacts (hands-free and reading texts ask for that), Android also handed it calls from people in your contacts, and they were listed and silenced as unknown. The phone now checks that one number against your contacts first, and rings if it is in doubt.
