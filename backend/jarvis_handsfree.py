@@ -549,6 +549,13 @@ def _clear(card_id: Optional[str] = None) -> None:
             _READOUTS.pop(str(card_id), None)
 
 
+def read_again() -> None:
+    """Forget what has been read out, so the next `tick` reads every waiting
+    card again ("repost the questions"). Decides nothing; no-op when the mode
+    is off, because nothing was read."""
+    _clear()
+
+
 def _last_readout() -> Optional[dict]:
     with _READY_LOCK:
         if not _READOUTS:

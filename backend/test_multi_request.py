@@ -120,6 +120,60 @@ for n, said in enumerate(("does anything need my opinion? if so repost the quest
     check("asks the approval queue: " + said,
           it is not None and it.name == "tools_waiting_count", repr(it))
 
+# "repost the questions": each waiting card is said again, with who and what
+class _Gate:
+    def pending(self):
+        return [{"action": "send_email", "detail": "d", "prompt": "p"}]
+    def notice_for(self, row):
+        return {"title": "Atlas wants to send an email"}
+    def card_text(self, detail, prompt):
+        return "Send a text message to Mom:\n\nRunning late"
+_real_gate = q._gate_module
+q._gate_module = lambda: _Gate()
+r = q.answer("does anything need my opinion? if so repost the questions now", now=NOW,
+             conversation="r1")
+check("the waiting card is reposted with who and what", r is not None
+      and "1. Atlas wants to send an email. To Mom." in r.reply and r.private, r.reply if r else "")
+r = q.answer("repost the questions", now=NOW, conversation="r2")
+check("... and by its short form", r is not None and "To Mom" in r.reply, repr(r))
+class _Empty(_Gate):
+    def pending(self):
+        return []
+q._gate_module = lambda: _Empty()
+r = q.answer("show me the cards again", now=NOW, conversation="r3")
+check("with nothing waiting, study cards are left to the model", r is None, repr(r))
+q._gate_module = _real_gate
+
+# typos in everyday commands are read, and said (2026-12-27)
+for n, (said, intent) in enumerate((("set a timr for 10 minutes", "timer_set"),
+                                    ("set an alrm for 7am", "alarm_set"),
+                                    ("remnid me to call mom at 5pm", "reminder_set"),
+                                    ("stevrything" and "stop evrything", "stop_all"),
+                                    ("stpo", "stop_all"))):
+    r = q.answer(said, now=NOW, conversation="ty%d" % n)
+    check("typo read: " + said, r is not None and r.intent == intent and "I read" in r.reply,
+          repr(r and (r.intent, r.reply)))
+for said in ("set the timber on fire", "what time is it", "tell me about the remainder",
+             "open my stories and delete the old ones"):
+    check("left alone: " + said, q.typo_fixed(said) is None, str(q.typo_fixed(said)))
+r = q.answer("cancel the timr", now=NOW, conversation="ty9")
+check("a typo never reaches a cancel of a named job", r is None, repr(r))
+
+# a command missed, then said again, is noted (in memory only)
+q._history_on = lambda: True
+q.note_miss("mi1", "said a timer for ten minutes", None, NOW)
+q.note_miss("mi1", "set a timer for ten minutes", q.Result("Timer set.", "timer_set"), NOW + 20)
+check("a reworded command is noted", q.missed_commands()
+      == [("said a timer for ten minutes", "set a timer for ten minutes")], q.missed_commands())
+q.note_miss("mi2", "what is the capital of France", None, NOW)
+q.note_miss("mi2", "set a timer for ten minutes", q.Result("Timer set.", "timer_set"), NOW + 20)
+check("an unrelated question is not", len(q.missed_commands()) == 1, q.missed_commands())
+r = q.answer("what commands did you miss", now=NOW, conversation="mi3")
+check("asked, they are listed", r is not None and "said a timer" in r.reply and r.private,
+      repr(r and r.reply))
+r = q.answer("forget missed commands", now=NOW, conversation="mi4")
+check("and forgotten", r is not None and q.missed_commands() == [], repr(r and r.reply))
+
 import jarvis_agent as A  # noqa: E402
 h = A.multi_request_hint("what is 12 times 12, what's the capital of France, and how many tokens are in this sentence")
 check("model path gets a several-requests line", "3 separate requests" in h and "(3) how many tokens" in h, h)

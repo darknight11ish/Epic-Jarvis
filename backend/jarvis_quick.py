@@ -51938,6 +51938,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # the undo record behaves exactly as for every other non-read answer.
     if n == "stop_all":
         return _run_stop_everything()
+    if n in ("missed_commands", "missed_forget"):
+        return _run_missed(n)
     if n == "went_wrong":
         return _run_went_wrong(temporary, today=bool(f.get("today")))
     if n == "card_diagnosis":
@@ -53995,6 +53997,8 @@ READ_ONLY_INTENTS = frozenset({
     # Show me where to click (2026-12-13): reads one window and draws an outline
     # that goes by itself; it changes nothing and never clicks.
     "show_where", "show_where_clear",
+    # "What commands did you miss?" only reads the list (2026-12-27).
+    "missed_commands",
 
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
@@ -55480,8 +55484,174 @@ def answer(text, *, sched=None, now: Optional[float] = None,
             return multi
     out = _answer_one(text, now=now, conversation=conversation, **kw)
     if out is None:
+        out = _typo_answer(text, t, conversation, kw)
+    if out is None:
         out = _ask_before_big_task(text, messages)
     return out
+
+
+# --------------------------------------------------------------------------
+#   Typos in the everyday commands (the owner's pick, 2026-12-27)
+# --------------------------------------------------------------------------
+# "set a timr", "cancle that", "stop evrything" used to go to the AI model.
+# Only the COMMAND words below are ever corrected, only for the slips typing and
+# dictation make (two letters swapped, one letter missed or doubled), only when
+# nothing else claimed the sentence, only for the small, undoable commands in
+# `_TYPO_SAFE`, and the answer says what was read. Nothing that deletes, sends,
+# pays or asks for a card is reachable this way.
+_TYPO_WORDS = ("timer", "timers", "alarm", "alarms", "remind", "reminder", "reminders",
+               "cancel", "snooze", "minute", "minutes", "hour", "hours", "second",
+               "seconds", "everything", "shopping", "tomorrow", "tonight", "calendar",
+               "stop", "turn", "open", "dark", "light", "list", "brief")
+#: Spellings people make that are not one of the two slips.
+_TYPO_KNOWN = {"calender": "calendar", "alram": "alarm", "tommorow": "tomorrow",
+               "tommorrow": "tomorrow", "tomorow": "tomorrow", "remeber": "remember"}
+#: Real words one slip away from a command word: never "corrected".
+_TYPO_REAL = frozenset((
+    "time", "times", "timber", "remainder", "tops", "slit", "lit", "lis", "ark", "dak",
+    "lights", "lit", "alar", "pen", "tun", "urn", "sop", "top", "lust", "lits", "tier", "tiers",
+    "hous"))
+_TYPO_SAFE = frozenset(("timer_set", "alarm_set", "reminder_set", "todo_add", "todo_list",
+                        "timer_status", "time_now", "stop_all", "undo", "snooze",
+                        "reminder_list", "app_setting"))
+_TYPO_MAX_WORDS = 14
+
+
+def _typo_word(word: str) -> str:
+    low = word.lower()
+    if low in _TYPO_WORDS or low in _TYPO_REAL or len(low) < 4:
+        return word
+    if low in _TYPO_KNOWN:
+        return _TYPO_KNOWN[low]
+    near = set()
+    for good in _TYPO_WORDS:
+        if len(low) == len(good):
+            diff = [i for i in range(len(good)) if low[i] != good[i]]
+            if (len(diff) == 2 and diff[1] == diff[0] + 1
+                    and low[diff[0]] == good[diff[1]] and low[diff[1]] == good[diff[0]]):
+                near.add(good)
+        elif len(good) >= 5 and low[0] == good[0]:
+            # One letter missed ("timr"), or one letter typed twice ("stopp").
+            missed = len(low) == len(good) - 1 and any(
+                good[:i] + good[i + 1:] == low for i in range(1, len(good)))
+            doubled = len(low) == len(good) + 1 and any(
+                low[i] == low[i - 1] and low[:i] + low[i + 1:] == good
+                for i in range(1, len(low)))
+            if missed or doubled:
+                near.add(good)
+    return near.pop() if len(near) == 1 else word
+
+
+def typo_fixed(text) -> Optional[tuple]:
+    """(the sentence with its slips fixed, [(typed, read)]), or None."""
+    words = str(text or "").split()
+    if not 1 <= len(words) <= _TYPO_MAX_WORDS:
+        return None
+    changes, out = [], []
+    for word in words:
+        core = re.fullmatch(r"([A-Za-z]+)([.,!?;:]*)", word)
+        if core is None:
+            out.append(word)
+            continue
+        fixed = _typo_word(core.group(1))
+        if fixed != core.group(1):
+            changes.append((core.group(1), fixed))
+        out.append(fixed + core.group(2))
+    return (" ".join(out), changes) if changes else None
+
+
+def _typo_answer(text, now: float, conversation, kw: dict) -> Optional["Result"]:
+    if kw.get("private") or kw.get("temporary"):
+        return None
+    fixed = typo_fixed(text)
+    if fixed is None:
+        return None
+    line, changes = fixed
+    try:
+        intent = match(line, now, conversation,
+                       said=newest_jarvis_words(kw.get("messages")))
+    except Exception:                       # noqa: BLE001 - never a failed turn
+        return None
+    if intent is None or intent.name not in _TYPO_SAFE:
+        return None
+    res = _answer_one(line, now=now, conversation=conversation, **kw)
+    if res is not None:
+        res.reply += " (I read %s.)" % ", ".join('"%s" as "%s"' % c for c in changes)
+    return res
+
+
+# --------------------------------------------------------------------------
+#   Commands Atlas missed (the owner's pick, 2026-12-27)
+# --------------------------------------------------------------------------
+# A sentence goes to the model, and within two minutes the owner says nearly the
+# same thing in words the fast path does know: that first sentence is a command
+# Atlas missed. Kept in MEMORY ONLY - never written to disk, gone on restart -
+# and never from a private or temporary chat, or with chat history switched off.
+_MISS_WAIT: dict = {}
+_MISSED: list = []
+MISS_WINDOW = 120.0
+MISS_CLOSE = 0.6
+MISSED_KEPT = 20
+_MISS_LOCK = threading.Lock()
+_MISSED_ASK = re.compile(
+    r"(?:what|which)\s+(?:commands?\s+)?(?:did\s+you\s+(?:miss|not\s+understand)|"
+    r"didn't\s+you\s+understand)"
+    r"|(?:what|which)\s+commands?\s+(?:have\s+you\s+missed|did\s+you\s+get\s+wrong)"
+    r"|(?:show|list)(?:\s+me)?\s+(?:the\s+|my\s+)?missed\s+commands?")
+_MISSED_FORGET = re.compile(
+    r"(?:forget|clear|delete)\s+(?:the\s+|my\s+)?missed\s+commands?")
+
+
+def _history_on() -> bool:
+    try:
+        import jarvis_chat_log
+        return bool(jarvis_chat_log._log().settings().get("enabled"))
+    except Exception:                       # noqa: BLE001 - cannot tell: keep nothing
+        return False
+
+
+def note_miss(conversation, words, res, now: float) -> None:
+    """One turn's outcome: `res` None means the sentence went to the model."""
+    words = " ".join(str(words or "").split())
+    if not conversation or not words or len(words) > 120 or not _history_on():
+        return
+    with _MISS_LOCK:
+        if res is None:
+            _MISS_WAIT[conversation] = (words, now)
+            while len(_MISS_WAIT) > 32:
+                _MISS_WAIT.pop(next(iter(_MISS_WAIT)))
+            return
+        before = _MISS_WAIT.pop(conversation, None)
+        if (before is None or now - before[1] > MISS_WINDOW or res.intent == "did_you_mean"
+                or before[0].lower() == words.lower()):
+            return
+        import difflib
+        if difflib.SequenceMatcher(None, before[0].lower(), words.lower()).ratio() < MISS_CLOSE:
+            return
+        _MISSED.append((before[0], words, now))
+        del _MISSED[:-MISSED_KEPT]
+
+
+def missed_commands() -> list:
+    with _MISS_LOCK:
+        return [(a, b) for a, b, _at in _MISSED]
+
+
+def _run_missed(name: str) -> "Result":
+    if name == "missed_forget":
+        with _MISS_LOCK:
+            n = len(_MISSED)
+            del _MISSED[:]
+            _MISS_WAIT.clear()
+        return Result("Forgotten: %d missed command%s." % (n, "" if n == 1 else "s"), name)
+    got = missed_commands()
+    if not got:
+        return Result("I have none noted. I note one when you say something I hand to the AI "
+                      "model and then say it again in words I do know. The list is kept "
+                      "until Atlas restarts.", name)
+    lines = ['%d. "%s", then "%s"' % (i, a, b) for i, (a, b) in enumerate(got[-10:], 1)]
+    return Result("Commands I missed, then understood:\n" + "\n".join(lines)
+                  + "\nSay \"forget missed commands\" to clear them.", name, private=True)
 
 
 _QUIZ_SKIP = re.compile(r"(?:skip(?: (?:this|it|that)(?: one| question)?)?|pass|next(?: question)?)")
@@ -56243,10 +56413,16 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     res = _answer_turn_shown(body, sched=sched, now=now, peer=peer, local=local,
                              private=private, client_surface=client_surface,
                              project=project)
-    if (res is not None and sched is None and peer is not None
-            and isinstance(body, dict)
+    if (sched is None and peer is not None and isinstance(body, dict)
             and isinstance(body.get("conversation_id"), str)):
-        _keep_in_history(body, res, now, private)
+        if res is not None:
+            _keep_in_history(body, res, now, private)
+        try:
+            if not (private or _private_body(body) or _temporary_body(body)):
+                note_miss(body["conversation_id"], newest_own_words(body), res,
+                          time.time() if now is None else now)
+        except Exception:                   # noqa: BLE001 - never a failed turn
+            pass
     return res
 
 
@@ -58770,6 +58946,16 @@ _TOOLQ2_WAITING = re.compile(
     r"|what(?:\s+is|'s)\s+waiting$"
     r"|what(?:\s+is|'s)?\s+waiting\s+for\s+my\s+(?:yes|approval|ok)$"
     r"|what\s+needs\s+my\s+(?:yes|approval|ok|opinion)$")
+#: "repost the questions", "read me the approval cards again": the same list,
+#: said again (and, in hands-free mode, read out again). With nothing waiting
+#: these go to the model - "show me the cards again" can mean study cards.
+_WAITING_AGAIN = re.compile(
+    r"(?:repost|re-post|resend|re-send|repeat)\s+(?:me\s+)?(?:the\s+|my\s+|those\s+)?"
+    r"(?:questions?(?:\(s\))?|cards?|approvals?)(?:\s+again)?(?:\s+now)?"
+    r"|(?:show|read)(?:\s+me)?\s+(?:the\s+|my\s+|those\s+)?"
+    r"(?:approval|waiting)\s+cards?(?:\s+again)?(?:\s+now)?"
+    r"|(?:show|read)(?:\s+me)?\s+(?:the\s+|those\s+)(?:cards?|questions?)\s+again"
+    r"|ask\s+me\s+again")
 
 #: "which tool can add a reminder" / "what tool is able to check my email". The
 #: task words are scored against the tool dossiers' own titles and what-lines, so
@@ -59154,7 +59340,14 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
             and not _DUPLICATES_LOOK_SHAPE.fullmatch(text)):
         return Intent("notes_comprehension_help")
     if _TOOLQ2_WAITING.fullmatch(text):
-        return Intent("tools_waiting_count")
+        return Intent("tools_waiting_count",
+                      {"again": True} if re.search(r"\brepost\b", text) else {})
+    if _MISSED_ASK.fullmatch(text):
+        return Intent("missed_commands")
+    if _MISSED_FORGET.fullmatch(text):
+        return Intent("missed_forget")
+    if _WAITING_AGAIN.fullmatch(text):
+        return Intent("tools_waiting_count", {"again": True, "only_if_waiting": True})
     m = _TOOLQ2_STATE.fullmatch(text)
     if m is not None:
         name = " ".join(str(m.group("name") or "").split())
@@ -59208,42 +59401,65 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
     return None
 
 
-def _run_tools_waiting_count(intent: Intent) -> Result:
-    """"How many tools are waiting for my yes?" - the REAL queue's count.
+def _run_tools_waiting_count(intent: Intent) -> Optional[Result]:
+    """"Does anything need my opinion?" - the REAL queue, each card said again.
 
     Read through `_gate_module()` (the file's one gate door) - the same
     `pending()` list `GET /api/pending` serves and the card-diagnosis lane
-    reads. Nothing is approved, denied or changed here.
+    reads. Nothing is approved, denied or changed here. "Repost the questions"
+    (`again`) also has hands-free mode read every waiting card out once more.
     """
+    again = bool(intent.f.get("again"))
+    soft = bool(intent.f.get("only_if_waiting"))
     try:
         gate = _gate_module()
         waiting = list(gate.pending() or [])
     except Exception:                       # noqa: BLE001 - no gate / unreadable
+        if soft:
+            return None
         return Result("I cannot read this PC's approval queue right now, so I "
                       "will not guess how many cards are waiting. Nothing was "
                       "approved.", intent.name)
     if not waiting:
+        if soft:
+            return None
         return Result("No tool is waiting for your yes right now - the approval "
                       "queue is empty. That covers approval cards only, not a "
                       "question I asked in chat. Nothing was approved.", intent.name)
-    actions = []
-    for row in waiting[:5]:
-        if isinstance(row, dict):
-            # The card's own title ("Atlas wants to delete a file"), never the
-            # internal action name. A title never quotes the card's contents.
-            try:
-                title = str(gate.notice_for(row).get("title") or "")
-            except Exception:               # noqa: BLE001 - an older gate
-                title = ""
-            actions.append(title or str(row.get("action") or "an action"))
+    lines = []
+    detailed = False
+    for number, row in enumerate(waiting[:5], 1):
+        if not isinstance(row, dict):
+            continue
+        # The card's own title ("Atlas wants to delete a file"), never the
+        # internal action name; then who and what, from the card's own words.
+        try:
+            title = str(gate.notice_for(row).get("title") or "")
+        except Exception:                   # noqa: BLE001 - an older gate
+            title = ""
+        try:
+            import jarvis_handsfree
+            details = jarvis_handsfree.who_and_what(row, gate)
+        except Exception:                   # noqa: BLE001 - the title still stands
+            details = ""
+        detailed = detailed or bool(details)
+        line = "%d. %s." % (number, title or str(row.get("action") or "an action"))
+        lines.append(line + (" " + details if details else ""))
     n = len(waiting)
     said = (f"{n} approval card{'' if n == 1 else 's'} "
-            f"{'is' if n == 1 else 'are'} waiting for your yes right now")
-    if actions:
-        said += ": " + "; ".join(actions)
-    said += (" (the Cards list in the app has every one). Nothing was approved "
-             "by this answer.")
-    return Result(said + ("." if not said.endswith(".") else ""), intent.name)
+            f"{'is' if n == 1 else 'are'} waiting for your yes right now:\n"
+            + "\n".join(lines))
+    if n > len(lines):
+        said += "\nAnd %d more." % (n - len(lines))
+    said += ("\nApprove or deny on the card itself (the Cards list in the app has "
+             "every one). Nothing was approved by this answer.")
+    if again:
+        try:
+            import jarvis_handsfree
+            jarvis_handsfree.read_again()
+        except Exception:                   # noqa: BLE001 - the list still answers
+            pass
+    return Result(said, intent.name, private=detailed)
 
 
 def _run_tool_can_do(f: dict) -> Result:
