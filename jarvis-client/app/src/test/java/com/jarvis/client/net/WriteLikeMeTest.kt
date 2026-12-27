@@ -40,6 +40,23 @@ class WriteLikeMeTest {
     }
 
     @Test
+    fun the_meter_is_read_and_an_older_pc_draws_none() {
+        val view = requireNotNull(parse(
+            """{"status":{"available":true},"samples":[],
+                "progress":{"next":"Next: 2 more of work emails.","kinds":[
+                  {"slug":"work_email","label":"Work emails","samples":1,
+                   "line":"2 more and it gets its own style.","fill":0.17},
+                  {"nope":true}]}}"""
+        ))
+        assertEquals(1, view.progress.size)
+        assertEquals("Work emails", view.progress[0].label)
+        assertEquals(1, view.progress[0].samples)
+        assertEquals("Next: 2 more of work emails.", view.next)
+        val old = requireNotNull(parse("""{"status":{"available":true},"samples":[]}"""))
+        assertTrue(old.progress.isEmpty())
+    }
+
+    @Test
     fun an_older_pc_is_null_not_an_empty_page() {
         assertNull(parse("""{"status":{"available":false}}"""))
     }

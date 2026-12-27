@@ -2049,3 +2049,7 @@ select:focus-visible {
 #atlas-offers {
   margin-top: 16px;
 }
+
+/* "Write like me": the piece being offered keeps its own line breaks. */
+.vp-piece { white-space: pre-wrap; max-height: 16em; overflow: auto; }
+.vp-progress progress { width: 100%; }

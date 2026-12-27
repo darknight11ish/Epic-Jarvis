@@ -24,6 +24,7 @@
  * @module voiceprint-settings
  */
 
+import { drawProgress, mountImport } from "./voiceprint-import.js";
 import { mountTraining } from "./voiceprint-training.js";
 
 export const TITLE = "Write like me";
@@ -146,7 +147,10 @@ export function mount(root, {
   const list = node(doc, "div", "vp-list");
   const said = node(doc, "p", "vp-said", "");
   const trainRoot = node(doc, "div", "vp-training");
+  const progressRoot = node(doc, "div", "vp-meter");
+  const importRoot = node(doc, "div", "vp-import");
   let training = null;
+  let importing = null;
 
   const live = () => {
     try { return !isStale(); } catch { return false; }
@@ -167,6 +171,7 @@ export function mount(root, {
     if (!on) said.textContent = STALE;
     else if (said.textContent === STALE) said.textContent = "";
     if (training) training.syncLive();
+    if (importing) importing.syncLive();
   };
 
   let samples = [];
@@ -176,6 +181,7 @@ export function mount(root, {
       const view = parseStatus(body);
       samples = view.samples;
       toggle.checked = view.enabled;
+      drawProgress(progressRoot, body, doc);
       list.textContent = "";
       if (!samples.length) list.append(node(doc, "p", "quiet", EMPTY));
       for (const s of samples) {
@@ -225,12 +231,17 @@ export function mount(root, {
   });
 
   root.append(node(doc, "h3", "", TITLE), node(doc, "p", "quiet", DETAIL),
-              switchLine, detail, trainRoot, area, add, hint, status, said, list);
+              switchLine, detail, progressRoot, trainRoot, area, add, hint, importRoot,
+              status, said, list);
   training = mountTraining(trainRoot, {
     call: (command, args) => boundedInvoke(invoke, command, args),
     confirm, isStale, problemWords, document: doc,
     onChanged: () => { refresh(); },
   });
+  importing = mountImport(importRoot, {
+    invoke, call: (command, args) => boundedInvoke(invoke, command, args),
+    isStale, problemWords, document: doc, onChanged: () => { refresh(); },
+  });
   refresh();
-  return { refresh, samples: () => samples, syncLive, training };
+  return { refresh, samples: () => samples, syncLive, training, importing };
 }

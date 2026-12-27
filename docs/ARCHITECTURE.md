@@ -5074,6 +5074,12 @@ apps, on the same store and the same confirm**, and `tools/check_parity.py`
 carries `learn_edit` in `BACKEND_ONLY` (2026-10-28), so the gap is named
 rather than read as a clean pass it did not earn.
 
+**Bringing in writing from files is on the PC only** (2026-12-27): the files
+are on the PC and are picked in the Windows dialog there
+(`src-tauri/src/voiceprint.rs`), and what they hold is shown on that screen
+alone, so the PC refuses `/api/voiceprint/import*` from any other device. The
+phone shows the same "how far along" meter and says where the import is.
+
 **The engine is `jarvis_voiceprint.py`, and `jarvis_style.py` is left exactly
 as it is.** There was already an earlier version of this idea in
 `jarvis-backend/jarvis_style.py` (`strip_entities`, `exemplars`,

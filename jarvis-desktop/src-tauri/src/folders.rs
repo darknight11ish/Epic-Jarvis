@@ -203,6 +203,16 @@ pub(crate) async fn pick(what: picker::What) -> Result<Option<String>, String> {
         .map_err(|_| "the dialog closed unexpectedly".to_string())?
 }
 
+/// [`pick`] for several writing files at once, on its own thread.
+pub(crate) async fn pick_writing() -> Result<Option<Vec<String>>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(picker::pick_writing());
+    });
+    rx.await
+        .map_err(|_| "the dialog closed unexpectedly".to_string())?
+}
+
 /// Add ONE folder: the owner picks it, then the PC raises one approval card.
 /// Held on a stale link (before the picker even opens).
 #[tauri::command]
@@ -489,8 +499,8 @@ pub(crate) mod picker {
     };
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     use windows::Win32::UI::Shell::{
-        FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST,
-        FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
+        FileOpenDialog, IFileOpenDialog, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST,
+        FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
     };
 
     #[derive(Clone, Copy)]
@@ -514,6 +524,62 @@ pub(crate) mod picker {
         /// your phone…", prepare_file_for_phone). Any type at all - a PDF, a
         /// photo, an archive - so there is no filter, only "it must exist".
         SendFile,
+    }
+
+    /// Several of the owner's own documents and mails, for "Write like me"
+    /// (voiceprint.rs). `Ok(None)` when the owner cancelled.
+    pub fn pick_writing() -> Result<Option<Vec<String>>, String> {
+        // SAFETY: as in `pick` below: this thread is ours, initialised first,
+        // and every COM pointer and string is released.
+        unsafe {
+            let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+            if init.is_err() {
+                return Err(format!("could not open the dialog: {init:?}"));
+            }
+            let out = show_writing();
+            CoUninitialize();
+            out
+        }
+    }
+
+    unsafe fn show_writing() -> Result<Option<Vec<String>>, String> {
+        let fail = |e: windows::core::Error| format!("the dialog failed: {e}");
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).map_err(fail)?;
+        let options = dialog.GetOptions().map_err(fail)?;
+        let types = [COMDLG_FILTERSPEC {
+            pszName: w!("Writing (.txt, .md, .docx, .eml, .mbox)"),
+            pszSpec: w!("*.txt;*.md;*.docx;*.eml;*.mbox"),
+        }];
+        dialog.SetFileTypes(&types).map_err(fail)?;
+        dialog
+            .SetTitle(w!("Choose documents or saved mail you wrote"))
+            .map_err(fail)?;
+        dialog
+            .SetOptions(
+                options
+                    | FOS_ALLOWMULTISELECT
+                    | FOS_FORCEFILESYSTEM
+                    | FOS_FILEMUSTEXIST
+                    | FOS_PATHMUSTEXIST,
+            )
+            .map_err(fail)?;
+        if let Err(e) = dialog.Show(None) {
+            if e.code() == ERROR_CANCELLED.to_hresult() {
+                return Ok(None);
+            }
+            return Err(fail(e));
+        }
+        let items = dialog.GetResults().map_err(fail)?;
+        let mut paths = Vec::new();
+        for index in 0..items.GetCount().map_err(fail)? {
+            let item = items.GetItemAt(index).map_err(fail)?;
+            let raw = item.GetDisplayName(SIGDN_FILESYSPATH).map_err(fail)?;
+            let path = raw.to_string();
+            CoTaskMemFree(Some(raw.0 as *const _));
+            paths.push(path.map_err(|e| format!("a chosen path could not be read: {e}"))?);
+        }
+        Ok(Some(paths))
     }
 
     /// `Ok(None)` when the owner cancelled.
@@ -680,6 +746,10 @@ pub(crate) mod picker {
                 | What::SkillZip
                 | What::SendFile
         );
+        Err("choosing a folder or a file needs the Windows dialog".to_string())
+    }
+
+    pub fn pick_writing() -> Result<Option<Vec<String>>, String> {
         Err("choosing a folder or a file needs the Windows dialog".to_string())
     }
 }

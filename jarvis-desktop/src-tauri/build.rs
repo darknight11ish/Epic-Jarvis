@@ -1513,6 +1513,9 @@ fn main() {
             // edit, add or remove a kind) on a route the Rust picks itself.
             "voiceprint_training",
             "voiceprint_action",
+            // Bringing in writing from files the owner picks (2026-12-27).
+            "voiceprint_import_status",
+            "voiceprint_import_start",
             // Interrupting by talking and "One moment." (voice_flow.rs):
             // ask for one utterance to be checked, read the status's `flow`
             // block, fetch the clip. Quickbar only; none records anything.

@@ -2374,6 +2374,8 @@ permissions = [
   "allow-voiceprint-set-enabled",
   "allow-voiceprint-training",
   "allow-voiceprint-action",
+  "allow-voiceprint-import-status",
+  "allow-voiceprint-import-start",
 ]
 
 [[set]]

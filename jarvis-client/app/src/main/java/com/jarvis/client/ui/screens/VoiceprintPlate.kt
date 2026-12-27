@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -77,6 +78,21 @@ internal fun VoiceprintPlate(
             )
         }
         Text(WriteLikeMe.SWITCH_DETAIL, style = MaterialTheme.typography.bodySmall)
+        val meter = view?.progress.orEmpty()
+        if (meter.isNotEmpty()) {
+            Text(WriteLikeMe.PROGRESS_TITLE, style = MaterialTheme.typography.titleSmall)
+            for (kind in meter) {
+                Text(
+                    "${kind.label}: ${kind.samples} kept. ${kind.line}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                LinearProgressIndicator(progress = { kind.fill }, modifier = Modifier.fillMaxWidth())
+            }
+            view?.next?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(WriteLikeMe.IMPORT_ON_PC, style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it; problem = null },

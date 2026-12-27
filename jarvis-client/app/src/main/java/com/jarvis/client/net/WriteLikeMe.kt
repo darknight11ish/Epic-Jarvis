@@ -53,6 +53,17 @@ object WriteLikeMe {
     const val ADD_SAID = "Kept on this PC, with names and numbers removed."
     const val FORGET_SAID = "That sample is gone."
 
+    // How far along each kind is, and where writing from files is brought in.
+    // The meter's lines are the PC's own (jarvis_voiceprint.progress); the file
+    // import is on the PC, where the files are.
+    const val PROGRESS_TITLE = "How far along each kind is"
+    const val IMPORT_ON_PC =
+        "To bring in writing from documents, saved mail or a ChatGPT or Claude export, open " +
+            "Write like me in Settings on your PC."
+
+    /** One kind of writing on the meter. [fill] is 0 to 1. */
+    data class Progress(val label: String, val samples: Int, val line: String, val fill: Float)
+
     /** One sample the PC has already stripped. */
     data class Sample(val id: String, val text: String, val kind: String)
 
@@ -62,6 +73,8 @@ object WriteLikeMe {
         val count: Int,
         val message: String,
         val scrubber: Boolean,
+        val progress: List<Progress> = emptyList(),
+        val next: String = "",
     )
 
     private fun JsonObject.text(key: String): String? =
@@ -90,12 +103,23 @@ object WriteLikeMe {
         }
         val count = (body["count"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: samples.size
         val message = if (samples.isEmpty()) EMPTY else oMessage(body)
+        // Absent from an older PC: nothing is drawn.
+        val meter = body["progress"] as? JsonObject
+        val progress = ((meter?.get("kinds") as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { row ->
+            val o = row as? JsonObject ?: return@mapNotNull null
+            val label = o.text("label") ?: return@mapNotNull null
+            val kept = (o["samples"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: 0
+            val fill = (o["fill"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: 0.0
+            Progress(label, kept, o.text("line") ?: "", fill.coerceIn(0.0, 1.0).toFloat())
+        }
         return View(
             enabled = status.flag("enabled"),
             samples = samples,
             count = count,
             message = message,
             scrubber = status.flag("scrubber") || (status["scrubber"] as? JsonPrimitive) == null,
+            progress = progress,
+            next = meter?.text("next") ?: "",
         )
     }
 
