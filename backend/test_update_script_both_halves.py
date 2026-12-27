@@ -158,7 +158,7 @@ def main() -> int:
           and "HALF DONE: the desktop app is on the newer 2.0.0" in out,
           (code, calls, out[-900:]))
 
-    last = "UNDO:Update undone: Atlas is back on 1.0.0. Your data was not touched."
+    last = "UNDO: Update undone: Atlas is back on 1.0.0. Your data was not touched."
     code, out, calls, lines = run(tool_exit=1, tool_says=last)
     check("a failed backend half never touches the app",
           code == 1 and calls == [], (code, calls, out[-600:]))

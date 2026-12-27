@@ -126,7 +126,10 @@ jobs:
           [ "$count" -gt 0 ] || every "no changed files were listed"
           [ "$count" -lt 3000 ] || every "3000 or more files changed (the list may be cut)"
           pick() {
-            if printf '%s\n' "$files" | grep -qE "$2"; then v=true; else v=false; fi
+            # A here-string, never a pipe: grep -q stops at its first match,
+            # the writer then dies of SIGPIPE, and pipefail turned that into
+            # "no match" - so a big pull request could skip a required job.
+            if grep -qE "$2" <<<"$files"; then v=true; else v=false; fi
             echo "$1=$v" >> "$GITHUB_OUTPUT"
             echo "$1: $v"
           }

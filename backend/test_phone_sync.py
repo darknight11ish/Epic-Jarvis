@@ -46,8 +46,12 @@ import jarvis_schedule as S  # noqa: E402
 FAILS = []
 
 
+COUNT = []
+
+
 def check(name, cond, detail=""):
-    print(("  ok   " if cond else "  FAIL ") + name + (f"  [{detail}]" if detail and not cond else ""))
+    COUNT.append(name)
+    print(("ok    " if cond else "FAIL  ") + name + (f"  [{detail}]" if detail and not cond else ""))
     if not cond:
         FAILS.append(name)
 
@@ -263,7 +267,7 @@ Handler(P.PATH, json.dumps({"items": []}).encode()).do_POST()
 check("an empty send is fine", Handler.sent == (200, {"ok": True, "results": []}), Handler.sent)
 
 print()
+print(f"{len(COUNT) - len(FAILS)} passed, 0 skipped, {len(FAILS)} failed")
 if FAILS:
-    print(f"{len(FAILS)} FAILED: {FAILS}")
+    print("failed: " + ", ".join(FAILS))
     sys.exit(1)
-print("all passed")

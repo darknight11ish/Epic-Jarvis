@@ -3,7 +3,7 @@
 The owner's feature list, as data: 211 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 1696d9c34df1a3ed78d96670d3d59d835a5fe9f520bfa0aab5a789df56563730); the apps' Features pages read their own
+`features/features.json` (sha256 a58a55abc31e4547becfed82eb0601cce490f7bc7110ab46c1ecbd669c0138f7); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "1696d9c34df1a3ed78d96670d3d59d835a5fe9f520bfa0aab5a789df56563730"
+SOURCE_SHA256 = "a58a55abc31e4547becfed82eb0601cce490f7bc7110ab46c1ecbd669c0138f7"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -287,7 +287,7 @@ FEATURES = (
         "group": "Talking",
         "title": "The morning briefing",
         "what": "A short brief with your calendar, your new email and the weather.",
-        "where": "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, Work, Morning briefing. Phone: Brain, Money and time, Morning briefing.",
+        "where": "PC: Settings, Morning briefing, to set it up; the latest one is in Brain, My day, Morning briefing. Phone: Brain, Money and time, Morning briefing.",
         "asks": "Setting one up repeats, so it raises one card. \"Brief me now\" raises none.",
         "limit": "Shows the count and the senders of new email unless you choose the count only.",
         "surface": "both",
@@ -299,18 +299,18 @@ FEATURES = (
         "group": "Talking",
         "title": "Timers, alarms, reminders and lists",
         "what": "Jarvis keeps your timers, alarms, reminders, to-do lists and the standby schedule on this PC, and shows them to the phone too.",
-        "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Tasks, Coming up and the HUD's Reminders panel (#rail-reminders).",
+        "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, My day, Coming up and the HUD's Reminders panel (#rail-reminders).",
         "asks": "A plain timer, a one-time reminder, a repeating reminder, an alarm and the standby schedule need no card. The morning briefing and \"tell me when\" raise one.",
         "limit": "The PC is the clock. When one goes off, while Jarvis is running on the PC it shows a Windows notification: an alarm keeps ringing, a reminder or timer shows once. With the Jarvis app fully closed no notification appears then, but the job is kept and shows when it opens; a late alarm rings only if at most 10 minutes late, after that it is a quiet missed note. The phone shows the same job as an Android notification while connected, and also rings its own copy with the PC off - only of what it saw when it was last connected. The morning briefing and \"tell me when\" raise one approval card.",
         "surface": "both",
-        "covers": ["brain.work.coming-up", "timers-reminders"],
+        "covers": ["brain.tab.myday", "brain.work.coming-up", "timers-reminders"],
     },
     {
         "id": "reminder-asks",
         "group": "Talking",
         "title": "A reminder that asks you a question",
         "what": "A reminder can ask you a question in your own words, with up to three buttons you wrote yourself - each one records the answer, marks the reminder done, or snoozes it - and the answer is written where you chose: the reminder's own history, today's Obsidian note, a goal's progress or a habit tick.",
-        "where": "HUD, Reminders (or Brain, Tasks, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
+        "where": "HUD, Reminders (or Brain, My day, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
         "asks": "No card, either way: answering is a log line, like ticking a to-do item, and it decides nothing about anything else.",
         "limit": "The PC is the clock and it draws the question; your phone shows its buttons only while it is connected. With the PC out of reach the phone rings its own copy with the question and no buttons. Answering from the phone needs it unlocked, because the answer writes a personal record; a locked screen shows a generic phrase. A button cannot open a file or a page yet. The Obsidian note is written only when a vault is set up, and goal progress and habit ticks wait for those two records to exist on this PC - each says so in one sentence and the answer is still kept.",
         "surface": "both",
@@ -346,7 +346,7 @@ FEATURES = (
         "group": "Talking",
         "title": "Today",
         "what": "Your own cards for the day in one place, gathered from the lists the PC already keeps.",
-        "where": "PC: Brain, Work, Today. Phone: Brain, Money and time, Today.",
+        "where": "PC: Brain, My day, Today. Phone: Brain, Money and time, Today.",
         "asks": "No card; adding one is held while the connection is catching up.",
         "limit": "It only gathers cards the PC's own lists already hold; a card added while the connection catches up follows that card's own rule.",
         "surface": "both",
@@ -1400,7 +1400,7 @@ FEATURES = (
         "id": "jarvis-calendar",
         "group": "Home",
         "title": "Atlas Calendar",
-        "what": "Your own calendar, kept by Jarvis on this PC: the events you add are shown beside Google Calendar and iCal, never sent to either, and never synced out. Ask \"when am I free Thursday?\" in chat or Live for your free time. When Atlas reads an email or picture with a date in it, it offers to add it, and you approve it on a card. With the calendar write tool on, you can ask Atlas to add, change or remove one event on the Atlas or your Google calendar, each on its own card.",
+        "what": "Your own calendar, kept by Jarvis on this PC: the events you add are shown beside Google Calendar and iCal, never sent to either, and never synced out. Ask \"when am I free Thursday?\" in chat or Live for your free time. When Atlas reads an email or picture with a date in it, it offers to add it, and you approve it on a card. With the calendar editing tool on, you can ask Atlas to add, change or remove one event on the Atlas or your Google calendar, each on its own card.",
         "where": "Settings, Atlas Calendar - the one switch. The calendar itself is the Calendar card in the HUD (month, week and day views), and the phone's Calendar screen. Adding, changing or deleting an event is that card, not Settings.",
         "asks": "Adding, changing or deleting ONE of your own events raises no card: it writes one row on your own PC and has no bulk form. Turning the whole calendar off is instant and keeps every event.",
         "limit": "Local only: no Google sync, no invitations, no sharing, and no reminder ringing yet (the reminder time is stored for later). The Calendar screen changes a repeating event as a whole series; to skip or move just one date, say it in chat or Live (\"skip gym on Friday\").",
@@ -1469,7 +1469,7 @@ FEATURES = (
         "group": "Home",
         "title": "News headlines, and pages that change",
         "what": "Headlines from news feeds you name, and a note when a web page you are watching changes its text.",
-        "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Tasks, Coming up, and tells you on the PC and the phone.",
+        "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, My day, Coming up, and tells you on the PC and the phone.",
         "asks": "One card when you add a feed, and one when you set up a watch, each showing the whole address and saying what will be read. Removing a feed, or ending a watch, is instant with no card.",
         "limit": "Up to ten feeds, and up to five headlines from each. A watch keeps only a short fingerprint, so it knows that something changed but never keeps or shows you the page's words, and it runs for up to 90 days. Neither can reach this PC or your own network addresses, both are outside text and are never saved as facts about you, and neither ever follows a link or acts on what it reads.",
         "surface": "both",
@@ -1663,7 +1663,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Appearance",
         "what": "The theme, the face Jarvis wears, and the colour for each state.",
-        "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a Reminders button took its place there on 2026-11-02).",
+        "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a button took its place there on 2026-11-02, called My day since 2026-12-27).",
         "asks": "No card - a look changes at once.",
         "limit": "Look-and-behaviour options are shared with your phone; sharpness and frame rate stay per device.",
         "surface": "both",
@@ -1836,8 +1836,8 @@ FEATURES = (
         "id": "work-tab",
         "group": "The PC itself",
         "title": "The Work tab",
-        "what": "The container for focus, chatbots, today, widgets, goals, quiz and the rest; each has its own screen and rules. Coming up, Background jobs and past approvals are on the Tasks tab.",
-        "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
+        "what": "The container for focus, chatbots, widgets, coaches, quiz and the rest; each has its own screen and rules. Background jobs and past approvals are on the Tasks tab.",
+        "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Quiz me on a text and My study decks under Your learning.",
         "asks": "No card.",
         "limit": "A container of screens, not a permission; every task inside keeps its own cards.",
         "surface": "both",

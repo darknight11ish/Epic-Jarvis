@@ -242,6 +242,13 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/MenuPlaces.kt",
         "must_contain": '"models" to "brain.model.models",',
     },
+    "brain.tab.myday": {
+        "name": "My day (rail tab)",
+        "why": ("A layout difference: the phone has My day as its own screen "
+                "(RemindersScreen.kt), not as a Brain tab."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/net/Reminders.kt",
+        "must_contain": 'const val TITLE = "My day"',
+    },
     "brain.tab.work": {
         "name": "Work (rail tab)",
         "why": "A layout difference: the phone draws the Work plates directly on the Brain.",

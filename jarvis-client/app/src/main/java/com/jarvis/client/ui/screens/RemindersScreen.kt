@@ -109,6 +109,11 @@ internal fun RemindersScreen(
     onBack: () -> Unit,
     /** "Help with this" on a to-do row: put these words in the chat box (never sent). */
     onHelp: (String) -> Unit = {},
+    /** The calendar card on Today. Null when this screen was given no way in. */
+    onOpenCalendar: (() -> Unit)? = null,
+    /** A tab somebody asked for ("open reminders"), and its acknowledgement. */
+    askedTab: String? = null,
+    onAskedTabShown: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -130,6 +135,14 @@ internal fun RemindersScreen(
     // Which of the two choices is on show. Saved by value, so a rotation comes
     // back on the same one instead of jumping to the reminders.
     var tab by rememberSaveable { mutableStateOf(Reminders.DEFAULT_TAB) }
+    LaunchedEffect(askedTab) {
+        if (askedTab != null) {
+            tab = Reminders.tabOf(askedTab)
+            onAskedTabShown()
+        }
+    }
+    // "Show or hide menus": a card hidden in Brain is hidden here too.
+    val menus by JarvisRuntime.menus.view.collectAsState()
     var todoText by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     var modeBusy by remember { mutableStateOf(false) }
@@ -299,7 +312,36 @@ internal fun RemindersScreen(
             }
             Gap(12)
 
-            if (tab == Reminders.TAB_TODO) {
+            if (tab == Reminders.TAB_TODAY) {
+                // ------------------------------------------------------ today ---
+                // The same three blocks the Brain draws, on one page: the
+                // briefing, the owner's own Today cards, and the calendar. Each
+                // reads and writes through its own existing code.
+                if (menus.shows("brain.work.briefing")) {
+                    BriefingSection(
+                        canAct = canAct,
+                        privateHidden = privateHidden,
+                        showPrivateBusy = showPrivateBusy,
+                        onShowPrivate = onShowPrivate,
+                        menus = menus,
+                    )
+                }
+                if (menus.shows("brain.work.today")) {
+                    TodaySection(
+                        canAct = canAct,
+                        privateHidden = privateHidden,
+                        showPrivateBusy = showPrivateBusy,
+                        onShowPrivate = onShowPrivate,
+                    )
+                }
+                if (onOpenCalendar != null) {
+                    CalendarSection(
+                        canAct = canAct,
+                        privateHidden = privateHidden,
+                        onOpen = onOpenCalendar,
+                    )
+                }
+            } else if (tab == Reminders.TAB_TODO) {
                 // -------------------------------------------- the to-do list ---
                 Section(Reminders.TAB_TODO) {
                     Plate {

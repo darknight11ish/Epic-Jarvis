@@ -566,7 +566,7 @@ _NOTES_NOTE = "Your notes are in the Brain window, under Notes."
 #: nothing opened (2026-12-25). Same shape as the notes words: the Brain opens
 #: and the answer says where the list is inside it.
 _REMINDERS_WORDS = frozenset({"reminders", "my reminders", "coming up"})
-_REMINDERS_NOTE = "Your reminders are in the Brain window, under Tasks, in Scheduled."
+_REMINDERS_NOTE = "Your reminders are in the Brain window, under My day, in Coming up."
 
 
 def _settings_section_words(key: str) -> Optional[str]:

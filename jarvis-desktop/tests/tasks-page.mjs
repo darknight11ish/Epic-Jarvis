@@ -59,16 +59,20 @@ check("the report ends with what the run said", () => {
 const HTML = read("src/brain.html");
 const JS = read("src/brain.js");
 
-check("Coming up, Background jobs and Activity are on the Tasks tab, not Work", () => {
-  const tasks = HTML.slice(HTML.indexOf('id="view-tasks"'), HTML.indexOf('id="view-work"'));
-  for (const id of ["coming-up-card", "jobs-card", "activity-card"]) {
+check("Background jobs and Activity are on the Tasks tab; Coming up is on My day", () => {
+  const tasks = HTML.slice(HTML.indexOf('id="view-tasks"'), HTML.indexOf('id="view-myday"'));
+  const myday = HTML.slice(HTML.indexOf('id="view-myday"'), HTML.indexOf('id="view-work"'));
+  for (const id of ["jobs-card", "activity-card"]) {
     assert.ok(tasks.includes(`id="${id}"`), `${id} is not in view-tasks`);
     assert.equal(HTML.split(`id="${id}"`).length, 2, `${id} appears more than once`);
   }
+  assert.ok(myday.includes('id="coming-up-card"'), "Coming up is not on My day");
+  assert.equal(HTML.split('id="coming-up-card"').length, 2, "Coming up appears more than once");
+  assert.ok(tasks.includes('id="tasks-open-myday"'), "no way from Scheduled to My day");
 });
 
 check("every card on the tab belongs to one of the four parts", () => {
-  const tasks = HTML.slice(HTML.indexOf('id="view-tasks"'), HTML.indexOf('id="view-work"'));
+  const tasks = HTML.slice(HTML.indexOf('id="view-tasks"'), HTML.indexOf('id="view-myday"'));
   const parts = ["now", "scheduled", "history", "approvals"];
   for (const part of parts) {
     assert.ok(tasks.includes(`data-part-pick="${part}"`), `no button for ${part}`);
