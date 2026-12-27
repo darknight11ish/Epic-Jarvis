@@ -9,6 +9,8 @@
  * recording go in only when the person presses them.
  */
 
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
+
 const S = window.Stories;
 const A = window.StoriesAudio;
 
@@ -1007,6 +1009,10 @@ function renderCenter(text) {
   const tools = make("div", { class: "sw-row sw-bar" }, $write.talk, split, focus,
     button("A-", () => setSize(-1), "st-btn", { "aria-label": "Smaller writing" }),
     button("A+", () => setSize(1), "st-btn", { "aria-label": "Bigger writing" }),
+    button(SHARE_BUTTON, () => openShareCopy({
+      kind: "page", id: `${W.page.person}/${W.page.id}`,
+      invoke: (command, args) => window.__TAURI__.core.invoke(command, args),
+    }), "st-btn", { title: "Shows exactly what would leave. Atlas sends nothing." }),
     make("span", { class: "sw-grow" }), $write.saved);
   $write.scroller = make("div", { class: "sw-sheet" }, W.text, reading);
   $write.read = make("div", { class: "sw-readbar" });

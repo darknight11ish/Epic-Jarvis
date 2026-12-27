@@ -7322,7 +7322,7 @@ message or after five minutes, and a half written message in the box is kept.
 [{id, label}]}]}`; `POST /api/answer-buttons` takes ONE key per body
 (`{"count": "3"}`) and answers `{"ok", "said", ...state}`, or 400 for a key or
 value it does not know. Same token and origin checks as `/api/answer-style`,
-whose install() adds both routes. Eight keys, all cardless:
+whose install() adds both routes. Twelve keys, all cardless:
 
 | key | values (default first) | what it does |
 |---|---|---|
@@ -7334,6 +7334,17 @@ whose install() adds both routes. Eight keys, all cardless:
 | other | on, off | on: choices carry `"other": "Something else"` |
 | kinds | all, choices | choices: no slider and no Do it / Not now |
 | layout | auto, row, list | sent as `"layout"`; auto stacks choices and puts the rest side by side |
+| again | on, off | the answer's menu offers Try again, Shorter, Simpler, More detail (newest answer only) |
+| follow | off, on | those four also sit in a small row under the newest answer |
+| reply | on, off | Reply in the menu, Edit under your messages, Reply to part |
+| side | on, off | "Side chat from here" in the menu: `POST /api/history/fork` up to that answer |
+
+The last four (the quiet chat tools, 2026-12-26) never reach the model. The
+state also carries `"follow_ups": [{id, label, send}]`: the words each of those
+buttons sends as the owner's next typed message, each saying not to act again. An
+app whose PC sends no `follow_ups` shows none of the new tools. The PC's main
+window reads this route (`hud_get`) and branches through `hud_history_act`
+(`fork`, the turn's number in `other`).
 
 So a choices line can read `{"kind":"choices","options":["Rome","Paris","Oslo"],
 "pick":0,"other":"Something else","layout":"row"}`; up to six options. The apps
@@ -7341,12 +7352,13 @@ draw the pick with a star, and "Something else" sends nothing - it only clears
 the row (the desktop also puts the cursor in the box). Count, detail, pick and
 often add one sentence to the style note before the newest question, never on
 a spoken turn, and nothing when all four are on auto. Chat: "turn off/on answer
-buttons", and with standing words ("always", "from now on", "every time") "give
+buttons", "turn off/on" the "follow up buttons", "try again buttons", "edit and
+reply buttons" or "side chats", and with standing words ("always", "from now on", "every time") "give
 me 3 options", "give me choices more often", "options less often", "pros and
 cons for each option", "just the option names", "short options", "recommend an
 option", "don't recommend an option"; plain "give me 3 options" stays a request
 for the current answer. The
-settings registry has the same eight rows (`answer_buttons_<key>`), so
+settings registry has the same twelve rows (`answer_buttons_<key>`), so
 `change_setting` and "what is the answer button arrangement?" work too.
 
 **Asking before a big task** (2026-12-16, `jarvis_big_ask.py`, the owner's pick
@@ -13301,6 +13313,8 @@ words too (`"Erase the words" cannot reach into an older backup ...`).
 | `POST /api/backup/commit` `{"id", "code"}` | **The owner says he has kept the code, and the PC writes the file** (2026-10-14; **rule changed 2026-10-24**). **TWO callers may finish a run** (2026-10-24): (a) **the device that MINTED it** - `prepare` records the caller's `handler._jarvis_device` identity in the live run ("pc", "shared", or a paired device's id: the same identity `jarvis_devices` stamps on every request and `jarvis_chatbot_limits` reads, never a new header), and a `commit` whose identity matches is the phone's own finish press (ONE TAP after the tick, with no step on the PC); or (b) **this PC** typing the same code (`finish_phone_backup`, the fallback for a run left waiting). **Any OTHER paired device that holds or has learned the code is refused 403** `{"ok": false, "other_device": true, "error": "That backup was started on another device, so nothing was written and your folder is unchanged. Finish it on the phone that started it, or on your PC (Settings, Backups)."}` - it writes **NOTHING**, leaves the folder byte-for-byte unchanged, and does **NOT spend the run**, so its real finisher can still use it. The device is checked BEFORE the code, so a device that may not finish a run cannot use 400-vs-403 as a code oracle. **The fallback that must stay, said plainly:** a run whose asker identity was never recorded - a direct in-process call (the tests), or a backend with no `jarvis_devices`, where the token wrapper that stamps `_jarvis_device` never ran - cannot be bound, so possession of the live code still decides for it (`jarvis_backup.request_commit`'s own docstring). The old **403** `{"ok": false, "pc_only": true, "error": "The backup is written on your PC, ..."}` stays GONE: the phone that minted the run is not refused. What does not change is where the write happens - on the PC's disk, by the PC's backend, into the folder the owner chose on the PC. The code must be the one `prepare` minted and must still be inside `PENDING_TTL_S`; the comparison is cleaned the way the owner would type it (uppercase, hyphens and spaces dropped), so the four-groups-of-five form and the bare 20 characters are the same code. A **wrong or missing** code: **400**, the run stays open so a typo can be corrected, **nothing written**. An **expired or never-started** run: **409**, the run is dropped, **nothing written**. On success: 200 `{"ok", "name", "at", "counts", "size", "folder", "keep", "recovery_code", "message"}`, the file being made with **that same code** (`backup_now(code=...)`) - so the code the owner kept is the code that opens what landed. Any failure (a full disk, a refusal by the module, or no folder at commit - **409** `NO_FOLDER`) records `last_attempt.ok: false` and writes nothing. The run is **CLAIMED under the module's lock BEFORE the file is written**: two presses - from one app or from both, or the phone and the PC's fallback at once - write ONE file (the second is the 409 above), where before both could pass the check and write two files with the same code, the second one's retention pass pushing an older, still-openable backup out of the five kept. The `id` is sent but **never compared**, so the PC's fallback needs nothing from the phone but the code the owner wrote down. **The phone's half** (§45.5): after `prepare` showed the code and the owner ticked "I have written this code down somewhere safe", its finish button is this call; the screen says "Nothing has been written yet" until the answer says a file landed, and only then "Your PC wrote the backup". **What the guard does NOT close:** a caller holding a paired token can `prepare` (as itself) and then `commit` as the device that minted that same run, so it can still churn the kept backups (§45.6) - the guard stops a DIFFERENT device finishing a run it did not mint, not a token holder making its own. **Residual risk, accepted by the owner on 2026-10-24:** the tick is a client-side promise inside the phone app, not a check by the PC, so a modified or misused paired phone could commit without the code ever being kept - which writes a backup nobody can open and pushes the oldest of the five kept out. **What stays PC-only:** choosing the folder, restoring, listing files and deleting older copies (§45.5; `tools/check_parity.py` has this route as `ported`). |
 | `POST /api/backup/restore/preview` `{"name", "code"}` | Decrypts to read the backup's own `manifest.json` - counts and its date, never any other content. Changes nothing. **400** `{"wrong_code": true}` for a code that does not open it. This PC only. |
 | `POST /api/backup/delete-older` `{}` | **"Delete older backups now"**, offered by both apps after an "Erase the words" (2026-09-30): erased words can still be readable in a backup made before the erase. This PC only (**403** otherwise). **202** while ONE approval card waits (action `change_own_config`, the folder card's own; the card says how many files go and that it cannot be undone). Approved: one FRESH backup is made first (a new recovery code, returned once in `last_delete_older.fresh_backup`), then every other backup file in the folder is deleted; if the fresh one cannot be made, nothing is deleted. **409** with no folder or no backups. The outcome is in `GET /api/backup` as `last_delete_older` (`outcome` `deleted`\|`denied`\|`timed_out`\|`withdrawn`\|`refused`\|`failed`, `deleted`, `message`, `fresh_backup`) and `pending_delete_older_card`. |
+| `POST /api/backup/stories` `{"on": bool}` | **"Also back up my story folders"** (2026-12-27). This PC only (**403**). Off: **200** at once, and a waiting card is withdrawn. On: **202** while ONE approval card waits (`change_own_config`), **200** if already on. While on, each "Back up now" (and a phone run finished on the PC) writes a second locked file beside the backup, the same name ending `.stories`, opened by the same recovery code; the manifest's `stories` says `{files, bytes, unreadable}` or `{left_out: reason}`. Copies are kept for the newest two backups, and the last copy is never removed until a newer backup has one. A backup finished from the phone, and the safety backup before a restore, leave it out. `GET /api/backup` carries `stories` (`on`, `waiting`, `desk`, `files`, `bytes`, `words`, `keep`, `newest_with_copy`). |
+| `POST /api/backup/restore/stories` `{"name","code"}` | Unpacks that backup's story copy into a **new** folder. This PC only (**403**), no card: nothing already there is changed. **404** if that backup has no copy; **400** for a wrong code or a cut or changed file, leaving no new folder. **200** `{files, folder, message}`. A restore never touches the story folder. |
 | `POST /api/backup/restore` `{"name", "code"}` | **202** while ONE approval card waits, action **`restore_backup`** - in `jarvis_owner_check.PC_ONLY_ACTIONS`, so it ALWAYS needs Windows Hello and is ALWAYS refused from any device but this PC, whatever the gate's own risk table says (the same mechanism `loosen_what_asks_first` uses;
 `enable_reading_tool` LEFT that list on 2026-11-10 and is a RISKY card instead). From anything but this PC it is refused **up front, before the body is read** - **403** `{"ok": false, "pc_only": true, "error": "Restoring has to be done in Jarvis on your PC, so nothing was restored. Open Jarvis there, then Settings, Backups."}` - and never with the 202 above, which promises a Windows Hello card that such a caller can never approve (2026-10-10; the same words are on `/api/backup/restore/preview`). **Its card must not NAME a file `jarvis_gate.py` protects** (`jarvis_hud.py` among them): the card is what the gate is handed as its prompt, and a prompt naming one is refused at tier `never` before any card exists, so nobody is ever asked - the card says "the .py files in the folder Jarvis runs from", not the file's name, and `backend/test_backup.py` holds it against the gate's own `_PROTECTED` list. A refusal is recorded in `last_restore` with `outcome: "refused"`, the next step in plain words in `message` (the desktop's Settings, Backups shows that), and the technical reason - which tier, and the gate's own sentence - in `why`, for a bug report. On approval: Jarvis backs up the CURRENT state first, automatically, with a FRESH one-time recovery code (returned in the outcome exactly once), so the restore itself can be undone - then writes the backup's files back. Restore only adds and overwrites; it never deletes a file that is not in the backup. From 2026-10-05 it also writes the archive's `source/*.py` back into the folder the module runs from, so the CODE comes back with the data - and the card says plainly that restoring an OLDER backup therefore puts back the older program and undoes updates applied since, naming `apply-patches.ps1`. **Since 2026-10-20 (ruling 8.1, §45.4b): the safety backup must be VERIFIED ON DISK before one live file is touched** - present, not empty, its own `JBAK1` shape, the size that was written, it opens with its code, and its manifest reads back; anything else refuses the restore with nothing changed, `reason: "safety_unverified"` in `last_restore` and in the audit's `backup.restore.card`, and the plain sentence "the safety backup could not be made first, so nothing was restored". The outcome's `restored` block names the EXACT files put back (`databases`, `settings_files`, `notes_files`, `voice_files`, `source_files`, `framework_toml`, `keys`), not just counts. |
 
@@ -20150,6 +20164,29 @@ the exact service, host and model. `chatbots[].kind` is `"api"` for these,
 | `xai_api` | Grok (xAI API) | `https://api.x.ai/v1` | `grok-4.6` | host yes (xai-sdk-python); the `/v1/chat/completions` path seen in xAI's own client (xai-org/grok-build), **not** in its API reference (blocked) |
 | `openrouter_api` | OpenRouter (API) | `https://openrouter.ai/api/v1` | `openai/gpt-5-mini` | yes - OpenRouterTeam/typescript-sdk |
 | `groq_api` | Groq (API) | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` | yes - groq/groq-python |
+| `anthropic_api` | Claude (Anthropic API) | `https://api.anthropic.com/v1` | `claude-opus-5-6` | yes - Anthropic's own Messages API docs (2026-12-26) |
+| `gemini_api` | Gemini (Google API) | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.8-flash` | yes - Google's OpenAI-compatibility page (2026-12-26). Google uses what is sent on its FREE tier to improve its products; the card says so |
+| `poe_api` | Poe (API) | `https://api.poe.com/v1` | `Claude-Sonnet-4.6` | yes - creator.poe.com (2026-12-26). Charges in points, so it has **no default price**: it is not used until the owner sets one |
+| `custom_api` | the owner's own name for it | `[chatbot] custom_api_url` (https only) | `[chatbot] custom_api_model` | **not checked**: the owner typed it. The key is kept under the host's name, so it is never sent to another address. No default price and no answer-length cap, so the money check assumes the longest answer |
+
+**Claude's own API (2026-12-26, the owner's "Yes, as an option").** The one
+service NOT spoken to as Chat Completions: `Preset.protocol` is `"messages"`,
+so `ApiChatbot` sends Anthropic's own Messages API request - `POST
+<base>/messages`, the key in `x-api-key`, `anthropic-version: 2026-10-21`,
+`{"model", "max_tokens", "messages"}` with any system text in `system`, and
+nothing else (no temperature, no stream, no fallback to another model) - and
+reads the answer from its `text` blocks only; a `refusal` stop ends in plain
+words (`code: "refused"`) and is never shown as an answer. Its usage counts
+cache writes and reads at the full input price, the cautious direction for a
+limit. Prices: Anthropic's pricing page, read 2026-12-26 (Opus 5.6 $4 / $20,
+Sonnet 5.6 $2 / $10, Haiku 5.5 $0.10 / $0.50 per million). It answers cloud
+help, second opinions, quizzes and chatbot conversations; a chat cloud LANE
+relays the Chat Completions stream as it is, so while Claude is the chosen
+service the lane is refused (`lane_state().problem` is `LANE_NOT_CHAT`) and
+the turn is answered on this PC. It is also the code route
+`anthropic_direct` (`jarvis_cloud_kinds.ROUTES`). Off until the owner saves
+his own key: `py -3 jarvis_chatbot_api.py key claude`, or Settings, Chatbot
+API keys.
 
 The default models are a cheap first choice, **not checked against any
 price list**. `<id>_model = "..."` under `[chatbot]` in
@@ -20158,7 +20195,7 @@ so a card and its conversation always name the same model.
 
 **Keys (rule 3).** Windows Credential Manager, one entry per service
 (`Jarvis Backend/OpenAI API key`, `.../DeepSeek API key`, `.../Mistral AI
-API key`, `.../xAI API key`, `.../OpenRouter API key`, `.../Groq API key`),
+API key`, `.../xAI API key`, `.../OpenRouter API key`, `.../Groq API key`, `.../Anthropic API key`),
 through the same `jarvis_token_store` code as the web-search keys. Entered
 on the PC only, one line in PowerShell in Jarvis's folder (the key is
 pasted at a hidden prompt):
@@ -20408,8 +20445,7 @@ a promise, not an estimate), asking OpenRouter for its real cost on every
 answer (its "usage accounting" request field, not checked), and checking
 the default prices against each company's price page.
 
-Starting a conversation by saying it ("ask Gemini for me about ...") -
-today only the form starts one; task notes to a running conversation ("ask
+Task notes to a running conversation ("ask
 it about X too"); the two-card version's
 measurements; checking the selectors of every website on the owner's PC (the
 self-checks in §87.4 and §87.5).
@@ -20723,6 +20759,53 @@ phone's Settings, the same row (`net/HandoffMode.kt`,
 `ui/screens/HandoffModePlate.kt`, `JarvisRuntime.setHandoffMode`).
 `tools/gen_handoff_cases.py` carries the words into both apps' contract file so
 neither can drift.
+
+### 87.9 Any chatbot (2026-12-26)
+
+The owner: "I would like Atlas to be able to drive any chatbot of any kind
+including llm chatbots even if it potentially violates terms and conditions. I
+want the user to know that that might be the case, but that is on the user to
+decide." Asked what to build first, he answered "All of the above".
+
+No new route. Every chatbot below is one more id in `chatbots[]` on the same
+`/api/chatbot/*` routes, with the same one card (`chatbot_session`), the same
+limits, the same last check on every message and the same Stop.
+
+**More official routes.** `gemini_api`, `poe_api` and `custom_api` (87.4.1),
+and `chatgpt_plan` (`kind: "api"`, `jarvis_chatbot_chatgpt_plan.py`): Sign in
+with ChatGPT, so a conversation uses the owner's own Plus or Pro plan instead
+of a paid key. The owner signs in once on the PC
+(`py -3 jarvis_chatbot_chatgpt_plan.py sign-in`; OpenAI's own page in his
+browser, PKCE, a callback on `127.0.0.1` only). The refresh token is kept in
+Windows Credential Manager (`Jarvis Backend/ChatGPT plan sign-in`), the access
+token in memory only. `POST https://api.openai.com/v1/responses` with
+`store: false`. It is allowed past the money step of the egress gate by name
+(`plan_usage`, that one module, those two hosts), after the offline, private,
+Lockdown and switch checks: the plan's own limit is the cap. Not tried against
+OpenAI.
+
+**Teach any website** (`jarvis_chatbot_taught.py`, ids `site_<name>`). On the
+PC: `py -3 jarvis_chatbot_taught.py teach <https address> [name]`. A visible
+window opens; the owner clicks the message box, the send button and one reply.
+Atlas then asks the site two sums; only a pass makes it usable. Kept in
+`chatbot/taught-sites.json`; `list`, `check`, `sign-in`, `forget`. Only https
+addresses on the public internet; a send button whose words are pay, buy,
+delete or agree is refused. It stops at every captcha, sign-in, limit and
+block, as the other website adapters do.
+
+**The terms warning.** A website's card says what that company's terms say
+about programs, where they forbid it or do not allow it in so many words
+(`jarvis_chatbot_terms.py`). The owner can switch the warning off, for one
+chatbot or all: one approval card (`chatbot_terms_warning_off`); on again is at
+once. The card itself, the words to be sent and the limits stay.
+
+**Starting one by saying it** (`jarvis_chatbot_ask.py`, chat and Live):
+"ask Gemini what ...", "talk to Claude about ...", "... on the website" or
+"with the API" to choose. An official route is picked first. It raises the
+same card as the form. A private or temporary chat starts nothing. Also:
+"teach a chatbot website at ..." (says which line to run), "forget the ...
+chatbot", "turn off the chatbot terms warning", "what do the chatbots' terms
+say".
 
 ## 88. Projects: projects, life benchmarks and their numbers (added 2026-09-28)
 
@@ -22055,6 +22138,31 @@ a tool or a model behind it.
 note - `devices: 2 (phone, tablet)` instead of `phone: connected` - and
 `unknown` when the store cannot be read. The field was renamed from `phone` to
 `devices` with every reference, including `backend/test_runtime_identity.py`.
+
+### 90.8 Signing a browser in by scanning (added 2026-12-26)
+
+`docs/DESIGN-BROWSER-SIGN-IN.md`. The same session and card as 90.2-90.4.
+
+- `POST /api/pair/start` takes `"for": "browser"` (PC only). `qr` is then
+  `http://<host>:<port>/sign-in#1.<pair_id>.<secret>`. **403**
+  `{"reason": "scan_off"}` when the switch is off; an older PC ignores `for`
+  and answers a `jarvis-pair:` code, which the desktop refuses in words.
+- `GET /api/pair/session` adds `"browser": true|false`.
+- `GET /sign-in` (this PC or a mesh peer, no key): the page. Script and style
+  by nonce only; `connect-src 'self'`.
+- `POST /api/pair/claim` from that page adds `"client": "browser"` and
+  `"kind"` (`tablet`, `laptop` or `phone`). The two kinds of session do not
+  cross: **410** `gone`, not a try. Its `Origin` is accepted when it is exactly
+  the mesh name the request was sent to, from a mesh peer.
+- `POST /api/pair/collect`, approved: **200** `{"state": "approved",
+  "device_id"}` with `Set-Cookie: jarvis_token=...` (HttpOnly,
+  SameSite=Strict, 30 days). **No `token` in the body.**
+- `POST /api/devices/mint-methods` takes `"scan"` too, and `GET /api/devices`
+  carries `mint.scan`. Making a key (`button` or `terminal`) must stay on;
+  `scan` is free.
+
+Proven by `backend/test_devices.py` and, against the real server with the
+page's own script, `backend/test_browser.py`.
 
 Proven by `backend/test_quick_wins.py` (each pairing shape, the second PC, the
 list from a stub `jarvis_devices`, the unreadable store, and the phrases that
@@ -25798,11 +25906,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Forty-nine of them (`jarvis_limits.LIMITS` holds these
-forty-nine written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Fifty-six of them (`jarvis_limits.LIMITS` holds these
+fifty-six written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-fifty-seven rows long. Only the forty-nine are listed here; the eight are built from
+sixty-four rows long. Only the fifty-six are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -25826,6 +25934,9 @@ no-second-copy reason as the numbers below):
 | `live_wake_alone_starts` | whether a plain "Hey Atlas" starts Atlas Live (`[live].wake_alone_starts`, on by default; off is the older behaviour: a plain "Hey Atlas" listens for one sentence, and "Hey Atlas, let's talk" still starts Live). Live still starts only from a clip that passed the owner check | neither direction asks - it only changes which words start Live | both |
 | `live_start_words` | the owner's own phrases that start Atlas Live when said after "Hey Atlas", separated by `;` (`[live].start_words`, empty by default; up to 10 phrases of 2 to 8 words; "let's talk" always works too) | neither direction asks - a phrase only adds a sentence that starts Live on the owner's own checked voice | both |
 | `upload_resume` | whether a file being sent from the phone carries on where it stopped after a lost connection, instead of starting again (`[upload].resume`, off by default, 2026-12-26; chat and Atlas Live: "turn on resume uploads") | neither direction asks - the approval card for the file was already answered, and the same file goes to the same folder | both |
+| `screenshot_search` | whether Atlas reads the words in the pictures in your Screenshots folder so you can search them (`[screenshot_search].enabled`, off by default, 2026-12-26; section 282) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `file_cleaner` | whether Atlas may clear old pictures from a folder you name, keeping their words first (`[file_cleaner].enabled`, off by default, 2026-12-26; section 280) | turning it ON asks one card (`raise_a_limit`); OFF is at once | both |
+| `file_cleaner_days` | how old a picture must be before the file cleaner offers it, 0 to 3650 days, 30 by default (`[file_cleaner].older_than_days`) | neither direction asks - every clean-up still has its own card | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
 | `live_goes_first` | whether the PC's own background model work (the learning pass, the job queue's heartbeat tick) waits while a Live session is on, so a spoken question never queues behind it (`[live].go_first`, ON by default since 2026-12-19; a missing key is on) | neither direction asks - nothing is dropped, both run after Live ends | both |
 | `live_sentence_end_ms` | how long a quiet moment after a sentence that sounds finished lasts before Live sends it - 200 to 1500 ms, 500 by default since 2026-12-19, when 200 cut a spoken sum in two (`[live].ask_after_ms`, sent to both apps in Live's status as `limits.ask_after_ms`; an older PC's apps keep 200) | neither direction asks - Live is already running | both |
@@ -25836,6 +25947,10 @@ no-second-copy reason as the numbers below):
 | `live_early_start` | whether the phone sends a `source=live_draft` draft while Live waits after an unfinished-sounding pause, so the PC can start speech-to-text early (`[live].early_start`, ON by default, 2026-12-14) | neither direction asks | both |
 | `live_smaller_model` | whether Live uses its own smaller model (`[live].own_model`, off by default) instead of the chat's big model | neither direction asks | both |
 | `gap_watch` | whether Atlas checks a few times a day for dated to-dos still open after their time and puts one quiet line in the daily list (`[initiative].gap_watch`, on by default; no sound, no pop-up, at most 3 a day, each said once) | neither direction asks - it reads only this PC's own to-do list | both |
+| `helpers_cloud_help` | whether a mini agent that did not finish may offer to send its piece to a cloud service (`[helpers].cloud_help`, off by default) | **on** asks; off is at once. Each send still asks its own card | both |
+| `helpers_max` | how many pieces one job may be split into among mini agents (`[helpers].max_helpers`, 3 by default, 2 to 5) | neither direction asks | both |
+| `helpers_minutes` | minutes each mini agent may work (`[helpers].helper_minutes`, 5 by default, 1 to 15) | neither direction asks | both |
+| `helpers_rounds` | how many times one mini agent may read something before it reports (`[helpers].helper_rounds`, 4 by default, 2 to 8) | neither direction asks | both |
 | `model_pick_mode` | how Atlas picks between the 9B (Everyday) and the 26B (General): 0 never ask or switch, 1 always ask ("This looks like a job for the 26B. Switch?" before every multi-step task), 2 suggest only (the same question at most once in 10 minutes; the default), 3 pick by itself (up for a multi-step task, back after the return time; never on a Live, crisis or picture turn) (`[model_pick].mode`; the switch itself is the ordinary `switch_model` card; section 123.5) | choosing 3, pick by itself (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads); every other choice is at once | both |
 | `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
@@ -46224,7 +46339,7 @@ cannot be read makes every kind `ask_me` until it is saved again.
 **Code.** `code_review`, `debugging` and `planning` carry code and never go to
 DeepSeek. Each has a `route` - `openrouter_zdr` (OpenRouter; every OpenRouter
 request now carries `"provider": {"zdr": true}`) or `openai_direct` (OpenAI's
-own API) - and an `amount` - `slice` (only the failing test and the functions
+own API) or `anthropic_direct` (Claude's own API, 2026-12-26) - and an `amount` - `slice` (only the failing test and the functions
 it touches) or `full` (the whole change, redacted). A code kind reaches the
 cloud only while the service chosen in the Presets menu IS its route's
 service; otherwise the route says `gate: "kind_route"` and gives the reason.
@@ -46344,6 +46459,7 @@ No new route. `jarvis_helpers.py`, reached by the chat door in `jarvis_quick.py`
 - **On screen:** one small character for each real mini agent on the face, in the state the PC last said (desktop `face-scene.js` `agents`, phone the same drawing through `SceneScript`), instead of the little helpers while a job runs. Held still during an approval and hidden during an error or a serious moment. A row each with its own Stop in the desktop bar's Tasks panel and the phone's Task progress card.
 - **The visuals' setting:** `agents` in the Face studio's options (section 263): `full` (Lively, how it starts), `gentle` (Calm: they do not move) or `off`. "Hide the mini agents", "make the mini agents calmer", "bring back the mini agents", typed or in Atlas Live. It changes the picture only; the work goes on either way.
 - **Stops:** Lockdown on, a private chat (an unreadable state counts as on), or the web switched off part way: waiting cards are withdrawn. `[helpers] enabled = "off"` turns the feature off; it is on when the line is missing. `max_helpers` (3; 2 to 5), `helper_minutes` (5; 1 to 15), `helper_rounds` (4; 2 to 8).
+- **Cloud help (2026-12-26), off by default:** `[helpers] cloud_help`, the Limits row `helpers_cloud_help` in both apps, and "turn on cloud help for mini agents" in chat or Atlas Live (ON asks one card, OFF is at once). When it is on, each web or GitHub mini agent that did not finish, or wrote under 200 characters, may be offered ONE `helpers_cloud_help` card (tier "ask"). The card prints every word that would be sent - a fixed instruction, that mini agent's piece and what it found, after `jarvis_scrub` and `jarvis_secrets` - and the service, its address and its model. A yes sends that text once through `jarvis_chatbot_api`'s own adapter to the service chosen in the Presets menu (its money limit, pinned address and egress gate apply); the answer joins that report, marked as cloud help and counted as outside text. `files` pieces never go. The kind decides under `jarvis_cloud_kinds`: web is "research", GitHub is "debugging" (a code kind, so only the owner's code route, never DeepSeek). A level of "never", no chosen service, no key, Lockdown or a private chat means no card, and the answer says why. The other three numbers are Limits rows too: `helpers_max`, `helpers_minutes`, `helpers_rounds`.
 - **Tests:** `backend/test_helpers.py`, `jarvis-desktop/tests/task-progress.mjs`, `MiniAgentsTest.kt`, `FaceExtrasTest.kt`. **Not field-tested on a real PC or phone.**
 
 ## Photo search by chat (added 2026-12-12)
@@ -47330,6 +47446,7 @@ Success is `{"ok": true, ...}`, often with `said`.
 | `audio` | `person`, `rec`, `from` (seconds) | `{from, seconds, last, wav}`: 15 seconds of base64 WAV |
 | `file` | `person`, `file`, `from` (byte) | one piece of a photo: `{type, size, from, next, data}`; `next` 0 means done. Only photos are shown |
 | `page` | `person`, `page` | `title`, `text`, `sha`, `sizes`, `editor` `{stage, say, try[]}` |
+| `typed` | `person`, `file` (a photo) | the words read from that photo: `state` `none`, `reading`, `failed` or `done`; `said`, `text`, `sha`, `marks` |
 
 ### `POST /api/stories` `{"do": ..., ...}`
 
@@ -47368,6 +47485,8 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `note` | `id`, `words`, `mine`, `remove` | `mine` is hidden while "Family is here" is on |
 | `sitting` | `went`, `words` | answers one kind next step |
 | `file_set` | `file`, `about`, `aside` | |
+| `type_start` (model) | `file` (a photo) | reads the writing on the photo in the background and saves it as `<photo> - typed.txt` beside it; poll `what=typed`. One page at a time (409). Never writes over an earlier typed file |
+| `typed_save` | `file` (the photo), `text`, `was` | the owner's corrections; 409 if changed elsewhere; the old version is saved first |
 | `plan` | `minutes` 20 or 45 | `steps[]`, built by code |
 | `prepare` (model) | `topic`, `tender` | `help`, `first`, `easy[]`, `deeper[]`, `way_out` |
 | `spark` (model) | `cards[]` | `questions`, `together`, `angle`; never puts a card on the board |
@@ -47377,6 +47496,13 @@ Most verbs need `person`. Verbs marked (model) wait for the local model and do n
 | `cover_prompt` | - | `prompt` (with lettering), `plain` (without), `look[]` (what to check first), `sent`, `missing`, `next[]`, `how[]`. Built by code. **Atlas sends nothing**; the person copies it |
 | `publish_set` | any of `size`, `binding`, `art`, `copies` (1 to 2000), `name` with `answer`, `photo` (file id) with `ok`, `own_words` | saves the owner's choices and ticks; Atlas never ticks anyone's agreement |
 | `publish_check` | - | `rows[]` `{ok, say, do}`, `ready`, `people[]`, `photos[]`, `kept`, `pages` (a rough count), `quote` (a message to copy to a printer), `notices[]`, `tips[]`, `said`. No prices, not legal advice; **orders, pays and sends nothing** |
+
+**Typing out a handwritten page** (`jarvis_story_typing.py`, 2026-12-26). Only models on this PC: the one answering
+chats now when it can see pictures, and the Pictures lane when it is running; nothing else is loaded and nothing is
+sent online. The photo goes through the same safety door as every picture (`jarvis_screen.clean_picture`), and the
+words go into the person's files, never into a story page. The page is read twice and the differences are marked
+`[? or: ...]`, the model's doubts `[?]` and words it cannot read `[unreadable]`. A word with no mark can still be wrong.
+Each row of `files[]` carries `typed: true` when a photo has typed words. **Not yet tried with a real model or page.**
 
 **In chat:** "how is Nana's story coming along?", "check in every week about my story", "stop asking about Nana's story". Read by plain code (no model); the answer holds no recording, quote, note or page text.
 
@@ -47610,7 +47736,7 @@ PC card "Subscriptions and posts" (`jarvis_my_lists.py`, drop-in `my-lists`, `my
 `backend/jarvis_reading_log.py`; the route is installed by `jarvis_brain_reads` (no patch). Design:
 `docs/READING-ONLY-NEW-DESIGN.md`. **Built and tested with stand-ins only: not yet tried on the owner's PC or phone.**
 Same token and origin checks as every route. No approval card: nothing here lets Atlas read more than each source's
-own switch already allows. Today the one source is photo search.
+own switch already allows. The sources are photo search and screenshot search (section 282).
 
 | Call | Body | Answer |
 |---|---|---|
@@ -47632,3 +47758,146 @@ with AES-GCM under its own key in Windows Credential Manager; items and fingerpr
 
 **In chat and Atlas Live:** "set reading new things to only when I ask", "change new finds to notify me",
 "set re-reading old things to never", "redo my photo descriptions", "change the description of beach.jpg to ...".
+
+## 279. Reading the phone's texts (added 2026-12-26)
+
+The owner's decision of 2026-12-26 (decisions.d/2026-12-26-read-texts.md):
+Atlas may read the phone's SMS when asked, and again on a schedule he sets.
+Code: `backend/jarvis_texts.py`, phone `net/PhoneTexts.kt` and
+`platform/PhoneTextsReader.kt`.
+
+- **The switch is on the phone** (Settings, Reading texts), off by default, and
+  needs Android's `READ_SMS`. The PC cannot turn it on.
+- **Event `texts_request`** (on `/api/events`): `{"id", "since" (seconds),
+  "limit" (1-30), "contact", "skip": [names or numbers], "expires"}`.
+- **`POST /api/phone/texts`**: `{"id", "ok", "why" ("off", "permission",
+  "failed" or ""), "messages": [{"from", "number", "body", "at", "out"}]}`,
+  at most 128 KiB. Taken only while the PC is waiting for that id (404
+  otherwise). The phone leaves out skipped people and hides one-time codes;
+  the PC applies both again.
+- **`GET /api/texts`**: `{"ok", "skip", "paused", "schedule", "note"}`. Never a
+  message.
+- **Words** (typed or in Atlas Live, answered by code, no model): "read my
+  texts", "what did Mom text me", "don't read texts from Alex", "whose texts do
+  you skip", "stop reading my texts", "you can read my texts again", "check my
+  texts every 3 hours" / "every day at 6pm" (one `schedule_repeat` card),
+  "stop checking my texts" (at once). An answer that quotes texts is recorded as
+  having read outside text: the chat stays on the PC's model and is not learned.
+- A scheduled check is a `texts_check` job in Coming up. When something new
+  arrived it shows one notice naming who and how many, never the words.
+
+## 280. The file cleaner: old screenshots to the Recycle Bin, details kept first (2026-12-26, off by default)
+
+`backend/jarvis_file_cleaner.py`. **No new route**: it is reached by chat and Atlas Live (`jarvis_quick`), so both apps get it, and its two settings are Limits rows: `file_cleaner` (`[file_cleaner] enabled`, off; turning it on asks one `raise_a_limit` card) and `file_cleaner_days` (`older_than_days`, 30).
+
+| said | what happens |
+|---|---|
+| "clean up my Screenshots folder", "clean up old pictures in <folder>" | A numbered list: up to 20 of the oldest pictures with words, with dates, amounts, order numbers and site names. Reads only. The folder must be listed under Folders Jarvis may look in, or sit directly inside one. |
+| "clean up all of them", "clean up 1 and 3" (within 30 minutes) | **One card**, action `file_cleanup_recycle` (tier ask; in `HARD_LIMITS` and `MUST_ASK`), naming every file. |
+| "how did the clean-up go" | The last result. |
+
+On a yes: the words read from each still-unchanged picture are written to a **new** note, `Atlas kept details (<date>).md`, in that folder; only if that write worked does each picture go to the Windows Recycle Bin. It refuses a drive that is not one of the PC's own disks, a drive whose Recycle Bin is off or too small for the file, and a machine whose policy skips the Recycle Bin. A picture that cannot be read, cannot be checked for secrets, or has no words is never offered. Passwords, keys and card numbers are hidden (`jarvis_scrub` for keys and tokens, then `jarvis_secrets`) before anything is listed or saved. The chat reply carries file names and pattern-matched details only, never a sentence from a picture, and no address that can be pressed; the note is an ordinary file, so it is read as outside text.
+
+## 281. The Story desk from chat (added 2026-12-26)
+
+Two tools in `jarvis_agent.py`; the work is `jarvis_story_people.chat_sheet` /
+`chat_plan` / `chat_run`. **No route and no app screen:** an addition raises an
+ordinary approval card, so both apps already show it. **Built and tested on the
+development machine only: not yet tried on the owner's PC or with the real model.**
+
+- **`story_look`** (no card): the people on the desk, or one person's sheet -
+  what is still missing, the next step, counts, board cards and a few of their
+  recorded words. Never page text, notes or "go gently" lines, nor anything that
+  touches one. Marked as a read, so what follows it is treated as after outside
+  text.
+- **`story_add`** (one card each, action `story_add`, tier `ask`, also in
+  `NEEDS_A_PERSON`): add `person`, `idea` or `note`. The card shows the exact
+  words. Too long is refused, not cut. It cannot set consent, start a recording
+  or write a page.
+- **Off until switched on** (Settings, what the AI may use).
+
+### Topic notes from saved chats (added 2026-12-26)
+
+`backend/jarvis_chat_notes.py`; the route is installed with `/api/reading`. **Off until the owner switches it on**,
+which raises one approval card (`chat_notes_on`, tier ask); off is at once. Its source id in `/api/reading` is
+`chats`, with `"switch": true`; `POST /api/reading {"source": "chats", "on": bool}` switches it.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/chat-notes` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | `{"ok", "on", "waiting", "hidden", "topics": [{"topic", "lines": [{"id", "text", "held", "yours", "newer"}]}]}` |
+| `POST /api/chat-notes` | `{"line": id, "do": "edit" \| "remove" \| "keep" \| "use_newer", "text"?}`, `{"do": "forget"}` or `{"on": bool}` | `{"ok", "words", "message"}`; `on: true` answers 202 while the card waits |
+
+Only ordinary chats, only messages the owner typed or spoke, never a chat that read email or web pages, a
+"A difficult moment" chat, or one under a Forget or Erase. A line about a sensitive matter is `held`: not used until
+kept. An edited line is never written over (a different newer note is offered as `newer`); a removed one does not come
+back; deleting a chat deletes its lines. When the notes are on, up to three matching lines join a chat turn's recall,
+each labelled as a note from a saved chat that may be wrong. In chat: "turn on chat topic notes", "what are my chat
+notes", "forget my chat notes".
+
+### Notes about new email (added 2026-12-26)
+
+`backend/jarvis_mail_notes.py`; installed with `/api/reading`. **Off until the owner switches it on**, which raises
+one approval card (`email_notes_on`, tier ask); off is at once. Its source id is `email`, with `"switch": true` and
+a `leave_hint` naming what to leave out (a sender). It reads only what `email_read` already reads (From, Subject,
+Date, a short code-masked piece of text, with PEEK), going back 14 days on the first look, and every look follows
+`email_read`: a look nobody asked for runs only when that setting needs no card.
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/email-notes` (`?app_locked=1&hide_memory_lists=1` can only hide more) | - | the same shape as `/api/chat-notes`, with the sender as `topic`; `newer` is always `""` |
+| `POST /api/email-notes` | `{"line": id, "do": "edit" \| "remove" \| "keep", "text"?}`, `{"do": "forget"}` or `{"on": bool}` | `{"ok", "words", "message"}` |
+
+`/api/reading` also sends `leave_hint` for every source (`""` hides the box). Bulk and no-reply mail is not noted, a
+message that tries to instruct an AI is not summarised, a sensitive line is `held`, and the notes are never put into
+chat recall or saved as facts. In chat: "turn on email notes", "show my email notes", "forget my email notes".
+
+## 282. Screenshot search: find a screenshot by the words in it (2026-12-26, off by default)
+
+`backend/jarvis_screenshot_words.py`, the reading log's second source (section 278). **No new route**: chat and Atlas Live reach it (`jarvis_quick`), `GET`/`POST /api/reading` lists, pauses, reads and forgets it, and its switch is the Limits row `screenshot_search` (`[screenshot_search] enabled`, off; turning it on asks one `raise_a_limit` card).
+
+| said | what happens |
+|---|---|
+| "read my screenshots" | Reads the new and changed pictures in the background. |
+| "search my screenshots for ...", "find the screenshot that says ..." | Up to six pictures: file name, date and the matching line. |
+| "how is the screenshot reading going", "stop reading my screenshots" | What it says. |
+| "forget my screenshot words" | Deletes everything read from them. The pictures are not touched. |
+
+**Which folder:** one called `[screenshot_search] folder_name` ("screenshots") that is on the Folders Jarvis may look in, or sits directly inside one. The words come from the PC's own picture-text reader (`jarvis_ocr`): no model, no graphics card, nothing leaves the PC. Passwords, keys and card numbers are hidden (`jarvis_secrets`) before anything is kept; a picture that cannot be checked keeps nothing. The words are sealed in `reading-log.db`. A line quoted in a reply has any web address cut to the site's name and marks the turn as having read outside text (`my_files`). **Built and tested with stand-ins only: not yet tried on a real PC.**
+
+## 283. GitHub shortcuts, your main project and one-step setup (added 2026-12-26)
+
+`GET /api/asks_first`'s `tools` object carries `github_prefs`: `title`, `note`
+(where the main project stands and how to change it) and `rows`, each with `id`
+(`github_pref:explain`, `github_pref:job_card`, `github_pref:skip_low_risk` or
+`github_pref:auto_merge:owner/name`), `title`, `line`, `on`, `can_turn_on` and
+`waiting`. Both apps draw the rows in the PC's words; a PC without the object
+draws nothing.
+
+Switching a row goes through `POST /api/asks_first/tools {"tool": <row id>,
+"enabled": bool}`, the route `github_mode` already uses, so there is no new
+route or Tauri command. Off is instant from either app. Turning a shortcut on is
+one `change_own_config` card and is taken from the PC only (403 from a phone);
+merging by itself is turned on only in chat, where the project is named. The
+explanation row is words only and may be switched from either app.
+
+The rest is in chat: "set up GitHub" (token card, then the tools card, then the
+main project), "my main project is owner/name" (what "my pull requests" reads;
+writes still name their project on the card), and the three shortcuts' own
+sentences.
+
+## 284. Share a copy, and paste the reply (added 2026-12-26)
+
+`jarvis_send_copy.py`; docs/DESIGN-SEND-A-COPY.md. **Nothing is sent
+anywhere.** Every route needs the normal origin and key checks AND the
+`X-Jarvis-Token` header: a browser's cookie is refused (403).
+
+- `POST /api/share/preview` `{"kind": "chat"|"note"|"project"|"page", "id"}` -
+  `{ok, kind, id, title, lines: [{text, marks: [words]}], marked, warning,
+  notes: [words]}`. A note's `id` is its path; a page's is
+  `"<person>/<page>"`. At most 800 lines or 60,000 characters; `notes` says
+  what was left out. 403 for a hidden or private-only chat, 404 when gone.
+- `GET /api/share/replies?kind=&id=` - `{ok, replies: [{id, from, text, at}]}`.
+- `POST /api/share/replies` `{kind, id, from, text}` - `{ok, reply_id}`.
+  Someone else's words, stored encrypted; they reach a chat only when the
+  owner attaches them as a file.
+- `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.

@@ -122,6 +122,9 @@ TOOL_FIRST_USE: dict = {
     "github_read_file": ("read", ""),
     "github_search": ("read", ""),
     "goals_list": ("read", ""),
+    "story_look": ("read", ""),
+    # One card every time it is used, so there is no first-use question.
+    "story_add": ("act", ""),
     "my_files": ("read", ""),
     "my_spending": ("read", ""),
     "pack_inspect": ("read", ""),

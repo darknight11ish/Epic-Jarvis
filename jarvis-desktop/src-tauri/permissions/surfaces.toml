@@ -897,6 +897,8 @@ permissions = [
   # link: nothing here lets it read more than each source's own switch allows.
   "allow-get-reading",
   "allow-set-reading",
+  "allow-get-chat-notes",
+  "allow-change-chat-note",
   # The search box's "Change" row (setting_preview.rs), Settings window only.
   "allow-preview-setting",
   "allow-apply-setting",
@@ -977,6 +979,10 @@ permissions = [
   "allow-preview-restore",
   "allow-restore-backup",
   "allow-delete-older-backups",
+  # "Also back up my story folders" (2026-12-27): the switch (on is one card),
+  # and getting one backup's copy back into a new folder.
+  "allow-set-backup-stories",
+  "allow-restore-stories",
   # "Devices" (docs/PAIRING-DESIGN.md, phase 1, 2026-09-28): pairing a phone
   # by QR code, with a key per device. Starting a pairing is PC only on the
   # backend too; the QR code is drawn in Rust and only the picture reaches
@@ -2556,6 +2562,29 @@ permissions = ["allow-view-copy-get", "allow-view-copy-do"]
 identifier = "stories-desk"
 description = "Read the Story desk, do ONE allow-listed thing to it, switch its family view (full screen, Atlas's other windows put away) and check spelling on this PC. It answers no approval."
 permissions = ["allow-stories-get", "allow-stories-do", "allow-stories-family", "allow-story-grammar"]
+
+# Share a copy (share_copy.rs, docs/DESIGN-SEND-A-COPY.md): the Brain's
+# chats, notes and projects, and the Story desk's pages. Atlas sends nothing.
+[[set]]
+identifier = "share-copy"
+description = "See the exact words of one chat, note, project summary or story page, save them as a file, and keep or delete the replies pasted back onto it. Sends nothing anywhere."
+permissions = [
+  "allow-share-copy-preview",
+  "allow-share-copy-replies",
+  "allow-share-copy-reply-add",
+  "allow-share-copy-reply-delete",
+  "allow-share-copy-save",
+  # "Copy": kept out of Windows Clipboard History and cloud sync, like the
+  # bar's own Copy (clipboard_privacy.rs).
+  "allow-write-clipboard-private",
+]
+
+# "Ask Atlas about this": a pasted reply goes to the bar as an attached file.
+# The Brain only.
+[[set]]
+identifier = "share-copy-ask"
+description = "Attach one pasted reply to the Jarvis bar as a file, so the owner can ask about it. Sends nothing by itself."
+permissions = ["allow-share-copy-attach"]
 
 # Opens the Story desk, from the HUD or the Brain. Changes nothing by itself.
 [[set]]

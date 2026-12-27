@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 201 rows from features/features.json.
+The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 0924a3d3f304c248ade9c50c2c75c0bf5c9486c6da01904ca9865c5b56fd8388); the apps' Features pages read their own
+`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "0924a3d3f304c248ade9c50c2c75c0bf5c9486c6da01904ca9865c5b56fd8388"
+SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -31,6 +31,18 @@ FEATURES = (
         "limit": "The answer comes from a model running on your own PC, so a long answer can take a while.",
         "surface": "both",
         "aliases": ["type a question and jarvis answers in the box"],
+        "covers": [],
+    },
+    {
+        "id": "chat-tools",
+        "group": "Talking",
+        "title": "Ask again, reply, or start a side chat from an answer",
+        "what": "From an answer's menu: Try again, Shorter, Simpler, More detail, Reply, and Side chat from here, which copies the chat up to that answer into a new one and leaves the original as it was. An optional small row under the newest answer offers the same four ways of asking again.",
+        "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+        "asks": "Nothing. A button only types words or copies your own chat.",
+        "limit": "A side chat needs chat history on, because it is made from the kept chat. The Jarvis bar does not have these yet.",
+        "surface": "both",
+        "aliases": ["try again button", "shorter and simpler buttons", "follow up buttons", "side chat", "reply to a message"],
         "covers": [],
     },
     {
@@ -605,6 +617,18 @@ FEATURES = (
         "covers": ["brain.tab.history", "brain.history.conversations", "entry.history", "records", "settings.security"],
     },
     {
+        "id": "share-copy",
+        "group": "Memory",
+        "title": "Share a copy and paste the reply",
+        "what": "Make a copy of one chat, note, project summary or story page to send someone yourself. You see the exact words first, private-looking lines are marked, and you can paste their reply back.",
+        "where": "PC: Share a copy on an open chat, note or project in Brain, or on a Story desk page. Phone: the same button on the same four.",
+        "asks": "No card. Atlas sends nothing: you save a file or copy, and send it yourself.",
+        "limit": "Once you send it, it cannot be taken back. Atlas cannot catch every private detail. Not in a web browser.",
+        "surface": "both",
+        "aliases": ["share a copy of a chat or note with someone", "paste a reply someone sent me"],
+        "covers": [],
+    },
+    {
         "id": "search-everywhere",
         "group": "Memory",
         "title": "Search everywhere at once",
@@ -1025,6 +1049,30 @@ FEATURES = (
         "covers": [],
     },
     {
+        "id": "file-cleaner",
+        "group": "Notes and files",
+        "title": "File cleaner",
+        "what": "Atlas reads the words in old pictures in a folder you name, shows the dates, amounts and order numbers it found, saves the words to a note, and moves the pictures you pick to the Recycle Bin.",
+        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"clean up my Screenshots folder\", and \"clean up all of them\" or \"clean up 1 and 3\". The folder must be on the Folders list on the PC, or directly inside one that is.",
+        "asks": "One card naming every file before anything moves. Turning the cleaner on also asks once.",
+        "limit": "Off until you turn it on. Pictures only, 20 at a time, older than 30 days (you can change that). A picture it cannot read, or with no words, is left alone. It only uses the Recycle Bin and refuses where there is none. Windows only.",
+        "surface": "both",
+        "aliases": ["clean up my screenshots folder", "file cleaner", "screenshot cleaner", "clean up old screenshots", "delete old screenshots and keep the details"],
+        "covers": [],
+    },
+    {
+        "id": "screenshot-search",
+        "group": "Notes and files",
+        "title": "Screenshot search",
+        "what": "Atlas reads the words in the pictures in your Screenshots folder and keeps them on your PC, so you can find a screenshot by what is written in it.",
+        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
+        "asks": "One card when you turn it on. Searching asks nothing.",
+        "limit": "Off until you turn it on. Passwords and card numbers are hidden before anything is kept. A letter or number can be misread. \"Forget my screenshot words\" deletes what was read. Windows only.",
+        "surface": "both",
+        "aliases": ["search my screenshots", "screenshot search", "find a screenshot", "find the screenshot that says", "read my screenshots"],
+        "covers": [],
+    },
+    {
         "id": "notion-import",
         "group": "Notes and files",
         "title": "Import a Notion export into an Obsidian vault",
@@ -1084,6 +1132,30 @@ FEATURES = (
         "surface": "desktop",
         "surface_reason": "The sealed file is made on the PC, where the Story desk folders are; a phone screen for it is not built yet.",
         "aliases": ["locked view copy", "share a chat", "share my stories"],
+        "covers": [],
+    },
+    {
+        "id": "job-helper",
+        "group": "Notes and files",
+        "title": "Job helper",
+        "what": "Keeps your resume and a list of jobs you applied to on this PC, checks a tailored resume against your own for anything made up, and reminds you which applications are due a follow-up.",
+        "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+        "asks": "Turning it on raises one approval card. Turning it off is instant and keeps what you saved.",
+        "limit": "Off until you turn it on. It never applies, sends or signs anything, and a tailored resume is only ever a draft you check yourself.",
+        "surface": "both",
+        "aliases": ["resume helper", "job hunt", "job search helper", "tailor my resume"],
+        "covers": [],
+    },
+    {
+        "id": "decision-lab",
+        "group": "Notes and files",
+        "title": "Stress-test a decision",
+        "what": "Give it one decision and it answers with three options, the case against, ways it could go wrong, and a plan.",
+        "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+        "asks": "No card: it only reads your open goals and asks the model on your PC.",
+        "limit": "Advice from the small model on your PC, so it can be wrong. With no model it gives a plain checklist and says so. Nothing is saved or sent.",
+        "surface": "both",
+        "aliases": ["decision lab", "pre-mortem", "red team a decision", "stress test a decision"],
         "covers": [],
     },
     {
@@ -1383,12 +1455,24 @@ FEATURES = (
         "group": "Phone",
         "title": "Devices",
         "what": "Every device paired with Jarvis - a phone, a laptop, a tablet or a browser - each with its own key, and a read-only list you can ask for in chat.",
-        "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". A laptop, tablet, iPad or browser gets its key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
+        "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". An iPad or other browser can sign in by scanning: on this PC, Settings, Devices, then \"Sign in a browser\", and approve the card here. A laptop, tablet, iPad or browser can also get a key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
         "asks": "Removing a lost phone is instant, and so is retiring the old shared key. Bringing a retired key back raises one card. Pairing a phone raises its own card on the PC that approves it. Making a laptop's, tablet's or browser's key at this PC's own terminal raises no card, because it can only be done there.",
         "limit": "This one can never be hidden, so a lost phone can always be removed. Chat and voice only read the list: they never add, remove, rename or retire a device - a key is made at this PC's own terminal, and Remove is on this Settings, Devices card. A second PC running the Jarvis desktop app is not supported yet.",
         "surface": "both",
         "aliases": ["lists the devices connected to it"],
         "covers": ["settings.devices", "phone-pairing", "home-overview"],
+    },
+    {
+        "id": "read-texts",
+        "group": "Phone",
+        "title": "Read your text messages",
+        "what": "Atlas reads your phone's text messages when you ask (\"read my texts\", \"what did Mom text me\"), and can reread them on a schedule you set (\"check my texts every 3 hours\"), telling you only who texted. Tell it to skip people (\"don't read texts from Alex\") and it leaves them out.",
+        "where": "Phone: Settings, Reading texts, to switch it on. Then ask in chat or Atlas Live from either app.",
+        "asks": "Off by default. Android asks you for the text permission when you switch it on, and a schedule raises one card. Stopping is instant.",
+        "limit": "Text messages only, not chat apps or picture messages. One-time codes are hidden. The model on your PC sees them, never a cloud one, and nothing in them is learned or acted on.",
+        "surface": "both",
+        "aliases": ["reads my texts", "text messages", "check my texts on a schedule"],
+        "covers": [],
     },
     {
         "id": "phone-notifications",
@@ -1397,7 +1481,7 @@ FEATURES = (
         "what": "Jarvis may read the notifications of the apps you choose, so you can ask what came in. A digest counts what came in over the last day, by app, without repeating what any notification said: ask \"what did I miss on my phone\" in chat, or turn on one quiet daily digest note, in the morning or the evening.",
         "where": "Settings, Phone notifications. The digest is in the same card, under Notification digest.",
         "asks": "Off by default. Turning it on raises one card; turning it off is instant.",
-        "limit": "Only the apps you choose, never banking. One-time codes are hidden before anything reaches the model, and it never makes Jarvis act. Never text messages, and Jarvis never replies or sends.",
+        "limit": "Only the apps you choose, never banking. One-time codes are hidden before anything reaches the model, and it never makes Jarvis act. Never text messages (reading texts is its own switch), and Jarvis never replies or sends.",
         "surface": "phone",
         "surface_reason": "A Windows desktop has no equivalent to \"which app posted a notification, and what did it say\": NotificationListenerService is an Android concept (docs/ARCHITECTURE.md section 8).",
         "aliases": ["reads the notifications of apps i choose on my phone", "notification digest", "what did i miss on my phone"],
@@ -1867,12 +1951,12 @@ FEATURES = (
         "id": "backup",
         "group": "The PC itself",
         "title": "Backups",
-        "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one.",
+        "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one. If you switch it on, your Story desk folder goes along in a second locked file (on the PC: Settings, Backups, or say \"turn on story backup\").",
         "where": "Settings, Backups. On the phone too, in Settings.",
         "asks": "Setting the folder raises one card. Restoring is one card that always needs Windows Hello. Asking for a backup from the phone raises nothing: the file is written only once you say you have saved the recovery code the phone shows you.",
-        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out.",
+        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out. The story copy is made only from the PC, is kept for the newest two backups, and comes back into a new folder.",
         "surface": "both",
-        "aliases": ["backups", "makes one locked backup file into a folder i pick"],
+        "aliases": ["backups", "makes one locked backup file into a folder i pick", "back up my family stories"],
         "covers": ["settings.backup", "backups"],
     },
     {

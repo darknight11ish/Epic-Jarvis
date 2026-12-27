@@ -224,6 +224,9 @@ def t_markup_matches():
               # "How Atlas talks" row and the desktop card is always shown;
               # its own hideable menu id is a later change with the fixtures.
               "coaching", "action-rules",
+              # 2026-12-26: the phone's "Reading texts" switch - phone only and
+              # always drawn, so it can never be hidden while it is on.
+              "read-texts",
               # 2026-12-26: the welcome setup is step 2 of "Start here", so like
               # "first-run" the desktop card is never hidden. The phone draws it
               # inside the setup-questionnaire row, which is never hideable.

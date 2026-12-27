@@ -106,6 +106,8 @@ class LocalAiController(
     private val persona: () -> LocalPersona? = { null },
     /** Told a model's file name once it is deleted, so its working files can go too. */
     private val onModelDeleted: (String) -> Unit = {},
+    /** Android says memory is running out, and the owner lets Atlas free the model then. */
+    private val lowMemory: () -> Boolean = { false },
 ) {
 
     /** How the last successful load went, for the speed test to report. */
@@ -782,6 +784,14 @@ class LocalAiController(
      */
     suspend fun tick() {
         if (closed) return
+        val now = _state.value
+        if (now.engine == EngineState.READY && !now.generating && !now.busy &&
+            policy.quietFor(LocalEnginePolicy.LOW_MEMORY_QUIET_MILLIS) && lowMemory()
+        ) {
+            unload()
+            _state.update { it.copy(notice = LocalAiWords.LOW_MEMORY_NOTE, noticeIsProblem = false) }
+            return
+        }
         when (policy.decide()) {
             LocalEnginePolicy.Decision.StopAtHardCap -> stopRequested.set(true)
 

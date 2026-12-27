@@ -15,7 +15,7 @@ WHAT IT IS, IN PLAIN WORDS
     DRAFT. Nothing here applies, sends, opens a page or fetches a posting.
 
 THE RULES IT KEEPS
-    * Off by default: `[jobs] enabled = "on"` in jarvis-framework.toml turns it on.
+    * Off by default: say "turn on the job helper" (one card), kept in job_helper.json.
     * Local only: no network, no import of any sender, memory or learner module.
       Your resume never goes to a cloud model: the caller must pass a local one.
     * A posting is OUTSIDE TEXT. It is scanned, fenced in the prompt, and never
@@ -53,14 +53,59 @@ STATUSES = ("found", "drafted", "applied", "replied", "interview", "offer", "rej
 _LOCK = threading.RLock()
 _CLOCK = {"now": time.time}
 
-OFF_MESSAGE = ("The job helper is switched off. Turn it on in the settings file "
-               "(`[jobs] enabled = \"on\"`) and I will keep your resume on this PC only.")
+OFF_MESSAGE = ("The job helper is switched off. Say \"turn on the job helper\" and approve "
+               "the one card. Your resume stays on this PC only.")
+
+#: THE SWITCH (2026-12-27). It used to be `[jobs] enabled = "on"` in the settings file, but
+#: `[jobs]` already belongs to the background jobs (jarvis_jobs.py): a person who followed that
+#: advice and added a second `[jobs]` section made the whole file unreadable, so every setting
+#: silently fell back to its default. The switch now has a small file of its own, and
+#: turning it on in chat asks on one card (jarvis_settings_registry.py).
+SWITCH_FILE = "job_helper.json"
 
 
 # ----------------------------------------------------------------- the switch --
 
+def switch_path() -> Path:
+    env = os.environ.get("JARVIS_JOB_SWITCH")
+    return Path(env) if env else _config_dir() / SWITCH_FILE
+
+
+def _switch() -> Optional[bool]:
+    """What the owner last chose: True, False, or None (never chosen). A file that cannot be
+    read is OFF, never "not chosen" - a damaged file must not switch the helper on."""
+    try:
+        raw = switch_path().read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return False
+    try:
+        return json.loads(raw).get("enabled") is True
+    except Exception:                               # noqa: BLE001 - damaged: off
+        return False
+
+
+def set_enabled(on: bool) -> None:
+    """Write the switch. Turned on only through chat or Settings, where the settings
+    registry puts one card up first."""
+    path = switch_path()
+    with _LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps({"enabled": bool(on), "changed": _CLOCK["now"]()}),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+
+
 def enabled(framework: Optional[dict] = None) -> bool:
-    """Off unless `[jobs] enabled` says "on"."""
+    """The job helper's switch file; with none yet, the older `[jobs] enabled = "on"`.
+
+    A caller that passes `framework` (the tests) is asking about those settings alone."""
+    if framework is None:
+        chosen = _switch()
+        if chosen is not None:
+            return chosen
     try:
         if framework is None:
             import jarvis_framework

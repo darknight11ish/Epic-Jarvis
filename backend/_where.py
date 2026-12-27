@@ -425,6 +425,8 @@ SHIPPED = (
     # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
     "jarvis_photo_search.py",
     "jarvis_reading_log.py",
+    "jarvis_chat_notes.py",
+    "jarvis_mail_notes.py",
     # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
     # voice, saved as a new .wav and .txt on this PC; chat door - no patch
     "jarvis_audio_episode.py",
@@ -451,6 +453,8 @@ SHIPPED = (
     # Recording transcripts (2026-12-12): one recording in a listed folder into ONE new transcript
     # file beside it, after one card; reached through my_files' `transcribe` - no patch
     "jarvis_transcripts.py",
+    "jarvis_file_cleaner.py",
+    "jarvis_screenshot_words.py",
     # Atlas's trash bin (2026-12-13): anything Atlas deletes waits there for the owner's keep time
     # (default, per type, per item), then goes for good; GET/POST /api/trash from its own install(),
     # called by plugins/ready/trash - no patch; hourly look on jarvis_schedule
@@ -625,10 +629,13 @@ SHIPPED = (
     # The PC card for the subscription list and Facebook drafts (2026-12-26):
     # GET/POST /api/my_lists from its own install(), called by plugins/ready/my-lists.
     "jarvis_my_lists.py",
+    # jarvis_story_typing.py (2026-12-26) types out a photo of a handwritten page with a
+    # model on this PC, and saves the words beside the photo.
     "jarvis_story_desk.py",
     "jarvis_story_people.py",
     "jarvis_story_cover.py",
     "jarvis_story_publish.py",
+    "jarvis_story_typing.py",
     # The face reacting to what you talk about (2026-12-24): reads Atlas's own
     # finished answer by fixed rules and sends one word, "laugh", "cheer" or
     # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and
@@ -885,6 +892,13 @@ SHIPPED = (
     "jarvis_chatbot_grok.py",
     "jarvis_chatbot_lechat.py",
     "jarvis_chatbot_metaai.py",
+    # ... the terms-warning switch, the websites the owner teaches, "Sign in
+    # with ChatGPT", and "ask Gemini ..." from chat (2026-12-26). No patch of
+    # their own: jarvis_chatbot.py and jarvis_quick.py load them.
+    "jarvis_chatbot_terms.py",
+    "jarvis_chatbot_taught.py",
+    "jarvis_chatbot_chatgpt_plan.py",
+    "jarvis_chatbot_ask.py",
     # ... its API adapters (OpenAI-style Chat Completions: OpenAI, DeepSeek,
     # Mistral, xAI, OpenRouter, Groq; keys in Credential Manager) and "a
     # second AI on this PC" (another Ollama model, loopback only). No patch
@@ -1030,6 +1044,9 @@ SHIPPED = (
     "jarvis_devices.py",
     # a browser with no app (an iPad): sign-in page, mesh names, optional https
     "jarvis_browser.py",
+    # "Share a copy" of one thing and "Paste a reply" (2026-12-26): GET/POST
+    # /api/share/*, its own install(), called by plugins/ready/send-copy
+    "jarvis_send_copy.py",
     # "Quiz me on a text" (2026-09-30; quiz.patch): questions from a pasted
     # text, marked by the local model, in memory only.
     "jarvis_quiz.py",
@@ -2391,6 +2408,9 @@ SHIPPED = (
     "jarvis_ollama_update.py",
     # Find me an app (2026-12-26): F-Droid, GitHub and the web through the web search - no patch.
     "jarvis_app_finder.py",
+    # Reading the phone's texts when asked and on a schedule (the owner's
+    # decision, 2026-12-26) - no patch: its routes go through jarvis_brain_reads.
+    "jarvis_texts.py",
     "jarvis_bench.py"
 )
 

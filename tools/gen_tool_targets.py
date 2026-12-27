@@ -130,6 +130,8 @@ EXTRA_NAMES = {
     # feature list. It was answered "no switch needed" though the tool is off.
     "android_app": ("the android builder", "android builder", "android app builder",
                     "android app building"),
+    "story_look": ("story reading",),
+    "story_add": ("story adding",),
     # "turn on the quiz tool" (2026-12-03, field test): the tool is quiz_me, but a person
     # says "the quiz tool", and that sentence went to the model, which guessed.
     "quiz_me": ("the quiz tool", "quiz tool"),

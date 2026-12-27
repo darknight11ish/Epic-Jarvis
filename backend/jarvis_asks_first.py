@@ -529,6 +529,8 @@ TIER_A = (
     # Changing the Atlas calendar from chat (2026-12-26): its own switch, and
     # every change still raises its ONE card.
     "calendar_write",
+    # The Story desk from chat (2026-12-26): every addition raises its ONE card.
+    "story_add",
     # The vault tools (2026-11-30, PR-N1): reading the owner's own Obsidian
     # vault, changing one note, and moving notes out of it. Each has its own
     # Tools-page switch here; the two changing ones still raise their ONE card.
@@ -596,6 +598,8 @@ TIER_UNLISTED = (
 #: jarvis_agent.TOOLS, so a new tool cannot land nowhere.
 TIER_EXTRA = (
     "goals_list", "goal_add", "goal_progress", "goal_done",
+    # Looking at the Story desk from chat (2026-12-26): a read, no card.
+    "story_look",
     "conversation_find", "conversation_open",
     "phone_apps", "plugin_list", "plugin_switch",
     # Packs (2026-11-05): the four shipped ON in [tools].enabled, each really
@@ -739,7 +743,8 @@ TOOL_GROUPS = (
       "create_joplin_note", "append_logseq_journal",
       # The three vault tools (2026-11-30, PR-N1): each has its own switch
       # here; the two changing ones still raise their ONE card.
-      "vault_read", "vault_write", "vault_delete", "quiz_me")),
+      "vault_read", "vault_write", "vault_delete", "quiz_me",
+      "story_look", "story_add")),
     ("Timers, lists and plans",
      ("set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
       "cancel_scheduled", "snooze_scheduled", "edit_scheduled", "calendar_write")),
@@ -751,7 +756,8 @@ TOOL_GROUPS = (
     # one on by skimming, and a card still stands in front of every one.
     ("Raw and powerful", tuple(t for t in TIER_C if t not in NOT_A_SWITCH)),
     ("Everyday helpers", TIER_UNLISTED),
-    ("Jarvis's own tools", TIER_EXTRA),
+    # story_look is drawn beside story_add, under "Notes and reading" (2026-12-26).
+    ("Jarvis's own tools", tuple(t for t in TIER_EXTRA if t != "story_look")),
 )
 #: The storage self-scan's own tools, appended ONLY when its module is really
 #: on this PC (it ships since PR #1117 merged: the module is in _where.py's
@@ -1451,10 +1457,10 @@ HARD_LIMITS = frozenset({
     # The PAY card (jarvis_web_tasks.py part 5, 2026-12-20): one card per
     # payment, never a standing yes.
     "browser_pay_saved_card",
-    "chat_tags_suggest_on", "chat_tag_suggest",
+    "chat_tags_suggest_on", "chat_tag_suggest", "chat_notes_on", "email_notes_on",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
-    "storage_cleanup", "pair_device", "unretire_shared_key",
+    "storage_cleanup", "file_cleanup_recycle", "pair_device", "unretire_shared_key",
     "register_approval_key",
     # Cleaning up duplicate/inactive devices (jarvis_devices.py, Gemini's
     # ruling 5.6, 2026-11-21): the route refuses any tier but "ask", so this
@@ -1523,11 +1529,11 @@ MUST_ASK = frozenset({
     "restore_backup", "check_tool_updates", "desktop_update", "run_plan",
     "phone_notifications_read",
     "browser_form_submit", "use_site_login", "browser_pay_saved_card", "topic_loosen",
-    "referee_tick", "chat_tags_suggest_on",
+    "referee_tick", "chat_tags_suggest_on", "chat_notes_on", "email_notes_on",
     "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
-    "storage_cleanup", "pair_device", "unretire_shared_key",
+    "storage_cleanup", "file_cleanup_recycle", "pair_device", "unretire_shared_key",
     "register_approval_key", "app_merge_change",
     # Gemini's ruling 5.6 (2026-11-21): the device-list cleanup route refuses
     # any tier but "ask" rather than take a looser line as consent.
@@ -1571,7 +1577,9 @@ GROUPS = (
                                  # would be a hand edit of the settings file.
                                  "sandbox_file_run",
                                  "read_joplin_note",
-                                 "read_logseq_page"]),
+                                 "read_logseq_page",
+                                 # The Story desk look-up from chat (2026-12-26).
+                                 "story_look"]),
     ("Writing your notes", ["append_obsidian_daily", "append_logseq_journal",
                             "create_joplin_note", "create_logseq_page", "edit_joplin_note",
                             "edit_logseq_page", "delete_joplin_note", "delete_logseq_page",
@@ -1622,6 +1630,7 @@ GROUPS = (
                             "import_notion_export", "organize_obsidian_vault",
                             "send_file_to_phone",
                             "calendar_write",
+                            "story_add",
                             "protect_item", "unprotect_item",
                             "edit_vault_note",
                             # Deleting notes (jarvis_notes_edit.py, 2026-11-23;
@@ -1761,6 +1770,8 @@ GROUPS = (
                       "overnight_research",
                       # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
                       "helpers_start", "helpers_start_web", "helpers_read",
+                      # Cloud help for one mini agent (2026-12-26): ONE card each time.
+                      "helpers_cloud_help",
                       # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
                       "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):
@@ -1943,6 +1954,9 @@ GROUPS = (
         # backups, so its card is a page row the moment the tier line exists -
         # even on a PC whose drop-in folder is not installed yet.
         "storage_cleanup",
+        # The file cleaner (jarvis_file_cleaner.py, 2026-12-26): the owner's
+        # old pictures to the Recycle Bin, one card a lot.
+        "file_cleanup_recycle",
         "user_profile_manage", "custom_voice",
         # Action receipts (jarvis_receipts.py, 2026-10-14): putting ONE recorded
         # change back - what changed, from the receipt Jarvis wrote before it
@@ -1963,7 +1977,7 @@ GROUPS = (
         # page must name it because a card can.
         "vault_put",
         "better_voice_enable", "watch_notifications_enable", "phone_notifications_read",
-        "topic_loosen", "chat_tags_suggest_on", "chat_tag_suggest",
+        "topic_loosen", "chat_tags_suggest_on", "chat_tag_suggest", "chat_notes_on", "email_notes_on",
         # The chatbot API money limits (chatbot-limits.patch, 2026-10-06): both
         # act on a Settings card, which is why they sit in this group rather
         # than beside spend_money. The page must name them because a card can:
@@ -1971,6 +1985,9 @@ GROUPS = (
         # Hello on the PC; lowering one only ever spends less, so it asks
         # nothing. Their tiers come from the gate, not from here.
         "raise_api_limit", "lower_api_limit",
+        # The terms warning on chatbot cards (jarvis_chatbot_terms.py,
+        # 2026-12-26): only switching it OFF raises a card.
+        "chatbot_terms_warning_off",
         # The interruption budget (attention-settings.patch, 2026-10-08): ONE
         # action, for the raise only - turning the budget DOWN asks nothing and
         # needs no card, so it has no action of its own. The raise is a
@@ -3852,6 +3869,91 @@ def _remember_tool_off(tool: str, said: str) -> None:
                                       "at": time.time()}
 
 
+#: A row of `github_prefs` is switched through the tool route with this in
+#: front of its id (2026-12-26), the way `github_mode` rides it.
+GITHUB_PREF_PREFIX = "github_pref:"
+GITHUB_PREF_MERGE = "auto_merge:"
+
+
+def github_prefs_view(*, here: bool = False) -> Optional[dict]:
+    """The GitHub settings both apps draw: each row's words and whether it is
+    on. None on a PC without the GitHub module."""
+    try:
+        import jarvis_github as GH
+        import jarvis_trusted as JT
+        explain = GH.explain_level() == GH.EXPLAIN_BEGINNER
+        switches = {k: GH.switch_on(k) for k in GH.LOOSEN_SWITCHES}
+        repos = GH.auto_merge_repos()
+        main, chosen = GH.main_repo(), GH.chosen_main_repo()
+    except Exception:                               # noqa: BLE001 - older PC
+        return None
+
+    def row(key, title, on, line, *, can_on):
+        return {"id": GITHUB_PREF_PREFIX + key, "title": title, "on": on,
+                "line": line, "can_turn_on": can_on,
+                "waiting": key.split(":")[0] != "explain" and JT.loosen_waiting(key)}
+
+    rows = [
+        row("explain", "Explain GitHub in plain words", explain,
+            "GitHub cards start with what a yes does and whether it can be undone. "
+            "Words only: what asks stays the same.", can_on=True),
+        row("job_card", "One card for a whole GitHub job", switches["job_card"],
+            "A yes to a job's first card also covers its file changes, checks in "
+            "the locked box, push and draft. Never a merge. Turning it on is one "
+            "card, from the PC.", can_on=here),
+        row("skip_low_risk", "No cards for low-risk GitHub steps",
+            switches["skip_low_risk"],
+            "Re-running a test or opening a draft happens without a card. Turning "
+            "it on is one card, from the PC.", can_on=here),
+    ]
+    for repo in repos:
+        rows.append(row(GITHUB_PREF_MERGE + repo, f"Merge {repo} by itself", True,
+                        "Your own pull requests there merge once every check "
+                        "passes.", can_on=False))
+    if chosen:
+        where = f"Your main project: {chosen}."
+    elif main:
+        where = f"Your main project: {main} (not chosen yet)."
+    else:
+        where = "Your main project: not chosen yet."
+    return {"title": "GitHub shortcuts", "rows": rows,
+            "note": (f"{where} To change it, say \"my main project is owner/name\" "
+                     "in chat. To let a project merge by itself, say \"merge "
+                     "owner/name by itself\".")}
+
+
+def _request_github_pref(body, *, peer=None, local=None, here=None) -> tuple:
+    """One `github_prefs` row switched. OFF at once from either app; ON of a
+    shortcut is one card, asked from the PC (jarvis_trusted)."""
+    key = body["tool"][len(GITHUB_PREF_PREFIX):]
+    on = body["enabled"]
+    here = _from_this_pc(peer, local) if here is None else here
+    try:
+        import jarvis_github as GH
+        import jarvis_trusted as JT
+    except Exception:                               # noqa: BLE001
+        return 503, {"ok": False, "error": "GitHub tools are not installed on this PC."}
+    repo = ""
+    if key == "explain":
+        code, out = GH.set_explain_level(GH.EXPLAIN_BEGINNER if on
+                                         else GH.EXPLAIN_EXPERIENCED)
+        if code != 200:
+            return code, out
+        return 200, {"ok": True, "changed": True, "message": out["said"],
+                     "tools": tools_status(here=here)}
+    if key.startswith(GITHUB_PREF_MERGE):
+        repo, key = key[len(GITHUB_PREF_MERGE):], "auto_merge"
+    elif key not in GH.LOOSEN_SWITCHES:
+        return 403, {"ok": False, "error": TOOLS_NOT_ON_LIST}
+    if on and not here:
+        return 403, {"ok": False, "error": "That can only be turned on from your PC."}
+    said = JT.request_loosen(key, on, repo, here=here)
+    waiting = JT.loosen_waiting(f"{GITHUB_PREF_MERGE}{repo}" if repo else key)
+    code = 202 if on and waiting else 200
+    return code, {"ok": True, "waiting": code == 202, "message": said,
+                  "tools": tools_status(here=here)}
+
+
 def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable] = None,
                         tier_of: Optional[Callable[[str], str]] = None,
                         spawn: Optional[Callable] = None, write: Optional[Callable] = None,
@@ -3889,6 +3991,8 @@ def request_tool_enable(body, *, peer=None, local=None, gate: Optional[Callable]
             or not isinstance(body.get("tool"), str):
         return 400, {"ok": False, "error": 'need {"tool": "<name>", "enabled": true|false}'}
     tool, enabled = body["tool"], body["enabled"]
+    if tool.startswith(GITHUB_PREF_PREFIX):
+        return _request_github_pref(body, peer=peer, local=local, here=here)
     if real_tool(tool) == GITHUB_MODE_ID:
         # FULL GITHUB MODE (2026-11-25): its own switch, riding this route the
         # way the master group switch does. ON is requested from the PC only and
@@ -4224,6 +4328,9 @@ def tools_status(*, here: bool = False) -> dict:
             # the off half even though it can never draw the on.
             "github_mode": github_mode_view(here=here),
             "github_group": github_group,
+            # 2026-12-26: the owner's GitHub shortcuts and explanation switch,
+            # drawn as rows by both apps in the PC's own words.
+            "github_prefs": github_prefs_view(here=here),
             "extra": _extra_tool_rows(items, enabled),
             # Q7 (2026-11-06): the tools this build offers that the owner's own
             # [tools].enabled does not name, with the pill's own words. Read

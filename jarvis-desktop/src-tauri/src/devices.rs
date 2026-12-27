@@ -134,8 +134,10 @@ const ACTIVE: [&str; 3] = ["waiting_for_phone", "waiting_for_card", "approved"];
 /// The fields of `GET /api/pair/session` the page gets - all of them in the
 /// design (6.1). A whitelist, so if a backend ever put the code or the
 /// secret into this answer by mistake, it would still not reach the page.
-const SESSION_FIELDS: [&str; 7] = [
+const SESSION_FIELDS: [&str; 8] = [
     "state",
+    // True while the session is "Sign in a browser", not "Pair a phone".
+    "browser",
     "expires_in",
     "tries_left",
     "device_name",
@@ -210,6 +212,40 @@ pub(crate) fn parse_pair_qr(text: &str) -> Result<PairQr<'_>, &'static str> {
         expires,
     })
 }
+
+/// What "Sign in a browser"'s QR code carries: this PC's own web address, with
+/// the one-time secret after `#`, which a browser never sends to a server.
+/// `http://<host>:<port>/sign-in#1.<pair_id>.<secret>`, the host held to the
+/// same rule as a phone's. Gives back the address without the secret, which is
+/// what the panel may show for typing the code instead.
+pub(crate) fn browser_link_page(text: &str) -> Option<String> {
+    let rest = text.strip_prefix("http://")?;
+    let (address, fragment) = rest.split_once("/sign-in#")?;
+    let (host, port) = address.split_once(':')?;
+    if !phone_host_ok(host) {
+        return None;
+    }
+    plain_number(port, 5).filter(|p| (1..=65535).contains(p))?;
+    let parts: Vec<&str> = fragment.split('.').collect();
+    let [version, pair_id, secret] = parts[..] else {
+        return None;
+    };
+    let hex_id = pair_id.len() == 16
+        && pair_id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    let secret_ok = secret.len() == 22
+        && secret
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    (version == "1" && hex_id && secret_ok).then(|| format!("http://{address}/sign-in"))
+}
+
+/// What the owner reads when the PC answers a browser sign-in with a phone's
+/// code: its Atlas is from before this existed.
+const BROWSER_SIGN_IN_MISSING: &str =
+    "This PC's Atlas does not know how to sign a browser in yet. Run apply-patches.ps1 again, \
+     then restart Atlas.";
 
 /// Digits only, at most `max` of them, no leading zero (a `0` alone is
 /// read as 0, which no field accepts).
@@ -734,8 +770,15 @@ pub(crate) struct Started {
 
 /// `POST /api/pair/start`'s answer. A 200 whose QR text or code does not
 /// have the design's shape is refused (the caller then cancels the
-/// session), rather than drawn or shown.
+/// session), rather than drawn or shown. A phone's answer, as the tests read it.
+#[cfg(test)]
 pub(crate) fn start_answer(status: u16, body: &str) -> Result<Started, String> {
+    start_answer_for(status, body, false)
+}
+
+/// [`start_answer`] for a phone (`browser` false) or for "Sign in a browser",
+/// whose QR code must be the web address [`browser_link_page`] reads.
+pub(crate) fn start_answer_for(status: u16, body: &str, browser: bool) -> Result<Started, String> {
     if status == 404 {
         return Err(PAIRING_MISSING.to_string());
     }
@@ -748,7 +791,14 @@ pub(crate) fn start_answer(status: u16, body: &str) -> Result<Started, String> {
     if v.get("ok").and_then(|o| o.as_bool()) != Some(true) {
         return Err(UNREADABLE.to_string());
     }
-    parse_pair_qr(qr).map_err(str::to_string)?;
+    if browser {
+        if qr.starts_with("jarvis-pair:") {
+            return Err(BROWSER_SIGN_IN_MISSING.to_string());
+        }
+        browser_link_page(qr).ok_or_else(|| UNREADABLE.to_string())?;
+    } else {
+        parse_pair_qr(qr).map_err(str::to_string)?;
+    }
     if !code_ok(code) {
         return Err(UNREADABLE.to_string());
     }
@@ -963,7 +1013,13 @@ pub async fn pair_phone_address(app: AppHandle) -> serde_json::Value {
 /// Starts a pairing session: `{"ok", "qr_svg", "code", "expires_in",
 /// "tries_left"}`. The QR text itself never leaves this function.
 #[tauri::command]
-pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::Value, String> {
+pub async fn pair_start(
+    app: AppHandle,
+    address: String,
+    browser: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    // "Sign in a browser" is the same session, with a web address in the code.
+    let browser = browser.unwrap_or(false);
     // The very first line, 2026-12-03: a freeze on "Pair a phone" left none of
     // the later lines, so this one says whether the button's command reached
     // Rust at all. It names no address and no code.
@@ -976,13 +1032,16 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     if let Some(port) = port {
         body["port"] = serde_json::json!(port);
     }
+    if browser {
+        body["for"] = serde_json::json!("browser");
+    }
     // Log lines, 2026-12-03: "Pair a phone" froze Atlas and both logs were
     // silent, so nothing said which step stuck. Each line names a step and
     // never the address, the code or the picture.
     eprintln!("[jarvis] pairing: asking the PC to start a pairing code");
     let (status, text) = post_raw(&app, PAIR_START_PATH, body).await?;
     eprintln!("[jarvis] pairing: the PC answered HTTP {status}");
-    let started = match start_answer(status, &text) {
+    let started = match start_answer_for(status, &text, browser) {
         Ok(started) => started,
         Err(problem) => {
             eprintln!("[jarvis] pairing: the answer could not be used: {problem}");
@@ -1019,6 +1078,8 @@ pub async fn pair_start(app: AppHandle, address: String) -> Result<serde_json::V
     eprintln!("[jarvis] pairing: code handed to the page");
     Ok(serde_json::json!({
         "ok": true,
+        // Never the secret: only the page it is typed into instead.
+        "page": browser_link_page(&started.qr),
         "qr_svg": picture,
         "code": started.code,
         "expires_in": started.expires_in,
@@ -1353,22 +1414,46 @@ pub async fn devices_mint_methods(
     window: tauri::WebviewWindow,
     button: bool,
     terminal: bool,
+    scan: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     if !base_is_loopback(&jarvis_base(&app)) {
         return Err(MINT_NOT_HERE.to_string());
     }
     crate::lock::require_hello(&app, &window, MINT_METHODS_HELLO).await?;
-    let (status, text) = post_raw(
-        &app,
-        MINT_METHODS_PATH,
-        serde_json::json!({ "button": button, "terminal": terminal }),
-    )
-    .await?;
+    let mut wanted = serde_json::json!({ "button": button, "terminal": terminal });
+    // Left out for a PC that has no scan switch, which would refuse the word.
+    if let Some(scan) = scan {
+        wanted["scan"] = serde_json::json!(scan);
+    }
+    let (status, text) = post_raw(&app, MINT_METHODS_PATH, wanted).await?;
     change_answer(status, &text)
 }
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_browser_sign_in_code_is_this_pcs_own_web_address_and_nothing_else() {
+        let good = "http://my-pc.nord:4719/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA";
+        assert_eq!(
+            super::browser_link_page(good).as_deref(),
+            Some("http://my-pc.nord:4719/sign-in")
+        );
+        for bad in [
+            "https://my-pc.nord:4719/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://evil.example:4719/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:4719/other#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:0/sign-in#1.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:4719/sign-in#2.0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA",
+            "http://my-pc.nord:4719/sign-in#1.0123456789abcdef.short",
+            "jarvis-pair:1/my-pc.nord/4719/0123456789abcdef/AAAAAAAAAAAAAAAAAAAAAA/1790000000",
+        ] {
+            assert_eq!(super::browser_link_page(bad), None, "{bad}");
+        }
+        let answer = |qr: &str| format!(r#"{{"ok": true, "qr": "{qr}", "code": "K7QM-4TXD"}}"#);
+        assert!(super::start_answer_for(200, &answer(good), true).is_ok());
+        assert!(super::start_answer_for(200, &answer(good), false).is_err());
+    }
 
     #[test]
     fn the_key_button_hands_over_only_a_real_device_key() {

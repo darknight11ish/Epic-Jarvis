@@ -2351,6 +2351,8 @@ $SHIPPED = @(
     'jarvis_helpers.py'          # helpers (2026-12-19): one long job split into read-only helpers behind ONE card; one after another on the loaded model; on unless [helpers] enabled is off
     'jarvis_photo_search.py'     # photo search (2026-12-12): descriptions of one owner-named photos folder, written on this PC; off unless [photo_search] enabled is on
     'jarvis_reading_log.py'      # what Atlas has already read (2026-12-26): only new or changed things are read; sealed reading-log.db
+    'jarvis_chat_notes.py'       # topic notes from saved chats (2026-12-26): off until the owner switches it on (a card)
+    'jarvis_mail_notes.py'       # short notes about new email (2026-12-26): off until switched on (a card)
     'jarvis_audio_episode.py'    # audio episodes (2026-12-12): a script and a spoken .wav made on this PC; nothing leaves it
     'jarvis_wake_pc.py'          # wake my PC (2026-12-12): says this PC's network card address for the phone; changes nothing
     'jarvis_private_link.py'     # Tailscale by chat (2026-12-25): says whether it is on and this PC's name; changes nothing
@@ -2360,6 +2362,8 @@ $SHIPPED = @(
     'jarvis_model_compare.py'    # model comparison (2026-12-10): speed, context accuracy, plain answers, tool use; saved dated; nothing calls it yet
     'jarvis_office.py'           # office helpers core (2026-12-09): off unless [office] enabled is on; nothing calls it yet
     'jarvis_transcripts.py'      # recording transcripts (2026-12-12): one recording into ONE new transcript file beside it, one ask card each; my_files `transcribe`
+    'jarvis_file_cleaner.py'     # old screenshots to the Recycle Bin, details kept first; one ask card a lot (2026-12-26)
+    'jarvis_screenshot_words.py' # search the words in your screenshots (2026-12-26): a reading-log source, off by default
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_checkin_list.py'     # check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by plugins/ready/checkin-list - no patch; off by default, one card to turn on
@@ -2444,6 +2448,7 @@ $SHIPPED = @(
     'jarvis_story_people.py'     # the Story desk's other half: profiles, board, go gently notes, help with asking, the last check
     'jarvis_story_cover.py'      # the Story desk's book cover help: a prompt built from the teller's answers, which the person copies; sends nothing
     'jarvis_story_publish.py'    # the Story desk's print help: a list and a message the owner copies; orders, pays and sends nothing
+    'jarvis_story_typing.py'     # the Story desk's "Type out this page" (2026-12-26): a photo of a handwritten page read by a model on this PC only; nothing is sent
     'jarvis_chat_react.py'       # the face reacting to what you talk about (2026-12-24): reads Atlas's own finished answer by fixed rules and sends one word on the event stream - no route, no patch, no model, nothing kept. jarvis_agent.py and jarvis_face_extras.py read it lazily
     'jarvis_emoji.py'            # emojis in chats (2026-12-26): Atlas's mark, the reply limit and your reaction - fixed rules, nothing kept on disk
     'jarvis_about_card.py'     # the owner-approved "About you" card and the owner-typed style card (2026-12-06): one file beside the memory store, off by default, and not read by any chat yet. Shipped whole and in backend/_where.SHIPPED; the PS 5.1 apply test reports 'jarvis_about_card.py was not copied in' without this line
@@ -2580,6 +2585,10 @@ $SHIPPED = @(
     'jarvis_chatbot_grok.py'     # Grok (grok.com): a thin site file
     'jarvis_chatbot_lechat.py'   # Le Chat by Mistral AI (chat.mistral.ai): a thin site file
     'jarvis_chatbot_metaai.py'   # Meta AI (www.meta.ai): a thin site file
+    'jarvis_chatbot_terms.py'    # what each chatbot's terms say, and the warning switch on its card
+    'jarvis_chatbot_taught.py'   # websites the owner teaches Atlas by clicking in the window (py -3 jarvis_chatbot_taught.py teach <address>)
+    'jarvis_chatbot_chatgpt_plan.py' # Sign in with ChatGPT: the chatbot driver on the owner's own Plus or Pro plan
+    'jarvis_chatbot_ask.py'      # "ask Gemini what ..." from chat or Live: the same one card
     'jarvis_chatbot_api.py'      # the API adapters (OpenAI, DeepSeek, Mistral, xAI, OpenRouter, Groq): a key from Credential Manager, sent to that one host only; no key, no conversation
     'jarvis_chatbot_limits.py'   # chatbot-limits.patch: the monthly money limits and the price list, set from the PC's app - a raise is ONE card plus Windows Hello, a lowering and a price correction are not; GET/POST /api/chatbot/money, PC only
     'jarvis_chatbot_local.py'    # "a second AI on this PC": another Ollama model, loopback only, never a cloud model; one card allows only the everyday model, two cards any model on the second card
@@ -2632,6 +2641,8 @@ $SHIPPED = @(
     # --- pairing a phone by QR code, a key per device (2026-09-28, devices.patch) ---
     'jarvis_devices.py'          # devices.patch: every request's key checked (a device key never falls back to the shared one), the registry of key hashes, ONE pairing at a time, the pair_device card (PC only, Windows Hello), Remove and Retire
     'jarvis_browser.py'          # a browser with no app (an iPad): the sign-in page, mesh names, and https only if the owner made a certificate
+    # --- "Share a copy" (2026-12-26) ---
+    'jarvis_send_copy.py'        # one chat, note, project summary or story page, line by line with private things marked, saved or copied by the owner; pasted replies kept encrypted. GET/POST /api/share/*, its own install(), called by plugins/ready/send-copy - no patch, no card, nothing sent
     # --- "Quiz me on a text" (2026-09-30, quiz.patch) ---
     'jarvis_quiz.py'             # quiz.patch: questions written from a pasted text and answers marked against the passage, by the local model only; in memory only, no card, never learned from
     # --- Study P1 (2026-12-02) ---
@@ -3599,6 +3610,7 @@ $SHIPPED = @(
     'jarvis_picture_look.py'     # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     'jarvis_ollama_update.py'     # notices a newer Ollama (GitHub, read only) and installs the official signed installer on one card; reached by chat, started by jarvis_tool_updates (2026-12-21)
     'jarvis_app_finder.py'       # "find me an app": F-Droid, GitHub and the web through your web search; installs nothing (2026-12-26)
+    'jarvis_texts.py'            # reading the phone's texts when asked and on a schedule you set; the phone's switch is off by default (2026-12-26)
     'jarvis_bench.py'
 )
 

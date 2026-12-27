@@ -93,6 +93,7 @@ _PROVIDER_ALIASES = (
     ("openrouter", "openrouter_api"), ("open router", "openrouter_api"),
     ("groq", "groq_api"),
     ("xai", "xai_api"), ("x ai", "xai_api"), ("grok", "xai_api"),
+    ("anthropic", "anthropic_api"), ("claude", "anthropic_api"),
 )
 
 
@@ -911,7 +912,7 @@ _CAP_CHANGE = re.compile(
 _CAP_CHANGE_NAMED = re.compile(
     r"(?:set|change|raise|lower|make)\s+(?:my|the)\s+"
     r"(?P<service>openai|chatgpt|deepseek|deep\s+seek|mistral|openrouter|"
-    r"open\s+router|groq|xai|grok|cloud|api)\s+"
+    r"open\s+router|groq|xai|grok|claude|anthropic|cloud|api)\s+"
     r"(?:monthly\s+)?(?:cap|limit|budget)\s+(?:to|at|of)\s+"
     r"(?P<amount2>\$?\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s*(?:dollars?|bucks|usd)?)"
     r"(?:\s*(?:a|per)\s+month|\s+monthly)?\s*\??$")

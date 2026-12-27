@@ -1103,6 +1103,8 @@ def _tool_action() -> str:
 #: read from each setter's own words and cross-checked by test_setup_quiz.py.
 BOOL_CARDED = {
     "background_learning": "on",
+    "job_helper": "on",                # ON is one card (2026-12-26); OFF is instant
+    "story_backup": "on",              # the same shape (the Story desk folder in backups)
     "learn_sensitive_topics": "on",
     "learn_paraphrase": "on",          # AL.request(kind="paraphrase"): ON is one card
     "web_search": "on",
@@ -1139,6 +1141,10 @@ BOOL_CARDED = {
     "call_recording_keep_audio": "on",
     "call_recording_consent": "on",
 
+    # The file cleaner (2026-12-26): ON is one `raise_a_limit` card, OFF instant.
+    "file_cleaner": "on",
+    # Screenshot search (2026-12-26): the same shape.
+    "screenshot_search": "on",
     # The check-in list (2026-12-12): ON is one approval card, OFF is instant.
     "checkin_list": "on",
 }

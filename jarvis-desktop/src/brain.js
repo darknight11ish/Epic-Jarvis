@@ -45,6 +45,7 @@ import {
 import "./day-counters.js";
 import { addToWiki, readWiki, renderWiki } from "./wiki.js";
 import { readNote, readNotesList, renderNotes, saveNote } from "./notes.js";
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { dossierBody, dossierTitle } from "./people-dossier.js";
 import { mountCardLink } from "./card-link.js";
 import { mountNeedsYouCard } from "./needs-you-card.js";
@@ -5793,6 +5794,7 @@ function paintNotes() {
     onClose: closeNotesNote,
     onRename: renameNotesNote,
     onMove: moveNotesNote,
+    onShare: (path) => openShareCopy({ kind: "note", id: path, invoke, canAsk: true }),
     changing: notes.changing,
     // Formatting/toolbar edits belong to the page; a repaint must keep them.
     onDraft: (text) => {
@@ -6728,6 +6730,7 @@ function transcriptNode() {
     }
     if (chats.openFacts) t.append(factsTaughtNode(chats.openFacts));
     t.append(branchNode(chats.open));
+    t.append(shareNode(chats.open));
     t.append(findBar());
     const turns = el("div", "history-transcript-turns");
     turns.id = "history-transcript-turns";
@@ -6806,6 +6809,17 @@ async function showBranched(id) {
   chats.openId = null;
   await toggleConversation(id);
 }
+/** "Share a copy" (share-copy.js): only the owner's own chats with Jarvis,
+ *  never a support, chatbot or comparison record, and never while the
+ *  private lists are hidden - the PC refuses those too. */
+function shareNode(conv) {
+  const box = el("div", "row-actions history-share");
+  if (!CONTINUABLE_KINDS.includes(conv.kind) || (chats.view && chats.view.hidden)) return box;
+  box.append(button(SHARE_BUTTON, () => openShareCopy({ kind: "chat", id: conv.id, invoke, canAsk: true }),
+    { title: "Shows exactly what would leave. Atlas sends nothing." }));
+  return box;
+}
+
 function branchNode(conv) {
   const box = el("div", "row-actions history-branch");
   if (!conv.forkable || (chats.view && chats.view.hidden)) return box;

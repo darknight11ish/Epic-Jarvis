@@ -33,6 +33,7 @@
 
 import { announce, currentLink, linkWords, onLink, onQueue } from "./jarvis-link.js";
 import { readUsed } from "./memory-used.js";
+import { openShareCopy, SHARE_BUTTON } from "./share-copy.js";
 import { refreshProgress, setProgressVisible } from "./progress-panel.js";
 // "Ask for a picture, and keep it" (the owner's decision of 2026-09-27;
 // JARVIS-API section 129). It sits beside the Progress pictures, above the
@@ -1115,6 +1116,9 @@ function projectCard(p) {
   card.dataset.id = p.id;
   const top = el("div", "pj-top");
   top.append(button(`← ${WORDS.back}`, backToList, { isLive: false, ghost: true }));
+  // A summary to send someone: the name, aim, milestones and work by title.
+  top.append(button(SHARE_BUTTON, () => openShareCopy({ kind: "project", id: p.id, invoke, canAsk: true }),
+    { isLive: false, ghost: true, title: "Shows exactly what would leave. Atlas sends nothing." }));
   card.append(top);
   const h = el("h2", "", p.name);
   h.id = "projects-heading";

@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.net.ChatFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -2713,6 +2714,18 @@ private fun Conversation(
                     tagSaid?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
                             modifier = Modifier.liveStatus())
+                    }
+                }
+                // "Share a copy" (ShareCopySheet): only the owner's own chats
+                // with Atlas, never a support, chatbot or comparison record -
+                // the PC refuses those too. This screen is not shown while the
+                // private lists are hidden.
+                if (t != null && (t.kind == "chat" || t.kind == "live")) {
+                    Gap(6)
+                    var sharing by remember(id) { mutableStateOf(false) }
+                    Quiet(ShareCopy.BUTTON, color = chrome.textHi, onClick = { sharing = true })
+                    if (sharing) {
+                        ShareCopySheet(ShareCopy.Kind.CHAT, id, canAsk = true) { sharing = false }
                     }
                 }
                 // "Continue this chat" (the owner's decision, 2026-09-28): Home

@@ -1104,6 +1104,33 @@ LIMITS: tuple = (
           note="Off by default. When on, a file send that loses its connection "
                "continues where it stopped instead of starting again. The PC "
                "keeps the part it has for 30 minutes."),
+    # SCREENSHOT SEARCH (2026-12-26): jarvis_screenshot_words reads it each time.
+    # OFF by default; turning it ON asks one card (Atlas then reads the words in
+    # the owner's screenshots in the background and keeps them), OFF is at once.
+    Limit("screenshot_search", "screenshot_search", "enabled",
+          "Search the words in my screenshots", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Jarvis read the words in the pictures in your Screenshots "
+                    "folder, also while you are away, and keep them on this PC so you can "
+                    "search them.",
+          note="Off by default. When on, say \"search my screenshots for ...\". "
+               "Forget them any time."),
+    # THE FILE CLEANER (2026-12-26): jarvis_file_cleaner reads both keys each
+    # time. OFF by default; turning it ON asks one card (it lets Atlas offer to
+    # move the owner's own pictures), OFF is at once. Each clean-up still asks
+    # its own card naming every file.
+    Limit("file_cleaner", "file_cleaner", "enabled",
+          "Clear old screenshots, keeping the details", "bool", False,
+          loosening="up", app="both",
+          card_more="That lets Jarvis read the words in old pictures in a folder you "
+                    "name, and offer to move them to the Recycle Bin. Each clean-up "
+                    "still asks first.",
+          note="Off by default. When on, say \"clean up my Screenshots folder\". "
+               "Nothing moves until you approve a card naming every file."),
+    Limit("file_cleaner_days", "file_cleaner", "older_than_days",
+          "Only clear pictures older than", "int", 30, low=0, high=3650, step=5,
+          app="both", unit="days",
+          note="The file cleaner leaves anything newer alone."),
     Limit("live_finish_pause_ms", "live", "max_pause_ms",
           "How long Live waits for you to finish talking",
           "int", 1500, low=500, high=4000, step=250, app="both",
@@ -1234,6 +1261,31 @@ LIMITS: tuple = (
           note="A few times a day Atlas looks for dated to-dos still open after "
                "their time and adds one quiet line to your daily list. No sound, "
                "no pop-up, at most 3 a day, each said once."),
+    # MINI AGENTS (jarvis_helpers.py, `[helpers]`). The three numbers the module
+    # already reads, with its own bounds and defaults, and cloud help
+    # (2026-12-26, the owner's "Build it in Duet": off by default, changeable in
+    # settings and by chat). Turning cloud help ON is a loosening (a mini agent
+    # may then offer to send its piece to a cloud service), so it asks one card;
+    # every such send still asks its own card. The numbers loosen nothing: every
+    # job already waits on its first question.
+    Limit("helpers_cloud_help", "helpers", "cloud_help",
+          "Cloud help for mini agents", "bool", False,
+          loosening="up", app="both", on_text="on", off_text="off",
+          note="Off by default. On lets a mini agent that did not finish ask the "
+               "cloud service chosen in Presets, on one card each time that shows "
+               "every word sent. Files never go, and code goes only by your code route.",
+          card_more="A mini agent that did not finish could then offer to send its "
+                    "piece to a cloud service. Each send still asks its own card."),
+    Limit("helpers_max", "helpers", "max_helpers",
+          "Mini agents for one job", "int", 3, 2, 5, app="both", unit="mini agents",
+          note="How many pieces one job may be split into. They take turns on the "
+               "model you already have loaded."),
+    Limit("helpers_minutes", "helpers", "helper_minutes",
+          "Minutes each mini agent may work", "int", 5, 1, 15, app="both", unit="minutes",
+          note="Its own work only: the clock stands still while a card waits for you."),
+    Limit("helpers_rounds", "helpers", "helper_rounds",
+          "Tool rounds each mini agent may take", "int", 4, 2, 8, app="both", unit="rounds",
+          note="How many times one mini agent may read something before it reports."),
     # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
     # Everyday preset's, the 9B when this was built) for quick requests, the
     # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).

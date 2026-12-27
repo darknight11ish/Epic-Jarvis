@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **82 drop-in modules**, in [`ready/`](ready/) -
+- **83 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **53** replace no patch: they were born as folders, and
+  - **54** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **151 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 53 were never patches. There is nothing in the core
+These 54 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -119,6 +119,7 @@ it is one `apply-patches.ps1` copies in.
 | 208 | `story-desk` | the Story desk: your family's recordings, transcripts, profiles and pages, kept on this PC: GET/POST /api/stories. Atlas asks questions and points things out, and never writes the story. |
 | 209 | `view-copy` | locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing. |
 | 210 | `my-lists` | the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere. |
+| 211 | `send-copy` | Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted. |
 
 ## What stays in the core
 

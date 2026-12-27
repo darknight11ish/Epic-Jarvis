@@ -38,6 +38,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "chat-tools",
+      "title": "Ask again, reply, or start a side chat from an answer",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the follow up buttons",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "prompt-coach",
       "title": "Check a prompt before you send it",
       "group": "Talking",
@@ -806,6 +822,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "share-copy",
+      "title": "Share a copy and paste the reply",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Share a copy and paste the reply",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "search-everywhere",
       "title": "Search everywhere at once",
       "group": "Memory",
@@ -1254,6 +1286,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "decision-lab",
+      "title": "Stress-test a decision",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Stress-test a decision",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "github-watchlist",
       "title": "What's new on GitHub",
       "group": "Notes and files",
@@ -1394,6 +1442,38 @@ export const FEATURE_DIRECTORY = {
       "where": "desktop Settings: All features and abilities; phone: Settings, Folders Jarvis may look in, then Send a file from your phone",
       "where_desktop": "All features and abilities",
       "where_phone": "Settings, Folders Jarvis may look in, then Send a file from your phone",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "file-cleaner",
+      "title": "File cleaner",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on the file cleaner",
+      "example_ok": true,
+      "where": "desktop Settings: limits; phone: limits",
+      "where_desktop": "limits",
+      "where_phone": "limits",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "screenshot-search",
+      "title": "Screenshot search",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on screenshot search",
+      "example_ok": true,
+      "where": "desktop Settings: limits; phone: limits",
+      "where_desktop": "limits",
+      "where_phone": "limits",
       "note": "",
       "not_a_control": true
     },
@@ -1858,6 +1938,22 @@ export const FEATURE_DIRECTORY = {
       "where": "desktop Settings: devices; phone: points to the PC (security boundary)",
       "where_desktop": "devices",
       "where_phone": "points to the PC (security boundary)",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "read-texts",
+      "title": "Read your text messages",
+      "group": "Phone",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Read your text messages",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
       "note": "",
       "not_a_control": true
     },
@@ -3155,6 +3251,22 @@ export const FEATURE_DIRECTORY = {
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
       "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "job-helper",
+      "title": "Job helper",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "planned",
+      "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on).",
+      "example": "turn on the job helper",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "Settings control still to come: the switch works in chat today (ONE card to turn it on).",
       "not_a_control": true
     },
     {

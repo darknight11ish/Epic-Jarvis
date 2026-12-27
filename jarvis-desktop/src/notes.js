@@ -873,6 +873,11 @@ export function renderNotes(container, plate, ui) {
       title: "Reads the note from disk again, throwing away your unsaved words in the box.",
     }));
     actions.append(button("Close", () => plate.onClose(), { title: "Puts the list back." }));
+    if (plate.onShare && open.path) {
+      actions.append(button("Share a copy", () => plate.onShare(open.path), {
+        title: "Shows exactly what would leave, from the saved note. Atlas sends nothing.",
+      }));
+    }
     // Rename / Move (wave 4, 2026-10-31): two small chrome controls beside
     // Save. Each asks the PC's existing route, shows the PC's own words, and
     // follows the same ONE card; this window approves nothing and writes no

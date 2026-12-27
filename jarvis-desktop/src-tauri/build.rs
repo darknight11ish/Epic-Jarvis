@@ -434,6 +434,14 @@ fn main() {
             "open_features",
             // The Story desk (stories.rs): a read, one allow-listed verb, and
             // "Family is here" for its own window; open_stories opens it.
+            // Share a copy (share_copy.rs): preview, the pasted replies,
+            // save as a file, and hand a reply to the bar as a file.
+            "share_copy_preview",
+            "share_copy_replies",
+            "share_copy_reply_add",
+            "share_copy_reply_delete",
+            "share_copy_save",
+            "share_copy_attach",
             "stories_get",
             "stories_do",
             "stories_family",
@@ -687,6 +695,8 @@ fn main() {
             // window only.
             "get_reading",
             "set_reading",
+            "get_chat_notes",
+            "change_chat_note",
             // The Settings search box's "Change" row (setting_preview.rs).
             "preview_setting",
             "apply_setting",
@@ -909,6 +919,10 @@ fn main() {
             "preview_restore",
             "restore_backup",
             "delete_older_backups",
+            // "Also back up my story folders" (2026-12-27). On is one card,
+            // held on a stale link; off and unpacking into a new folder are not.
+            "set_backup_stories",
+            "restore_stories",
             // Settings' "Devices" (docs/PAIRING-DESIGN.md, phase 1): the
             // address for the QR code, start / watch / cancel a pairing
             // (the QR code drawn in Rust; the window hidden from screen

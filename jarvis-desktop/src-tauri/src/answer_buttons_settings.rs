@@ -1,4 +1,5 @@
-//! The answer-button choices (2026-12-14): whether Atlas's answers show buttons
+//! The answer-button choices (2026-12-14), and since 2026-12-26 the quiet chat
+//! tools' four switches: whether Atlas's answers show buttons
 //! to tap, how many options it offers, how much each says, whether it marks its
 //! pick, how often it offers them, the "Something else" button, which questions
 //! get buttons and how they are arranged. One route, `GET`/`POST
@@ -27,9 +28,10 @@ pub(crate) const ANSWER_BUTTONS_MISSING: &str =
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
-/// The eight keys the PC accepts. Anything else is never sent.
-pub(crate) const KEYS: [&str; 8] = [
-    "show", "count", "detail", "pick", "often", "other", "kinds", "layout",
+/// The twelve keys the PC accepts. Anything else is never sent.
+pub(crate) const KEYS: [&str; 12] = [
+    "show", "count", "detail", "pick", "often", "other", "kinds", "layout", "again", "follow",
+    "reply", "side",
 ];
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

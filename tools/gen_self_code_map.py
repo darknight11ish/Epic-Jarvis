@@ -246,6 +246,8 @@ SUBSYSTEMS = (
             "jarvis_chatbot_grok", "jarvis_chatbot_lechat",
             "jarvis_chatbot_limits", "jarvis_chatbot_local",
             "jarvis_chatbot_metaai", "jarvis_chatbot_perplexity",
+            "jarvis_chatbot_ask", "jarvis_chatbot_chatgpt_plan",
+            "jarvis_chatbot_taught", "jarvis_chatbot_terms",
             "jarvis_chatbot_routes", "jarvis_chatbot_web",
             # The hybrid/cloud settings from chat (2026-11-18): the chosen
             # service, the standing switch and the monthly cap, read from this
@@ -393,7 +395,7 @@ SUBSYSTEMS = (
                    "in from the phone, sending one out, and keeping a backup of what "
                    "Jarvis changes.",
         "modules": (
-            "jarvis_documents", "jarvis_project_read", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_view_copy", "jarvis_my_lists", "jarvis_send_file", "jarvis_upload",
+            "jarvis_documents", "jarvis_project_read", "jarvis_send_copy", "jarvis_story_desk", "jarvis_story_people", "jarvis_story_cover", "jarvis_story_publish", "jarvis_view_copy", "jarvis_my_lists", "jarvis_story_typing", "jarvis_send_file", "jarvis_upload",
             "jarvis_attached_file", "jarvis_file_guardian", "jarvis_backup",
             "jarvis_defender",
             "jarvis_storage", "jarvis_storage_health", "jarvis_data_health",
@@ -407,7 +409,8 @@ SUBSYSTEMS = (
                   "backend/test_story_desk.py", "backend/test_view_copy.py", "backend/test_my_lists.py", "backend/test_story_people.py",
                   "backend/test_story_cover.py",
                   "backend/test_story_checkin.py",
-                  "backend/test_story_publish.py"),
+                  "backend/test_story_publish.py",
+                  "backend/test_story_typing.py"),
         "docs": ("docs/ARCHITECTURE.md", "docs/JARVIS-API.md"),
     },
     {
@@ -506,6 +509,7 @@ SUBSYSTEMS = (
             "jarvis_briefing", "jarvis_power_switch", "jarvis_wifi",
             "jarvis_offline",
             "jarvis_referee", "jarvis_ai_jobs", "jarvis_scheduled_modes",
+            "jarvis_texts",
         ),
         "paths": ("backend/rebuilt/jarvis_power.py",
                   "backend/rebuilt/jarvis_sleep.py"),
@@ -570,7 +574,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_confidence", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_voice_fixes", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "jarvis_loose_ends", "jarvis_catch_up", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_private_link", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list", "jarvis_reading_log",
+            "jarvis_identity", "jarvis_confidence", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_voice_fixes", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "jarvis_loose_ends", "jarvis_catch_up", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_file_cleaner", "jarvis_screenshot_words", "jarvis_chat_notes", "jarvis_mail_notes", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_private_link", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list", "jarvis_reading_log",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_changelog", "jarvis_atlas_facts", "jarvis_homework",
             "jarvis_self_catalogue", "jarvis_self_catalogue_data",

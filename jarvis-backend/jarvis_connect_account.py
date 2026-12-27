@@ -221,6 +221,26 @@ class Service:
     verify: str = ""               # "ics" | "caldav" | "github"
 
 
+#: GitHub's own page for making a fine-grained token, with the name, the expiry
+#: and exactly the permissions the hint below asks for already filled in
+#: (GitHub's documented URL parameters). The owner still picks the repositories
+#: and presses Generate there.
+GITHUB_TOKEN_LINK = (
+    "https://github.com/settings/personal-access-tokens/new?name=Atlas"
+    "&description=Atlas+on+this+PC&expires_in=90&metadata=read&contents=write"
+    "&pull_requests=write&issues=write&actions=write")
+
+GITHUB_TOKEN_STEPS = (
+    "Quickest way: open " + GITHUB_TOKEN_LINK + " (sign in if asked; the name "
+    "and permissions are already filled in). Under Repository access choose "
+    "\"Only select repositories\" and pick the projects Atlas may use, press "
+    "Generate token, and copy it. Then say \"connect my GitHub\" on the PC and "
+    "paste it into the card, never into the chat.")
+
+#: Said after a GitHub token is saved: connecting is only the first half.
+GITHUB_NEXT_STEP = (
+    "Next: say \"turn on the GitHub tools\" so Atlas can use it (one card).")
+
 SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
     ("calendar_ics", Service(
         id="calendar_ics",
@@ -273,7 +293,10 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
             name="token",
             label="GitHub personal access token",
             kind="token",
-            hint=("On github.com: Settings, Developer settings, Personal access "
+            hint=("Quickest way: open " + GITHUB_TOKEN_LINK + " - the name and "
+                  "permissions are filled in; choose \"Only select repositories\", "
+                  "press Generate token and paste it here. "
+                  "By hand: on github.com, Settings, Developer settings, Personal access "
                   "tokens, then a FINE-GRAINED token. Limit it to the repositories "
                   "you choose and set an expiration date. Its repository "
                   "permissions: Metadata, read-only (mandatory base, and it also "
@@ -895,6 +918,12 @@ def _verify_github(values: Dict[str, str]) -> Tuple[bool, str]:
         login = str((json.loads(body) or {}).get("login") or "")
     except Exception:                       # noqa: BLE001 - an unreadable body is fine
         login = ""
+    if login:
+        try:
+            import jarvis_github
+            jarvis_github.save_account_login(login)
+        except Exception:                   # noqa: BLE001 - older backend
+            pass
     return True, ("GitHub accepted the token" +
                   (f" (signed in as {login})" if login else ""))
 
@@ -1358,6 +1387,14 @@ def save_card(card_id: str, values: object, *,
             "Saved. " + " and ".join(names) + " is set in this PC's environment and "
             "still WINS over what was just saved - clear it (and start Atlas again) "
             "to use this value instead.")
+    if svc.id == "github" and ok:
+        step = GITHUB_NEXT_STEP
+        try:
+            import jarvis_github
+            step = jarvis_github.offer_tools_after_setup() or step
+        except Exception:                   # noqa: BLE001 - older backend
+            pass
+        receipt["note"] = (receipt.get("note", "") + " " + step).strip()
     # The record a LATER chat turn reads (2026-11-08). A failed write is not a
     # failed save: the value is in Credential Manager, and the chat says it has
     # no record rather than pretending there is one.

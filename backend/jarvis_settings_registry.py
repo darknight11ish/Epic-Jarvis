@@ -253,6 +253,10 @@ SECTIONS: tuple = (
     Section("welcome-setup", ("welcome setup", "the welcome setup", "the hardware scan",
                               "scan this pc", "presets as jobs"),
             app="both"),
+    # "Reading texts" (the owner's decision of 2026-12-26; jarvis_texts.py): the
+    # phone's own switch. Phone-only: the texts are on that phone.
+    Section("read-texts", ("reading texts", "the reading texts switch", "my text settings"),
+            app="phone"),
     Section("connection", ("connection", "the connection settings", "where jarvis is running")),
     # Paired devices (docs/PAIRING-DESIGN.md section 7.2): a card on both apps
     # (settings.html id="devices"; the phone's item(key = "devices")).
@@ -1434,6 +1438,36 @@ def set_upload_resume(on: bool, *, peer=None, local=None) -> Outcome:
         "beginning."))
 
 
+def set_screenshot_search(on: bool, *, peer=None, local=None) -> Outcome:
+    """Screenshot word search (2026-12-26): `jarvis_limits.change`, the same
+    function both apps' Limits rows POST to. ON raises that row's one card,
+    OFF is at once."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the screenshot search switch")
+    code, out = JL.change({"key": "screenshot_search", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - screenshot search is on. Say \"read my screenshots\"." if on else
+        "Done - screenshot search is off."))
+
+
+def set_file_cleaner(on: bool, *, peer=None, local=None) -> Outcome:
+    """The file cleaner's switch (2026-12-26): `jarvis_limits.change`, the same
+    function both apps' Limits rows POST to. ON raises that row's one card,
+    OFF is at once."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("the file cleaner switch")
+    code, out = JL.change({"key": "file_cleaner", "value": bool(on)},
+                          peer=peer, local=local)
+    return _say(code, out, on_ok=(
+        "Done - the file cleaner is on. Say \"clean up my Screenshots folder\"." if on else
+        "Done - the file cleaner is off."))
+
+
 #: The Limits row that holds the owner's own words that start Atlas Live.
 LIVE_START_WORDS_LIMIT_KEY = "live_start_words"
 
@@ -2193,6 +2227,7 @@ _TOOL_TARGETS = {
     'github_search': ('the github search tool', 'github search tool', 'the github search', 'github search'),
     'send_file_to_phone': ('the send file to phone tool', 'send file to phone tool', 'the send file to phone', 'send file to phone', 'file to phone'),
     'calendar_write': ('the calendar write tool', 'calendar write tool', 'the calendar write', 'calendar write', 'calendar changing'),
+    'story_add': ('the story add tool', 'story add tool', 'the story add', 'story add', 'story adding'),
     'vault_read': ('the vault read tool', 'vault read tool', 'the vault read', 'vault read'),
     'vault_write': ('the vault write tool', 'vault write tool', 'the vault write', 'vault write'),
     'vault_delete': ('the vault delete tool', 'vault delete tool', 'the vault delete', 'vault delete'),
@@ -2232,6 +2267,7 @@ _TOOL_TARGETS = {
     'goal_add': ('the goal add tool', 'goal add tool', 'the goal add', 'goal add'),
     'goal_progress': ('the goal progress tool', 'goal progress tool', 'the goal progress', 'goal progress'),
     'goal_done': ('the goal done tool', 'goal done tool', 'the goal done', 'goal done'),
+    'story_look': ('the story look tool', 'story look tool', 'the story look', 'story look', 'story reading'),
     'conversation_find': ('the conversation find tool', 'conversation find tool', 'the conversation find', 'conversation find'),
     'conversation_open': ('the conversation open tool', 'conversation open tool', 'the conversation open', 'conversation open'),
     'phone_apps': ('the phone apps tool', 'phone apps tool', 'the phone apps', 'phone apps'),
@@ -2478,6 +2514,22 @@ def set_answer_buttons_kinds(value, *, peer=None, local=None) -> Outcome:
 
 def set_answer_buttons_layout(value, *, peer=None, local=None) -> Outcome:
     return _set_answer_buttons("layout", value)
+
+
+def set_answer_buttons_again(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("again", value)
+
+
+def set_answer_buttons_follow(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("follow", value)
+
+
+def set_answer_buttons_reply(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("reply", value)
+
+
+def set_answer_buttons_side(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("side", value)
 
 
 # --------------------------------------------------------------------------
@@ -3472,6 +3524,33 @@ def set_wifi_auto_reconnect(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- the job helper (jarvis_job_hunt.py, 2026-12-27) -----------------------
+
+def set_job_helper(on: bool, *, peer=None, local=None) -> Outcome:
+    """The job helper's ONE switch. This setter raises no card of its own, so turning it
+    ON in chat gets the registry's one `change_own_config` card; OFF is at once."""
+    try:
+        import jarvis_job_hunt as JH
+        JH.set_enabled(bool(on))
+    except Exception:
+        return _missing("the job helper")
+    return _say(200, {"message": "Done. The job helper is on." if on else
+                      "Done. The job helper is off. What you saved is kept."})
+
+
+def set_story_backup(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Also back up my story folders" (jarvis_backup.py, 2026-12-27). This setter raises
+    no card of its own, so turning it ON in chat gets the registry's one card; OFF is at
+    once."""
+    try:
+        import jarvis_backup as B
+        B.set_stories(bool(on))
+    except Exception:
+        return _missing("the story folder backup")
+    return _say(200, {"message": "Done. Each backup now copies your Story desk folder too." if on
+                      else "Done. Story folders are no longer backed up."})
+
+
 # --- the price and flight radar (jarvis_price_radar.py, 2026-11-27) --------
 
 def set_price_radar(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3679,6 +3758,25 @@ def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
                                   if on else "Done - no checks between briefings."))
 
 
+# --- cloud help for mini agents (jarvis_helpers.py, 2026-12-26) -------------
+
+def set_helpers_cloud_help(on: bool, *, peer=None, local=None) -> Outcome:
+    """Cloud help for mini agents: `[helpers] cloud_help`, through
+    `jarvis_limits.change` - the same route the Limits row on both apps calls.
+    ON is a loosening and raises its one card there; OFF is at once. Every send
+    still asks its own `helpers_cloud_help` card."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("cloud help for mini agents")
+    code, out = LIM.change({"key": "helpers_cloud_help", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A mini agent that did not finish may now offer to ask "
+                                  "the cloud, on one card each time that shows every word sent."
+                                  if on else
+                                  "Done. Mini agents no longer offer cloud help."))
+
+
 # --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) ---------------------
 
 def _set_chat_tidy(which: str, on: bool) -> Outcome:
@@ -3863,6 +3961,32 @@ def _set_background(key: str, value: str) -> Outcome:
     except Exception as exc:
         return Outcome(False, f"That reading setting could not be saved ({type(exc).__name__}).")
     return _say(200, {"ok": True, "message": words})
+
+
+def set_chat_topic_notes(on: bool, *, peer=None, local=None) -> Outcome:
+    """Topic notes from saved chats: ON is ONE card, OFF is at once."""
+    try:
+        import jarvis_chat_notes as CN
+    except Exception:
+        return _missing("chat topic notes")
+    try:
+        got = CN.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, f"Chat topic notes could not be changed ({type(exc).__name__}).")
+    return Outcome(bool(got.get("ok")), str(got.get("words") or ""), waiting=bool(got.get("waiting")))
+
+
+def set_email_notes(on: bool, *, peer=None, local=None) -> Outcome:
+    """Short notes about new email: ON is ONE card, OFF is at once."""
+    try:
+        import jarvis_mail_notes as MN
+    except Exception:
+        return _missing("email notes")
+    try:
+        got = MN.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, f"Email notes could not be changed ({type(exc).__name__}).")
+    return Outcome(bool(got.get("ok")), str(got.get("words") or ""), waiting=bool(got.get("waiting")))
 
 
 def set_background_how_often(value: str, *, peer=None, local=None) -> Outcome:
@@ -4145,6 +4269,17 @@ BOOL_SETTINGS: tuple = (
                 "resuming dropped uploads", "resuming dropped file sends",
                 "carrying on dropped file sends", "carry on dropped sends"),
                None, set_upload_resume),
+    # Screenshot word search (2026-12-26), a Limits row on both apps.
+    BoolSetting("screenshot_search",
+               ("screenshot search", "screenshot word search", "searching my screenshots",
+                "reading my screenshots"),
+               None, set_screenshot_search),
+    # The file cleaner (2026-12-26). Its controls are rows in the Limits card
+    # on both apps, so section None.
+    BoolSetting("file_cleaner",
+               ("the file cleaner", "file cleaner", "the screenshot cleaner",
+                "screenshot cleaner", "screenshot clean up"),
+               None, set_file_cleaner),
     # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
     # both apps. ON asks one card (a loosening), OFF is at once.
     BoolSetting("forms_after_search",
@@ -4152,6 +4287,13 @@ BOOL_SETTINGS: tuple = (
                 "fill in a form after a web search", "booking after a web search",
                 "search then book", "search and book"),
                None, set_forms_after_search),
+    # Cloud help for mini agents (jarvis_helpers.py, 2026-12-26): a Limits row on
+    # both apps. ON asks one card (a loosening), OFF is at once.
+    BoolSetting("helpers_cloud_help",
+               ("cloud help for mini agents", "cloud help for the mini agents",
+                "mini agents cloud help", "cloud help for helpers",
+                "cloud help for my helpers", "mini agent cloud help"),
+               None, set_helpers_cloud_help),
     # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20).
     BoolSetting("website_logins",
                ("website logins", "web site logins", "logins for websites",
@@ -4293,6 +4435,16 @@ BOOL_SETTINGS: tuple = (
     # check_feature_controls.py` caught exactly that when this row first
     # carried "voice". The row link (`SETTINGS_ROWS`) is what "where is this
     # row" reads; `section` is not a place.
+    # Topic notes from saved chats (2026-12-26, jarvis_chat_notes.py). Section
+    # None, like talk-to-type, so the reading row's own words keep pointing at
+    # its three choices; the switch is drawn on the Reading new things card.
+    BoolSetting("chat_topic_notes",
+               ("chat topic notes", "topic notes", "chat notes", "notes from my chats"),
+               None, set_chat_topic_notes),
+    # Notes about new email (2026-12-26, jarvis_mail_notes.py), drawn the same way.
+    BoolSetting("email_notes",
+               ("email notes", "notes about my email", "notes from my email", "mail notes"),
+               None, set_email_notes),
     BoolSetting("talk_to_type",
                ("talk to type", "talk-to-type", "talk to type on this pc",
                 "dictation", "typing by voice", "typing what i say"),
@@ -4372,6 +4524,17 @@ BOOL_SETTINGS: tuple = (
                ("price radar", "flight radar", "price and flight radar",
                 "flight price radar"),
                None, set_price_radar),
+    # "Also back up my story folders" (2026-12-27): the Backups card on the PC draws it.
+    BoolSetting("story_backup",
+               ("story backup", "story folder backup", "story folders backup",
+                "back up my story folders", "backup of my stories"),
+               None, set_story_backup),
+    # The job helper's one switch (2026-12-27): no page draws it yet, so
+    # `section` is None, like the radar's and the product check's.
+    BoolSetting("job_helper",
+               ("job helper", "the job helper", "job search helper", "job hunt helper",
+                "resume helper"),
+               None, set_job_helper),
     # The product check's one switch (2026-12-03, the owner's choice). OFF at
     # once; ON is ONE `product_check_enable` card, decided by the module's own
     # `request_enabled`. `section` is None for the same reason as the radar:
@@ -5489,6 +5652,17 @@ def set_card_mode(mode: str, *, peer=None, local=None) -> Outcome:
     except Exception:
         return _missing("the approval card setting")
     code, out = CS.set_mode(mode)
+    return _say(code, out)
+
+
+def set_github_explain(value: str, *, peer=None, local=None) -> Outcome:
+    """How much GitHub cards explain (the owner, 2026-12-26). Words only: no
+    card either way, and it changes nothing about what asks."""
+    try:
+        import jarvis_github as GH
+        code, out = GH.set_explain_level(value)
+    except (ImportError, AttributeError):
+        return _missing("the GitHub explanation setting")
     return _say(code, out)
 
 
@@ -6804,6 +6978,16 @@ CHOICE_SETTINGS: tuple = (
         set_background_redo,
         "what happens to old items when a better model can read them: only when you ask, at night, "
         "or never"),
+    # GitHub cards: plain words for a beginner, or without them (2026-12-26).
+    ChoiceSetting(
+        "github_explain",
+        ("github explanations", "the github explanations", "how github is explained",
+         "github help level", "the github help level"),
+        None, {"beginner": "beginner", "simple": "beginner", "full": "beginner",
+               "on": "beginner", "experienced": "experienced", "expert": "experienced",
+               "short": "experienced", "off": "experienced"},
+        set_github_explain,
+        "whether GitHub cards start with a plain explanation (beginner) or not (experienced)"),
     # Model auto-pick's override and its return time (2026-12-13). The values
     # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
     # The ONE model-pick setting (the owner's pick, 2026-12-19).
@@ -7282,6 +7466,29 @@ CHOICE_SETTINGS: tuple = (
         "notifications", dict(_CHECKIN_EVERY_CHOICES), set_checkin_every,
         "how often Atlas looks at your check-in list (every hour up to once a day)",
     ),
+    # THE QUIET CHAT TOOLS (2026-12-26): each one off or on by asking.
+    ChoiceSetting(
+        "answer_buttons_again",
+        ("the try again buttons", "try again buttons",
+         "the shorter and simpler buttons"),
+        "manner", _answer_buttons_choices("again"), set_answer_buttons_again,
+        "whether an answer's menu offers Try again, Shorter, Simpler and More detail"),
+    ChoiceSetting(
+        "answer_buttons_follow",
+        ("the follow up buttons", "follow up buttons", "follow-up buttons"),
+        "manner", _answer_buttons_choices("follow"), set_answer_buttons_follow,
+        "whether the newest answer also shows those follow-up buttons under it"),
+    ChoiceSetting(
+        "answer_buttons_reply",
+        ("the edit and reply buttons", "edit and reply buttons",
+         "the reply and edit buttons"),
+        "manner", _answer_buttons_choices("reply"), set_answer_buttons_reply,
+        "whether messages show Edit and Reply buttons"),
+    ChoiceSetting(
+        "answer_buttons_side",
+        ("the side chat button", "side chat button", "side chats from an answer"),
+        "manner", _answer_buttons_choices("side"), set_answer_buttons_side,
+        "whether an answer's menu offers Side chat from here"),
     # HOW MUCH OF A CHAT IS READ AGAIN (2026-12-13, the owner's "bigger chat
     # history"). The row lives in jarvis_limits (both apps' Limits screens draw
     # it); this gives chat and Atlas Live the same door. Every name keeps
@@ -8063,6 +8270,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # key its list maps to the value), never a second wording here.
             import jarvis_answer_style as AS
             return _option_words(setting, AS.current())
+        if key == "github_explain":
+            import jarvis_github as GH
+            return _option_words(setting, GH.explain_level())
         if key == "update_check_failure":
             import jarvis_update as UP
             return _option_words(setting, UP.update_preferences()["on_failed_check"])
@@ -9200,7 +9410,17 @@ def changeable_settings() -> dict:
 
     # The named-choice settings (2026-10-22): each row is ONE setting with a
     # list of values, so the count is one per row - never the number of choices.
+    # The buttons on answers are one family here (2026-12-26): named one by
+    # one, they made this answer too long to reach the owner whole.
+    buttons = [c for c in CHOICE_SETTINGS if c.key.startswith("answer_buttons_")]
+    if buttons:
+        rows.append((f"{len(buttons)} settings for the buttons on answers (tap-to-answer "
+                     "choices, Try again and follow-ups, Reply and side chats)",
+                     SECTION_PLAIN.get(buttons[0].where or "", "")))
+        total += len(buttons)
     for choice in CHOICE_SETTINGS:
+        if choice in buttons:
+            continue
         rows.append((choice.describe or choice.key,
                      SECTION_PLAIN.get(choice.where or "", "")))
         total += 1
@@ -9724,9 +9944,11 @@ def explain_setting_words(found: dict) -> str:
 #: On/off rows whose own setter raises an approval card on the way ON (each
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
+    "screenshot_search",
     "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
-    "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
+    "better_voice", "talk_to_type", "voice_check_locked", "chat_history", "chat_topic_notes", "email_notes",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
+    "file_cleaner",
 })
 
 #: Switches where OFF only takes something away from what Atlas may do, so "off" asked
@@ -9736,6 +9958,7 @@ _CARDS_ITSELF_ON = frozenset({
 _OFF_AT_ONCE = frozenset("""
     background_learning learn_sensitive_topics learn_paraphrase lights_without_card prompt_coach
     handsfree worth_cards fade_unused merge_repeats jarvis_calendar web_search web_archive
+    chat_topic_notes email_notes
     smartwatch_notifications phone_notifications screen_picture headless_browser sandbox_exec
     media_index pictures briefing_senders big_coder pc_alarm_sounds pc_reminder_sounds
     pc_briefing_notification pc_handoff_notification pc_setup_notification full_tool_list
@@ -9750,7 +9973,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people upload_resume
+    memory_people upload_resume helpers_cloud_help file_cleaner screenshot_search job_helper story_backup
 """.split())
 
 
@@ -10109,6 +10332,46 @@ _PHONE_ONLY_APP_SETTINGS: tuple = (
                         ("2 minutes", "2m"), ("two minutes", "2m"), ("2m", "2m")),
                on_value="60s", off_value="off",
                noun="pinging an idle phone less often"),
+    # Battery saving on the phone (2026-12-26, the owner's "All of the above
+    # with flexibility on any of them"). Phone app net/BatteryRules.
+    AppSetting("battery_notice", "Tell me when Battery Saver affects Atlas", (APP_PHONE,),
+               ("the battery saver notice", "battery saver notice", "the battery saver warning",
+                "battery saver warnings"),
+               noun="telling you when Battery Saver affects Atlas"),
+    AppSetting("battery_update_check", "Remind me about battery settings after an update",
+               (APP_PHONE,),
+               ("the battery settings reminder", "battery settings reminders",
+                "the reminder to check battery settings"),
+               noun="reminding you to check the battery settings"),
+    AppSetting("battery_mode", "Battery saving mode", (APP_PHONE,),
+               ("battery saving mode", "atlas battery saving", "the battery saving mode",
+                "battery mode"),
+               choices=(("off", "off"), ("never", "off"), ("on", "saver"),
+                        ("with battery saver", "saver"), ("when battery saver is on", "saver"),
+                        ("low battery", "low"), ("also on low battery", "low"),
+                        ("under 30 percent", "low")),
+               on_value="saver", off_value="off",
+               noun="Atlas's battery saving mode"),
+    AppSetting("battery_pause_wake", "Pause Hey Atlas while saving battery", (APP_PHONE,),
+               ("pausing hey atlas to save battery", "pause hey atlas while saving battery",
+                "pause the wake word to save battery"),
+               noun="pausing \"Hey Atlas\" while saving battery"),
+    AppSetting("offline_retry", "Longest wait between tries while my PC is off", (APP_PHONE,),
+               ("the offline retry wait", "how often the phone retries my pc",
+                "trying less often when my pc is off", "retrying while my pc is off"),
+               choices=(("off", "30s"), ("30 seconds", "30s"), ("30s", "30s"), ("on", "5m"),
+                        ("2 minutes", "2m"), ("two minutes", "2m"), ("2m", "2m"),
+                        ("5 minutes", "5m"), ("five minutes", "5m"), ("5m", "5m")),
+               on_value="5m", off_value="30s",
+               noun="trying less often while your PC is off"),
+    AppSetting("free_ai_memory", "Free the phone's model when memory is low", (APP_PHONE,),
+               ("freeing the phone model when memory is low", "free memory when low",
+                "unloading the phone model on low memory"),
+               noun="freeing the phone's model when memory is low"),
+    AppSetting("download_resume", "Resume model downloads", (APP_PHONE,),
+               ("resuming downloads", "resume downloads", "download resume",
+                "resuming model downloads"),
+               noun="resuming model downloads"),
     AppSetting("idle_new", "A new conversation starts after", (APP_PC, APP_PHONE),
                ("a new conversation starts after", "when a new conversation starts",
                 "when a new chat starts", "the new chat wait", "the new conversation wait",

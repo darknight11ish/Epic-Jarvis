@@ -1816,6 +1816,47 @@ PROFILES: dict = {
         "enable_hint": "Turn on calendar changing in Settings (it is an in-app switch).",
         "sources": [AGENT, QUICK, ASKS_FIRST],
     },
+    "story_look": {
+        "id": "story_look",
+        "title": "Look at your Story desk",
+        "what": "Lets Atlas see who is on the Story desk and how one story is coming along: what is missing, the next step, the board and a few of their recorded words.",
+        "gives": [
+            "Ask about a story in your own words",
+            "Atlas can suggest what to do next",
+        ],
+        "touches": "files",
+        "limits": [
+            "The model on this PC only",
+            "It never sees page text, notes or your go-gently lines",
+        ],
+        "combines": {
+            "story_add": "See what is missing, then add it.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on story reading in Settings (it is an in-app switch).",
+        "sources": [AGENT, ASKS_FIRST],
+    },
+    "story_add": {
+        "id": "story_add",
+        "title": "Add to your Story desk",
+        "what": "Adds a person, an idea card or a note to the Story desk when you ask. An approval card shows the exact words first.",
+        "gives": [
+            "Start a person's story from a chat",
+            "Keep an idea or a note without opening the desk",
+        ],
+        "touches": "files",
+        "limits": [
+            "It never writes a page of the story",
+            "It cannot mark that anyone agreed to be recorded, or start a recording",
+            "One addition, one card",
+        ],
+        "combines": {
+            "story_look": "Look first, so nothing is added twice.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on story adding in Settings (it is an in-app switch).",
+        "sources": [AGENT, ASKS_FIRST],
+    },
     "calendar_read": {
         "id": "calendar_read",
         "title": "Read your calendar",
@@ -3097,7 +3138,7 @@ PROFILES: dict = {
         "id": "feature_guide",
         "title": "Explain one of Jarvis's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
-                "on?\" from the owner's own feature list - 201 rows in 9 groups, "
+                "on?\" from the owner's own feature list - 208 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
                 "counts in this sentence are checked against that module by the "
                 "suite, so they cannot go stale here.",
@@ -3935,6 +3976,7 @@ FAMILIES: dict = {
         "tools": ["set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
                   "cancel_scheduled", "snooze_scheduled", "edit_scheduled",
                   "goals_list", "goal_add", "goal_progress", "goal_done",
+                  "story_look", "story_add",
                   "goal_change", "project_plan", "work_items",
                   # One calendar event added, changed or removed (2026-12-26).
                   "calendar_write",

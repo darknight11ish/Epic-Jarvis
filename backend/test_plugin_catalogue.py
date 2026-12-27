@@ -225,6 +225,9 @@ NO_PATCH = {
     "view-copy",
     # The PC card for subscriptions and Facebook drafts (2026-12-26, jarvis_my_lists.py).
     "my-lists",
+    # "Share a copy" (2026-12-26, jarvis_send_copy.py): /api/share/* from its own
+    # install(), no patch, the same shape.
+    "send-copy",
 }
 
 

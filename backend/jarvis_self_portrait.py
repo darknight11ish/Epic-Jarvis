@@ -501,7 +501,7 @@ def settings() -> list:
 #: (jarvis_web_tasks.py) joined the same day. 2026-12-22: Atlas Live's six
 #: cloud and speak-up choices took it past 130 (135 switches + choices), so
 #: the cap is 150.
-DIGEST_MAX = 150
+DIGEST_MAX = 180
 
 
 def live_settings_digest() -> dict:

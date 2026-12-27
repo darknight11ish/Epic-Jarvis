@@ -889,6 +889,23 @@ class JarvisApi(
     /** One note's text and the sha256 the edit must start from. */
     suspend fun notesRead(path: String): ApiResult<JsonObject> = getExplained(Notes.readPath(path))
 
+    // ------------------------------------------------------ share a copy ----
+    // See [ShareCopy] for the shapes and rules; these only carry them. Atlas
+    // sends nothing: the PC only writes the words and keeps pasted replies.
+
+    suspend fun sharePreview(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        postExplained(ShareCopy.PREVIEW_PATH, ShareCopy.body(kind, id))
+
+    suspend fun shareReplies(kind: ShareCopy.Kind, id: String): ApiResult<JsonObject> =
+        getExplained(ShareCopy.repliesPath(kind, id))
+
+    suspend fun shareReplyAdd(kind: ShareCopy.Kind, id: String, from: String, text: String):
+        ApiResult<JsonObject> =
+        postExplained(ShareCopy.REPLIES_PATH, ShareCopy.addBody(kind, id, from, text))
+
+    suspend fun shareReplyDelete(replyId: String): ApiResult<JsonObject> =
+        postExplained(ShareCopy.DELETE_PATH, ShareCopy.deleteBody(replyId))
+
     /**
      * Save one note's text. The desktop raises ONE `edit_vault_note` approval
      * card and answers `waiting` (202); the write happens only after the owner
@@ -3094,6 +3111,13 @@ class JarvisApi(
     suspend fun changeReading(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(ReadingNew.PATH, body)
 
+    /** `GET /api/chat-notes` or `/api/email-notes` - a source's notes ([ReadingNew.parseNotes]). A read. */
+    suspend fun sourceNotes(path: String): ApiResult<JsonObject> = probe(path)
+
+    /** `POST` to the same path - ONE change to one note. Held on a stale link by the runtime. */
+    suspend fun changeSourceNote(path: String, body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(path, body)
+
     /**
      * `GET /api/routines` - the saved routines and the "Run routines by name"
      * switch ([Routines.parse]). A read. A 404 is an older backend
@@ -3315,6 +3339,13 @@ class JarvisApi(
      */
     suspend fun turnOffGithubMode(): ApiResult<DesktopWrite.Outcome> =
         postWrite(AsksFirst.TOOLS_PATH, AsksFirst.githubModeOffBody())
+
+    /**
+     * One GitHub shortcut row (2026-12-26), on the same tool route. Only a body
+     * [AsksFirst.githubPrefBody] made is sent: off, or the plain-words switch.
+     */
+    suspend fun githubPrefWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TOOLS_PATH, body)
 
     /**
      * File history (2026-12-12, [FileHistory]; docs/JARVIS-API.md section
@@ -5399,6 +5430,12 @@ class JarvisApi(
      * ones it could not carry out at all: a PC that asked for a text and heard
      * nothing back would have no way to tell "not sent" from "still working".
      */
+    /** What the PC keeps about reading texts (`GET /api/texts`): never a message. */
+    suspend fun textsState(): ApiResult<JsonObject> = probe(PhoneTexts.PATH)
+
+    /** This phone's answer to a `texts_request` (`POST /api/phone/texts`). */
+    suspend fun textsAnswer(json: String): ApiResult<Unit> = postJson(PhoneTexts.ANSWER_PATH, json)
+
     suspend fun phoneResult(id: String, ok: Boolean, receipt: String, why: String): ApiResult<Unit> =
         postJson(Handsfree.RESULT_PATH, Handsfree.resultBody(id, ok, receipt, why))
 

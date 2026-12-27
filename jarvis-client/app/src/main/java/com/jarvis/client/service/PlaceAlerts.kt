@@ -77,6 +77,9 @@ object PlaceAlerts {
         runCatching { lm.removeProximityAlert(pending(context, id)) }
     }
 
+    /** Is any reminder tied to a place saved? */
+    fun any(context: Context): Boolean = PlaceReminderStore(context).all().isNotEmpty()
+
     fun registerAll(context: Context) {
         PlaceReminderStore(context).all().forEach { register(context, it) }
     }

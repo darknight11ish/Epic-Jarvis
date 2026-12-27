@@ -177,6 +177,22 @@ GATE = "check_egress"
 #: fixtures and its transport is replaced; a production sender the audit found
 #: is listed only with the honest reason that it is not wired yet.
 ALLOWED = {
+    # THE GATE ITSELF (2026-12-26): the two hosts a "Sign in with ChatGPT" call
+    # may reach are written in the gate, which is where the rule lives. It
+    # sends nothing.
+    "backend/jarvis_egress_gate.py":
+        "the egress gate's own list of the two hosts its plan-usage claim allows; it sends nothing",
+    "jarvis-backend/jarvis_egress_gate.py":
+        "the published base's copy of backend/jarvis_egress_gate.py (same list, same reason)",
+    # A SUITE (2026-12-26): Claude's own API preset. Its address is the
+    # expected string a built request is compared with; the network is a
+    # stand-in (`jarvis_chatbot_api._HTTP`) and nothing is opened.
+    "backend/test_chatbot_claude_api.py":
+        "a suite; its address is an expected string compared with a built request, and the network is a stand-in",
+    # A SUITE (2026-12-26): mini agents' cloud help. The host is part of a
+    # made-up offer whose card words are checked; nothing is opened.
+    "backend/test_helpers.py":
+        "a suite; the address is a made-up offer printed on a card, and nothing is opened",
     # THE PHONE'S SEARCH ADDRESSES (2026-12-09). SEARCH_LINKS holds https templates
     # that `am start -d <url> -p <package>` hands to ONE app on the owner's own
     # phone over adb. This PC never opens them: the phone's own app does, and

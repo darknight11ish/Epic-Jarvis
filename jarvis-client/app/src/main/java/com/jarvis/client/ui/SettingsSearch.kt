@@ -2,6 +2,7 @@ package com.jarvis.client.ui
 
 import com.jarvis.client.net.Calendar
 import com.jarvis.client.net.Handsfree
+import com.jarvis.client.net.PhoneTexts
 import com.jarvis.client.net.MenuCatalog
 import com.jarvis.client.net.ModelLane
 
@@ -417,6 +418,13 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "EmailSendingPlate.kt"),
         ),
         Row(
+            key = "read-texts", title = PhoneTexts.SECTION,
+            label = "read my texts; read texts; text messages; SMS; check my texts on a schedule; " +
+                "skip list; Read your text messages",
+            quotes = listOf("Atlas reads your texts only when you ask"),
+            source = listOf("net/PhoneTexts.kt"),
+        ),
+        Row(
             // "Folders Jarvis may look in" now carries TWO doors of its own
             // (2026-11-05: send a document, and bring a Notion export in from
             // the phone; 2026-11-13: a photo rides the first door as a plain
@@ -748,7 +756,10 @@ object SettingsSearch {
                 "how long it waits before it reads something of yours; " +
                 "changing something here may take effect at once or ask you on the PC first; " +
                 "warn me that some sites forbid automated sign-in; " +
-                "carry on a dropped file send from your phone",
+                "carry on a dropped file send from your phone; " +
+                "carry on a dropped file send from your phone; " +
+                "clear old screenshots, keeping the details; only clear pictures older than; " +
+                "search the words in my screenshots",
             // The heading and both sentences are `net/Limits.kt`'s own
             // constants - the plate draws them rather than writing its own -
             // so the quotes are looked for there, like the browser heading.

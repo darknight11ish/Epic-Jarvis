@@ -278,6 +278,27 @@ SESSION_WORDS = {
                "Start again.",
 }
 
+#: "Sign in a browser" (2026-12-26, docs/DESIGN-BROWSER-SIGN-IN.md): the same
+#: pairing session, for a web browser instead of the phone app. These are the
+#: PC's own words only, so they are not in the phone's shared cases file.
+BROWSER_PATH = "/sign-in"
+BROWSER_SESSION_WORDS = {
+    "waiting_for_phone": "Waiting for the browser to open the link...",
+    "waiting_for_card": ("A browser asked. Check the card - the words must match the ones "
+                         "on its screen: {words}"),
+    "approved": "Approved. Waiting for {name} to finish signing in...",
+    "done": "{name} is signed in.",
+    "denied": "You said no on the card, so {name} was not signed in.",
+    "timed_out": "Nobody answered the card in time, so nothing was signed in. Start again.",
+    "expired": "This code ran out of time - it works for 10 minutes. Start again.",
+    "burnt": "Three wrong tries - this code no longer works. Start again.",
+    "cancelled": "Signing in was cancelled, so nothing was signed in.",
+    "refused": "The card could not be approved on this PC ({why}), so nothing was signed in. "
+               "Start again.",
+}
+BROWSER_OFF = ("Signing a browser in by scanning is switched off. Turn it on under "
+               "Settings, Devices, Ways a new key may be made.")
+
 #: The Devices page's own sentences (design 7.1 and 7.2).
 DEVICES_WORDS = {
     "remove_confirm": ("Remove {name}? It stops reaching Jarvis at once. To use it again, "
@@ -856,6 +877,13 @@ def address_problem(address) -> str:
 
 def qr_text(host: str, port: int, pair_id: str, secret: bytes, expires: int) -> str:
     return f"{QR_SCHEME}{QR_VERSION}/{host}/{port}/{pair_id}/{_b64u(secret)}/{expires}"
+
+
+def browser_link(host: str, port: int, pair_id: str, secret: bytes) -> str:
+    """The web address "Sign in a browser" shows as a QR code. The one-time
+    secret sits after `#`, which a browser never sends to a server, so it is in
+    no request and no server log."""
+    return f"http://{host}:{port}{BROWSER_PATH}#1.{pair_id}.{_b64u(secret)}"
 
 
 class QrError(ValueError):
@@ -2103,7 +2131,7 @@ def _verdict(v, action: str, tier_of) -> tuple:
     return "refused", str(getattr(v, "reason", "") or "refused")
 
 
-def _card_of(name, words) -> tuple:
+def _card_of(name, words, browser: bool = False) -> tuple:
     """(text, detail) for a pair_device card - built in ONE place.
 
     The gate identifies a card by its action plus exactly these two values (its
@@ -2112,13 +2140,13 @@ def _card_of(name, words) -> tuple:
     them while `check()` is still blocked on it. Two definitions would drift
     and the lookup would silently stop naming anything.
     """
-    text = card_text(name or "", list(words or []))
-    detail = {"text": text, "what": "connect a new device",
+    text = card_text(name or "", list(words or []), browser=browser)
+    detail = {"text": text, "what": "sign a web browser in" if browser else "connect a new device",
               "device_name": name, "leaves_this_pc": False}
     return text, detail
 
 
-def card_text(name: str, words: list) -> str:
+def card_text(name: str, words: list, *, browser: bool = False) -> str:
     """The pair_device card's words (design 6.3).
 
     `name` is the name the PHONE sent at `claim` - on purpose, not
@@ -2127,6 +2155,15 @@ def card_text(name: str, words: list) -> str:
     by `_mint`, in `collect`, after this card was approved). A device being
     paired for the first time therefore has no label yet, and inventing one
     here would put words on a card that came from nowhere."""
+    if browser:
+        return "\n".join([
+            f"\"{name}\" is asking to sign in to Atlas in a web browser.",
+            "Check that browser shows these four words: " + " · ".join(words),
+            "",
+            "Approve only if you are signing that browser in right now, on this PC. If you did "
+            "not press \"Sign in a browser\", deny this. It stays signed in for 30 days. You "
+            "can remove it any time in Settings, Devices.",
+        ])
     return "\n".join([
         f"\"{name}\" is asking for its own key to talk to Jarvis.",
         "Check that phone shows these four words: " + " · ".join(words),
@@ -2160,7 +2197,11 @@ def why_not(tier_of: Optional[Callable] = None, armed: Optional[Callable] = None
 
 
 class Session:
-    def __init__(self, *, host: str, port: int):
+    def __init__(self, *, host: str, port: int, browser: bool = False):
+        #: True for "Sign in a browser": the QR code is a web address, and the
+        #: key is handed over as that browser's sign-in cookie, never in an
+        #: answer a page's script can read.
+        self.browser = browser
         self.pair_id = secrets.token_hex(8)
         self.secret = secrets.token_bytes(16)
         self.code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
@@ -2195,6 +2236,8 @@ class Session:
         _hide(_b64u(self.secret), self.code, show_code(self.code), self.qr())
 
     def qr(self) -> str:
+        if self.browser:
+            return browser_link(self.host, self.port, self.pair_id, self.secret)
         return qr_text(self.host, self.port, self.pair_id, self.secret, self.expires_wall)
 
     def key(self, method: Optional[str] = None) -> bytes:
@@ -2367,6 +2410,13 @@ def start(body, *, here: bool, default_port: Optional[int] = None,
         return 403, {"ok": False, "pc_only": True, "error": PC_ONLY}
     if not isinstance(body, dict):
         return 400, {"ok": False, "reason": "bad_request", "error": "need a JSON object"}
+    wanted = body.get("for", "phone")
+    if wanted not in ("phone", "browser"):
+        return 400, {"ok": False, "reason": "bad_request",
+                     "error": 'say "for": "phone" or "browser", or leave it out'}
+    browser = wanted == "browser"
+    if browser and not mint_methods()["scan"]:
+        return 403, {"ok": False, "reason": "scan_off", "error": BROWSER_OFF}
     address = body.get("address")
     host = phone_host(address)
     if host is None:
@@ -2382,7 +2432,7 @@ def start(body, *, here: bool, default_port: Optional[int] = None,
         old = _tick()
         if old is not None and old.state in LIVE_STATES:
             _end(old, "cancelled", "a new pairing was started")
-        s = Session(host=host, port=port)
+        s = Session(host=host, port=port, browser=browser)
         _S["session"] = s
         out = {"ok": True, "pair_id": s.pair_id, "qr": s.qr(), "code": show_code(s.code),
                "expires_in": SESSION_SECONDS, "tries_left": s.tries_left}
@@ -2391,9 +2441,9 @@ def start(body, *, here: bool, default_port: Optional[int] = None,
 
 
 def _message(s: Session) -> str:
-    text = SESSION_WORDS.get(s.state, "")
+    text = (BROWSER_SESSION_WORDS if s.browser else SESSION_WORDS).get(s.state, "")
     return (text.replace("{words}", " · ".join(s.words or []))
-            .replace("{name}", s.name or "The phone")
+            .replace("{name}", s.name or ("The browser" if s.browser else "The phone"))
             .replace("{why}", s.why or "refused"))
 
 
@@ -2406,7 +2456,8 @@ def session_view(*, here: bool) -> tuple:
         if s is None:
             return 200, {"state": "none"}
         live = s.state in LIVE_STATES
-        return 200, {"state": s.state, "expires_in": s.expires_in() if live else 0,
+        return 200, {"state": s.state, "browser": s.browser,
+                     "expires_in": s.expires_in() if live else 0,
                      "tries_left": s.tries_left, "device_name": s.name,
                      "words": list(s.words) if s.words else None,
                      "wrong_tries_from": list(s.wrong_from), "message": _message(s)}
@@ -2514,7 +2565,12 @@ def claim(body, *, peer, local=None, own=None, gate: Optional[Callable] = None,
         # `kind` cannot be part of the signed proof - the transcript is built and
         # signed before this is read - so it is display only, and "pc" is refused
         # so a paired device cannot put a second "PC" on the list.
-        kind = body.get("kind", "phone")
+        # A browser's session is claimed only by the sign-in page, and a phone's
+        # only by the app: they hand the key over in different ways. Not a try.
+        if (body.get("client") == "browser") != s.browser:
+            return 410, {"ok": False, "reason": "gone", "state": "none",
+                         "error": PHONE_WORDS["gone"]}
+        kind = body.get("kind", "tablet" if s.browser else "phone")
         if not kind_ok(kind):
             return 400, {"ok": False, "reason": "bad_kind", "error": KIND_BAD}
         if s.state != "waiting_for_phone":
@@ -2530,7 +2586,7 @@ def claim(body, *, peer, local=None, own=None, gate: Optional[Callable] = None,
         # Built here, under the lock, before the state says a card waits: the
         # watcher below and `_decide` both need these, and `_waiting_card`
         # must never look for a card it cannot describe.
-        s.card_text, s.card_detail = _card_of(s.name, s.words)
+        s.card_text, s.card_detail = _card_of(s.name, s.words, s.browser)
         s.state = "waiting_for_card"
         answer = {"state": "waiting_for_card", "pair_id": s.pair_id, "pc_nonce": s.pc_nonce,
                   "pc_proof": pc_proof(k, t, s.pc_nonce), "words": list(s.words),
@@ -2557,7 +2613,7 @@ def claim(body, *, peer, local=None, own=None, gate: Optional[Callable] = None,
 
 def _decide(s: Session, gate: Callable, tier_of: Callable) -> None:
     """Raise the pair_device card and wait for it (its own thread)."""
-    text, detail = _card_of(s.name, s.words)
+    text, detail = _card_of(s.name, s.words, s.browser)
     if s.card_text:
         text = s.card_text
         detail = s.card_detail or detail
@@ -2635,9 +2691,14 @@ def collect(body, *, peer, local=None, own=None) -> tuple:
                          "error": f"The device list could not be written ({type(exc).__name__}). "
                                   "Try again."}
         s.device_id = device_id
+        browser = s.browser
         _end(s, "done")
     _audit("devices.paired", {"id": device_id})
     _publish("devices", {})
+    if browser:
+        # The key goes into the browser's sign-in cookie, which the page's
+        # script cannot read. The route takes COOKIE_KEY out before answering.
+        return 200, {"state": "approved", "device_id": device_id, COOKIE_KEY: token}
     return 200, {"state": "approved", "device_id": device_id, "token": token}
 
 
@@ -3895,6 +3956,9 @@ def check_signed_approval(body, row: dict, device_id: str) -> Optional[tuple]:
 
 WEB_SESSION_ROUTE = "/api/devices/web-session"
 WEB_LOGOUT_ROUTE = "/api/devices/web-logout"
+#: Inside `collect`'s answer for a browser: the key to put in its cookie.
+#: Taken out of the body before anything is sent.
+COOKIE_KEY = "_cookie_key"
 #: Make a browser/laptop key from the PC's own Settings (2026-12-12), and the
 #: switch for which ways of making one are allowed. Both answer only a request
 #: from this PC itself; the desktop asks Windows Hello before it sends either.
@@ -4112,9 +4176,23 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         _ARMED = True
         return "  devices    a key per device, pairing by QR code (already on)"
 
+    def _sign_in_page(self) -> bool:
+        """True for a keyless call from Atlas's own sign-in page on the mesh,
+        opened by the PC's mesh name: `Origin` is exactly the address the
+        request was sent to. The server's own list cannot know that name
+        before anything has signed in."""
+        try:
+            import jarvis_browser
+            return (mesh_peer(*_peer_local(self)) == "mesh"
+                    and bool(jarvis_browser.mesh_name_origin(
+                        self.headers.get("Origin"), self.headers.get("Host"),
+                        https=_is_https(self))))
+        except Exception:
+            return False
+
     def _allowed(self, *, keyless: bool) -> bool:
         try:
-            if not origin_ok(self):
+            if not (origin_ok(self) or (keyless and _sign_in_page(self))):
                 self._send(403, {"error": "cross-origin request refused"})
                 return False
             if not keyless and not token_ok(self):
@@ -4240,6 +4318,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
                     code, out = shared(body, you=you, here=here)
         except Exception as exc:
             code, out = 503, {"ok": False, "error": type(exc).__name__}
+        if isinstance(out, dict) and COOKIE_KEY in out:
+            extra = [("Set-Cookie", session_cookie(out.pop(COOKIE_KEY), secure=_is_https(self)))]
         if extra:
             return self._send(code, out, extra_headers=extra)
         return self._send(code, out)
@@ -4345,7 +4425,8 @@ def mint_browser_key(name: str, kind: str = "tablet") -> tuple:
 # for the choice, and the words say so.
 
 #: The ways a browser/laptop key can be made, each on unless switched off.
-MINT_METHODS = ("button", "terminal")
+#: "scan" is "Sign in a browser" (the QR code a browser opens, then a card).
+MINT_METHODS = ("button", "terminal", "scan")
 
 MINT_ROUTE_WORDS = {
     "not_here": "Making a key works only in Atlas Desktop on the PC itself.",
@@ -4355,7 +4436,8 @@ MINT_ROUTE_WORDS = {
                      "Desktop's Settings, Devices. Turn it back on there, or "
                      "use the button."),
     "one_must_stay": "At least one way of making a key has to stay on.",
-    "bad_methods": "Say which ways stay on: the Settings button, PowerShell, or both.",
+    "bad_methods": ("Say which ways stay on: the Settings button, PowerShell, scanning a QR "
+                    "code, or more than one."),
     "broken": "The device list could not be read, so nothing was changed.",
 }
 
@@ -4393,7 +4475,8 @@ def mint_from_settings(body, *, here: bool) -> tuple:
 
 
 def set_mint_methods(body, *, here: bool) -> tuple:
-    """POST /api/devices/mint-methods {"button": bool, "terminal": bool}.
+    """POST /api/devices/mint-methods {"button": bool, "terminal": bool, "scan": bool}.
+
 
     Only from this PC; the desktop asks Windows Hello first. At least one way
     stays on, so the owner can always make a key."""
@@ -4408,9 +4491,13 @@ def set_mint_methods(body, *, here: bool) -> tuple:
     def change(doc):
         now = mint_methods(doc)
         now.update(wanted)
-        if not any(now.values()):
+        # A key still has to be makeable for a laptop, which cannot scan.
+        if not (now["button"] or now["terminal"]):
             raise ValueError(MINT_ROUTE_WORDS["one_must_stay"])
-        doc["mint"] = now
+        # `scan` is written only when off, so a PC rolled back to a version
+        # before it can still read the list (an unknown word there counts as
+        # a broken list, and every device would be refused).
+        doc["mint"] = {m: v for m, v in now.items() if m != "scan" or v is False}
         return now
 
     try:
@@ -4419,6 +4506,12 @@ def set_mint_methods(body, *, here: bool) -> tuple:
         return 400, {"ok": False, "error": str(exc)}
     except Broken:
         return 503, {"ok": False, "error": MINT_ROUTE_WORDS["broken"]}
+    if not now["scan"]:
+        # Switching it off also ends a browser's sign-in that is half way.
+        with _LOCK:
+            s = _tick()
+            if s is not None and s.browser and s.state in LIVE_STATES:
+                _end(s, "cancelled", "scanning was switched off")
     _audit("devices.mint_methods", dict(now))
     _publish("devices", {})
     return 200, {"ok": True, "mint": now}

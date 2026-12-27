@@ -45,7 +45,15 @@ const HIDDEN: &str = "Your private lists are hidden, so the Story desk shows not
      Press Show in the Brain, then try again.";
 const WRONG_WINDOW: &str = "Only the Story desk can ask for this.";
 
-const GET_WHAT: [&str; 6] = ["desk", "person", "recording", "audio", "file", "page"];
+const GET_WHAT: [&str; 7] = [
+    "desk",
+    "person",
+    "recording",
+    "audio",
+    "file",
+    "page",
+    "typed",
+];
 const GET_KEYS: [&str; 5] = ["person", "rec", "page", "file", "from"];
 
 /// Every verb, with the only keys (beside `do`) that travel with it.
@@ -93,6 +101,9 @@ const DOS: &[(&str, &[&str])] = &[
     ("note", &["person", "id", "words", "mine", "remove"]),
     ("sitting", &["person", "went", "words"]),
     ("file_set", &["person", "file", "about", "aside"]),
+    // "Type out this page": read a photo of a handwritten page, then correct the words.
+    ("type_start", &["person", "file"]),
+    ("typed_save", &["person", "file", "text", "was"]),
     ("plan", &["person", "minutes"]),
     ("prepare", &["person", "topic", "tender"]),
     ("spark", &["person", "cards"]),
@@ -490,10 +501,12 @@ mod tests {
             "checkin",
             "publish_set",
             "publish_check",
+            "type_start",
+            "typed_save",
         ] {
             assert!(body_of(&json!({ "do": verb })).is_ok(), "{verb}");
         }
-        assert_eq!(DOS.len(), 40);
+        assert_eq!(DOS.len(), 42);
         for (verb, key) in [
             ("notice", "keep"),
             ("notice", "remove"),

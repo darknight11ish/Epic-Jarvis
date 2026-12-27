@@ -202,6 +202,7 @@ pub mod welcome_setup;
 // row, the HUD's "Not now" command and the first-run door (setup_offer.rs).
 pub mod my_lists;
 pub mod setup_offer;
+pub mod share_copy;
 pub mod sidecar;
 pub mod skills_menu;
 pub mod sky;
@@ -1694,6 +1695,12 @@ pub fn run() {
             commands::open_features,
             // The Story desk (stories.rs): one window for a family's recordings
             // and pages. Only that window holds the first three.
+            share_copy::share_copy_preview,
+            share_copy::share_copy_replies,
+            share_copy::share_copy_reply_add,
+            share_copy::share_copy_reply_delete,
+            share_copy::share_copy_save,
+            share_copy::share_copy_attach,
             stories::stories_get,
             stories::stories_do,
             stories::stories_family,
@@ -1833,6 +1840,8 @@ pub fn run() {
             // Settings window only.
             reading_new::get_reading,
             reading_new::set_reading,
+            reading_new::get_chat_notes,
+            reading_new::change_chat_note,
             setting_preview::preview_setting,
             setting_preview::apply_setting,
             // Settings' "Hands off, you take over" (2026-12-19; backend
@@ -1970,6 +1979,8 @@ pub fn run() {
             backup::preview_restore,
             backup::restore_backup,
             backup::delete_older_backups,
+            backup::set_backup_stories,
+            backup::restore_stories,
             devices::pair_phone_address,
             devices::pair_start,
             devices::pair_session,
@@ -2640,6 +2651,9 @@ pub fn run() {
             // installed by it. Spawned and forgotten: a slow endpoint must not
             // hold up the window, the tray or the event stream.
             update::spawn_startup_check(&handle);
+            // The check while running (2026-12-26): does nothing unless the
+            // owner turned quiet installs on.
+            update::spawn_running_check(&handle);
 
             // Same shape, a different question: does this build's bundled
             // look spec still agree with the server's copy? Answers nothing

@@ -3274,6 +3274,74 @@ class ChatLog:
                                      "texts": texts})
         return out
 
+    # -- chat topic notes (jarvis_chat_notes.py, 2026-12-26) ----------------
+    NOTES_SCAN = 2000
+    NOTES_MSGS = 60
+
+    def notes_index(self) -> dict:
+        """The chats topic notes may read: {"ok", "why", "complete",
+        "chats": {id: (owner message count, updated_ns)}, "busy": {id}}.
+        Ordinary chats only; none that read outside text, holds a message that
+        was not typed or spoken, is under a Forget/Erase hush or added up bank
+        spending. "busy" ones were written to in the last 30 minutes and are
+        not read yet. Opens no words, so it works with history switched off and
+        a deleted chat is noticed at once."""
+        out = {"ok": False, "why": "", "complete": False, "chats": {}, "busy": set()}
+        aead, why = self._tag_cipher()
+        if aead is None:
+            out["why"] = why
+            return out
+        out["ok"] = True
+        if not self.db_path.exists():
+            out["complete"] = True
+            return out
+        recent = self._clock() - self._min_age()
+        with self._lock, closing(self._connect()) as c:
+            rows = c.execute(
+                "SELECT c.id, c.updated, COUNT(t.idx) FROM conversations c JOIN turns t"
+                " ON t.conversation_id = c.id AND t.role = 'user'"
+                " WHERE COALESCE(c.kind, 'chat') = 'chat'"
+                " AND NOT EXISTS (SELECT 1 FROM turns x WHERE x.conversation_id = c.id AND"
+                " (x.read_outside=1 OR x.role NOT IN ('user','assistant') OR (x.role='user'"
+                " AND COALESCE(x.provenance,'') NOT IN ('typed','voice'))))"
+                " GROUP BY c.id ORDER BY c.updated DESC, c.id DESC LIMIT ?",
+                (self.NOTES_SCAN + 1,)).fetchall()
+            for cid, updated, n in rows[:self.NOTES_SCAN]:
+                if not _CID.fullmatch(cid) or self._hush_read(c, cid) is not None:
+                    continue
+                if c.execute("SELECT 1 FROM meta WHERE k=?",
+                             (self._money_key(cid),)).fetchone() is not None:
+                    continue
+                out["chats"][cid] = (int(n), int(float(updated or 0) * 1e9))
+                if float(updated or 0) > recent:
+                    out["busy"].add(cid)
+        out["complete"] = len(rows) <= self.NOTES_SCAN
+        return out
+
+    def notes_texts(self, cid: str):
+        """The owner's own messages of one chat from notes_index, newest
+        NOTES_MSGS, opened - never an answer. None when it cannot be read now;
+        [] for a chat kept as "A difficult moment"."""
+        aead, _why = self._recording()
+        if aead is None or not self.db_path.exists():
+            return None
+        with self._lock, closing(self._connect()) as c:
+            row = c.execute("SELECT title FROM conversations WHERE id=?", (cid,)).fetchone()
+            if row is None:
+                return None
+            trows = c.execute("SELECT idx, text FROM turns WHERE conversation_id=? AND"
+                              " role='user' ORDER BY idx", (cid,)).fetchall()
+        try:
+            if self._title(aead, cid, row[0]) == CRISIS_TITLE:
+                return []
+            texts = [self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+                     for idx, blob in trows]
+        except Exception:
+            return None
+        if _crisis_turn([(t, "typed", None) for t in texts], None):
+            return []
+        return texts
+
     # -- chat tags (docs/CHAT-TAGS-DESIGN.md, JARVIS-API section 99) --------
     def _tag_cipher(self):
         """(aead or None, why). Tags are the owner's own labels on chats that

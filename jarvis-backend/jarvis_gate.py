@@ -4945,3 +4945,45 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "move_model": ("yes", "local", "moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it, and saying \"move it back\" undoes it"),
 })
+
+# --------------------------------------------------------------------------
+#   Cloud help for one mini agent (jarvis_helpers.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling). ONE card each time a
+# mini agent asks the cloud: it prints every word sent, the service, its
+# address and its model. "no"/"outbound": what is sent cannot be taken back.
+# A denial answers that one request, never a standing rule. Not a model tool,
+# so `_TOOL_ACTIONS` has no row.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_cloud_help",  # jarvis_helpers.py: a denial answers that one cloud request (2026-12-26)
+}
+_RISK.update({
+    "helpers_cloud_help": ("no", "outbound", "sends the exact words printed on the card - a fixed instruction, one mini agent's piece and what it found, after the secret check - to the cloud service named on the card, once; nothing else of yours goes (no chats, memory, email, files or the rest of the job), it counts against that service's money limit, and what is sent cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   The file cleaner (jarvis_file_cleaner.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "file_cleanup_recycle",  # jarvis_file_cleaner.py acts only on tier "ask": ONE card per lot of pictures; a denial answers that lot, never a standing rule (2026-12-26)
+}
+_RISK.update({
+    "file_cleanup_recycle": ("yes", "local", "moves the old pictures named on the card into the Windows Recycle Bin, after first writing the words read from each into a new note in the same folder; nothing is deleted for good, nothing is sent anywhere, and each picture can be put back from the Recycle Bin"),
+})
+
+# --------------------------------------------------------------------------
+#   The Story desk's chat tools (story_look, story_add; 2026-12-26)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. Looking needs
+# no card and never reaches the gate; every addition is ONE card.
+_TOOL_ACTIONS.update({"story_add": "story_add", "story_look": "story_look"})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "story_add",  # story_add acts only on tier "ask": a denial answers that one card (2026-12-26)
+}
+_RISK.update({
+    "story_look": ("yes", "local", "reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere"),
+    "story_add": ("yes", "local", "saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there"),
+})

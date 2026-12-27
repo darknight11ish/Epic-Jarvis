@@ -348,6 +348,31 @@ class StoryController(
         put("aside", true)
     }
 
+    // ------------------------------------- typing out a handwritten page ----
+
+    /** What the PC has for one photo's words, or null when it could not be asked. */
+    suspend fun typed(personId: String, fileId: String): StoryDesk.Typed? {
+        val a = get(StoryDesk.typedPath(personId, fileId))
+        return if (a.ok) StoryDesk.typed(a.body) else null
+    }
+
+    /** Asks the PC to read the photo. It works in the background; ask [typed] how it went. */
+    suspend fun typeOut(personId: String, fileId: String): StoryDesk.Answer = busily {
+        post(StoryDesk.body("type_start", personId) { put("file", fileId) })
+    }
+
+    /** Saves the corrected words. [was] is the version they started from. */
+    suspend fun saveTyped(personId: String, fileId: String, text: String, was: String): Saved = busily {
+        val a = post(
+            StoryDesk.body("typed_save", personId) {
+                put("file", fileId)
+                put("text", text)
+                put("was", was)
+            },
+        )
+        Saved(a.ok, a.said, StoryDesk.sha(a.body), a.code == 409)
+    }
+
     // --------------------------------------------- recordings, on the PC ----
 
     suspend fun setRecording(personId: String, rec: String, title: String? = null, about: String? = null) =

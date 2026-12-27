@@ -4639,6 +4639,128 @@ def t_the_sealed_job_files_travel_with_their_key_and_open_on_a_new_pc():
         J.seal_enabled = saved[2]
 
 
+# ======================================================== the Story desk copy
+
+
+def _a_desk() -> Path:
+    desk = _scratch_dir("desk") / "Family stories"
+    (desk / "Nana" / "recordings").mkdir(parents=True)
+    (desk / "Nana" / "recordings" / "talk.wav").write_bytes(os.urandom(2500))
+    (desk / "Nana" / "notes \u00e9.json").write_text("{}", encoding="utf-8")
+    (desk / "empty.txt").write_text("", encoding="utf-8")
+    return desk
+
+
+def t_story_folders_are_copied_locked_and_come_back_into_a_new_folder():
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    desk = _a_desk()
+    saved = (B._story_root, B.STORIES_CHUNK)
+    B._story_root, B.STORIES_CHUNK = (lambda: desk), 1000      # several pieces per file
+    try:
+        B._save_settings({"folder": str(backups)})
+        plain = B.backup_now(str(backups))
+        check("off by default: no story copy is written",
+              "stories" not in plain["counts"] and not list(backups.glob("*.stories")))
+        B.set_stories(True)
+        out = B.backup_now(str(backups))
+        copy = B._stories_beside(backups, out["name"])
+        raw = copy.read_bytes()
+        check("on: one locked copy beside the backup, named in the manifest",
+              copy.is_file() and out["counts"]["stories"]["files"] == 3, out["counts"])
+        check("no name and no words are readable in the copy",
+              b"talk.wav" not in raw and b"Nana" not in raw)
+        check("the backup says the stories are in it",
+              "story folder is copied too" in B.backup_message(out["counts"]))
+        ask = {"name": out["name"], "code": out["recovery_code"]}
+        check("getting them back is this PC only",
+              B.request_restore_stories(ask, here=False)[0] == 403)
+        code, got = B.request_restore_stories(ask, here=True)
+        dest = Path(got.get("folder", ""))
+        check("they come back byte for byte into a new folder beside the desk",
+              code == 200 and dest.parent == desk.parent and dest != desk
+              and all((dest / p.relative_to(desk)).read_bytes() == p.read_bytes()
+                      for p in desk.rglob("*") if p.is_file()), got)
+        before = sorted(x.name for x in desk.parent.iterdir())
+        code, got = B.request_restore_stories(dict(ask, code="AAAAA-AAAAA-AAAAA-AAAAA"), here=True)
+        check("a wrong code unpacks nothing",
+              code == 400 and sorted(x.name for x in desk.parent.iterdir()) == before, got)
+        for what, bad in (("cut short", raw[:-40]),
+                          ("cut at a piece", raw[:B._S_HEAD + 5 + 1000 + B.TAG_LEN]),
+                          ("changed", raw[:-30] + bytes([raw[-30] ^ 1]) + raw[-29:])):
+            copy.write_bytes(bad)
+            code, got = B.request_restore_stories(ask, here=True)
+            check(f"a copy {what} is refused and leaves nothing behind",
+                  code == 400 and sorted(x.name for x in desk.parent.iterdir()) == before, got)
+        copy.write_bytes(raw)
+        for _ in range(B.KEEP + 1):
+            B.backup_now(str(backups))
+        check("story copies are kept for the newest two backups only",
+              len(list(backups.glob("*.stories"))) == B.STORIES_KEEP
+              and len(list(backups.glob("*.jbak"))) == B.KEEP)
+        check("the safety backup before a restore skips them",
+              "stories" not in B.backup_now(str(backups), stories=False)["counts"])
+        B._story_root = lambda: None
+        # Newest by the module's own order: two backups made in one second are
+        # named "-2", "-3", and sorting the file names puts those the wrong way.
+        newest = next(B._stories_beside(backups, r["name"]) for r in B.list_backups(backups)
+                      if B._stories_beside(backups, r["name"]).is_file())
+        for _ in range(B.KEEP + 1):
+            gone = B.backup_now(str(backups))
+        check("backups that cannot copy the stories say so",
+              "NOT backed up" in B.backup_message(gone["counts"]))
+        check("...and never push out the last backup that has a copy", newest.is_file())
+        kept = B._delete_older_now(str(backups))
+        check("...nor does Delete older backups", kept.get("kept_older") and newest.is_file())
+    finally:
+        B._story_root, B.STORIES_CHUNK = saved
+
+
+def t_a_backup_the_phone_finishes_leaves_the_story_folder_out_and_says_so():
+    conf, backups = fresh_conf()
+    make_memory_db(conf)
+    desk = _a_desk()
+    saved = B._story_root
+    B._story_root = lambda: desk
+    try:
+        B._save_settings({"folder": str(backups), "stories": True})
+        for here, peer in ((False, "100.64.0.7"), (True, None)):
+            code, live = B.request_prepare({}, peer=peer, local="100.64.0.1", here=here)
+            code, out = B.request_commit({"code": live.get("recovery_code")}, peer=peer,
+                                         local="100.64.0.1", here=here)
+            made = list(backups.glob("*.stories"))
+            if here:
+                check("finished on the PC, the story folder is copied",
+                      code == 200 and len(made) == 1, out)
+            else:
+                check("finished from the phone, it is left out and the answer says so",
+                      code == 200 and not made and "NOT backed up" in str(out.get("message")),
+                      out)
+    finally:
+        B._story_root = saved
+
+
+def t_turning_story_backup_on_is_one_card_and_off_is_instant():
+    class Yes:
+        allowed, outcome, tier = True, "approved", "ask"
+
+    class No:
+        allowed, outcome, tier = False, "denied", "ask"
+    conf, backups = fresh_conf()
+    ask = {"on": True}
+    check("this PC only", B.request_set_stories(ask, here=False)[0] == 403)
+    B.request_set_stories(ask, here=True, gate=lambda *a: No(), tier_of=lambda a: "ask",
+                          spawn=lambda f: f())
+    check("a no leaves it off", B.stories_on() is False)
+    code, _ = B.request_set_stories(ask, here=True, gate=lambda *a: Yes(),
+                                    tier_of=lambda a: "ask", spawn=lambda f: f())
+    check("a yes turns it on, after one card", code == 202 and B.stories_on() is True)
+    B._set_folder_now(str(backups))
+    check("choosing the folder keeps the switch", B.stories_on() is True)
+    check("off needs no card",
+          B.request_set_stories({"on": False}, here=True)[0] == 200 and not B.stories_on())
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

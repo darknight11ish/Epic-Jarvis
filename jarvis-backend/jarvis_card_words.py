@@ -122,6 +122,9 @@ TITLES = {
     # the owner-check attaches Windows Hello to the action, not the direction.
     "raise_api_limit": "raise a chatbot's monthly spending limit",
     "lower_api_limit": "lower a chatbot's monthly spending limit",
+    # jarvis_chatbot_terms.py (2026-12-26): only switching the warning OFF
+    # asks; switching it back on never does.
+    "chatbot_terms_warning_off": "stop showing the terms warning on chatbot cards",
     # jarvis_arbiter.py (2026-10-08): the interruption budget. ONE name, for the
     # raise only - turning the budget DOWN asks nothing and needs no card, so it
     # has no action for a card to be worded for. The card says how many times a
@@ -202,6 +205,7 @@ TITLES = {
     "helpers_start": "start mini agents on one long job",
     "helpers_start_web": "start mini agents and search the web",
     "helpers_read": "read web pages for your mini agents",
+    "helpers_cloud_help": "ask the cloud to help one mini agent",
     "payments_enable": "allow a way to pay, or raise the cap",
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
@@ -317,6 +321,10 @@ TITLES = {
     "referee_tick": "tick a goal step whose number reached its target",
     # jarvis_tag_suggest.py (2026-09-30): overnight suggested tags
     "chat_tags_suggest_on": "let it read a few of your old chats at night to suggest tags",
+    # jarvis_chat_notes.py (2026-12-26): topic notes from saved chats
+    "chat_notes_on": "keep topic notes from your saved chats",
+    # jarvis_mail_notes.py (2026-12-26): notes about new email
+    "email_notes_on": "keep short notes on your new email",
     "chat_tag_suggest": "file one chat under a tag it suggests",
     # jarvis_forget_range.py (2026-09-28): ONE card for a whole time frame
     "memory_forget_range": "forget what it learned and delete chats from the days you chose",
@@ -404,6 +412,9 @@ TITLES = {
     "send_file_to_phone": "send a file from your PC to your phone",
     # The chat calendar tool (2026-12-26): one event, one card.
     "calendar_write": "add, change or remove an event on your Atlas calendar",
+    # The Story desk from chat (2026-12-26): one addition, one card.
+    "story_add": "add a person, an idea or a note to your Story desk",
+    "story_look": "look at your Story desk",
     # "Protected from Atlas" (jarvis_protection.py, 2026-10-31): adding an
     # entry, and removing one (which is loosening, so it asks too).
     "protect_item": "protect a folder, file or program from Atlas",
@@ -446,6 +457,7 @@ TITLES = {
     # a placeholder entry for this same action, which was a second key in this
     # dict; the merge keeps this one (the feature owner's words) and drops it.
     "storage_cleanup": "clear Atlas's temporary files",
+    "file_cleanup_recycle": "move old pictures to the Recycle Bin",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
@@ -569,6 +581,7 @@ SUMMARY = {
     "chatbot_session": "talk to an AI chatbot for you",
     "raise_api_limit": "raise a chatbot's monthly limit",
     "lower_api_limit": "lower a chatbot's monthly limit",
+    "chatbot_terms_warning_off": "hide the chatbot terms warning",
     "raise_attention_budget": "interrupt you more often",
     "raise_a_limit": "do more, for longer, or more often",
     "lower_the_voice_check_bar": "lower the bar for your voice check",
@@ -613,6 +626,7 @@ SUMMARY = {
     "helpers_start": "start mini agents on one long job",
     "helpers_start_web": "start mini agents and search the web",
     "helpers_read": "read web pages for your mini agents",
+    "helpers_cloud_help": "ask the cloud to help one mini agent",
     "payments_enable": "allow a way to pay, or raise the cap",
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
@@ -698,6 +712,8 @@ SUMMARY = {
     "topic_loosen": "turn a private topic back on",
     "referee_tick": "tick a finished goal step",
     "chat_tags_suggest_on": "read old chats at night to suggest tags",
+    "chat_notes_on": "read your saved chats to keep topic notes",
+    "email_notes_on": "read your new email to keep short notes",
     "chat_tag_suggest": "file one chat under a suggested tag",
     "memory_forget_range": "forget the days you chose",
     "user_profile_manage": "change your profile",
@@ -747,6 +763,9 @@ SUMMARY = {
     "send_file_to_phone": "send one file from your folders to your phone",
     # The chat calendar tool (2026-12-26): one event, one card.
     "calendar_write": "change your Atlas calendar",
+    # The Story desk from chat (2026-12-26): one addition, one card.
+    "story_add": "add to your Story desk",
+    "story_look": "look at your Story desk",
     # "Protected from Atlas" (2026-10-31): one card each way
     "protect_item": "protect a folder, file or program from Atlas",
     "unprotect_item": "stop protecting a folder, file or program",
@@ -778,6 +797,7 @@ SUMMARY = {
     # ONE card per cleanup of Atlas's own temporary files; the card lists every
     # path, so the words say only the kind of thing being cleared.
     "storage_cleanup": "clear Atlas's temporary files",
+    "file_cleanup_recycle": "move old pictures to the Recycle Bin",
     # --- recording a phone call (jarvis_call_notes.py, 2026-11-04)
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words

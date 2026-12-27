@@ -1004,6 +1004,8 @@ KINDS: dict = {}
 #: jarvis_reading_log (2026-12-26): the quiet hourly look for new or changed
 #: things (nightly by default; not listed, tells nobody) and the one-off
 #: `reading_notice` that says a count, when the owner picked notifications.
+#: jarvis_texts (2026-12-26): the `texts_check` repeat - reads new texts from
+#: the phone on the owner's schedule and says only who texted (one card to set up).
 #: jarvis_screen_history (2026-12-12): registers no kind; imported here only so its
 #: once-a-minute look starts with the PC when the owner has turned it on (off by
 #: default). Not listed in Coming up, tells nobody.
@@ -1011,7 +1013,7 @@ KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
                 "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history",
-                "jarvis_review_modes", "jarvis_scheduled_modes", "jarvis_reading_log")
+                "jarvis_review_modes", "jarvis_scheduled_modes", "jarvis_reading_log", "jarvis_texts")
 
 
 def _coaching_hushed(kind: str) -> bool:

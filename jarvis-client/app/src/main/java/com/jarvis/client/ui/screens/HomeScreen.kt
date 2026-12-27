@@ -4694,6 +4694,12 @@ private fun Reply(
     // the chevron on this answer's own "Atlas" line, and closed by any row in
     // it. `remember(text)` so a different answer never inherits an open menu.
     var menuOpen by remember(text) { mutableStateOf(false) }
+    // The quiet chat tools (2026-12-26): which show is the PC's, read again
+    // after each answer so "turn off the follow up buttons" takes effect.
+    val tools by com.jarvis.client.JarvisRuntime.chatTools.collectAsState()
+    LaunchedEffect(streaming) {
+        if (!streaming) com.jarvis.client.JarvisRuntime.refreshChatTools()
+    }
     // The same menu, asked for in words instead of with the chevron (the
     // owner's field test of 2026-11-01: "was this answer right?"). Only a
     // FINISHED answer opens: mid-stream there is no whole answer to mark, to
@@ -4720,7 +4726,10 @@ private fun Reply(
             // at once for a chat carried on from History, where nothing new
             // has been asked yet. Shown only - never read aloud, never kept.
             if (thread.isNotEmpty()) {
-                ThreadFold(thread, startOpen = question == null, pins = pins, onEdit = onEditMine)
+                ThreadFold(
+                    thread, startOpen = question == null, pins = pins, tools = tools,
+                    onEdit = onEditMine, onReplyTo = onReplyTo,
+                )
                 if (question != null || streaming || text.isNotBlank()) Gap(12)
             }
             if (question != null) {
@@ -4738,7 +4747,7 @@ private fun Reply(
                         modifier = hold,
                     )
                 }
-                Quiet("Edit", color = chrome.textMid) { onEditMine(question) }
+                if (tools.reply) Quiet("Edit", color = chrome.textMid) { onEditMine(question) }
                 if (streaming || text.isNotBlank()) Gap(12)
             }
             if (streaming || (question != null && text.isNotBlank())) {
@@ -5009,7 +5018,7 @@ private fun Reply(
                         }
                         context.startActivity(Intent.createChooser(intent, null))
                     }
-                    Quiet(ReplyQuote.BUTTON, color = chrome.textMid) {
+                    if (tools.reply) Quiet(ReplyQuote.BUTTON, color = chrome.textMid) {
                         val parts = ReplyQuote.parts(text)
                         if (parts.size == 1) onReplyTo(parts[0]) else choosingPart = !choosingPart
                     }
@@ -5076,6 +5085,18 @@ private fun Reply(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+                // The follow-up row, only when the owner turned it on; a
+                // question of Atlas's own already has its buttons.
+                if (tools.follow && choices.isEmpty() && answerButtons == null && !crisis) {
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        tools.followUps.forEach { f ->
+                            Quiet(f.label, color = chrome.textMid) {
+                                com.jarvis.client.JarvisRuntime.sayFollowUp(f.send)
                             }
                         }
                     }
@@ -5160,6 +5181,9 @@ private fun Reply(
             question = question,
             answerAtMs = answerAtMs,
             readTurnId = feedback?.turnId,
+            tools = tools,
+            newest = true,
+            onReplyTo = onReplyTo,
             onDismiss = { menuOpen = false },
         )
     }
@@ -5178,7 +5202,9 @@ private fun ThreadFold(
     startOpen: Boolean,
     /** The pin half of each answer's own menu, or null when nothing may be pinned. */
     pins: PinMenu? = null,
+    tools: com.jarvis.client.net.ChatTools = com.jarvis.client.net.ChatTools.NONE,
     onEdit: (String) -> Unit,
+    onReplyTo: (String) -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val words = com.jarvis.client.net.ChatHistory
@@ -5209,6 +5235,8 @@ private fun ThreadFold(
             pins = pins,
             text = pair.answer,
             question = pair.question,
+            tools = tools,
+            onReplyTo = onReplyTo,
             onDismiss = { menuFor = null },
         )
     }
@@ -5256,18 +5284,18 @@ private fun ThreadFold(
                     modifier = hold,
                 )
             }
-            Quiet("Edit", color = chrome.textMid) { onEdit(pair.question) }
+            if (tools.reply) Quiet("Edit", color = chrome.textMid) { onEdit(pair.question) }
             Gap(6)
             // Each folded answer has its own chevron too (the owner's request
             // of 2026-10-27: a menu "on each chat that has this"), so a pin can
             // be taken from any answer in the thread and not only the newest.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Kicker("Atlas")
-                if (pins != null) {
+                if (pins != null || tools.reply || tools.side) {
                     Spacer(Modifier.weight(1f))
                     MessageActionsButton(
                         what = "this earlier answer",
-                        pinned = pins.isPinned(pair.answer),
+                        pinned = pins?.isPinned(pair.answer) == true,
                         onClick = { menuFor = pair },
                     )
                 }
@@ -5458,6 +5486,11 @@ private fun MessageMenu(
      * the PC gave no id; the item is still shown and refuses in words.
      */
     readTurnId: String? = null,
+    /** The quiet chat tools to offer, and what "Reply" does. */
+    tools: com.jarvis.client.net.ChatTools = com.jarvis.client.net.ChatTools.NONE,
+    /** True for the answer on screen: only it can be asked for again. */
+    newest: Boolean = false,
+    onReplyTo: (String) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -5620,6 +5653,32 @@ private fun MessageMenu(
             Gap(8)
             Rule()
             Gap(4)
+
+            // The quiet chat tools (2026-12-26), each behind its own switch.
+            val again = if (newest && tools.again) tools.followUps else emptyList()
+            again.forEach { f ->
+                MoreRow(f.label) {
+                    onDismiss()
+                    com.jarvis.client.JarvisRuntime.sayFollowUp(f.send)
+                }
+            }
+            if (tools.reply) {
+                MoreRow(com.jarvis.client.net.ChatTools.REPLY) {
+                    onDismiss()
+                    onReplyTo(com.jarvis.client.net.ChatTools.replyPart(text))
+                }
+            }
+            if (tools.side) {
+                MoreRow(com.jarvis.client.net.ChatTools.SIDE_CHAT) {
+                    onDismiss()
+                    com.jarvis.client.JarvisRuntime.sideChatFrom(text)
+                }
+            }
+            if (again.isNotEmpty() || tools.reply || tools.side) {
+                Gap(8)
+                Rule()
+                Gap(4)
+            }
 
             // The pin. Its key is worked out once, here, so the row that says
             // "Unpin message" and the action that unpins cannot disagree. It is
@@ -6285,6 +6344,12 @@ private fun Composer(
             actions.onDraftChange("")
             return
         }
+        // "update Atlas" with no device named: the owner's setting (2026-12-26).
+        if (com.jarvis.client.JarvisRuntime.updateAtlasWords(text) != null) {
+            askLine = null
+            actions.onDraftChange("")
+            return
+        }
         com.jarvis.client.JarvisRuntime.phoneLocalCommand(text)?.let { line ->
             askLine = line
             actions.onDraftChange("")
@@ -6902,6 +6967,12 @@ private fun VoiceBar(
         // "update my phone": this phone's own updater; the chat shows progress.
         if (com.jarvis.client.JarvisRuntime.startPhoneUpdate(text)) {
             askLine = "Checking for a newer version. Progress shows in the chat."
+            actions.onDraftChange("")
+            return
+        }
+        // "update Atlas" with no device named: the owner's setting (2026-12-26).
+        com.jarvis.client.JarvisRuntime.updateAtlasWords(text)?.let { line ->
+            askLine = line
             actions.onDraftChange("")
             return
         }

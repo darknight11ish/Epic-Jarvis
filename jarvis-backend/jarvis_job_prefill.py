@@ -17,7 +17,7 @@ WHAT IT IS, IN PLAIN WORDS
     outside text. That split is what keeps a hostile posting from steering the fill.
 
 THE RULES IT KEEPS
-    * Off by default: needs `[jobs] enabled = "on"` AND `[jobs] prefill = "on"`.
+    * Off by default: needs the job helper switched on AND `[jobs] prefill = "on"`.
     * Greenhouse addresses only (boards.greenhouse.io, job-boards.greenhouse.io,
       boards.eu.greenhouse.io). Anything else is refused: one site at a time.
     * Values come from the vault only. A label is matched, never obeyed.
@@ -51,20 +51,24 @@ MAX_FIELDS = 120
 MAX_LABEL = 200
 MAX_HTML = 400000
 
-OFF_MESSAGE = ("Filling in application forms is switched off. Turn it on in the settings file "
-               "(`[jobs] enabled = \"on\"` and `[jobs] prefill = \"on\"`). I will only ever type into the "
-               "form; you press Submit yourself.")
+OFF_MESSAGE = ("Filling in application forms is switched off. Say \"turn on the job helper\", then add "
+               "`prefill = \"on\"` under the `[jobs]` heading already in the settings file (never a "
+               "second `[jobs]` heading). I will only ever type into the form; you press Submit "
+               "yourself.")
 
 
 def enabled(framework: Optional[dict] = None) -> bool:
     """On only when BOTH the job helper and the prefill switch say "on"."""
+    seam = framework
     try:
         if framework is None:
             import jarvis_framework
             framework = jarvis_framework.load_framework() or {}
         jobs = framework.get("jobs") or {}
-        on = lambda k: str(jobs.get(k) if jobs.get(k) is not None else "").strip().lower() == "on"  # noqa: E731
-        return on("enabled") and on("prefill")
+        import jarvis_job_hunt
+        helper = jarvis_job_hunt.enabled(None if seam is None else framework)
+        return helper and str(jobs.get("prefill") if jobs.get("prefill") is not None
+                              else "").strip().lower() == "on"
     except Exception:                               # noqa: BLE001 - fail closed
         return False
 
