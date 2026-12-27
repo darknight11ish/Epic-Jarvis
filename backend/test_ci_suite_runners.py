@@ -48,6 +48,15 @@ def t_every_windows_suite_is_in_exactly_one_shard():
           "run_windows_suites.py --list $list" in block and "--jobs 4" in block)
 
 
+def t_the_linux_shards_run_four_at_a_time():
+    """Said on 2026-12-27 and not done: only Windows and desktop got --jobs."""
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    runs = [line for line in ci.splitlines()
+            if "python backend/run_suites.py --shard" in line]
+    check("the Linux shards run four suites at once",
+          len(runs) == 1 and "--jobs 4" in runs[0], runs)
+
+
 def t_a_failure_fails_and_states_are_separate():
     where = Path(tempfile.mkdtemp(prefix="jarvis-ci-runner-"))
     try:
@@ -195,6 +204,7 @@ def t_two_face_suites_never_run_at_once():
 
 def main():
     for fn in (t_every_windows_suite_is_in_exactly_one_shard,
+               t_the_linux_shards_run_four_at_a_time,
                t_a_failure_fails_and_states_are_separate,
                t_every_desktop_suite_is_in_exactly_one_shard,
                t_two_face_suites_never_run_at_once,
