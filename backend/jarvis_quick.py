@@ -22696,6 +22696,8 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
     elif kind == "cap":
         status, body = CS.set_cap(f.get("dollars"), provider=provider,
                                   peer=peer, local=local)
+    elif kind == "extra_group":
+        status, body = CS.set_group(str(f.get("word") or ""), f.get("on") is True)
     elif kind.startswith("offers_"):
         provider = str(f.get("word") or "")
         status, body = CS.change_offers(kind, provider)
@@ -52003,6 +52005,16 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_cloud_settings(f)
     if n == "cloud_settings_change":
         return _run_cloud_settings_change(f, peer=peer, local=local)
+    # "Ask the cloud about that" (jarvis_cloud_extra, 2026-12-27): one card
+    # holding the exact words. None (no tool in this chat) goes to the model.
+    if n == "cloud_extra_ask":
+        try:
+            import jarvis_cloud_extra as CX
+            said = CX.ask(conversation, messages)
+        except Exception:                                   # noqa: BLE001
+            return Result("Nothing was sent: cloud help for tools is not set up here.",
+                          "cloud_extra_ask")
+        return None if said is None else Result(said, "cloud_extra_ask", private=True)
     if n == "cloud_lessons":
         return _run_cloud_lessons(f)
     if n == "cloud_lessons_change":

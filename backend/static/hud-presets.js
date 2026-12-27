@@ -843,7 +843,16 @@ export function cloudHelpOf(payload) {
     money: cloudText(help.money),
     lockdown: help.lockdown === true,
     offers: cloudOffersOf(help.offers),
+    extra: cloudGroupsOf(help.extra),
   };
+}
+
+/** `help.extra.groups` (2026-12-27): which tool groups may be asked about. */
+export function cloudGroupsOf(extra) {
+  const groups = extra && Array.isArray(extra.groups) ? extra.groups : [];
+  return groups.filter((g) => g && typeof g.id === "string")
+    .map((g) => ({ id: g.id, label: cloudText(g.label) || g.id, on: g.on === true,
+                   warning: cloudText(g.warning) }));
 }
 
 /** `help.offers` (2026-12-27): how often cloud help is offered, what it
@@ -1634,6 +1643,7 @@ export function mountHudPresets(options = {}) {
       if (words) part.appendChild(el(doc, "p", "hud-presets-empty", words));
     }
     if (help.offers) part.appendChild(renderCloudOffers(help.offers));
+    if (help.extra.length) part.appendChild(renderCloudGroups(help.extra));
     if (!help.rows.length) return part;
     part.appendChild(el(doc, "p", "hud-presets-head", "Advanced"));
     part.appendChild(el(doc, "p", "hud-presets-empty",
@@ -1662,6 +1672,33 @@ export function mountHudPresets(options = {}) {
     if (help.routes.length) {
       part.appendChild(pick("hud-cloud-route", "Code goes to", help.routes, help.codeRoute,
         (route) => { setCloudKind("code", { route }, "where code goes"); }));
+    }
+    return part;
+  }
+
+  /** Which tool groups Atlas may ask to send (one card per send). */
+  function renderCloudGroups(groups) {
+    const part = el(doc, "div", "hud-cloud-groups");
+    part.appendChild(el(doc, "p", "hud-presets-head", "What tools found"));
+    part.appendChild(el(doc, "p", "hud-presets-empty",
+      "Say \"ask the cloud about that\". Each send shows the exact words on its own approval "
+      + "card. Screenshots, pictures, memory and passwords never go."));
+    for (const group of groups) {
+      const label = el(doc, "label", "hud-presets-check");
+      const box = doc.createElement("input");
+      box.type = "checkbox";
+      box.id = `hud-cloud-group-${group.id}`;
+      box.checked = group.on;
+      box.addEventListener("change", () => {
+        setCloudKind(`extra_${group.id}`, { level: box.checked ? "on" : "off" }, group.label);
+      });
+      label.htmlFor = box.id;
+      label.appendChild(box);
+      label.appendChild(el(doc, "span", "", group.label));
+      part.appendChild(label);
+      if (group.warning) {
+        part.appendChild(el(doc, "p", "hud-presets-empty", `Private: ${group.warning}.`));
+      }
     }
     return part;
   }

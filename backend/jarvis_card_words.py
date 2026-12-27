@@ -153,6 +153,7 @@ TITLES = {
     "youtube_captions_read": "fetch the caption text of a YouTube video",
     # jarvis_quiz_cloud.py (2026-09-30): ONE card per "grade this better" request
     "quiz_cloud_grade": "send a quiz to a cloud AI service to be graded better",
+    "cloud_extra_send": "send a tool's answer to a cloud AI service",
     # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
     # a complex or risky change; the card shows every byte sent, findings only.
     "cloud_review": "send a redacted change to DeepSeek for one review",
@@ -589,6 +590,7 @@ SUMMARY = {
     "support_offer": "accept a support offer in your name",
     "youtube_captions_read": "read a YouTube video's captions",
     "quiz_cloud_grade": "send a quiz to a cloud service",
+    "cloud_extra_send": "send a tool's answer to a cloud",
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",

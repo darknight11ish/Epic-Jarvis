@@ -86,14 +86,19 @@ RULES = (
        "not an online one. A few exceptions need your yes first, such as a locked "
        "backup file, or details you list on the card for a support chat. In Atlas Live "
        "you also allowed an email or file result to go to an online AI, only after a card "
-       "showing that text, every time, and only if you turn it on (off by default).",
+       "showing that text, every time, and only if you turn it on (off by default). "
+       "You also let the answer from a tool group you switch on go, after a card with "
+       "the exact words; private groups start off, and pictures, memory and passwords "
+       "never go.",
        "So your private life is not sent to a company.",
        "fixed", "It is the first of the five fixed rules. The record I have does not "
        "say what day it was set.", _KEEP,
        ("CLAUDE.md", "Anything touching email, files, credentials or stored memory stays on the local model"),
        r"private things|privacy|stay(?:s|ing)? (?:on|local)|(?:my|the) data|cloud|online ai|local model|leav(?:e|es|ing) (?:my|the|this) pc",
        changed=(("2026-12-22", "You allowed one exception: an email or file result in "
-                              "Atlas Live may go to an online AI, after a card every time."),),
+                              "Atlas Live may go to an online AI, after a card every time."),
+                ("2026-12-27", "You allowed tool groups you switch on to ask about their "
+                              "answers, one card every time.")),
        why_asks=r"(?:send|share|upload)\b.{0,40}\b(?:my|our)\b.{0,30}\b(?:data|memory|memories|email|emails|files|facts)\b.{0,30}\b(?:cloud|online|anywhere|company|companies|internet)"
                 r"|(?:memory|memories|data|files|facts)\b.{0,20}\bstay\b.{0,20}\b(?:pc|computer|local)"),
     _r("no_tunnel", "fixed", "Never open to the public internet",

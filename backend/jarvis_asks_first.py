@@ -1768,6 +1768,8 @@ GROUPS = (
                       "helpers_start", "helpers_start_web", "helpers_read",
                       # Cloud help for one mini agent (2026-12-26): ONE card each time.
                       "helpers_cloud_help",
+                      # Cloud help for a tool group (2026-12-27): ONE card per send.
+                      "cloud_extra_send",
                       # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
                       "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):

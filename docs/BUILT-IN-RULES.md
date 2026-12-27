@@ -8,7 +8,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## The fixed rules
 
-- **Private things stay on your PC.** Email, files, passwords and saved memories are handled by the AI on your PC, not an online one. A few exceptions need your yes first, such as a locked backup file, or details you list on the card for a support chat. In Atlas Live you also allowed an email or file result to go to an online AI, only after a card showing that text, every time, and only if you turn it on (off by default).  
+- **Private things stay on your PC.** Email, files, passwords and saved memories are handled by the AI on your PC, not an online one. A few exceptions need your yes first, such as a locked backup file, or details you list on the card for a support chat. In Atlas Live you also allowed an email or file result to go to an online AI, only after a card showing that text, every time, and only if you turn it on (off by default). You also let the answer from a tool group you switch on go, after a card with the exact words; private groups start off, and pictures, memory and passwords never go.  
   *Who and when:* It is the first of the five fixed rules. The record I have does not say what day it was set.  
   *Change it:* This one is fixed: no switch turns it off.
 - **Never open to the public internet.** Your phone reaches your PC only over your own private network, Tailscale or NordVPN Meshnet. Atlas never makes a public link to itself.  
@@ -113,6 +113,7 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 27 December 2026, Private things stay on your PC: You allowed tool groups you switch on to ask about their answers, one card every time.
 - 26 December 2026, Atlas never approves its own requests: You added three GitHub shortcuts, each off until you turn it on.
 - 26 December 2026, Old chats are for you, not the AI: You allowed topic notes made from saved chats, off until you switch them on. Built the same day.
 - 26 December 2026, Your PC turns speech into words: You allowed the same on a phone with no PC at all, when you chose all of step 1 of the phone-only plan.

@@ -46471,6 +46471,29 @@ month's offers and sends in the first briefing of a new month. **In chat:**
 "offer the cloud at most once a day", "stop offering cloud help", "offer cloud
 help again", "what's new with cloud help", "cloud help this month".
 
+### Cloud help for what a tool found (added 2026-12-27)
+
+The owner's pick "D": asking can be turned on for any tool group, private ones
+too. `cloud-extra.json` on the PC holds each group's switch. Web, coding, study
+and projects start on; reverse engineering, files, email and calendar, notes,
+money and health, recordings, phone, smart home, PC control, Story desk and
+other add-ons start off. Turning one on raises one `change_own_config` card with
+a plain warning; off is instant.
+
+"Ask the cloud about that" (chat or Atlas Live) raises ONE `cloud_extra_send`
+card holding the question and the answer word for word, to the chosen service
+(code and reverse engineering only to the code route's service). Refused, with
+the reason, when: a group used in this chat is off; the chat had a screenshot,
+picture or memory lookup; the words hold a password, key, card, account or ID
+number, or a never-send word; Cloud help is Off; lockdown; or the answer is not
+the last one a tool produced. The PC remembers which groups ran in memory only,
+so after a restart it says nothing is pending and the sentence goes to the model.
+
+`help` on `GET /api/cloud/kinds` gains `extra`: `{readable, groups[{id, label,
+on, private, warning}]}`. `POST /api/cloud/kinds` takes `{"kind":
+"extra_<group>", "level": "on"|"off"}`. **In chat:** "turn on cloud help for
+email", "turn off cloud help for the web". Not field-tested.
+
 ## Phone quiet hours (added 2026-12-13)
 
 **No new route.** The phone follows the PC's own quiet-hours window - the

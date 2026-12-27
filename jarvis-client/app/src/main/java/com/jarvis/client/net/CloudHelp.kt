@@ -62,7 +62,25 @@ object CloudHelp {
         val lockdown: Boolean,
         /** null from an older PC. */
         val offers: Offers? = null,
+        /** Which tool groups may be asked about (empty from an older PC). */
+        val groups: List<Group> = emptyList(),
     )
+
+    data class Group(val id: String, val label: String, val on: Boolean, val warning: String)
+
+    fun groupsOf(el: JsonElement?): List<Group> =
+        ((el as? JsonObject)?.get("groups") as? JsonArray).orEmpty().mapNotNull { item ->
+            val g = item as? JsonObject ?: return@mapNotNull null
+            val id = g.text("id") ?: return@mapNotNull null
+            Group(id, g.text("label") ?: id, (g["on"] as? JsonPrimitive)?.booleanOrNull == true,
+                g.text("warning").orEmpty())
+        }
+
+    const val GROUPS_TITLE = "What tools found"
+    const val GROUPS_HOW =
+        "Say \"ask the cloud about that\". Each send shows the exact words on its own " +
+            "approval card. Screenshots, pictures, memory and passwords never go."
+    fun privateWords(warning: String): String = "Private: $warning."
 
     /** How often cloud help is offered, what changed and what it can't do. */
     data class Offers(
@@ -190,6 +208,7 @@ object CloudHelp {
             money = help.text("money").orEmpty(),
             lockdown = (help["lockdown"] as? JsonPrimitive)?.booleanOrNull == true,
             offers = offersOf(help["offers"]),
+            groups = groupsOf(help["extra"]),
         )
     }
 

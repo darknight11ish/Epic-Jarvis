@@ -780,7 +780,7 @@ def change_words(kind: str, status, body, *, provider: str = "") -> str:
     provider and the standing switch runners in jarvis_quick.py already keep.
     """
     body = body if isinstance(body, dict) else {}
-    if kind.startswith("offers_"):
+    if kind == "extra_group" or kind.startswith("offers_"):
         return str(body.get("message") or body.get("error") or "Nothing was changed.")
     if kind == "never_kind":
         return ("Names and contact details are already asked about before anything goes "
@@ -1020,6 +1020,27 @@ def _change_offers(raw: str) -> Optional[dict]:
     return None
 
 
+def _extra_sentence(raw: str, forms: list) -> Optional[dict]:
+    try:
+        import jarvis_cloud_extra as CX
+    except Exception:                                       # noqa: BLE001
+        return None
+    if CX.is_ask(raw):
+        return {"intent": "cloud_extra_ask"}
+    got = CX.switch_words(raw)
+    if got is None or any(_change_choice(f) for f in forms):
+        return None
+    return {"intent": CHANGE, "kind": "extra_group", "word": got[0], "on": got[1]}
+
+
+def set_group(group: str, on: bool) -> tuple:
+    try:
+        import jarvis_cloud_extra as CX
+        return CX.set_group(group, on)
+    except Exception:                                       # noqa: BLE001
+        return 400, {"ok": False, "error": "This PC can't change that."}
+
+
 def change_offers(kind: str, word: str) -> tuple:
     try:
         import jarvis_cloud_offers as OF
@@ -1251,6 +1272,12 @@ def prompt(normalized: str, raw: str = "") -> Optional[dict]:
         for shape, rx in _Q_QUESTION_SHAPES:
             if rx.fullmatch(form):
                 return {"intent": ANSWER, "shape": shape}
+    # Tool groups (the owner's pick "D", 2026-12-27): "ask the cloud about
+    # that", and "turn on cloud help for email". "never use the cloud for code"
+    # stays a row sentence.
+    extra = _extra_sentence(raw or normalized, forms)
+    if extra is not None:
+        return extra
     offers = _change_offers(raw or normalized)
     if offers is not None:
         offers["intent"] = CHANGE

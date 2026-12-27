@@ -26642,6 +26642,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if VIDEO_TOOL in watch.read:
         ran = [VIDEO_TOOL] + ([SCREEN_TOOL] if SCREEN_TOOL in watch.read and not screen_read else []) + ran
     final_answer = "".join(answer)
+    # Which tool groups this chat used, and the answer, for "ask the cloud
+    # about that" (jarvis_cloud_extra: in memory only, one card per send).
+    if not private and not watch.crisis:
+        try:
+            import jarvis_cloud_extra
+            jarvis_cloud_extra.note_turn(conv_id, ran, final_answer)
+        except Exception:                                   # noqa: BLE001
+            pass
     # A one-sentence answer ("93.") ends in a full stop with no space after it,
     # so the first sentence was never marked and that step dropped out of the
     # spoken-turn timings (2026-12-19, the field test's unexplained delay): the

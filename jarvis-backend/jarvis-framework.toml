@@ -183,6 +183,9 @@ helpers_start              = "ask"
 # time, printing every word sent and the service. Must stay "ask". Off until
 # `[helpers] cloud_help` is "on".
 helpers_cloud_help         = "ask"
+# CLOUD HELP FOR A TOOL GROUP (jarvis_cloud_extra.py, 2026-12-27): ONE card per
+# send, printing every word. Must stay "ask".
+cloud_extra_send           = "ask"
 helpers_start_web          = "ask"
 helpers_read               = "ask"
 # BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning

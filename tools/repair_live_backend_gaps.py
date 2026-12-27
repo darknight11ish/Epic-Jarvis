@@ -2355,6 +2355,33 @@ HELPERS_CLOUD_NO_RULE = Repair(
         "rule that stops Atlas ever offering cloud help again",
 )
 
+CLOUD_EXTRA_RISK = Repair(
+    name="cloud-extra-risk",
+    filename="jarvis_gate.py",
+    probes=('"cloud_extra_send": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-27): cloud help for a tool group.\n"
+        '    "cloud_extra_send": ("no", "outbound", "sends your question and the answer Atlas gave from a tool you switched on, word for word as the card shows them, to the cloud AI service named on the card, once; screenshots, pictures, memory, passwords and account numbers never go, it counts against that service\'s money limit, and what is sent cannot be taken back"),\n'
+    ),
+    why="without this row the card is classified as an unclassified action",
+)
+
+CLOUD_EXTRA_NO_RULE = Repair(
+    name="cloud-extra-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"cloud_extra_send",  # jarvis_cloud_extra.py: a denial answers that one send',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-27): a denied send answers\n"
+        "    # that ONE send, never a standing rule.\n"
+        '    "cloud_extra_send",  # jarvis_cloud_extra.py: a denial answers that one send (2026-12-27)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
 HELPERS_NO_RULE = Repair(
     name="helpers-no-rule",
     filename="jarvis_gate.py",
@@ -3189,7 +3216,7 @@ STORY_LOOK_TOOL_ACTION = Repair(
 
 REPAIRS = {r.name: r for r in (CALENDAR_WRITE_RISK, CALENDAR_WRITE_NO_RULE, CALENDAR_WRITE_TOOL_ACTION,
                               VIEW_COPY_RISK, VIEW_COPY_NO_RULE, FILE_CLEANUP_RISK, FILE_CLEANUP_NO_RULE, STORY_LOOK_RISK, STORY_LOOK_TOOL_ACTION, STORY_ADD_RISK, STORY_ADD_NO_RULE, STORY_ADD_TOOL_ACTION,
-                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+                              DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, MODEL_MOVE_RISK, MODEL_MOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_CLOUD_RISK, HELPERS_CLOUD_NO_RULE, CLOUD_EXTRA_RISK, CLOUD_EXTRA_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

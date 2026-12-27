@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,6 +92,7 @@ internal fun CloudHelpSection(canAct: Boolean) {
     }
     CloudNeverSection(canAct, busy)
     help.offers?.let { CloudOffersSection(it, canAct, busy) }
+    if (help.groups.isNotEmpty()) CloudGroupsSection(help.groups, canAct, busy)
     if (help.rows.isEmpty()) return
 
     Gap(8)
@@ -117,6 +119,37 @@ internal fun CloudHelpSection(canAct: Boolean) {
                     JarvisRuntime.changeCloudHelpNow("code", route = route.id)
                 }
             }
+        }
+    }
+}
+
+/** Which tool groups Atlas may ask to send; turning one on raises a card. */
+@Composable
+private fun CloudGroupsSection(groups: List<CloudHelp.Group>, canAct: Boolean, busy: Boolean) {
+    val chrome = LocalChrome.current
+    Gap(8)
+    Kicker(CloudHelp.GROUPS_TITLE, Modifier.semantics { heading() })
+    Gap(2)
+    Text(CloudHelp.GROUPS_HOW, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+    groups.forEach { group ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(group.label, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+                if (group.warning.isNotEmpty()) {
+                    Text(
+                        CloudHelp.privateWords(group.warning),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textMid,
+                    )
+                }
+            }
+            Switch(
+                checked = group.on,
+                enabled = !busy && (canAct || group.on),
+                onCheckedChange = { on ->
+                    JarvisRuntime.changeCloudHelpNow("extra_${group.id}", level = if (on) "on" else "off")
+                },
+            )
         }
     }
 }

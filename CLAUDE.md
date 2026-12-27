@@ -119,6 +119,11 @@ change; a renamed module is a refactor.
    and only when the owner has turned that on (off by default). There is no
    standing or approve-once approval for it; those apply only to the question's
    words and to voice. Credentials and stored memory are not part of it.
+   **A second exception (the owner's pick "D", 2026-12-27):** for a tool group
+   the owner switched on (web, coding, study and projects start on; every
+   private group starts off), the answer from that group may go to a cloud
+   model only after a card that shows the exact words, every time. Screenshots,
+   pictures, stored memory, credentials and never-send words never go.
 2. The app never opens a public tunnel. No ngrok, no Cloudflare Tunnel, no
    Tailscale Funnel, no "share my Jarvis".
 3. API keys are allowed in the app - the owner reversed the old blanket ban

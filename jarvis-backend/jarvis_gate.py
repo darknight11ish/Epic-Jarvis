@@ -4987,3 +4987,17 @@ _RISK.update({
     "story_look": ("yes", "local", "reads who is on your Story desk and how one story is coming along; nothing is changed or sent anywhere"),
     "story_add": ("yes", "local", "saves the person, idea or note shown on the card to the Story desk on this PC; no page of a story is changed, and you can remove it there"),
 })
+
+# --------------------------------------------------------------------------
+#   Cloud help for what a tool group found (jarvis_cloud_extra.py, 2026-12-27)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py. ONE card per
+# send, printing every word; no "yes for this chat". "no"/"outbound": what is
+# sent cannot be taken back. Not a model tool, so `_TOOL_ACTIONS` has no row.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "cloud_extra_send",  # jarvis_cloud_extra.py: a denial answers that one send (2026-12-27)
+}
+_RISK.update({
+    "cloud_extra_send": ("no", "outbound", "sends your question and the answer Atlas gave from a tool you switched on, word for word as the card shows them, to the cloud AI service named on the card, once; screenshots, pictures, memory, passwords and account numbers never go, it counts against that service's money limit, and what is sent cannot be taken back"),
+})

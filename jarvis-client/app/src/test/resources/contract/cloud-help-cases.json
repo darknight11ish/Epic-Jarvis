@@ -14,6 +14,116 @@
       "file": "cloud-kinds.json",
       "help": {
         "code_route": "openrouter_zdr",
+        "extra": {
+          "groups": [
+            {
+              "id": "web",
+              "label": "Web pages and searches",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "coding",
+              "label": "Coding and GitHub",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "study",
+              "label": "Study",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "projects",
+              "label": "Projects and goals",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "reverse",
+              "label": "Reverse engineering",
+              "on": false,
+              "private": true,
+              "warning": "what it finds comes from files on your PC"
+            },
+            {
+              "id": "files",
+              "label": "Your files and documents",
+              "on": false,
+              "private": true,
+              "warning": "it can hold anything in those files"
+            },
+            {
+              "id": "mail_calendar",
+              "label": "Email and calendar",
+              "on": false,
+              "private": true,
+              "warning": "other people's words and your plans would go"
+            },
+            {
+              "id": "notes",
+              "label": "Notes, lists and reminders",
+              "on": false,
+              "private": true,
+              "warning": "your own notes would go"
+            },
+            {
+              "id": "money_health",
+              "label": "Money and health",
+              "on": false,
+              "private": true,
+              "warning": "your money and health details would go"
+            },
+            {
+              "id": "recordings",
+              "label": "Recordings and videos",
+              "on": false,
+              "private": true,
+              "warning": "what people said would go"
+            },
+            {
+              "id": "phone",
+              "label": "Phone apps and messages",
+              "on": false,
+              "private": true,
+              "warning": "messages and names would go"
+            },
+            {
+              "id": "smart_home",
+              "label": "Smart home",
+              "on": false,
+              "private": true,
+              "warning": "it can show when you are home"
+            },
+            {
+              "id": "pc_control",
+              "label": "Controlling this PC",
+              "on": false,
+              "private": true,
+              "warning": "it can show what is on your PC"
+            },
+            {
+              "id": "stories",
+              "label": "Story desk",
+              "on": false,
+              "private": true,
+              "warning": "it is about your family and their lives"
+            },
+            {
+              "id": "addons",
+              "label": "Other add-ons",
+              "on": false,
+              "private": true,
+              "warning": "Atlas can't tell what an add-on read"
+            }
+          ],
+          "readable": true
+        },
         "lockdown": false,
         "mode": "each_time",
         "modes": [
@@ -272,6 +382,116 @@
       "file": "cloud-kinds.json",
       "help": {
         "code_route": "openrouter_zdr",
+        "extra": {
+          "groups": [
+            {
+              "id": "web",
+              "label": "Web pages and searches",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "coding",
+              "label": "Coding and GitHub",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "study",
+              "label": "Study",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "projects",
+              "label": "Projects and goals",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "reverse",
+              "label": "Reverse engineering",
+              "on": false,
+              "private": true,
+              "warning": "what it finds comes from files on your PC"
+            },
+            {
+              "id": "files",
+              "label": "Your files and documents",
+              "on": false,
+              "private": true,
+              "warning": "it can hold anything in those files"
+            },
+            {
+              "id": "mail_calendar",
+              "label": "Email and calendar",
+              "on": false,
+              "private": true,
+              "warning": "other people's words and your plans would go"
+            },
+            {
+              "id": "notes",
+              "label": "Notes, lists and reminders",
+              "on": false,
+              "private": true,
+              "warning": "your own notes would go"
+            },
+            {
+              "id": "money_health",
+              "label": "Money and health",
+              "on": false,
+              "private": true,
+              "warning": "your money and health details would go"
+            },
+            {
+              "id": "recordings",
+              "label": "Recordings and videos",
+              "on": false,
+              "private": true,
+              "warning": "what people said would go"
+            },
+            {
+              "id": "phone",
+              "label": "Phone apps and messages",
+              "on": false,
+              "private": true,
+              "warning": "messages and names would go"
+            },
+            {
+              "id": "smart_home",
+              "label": "Smart home",
+              "on": false,
+              "private": true,
+              "warning": "it can show when you are home"
+            },
+            {
+              "id": "pc_control",
+              "label": "Controlling this PC",
+              "on": false,
+              "private": true,
+              "warning": "it can show what is on your PC"
+            },
+            {
+              "id": "stories",
+              "label": "Story desk",
+              "on": false,
+              "private": true,
+              "warning": "it is about your family and their lives"
+            },
+            {
+              "id": "addons",
+              "label": "Other add-ons",
+              "on": false,
+              "private": true,
+              "warning": "Atlas can't tell what an add-on read"
+            }
+          ],
+          "readable": true
+        },
         "lockdown": false,
         "mode": "off",
         "modes": [
@@ -530,6 +750,116 @@
       "file": "cloud-kinds.json",
       "help": {
         "code_route": "openrouter_zdr",
+        "extra": {
+          "groups": [
+            {
+              "id": "web",
+              "label": "Web pages and searches",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "coding",
+              "label": "Coding and GitHub",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "study",
+              "label": "Study",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "projects",
+              "label": "Projects and goals",
+              "on": true,
+              "private": false,
+              "warning": ""
+            },
+            {
+              "id": "reverse",
+              "label": "Reverse engineering",
+              "on": false,
+              "private": true,
+              "warning": "what it finds comes from files on your PC"
+            },
+            {
+              "id": "files",
+              "label": "Your files and documents",
+              "on": false,
+              "private": true,
+              "warning": "it can hold anything in those files"
+            },
+            {
+              "id": "mail_calendar",
+              "label": "Email and calendar",
+              "on": false,
+              "private": true,
+              "warning": "other people's words and your plans would go"
+            },
+            {
+              "id": "notes",
+              "label": "Notes, lists and reminders",
+              "on": false,
+              "private": true,
+              "warning": "your own notes would go"
+            },
+            {
+              "id": "money_health",
+              "label": "Money and health",
+              "on": false,
+              "private": true,
+              "warning": "your money and health details would go"
+            },
+            {
+              "id": "recordings",
+              "label": "Recordings and videos",
+              "on": false,
+              "private": true,
+              "warning": "what people said would go"
+            },
+            {
+              "id": "phone",
+              "label": "Phone apps and messages",
+              "on": false,
+              "private": true,
+              "warning": "messages and names would go"
+            },
+            {
+              "id": "smart_home",
+              "label": "Smart home",
+              "on": false,
+              "private": true,
+              "warning": "it can show when you are home"
+            },
+            {
+              "id": "pc_control",
+              "label": "Controlling this PC",
+              "on": false,
+              "private": true,
+              "warning": "it can show what is on your PC"
+            },
+            {
+              "id": "stories",
+              "label": "Story desk",
+              "on": false,
+              "private": true,
+              "warning": "it is about your family and their lives"
+            },
+            {
+              "id": "addons",
+              "label": "Other add-ons",
+              "on": false,
+              "private": true,
+              "warning": "Atlas can't tell what an add-on read"
+            }
+          ],
+          "readable": true
+        },
         "lockdown": false,
         "mode": "once_per_chat",
         "modes": [
