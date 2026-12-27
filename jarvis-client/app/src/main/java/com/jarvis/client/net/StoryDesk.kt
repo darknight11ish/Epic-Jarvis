@@ -601,12 +601,12 @@ object StoryDesk {
     fun personSetBody(
         person: String, form: String?, share: String?, consent: String?, asked: String?, treeKind: String? = null,
     ) = body("person_set", person) {
-            opt("tree_kind", treeKind)
-            opt("form", form)
-            opt("share", share)
-            opt("consent", consent)
-            opt("asked", asked)
-        }
+        opt("tree_kind", treeKind)
+        opt("form", form)
+        opt("share", share)
+        opt("consent", consent)
+        opt("asked", asked)
+    }
 
     fun profileBody(
         person: String, called: String?, relation: String?, born: String?, place: String?, about: String?,
