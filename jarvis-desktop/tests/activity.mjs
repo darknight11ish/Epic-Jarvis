@@ -148,6 +148,37 @@ await check("gate_history is read through the Brain's fixed read allowlist, not 
   assert.match(parity, /"\/api\/pending":\s*\("ported"/);
 });
 
+const TOOLS = {
+  ok: true, withheld: false, days: 90, logging: true, note: "Counts what the AI model asked for.",
+  changes: [{ at: 1_700_000_000, tool: "file_read", label: "Read a file", on: false }],
+  tools: [
+    { tool: "web_search", label: "Web search", on: true, used: 3, failed: 1, last_used: 1_700_000_000 },
+    { tool: "calculator", label: "Calculator", on: true, used: 0, failed: 0, last_used: null },
+    { tool: "shell_exec", label: "Run a command", on: false, used: 0, failed: 0, last_used: null },
+  ],
+};
+
+await check("tool history: counts, changes, on and unused tools", async () => {
+  const page = await workTab({ tool_history: TOOLS });
+  await page.locator("#tool-history summary").click();
+  const text = await page.locator("#tool-history").innerText();
+  const buttons = await page.locator("#tool-history button").count();
+  await page.close();
+  assert.match(text, /2 on, 1 off\. 1 used in the last 90 days\./);
+  assert.match(text, /Read a file turned off/);
+  assert.match(text, /Used 3 times[^\n]*1 failed/);
+  assert.match(text, /Not used/);
+  assert.match(text, /Off and not used \(1\): Run a command/);
+  assert.equal(buttons, 0);
+});
+
+await check("tool history: hidden says why and shows no tool", async () => {
+  const page = await workTab({ tool_history: { ok: false, withheld: true, why: "Hidden now.", tools: [] } });
+  const text = await page.locator("#tool-history").innerText();
+  await page.close();
+  assert.equal(text.trim(), "Hidden now.");
+});
+
 await browser.close();
 close();
 console.log(fails.length ? `\n${fails.length} failed: ${fails.join(", ")}`

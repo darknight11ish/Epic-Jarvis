@@ -64,6 +64,11 @@ const READ_ROUTES: &[(&str, &str)] = &[
     // GET to an idempotent, already-classified route; nothing here decides
     // anything, so it needs no write command of its own.
     ("gate_history", "/api/pending"),
+    // Which tools were on, off, used or not used (the owner's question of
+    // 2026-12-27): names, counts and times from the PC's log. A read; drawn
+    // under Activity, and hidden in brain.rs under App lock and the hidden
+    // lists.
+    ("tool_history", "/api/tools/history"),
     ("ledger", "/api/ledger"),
     ("content_risk", "/api/content-risk"),
     ("watch", "/api/watch"),

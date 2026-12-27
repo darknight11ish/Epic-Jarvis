@@ -48313,3 +48313,27 @@ rating or the two buttons. By asking: "make the approval card text bigger", "put
 the risk rating at the bottom of my approval cards", "hide the risk reasons",
 "turn off the AI note on approval cards", "reset my approval cards".
 
+
+## 285. Tool history: what was on, off, used or not used (added 2026-12-27)
+
+`GET /api/tools/history` (token and origin; `jarvis_brain_reads.py`, no patch
+of its own). Read-only, names, counts and times only.
+
+```
+{"ok": true, "withheld": false, "days": 90, "logging": true, "note": "...",
+ "tools": [{"tool", "label", "on", "used", "failed", "not_run",
+            "last_used": seconds|null, "changed": seconds|null}],
+ "changes": [{"at", "tool", "label", "on"}]}   // newest first, at most 30
+```
+
+`used` is how often the tool ran in the last 90 days, `failed` how many of
+those did not work, `not_run` how often it was asked for and refused or denied.
+It is read from the log Atlas already keeps: one line per turn that used tools
+(`agent.chain`), and one `tools.switch` line for every switch change. Quick
+commands that use no AI model are not tool calls and are not counted; editing
+the settings file by hand writes no line.
+
+With `?app_locked=1` or `?hide_memory_lists=1`, or while the PC says it is
+locked: `{"ok": false, "withheld": true, "why", "tools": [], "changes": []}`.
+A PC without it answers 404. Desktop: Brain, Work, Activity. Phone: Past
+approvals.

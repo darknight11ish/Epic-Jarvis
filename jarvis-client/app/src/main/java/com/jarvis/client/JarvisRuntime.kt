@@ -8280,6 +8280,9 @@ object JarvisRuntime {
      * does not know. An ABSENT route (404/503: a PC with no scanner) clears it,
      * because that is a fact about the PC, not a failed check.
      */
+    suspend fun readToolHistory(): Pair<JsonObject?, SectionRead> =
+        api.probe(com.jarvis.client.net.ToolHistory.PATH).asSection()
+
     suspend fun refreshContentRisk() {
         val (data, read) = api.probe(com.jarvis.client.net.ContentRisk.PATH).asSection()
         val now = System.currentTimeMillis()

@@ -337,6 +337,7 @@ INTERNAL = {
     "config": "the settings file's own read; the card that shows and changes it is 'settings-file'",
     "digest": "the daily brief is drawn in the Jarvis bar's own waiting line, not a screen of its own; 'attention-budget' names it",
     "gate_history": "read-only past approvals; the card is 'past-approvals'",
+    "tool_history": "read-only tool history, drawn inside the same Activity card as 'past-approvals'",
     "initiative": "what Jarvis noticed by itself, drawn in the Now pane 'now' names",
     "jobs": "the background-job list is one pane of the Work tab; the 'jobs' entry names it",
     "ledger": "the audit chain, read and drawn inside the Trust tab 'trust' names",
