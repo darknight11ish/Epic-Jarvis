@@ -167,6 +167,7 @@ choice answer_buttons_layout
 choice answer_buttons_often
 choice answer_buttons_other
 choice answer_buttons_pick
+choice answer_buttons_prices
 choice answer_buttons_reply
 choice answer_buttons_show
 choice answer_buttons_side

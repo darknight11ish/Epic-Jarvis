@@ -84,7 +84,8 @@
           "answer_buttons_again",
           "answer_buttons_follow",
           "answer_buttons_reply",
-          "answer_buttons_side"
+          "answer_buttons_side",
+          "answer_buttons_prices"
         ],
         "turn_on": "turn on the follow up buttons",
         "turn_off": "turn off the follow up buttons",
@@ -129,7 +130,8 @@
         "answer_buttons_again",
         "answer_buttons_follow",
         "answer_buttons_reply",
-        "answer_buttons_side"
+        "answer_buttons_side",
+        "answer_buttons_prices"
       ],
       "own_intents": [
         "settings_choice"
@@ -18344,6 +18346,34 @@
       "handler": "jarvis_settings_registry.set_answer_buttons_side",
       "status": "enforced",
       "proof": "backend/test_answer_buttons.py t_chat_tools: \"turn off/on ...\" resolves through jarvis_quick.match() to this row, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons saves through the same handle_set."
+    },
+    {
+      "key": "answer_buttons_prices",
+      "names": [
+        "where product prices come from",
+        "product prices and pictures",
+        "product prices",
+        "the price source"
+      ],
+      "section": "manner",
+      "options": {
+        "None - just names and links (default)": "none",
+        "From the shops' own pages - each shop sees this PC": "pages",
+        "From SerpApi - it sees what you search; needs your key and the cloud switch": "serpapi",
+        "none": "none",
+        "pages": "pages",
+        "serpapi": "serpapi",
+        "off": "none",
+        "no": "none",
+        "shop pages": "pages",
+        "shops": "pages",
+        "serp api": "serpapi"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_prices",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: the prices choice has its own chat row with the module's labels and saves through jarvis_answer_buttons.handle_set, the same call as POST /api/answer-buttons."
     },
     {
       "key": "chat_history_exchanges",

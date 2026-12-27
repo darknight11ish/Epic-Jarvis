@@ -8,7 +8,10 @@
  * added 2026-12-12) - never code. This file draws it by hand:
  * plain elements and hand-made SVG, built with `createElement`,
  * `createElementNS` and `textContent` only. Nothing here ever sets markup,
- * loads a library, opens a link or runs anything the description says.
+ * loads a library or runs anything the description says. The one card with
+ * links is the product list (2026-12-27): the PC's code, never the model,
+ * pairs each name with its https address, and the bar's own link handler
+ * opens it in the real browser.
  *
  * Rules this file keeps:
  * - It checks again what the PC already checked ([checkVisual]): an unknown
@@ -151,12 +154,137 @@ function goodList(v, lo, hi) {
   return Array.isArray(v) && v.length >= lo && v.length <= hi;
 }
 
+/* ── The product list (jarvis_products.py, 2026-12-27) ────────────────── */
+
+export const PRODUCT_WORDS = Object.freeze({
+  own_order: "Atlas's order",
+  cheapest: "Cheapest",
+  best_rated: "Best rated",
+  sort_by: "Sort:",
+  ad: "Ad",
+  next: "Next:",
+  ask_cloud: "Ask a cloud model to rank these",
+  stars: "{stars} of 5 ({count})",
+  stars_only: "{stars} of 5",
+});
+
+/** Words from a web page or shop, cleaned by the PC: no markup, one line. */
+function outsideText(v, cap, allowEmpty = false) {
+  if (typeof v !== "string" || [...v].length > cap) return false;
+  if (!allowEmpty && v.length === 0) return false;
+  if (STRIPPED.test(v) || CONTROL.test(v)) return false;
+  return v === v.split(/\s+/u).filter(Boolean).join(" ");
+}
+
+const PRODUCT_URL = /^https:\/\/[^\s"<>\\`{}@/]+\.[^\s"<>\\`{}@/]+(?:[/?#][^\s"<>\\`{}]*)?$/u;
+const PICTURE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function optionalNumber(v, lo, hi) {
+  return v === null || (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi);
+}
+
+function checkProducts(obj) {
+  const keys = ["type", "title", "items", "note", "next", "cloud"];
+  if (!onlyKeys(obj, keys, keys)) return null;
+  if (!outsideText(obj.title, 61) || !outsideText(obj.note, 400)) return null;
+  if (!goodList(obj.next, 0, 5) || !obj.next.every((n) => outsideText(n, 120))) return null;
+  if (typeof obj.cloud !== "string" || (obj.cloud && !outsideText(obj.cloud, 600))) return null;
+  if (!goodList(obj.items, 2, 6)) return null;
+  const item = ["name", "url", "site", "ad", "why", "price", "price_words", "rating",
+    "reviews", "image"];
+  for (const it of obj.items) {
+    if (!onlyKeys(it, item, item)) return null;
+    if (!outsideText(it.name, 111) || !outsideText(it.site, 100) || !outsideText(it.why, 181, true)) return null;
+    if (typeof it.url !== "string" || it.url.length > 600 || !PRODUCT_URL.test(it.url)) return null;
+    if (typeof it.ad !== "boolean" || !outsideText(it.price_words, 21, true)) return null;
+    if (!optionalNumber(it.price, 0, 1e7) || !optionalNumber(it.rating, 0, 5)) return null;
+    if (!optionalNumber(it.reviews, 0, 1e9)) return null;
+    if (it.image !== "" && !(it.image.length <= 220000 && PICTURE.test(it.image))) return null;
+  }
+  return obj;
+}
+
+/** The items in one of the three orders; unknown prices or stars go last. */
+export function sortItems(items, how) {
+  const list = items.map((it, i) => [it, i]);
+  const value = {
+    cheapest: (it) => (it.price === null ? Infinity : it.price),
+    best_rated: (it) => (it.rating === null ? Infinity : -it.rating),
+  }[how];
+  if (value) list.sort((a, b) => value(a[0]) - value(b[0]) || a[1] - b[1]);
+  return list.map(([it]) => it);
+}
+
+function drawProducts(doc, v, root, { onSend = null, onCloud = null } = {}) {
+  const list = el(doc, "ol", "vc-products");
+  const paint = (how) => {
+    list.replaceChildren();
+    for (const it of sortItems(v.items, how)) {
+      const li = el(doc, "li", "vc-product");
+      if (it.image) {
+        const img = el(doc, "img", "vc-picture");
+        img.src = it.image;
+        img.alt = "";
+        li.append(img);
+      }
+      const text = el(doc, "div", "vc-product-text");
+      const name = el(doc, "a", "vc-product-name", it.name);
+      name.href = it.url;
+      name.setAttribute("data-external", "");
+      name.rel = "noopener noreferrer";
+      text.append(name);
+      const facts = [];
+      if (it.ad) facts.push(PRODUCT_WORDS.ad);
+      if (it.price_words) facts.push(it.price_words);
+      if (it.rating !== null) {
+        facts.push(fill(it.reviews === null ? PRODUCT_WORDS.stars_only : PRODUCT_WORDS.stars,
+          { stars: String(it.rating), count: String(it.reviews) }));
+      }
+      facts.push(it.site);
+      text.append(el(doc, "p", "vc-product-facts", facts.join(" \u00b7 ")));
+      if (it.why) text.append(el(doc, "p", "vc-detail", it.why));
+      li.append(text);
+      list.append(li);
+    }
+  };
+  const orders = ["own_order"];
+  if (v.items.filter((i) => i.price !== null).length > 1) orders.push("cheapest");
+  if (v.items.filter((i) => i.rating !== null).length > 1) orders.push("best_rated");
+  if (orders.length > 1) {
+    const row = el(doc, "div", "vc-row");
+    row.append(el(doc, "span", "vc-hint", PRODUCT_WORDS.sort_by));
+    const buttons = orders.map((how) => {
+      const b = button(doc, PRODUCT_WORDS[how], () => {
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === b));
+        paint(how);
+      });
+      b.setAttribute("aria-pressed", String(how === "own_order"));
+      return b;
+    });
+    row.append(...buttons);
+    root.append(row);
+  }
+  paint("own_order");
+  root.append(list);
+  if ((onSend && v.next.length) || (onCloud && v.cloud)) {
+    const row = el(doc, "div", "vc-row vc-next");
+    row.append(el(doc, "span", "vc-hint", PRODUCT_WORDS.next));
+    if (onSend) for (const words of v.next) row.append(button(doc, words, () => onSend(words)));
+    if (onCloud && v.cloud) {
+      row.append(button(doc, PRODUCT_WORDS.ask_cloud, () => onCloud(v.cloud)));
+    }
+    root.append(row);
+  }
+  root.append(el(doc, "p", "vc-note", v.note));
+}
+
 /**
  * A visual card as the PC checked it, or null. Nothing is cleaned or fixed
  * here: a description that is not exactly what the PC's checker produces is
  * left out whole.
  */
 export function checkVisual(obj) {
+  if (plainObject(obj) && obj.type === "products") return checkProducts(obj);
   if (!plainObject(obj) || !MENU.types.includes(obj.type)) return null;
   const t = obj.type;
   const L = MENU.limits;
@@ -692,7 +820,7 @@ function drawSteps(doc, v, root) {
  * only when the caller knows a chart's numbers are the owner's own data.
  * Returns one element; nothing is added to the page by this function.
  */
-export function drawVisual(doc, raw, { source = "model" } = {}) {
+export function drawVisual(doc, raw, { source = "model", onSend = null, onCloud = null } = {}) {
   const root = el(doc, "section", "vc-card");
   const v = checkVisual(raw);
   if (!v) {
@@ -707,6 +835,7 @@ export function drawVisual(doc, raw, { source = "model" } = {}) {
   else if (v.type === "chart") drawChart(doc, v, root, source);
   else if (v.type === "quiz") drawQuiz(doc, v, root);
   else if (v.type === "steps") drawSteps(doc, v, root);
+  else if (v.type === "products") drawProducts(doc, v, root, { onSend, onCloud });
   else drawFlowchart(doc, v, root);
   return root;
 }

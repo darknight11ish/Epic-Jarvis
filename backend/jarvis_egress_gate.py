@@ -122,7 +122,11 @@ PLAN_USAGE_HOSTS = frozenset({"api.openai.com", "auth.openai.com"})
 #: (2026-12-26: the Gemini API preset joined Gemini's free Live voice on one
 #: host). For that caller and that host only, `no_money_cap` answers before
 #: the money step; the paid preset keeps its monthly limit.
-FREE_TIER_HOSTS = {"jarvis_live_gemini": frozenset({"generativelanguage.googleapis.com"})}
+FREE_TIER_HOSTS = {"jarvis_live_gemini": frozenset({"generativelanguage.googleapis.com"}),
+                   # SerpApi (2026-12-27, the owner's "all three price sources"):
+                   # its own plan stops at the limit, so there is nothing for a
+                   # money cap to read. This host only, this caller only.
+                   "jarvis_products": frozenset({"serpapi.com"})}
 
 #: A refusal's plain words when the module itself could not finish the check.
 _CANNOT_READ = ("Nothing was sent: Jarvis could not read the cloud settings on this PC, "

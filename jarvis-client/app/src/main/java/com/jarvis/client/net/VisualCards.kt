@@ -225,10 +225,121 @@ object VisualCards {
         })
     }
 
+    // ── The product list (jarvis_products.py, 2026-12-27) ──────────────
+
+    /** The PC's code pairs each name with its address; the model writes none of it. */
+    data class Product(
+        val name: String,
+        val url: String,
+        val site: String,
+        val ad: Boolean,
+        val why: String,
+        val price: Double?,
+        val priceWords: String,
+        val rating: Double?,
+        val reviews: Int?,
+        /** "data:image/…;base64,…" or "": the phone fetches no picture itself. */
+        val image: String,
+    )
+
+    data class Products(
+        override val title: String,
+        val items: List<Product>,
+        val note: String,
+        val next: List<String>,
+        val cloud: String,
+    ) : Visual
+
+    val PRODUCT_WORDS: Map<String, String> = linkedMapOf(
+        "own_order" to "Atlas's order",
+        "cheapest" to "Cheapest",
+        "best_rated" to "Best rated",
+        "sort_by" to "Sort:",
+        "ad" to "Ad",
+        "next" to "Next:",
+        "ask_cloud" to "Ask a cloud model to rank these",
+    )
+
+    private val PRODUCT_URL =
+        Regex("""https://[^\s"<>\\`{}@/]+\.[^\s"<>\\`{}@/]+(?:[/?#][^\s"<>\\`{}]*)?""")
+    private val PICTURE = Regex("data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
+
+    /** Words from a web page or shop, cleaned by the PC: no markup, one line. */
+    private fun outsideText(e: JsonElement?, cap: Int, allowEmpty: Boolean = false): String? {
+        val p = e as? JsonPrimitive ?: return null
+        if (!p.isString) return null
+        val v = p.content
+        if (v.codePointCount(0, v.length) > cap) return null
+        if (v.isEmpty() && !allowEmpty) return null
+        if (v.any { it in STRIPPED } || v.codePoints().anyMatch { isControl(it) }) return null
+        if (v != v.split(SPACES).filter { it.isNotEmpty() }.joinToString(" ")) return null
+        return v
+    }
+
+    /** A number in range, or null for JSON null; `Result` failure for anything else. */
+    private fun optional(e: JsonElement?, hi: Double): Result<Double?> {
+        val p = e as? JsonPrimitive ?: return Result.failure(IllegalArgumentException())
+        if (p.content == "null" && !p.isString) return Result.success(null)
+        val d = number(p)
+        return if (d != null && d >= 0 && d <= hi) Result.success(d)
+        else Result.failure(IllegalArgumentException())
+    }
+
+    private fun products(e: JsonElement?): Products? {
+        val top = listOf("type", "title", "items", "note", "next", "cloud")
+        val o = obj(e, top, top) ?: return null
+        val title = outsideText(o["title"], 61) ?: return null
+        val note = outsideText(o["note"], 400) ?: return null
+        val cloud = outsideText(o["cloud"], 600, allowEmpty = true) ?: return null
+        val next = (list(o["next"], 0, 5) ?: return null).map { outsideText(it, 120) ?: return null }
+        val keys = listOf("name", "url", "site", "ad", "why", "price", "price_words", "rating",
+            "reviews", "image")
+        val items = (list(o["items"], 2, 6) ?: return null).map { raw ->
+            val row = obj(raw, keys, keys) ?: return null
+            val url = (row["url"] as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: return null
+            if (url.length > 600 || !PRODUCT_URL.matches(url)) return null
+            val ad = (row["ad"] as? JsonPrimitive)?.takeIf { p -> !p.isString }?.content
+            if (ad != "true" && ad != "false") return null
+            val image = (row["image"] as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: return null
+            if (image.isNotEmpty() && (image.length > 220_000 || !PICTURE.matches(image))) return null
+            val price = optional(row["price"], 1e7).getOrElse { return null }
+            val rating = optional(row["rating"], 5.0).getOrElse { return null }
+            val reviews = optional(row["reviews"], 1e9).getOrElse { return null }
+            Product(
+                name = outsideText(row["name"], 111) ?: return null,
+                url = url,
+                site = outsideText(row["site"], 100) ?: return null,
+                ad = ad == "true",
+                why = outsideText(row["why"], 181, allowEmpty = true) ?: return null,
+                price = price,
+                priceWords = outsideText(row["price_words"], 21, allowEmpty = true) ?: return null,
+                rating = rating,
+                reviews = reviews?.toInt(),
+                image = image,
+            )
+        }
+        return Products(title, items, note, next, cloud)
+    }
+
+    /** The items in one of the three orders; unknown prices or stars go last. */
+    fun sortProducts(items: List<Product>, how: String): List<Product> = when (how) {
+        "cheapest" -> items.sortedBy { it.price ?: Double.MAX_VALUE }
+        "best_rated" -> items.sortedByDescending { it.rating ?: -1.0 }
+        else -> items
+    }
+
+    /** "4.4 of 5 (28)". */
+    fun starWords(p: Product): String = when {
+        p.rating == null -> ""
+        p.reviews == null -> "${valueWords(p.rating)} of 5"
+        else -> "${valueWords(p.rating)} of 5 (${p.reviews})"
+    }
+
     /** A visual card exactly as the PC checked it, or null (draw [WORDS] "unreadable"). */
     fun check(e: JsonElement?): Visual? {
         val t = ((e as? JsonObject)?.get("type") as? JsonPrimitive)
             ?.takeIf { it.isString }?.content ?: return null
+        if (t == "products") return products(e)
         if (t !in TYPES) return null
         val o = obj(e, TOP_KEYS.getValue(t), REQUIRED.getValue(t)) ?: return null
         val title = text(o["title"], limit("title")) ?: return null
@@ -374,5 +485,6 @@ object VisualCards {
         is Flowchart -> "${v.title}: a flowchart of ${v.nodes.size} step${if (v.nodes.size != 1) "s" else ""}"
         is Quiz -> "${v.title}: a quiz of ${v.questions.size} question${if (v.questions.size != 1) "s" else ""}"
         is Steps -> "${v.title}: a guide of ${v.steps.size} steps"
+        is Products -> "${v.title}: a list of ${v.items.size} results to tap"
     }
 }

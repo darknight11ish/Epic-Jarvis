@@ -284,6 +284,7 @@ fun LiveScreen(
                     hidden = memoryHidden,
                     load = { vid -> JarvisRuntime.visualCard(vid) },
                     export = { card, format -> JarvisRuntime.exportVisual(card, format) },
+                    onSend = { words -> scope.launch { JarvisRuntime.chat.pickAnswerButton(words) } },
                 ),
             )
         }

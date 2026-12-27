@@ -1221,6 +1221,8 @@ data class HomeActions(
     /** A tap on one of [HomeState.answerButtons] (the words it sends), and
      *  their five minutes running out. A tap approves nothing. */
     val onAnswerButton: (String) -> Unit = {},
+    /** A product list's "Ask a cloud model" (the words are shown first). */
+    val onAskCloud: (String) -> Unit = {},
     val onAnswerButtonsExpired: () -> Unit = {},
     /** A tap on an emoji reaction under the answer ("" takes it back). */
     val onReact: (String) -> Unit = {},
@@ -2382,6 +2384,8 @@ private fun ConversationList(
                     hidden = state.memoryHidden,
                     load = actions.onLoadVisual,
                     export = actions.onExportVisual,
+                    onSend = actions.onAnswerButton,
+                    onCloud = actions.onAskCloud,
                 ),
                 // Undo for each change this answer made that can still be
                 // undone; the PC's approval card decides.

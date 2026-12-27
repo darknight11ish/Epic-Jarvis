@@ -6160,6 +6160,7 @@ class MainActivity : FragmentActivity() {
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },
                                 onAnswerButtonsExpired = { chat.dismissAnswerButtons() },
+                                onAskCloud = { words -> chat.offerCloudFor(words) },
                                 onReact = { emoji -> scope.launch { chat.react(emoji) } },
                                 onDismissCloudOffer = { chat.dismissCloudOffer() },
                                 // "Inbox tidy by voice": Undo, one tap, no

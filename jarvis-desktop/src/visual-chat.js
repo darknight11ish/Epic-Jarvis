@@ -53,7 +53,9 @@ function said(error, fallback) {
  *   view.arrived(id)   // the stream announced a card
  *   view.clear()       // a new question, or the conversation ended
  */
-export function mountVisualCard(box, { invoke, announce = () => {}, onChange = () => {}, doc } = {}) {
+export function mountVisualCard(box, {
+  invoke, announce = () => {}, onChange = () => {}, onSend = null, onCloud = null, doc,
+} = {}) {
   const d = doc || box.ownerDocument;
   let id = null;
   let ask = 0;
@@ -134,7 +136,7 @@ export function mountVisualCard(box, { invoke, announce = () => {}, onChange = (
       show(note(out && typeof out.message === "string" ? out.message : WORDS.unreadable));
       return;
     }
-    const card = drawVisual(d, out.visual);
+    const card = drawVisual(d, out.visual, { onSend, onCloud });
     // A card the check refused is drawn as its "could not be drawn" line,
     // with nothing to save.
     const formats = checkVisual(out.visual) && Array.isArray(out.formats) ? out.formats : [];

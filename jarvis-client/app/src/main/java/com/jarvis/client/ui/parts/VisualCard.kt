@@ -1,5 +1,16 @@
 package com.jarvis.client.ui.parts
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import android.util.Base64
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -63,7 +74,15 @@ import kotlin.math.min
  * desktop draws the same cards in jarvis-desktop/src/visual-card.js.
  */
 @Composable
-fun VisualCard(raw: JsonElement?, modifier: Modifier = Modifier, fromData: Boolean = false) {
+fun VisualCard(
+    raw: JsonElement?,
+    modifier: Modifier = Modifier,
+    fromData: Boolean = false,
+    /** A product list's next step, sent as typed words; null draws no buttons. */
+    onSend: ((String) -> Unit)? = null,
+    /** "Ask a cloud model": opens the same card as the cloud offer. */
+    onCloud: ((String) -> Unit)? = null,
+) {
     val chrome = LocalChrome.current
     val visual = remember(raw) { VisualCards.check(raw) }
     Column(
@@ -89,6 +108,7 @@ fun VisualCard(raw: JsonElement?, modifier: Modifier = Modifier, fromData: Boole
             is VisualCards.Flowchart -> FlowchartBody(visual)
             is VisualCards.Quiz -> QuizBody(visual)
             is VisualCards.Steps -> StepsBody(visual)
+            is VisualCards.Products -> ProductsBody(visual, onSend, onCloud)
         }
     }
 }
@@ -446,3 +466,83 @@ private fun DrawScope.arrowTip(tip: Offset, from: Offset, colour: Color) {
     }
     drawPath(p, colour)
 }
+
+/** The product list: the names open the page, the sort buttons reorder here. */
+@Composable
+private fun ProductsBody(
+    v: VisualCards.Products,
+    onSend: ((String) -> Unit)?,
+    onCloud: ((String) -> Unit)?,
+) {
+    val chrome = LocalChrome.current
+    val uris = LocalUriHandler.current
+    var how by remember(v) { mutableStateOf("own_order") }
+    val orders = buildList {
+        add("own_order")
+        if (v.items.count { it.price != null } > 1) add("cheapest")
+        if (v.items.count { it.rating != null } > 1) add("best_rated")
+    }
+    if (orders.size > 1) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            Text(VisualCards.PRODUCT_WORDS.getValue("sort_by"), color = chrome.textLo,
+                style = MaterialTheme.typography.labelSmall)
+            orders.forEach { o ->
+                val words = VisualCards.PRODUCT_WORDS.getValue(o)
+                Quiet(if (o == how) "● $words" else words) { how = o }
+            }
+        }
+    }
+    VisualCards.sortProducts(v.items, how).forEachIndexed { i, item ->
+        Gap(10)
+        Row(Modifier.fillMaxWidth()) {
+            val picture = remember(item.image) { pictureOf(item.image) }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${i + 1}. ${item.name}",
+                    color = LocalAccent.current,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.clickable(role = Role.Button) {
+                        runCatching { uris.openUri(item.url) }
+                    },
+                )
+                val facts = listOfNotNull(
+                    if (item.ad) VisualCards.PRODUCT_WORDS.getValue("ad") else null,
+                    item.priceWords.ifEmpty { null },
+                    VisualCards.starWords(item).ifEmpty { null },
+                    item.site,
+                )
+                Text(facts.joinToString(" \u00b7 "), color = chrome.textLo,
+                    style = MaterialTheme.typography.labelSmall)
+                if (item.why.isNotEmpty()) {
+                    Text(item.why, color = chrome.textMid, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (picture != null) {
+                Image(picture, contentDescription = null, modifier = Modifier.padding(start = 8.dp).size(64.dp))
+            }
+        }
+    }
+    if (onSend != null && v.next.isNotEmpty()) {
+        Gap(10)
+        Text(VisualCards.PRODUCT_WORDS.getValue("next"), color = chrome.textLo,
+            style = MaterialTheme.typography.labelSmall)
+        v.next.forEach { words -> Secondary(words, Modifier.fillMaxWidth()) { onSend(words) } }
+    }
+    if (onCloud != null && v.cloud.isNotEmpty()) {
+        Gap(6)
+        Secondary(VisualCards.PRODUCT_WORDS.getValue("ask_cloud"), Modifier.fillMaxWidth()) { onCloud(v.cloud) }
+    }
+    Gap(8)
+    Text(v.note, color = chrome.textLo, style = MaterialTheme.typography.labelSmall)
+}
+
+/** The picture the PC sent, decoded; null for none or anything unreadable. */
+private fun pictureOf(data: String): ImageBitmap? {
+    val encoded = data.substringAfter(";base64,", "")
+    if (encoded.isEmpty()) return null
+    return runCatching {
+        val bytes = Base64.decode(encoded, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+    }.getOrNull()
+}
+

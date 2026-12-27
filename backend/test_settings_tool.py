@@ -1578,6 +1578,8 @@ class _Owners:
             "answer_buttons_follow": "off",
             "answer_buttons_reply": "on",
             "answer_buttons_side": "on",
+            # 2026-12-27: where a shopping list's prices come from.
+            "answer_buttons_prices": "none",
             # 2026-12-12: how many suggestions Atlas makes on its own - the
             # `nudges_per_day` limits row, 0, 1 or 3. Stored as the row's int.
             "nudges_per_day": 3,

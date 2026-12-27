@@ -2520,6 +2520,10 @@ def set_answer_buttons_side(value, *, peer=None, local=None) -> Outcome:
     return _set_answer_buttons("side", value)
 
 
+def set_answer_buttons_prices(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("prices", value)
+
+
 # --------------------------------------------------------------------------
 #   The desktop Settings page's own switch rows (2026-10-09): every
 #   `<label class="toggle">` in jarvis-desktop/src/settings.html, in the
@@ -7455,6 +7459,13 @@ CHOICE_SETTINGS: tuple = (
         "how often Atlas looks at your check-in list (every hour up to once a day)",
     ),
     # THE QUIET CHAT TOOLS (2026-12-26): each one off or on by asking.
+    ChoiceSetting(
+        "answer_buttons_prices",
+        ("where product prices come from", "product prices and pictures",
+         "product prices", "the price source"),
+        "manner", _answer_buttons_choices("prices"), set_answer_buttons_prices,
+        "where a shopping list's prices and pictures come from: none, the shops' own "
+        "pages, or SerpApi"),
     ChoiceSetting(
         "answer_buttons_again",
         ("the try again buttons", "try again buttons",

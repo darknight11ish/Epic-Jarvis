@@ -447,6 +447,36 @@ SERVICES: "collections.OrderedDict[str, Service]" = collections.OrderedDict([
                      "to listed channels."),
         link="https://api.slack.com/apps",
     )),
+    ("serpapi", Service(
+        id="serpapi",
+        name="SerpApi (prices and pictures)",
+        words=("serpapi", "serp api", "shopping results", "shopping search"),
+        fields=(Field(
+            name="api_key",
+            label="SerpApi API key",
+            kind="token",
+            hint="Paste the key from your SerpApi dashboard.",
+        ),),
+        summary=("Atlas uses this key only when you set product prices to SerpApi: a "
+                 "shopping search's words go to serpapi.com, which returns Google Shopping's "
+                 "prices, stars and pictures. It is sent to serpapi.com and nowhere else, "
+                 "and Atlas takes no money from anyone."),
+        note=("The key is handled like a password: typed here, on this PC, and kept in "
+              "Windows Credential Manager - never in the chat. The one test asks SerpApi "
+              "about your account, which does not use up a search."),
+        how="Say \"connect SerpApi\" and one card appears for your key.",
+        verify="serpapi",
+        points=("Optional. Only used if product prices is set to SerpApi.",
+                "SerpApi sees every shopping search under your account.",
+                "The key stays on this PC and is sent only to serpapi.com."),
+        before=("Make a SerpApi account. The free plan is 250 searches a month.",
+                "Copy your API key from the dashboard.",
+                "After saving: Answer buttons, Product prices and pictures, pick SerpApi."),
+        before_more=("Prices also need the cloud switch on (Presets menu, Cloud).",
+                     "SerpApi passes on Google Shopping, which paying advertisers can "
+                     "influence."),
+        link="https://serpapi.com/manage-api-key",
+    )),
 ])
 
 #: The ONE action this card adds of its own (2026-11-25, DEF-096). The calendar
@@ -494,6 +524,9 @@ def targets(service_id: str) -> Dict[str, str]:
     if service_id == "slack":
         import jarvis_messaging
         return {"token": jarvis_messaging.TOKEN_TARGET}
+    if service_id == "serpapi":
+        import jarvis_products
+        return {"api_key": jarvis_products.KEY_TARGET}
     raise ConnectAccountError("there is no such service to connect")
 
 
@@ -516,6 +549,9 @@ def env_names(service_id: str) -> Dict[str, str]:
         # No environment variable can supply the Slack token (security audit,
         # 2026-12-09): Credential Manager is the only source.
         return {}
+    if service_id == "serpapi":
+        import jarvis_products
+        return {"api_key": jarvis_products.KEY_ENV}
     raise ConnectAccountError("there is no such service to connect")
 
 
@@ -886,6 +922,8 @@ def verify(service_id: str, values: Dict[str, str]) -> Tuple[bool, str]:
             return _verify_gmail(values)
         if service_id == "slack":
             return _verify_slack(values)
+        if service_id == "serpapi":
+            return _verify_serpapi(values)
         return False, "there is no test for that service yet"
     except ConnectAccountError as exc:
         return False, str(exc)
@@ -991,6 +1029,27 @@ def _verify_github(values: Dict[str, str]) -> Tuple[bool, str]:
             pass
     return True, ("GitHub accepted the token" +
                   (f" (signed in as {login})" if login else ""))
+
+
+def _verify_serpapi(values: Dict[str, str]) -> Tuple[bool, str]:
+    key = str(values.get("api_key") or "")
+    if not key:
+        return False, "no SerpApi key is saved yet"
+    status, body = _http("GET", "https://serpapi.com/account.json?"
+                         + urllib.parse.urlencode({"api_key": key}))
+    if status == 0:
+        return False, "serpapi.com could not be reached from this PC"
+    if status in (401, 403):
+        return False, f"SerpApi refused that key (HTTP {status})"
+    if status != 200:
+        return False, f"SerpApi answered HTTP {status}"
+    left = None
+    try:
+        left = (json.loads(body) or {}).get("total_searches_left")
+    except Exception:                       # noqa: BLE001 - an unreadable body is fine
+        left = None
+    return True, "SerpApi accepted the key" + (
+        f" ({int(left)} searches left this month)" if isinstance(left, int) else "")
 
 
 def _verify_slack(values: Dict[str, str]) -> Tuple[bool, str]:
@@ -1572,6 +1631,9 @@ _AFTER_REMOVAL = {
     # about the owner's exposure, the same honesty `github`'s line keeps.
     # 2026-12-10: the Slack bot token is a credential at Slack, so removing it
     # from this PC does not revoke it either.
+    "serpapi": (
+        "Deleting the saved key does not revoke it: it stays valid at SerpApi until you "
+        "make a new one on your dashboard."),
     "slack": (
         "Deleting the saved token does not revoke it: the app and its token stay "
         "valid at Slack until the app is removed at api.slack.com/apps."),

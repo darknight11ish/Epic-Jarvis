@@ -76,3 +76,12 @@
 .vc-table td { font-variant-numeric: tabular-nums; }
 .vc-all summary { cursor: pointer; font-size: var(--text-xs); color: var(--text-muted); }
 .vc-all ol { margin: 6px 0 0; padding-left: 20px; }
+
+/* The product list (2026-12-27). */
+.vc-products { list-style: decimal; padding-left: 20px; margin: 8px 0; display: flex; flex-direction: column; gap: 10px; }
+.vc-product { display: list-item; }
+.vc-product-text { display: inline-block; vertical-align: top; max-width: calc(100% - 84px); }
+.vc-picture { width: 72px; height: 72px; object-fit: contain; float: right; margin-left: 8px; border-radius: 6px; }
+.vc-product-name { font-weight: 600; text-decoration: underline; }
+.vc-product-facts { margin: 2px 0; font-size: 12.5px; color: var(--text-muted); }
+.vc-next { margin-top: 6px; }

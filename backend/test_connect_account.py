@@ -248,8 +248,10 @@ def t_every_service_field_maps_to_a_real_store_entry():
                   "app_password": EMAIL.IMAP_PASSWORD_TARGET},
         # Slack (2026-12-10): the messaging module's own constant; no env var.
         "slack": {"token": MSG.TOKEN_TARGET},
+        # SerpApi (2026-12-27), optional, for product prices.
+        "serpapi": {"api_key": "Jarvis Backend/SerpApi key"},
     }
-    check("there are exactly the five services",
+    check("there are exactly the six services",
           set(C.SERVICES) == set(want), f"{sorted(C.SERVICES)}")
     for sid, svc in C.SERVICES.items():
         got = C.targets(sid)
@@ -653,6 +655,8 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
     check("... and the only storing module it names is jarvis_token_store",
           {m for m in imports if m.startswith("jarvis_")} <=
           {"jarvis_token_store", "jarvis_calendar", "jarvis_research",
+           # SerpApi's entry name (2026-12-27), the same rule as GitHub's.
+           "jarvis_products",
            "jarvis_local_http", "jarvis_scrub", "jarvis_accounts",
            # The Gmail row's two entry names are the MAIL module's own
            # constants (DEF-096, 2026-11-25): same rule as the calendar's and
@@ -923,7 +927,7 @@ def t_status_is_built_from_the_store_and_the_test():
               "not tested just now" in C.status_words("calendar_ics", probe=False),
               C.status_words("calendar_ics", probe=False))
         rows = {r["service"]: r for r in C.status()}
-        check("the status read covers all five services", len(rows) == 5, f"{sorted(rows)}")
+        check("the status read covers all six services", len(rows) == 6, f"{sorted(rows)}")
         check("the GitHub row is honestly not configured",
               rows["github"]["configured"] is False and rows["github"]["connected"] is False)
 

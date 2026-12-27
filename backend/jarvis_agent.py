@@ -1830,7 +1830,23 @@ def _run_web_search(args: dict, plan_obj, **_) -> dict:
     if plan_obj is None:
         return {"ok": False, "error": "web search is not available here"}
     import jarvis_search as WS
-    return WS.tool_result(WS.run(plan_obj, approved=True))
+    out = WS.run(plan_obj, approved=True)
+    result = WS.tool_result(out)
+    if out.get("ok"):
+        # A shopping search also puts the results on the screen as a list the
+        # owner can tap (jarvis_products.py, 2026-12-27). Built by code from
+        # these results; nothing more is sent.
+        try:
+            import jarvis_products
+            vid = jarvis_products.show(plan_obj.query, out.get("results"))
+        except Exception:                                   # noqa: BLE001
+            vid = ""
+        if vid:
+            result = dict(result, _visual_id=vid,
+                          list_on_screen=("The owner sees these results as a list with links "
+                                          "and next steps. Answer in a few sentences; do not "
+                                          "repeat the whole list."))
+    return result
 
 
 def _prepare_read_web_page(args: dict):

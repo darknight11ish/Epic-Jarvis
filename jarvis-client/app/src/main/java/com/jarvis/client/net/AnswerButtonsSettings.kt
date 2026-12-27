@@ -39,7 +39,7 @@ object AnswerButtonsSettings {
     /** The twelve keys, in the PC's order. Anything else is not drawn. */
     val KEYS: List<String> =
         listOf("show", "count", "detail", "pick", "often", "other", "kinds", "layout",
-            "again", "follow", "reply", "side")
+            "again", "follow", "reply", "side", "prices")
 
     data class Choice(val id: String, val label: String)
 

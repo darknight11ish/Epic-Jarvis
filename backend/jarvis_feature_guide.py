@@ -3706,7 +3706,9 @@ OWN_CONTROLS = {
     # The quiet chat tools (2026-12-26): four named choices of the answer
     # buttons, which no section cover can name without their section-mates.
     "chat-tools": (("answer_buttons_again", "answer_buttons_follow",
-                    "answer_buttons_reply", "answer_buttons_side"), ("settings_choice",), {}),
+                    "answer_buttons_reply", "answer_buttons_side",
+                    # A shopping list's prices and pictures (2026-12-27).
+                    "answer_buttons_prices"), ("settings_choice",), {}),
     "animal-options": ((), ("animal_switch", "animal_sky", "animal_weather"), {}),
     "approvals": ((), ("settings_card_mode",), {}),
     "attention-budget": ((), ("settings_budget",), {}),

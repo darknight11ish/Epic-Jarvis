@@ -28,10 +28,10 @@ pub(crate) const ANSWER_BUTTONS_MISSING: &str =
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
                           backend by running apply-patches.ps1.";
 
-/// The twelve keys the PC accepts. Anything else is never sent.
-pub(crate) const KEYS: [&str; 12] = [
+/// The thirteen keys the PC accepts. Anything else is never sent.
+pub(crate) const KEYS: [&str; 13] = [
     "show", "count", "detail", "pick", "often", "other", "kinds", "layout", "again", "follow",
-    "reply", "side",
+    "reply", "side", "prices",
 ];
 
 const READ_TIMEOUT: Duration = Duration::from_secs(15);

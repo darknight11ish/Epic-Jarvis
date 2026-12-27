@@ -1243,6 +1243,10 @@ if (dom.visualCard) {
     invoke: (command, args) => invokeStrict(command, args),
     announce,
     onChange: () => syncWindowHeight(),
+    // A product list's next steps are typed words; the cloud step opens the
+    // same card as "Try the cloud model" (the words first, then Send it).
+    onSend: (words) => send(words, "typed"),
+    onCloud: (words) => askCloudAbout(words),
   });
 }
 
@@ -5395,6 +5399,19 @@ function tryCloudModel() {
   if (dom.cloudConfirmSession) dom.cloudConfirmSession.hidden = !state.cloudSessionKind;
   dom.answerCloudOffer.hidden = true;
   dom.cloudConfirm.hidden = false;
+}
+
+/** A product list's "Ask a cloud model": the same confirm card, showing the
+ *  exact words, and nothing is sent until "Send it". */
+function askCloudAbout(words) {
+  if (!dom.cloudConfirm) return;
+  state.cloudOffer = "products";
+  state.cloudOfferHeld = true;
+  state.cloudOfferQuiet = false;
+  state.cloudSessionKind = null;
+  state.lastPrompt = words;
+  state.lastAsked = "typed";
+  tryCloudModel();
 }
 
 /** "Send it, and yes for this session": the owner's yes for this question AND

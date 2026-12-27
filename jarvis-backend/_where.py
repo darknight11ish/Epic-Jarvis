@@ -851,6 +851,7 @@ SHIPPED = (
     # (quiz and steps added 2026-12-12); no route or app yet, off behind
     # [visuals] enabled - no patch
     "jarvis_visuals.py",
+    "jarvis_products.py",
     # "Notification styles you describe" (2026-10-30): a CLOSED style spec -
     # colour, figure, animation, speed, which notification kinds - that the
     # owner describes in their own words, checked by plain code, and drawn by

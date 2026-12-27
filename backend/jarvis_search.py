@@ -1017,6 +1017,15 @@ def plan(query, *, s: Optional[dict] = None) -> Plan:
     return p
 
 
+def _products_line(p: Plan) -> str:
+    """What the product list will open or send besides (jarvis_products.py)."""
+    try:
+        import jarvis_products
+        return jarvis_products.card_line(p.query)
+    except Exception:                                       # noqa: BLE001
+        return ""
+
+
 def describe(p: Plan) -> str:
     """The card text. The search words in full - never summarised."""
     if p.problem:
@@ -1038,6 +1047,9 @@ def describe(p: Plan) -> str:
                   f"a short snippet - is read as outside text, like a web page.",
               "", "If you say no: nothing is searched, and Jarvis answers from what it "
                   "already knows."]
+    extra = _products_line(p)
+    if extra:
+        lines[-2:-2] = [extra, ""]
     return "\n".join(lines)
 
 

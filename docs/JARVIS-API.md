@@ -47917,3 +47917,36 @@ anywhere.** Every route needs the normal origin and key checks AND the
   Someone else's words, stored encrypted; they reach a chat only when the
   owner attaches them as a file.
 - `POST /api/share/replies/delete` `{reply_id}` - `{ok}`.
+
+## 285. Product lists, next steps and price sources (added 2026-12-27)
+
+A shopping search's results also go on the screen as a picture card of type
+`products` (the same `: jarvis-visual <id>` line and `GET /api/chat/visual?id=`
+as section 270). Plain code builds it from the search's own results
+(`jarvis_products.py`); the model writes none of it and `show_visual` cannot
+make one.
+
+```json
+{"type": "products", "title": "best charger", "note": "...",
+ "next": ["Compare the top two results"], "cloud": "",
+ "items": [{"name": "...", "url": "https://...", "site": "example.com",
+   "ad": false, "why": "...", "price": 39.99, "price_words": "$39.99",
+   "rating": 4.4, "reviews": 28, "image": "data:image/jpeg;base64,..."}]}
+```
+
+Both apps draw each name as a link with its site, sort by Atlas's order,
+cheapest or best rated, and show `next` as buttons that send those words as
+typed. `cloud` is filled only while the cloud switch is on; "Ask a cloud model"
+shows the words first, like the cloud offer (nothing is sent without that tap).
+Ad redirects are left out, and affiliate and tracking codes are cut from links.
+
+**Price source** - the `prices` choice of `GET`/`POST /api/answer-buttons`
+("Product prices and pictures" in both apps and by chat): `none` (default),
+`pages` (the listed pages are opened, robots.txt obeyed, and the shop's
+published product data is read; the search's card says so), `serpapi`
+(the words also go to `serpapi.com` with the owner's key, through the egress
+gate: Lockdown and the cloud switch decide). Pictures travel as `data:`
+addresses, so the apps fetch nothing. The key is connected with the card
+"connect SerpApi" (service `serpapi`) and kept in Credential Manager.
+
+Answers that end "Want to X or Y?" now draw the two as choice buttons.

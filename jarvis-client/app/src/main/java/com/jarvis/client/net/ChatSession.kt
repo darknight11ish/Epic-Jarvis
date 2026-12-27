@@ -573,6 +573,16 @@ class ChatSession(
 
     /** A tap on one of [answerButtons]: its words, sent as typed words. It
      *  approves nothing - anything it leads to raises its own card. */
+    /**
+     * A product list's "Ask a cloud model": the same card as the offer, showing
+     * the exact words. Nothing is sent until "Try the cloud model" is tapped.
+     */
+    fun offerCloudFor(words: String) {
+        lastAsked = Triple(words, Provenance.TYPED, null)
+        _cloudOffer.value = "products"
+        _cloudCard.value = CloudOffer.Card(words, held = true)
+    }
+
     suspend fun pickAnswerButton(words: String) {
         dismissAnswerButtons()
         send(words, provenance = Provenance.TYPED)

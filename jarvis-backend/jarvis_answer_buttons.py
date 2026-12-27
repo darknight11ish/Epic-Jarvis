@@ -142,10 +142,13 @@ CHOICES = {
     "follow": ("off", "on"),
     "reply": ("on", "off"),
     "side": ("on", "off"),
+    # Where a shopping list's prices and pictures come from
+    # (jarvis_products.py, 2026-12-27). "none" until the owner picks.
+    "prices": ("none", "pages", "serpapi"),
 }
 DEFAULTS = {"show": "on", "count": "auto", "detail": "auto", "pick": "auto",
             "often": "auto", "other": "on", "kinds": "all", "layout": "auto",
-            "again": "on", "follow": "off", "reply": "on", "side": "on"}
+            "again": "on", "follow": "off", "reply": "on", "side": "on", "prices": "none"}
 KEYS = tuple(CHOICES)
 
 TITLE = "Answer buttons"
@@ -209,6 +212,11 @@ LABELS = {
     "side": {"title": "\"Side chat from here\" on an answer",
              "on": "In the answer's menu (default)",
              "off": "Off"},
+    "prices": {"title": "Product prices and pictures",
+               "none": "None - just names and links (default)",
+               "pages": "From the shops' own pages - each shop sees this PC",
+               "serpapi": "From SerpApi - it sees what you search; needs your key and the "
+                          "cloud switch"},
 }
 
 #: What the model is told for each non-default choice. Only these four reach
@@ -278,6 +286,8 @@ _ALIASES = {
     "follow": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
     "reply": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
     "side": {"true": "on", "yes": "on", "show": "on", "false": "off", "no": "off", "hide": "off"},
+    "prices": {"off": "none", "no": "none", "shop pages": "pages", "shops": "pages",
+               "serp api": "serpapi"},
 }
 
 
@@ -610,6 +620,30 @@ def _prefs_or_defaults() -> dict:
         return dict(DEFAULTS)
 
 
+#: "Want to compare them or check wall chargers?" (2026-12-27): two next
+#: steps offered in one sentence become two buttons.
+_EITHER = re.compile(
+    r"^(?:so\s+)?(?:(?:do\s+you\s+)?want(?:\s+me)?\s+to|would\s+you\s+like(?:\s+me)?\s+to|"
+    r"should\s+i|shall\s+i)\s+(?P<a>[^,?]{3,70}?),?\s+or\s+(?P<b>[^,?]{3,70}?)\?$",
+    re.IGNORECASE)
+
+
+def _either(question: str) -> Optional[list]:
+    m = _EITHER.match(question.strip())
+    if not m:
+        return None
+    options = []
+    for part in (m.group("a"), m.group("b")):
+        part = part.strip()
+        # Two verbs and something each: "compare them", "check chargers". A
+        # lone "not" or a number range is a yes-or-no question, not two steps.
+        if len(part.split()) < 2 or part.lower().startswith(("not ", "no ")) \
+                or _NOT_AN_OPTION.search(part):
+            return None
+        options.append(part[0].upper() + part[1:])
+    return options
+
+
 def _raw_buttons(text: str) -> Optional[dict]:
     lines = _lines(text)
     if not lines:
@@ -624,6 +658,10 @@ def _raw_buttons(text: str) -> Optional[dict]:
     found = _number(question)
     if found:
         return {**found, "question": question[:MAX_QUESTION_CHARS]}
+    either = _either(question)
+    if either:
+        return {"kind": "choices", "options": either,
+                "question": question[:MAX_QUESTION_CHARS]}
     if _CONFIRM.match(question):
         return {"kind": "confirm", "question": question[:MAX_QUESTION_CHARS],
                 "yes": YES_LABEL, "no": NO_LABEL,

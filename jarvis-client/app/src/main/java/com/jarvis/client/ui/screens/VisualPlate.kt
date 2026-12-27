@@ -49,6 +49,10 @@ internal data class VisualAnswer(
     val load: suspend (String?) -> VisualChat.Read,
     /** `POST /api/chat/visual/export` ([com.jarvis.client.JarvisRuntime.exportVisual]). */
     val export: suspend (JsonObject, String) -> Pair<VisualChat.Exported?, String>,
+    /** A product list's next step, sent as typed words. */
+    val onSend: ((String) -> Unit)? = null,
+    /** "Ask a cloud model" on a product list; null draws no button. */
+    val onCloud: ((String) -> Unit)? = null,
 )
 
 /**
@@ -69,7 +73,7 @@ internal fun VisualAnswerBlock(answer: VisualAnswer) {
         is VisualChat.Read.Gone -> Text(r.message, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
         is VisualChat.Read.Failed -> Text(r.why, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk)
         is VisualChat.Read.Shown -> {
-            VisualCard(r.card.visual)
+            VisualCard(r.card.visual, onSend = answer.onSend, onCloud = answer.onCloud)
             if (answer.hidden) {
                 Text(VisualChat.HIDDEN, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
             } else {
