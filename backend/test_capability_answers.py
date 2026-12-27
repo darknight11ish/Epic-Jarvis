@@ -681,6 +681,33 @@ def _ordinary_shapes(row):
 # "FIXED, remove me" (backend/test_capability_core_subset.py proves both halves
 # by planting entries, since the live list is empty today).
 CORE_OWNER_WORDED = (
+    ('What is Job helper?', 'job-helper'),
+    ('What is Stress-test a decision?', 'decision-lab'),
+    ('What is Standing rules in your own words?', 'standing-rules'),
+    ('What is Several settings from one sentence?', 'study-modes'),
+    ('What is Remind me next time I talk about something?', 'next-time'),
+    ('What is Settings at set times?', 'timed-settings'),
+    ('What is Scheduled summaries and lists?', 'ai-jobs'),
+    ('What is Old quotations?', 'quotes'),
+    ('What is AI news?', 'ai-news'),
+    ('What is Make an audio episode?', 'audio-episode'),
+    ('What is Lessons from your corrections?', 'playbook'),
+    ('What is What Atlas learned about you this week?', 'learned-week'),
+    ('What is Searchable screen history?', 'screen-history'),
+    ('What is Find photos by what is in them?', 'photo-search'),
+    ('What is Deep research with sources?', 'deep-research'),
+    ('What is Overnight research?', 'overnight-research'),
+    ('What is Spotting scam adverts?', 'job-post-check'),
+    ('What is A to-do list from your notes?', 'notes-todo'),
+    ("What is Atlas's trash bin?", 'trash-bin'),
+    ("What is Track a product's price?", 'price-watch'),
+    ('What is Wake a sleeping PC from the phone?', 'wake-address'),
+    ('What is Things left half done?', 'loose-ends'),
+    ('What is Offline mode?', 'offline-mode'),
+    ('What is Moving cards around?', 'screens-by-chat'),
+    ('What is Scan a file with Windows Defender?', 'virus-check'),
+    ('What is Trusted mode for one GitHub repository?', 'trusted-mode'),
+    ('What is Chat review report?', 'conversation-review'),
     ('What is Type a message and read the answer?', 'typing'),
     ('What is Check a prompt before you send it?', 'prompt-coach'),
     ('What is The talk button?', 'talk-button'),
@@ -1397,7 +1424,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 197
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 224
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1635,7 +1662,7 @@ def t_outside_the_catalogue_falls_through():
 # 197 since 2026-12-26 (reading only new or changed things); 196 since 2026-12-25 (the Story desk); 195 since 2026-12-24 (when Atlas speaks up); 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 197 rows", len(C.FEATURES) == 197,
+    check("the catalogue has its 224 rows", len(C.FEATURES) == 224,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

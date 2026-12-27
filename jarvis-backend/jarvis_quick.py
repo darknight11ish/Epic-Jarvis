@@ -5623,6 +5623,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # message, the subject must be an EXACT feature/switch name - so "what is a
     # focus session in psychology?" and "is my oven on?" fall through to the
     # model, never to a feature's facts. `test_feature_guide.py` pins both.
+    # Trusted mode's own words first: the feature list has a "trusted mode" row,
+    # and the guide would otherwise answer "turn on trusted mode" as a feature
+    # with no switch (2026-12-27).
+    got = _trusted(s)
+    if got is not None:
+        return got
     got = _feature_guide(s, text)
     if got is not None:
         return got
@@ -5701,7 +5707,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "ring my phone" (jarvis_find_phone.py) and Lockdown (jarvis_asks_first.py) ----
-    got = _find_phone(s) or _lockdown(s) or _trusted(s)
+    got = _find_phone(s) or _lockdown(s)
     if got is not None:
         return got
 

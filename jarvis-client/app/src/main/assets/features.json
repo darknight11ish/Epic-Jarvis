@@ -665,6 +665,136 @@
     "lesson_id": "media-transport"
   },
   {
+    "id": "standing-rules",
+    "group": "Talking",
+    "title": "Standing rules in your own words",
+    "what": "Keeps rules about how Atlas should answer you, such as \"answer in metric\", and follows them in every answer from the model on your PC.",
+    "where": "Ask in chat. Say \"from now on, ...\" or \"new rule: answer in metric\". \"Show my rules\" lists them and \"pause my rules\" stops using them.",
+    "asks": "An ordinary rule needs no card. A rule that tries to skip a card or a safety rule is refused.",
+    "limit": "A rule changes how Atlas answers, never what it may do. Twelve rules at most.",
+    "surface": "both",
+    "aliases": [
+      "from now on rules",
+      "my standing rules"
+    ],
+    "covers": []
+  },
+  {
+    "id": "study-modes",
+    "group": "Talking",
+    "title": "Several settings from one sentence",
+    "what": "One sentence, such as \"study mode\", changes several settings together, shows them first, and can be undone.",
+    "where": "Ask in chat. Say \"what would study mode change?\", then \"study mode\". \"Undo that mode\" puts things back.",
+    "asks": "No card: a mode only changes things chat can already change with no card.",
+    "limit": "A mode never changes what asks first, a tool switch, memory, a key or a spending limit.",
+    "surface": "both",
+    "aliases": [
+      "mode bundles"
+    ],
+    "covers": []
+  },
+  {
+    "id": "next-time",
+    "group": "Talking",
+    "title": "Remind me next time I talk about something",
+    "what": "A reminder with no time of its own. Atlas brings it up the next time your own words mention the subject.",
+    "where": "Ask in chat. Say \"remind me next time I talk about the dentist to ask about the bill\". It is listed under Coming up, where you can delete it.",
+    "asks": "No card, like a one-time reminder.",
+    "limit": "Only in typed chats, at most three times and at least a day apart. It is dropped after 90 days.",
+    "surface": "both",
+    "aliases": [
+      "remind me next time"
+    ],
+    "covers": []
+  },
+  {
+    "id": "timed-settings",
+    "group": "Talking",
+    "title": "Settings at set times",
+    "what": "Does listed things on a schedule, such as switching to the coding preset every morning.",
+    "where": "Ask in chat. Say \"every day at 9am switch to the coding preset\". It is listed under Coming up.",
+    "asks": "One card when you set it up, listing every step. A step that could send private information out on the internet, or turning on a setting that has its own card, still asks each time.",
+    "limit": "A time missed because the PC was off is skipped, not run late.",
+    "surface": "both",
+    "gate": [
+      "schedule_repeat"
+    ],
+    "aliases": [
+      "scheduled modes",
+      "timed settings"
+    ],
+    "covers": []
+  },
+  {
+    "id": "ai-jobs",
+    "group": "Talking",
+    "title": "Scheduled summaries and lists",
+    "what": "Writes something for you on a schedule, such as a summary of your week or your overdue to-dos.",
+    "where": "Ask in chat. Say \"every Monday at 8, summarize my week\" or \"every day at 9 list my overdue to-dos\".",
+    "asks": "A repeating one raises one card when you set it up. A one-off needs none.",
+    "limit": "It only reads. The answer is written by the model on your PC, so it can be wrong.",
+    "surface": "both",
+    "gate": [
+      "schedule_repeat"
+    ],
+    "aliases": [
+      "scheduled ai jobs",
+      "weekly summary job"
+    ],
+    "covers": []
+  },
+  {
+    "id": "quotes",
+    "group": "Talking",
+    "title": "Old quotations",
+    "what": "Gives you a quotation from an old, out-of-copyright work, now or on a schedule.",
+    "where": "Ask in chat. Say \"send me a quote\".",
+    "asks": "A one-off needs no card. A repeating one raises one card.",
+    "limit": "The quotes are a fixed list kept on your PC. No model writes them.",
+    "surface": "both",
+    "gate": [
+      "schedule_repeat"
+    ],
+    "aliases": [
+      "quote of the day",
+      "send me a quote"
+    ],
+    "covers": []
+  },
+  {
+    "id": "ai-news",
+    "group": "Talking",
+    "title": "AI news",
+    "what": "A weekly round-up of AI news, and the big stories, from sites you chose to trust.",
+    "where": "Ask in chat. Say \"AI news\" to hear it now.",
+    "asks": "Adding a trusted site raises a card. Turning the news on or off needs no card.",
+    "limit": "Off until you turn it on. It reads pages only on your trusted sites, and nothing in them is learned or acted on.",
+    "surface": "both",
+    "gate": [
+      "change_own_config"
+    ],
+    "aliases": [
+      "ai updates",
+      "artificial intelligence news"
+    ],
+    "covers": []
+  },
+  {
+    "id": "audio-episode",
+    "group": "Talking",
+    "title": "Make an audio episode",
+    "what": "Turns a topic into a short spoken episode, saved as a sound file on your PC with the script beside it.",
+    "where": "Ask in chat. Say \"make an audio episode about bees\". \"List my episodes\" shows what you have.",
+    "asks": "No card: the model and the voice are both on your PC.",
+    "limit": "It writes from what the small model already knows, so it can be wrong. It does not search the web.",
+    "surface": "both",
+    "aliases": [
+      "podcast",
+      "audio episodes"
+    ],
+    "covers": []
+  },
+  {
     "id": "memory-tab",
     "group": "Memory",
     "title": "The Memory tab",
@@ -1137,6 +1267,36 @@
     "lesson_id": "places"
   },
   {
+    "id": "playbook",
+    "group": "Memory",
+    "title": "Lessons from your corrections",
+    "what": "When you correct an answer, Atlas can turn the correction into a small note to use next time, after you keep it.",
+    "where": "Ask in chat. Say \"turn on the playbook\" first. \"Show my playbook\" lists the notes and \"keep playbook note 3\" keeps one.",
+    "asks": "Nothing is used until you keep it.",
+    "limit": "Off until you turn it on. Notes are written overnight by the model on your PC and can be wrong.",
+    "surface": "both",
+    "aliases": [
+      "playbook",
+      "learning from mistakes"
+    ],
+    "covers": []
+  },
+  {
+    "id": "learned-week",
+    "group": "Memory",
+    "title": "What Atlas learned about you this week",
+    "what": "One list of everything new Atlas learned about you in the last seven days, each with keep or forget.",
+    "where": "Ask in chat. Say \"what did you learn about me this week\".",
+    "asks": "No card to look. Forgetting a fact asks if you are sure.",
+    "limit": "Only the last seven days. It can also appear in the morning briefing.",
+    "surface": "both",
+    "aliases": [
+      "weekly learned review",
+      "learned this week"
+    ],
+    "covers": []
+  },
+  {
     "id": "look-at-this",
     "group": "Screen and pictures",
     "title": "Look at this",
@@ -1331,6 +1491,36 @@
       "change_own_config"
     ],
     "lesson_id": "search-audio-video"
+  },
+  {
+    "id": "screen-history",
+    "group": "Screen and pictures",
+    "title": "Searchable screen history",
+    "what": "While on, keeps the words from the window in front about once a minute, encrypted, so you can search them later.",
+    "where": "Ask in chat. Say \"start screen history\".",
+    "asks": "Turning it on raises one card. Pausing and turning it off are instant. Deleting asks if you are sure.",
+    "limit": "Off until you turn it on. It is the PC's screen only, words only, kept 7 days unless you change it, and never sent anywhere.",
+    "surface": "both",
+    "aliases": [
+      "screen history",
+      "search what was on my screen"
+    ],
+    "covers": []
+  },
+  {
+    "id": "photo-search",
+    "group": "Screen and pictures",
+    "title": "Find photos by what is in them",
+    "what": "Searches one folder of photos by description, on your PC.",
+    "where": "Settings file: first name the folder in the settings file, under [photo_search], and turn it on. Then say \"index my photos\", and later \"find photos of the dog at the lake\".",
+    "asks": "No card to search. You choose the folder yourself.",
+    "limit": "Off until you turn it on, and it needs the picture model running on a graphics card. It does not guess who people are.",
+    "surface": "both",
+    "aliases": [
+      "photo search",
+      "find my photos"
+    ],
+    "covers": []
   },
   {
     "id": "decks",
@@ -1865,6 +2055,88 @@
     "covers": []
   },
   {
+    "id": "deep-research",
+    "group": "Notes and files",
+    "title": "Deep research with sources",
+    "what": "Searches the web for your question, reads the pages it finds and writes a report saying where each point came from.",
+    "where": "Ask in chat. Say \"deep research: \" and your question.",
+    "asks": "Two cards: one for the search words, one for the pages it wants to read.",
+    "limit": "The web search switch must be on. The model on your PC writes the report, so check the sources.",
+    "surface": "both",
+    "aliases": [
+      "research report",
+      "research in depth"
+    ],
+    "covers": []
+  },
+  {
+    "id": "overnight-research",
+    "group": "Notes and files",
+    "title": "Overnight research",
+    "what": "Ask tonight, read the answer in the morning.",
+    "where": "Ask in chat. Say \"tonight, research the best budget 4K monitors\", then \"overnight results\".",
+    "asks": "One card naming the question and what will be searched.",
+    "limit": "The web search switch must be on. It never uses your email, files or memory.",
+    "surface": "both",
+    "gate": [
+      "overnight_research"
+    ],
+    "aliases": [
+      "research overnight",
+      "overnight results"
+    ],
+    "covers": []
+  },
+  {
+    "id": "job-post-check",
+    "group": "Notes and files",
+    "title": "Spotting scam adverts",
+    "what": "Reads the words of a job post or recruiter message you paste and says what looks wrong and what to check yourself.",
+    "where": "Ask in chat. Say \"does this job post look real?\" and paste it.",
+    "asks": "No card: it only reads what you pasted.",
+    "limit": "It opens no link and looks nothing up, so it never says a job is real.",
+    "surface": "both",
+    "aliases": [
+      "fake advert check",
+      "scam advert check"
+    ],
+    "covers": []
+  },
+  {
+    "id": "notes-todo",
+    "group": "Notes and files",
+    "title": "A to-do list from your notes",
+    "what": "Collects the unticked boxes in your Obsidian notes and ranks what to do soon, with the reason for each.",
+    "where": "Ask in chat. Say \"can you go through my notes and determine what should be on my near term to do list?\"",
+    "asks": "No card to read your vault.",
+    "limit": "Obsidian only. Suggestions from ordinary sentences are made by the model on your PC, so check them.",
+    "surface": "both",
+    "aliases": [
+      "to do list from my notes",
+      "note tasks"
+    ],
+    "covers": []
+  },
+  {
+    "id": "trash-bin",
+    "group": "Notes and files",
+    "title": "Atlas's trash bin",
+    "what": "Anything Atlas deletes waits here for a while, 30 days unless you change it, before it is gone.",
+    "where": "Ask in chat. Say \"what's in the trash\".",
+    "asks": "Deleting for good asks you to approve it. Keeping things for less time raises a card.",
+    "limit": "It holds what Atlas deleted, not what you delete yourself in Windows.",
+    "surface": "both",
+    "gate": [
+      "trash_delete_for_good",
+      "trash_keep_shorter"
+    ],
+    "aliases": [
+      "trash",
+      "recycle bin for atlas"
+    ],
+    "covers": []
+  },
+  {
     "id": "spending",
     "group": "Money and health",
     "title": "Spending summaries",
@@ -2028,7 +2300,9 @@
     "asks": "No card for logging: a new habit and a tick are the cardless plain_repeat class, and stopping is immediate.",
     "limit": "No score, streak, percentage or chart of judgement anywhere in it - the record is one row per habit per day, and stopping keeps every row.",
     "surface": "both",
-    "covers": ["brain.work.habits"],
+    "covers": [
+      "brain.work.habits"
+    ],
     "aliases": [
       "habit tracker",
       "habit check-in",
@@ -2046,7 +2320,9 @@
     "asks": "No card for logging: a mood entry is personal logging, like ticking a to-do.",
     "limit": "One row per day, and a second entry that day replaces the first. It is excluded from learning entirely - mood data never becomes a fact, by construction rather than by a card - and it is never the crisis path.",
     "surface": "both",
-    "covers": ["brain.work.mood"],
+    "covers": [
+      "brain.work.mood"
+    ],
     "aliases": [
       "mood tracker",
       "mood log",
@@ -2082,7 +2358,9 @@
     "asks": "No card: your style, settings and log are your own words and choices, like a note.",
     "limit": "Keeps only your style, settings, log and bests. No medical advice, never pushes you harder, and your words are never learned as facts.",
     "surface": "both",
-    "covers": ["brain.work.workout"],
+    "covers": [
+      "brain.work.workout"
+    ],
     "aliases": [
       "workout coach",
       "training style",
@@ -2111,6 +2389,24 @@
     "gate": [
       "product_check_enable",
       "product_check"
+    ],
+    "covers": []
+  },
+  {
+    "id": "price-watch",
+    "group": "Money and health",
+    "title": "Track a product's price",
+    "what": "Watches one product in one or more shops, keeps a price history and tells you when it drops below your number.",
+    "where": "Ask in chat. Say \"track the price of\" and the product.",
+    "asks": "One card to set it up, and one to add a shop.",
+    "limit": "It never buys, signs in or adds to a cart. A shop that cannot be read does not alert.",
+    "surface": "both",
+    "gate": [
+      "schedule_repeat"
+    ],
+    "aliases": [
+      "price watch",
+      "watch a price"
     ],
     "covers": []
   },
@@ -2651,6 +2947,21 @@
     "gate": [
       "record_call"
     ]
+  },
+  {
+    "id": "wake-address",
+    "group": "Phone",
+    "title": "Wake a sleeping PC from the phone",
+    "what": "The phone app can send a wake-up signal to a sleeping PC on your home Wi-Fi. Asking gives you the address it needs.",
+    "where": "Ask in chat. Say \"what's my PC's wake address?\" while the PC is awake.",
+    "asks": "No card: it only reads the address.",
+    "limit": "Home Wi-Fi only. You still have to allow waking in Windows and in the PC's start-up settings.",
+    "surface": "both",
+    "aliases": [
+      "wake my pc",
+      "wake on lan"
+    ],
+    "covers": []
   },
   {
     "id": "appearance",
@@ -3244,7 +3555,7 @@
     "aliases": [
       "backups",
       "makes one locked backup file into a folder i pick",
-        "back up my family stories"
+      "back up my family stories"
     ],
     "covers": [
       "settings.backup",
@@ -3866,6 +4177,68 @@
     ]
   },
   {
+    "id": "loose-ends",
+    "group": "The PC itself",
+    "title": "Things left half done",
+    "what": "One quiet list of things that stopped half way, such as a card that timed out, a failed job or a stalled goal.",
+    "where": "Ask in chat. Say \"loose ends\". If Atlas does not know it, turn on the loose-ends plug-in first.",
+    "asks": "No card: nothing on the list runs or approves anything.",
+    "limit": "It never notifies you by itself. Old items fade after two weeks.",
+    "surface": "both",
+    "aliases": [
+      "unfinished things"
+    ],
+    "covers": []
+  },
+  {
+    "id": "offline-mode",
+    "group": "The PC itself",
+    "title": "Offline mode",
+    "what": "Stops Atlas using the internet. Your home network and Meshnet still work.",
+    "where": "Ask in chat. Say \"turn on offline mode\".",
+    "asks": "On is instant. Turning it off raises one card.",
+    "limit": "It covers Atlas, not the rest of your PC. Jobs that need the internet wait.",
+    "surface": "both",
+    "gate": [
+      "loosen_what_asks_first"
+    ],
+    "aliases": [
+      "offline",
+      "stop using the internet"
+    ],
+    "covers": []
+  },
+  {
+    "id": "screens-by-chat",
+    "group": "The PC itself",
+    "title": "Moving cards around",
+    "what": "Moves, resizes or hides the cards on the PC's and phone's screens when you ask.",
+    "where": "Ask in chat. Say, for example, \"move the approvals card to the top\".",
+    "asks": "No card, and there is an Undo.",
+    "limit": "The approvals, emergency stop, voice controls and Atlas bar cards can be moved but never hidden.",
+    "surface": "both",
+    "aliases": [
+      "card layout"
+    ],
+    "covers": []
+  },
+  {
+    "id": "virus-check",
+    "group": "The PC itself",
+    "title": "Scan a file with Windows Defender",
+    "what": "Asks Windows Defender to check one file and tells you what it said.",
+    "where": "Ask in chat. Say \"scan the latest download\".",
+    "asks": "No card.",
+    "limit": "\"Clean\" means Defender found nothing, not that the file is safe. If Defender is not available, Atlas says so.",
+    "surface": "both",
+    "aliases": [
+      "virus scan",
+      "virus check",
+      "windows defender"
+    ],
+    "covers": []
+  },
+  {
     "id": "approvals",
     "group": "Safety",
     "title": "Approval cards",
@@ -4212,5 +4585,39 @@
     "gate": [
       "modify_own_code"
     ]
+  },
+  {
+    "id": "trusted-mode",
+    "group": "Safety",
+    "title": "Trusted mode for one GitHub repository",
+    "what": "For at most one hour, GitHub changes in one repository you name run without a card each.",
+    "where": "Ask in chat. Say \"turn on trusted mode\".",
+    "asks": "One card, approved on the PC.",
+    "limit": "It ends by itself within the hour, and when Atlas restarts. It lists what it did.",
+    "surface": "both",
+    "gate": [
+      "github_trusted_mode"
+    ],
+    "aliases": [
+      "trusted mode"
+    ],
+    "covers": []
+  },
+  {
+    "id": "conversation-review",
+    "group": "Safety",
+    "title": "Chat review report",
+    "what": "Atlas says what went wrong in a chat, you correct it, and it can draft a short report with a made-up example.",
+    "where": "Ask in chat. Say \"review this conversation\".",
+    "asks": "One card, showing the whole report, before anything is opened on GitHub.",
+    "limit": "The model on your PC does it. Your own words, names and numbers are not put in the report.",
+    "surface": "both",
+    "gate": [
+      "github_open_pr"
+    ],
+    "aliases": [
+      "conversation review report"
+    ],
+    "covers": []
   }
 ]

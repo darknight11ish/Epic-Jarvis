@@ -264,6 +264,8 @@ _CARD_NEGATIVE = re.compile(
 #: row whose prose stops claiming a card fails the same way, and an id that is
 #: no longer a row fails too.
 CARD_GATE_GAP = {
+    "screen-history": "the card is `screen_history_on`, whose gate row the repair tool "
+    "adds; it is not an action in the shipped [autonomy.tiers]",
     "memory-waiting": "the per-fact card is raised by the memory store's own pending queue, "
     "not by an action in [autonomy.tiers]; the exact gate name is not recorded yet",
     "memory-people": "Forget on a fact is memory-store code, and its gate action is not "
@@ -388,6 +390,32 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    # Found-by-asking rows (2026-12-27): each is used by saying a sentence.
+    "standing-rules": "said in chat, and the row gives the words to say; no lesson yet",
+    "study-modes": "said in chat, and the row gives the words to say; no lesson yet",
+    "next-time": "said in chat, and the row gives the words to say; no lesson yet",
+    "timed-settings": "said in chat, and the row gives the words to say; no lesson yet",
+    "ai-jobs": "said in chat, and the row gives the words to say; no lesson yet",
+    "quotes": "said in chat, and the row gives the words to say; no lesson yet",
+    "ai-news": "said in chat, and the row gives the words to say; no lesson yet",
+    "audio-episode": "said in chat, and the row gives the words to say; no lesson yet",
+    "playbook": "said in chat, and the row gives the words to say; no lesson yet",
+    "learned-week": "said in chat, and the row gives the words to say; no lesson yet",
+    "screen-history": "said in chat, and the row gives the words to say; no lesson yet",
+    "photo-search": "said in chat, and the row gives the words to say; no lesson yet",
+    "deep-research": "said in chat, and the row gives the words to say; no lesson yet",
+    "overnight-research": "said in chat, and the row gives the words to say; no lesson yet",
+    "job-post-check": "said in chat, and the row gives the words to say; no lesson yet",
+    "notes-todo": "said in chat, and the row gives the words to say; no lesson yet",
+    "trash-bin": "said in chat, and the row gives the words to say; no lesson yet",
+    "price-watch": "said in chat, and the row gives the words to say; no lesson yet",
+    "wake-address": "said in chat, and the row gives the words to say; no lesson yet",
+    "loose-ends": "said in chat, and the row gives the words to say; no lesson yet",
+    "offline-mode": "said in chat, and the row gives the words to say; no lesson yet",
+    "screens-by-chat": "said in chat, and the row gives the words to say; no lesson yet",
+    "virus-check": "said in chat, and the row gives the words to say; no lesson yet",
+    "trusted-mode": "said in chat, and the row gives the words to say; no lesson yet",
+    "conversation-review": "said in chat, and the row gives the words to say; no lesson yet",
     # When Atlas speaks up (2026-12-24): it explains itself when it asks.
     "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
     # The Story desk (2026-12-25): its own screen explains each step.

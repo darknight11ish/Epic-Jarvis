@@ -1,0 +1,1 @@
+- **25 things Atlas could already do are now on its feature list.** "Everything Atlas can do" (both apps) and questions like "what is offline mode?" now cover deep and overnight research, offline mode, price tracking, scheduled summaries, the trash bin, standing rules and more.

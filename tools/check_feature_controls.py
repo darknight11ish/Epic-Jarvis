@@ -836,9 +836,11 @@ def main(argv=None):
     # Measured, not chosen.
     # 2026-12-27: the job helper joined as Switchable, 62 -> 63, and the stress test
     # (Decision lab) as Command-Only, 106 -> 107.
+    # 2026-12-27 (hidden tools findable): 25 abilities that already worked by
+    # asking joined as Command-Only, 107 -> 132.
     expected_label_counts = {
         LAB_SWITCH: 63, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 107, LAB_ALWAYS: 12,
+        LAB_COMMAND: 132, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said
