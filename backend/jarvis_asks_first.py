@@ -2778,7 +2778,7 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
         return request_choice(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
                               spawn=spawn, write=write, armed=armed, classified=classified,
                               here=here)
-    if isinstance(body, dict) and body.get("action") == LEVEL_ACTION:
+    if isinstance(body, dict) and body.get("action") == SECURITY_LEVEL:
         return request_level(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
                              spawn=spawn, armed=armed, here=here)
     if isinstance(body, dict) and body.get("action") == BROWSER_ACTION:
@@ -2877,7 +2877,7 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
 
 #: The security level's pseudo-action on POST /api/asks_first/tier
 #: (jarvis_security_level.ACTION).
-LEVEL_ACTION = "security_level"
+SECURITY_LEVEL = "security_level"
 
 
 def request_level(body, *, peer=None, local=None, gate: Optional[Callable] = None,

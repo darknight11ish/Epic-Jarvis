@@ -31,6 +31,7 @@ for p in (BACKEND, BACKEND / "rebuilt"):
         sys.path.insert(0, str(p))
 
 import jarvis_asks_first as AF  # noqa: E402
+import jarvis_security_level as SL  # noqa: E402
 
 DESKTOP = ROOT / "jarvis-desktop" / "tests" / "fixtures" / "asks-first-cases.json"
 PHONE = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources" / "contract"
@@ -74,8 +75,15 @@ SHIPPED = {
 
 def _with(tiers: dict, *, lights=False, lights_waiting=False, loosen_waiting=None,
           search_every=False, tools_enabled=(), tool_waiting=None, lockdown=False,
-          lockdown_waiting=False):
+          lockdown_waiting=False, level=None, level_waiting=None):
     AF._reset_for_tests()
+    SL._reset_for_tests()
+    SL._config_dir = lambda: _TMP
+    (_TMP / "security_level.json").unlink(missing_ok=True)
+    if level:
+        SL.set_level(level)
+    if level_waiting:
+        SL._STATE["pending"].update(id="s1", level=level_waiting, since=0)
     # The vault organizer's switch keeps its own module-global pending state;
     # clear it too, or every generated case would inherit the previous case's
     # waiting card (2026-10-31, found by the desktop fixture test).
@@ -87,7 +95,7 @@ def _with(tiers: dict, *, lights=False, lights_waiting=False, loosen_waiting=Non
         pass
     # The file's own tiers, and what Lockdown leaves of them (lockdown_tier).
     AF._file_tier = lambda a: tiers.get(a, "ask")
-    AF._tier = lambda a: AF.lockdown_tier(a, tiers.get(a, "ask"))
+    AF._tier = lambda a: AF.lockdown_tier(a, SL.level_tier(a, tiers.get(a, "ask")))
     AF._search_asks_every_time = lambda: search_every
     AF._file_tiers = lambda: dict(tiers)
     AF._config_dir = lambda: _TMP
@@ -131,6 +139,13 @@ def cases() -> dict:
     out["phone_lockdown_on"] = AF.view(here=False)
     _with(SHIPPED, lockdown=True, lockdown_waiting=True)
     out["pc_lockdown_off_card_waiting"] = AF.view(here=True)
+    # The security level (2026-12-26): Maximum as each app sees it, and the
+    # card to lower it waiting.
+    _with(SHIPPED, level="maximum")
+    out["pc_level_maximum"] = AF.view(here=True)
+    out["phone_level_maximum"] = AF.view(here=False)
+    _with(SHIPPED, level="maximum", level_waiting="moderate")
+    out["pc_level_lower_waiting"] = AF.view(here=True)
     # D4, 2026-11-04: the Tools page may turn OFF anything that is on, and the
     # same day's decision made every KNOWN tool switchable ON. So what is left
     # in `tools.extra` is a name this PC does not know at all (plugin_scan, a

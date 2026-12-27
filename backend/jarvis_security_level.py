@@ -66,7 +66,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 #: The pseudo-action on POST /api/asks_first/tier.
-ACTION = "security_level"
+NAME = "security_level"
 
 MINIMAL = "minimal"
 MODERATE = "moderate"
