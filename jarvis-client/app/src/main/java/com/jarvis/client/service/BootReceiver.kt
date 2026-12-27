@@ -35,6 +35,7 @@ class BootReceiver : BroadcastReceiver() {
                 // Android forgets their alerts at a restart and an update, so
                 // they are handed back to it here first.
                 runCatching { PlaceAlerts.registerAll(context) }
+                runCatching { PhoneAutomationAlerts.registerAll(context) }
                 // The phone's own alarms (2026-12-24) ring with no PC, so they
                 // too are set again before anything about pairing.
                 runCatching { PhoneAlarms.rearm(context) }

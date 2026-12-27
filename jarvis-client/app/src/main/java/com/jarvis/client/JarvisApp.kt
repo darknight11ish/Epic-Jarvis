@@ -84,6 +84,8 @@ class JarvisApp : Application() {
         // app is updated, so the saved ones are handed back at every start.
         // Nothing is asked and nothing leaves the phone.
         runCatching { com.jarvis.client.service.PlaceAlerts.registerAll(this) }
+        // The same for the automations and their timers (2026-12-27).
+        runCatching { com.jarvis.client.service.PhoneAutomationAlerts.registerAll(this) }
 
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return

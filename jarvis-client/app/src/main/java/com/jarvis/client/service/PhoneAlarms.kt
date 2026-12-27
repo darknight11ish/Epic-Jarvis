@@ -47,6 +47,7 @@ object PhoneAlarms {
 
     const val ACTION_RING = "com.jarvis.client.PHONE_RING"
     const val ACTION_STOP = "com.jarvis.client.PHONE_RING_STOP"
+    const val ACTION_AUTOMATION_TIMER = "com.jarvis.client.AUTOMATION_TIMER"
     const val EXTRA_JOB_ID = "job"
     const val EXTRA_KIND = "kind"
     const val EXTRA_DUE = "due"
@@ -158,6 +159,31 @@ object PhoneAlarms {
                 manager.setAlarmClock(AlarmManager.AlarmClockInfo(e.atMs, show), pi)
             }
         }.onFailure { Log.w(TAG, "could not set an alarm for a ${e.kind}", it) }
+    }
+
+    /**
+     * A timer started by one of the phone's automations (2026-12-27;
+     * [PhoneAutomationAlerts]). It is kept here because this is the one place
+     * with an exact alarm, and it rings whether or not the PC's copies do.
+     */
+    fun armAutomationTimer(context: Context, id: String, atMs: Long) {
+        val manager = context.getSystemService(AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, PhoneAlarmReceiver::class.java)
+                .setAction(ACTION_AUTOMATION_TIMER)
+                .setData(Uri.fromParts("jarvis-automation-timer", id, null))
+                .putExtra(EXTRA_JOB_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        runCatching {
+            if (!manager.canScheduleExactAlarms()) {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            } else {
+                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            }
+        }.onFailure { Log.w(TAG, "could not set an automation's timer", it) }
     }
 
     /** One of this phone's alarms went off. */

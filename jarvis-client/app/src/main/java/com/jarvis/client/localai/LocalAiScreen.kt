@@ -127,6 +127,10 @@ fun LocalAiScreen(
     var pickerNotice by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     var showMore by rememberSaveable { mutableStateOf(false) }
+    val automationChanges by com.jarvis.client.data.PhoneAutomationStore.changes.collectAsState()
+    val automationWaiting = remember(automationChanges) {
+        com.jarvis.client.data.PhoneAutomationStore(context).all().any { !it.approved }
+    }
 
     DisposableEffect(controller) {
         onDispose { controller.close() }
@@ -400,6 +404,12 @@ fun LocalAiScreen(
                 if (state.models.isEmpty()) addModel()
             }
 
+            // A draft waiting for its approval is in sight without opening More
+            // (data/PhoneAutomations.kt); otherwise they sit with the rest.
+            if (automationWaiting) {
+                item(key = "automations-waiting") { com.jarvis.client.ui.screens.PhoneAutomationsPlate() }
+            }
+
             // Everything else, one tap away (the owner's choice of 2026-12-22).
             item(key = "more") {
                 Quiet(
@@ -408,6 +418,10 @@ fun LocalAiScreen(
                 )
             }
             if (showMore) {
+            if (!automationWaiting) {
+                item(key = "automations") { com.jarvis.client.ui.screens.PhoneAutomationsPlate() }
+            }
+
             item(key = "phone-chats") {
                 // What this phone answered by itself (offline/PhoneChats.kt).
                 com.jarvis.client.ui.screens.PhoneChatsPlate()

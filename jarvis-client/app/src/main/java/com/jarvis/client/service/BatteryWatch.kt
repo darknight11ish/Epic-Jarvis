@@ -103,7 +103,10 @@ object BatteryWatch {
     private fun saverCameOn(context: Context) {
         val st = JarvisRuntime.settings
         if (!st.batteryNotice.value) return
-        val places = runCatching { PlaceAlerts.canFindPlaces(context) && PlaceAlerts.any(context) }
+        val places = runCatching {
+            PlaceAlerts.canFindPlaces(context) &&
+                (PlaceAlerts.any(context) || PhoneAutomationAlerts.any(context))
+        }
             .getOrDefault(false)
         val listening = runCatching { st.phoneListeningWanted }.getOrDefault(false)
         val text = BatteryRules.saverNotice(places, listening, listeningShouldRest()) ?: return

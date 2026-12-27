@@ -3445,10 +3445,21 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   and watches them itself (Reminders, Place reminders; `PlaceAlerts.kt`), with Android's own
   proximity alert, which needs no Google service, so it works on GrapheneOS. Nothing about
   where the owner is goes to the PC or anywhere else: not a spot, and not an "arrived" ping.
-  The desktop app has no such plate, on purpose, because a PC does not move. Said to either
-  app's chat, the sentence gets fixed words saying where to set one, and nothing is set.
-  Location is asked for only from the owner's tap on Save, and "Allow all the time" only from
-  its own button, with the reason beside it.
+  The desktop app has no such plate, on purpose, because a PC does not move. Said to the PC
+  (desktop chat, or Atlas Live), the sentence gets fixed words saying where to set one, and
+  nothing is set; typed or said to the phone's own box it now becomes an automation draft
+  (next item). Location is asked for only from the owner's tap, and "Allow all the time" only
+  from its own button, with the reason beside it.
+
+- **Automations said in words are on the phone only** (2026-12-27; `PhoneAutomations.kt`,
+  `PhoneAutomationAlerts.kt`, the plate on the phone's Local AI screen). "When I get to the gym,
+  start a 45 minute timer" is read by fixed rules, no model, into a DRAFT. It runs only after the
+  owner's tap on the phone (never by chat or voice), with the same proximity alert as place
+  reminders, with the PC off. It can start a timer (Atlas's own, since Android blocks opening the
+  Clock app from the background; rung through `PhoneAlarms`, the one exact-alarm file), save a
+  phone note, or become an ordinary place reminder. It cannot send, call or touch the PC, so it
+  needs no approval card from the PC and no backend route. Desktop has none, on purpose: a PC
+  does not move. Chat can list, switch off and delete them.
 
 - **Booking and buying is a chat phrase for now, and has no Settings screen in either app yet**
   (2026-12-12). Both apps reach it the same way, through the chat door (`jarvis_payments.py`):

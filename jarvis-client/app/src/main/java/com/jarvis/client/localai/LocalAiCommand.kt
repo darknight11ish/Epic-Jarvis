@@ -154,6 +154,9 @@ object PhoneLocalCommands {
                 it !is com.jarvis.client.offline.PhoneChatsCommand.Ask.Search || it.onlyPhone
             } == true ||
             com.jarvis.client.net.PhoneAppUpdate.matches(text) ||
+            // Automations are kept and run on this phone only.
+            com.jarvis.client.data.PhoneAutomationCommand.command(text) != null ||
+            com.jarvis.client.data.PhoneAutomations.parse(text) { "" } != null ||
             ConnectedHelpCommand.command(text) != null ||
             com.jarvis.client.voice.ReadMemoriesCommand.command(text) != null ||
             com.jarvis.client.data.NotificationDigestCommand.command(text) != null ||

@@ -1039,6 +1039,13 @@ object JarvisRuntime {
         com.jarvis.client.offline.PhoneChatsCommand.command(text)?.let { asked ->
             phoneChatsCommand(asked)?.let { return it }
         }
+        // Automations (2026-12-27): this phone only, so these are answered
+        // here whether or not the PC is up. A new one is only a draft.
+        com.jarvis.client.data.PhoneAutomationCommand.command(text)?.let {
+            return phoneAutomationCommand(it)
+        }
+        com.jarvis.client.data.PhoneAutomations.parse(text) { java.util.UUID.randomUUID().toString() }
+            ?.let { return phoneAutomationDraft(it) }
         com.jarvis.client.cloud.CloudBackupCommand.command(text)?.let { return cloudBackupCommand(it) }
         com.jarvis.client.offline.PhoneOfflineCommand.command(text)?.let { return phoneOfflineCommand(it) }
         com.jarvis.client.localai.ConnectedHelpCommand.command(text)?.let { return connectedHelpCommand(it) }
@@ -1072,6 +1079,59 @@ object JarvisRuntime {
                 w.found(hits) { at ->
                     format.format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()))
                 }
+            }
+        }
+    }
+
+    /** Keeps a new automation as a draft; it runs only after the owner's tap. */
+    private fun phoneAutomationDraft(parsed: com.jarvis.client.data.PhoneAutomations.Parsed): String {
+        val w = com.jarvis.client.data.PhoneAutomationWords
+        val draft = when (parsed) {
+            is com.jarvis.client.data.PhoneAutomations.Parsed.Refuse -> return parsed.why
+            is com.jarvis.client.data.PhoneAutomations.Parsed.Draft -> parsed.automation
+        }
+        val app = appContext ?: return w.NONE
+        // A draft is stored for later, which an Incognito chat never does.
+        if (chat.temporary.value) return com.jarvis.client.offline.PcWaitWords.INCOGNITO_NOTE
+        val store = com.jarvis.client.data.PhoneAutomationStore(app)
+        return when (val added = com.jarvis.client.data.PhoneAutomations.add(store.all(), draft)) {
+            is com.jarvis.client.data.PhoneAutomations.Added.Yes -> {
+                store.save(added.list)
+                w.drafted(draft)
+            }
+            is com.jarvis.client.data.PhoneAutomations.Added.Already -> w.already(added.automation)
+            com.jarvis.client.data.PhoneAutomations.Added.Full -> w.FULL
+        }
+    }
+
+    /** "show my automations", "turn off automations", "delete the gym automation". */
+    private fun phoneAutomationCommand(asked: com.jarvis.client.data.PhoneAutomationCommand.Ask): String {
+        val w = com.jarvis.client.data.PhoneAutomationWords
+        val app = appContext ?: return w.NONE
+        val store = com.jarvis.client.data.PhoneAutomationStore(app)
+        val alerts = com.jarvis.client.service.PhoneAutomationAlerts
+        val reminders = com.jarvis.client.data.PlaceReminderStore(app)
+        return when (asked) {
+            com.jarvis.client.data.PhoneAutomationCommand.Ask.Show ->
+                w.listed(store.all(), reminders.all(), store.enabled)
+            com.jarvis.client.data.PhoneAutomationCommand.Ask.State -> w.stateLine(store.enabled)
+            is com.jarvis.client.data.PhoneAutomationCommand.Ask.Turn -> {
+                store.enabled = asked.on
+                alerts.registerAll(app)
+                w.stateLine(asked.on)
+            }
+            is com.jarvis.client.data.PhoneAutomationCommand.Ask.Delete -> {
+                val places = com.jarvis.client.data.PhoneAutomations
+                val key = places.placeKey(asked.place)
+                val all = store.all()
+                val gone = all.filter { places.placeKey(it.place) == key }
+                gone.forEach { alerts.unregister(app, it.id) }
+                if (gone.isNotEmpty()) store.save(all - gone.toSet())
+                val saved = reminders.all()
+                val dropped = saved.filter { places.placeKey(it.place) == key }
+                dropped.forEach { com.jarvis.client.service.PlaceAlerts.unregister(app, it.id) }
+                if (dropped.isNotEmpty()) reminders.save(saved - dropped.toSet())
+                w.deleted(gone, dropped, asked.place)
             }
         }
     }
