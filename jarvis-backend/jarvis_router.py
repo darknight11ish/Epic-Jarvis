@@ -367,6 +367,13 @@ _SECRET_PATTERNS = [
     ("an OpenAI or Anthropic API key", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
     ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     ("a Hugging Face token", re.compile(r"\bhf_[A-Za-z0-9]{30,}\b")),
+    # Groq and xAI (Grok) are cloud services Atlas itself connects to, and
+    # Tailscale is how the phone reaches this PC: all three key shapes went
+    # unnoticed (audit, 2026-12-20). The body of a Groq or xAI key is letters
+    # and digits only, so a repository name like "xai-sdk-python" is not one.
+    ("a Groq API key", re.compile(r"\bgsk_[A-Za-z0-9]{20,}")),
+    ("an xAI (Grok) API key", re.compile(r"\bxai-[A-Za-z0-9]{20,}")),
+    ("a Tailscale key", re.compile(r"\btskey-[A-Za-z0-9_-]{16,}")),
     ("a JSON web token", re.compile(
         r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("a bearer token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{20,}={0,2}", re.I)),

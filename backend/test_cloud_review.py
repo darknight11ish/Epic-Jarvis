@@ -417,6 +417,19 @@ def _blob(p):
     return p["payload"] + "\n" + p["card"] + "\n" + json.dumps(p["detail"]) + "\n" + json.dumps(p["redactions"])
 
 
+def t_groq_xai_tailscale_keys_never_leave():
+    """Three key shapes went out as they were (audit, 2026-12-20)."""
+    # Fake keys, split in two so GitHub's secret scanner does not block the push.
+    keys = ["gsk_" + "FAKEgroqKey0123456789abcdefghij0123456789ABCD",
+            "xai-" + "FAKEgrokKey0123456789abcdefghij0123456789ABCD",
+            "tskey-" + "auth-kFAKE12CNTRL-abcdefghij0123456789"]
+    diff = ("diff --git a/c.py b/c.py\n--- a/c.py\n+++ b/c.py\n@@ -1 +1,4 @@\n old = 1\n"
+            + "".join(f'+v{i} = "{k}"\n' for i, k in enumerate(keys)))
+    out = CR.redact_diff(diff)
+    for k in keys:
+        check(f"the {k[:4]} key is hidden in a code change", k not in out["diff"], out["diff"])
+
+
 def t_redaction():
     p = plan_fake(make_request(diff=SECRET_DIFF, files=["backend/a.py", "backend/b.py"]))
     check("a diff full of secrets still plans", p["state"] == "planned" and p["offer"], str(p)[:300])
@@ -1102,7 +1115,7 @@ def t_code_route():
 
 # ------------------------------------------------------------------ main
 def main():
-    tests = [t_triggers, t_redaction, t_card, t_real_shaped, t_gate, t_failures,
+    tests = [t_triggers, t_redaction, t_groq_xai_tailscale_keys_never_leave, t_card, t_real_shaped, t_gate, t_failures,
              t_parse, t_gate_contract, t_code_route]
     for t in tests:
         print(f"\n--- {t.__name__}")
