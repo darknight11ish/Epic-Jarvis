@@ -36,6 +36,7 @@ use crate::commands::{
 };
 
 /// The PC's route.
+#[cfg(test)]
 pub(crate) const PATH: &str = "/api/welcome";
 
 /// The verbs this command takes, and the route each one calls. `read` is the
