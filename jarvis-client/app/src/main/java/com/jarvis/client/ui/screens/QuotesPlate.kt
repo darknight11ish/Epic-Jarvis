@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.Quotes
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Primary
@@ -119,7 +120,7 @@ internal fun QuotesSection(canAct: Boolean = false) {
 
     Section(Quotes.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Quotes.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            FoldText(Quotes.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             Gap(6)
             val v = view
             when {

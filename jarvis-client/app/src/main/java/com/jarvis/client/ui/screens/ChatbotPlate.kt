@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Chatbot
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
@@ -200,7 +201,7 @@ internal fun ChatbotSection(
 
     Section(Chatbot.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Chatbot.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(Chatbot.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             val v = view
             val err = readError
             when {
@@ -697,7 +698,7 @@ private fun FormPart(
             )
         }
         if (several) {
-            Text(Chatbot.COMPARE_DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(Chatbot.COMPARE_DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
         }
     }
     Text(

@@ -61,7 +61,7 @@ export const PLACEHOLDER = Object.freeze({
 
 export const HELP = Object.freeze({
   imap_user: "The email address (or account name) you sign in to your mail server with. Used for both reading and sending mail.",
-  imap_password: "Your mail server's password - or an app password, if your provider (Gmail, for one) needs one instead.",
+  imap_password: "Gmail, iCloud and Fastmail need an app password here, not your normal one. Make it first; for Gmail you can say \"connect my Gmail\" and Atlas walks you through it.",
   calendar_ics_url: "Google Calendar → the gear icon → Settings → your calendar → Integrate calendar → “Secret address in iCal format”. Anyone with this link can read the calendar, so it is handled like a password.",
   home_token: "Home Assistant → your profile (bottom left) → Security → Long-Lived Access Tokens → Create Token.",
 });

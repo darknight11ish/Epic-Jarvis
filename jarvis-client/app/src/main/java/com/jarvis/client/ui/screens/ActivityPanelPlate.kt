@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.ActivityPanelMode
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.theme.LocalChrome
@@ -41,7 +42,7 @@ internal fun ActivityPanelPlate() {
             modifier = Modifier.semantics { heading() },
         )
         Gap(6)
-        Text(
+        FoldText(
             "A small panel that shows what Atlas is doing on your PC and this phone: the " +
                 "step it is on, the tools it used and whether each worked, and how long it " +
                 "has been going. It shows step numbers and tool names only, never what is on " +
@@ -69,7 +70,7 @@ internal fun ActivityPanelPlate() {
                 onChange = settings::setActivityPanelControls,
             )
             Gap(8)
-            Text(
+            FoldText(
                 "Over other apps: with the floating face above set to Overlay, tap the face " +
                     "while Atlas works to see the panel there. When nothing is running, a tap " +
                     "opens the app as before. A card waiting for your OK is only opened from " +

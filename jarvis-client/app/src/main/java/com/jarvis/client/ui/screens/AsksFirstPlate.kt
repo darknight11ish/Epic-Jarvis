@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.AsksFirst
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
@@ -95,7 +96,7 @@ internal fun AsksFirstSection(canAct: Boolean) {
 
     Section(AsksFirst.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(AsksFirst.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(AsksFirst.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Gap(6)
             val v = view
             val err = readError

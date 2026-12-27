@@ -28,6 +28,7 @@ import com.jarvis.client.data.AppControl
 import com.jarvis.client.data.AppControlCommand
 import com.jarvis.client.data.AppControlStore
 import com.jarvis.client.service.AppControlExecutor
+import com.jarvis.client.ui.parts.FoldText
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import com.jarvis.client.net.ScreenPlateText
@@ -73,7 +74,7 @@ internal fun AppControlSection(stale: Boolean) {
             Gap(4)
             AppControlAskRow(stale = stale, refresh = reads)
             Gap(12)
-            Text(
+            FoldText(
                 AppControl.PLAN_LINE,
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalChrome.current.textMid,

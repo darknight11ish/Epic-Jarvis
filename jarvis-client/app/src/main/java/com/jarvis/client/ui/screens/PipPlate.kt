@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.jarvis.client.data.PipMode
 import com.jarvis.client.data.PipWords
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Section
@@ -73,7 +74,7 @@ internal fun PipSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )
-                PipMode.LIVE -> Text(
+                PipMode.LIVE -> FoldText(
                     "Atlas Live at its smallest: whether it is listening, and Mute and End. If Live " +
                         "is not running the window shows the face with a line saying so - it does not " +
                         "close. While a Live session runs it takes the window whatever is chosen above, " +
@@ -86,7 +87,7 @@ internal fun PipSection(
             // §5, in the owner's own words rather than a claim in code: the
             // window is a glance, not a decision, and it cannot be a second
             // Settings screen either.
-            Text(
+            FoldText(
                 "It never approves anything and it cannot change a setting: a card still waits for " +
                     "you in Atlas, and the notification is unchanged. It also shows nothing while " +
                     "Atlas is locked or \"Hide memory lists and chat history\" is on - it says " +
@@ -97,7 +98,7 @@ internal fun PipSection(
             Gap(8)
             // §2.2, said plainly (§8's own risk note asks for exactly this):
             // both can be on, and what the owner will actually see.
-            Text(
+            FoldText(
                 "Floating Atlas and this can both be on. While this window is up, the floating face " +
                     "hides itself and comes back when the window closes - one Atlas on screen, and " +
                     "it is the one showing you something. A bubble lives in Android's own bubble " +

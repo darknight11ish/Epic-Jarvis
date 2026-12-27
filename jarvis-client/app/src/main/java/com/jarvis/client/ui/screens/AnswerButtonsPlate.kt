@@ -17,6 +17,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.AnswerButtonsSettings
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -60,7 +61,7 @@ internal fun AnswerButtonsSection(canAct: Boolean = false) {
 
     Section(AnswerButtonsSettings.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(
+            FoldText(
                 AnswerButtonsSettings.DETAIL,
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,

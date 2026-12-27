@@ -22,6 +22,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Chatbot
 import com.jarvis.client.net.Support
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
@@ -144,7 +145,7 @@ internal fun SupportSection(
 
     Section(Support.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Support.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(Support.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             val v = view
             val err = readError
             when {

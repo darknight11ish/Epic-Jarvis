@@ -37,6 +37,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.AlsoOnPhone
 import com.jarvis.client.net.PhoneRing
 import com.jarvis.client.service.PhoneAlarms
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.chargeSweep
 import com.jarvis.client.ui.parts.rememberSwitchMove
@@ -490,7 +491,7 @@ internal fun RemindersScreen(
                             // while a row offers it.
                             if (AlsoOnPhone.anyOffered(jobs, System.currentTimeMillis())) {
                                 Gap(6)
-                                Text(
+                                FoldText(
                                     AlsoOnPhone.NOTE,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = chrome.textLo,
@@ -612,7 +613,7 @@ private fun PhoneRingsRow() {
             color = chrome.textHi, modifier = Modifier.weight(1f))
         Toggle(checked = on, onCheckedChange = null, move = move)
     }
-    Text(PhoneRing.SWITCH_HINT, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+    FoldText(PhoneRing.SWITCH_HINT, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
 }
 
 @Composable

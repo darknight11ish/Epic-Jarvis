@@ -37,6 +37,7 @@ import com.jarvis.client.net.AlsoOnPhone
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Schedule
 import com.jarvis.client.net.ScheduleEdit
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -235,7 +236,7 @@ internal fun ComingUpSection(
 
     Section(Schedule.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Schedule.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(Schedule.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Text(Schedule.PC_IS_THE_CLOCK, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Gap(6)
             val shown = view?.let { if (privateHidden) Schedule.hide(it) else it }
@@ -295,7 +296,7 @@ internal fun ComingUpSection(
                     // warns about two alarms and Google, once, while a row offers it.
                     if (AlsoOnPhone.anyOffered(shown.jobs, System.currentTimeMillis())) {
                         Gap(6)
-                        Text(AlsoOnPhone.NOTE, style = MaterialTheme.typography.labelSmall,
+                        FoldText(AlsoOnPhone.NOTE, style = MaterialTheme.typography.labelSmall,
                             color = chrome.textLo)
                     }
                     Gap(14)
@@ -303,14 +304,14 @@ internal fun ComingUpSection(
                     // on the PC); its rows are in the list above.
                     Text(Schedule.TELLME_TITLE, style = MaterialTheme.typography.labelMedium,
                         color = chrome.textMid)
-                    Text(Schedule.TELLME_HINT, style = MaterialTheme.typography.labelSmall,
+                    FoldText(Schedule.TELLME_HINT, style = MaterialTheme.typography.labelSmall,
                         color = chrome.textLo)
                     Gap(14)
                     // "Remind me next time I talk about ..." - set by saying or
                     // typing it (no card); its rows are in the list above.
                     Text(Schedule.NEXT_TIME_TITLE, style = MaterialTheme.typography.labelMedium,
                         color = chrome.textMid)
-                    Text(Schedule.NEXT_TIME_HINT, style = MaterialTheme.typography.labelSmall,
+                    FoldText(Schedule.NEXT_TIME_HINT, style = MaterialTheme.typography.labelSmall,
                         color = chrome.textLo)
                     Gap(14)
                     Text(Schedule.TODO_TITLE, style = MaterialTheme.typography.labelMedium,
@@ -455,7 +456,7 @@ internal fun ComingUpSection(
                     Gap(14)
                     Text(Schedule.STANDBY_TITLE, style = MaterialTheme.typography.labelMedium,
                         color = chrome.textMid)
-                    Text(Schedule.STANDBY_DETAIL, style = MaterialTheme.typography.labelSmall,
+                    FoldText(Schedule.STANDBY_DETAIL, style = MaterialTheme.typography.labelSmall,
                         color = chrome.textLo)
                     Gap(6)
                     if (Schedule.standbyOf(shown) != null) {

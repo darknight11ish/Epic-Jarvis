@@ -28,6 +28,7 @@ import com.jarvis.client.net.Briefing
 import com.jarvis.client.net.Schedule
 import com.jarvis.client.net.Today
 import com.jarvis.client.platform.PrivateClipboard
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -351,7 +352,7 @@ internal fun TodaySection(
             if (bv != null) {
                 Gap(8)
                 Text(Today.GOALS_LABEL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
-                Text(Today.GOALS_DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                FoldText(Today.GOALS_DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                 Quiet(if (showGoals) Today.GOALS_OFF_LABEL else Today.GOALS_ON_LABEL) {
                     showGoals = !showGoals
                     goalsPrefs.save(showGoals)

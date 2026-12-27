@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Reach
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -61,7 +62,7 @@ internal fun ReachSection() {
 
     Section(Reach.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Reach.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(Reach.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Gap(6)
             val v = view
             val err = readError

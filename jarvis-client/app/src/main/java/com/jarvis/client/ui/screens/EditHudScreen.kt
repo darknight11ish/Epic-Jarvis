@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.HudLayout
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Kicker
 import com.jarvis.client.ui.parts.Plate
@@ -439,7 +440,7 @@ fun EditHudScreen(
             // ---- JSON in and out -------------------------------------------
             Gap(14)
             Section("Copy it to another phone") {
-                Text(
+                FoldText(
                     "This is the whole layout, and it carries no words of a chat and " +
                         "no memory - four sections and card ids. A pasted document " +
                         "reads through the same safe reader a stored one does, so a " +

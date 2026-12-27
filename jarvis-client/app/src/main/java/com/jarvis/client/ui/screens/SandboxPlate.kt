@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.SandboxExec
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -122,7 +123,7 @@ private fun SandboxBody(
     onChange: (Boolean) -> Unit,
 ) {
     val chrome = LocalChrome.current
-    Text(SandboxExec.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    FoldText(SandboxExec.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     Gap(8)
     SwitchRow(
         title = SandboxExec.SWITCH,

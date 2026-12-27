@@ -19,6 +19,7 @@ import com.jarvis.client.net.FeedbackReason
 import com.jarvis.client.net.MarkReceipt
 import com.jarvis.client.net.PresetLoading
 import com.jarvis.client.net.WrongFeedback
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.parts.WorkingDots
 import androidx.compose.foundation.gestures.DraggableState
@@ -7702,7 +7703,7 @@ private fun HomeMoreMain(
             color = chrome.textHi,
         )
         Gap(4)
-        Text(
+        FoldText(
             MoreMenuWords.SUBTITLE,
             style = MaterialTheme.typography.labelSmall,
             color = chrome.textMid,

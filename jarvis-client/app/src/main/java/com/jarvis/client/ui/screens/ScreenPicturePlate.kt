@@ -20,6 +20,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.ScreenPicture
 import com.jarvis.client.net.ScreenPlateText
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -133,7 +134,7 @@ private fun PictureBody(
     val chrome = LocalChrome.current
     Text(ScreenPicture.TITLE, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
     Gap(4)
-    Text(ScreenPicture.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    FoldText(ScreenPicture.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     Gap(8)
     SwitchRow(
         title = ScreenPicture.SWITCH,

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.SearchEverywhere
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -65,7 +66,7 @@ internal fun SearchEverywhereSection(canAct: Boolean) {
 
     Section(SearchEverywhere.HEADING, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(SearchEverywhere.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+            FoldText(SearchEverywhere.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
             Gap(8)
             val v = places
             val err = readError

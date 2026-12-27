@@ -39,6 +39,7 @@ import com.jarvis.client.net.ScreenPlateText
 import com.jarvis.client.net.SettingsCatalog
 import com.jarvis.client.service.NotificationDigestNote
 import com.jarvis.client.service.NotificationDigestSettings
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -509,7 +510,7 @@ private fun NotificationPreferencesRow() {
         color = chrome.textHi,
     )
     Gap(6)
-    Text(
+    FoldText(
         "Timers, scheduled reminders, and morning briefings go off while connected to your PC's Atlas. " +
             "Alarms and urgent alerts ring through Do Not Disturb when alarms are allowed on your phone. " +
             "If an alert arrives more than 10 minutes late, it appears as a silent \"Missed\" notice. " +

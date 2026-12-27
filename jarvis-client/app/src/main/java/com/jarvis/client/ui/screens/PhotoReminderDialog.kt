@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.jarvis.client.net.AlsoOnPhone
 import com.jarvis.client.net.PhotoReminder
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
@@ -158,7 +159,7 @@ fun PhotoReminderDialog(
                 },
             )
             Gap(4)
-            Text(AlsoOnPhone.NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(AlsoOnPhone.NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             // The picture's own words go on the first add, as they do on the
             // PC: what stays is the proposals still to be added.
             if (added.isEmpty()) {

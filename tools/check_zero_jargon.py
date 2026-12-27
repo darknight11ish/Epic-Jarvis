@@ -243,7 +243,7 @@ RUST_MARKERS = re.compile(
     r"|(?:words|title|message|error_text|refusal|note|warning|label|hint)\s*[:=]"
     r"|user_words|sentence|_say\(", re.I)
 KT_MARKERS = re.compile(
-    r"\bText\s*\(|stringResource\s*\(|R\.string\.|label\s*=|title\s*=|"
+    r"\b(?:Fold)?Text\s*\(|stringResource\s*\(|R\.string\.|label\s*=|title\s*=|"
     r"message\s*=|error\s*=|placeholder\s*=|contentDescription\s*=|Toast|"
     r"Snackbar|semantics|words\s*=|button\s*=|hint\s*=", re.I)
 

@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.jarvis.client.data.QuickTiles
 import com.jarvis.client.data.TileAction
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Section
@@ -27,7 +28,7 @@ internal fun QuickTilesSection(
     val options: List<TileAction?> = listOf<TileAction?>(null) + TileAction.entries
     Section(QuickTiles.TITLE) {
         Plate {
-            Text(QuickTiles.HINT, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            FoldText(QuickTiles.HINT, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             for (slot in 0 until QuickTiles.SLOTS) {
                 val chosen = tiles.getOrNull(slot)
                 Gap(12)

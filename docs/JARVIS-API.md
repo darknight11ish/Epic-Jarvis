@@ -33289,6 +33289,14 @@ see "From the phone" below; the body is never logged, echoed or stored).**
 | `POST /api/connect-account/save` with `{"confirm": "signin"}` | **A Google sign-in card (2026-12-10).** "connect my Google Tasks" raises a card of kind `signin_account` (no boxes); Sign in posts exactly `{"card_id": "ca_...", "values": {"confirm": "signin"}}` here and Not now is `/cancel`. The card is refused in words while the Google client ID or secret is unsaved, or when already signed in. Pressing it spent the card once and calls the module's `start()` (browser opens on this PC). The receipt (`kind: "signin"`, `verify_words`) never carries the sign-in address or any token. |
 | `POST /api/connect-account/cancel` | body `{"card_id": "ca_..."}`. The owner pressed Cancel. |
 
+**Do this first, then the boxes (2026-12-27).** A card may also carry `points`
+(the short version of `summary` and `note`), `before` (numbered steps to do at
+the provider), `before_more` (rarer cases, behind Show more) and `link` (the
+provider's page). All are fixed words from `SERVICES`, never the model's. When
+`before` is not empty both apps show the steps alone, with "I'm ready", and only
+then the boxes; such a card waits 30 minutes (`SETUP_TTL_S`) instead of 5. The
+signed words are still `service_label` and `summary`.
+
 **From the phone (2026-12-23).** The owner asked for connecting accounts to work
 from the phone. A paired phone may read the card, cancel it, and save or remove,
 only when **all** of these hold: it uses its own device key (not the shared key,

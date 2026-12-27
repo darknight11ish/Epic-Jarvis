@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.VoiceStatus
 import com.jarvis.client.net.VoiceStrict
 import com.jarvis.client.ui.parts.Dot
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Primary
@@ -802,7 +803,7 @@ private fun StartPlates(
         }
         if (strict.freeSpeech.isNotEmpty()) {
             Gap(8)
-            Text(
+            FoldText(
                 "The PC's plan also includes ${strict.freeSpeech.size} free-speech prompts. " +
                     "This phone does not record them yet: the desktop training screen records " +
                     "them first, and the phone follows in its own slice. Nothing is sent for them here.",

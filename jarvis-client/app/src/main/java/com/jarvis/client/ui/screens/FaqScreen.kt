@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.BuildConfig
 import com.jarvis.client.net.Sayable
 import com.jarvis.client.ui.Chevron
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.ScrollToKeyOnce
 import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalAccent
@@ -498,7 +499,7 @@ private fun AboutCard() {
             color = chrome.textHi,
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        FoldText(
             "A thin client to Atlas, running on your own desktop, " +
                 "reached only over a private network between only the devices " +
                 "you own (Tailscale, or NordVPN's Meshnet), never the open " +

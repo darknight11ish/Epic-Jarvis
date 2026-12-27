@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.Features
 import com.jarvis.client.ui.Chevron
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Kicker
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -242,7 +243,7 @@ internal fun FeaturesEntrySection(onOpen: () -> Unit) {
     val chrome = LocalChrome.current
     Section(Features.HEADING) {
         Plate {
-            Text(
+            FoldText(
                 Features.INTRO,
                 style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,

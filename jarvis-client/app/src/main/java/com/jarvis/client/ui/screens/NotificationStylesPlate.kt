@@ -19,6 +19,7 @@ import com.jarvis.client.LinkState
 import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.NotificationStyle
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -174,7 +175,7 @@ internal fun NotificationStylesSection() {
                         if (making) NotificationStyle.MAKING_LABEL else NotificationStyle.MAKE_LABEL,
                         enabled = !making, onClick = { make() },
                     )
-                    Text(NotificationStyle.PHONE_HINT, style = MaterialTheme.typography.labelSmall,
+                    FoldText(NotificationStyle.PHONE_HINT, style = MaterialTheme.typography.labelSmall,
                         color = chrome.textLo)
                     if (book.noCard.isNotEmpty()) {
                         Text(NotificationStyle.CARD_NOTE,

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Routines
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -84,7 +85,7 @@ internal fun RoutinesSection(canAct: Boolean) {
 
     Section(Routines.HEADING, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Routines.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+            FoldText(Routines.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
             Gap(8)
             val v = view
             val err = readError

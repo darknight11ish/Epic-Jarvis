@@ -24,6 +24,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Briefing
 import com.jarvis.client.net.MenuView
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -258,7 +259,7 @@ internal fun BriefingSection(
                         Gap(14)
                         Text(Briefing.SETUP_TITLE, style = MaterialTheme.typography.labelMedium,
                             color = chrome.textMid)
-                        Text(Briefing.SETUP_DETAIL, style = MaterialTheme.typography.labelSmall,
+                        FoldText(Briefing.SETUP_DETAIL, style = MaterialTheme.typography.labelSmall,
                             color = chrome.textLo)
                         if (shown.setups.isEmpty()) {
                             Text(Briefing.SETUP_NONE, style = MaterialTheme.typography.bodySmall,

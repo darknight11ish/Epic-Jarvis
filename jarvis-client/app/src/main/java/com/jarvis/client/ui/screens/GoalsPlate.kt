@@ -32,6 +32,7 @@ import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Goals
 import com.jarvis.client.net.Projects
 import com.jarvis.client.net.Schedule
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
@@ -175,7 +176,7 @@ internal fun GoalsSection(
 
     Section(Goals.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(Goals.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(Goals.UNDER, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Gap(6)
             val shown = view?.let { if (privateHidden) Goals.hide(it) else it }
             val err = readError

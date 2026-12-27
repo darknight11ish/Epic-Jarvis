@@ -42,6 +42,7 @@ import com.jarvis.client.platform.ReadinessItem
 import com.jarvis.client.service.WakeListen
 import com.jarvis.client.ui.parts.Dot
 import com.jarvis.client.ui.parts.Field
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Primary
@@ -1178,7 +1179,7 @@ private fun ThisAppCard(
                             onClick = onInstall,
                         )
                         Gap(4)
-                        Text(
+                        FoldText(
                             "The file matches the checksum published with this build and is signed " +
                                 "with Atlas's key. The first time, Android asks you to allow installs " +
                                 "from Atlas. Then it asks you to confirm the update, and Google Play " +

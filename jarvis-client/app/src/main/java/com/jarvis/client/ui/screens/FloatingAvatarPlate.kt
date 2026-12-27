@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.data.FloatingIconSize
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -45,7 +46,7 @@ internal fun FloatingAvatarSection(
     val chrome = LocalChrome.current
     Section("Floating Jarvis") {
         Plate {
-            Text(
+            FoldText(
                 "A small Atlas avatar that stays on your screen while you use other " +
                     "apps. Voice only - there is no text box on it, and it cannot change a " +
                     "setting or approve a card. Say \"open a chat\" (or tap it) to bring up " +
@@ -76,7 +77,7 @@ internal fun FloatingAvatarSection(
                 }
             }
             Gap(8)
-            Text(
+            FoldText(
                 "Either way, it only works while \"Listen on this phone\" is on (Settings, " +
                     "Voice - the wake-word switch below the desktop's own). With that off there is " +
                     "nothing for the avatar to hear, and it says so plainly rather than " +

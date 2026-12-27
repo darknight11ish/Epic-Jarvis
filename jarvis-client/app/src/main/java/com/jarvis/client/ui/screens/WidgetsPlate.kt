@@ -20,6 +20,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiError
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.JarvisWidgets
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.widget.WidgetPin
 import com.jarvis.client.ui.parts.Plate
@@ -106,7 +107,7 @@ internal fun WidgetsSection(canAct: Boolean, privateHidden: Boolean) {
 
     Section(JarvisWidgets.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(JarvisWidgets.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            FoldText(JarvisWidgets.DETAIL, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             Gap(6)
             val v = listing
             val err = readError
@@ -199,7 +200,7 @@ internal fun WidgetsSection(canAct: Boolean, privateHidden: Boolean) {
                 )
                 Quiet(if (making) JarvisWidgets.MAKING_LABEL else JarvisWidgets.MAKE_LABEL,
                     enabled = !making, onClick = { make() })
-                Text(JarvisWidgets.PHONE_HINT, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                FoldText(JarvisWidgets.PHONE_HINT, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             }
             said?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,

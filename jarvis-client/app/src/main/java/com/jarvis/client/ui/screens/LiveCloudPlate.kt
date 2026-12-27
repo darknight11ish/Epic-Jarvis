@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.LiveCloud
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -63,7 +64,7 @@ internal fun LiveCloudSection(canAct: Boolean = false) {
 
     Section(LiveCloud.TITLE, trailing = { Quiet("Refresh", onClick = { reads += 1 }) }) {
         Plate {
-            Text(LiveCloud.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            FoldText(LiveCloud.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             val p = panel
             when {
                 missing -> {

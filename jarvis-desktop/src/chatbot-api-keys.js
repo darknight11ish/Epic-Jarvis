@@ -82,7 +82,7 @@ export const KEY_WHERE = Object.freeze({
 /** What the one line under the box says, per service. */
 export const HELP = Object.freeze({
   openai:
-    "Make a key at platform.openai.com → API keys. Each answer costs a little on your OpenAI account.",
+    "Make a key at platform.openai.com → API keys. API use has its own billing: add credit there if answers are refused.",
   deepseek:
     "Make a key at platform.deepseek.com → API keys. DeepSeek's answers are counted from an estimate: its own cap on answer length could not be checked.",
   mistral:
@@ -92,7 +92,7 @@ export const HELP = Object.freeze({
     "Make a key at openrouter.ai → Keys. OpenRouter passes each message on to the company that runs the model you chose, under that company's terms too - and it reports the real cost of each answer, which Atlas counts instead of estimating.",
   groq: "Make a key at console.groq.com → API keys. Groq has a free tier, so this one may cost nothing.",
   claude:
-    "Make a key at platform.claude.com → API keys. Each answer costs a little on your Anthropic account. Claude answers cloud help and chatbot conversations, not the chat's quick cloud answers.",
+    "Make a key at platform.claude.com → API keys. API use has its own billing there, and each answer costs a little. Claude answers cloud help and chatbot conversations, not the chat's quick cloud answers.",
   gemini:
     "Make a key at aistudio.google.com → API keys. On the free tier Google may use what you send to improve its products; the paid tier does not.",
   poe: "Make a key at poe.com → API keys. Poe passes each message to the company that runs the bot you picked. It charges in points, so set the bot's price on the PC before you use it.",

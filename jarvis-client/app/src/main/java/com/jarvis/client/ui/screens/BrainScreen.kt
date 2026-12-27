@@ -69,6 +69,7 @@ import com.jarvis.client.ui.BackButton
 import com.jarvis.client.ui.Chevron
 import com.jarvis.client.ui.parts.Affirm
 import com.jarvis.client.ui.parts.Field
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Freshness
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Kicker
@@ -968,7 +969,7 @@ fun BrainScreen(
                                             )
                                         }
                                     }
-                                    Text(
+                                    FoldText(
                                         "Quiet still answers but starts nothing itself. Standby frees " +
                                             "the graphics cards, and the next answer waits while the " +
                                             "model loads again: measured cold loads on this PC ran from " +
@@ -1969,7 +1970,7 @@ private fun ModelsPlate(
             )
         }
         Gap(8)
-        Text(
+        FoldText(
             "Use switches with no approval card. The model that was running " +
                 "stops first, then the new one loads: measured cold loads on " +
                 "this PC ran from about 12 seconds for the smallest model to " +
@@ -1983,7 +1984,7 @@ private fun ModelsPlate(
         Gap(12)
         Rule()
         Gap(10)
-        Text(
+        FoldText(
             "Install a model the desktop does not have yet. It asks: approving it " +
                 "is a separate step on Home, and a download runs for minutes rather " +
                 "than seconds, so it is worth approving from the desktop where you " +

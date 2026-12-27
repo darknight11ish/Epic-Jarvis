@@ -21,6 +21,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.BrowserEngine
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -147,7 +148,7 @@ private fun EngineBody(
     Text(BrowserEngine.TITLE, style = MaterialTheme.typography.labelLarge, color = chrome.textHi)
     Text(BrowserEngine.SUBTITLE, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     Gap(4)
-    Text(BrowserEngine.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    FoldText(BrowserEngine.DETAIL, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     Gap(8)
     SwitchRow(
         title = BrowserEngine.SWITCH,
@@ -207,7 +208,7 @@ private fun EngineBody(
         }
         Quiet(BrowserEngine.COPY, onClick = { onCopy(panel.installLine) })
         Gap(4)
-        Text(BrowserEngine.STEPS_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+        FoldText(BrowserEngine.STEPS_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
     Gap(8)
     Text(BrowserEngine.STEALTH, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)

@@ -32,6 +32,7 @@ import com.jarvis.client.face.Pattern
 import com.jarvis.client.face.PatternKind
 import com.jarvis.client.face.QualityTier
 import com.jarvis.client.face.ResolvedBudget
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.pressable
@@ -236,7 +237,7 @@ internal fun FaceEditor(
                         enabled = !saver,
                     )
                 }
-                Text(FrameRateTarget.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+                FoldText(FrameRateTarget.NOTE, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
                 // How the face above is running right now - the desktop's
                 // Faces window says the same under its full-size face.
                 if (stats.isNotEmpty()) {
