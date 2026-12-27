@@ -1,1 +1,0 @@
-- **The job helper has a safe switch of its own.** Say "turn on the job helper" and approve one card. The old advice to add `[jobs] enabled = "on"` to the settings file could make the whole file unreadable, because that heading already exists there; if you set it that way, it still counts. Turning the helper off is instant. Not tried on the PC yet.

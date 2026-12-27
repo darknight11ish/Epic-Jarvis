@@ -1,1 +1,0 @@
-- **Stress-test a decision in chat.** Say "stress-test this decision: ..." or "do a pre-mortem on ..." and the model on your PC answers with three options, the case against, how it could go wrong and a plan. With no model you get a plain checklist, and it says so. It reads your open goals, saves nothing and sends nothing. Not tried on the PC or phone.
