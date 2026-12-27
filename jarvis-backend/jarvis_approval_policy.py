@@ -405,7 +405,22 @@ def approval_needs(action: str) -> dict:
             out["windows_hello"] = raw
         else:
             out["windows_hello"] = True        # cannot read it: stricter
+    if _level_two_yeses(action):
+        out["confirmations"] = 2
     return out
+
+
+def _level_two_yeses(action: str) -> bool:
+    """Security level Maximum: sending, paying, deleting and adding take two
+    yeses (jarvis_security_level.TWO_YES_ACTIONS). Only ever adds asking."""
+    try:
+        import jarvis_security_level
+    except Exception:
+        return False
+    try:
+        return bool(jarvis_security_level.two_yeses(action))
+    except Exception:
+        return True
 
 
 def card_line(action: str) -> bool:
@@ -1001,6 +1016,10 @@ def request_change(body, *, peer=None, local=None, gate: Optional[Callable] = No
                 f"Windows Hello for it. Nothing was changed.")}
         if wanted and not here:
             return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
+    if field == CONFIRMATIONS and wanted == 1 and _level_two_yeses(action):
+        return 409, {"ok": False, "error": (
+            "Your security level is Maximum, which asks twice for this. Choose "
+            "Moderate first (Settings, What asks first). Nothing was changed.")}
     if now[field] == wanted:
         return 200, {"ok": True, "changed": False, "field": field,
                      "action": action, "message": said_for(action)}

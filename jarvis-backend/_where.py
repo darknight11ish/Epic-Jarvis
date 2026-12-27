@@ -711,6 +711,9 @@ SHIPPED = (
     "jarvis_focus.py",
     # "What asks first" and "Lights, plugs and fans without a card" (asks-first.patch)
     "jarvis_asks_first.py",
+    # The security level, Minimal / Moderate / Maximum (2026-12-26): laid over
+    # the owner's own settings, never written into them; no patch
+    "jarvis_security_level.py",
     # What needs a card, a second yes or Windows Hello, changed by talking to
     # Jarvis, one action and one thing at a time (2026-11-05, the owner's ask;
     # no patch of its own - the enforcement lives in jarvis_owner_check.py,

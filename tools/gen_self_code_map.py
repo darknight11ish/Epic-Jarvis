@@ -178,6 +178,7 @@ SUBSYSTEMS = (
             "jarvis_limits", "jarvis_receipts", "jarvis_ledger",
             "jarvis_grants",
             "jarvis_trusted",
+            "jarvis_security_level",
         ),
         "paths": (),
         "key_modules": ("jarvis_asks_first", "jarvis_approval_policy",

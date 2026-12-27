@@ -660,6 +660,17 @@ def _window():
         return STORE.get(f"chat:{WINDOW}", _now())
 
 
+def _level_maximum() -> bool:
+    try:
+        import jarvis_security_level
+    except Exception:
+        return False
+    try:
+        return bool(jarvis_security_level.maximum())
+    except Exception:
+        return True
+
+
 def request_open(repo: str, *, gate_check: Optional[Callable] = None,
                  here: bool = True, start: Optional[Callable] = None) -> str:
     """Raise the one opening card. Returns the sentence to say now."""
@@ -674,6 +685,9 @@ def request_open(repo: str, *, gate_check: Optional[Callable] = None,
                 "owner/name.")
     if lockdown_on():
         return "Lockdown is on, so everything asks. Trusted mode stays off."
+    if _level_maximum():
+        return ("Your security level is Maximum, so everything asks. Trusted mode stays "
+                "off.")
     with _LOCK:
         if _OPENING["card"]:
             return "The trusted mode card is already waiting on your PC."

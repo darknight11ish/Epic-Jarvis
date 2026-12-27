@@ -2183,6 +2183,8 @@ def _classified(action: str) -> bool:
 def _search_asks_every_time() -> bool:
     """"Ask before every web search" (jarvis_search.settings - a damaged
     file reads as on there). False when web search is not on this PC."""
+    if _level_maximum():
+        return True
     try:
         import jarvis_search
         return bool(jarvis_search.settings().get("ask_every_time"))
@@ -2263,6 +2265,14 @@ def _reload() -> None:
 # ---------------------------------------------------------------------------
 
 
+def _level_row_note() -> str:
+    try:
+        import jarvis_security_level
+        return jarvis_security_level.ROW_NOTE
+    except Exception:                                   # noqa: BLE001
+        return ""
+
+
 def _row(action: str, *, here: bool) -> dict:
     if action in FIXED:
         title, says, note = FIXED[action]
@@ -2332,6 +2342,9 @@ def _row(action: str, *, here: bool) -> dict:
                 row["note"] += " " + NOTE_OLDER.format(old=old, tier=had, new=new)
         if row.get("lockdown"):
             row["note"] += " " + LOCKDOWN_ROW_NOTE
+        elif _level_forces(action) and _file_tier(action) in ("auto", "notify"):
+            row["level"] = True
+            row["note"] += " " + _level_row_note()
         return row
     row["note"] = NOTE_EXTRA.get(action) or NOTE_FILE
     if row.get("lockdown"):
@@ -2381,6 +2394,7 @@ def view(*, here: bool = False) -> dict:
             "waiting": ({"action": pending["action"], "title": _title(pending["action"]),
                          "said": WAITING} if pending else None),
             "last": last, "lights": lights_status(), "tools": tools_status(here=here),
+            "level": _level_status(here),
             "lockdown": lockdown_status(here=here), "offline": _offline_status(),
             # Trusted mode's bar, in both apps (jarvis_trusted.status).
             "trusted": _trusted_status(),
@@ -2510,7 +2524,55 @@ def set_tier(action: str, tier: str, *, path: Optional[Path] = None) -> dict:
             raise TierFileError(f"Your settings file could not be written "
                                 f"({type(exc).__name__}), so nothing was changed")
     _reload()
+    if tier != "never":
+        _note_level_choice(action, "ask" if tier == "ask" else "allow")
     return {"ok": True, "from": old, "to": tier}
+
+
+def _note_level_choice(item: str, choice: str) -> None:
+    """A choice on one item wins over the security level until the level
+    changes (jarvis_security_level.note_choice)."""
+    try:
+        import jarvis_security_level
+        jarvis_security_level.note_choice(item, choice)
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
+def _level_forces(item: str) -> bool:
+    """Is `item` asking because the security level is Maximum? False without
+    that module; True if it cannot be read."""
+    try:
+        import jarvis_security_level
+    except Exception:
+        return False
+    try:
+        return bool(jarvis_security_level.forced_ask(item))
+    except Exception:
+        return True
+
+
+def _level_maximum() -> bool:
+    try:
+        import jarvis_security_level
+    except Exception:
+        return False
+    try:
+        return bool(jarvis_security_level.maximum())
+    except Exception:
+        return True
+
+
+def withdraw_loosening_cards() -> None:
+    """The security level was raised: a card still waiting to loosen something
+    on this page no longer does anything."""
+    for st, lock in ((_L_STATE, _L_LOCK), (_LS_STATE, _LS_LOCK), (_B_STATE, _B_LOCK),
+                     (_N_STATE, _N_LOCK)):
+        with lock:
+            p = st["pending"]
+            if p:
+                st["withdrawn"].add(p["id"])
+                p.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -2716,6 +2778,9 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
         return request_choice(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
                               spawn=spawn, write=write, armed=armed, classified=classified,
                               here=here)
+    if isinstance(body, dict) and body.get("action") == LEVEL_ACTION:
+        return request_level(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
+                             spawn=spawn, armed=armed, here=here)
     if isinstance(body, dict) and body.get("action") == BROWSER_ACTION:
         return request_browser(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
                                spawn=spawn, armed=armed, here=here, write=write)
@@ -2740,9 +2805,10 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     if not ask and lockdown_on():
         return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
     now_tier = tier_of(action)
-    if ask and now_tier == "ask" and lockdown_on() and _file_tier(action) != "ask":
-        # Lockdown makes it ask for now; "Ask me first" makes it ask for good:
-        # the line is still written, so it keeps asking after Lockdown.
+    if ask and now_tier == "ask" and (lockdown_on() or _level_forces(action)) \
+            and _file_tier(action) != "ask":
+        # Lockdown (or the security level) makes it ask for now; "Ask me first"
+        # makes it ask for good: the line is still written.
         now_tier = _file_tier(action)
     if now_tier == "never":
         return 409, {"ok": False, "error": "Your settings file switches this off (\"never\"), "
@@ -2807,6 +2873,41 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     return 202, {"ok": True, "waiting": True, "view": view(here=True),
                  "message": "Waiting for your approval. Approve the card on this PC - it "
                             "asks Windows Hello - and it stops asking first."}
+
+
+#: The security level's pseudo-action on POST /api/asks_first/tier
+#: (jarvis_security_level.ACTION).
+LEVEL_ACTION = "security_level"
+
+
+def request_level(body, *, peer=None, local=None, gate: Optional[Callable] = None,
+                  tier_of: Optional[Callable[[str], str]] = None,
+                  spawn: Optional[Callable] = None,
+                  armed: Optional[Callable[[], bool]] = None,
+                  here: Optional[bool] = None) -> tuple:
+    """{"action": "security_level", "level": "minimal"|"moderate"|"maximum"}.
+    Raising is at once; lowering is one card (jarvis_security_level)."""
+    try:
+        import jarvis_security_level as SL
+    except Exception:
+        return 503, {"ok": False, "error": "This PC has no security levels yet - run "
+                                           "apply-patches.ps1."}
+    on_pc = _here(here, peer, local)
+    code, out = SL.request(body.get("level"), gate=gate or _gate, tier_of=tier_of or _tier,
+                           spawn=spawn or _spawn, armed=armed or _owner_check_armed,
+                           lockdown=lockdown_on, here=on_pc)
+    if out.get("ok"):
+        out = dict(out, view=view(here=on_pc))
+    return code, out
+
+
+def _level_status(here: bool) -> Optional[dict]:
+    """The security level as the apps show it, or None on an older PC."""
+    try:
+        import jarvis_security_level
+    except Exception:
+        return None
+    return jarvis_security_level.status(here=here)
 
 
 def _here(here: Optional[bool], peer, local) -> bool:
@@ -4252,7 +4353,7 @@ def lights_setting() -> dict:
     try:
         raw = settings_path().read_text(encoding="utf-8")
     except FileNotFoundError:
-        return {"on": False, "why": ""}
+        return {"on": _level_lights(False), "why": ""}
     except OSError as exc:
         return {"on": False, "why": f"the settings file for this page could not be read "
                                     f"({type(exc).__name__}), so every change in your home "
@@ -4266,7 +4367,20 @@ def lights_setting() -> dict:
     on = doc.get("lights", False)
     if not isinstance(on, bool):
         return {"on": False, "why": _LIGHTS_DAMAGED}
-    return {"on": on, "why": ""}
+    return {"on": _level_lights(on), "why": ""}
+
+
+def _level_lights(file_on: bool) -> bool:
+    """The owner's switch, as the security level leaves it (Minimal on,
+    Maximum off, unless the owner chose otherwise on that level)."""
+    try:
+        import jarvis_security_level
+    except Exception:
+        return file_on
+    try:
+        return bool(jarvis_security_level.lights(file_on))
+    except Exception:
+        return False
 
 
 def set_lights(on: bool) -> dict:
@@ -4279,6 +4393,7 @@ def set_lights(on: bool) -> dict:
         tmp.write_text(json.dumps({"lights": bool(on), "changed": time.time()}),
                        encoding="utf-8")
         os.replace(tmp, p)
+    _note_level_choice("lights", "allow" if on else "ask")
     return dict(lights_setting(), ok=True)
 
 
@@ -4835,6 +4950,11 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
                 return 500, {"ok": False,
                              "error": f"could not turn Lockdown on ({type(exc).__name__})"}
         _audit("asks_first.lockdown", {"on": True})
+        try:
+            import jarvis_security_level
+            jarvis_security_level.withdraw_card()
+        except Exception:                               # noqa: BLE001
+            pass
         _reset_browser_for_lockdown()
         _publish_lockdown(True)
         _stop_running_ways_out()
@@ -5280,9 +5400,12 @@ def app_notes_setting() -> dict:
 def app_notes_mode() -> str:
     """"offer", "auto" or "off" - what the agent asks before saving a note."""
     try:
-        return app_notes_setting()["mode"]
+        mode = app_notes_setting()["mode"]
     except Exception:
         return "offer"
+    if mode == "auto" and _level_forces("app_notes"):
+        return "offer"
+    return mode
 
 
 def set_app_notes_mode(mode: str) -> dict:
@@ -5294,6 +5417,7 @@ def set_app_notes_mode(mode: str) -> dict:
         tmp = p.with_name(p.name + ".tmp")
         tmp.write_text(json.dumps({"mode": mode, "changed": time.time()}), encoding="utf-8")
         os.replace(tmp, p)
+    _note_level_choice("app_notes", "allow" if mode == "auto" else "ask")
     return dict(app_notes_setting(), ok=True)
 
 
@@ -5415,7 +5539,7 @@ def request_app_notes(body, *, peer=None, local=None, gate: Optional[Callable] =
                                  else "Done - Atlas will not remember how to use your apps.")}
     if lockdown_on():
         return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
-    if app_notes_setting()["mode"] == "auto":
+    if app_notes_setting()["mode"] == "auto" and not _level_forces("app_notes"):
         return 200, {"ok": True, "changed": False, "app_notes": app_notes_status(here=is_here),
                      "message": "That is already the choice."}
     if not armed():
@@ -5792,7 +5916,8 @@ def request_choice(body, *, peer=None, local=None, gate: Optional[Callable] = No
     if action not in _rule_actions():
         return 403, {"ok": False, "error": RULES_NOT_ON_PAGE}
     now_tier = tier_of(action)
-    if lockdown_on() and now_tier == "ask" and _file_tier(action) != "ask":
+    if (lockdown_on() or _level_forces(action)) and now_tier == "ask" \
+            and _file_tier(action) != "ask":
         now_tier = _file_tier(action)      # Lockdown makes it ask for now, not for good
     on_pc = _here(here, peer, local)
 

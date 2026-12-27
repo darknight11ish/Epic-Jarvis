@@ -137,6 +137,14 @@ def card_every_start() -> bool:
     if CARD_EVERY_START:
         return True
     try:
+        import jarvis_security_level
+        if jarvis_security_level.maximum():
+            return True
+    except ImportError:
+        pass
+    except Exception:
+        return True
+    try:
         import jarvis_asks_first
     except Exception:
         return False

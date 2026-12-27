@@ -6170,7 +6170,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "ring my phone" (jarvis_find_phone.py) and Lockdown (jarvis_asks_first.py) ----
-    got = _find_phone(s) or _lockdown(s) or _trusted(s)
+    got = _find_phone(s) or _lockdown(s) or _security_level(s) or _trusted(s)
     if got is not None:
         return got
 
@@ -9953,6 +9953,54 @@ def _run_trusted(intent: Intent, peer, local, messages) -> Result:
     except Exception:
         here = False
     return Result(JT.request_open(repo, here=here), n)
+
+
+#: The security level (jarvis_security_level.py, 2026-12-26). Whole sentences
+#: only. Chat and voice may RAISE it (at once); lowering is in the apps.
+_LEVEL_ASK = re.compile(
+    r"(?:what(?:'s| is)\s+(?:my|the|your)\s+security\s+level|which\s+security\s+level"
+    r"(?:\s+am\s+i\s+on)?|security\s+level)")
+_LEVEL_SET = re.compile(
+    r"(?:(?:set|change|raise|lower|turn|switch|put|move)\s+(?:(?:my|the|your)\s+)?"
+    r"security(?:\s+level)?\s+(?:up\s+|down\s+)?to|security\s+level|"
+    r"(?:use|switch\s+to|turn\s+on))\s+(minimal|moderate|maximum)(?:\s+security)?")
+_LEVEL_NAMED = re.compile(r"(minimal|moderate|maximum)\s+security(?:\s+level)?")
+
+
+def _security_level(s: str) -> Optional[Intent]:
+    if _LEVEL_ASK.fullmatch(s):
+        return Intent("security_level_status")
+    m = _LEVEL_SET.fullmatch(s)
+    if m and (m.group(1) and "security" in s):
+        return Intent("security_level_set", {"level": m.group(1)})
+    m = _LEVEL_NAMED.fullmatch(s)
+    if m:
+        return Intent("security_level_set", {"level": m.group(1)})
+    return None
+
+
+def _run_security_level(intent: Intent) -> Result:
+    n = intent.name
+    try:
+        import jarvis_security_level as SL
+    except Exception:
+        return Result("This PC has no security levels yet - run apply-patches.ps1.", n)
+    now = SL.level()
+    if n == "security_level_status":
+        return Result(f"Your security level is {SL.LABELS[now]}. {SL.SAYS[now]}", n)
+    want = str(intent.f.get("level") or "")
+    if want not in SL.LEVELS:
+        return Result(SL.BAD, n)
+    if SL.LEVELS.index(want) < SL.LEVELS.index(now):
+        return Result(SL.LOWER_IN_APP, n)
+    try:
+        out = SL.raise_to(want)
+    except Exception as exc:                                # noqa: BLE001
+        return Result(f"That did not work ({type(exc).__name__}). Nothing was changed.", n)
+    said = out["message"]
+    if out.get("changed"):
+        said += " " + SL.SAYS[want]
+    return Result(said, n)
 
 
 def _lockdown(s: str) -> Optional[Intent]:
@@ -52743,6 +52791,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
         return _run_lockdown(intent, peer, local)
+    if n.startswith("security_level_"):
+        return _run_security_level(intent)
     if n.startswith("trusted_"):
         return _run_trusted(intent, peer, local, messages)
     if n.startswith("screen_"):
@@ -53707,7 +53757,7 @@ READ_ONLY_INTENTS = frozenset({
     # change nothing, so they must not take away what "cancel that" would undo.
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
-    "lists_which", "lockdown_status", "trusted_status", "trusted_left", "media_next", "media_now", "media_pause",
+    "lists_which", "lockdown_status", "security_level_status", "trusted_status", "trusted_left", "media_next", "media_now", "media_pause",
     "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what

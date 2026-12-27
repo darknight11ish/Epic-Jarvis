@@ -6729,6 +6729,25 @@ def _revoke_tool_text() -> str:
         "request.")
 
 
+#: Security level Maximum (jarvis_security_level.py): every search asks, so
+#: there is no "searches in this chat" approval.
+WEB_SEARCH_GRANT_MAXIMUM = ("The security level is Maximum, so every web search asks. "
+                            "Nobody was asked and nothing changed.")
+WEB_SEARCH_LEVEL = "Your security level is Maximum, so every web search asks."
+
+
+def _level_maximum() -> bool:
+    """False without jarvis_security_level.py; True if it cannot be read."""
+    try:
+        import jarvis_security_level
+    except Exception:
+        return False
+    try:
+        return bool(jarvis_security_level.maximum())
+    except Exception:
+        return True
+
+
 def _prepare_web_search_grant(args: dict, watch: Optional["_TurnWatch"]):
     """prepare() for the grant tool: the card's words, or the one reason
     nothing is asked.
@@ -6743,6 +6762,8 @@ def _prepare_web_search_grant(args: dict, watch: Optional["_TurnWatch"]):
     cid = getattr(watch, "conversation_id", "") if watch is not None else ""
     if not _usable_conversation_id(cid):
         return ({"problem": WEB_SEARCH_GRANT_NO_CHAT}, WEB_SEARCH_GRANT_CARD)
+    if _level_maximum():
+        return ({"problem": WEB_SEARCH_GRANT_MAXIMUM}, WEB_SEARCH_GRANT_CARD)
     if web_search_grant(cid) is not None:
         return ({"problem": WEB_SEARCH_GRANT_ALREADY_ON}, WEB_SEARCH_GRANT_CARD)
     return ({"conversation_id": cid}, WEB_SEARCH_GRANT_CARD)
@@ -30711,7 +30732,10 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # this card is untouched: the refusals above (a secret in the words, no
     # key, ddgs missing, a card too long to show) still happen before anything
     # is sent, and every other tool still asks under its own action.
-    grant = None if _lockdown_on() else web_search_grant(watch.conversation_id)
+    if _level_maximum():
+        lines = lines + [WEB_SEARCH_LEVEL]
+    grant = None if _lockdown_on() or _level_maximum() \
+        else web_search_grant(watch.conversation_id)
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     # Opening the top results too (jarvis_search.read_top). Not under
     # Lockdown, and not when the owner set page reading to "never".

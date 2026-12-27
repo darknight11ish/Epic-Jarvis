@@ -543,7 +543,7 @@ def action_tier(action: str) -> str:
     file. Without jarvis_asks_first.py (or an older copy of it) the file's
     own line is returned unchanged - the feature is simply not there.
     """
-    tier = file_action_tier(action)
+    tier = _level_tier(str(action), file_action_tier(action))
     try:
         import jarvis_asks_first
     except Exception:
@@ -557,6 +557,23 @@ def action_tier(action: str) -> str:
         except Exception:
             way_out = False
         return "ask" if way_out and tier in ("auto", "notify") else tier
+    return got if got in TIERS else "ask"
+
+
+def _level_tier(action: str, tier: str) -> str:
+    """The security level laid over one line (jarvis_security_level.py):
+    Maximum makes some "auto" and "notify" lines ask. Only ever stricter.
+    Without that module the line is returned unchanged."""
+    try:
+        import jarvis_security_level
+    except Exception:
+        return tier
+    try:
+        got = str(jarvis_security_level.level_tier(action, tier))
+    except Exception:
+        # The level could not be asked: stricter, never looser.
+        return "ask" if tier in ("auto", "notify") and \
+            action in jarvis_security_level.COVERED_ACTIONS else tier
     return got if got in TIERS else "ask"
 
 
