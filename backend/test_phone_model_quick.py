@@ -41,6 +41,7 @@ class PhoneModelQuickTest(unittest.TestCase):
             "download a model",
             "test the speaker on my phone",
             "download a model for my pc",
+            "what model does my phone use",
         ):
             self.assertNotEqual("phone_model", _name(said), said)
 
