@@ -47,6 +47,7 @@ those. The rest are what appears in the list.
 - `jarvis_bench.py`
 - `jarvis_big_coder.py`
 - `jarvis_big_model.py`
+- `jarvis_browser.py`
 - `jarvis_calendar.py`
 - `jarvis_chatbot.py`
 - `jarvis_chatbot_api.py`
