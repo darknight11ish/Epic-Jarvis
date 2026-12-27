@@ -538,10 +538,10 @@ MENUS: tuple = (
     # MenuVisibilityTest/FindAnythingTest must not treat it as a phone menu it
     # cannot reach (OpenPlace.kt has the same decision in PC_ONLY).
     _m("settings.skills-menu", "Skills",
-       "The skills Jarvis may follow: install one, import your Hermes skills, "
-       "turn one off and back on, and edit one.", (DESKTOP,),
+       "The skills Jarvis may follow: check one is safe, install one, import "
+       "your Hermes skills, turn one off and back on, and edit one.", (DESKTOP,),
        names=("skills", "the skills menu", "my skills", "hermes skills",
-              "install a skill")),
+              "install a skill", "check an add-on")),
     # "Data and maths sandbox" (LM-1C, 2026-10-18): the switch that offers the
     # small read-only Python tool to the AI model. A card on the desktop and a
     # row on the phone, both from GET /api/sandbox; the plugin folder

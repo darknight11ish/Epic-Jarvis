@@ -5582,7 +5582,14 @@ def _prepare_pack_inspect(args: dict) -> tuple:
                               "error": f"that pack could not be scanned "
                                        f"({type(exc).__name__})"}),
                 "Inspect a pack")
-    out = {"ok": True, "source": source, "verdict": report.get("verdict"),
+    try:
+        # The plain-words answer to "is it safe, will it work here", which also
+        # reads any code the pack scan refuses without opening.
+        import jarvis_addon_check
+        check_words = str(jarvis_addon_check.check_local(source).get("words") or "")
+    except Exception:                            # noqa: BLE001 - older install
+        check_words = ""
+    out = {"addon_check": check_words, "ok": True, "source": source, "verdict": report.get("verdict"),
            "asked": False, "installed": False, "report": report,
            "sentences": report.get("sentences") or packs.sentences(report),
            "refusal": report.get("refusal") or "",
@@ -17240,7 +17247,9 @@ TOOL_HINTS = {
     "pack_inspect": (r"\binspect\b.*\b(?:pack|skill)\b",
                      r"\bscan\b.*\b(?:pack|skill|zip)\b",
                      r"\b(?:clawhub|hermes)\b",
-                     r"\b(?:pack|skill)\b.*\bsafe\b"),
+                     r"\b(?:pack|skill)\b.*\bsafe\b",
+                     r"\b(?:check|safe)\b.*\b(?:skill|add-?on|plug-?in)\b",
+                     r"\b(?:skill|add-?on|plug-?in)\b.*\bsafe\b"),
     "pack_install": (r"\binstall\b.*\b(?:pack|skill|zip)\b",
                      r"\badd\b.*\b(?:pack|skill)\b.*\b(?:from|folder|zip)\b",
                      r"\b(?:pack|skill)\b.*\binstall\b"),

@@ -36941,6 +36941,8 @@ words and is a patch of its own - `backend/skill-install-note.patch`:
 
 **Phone (2026-12-11):** the phone now calls `GET /api/skills/menu` (only its `off` list, to show turned-off skills) and `POST /api/skills/state` with `{name, on}` (Turn off / Turn on). It never sends `remove`. A failed menu read just hides the "Turned off" list. "What skills and connectors do you have?" is answered by `jarvis_quick.py` (`skills_connectors`) from the skills index, the menu's off list and `jarvis_mcp.reach_status()`.
 | `POST /api/skills/edit` | `{"name", "text"}`: the new `SKILL.md`, scanned and installed through the same path | **ONE** |
+| `POST /api/skills/check` | (2026-12-26, `jarvis_addon_check.py`) `{"source"}`: "is this add-on safe, and will it work here?" A folder or `.zip` on this PC answers at once (200) and writes nothing. A `clawhub:` / `hermes:` name answers 202 `{"state": "working"}` and runs the market check of §197.12. `{"source", "add": true}` installs a checked market skill, turned off. 409 while one is already running. Both apps and Atlas Live's `pack_inspect` answer with the same words | a market name: `skill_market_fetch`; `add`: `modify_own_code`; a local check: none |
+| `GET /api/skills/check` | how the last one went: `state` (`idle`, `working`, `done`), `words` (plain text to show as it is), `headline`, `verdict` (`ok`, `careful`, `dont`), `left_out`, `swapped`, `wont_work`, `can_add`, `source` | none |
 
 `GET /api/skills` (the list) and `POST /api/skills/decide` (removal, with its
 "are you sure?") are unchanged and still the only routes both apps call: the
@@ -41329,7 +41331,15 @@ The owner's choice of 2026-12-19 ("Start all 5", item 3: *"bring in one skill at
 
 **Bounds, all refusals:** 2 MB per ClawHub archive, 512 KB per API answer, 256 KB per file, 40 files, 3 folder levels, 20 seconds per request. One request is one skill; there is no search, catalogue, bulk import, update check or background fetch - a newer version is a new check with its own card.
 
-**What it still refuses.** Everything §197.7 refuses: a skill with a script, a program or a binary is refused by the scan (measured on 2026-12-19: 96 of the 140 Hermes optional skills hold no code file; the other 44 are refused), and its download is deleted. Nothing downloaded is ever run.
+**Fixed rules for what comes down (2026-12-26, the owner's pick; this replaces "a skill with code is refused" for downloads only).** `jarvis_addon_check.adapt_zip` rebuilds the download before it is staged, scanned and pinned, so the card and the install see the same bytes:
+
+- scripts are read by the scanner, then left out; a blocking finding in one refuses the whole skill;
+- a ready-built program (`.exe`, `.dll`, `.jar`, `.pyc` and the like) refuses the whole skill;
+- other non-text files (pictures) are left out;
+- other apps' tool names in the text are swapped by a fixed table (`web_fetch` to `read_web_page`, `read_file` to `file_read`, and so on), and tools Atlas has no match for are named under "Won't work";
+- a short "In Atlas" note is added to `SKILL.md` naming what was left out.
+
+No model rewrites anything. A local folder or `.zip` given to `pack_install` is unchanged: code there is still refused. `market_sha256` still pins the archive as the market served it. A code plug-in cannot run in Atlas and the check says so. A scan looks for known shapes; a harmful instruction in polite, ordinary words passes it. Nothing downloaded is ever run.
 
 **Not measured.** This container cannot reach `clawhub.ai`, so the ClawHub half is proven against a fake network only (`backend/test_skill_import.py`); the Hermes half was also run once against the real `raw.githubusercontent.com` (with the folder listing read from a local clone), and `hermes:productivity/decision-questionnaire` checked clean and installed OFF. Nothing was run on the owner's PC.
 

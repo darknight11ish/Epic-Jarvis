@@ -4761,7 +4761,7 @@
            the card, and in the picker's own words. -->
       <section class="card" id="skills-menu">
         <h2>Skills</h2>
-        <p class="note">A skill is a folder with a SKILL.md in it - instructions Atlas reads and follows when one fits. Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC. A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all. Turning a skill off and removing one - installed or turned off - happen at once. Nothing is downloaded from anywhere: the only places a skill can come from are a folder or a .zip on this PC, or your own Hermes folder.</p>
+        <p class="note">A skill is a folder with a SKILL.md in it - instructions Atlas reads and follows when one fits. Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC. A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all. Turning a skill off and removing one - installed or turned off - happen at once. Skills come from a folder or a .zip on this PC, your own Hermes folder, or one ClawHub or Hermes skill you name under "Check an add-on first".</p>
 
         <p class="state" id="sk-state" role="status">Asking Atlas…</p>
 
@@ -4781,6 +4781,24 @@
           <p class="note" id="sk-hermes-root" hidden></p>
           <ul class="sc-cards" id="sk-import-list"></ul>
           <p class="note" id="sk-import-note" hidden></p>
+
+          <h3 class="subhead">Check an add-on first</h3>
+          <!-- "Is this safe, and will it work here?" (2026-12-26,
+               jarvis_addon_check.py, /api/skills/check). Code is read and never
+               run. A market name asks on one card before anything is
+               downloaded; adding it asks on a second, and it lands off. -->
+          <p class="note">Type a ClawHub or Hermes skill (clawhub:name or hermes:name), or choose a folder or .zip. Atlas says whether it looks OK and what would not work here. It never runs anything in it.</p>
+          <label class="field">
+            <span>Add-on to check</span>
+            <input id="sk-check-source" type="text" spellcheck="false" autocomplete="off" placeholder="clawhub:name">
+          </label>
+          <div class="row">
+            <button class="btn small" id="sk-check" type="button">Check</button>
+            <button class="btn small" id="sk-check-folder" type="button">Folder…</button>
+            <button class="btn small" id="sk-check-zip" type="button">.zip…</button>
+          </div>
+          <div id="sk-check-words"></div>
+          <button class="btn small" id="sk-check-add" type="button" hidden>Add it (turned off)</button>
 
           <h3 class="subhead">Creator mode - things waiting</h3>
           <!-- Creator mode (2026-11-09, Wave 13; the owner's ruling that its

@@ -1312,6 +1312,11 @@ SHIPPED = (
     # runs, updates or bulk-imports anything. No route and no patch: the doors
     # are the pack_inspect / pack_install chat tools.
     "jarvis_skill_import.py",
+    # "Is this add-on safe, and will it work here?" (jarvis_addon_check.py,
+    # 2026-12-26, the owner's "Fixed rules"): a plain-words check of a skill,
+    # and the adapted copy the market import installs - code left out, other
+    # apps' tool names swapped. Its routes ride on jarvis_skill_menu's.
+    "jarvis_addon_check.py",
     # The owner's uncensored opt-ins, both halves (2026-10-10, Decision 5):
     # ONE clearly-labelled opt-in for fiction and role-play that is never the
     # everyday assistant and never a default, AND the abliterated models
