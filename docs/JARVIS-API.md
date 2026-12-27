@@ -7322,7 +7322,7 @@ message or after five minutes, and a half written message in the box is kept.
 [{id, label}]}]}`; `POST /api/answer-buttons` takes ONE key per body
 (`{"count": "3"}`) and answers `{"ok", "said", ...state}`, or 400 for a key or
 value it does not know. Same token and origin checks as `/api/answer-style`,
-whose install() adds both routes. Eight keys, all cardless:
+whose install() adds both routes. Twelve keys, all cardless:
 
 | key | values (default first) | what it does |
 |---|---|---|
@@ -7334,6 +7334,17 @@ whose install() adds both routes. Eight keys, all cardless:
 | other | on, off | on: choices carry `"other": "Something else"` |
 | kinds | all, choices | choices: no slider and no Do it / Not now |
 | layout | auto, row, list | sent as `"layout"`; auto stacks choices and puts the rest side by side |
+| again | on, off | the answer's menu offers Try again, Shorter, Simpler, More detail (newest answer only) |
+| follow | off, on | those four also sit in a small row under the newest answer |
+| reply | on, off | Reply in the menu, Edit under your messages, Reply to part |
+| side | on, off | "Side chat from here" in the menu: `POST /api/history/fork` up to that answer |
+
+The last four (the quiet chat tools, 2026-12-26) never reach the model. The
+state also carries `"follow_ups": [{id, label, send}]`: the words each of those
+buttons sends as the owner's next typed message, each saying not to act again. An
+app whose PC sends no `follow_ups` shows none of the new tools. The PC's main
+window reads this route (`hud_get`) and branches through `hud_history_act`
+(`fork`, the turn's number in `other`).
 
 So a choices line can read `{"kind":"choices","options":["Rome","Paris","Oslo"],
 "pick":0,"other":"Something else","layout":"row"}`; up to six options. The apps
@@ -7341,12 +7352,13 @@ draw the pick with a star, and "Something else" sends nothing - it only clears
 the row (the desktop also puts the cursor in the box). Count, detail, pick and
 often add one sentence to the style note before the newest question, never on
 a spoken turn, and nothing when all four are on auto. Chat: "turn off/on answer
-buttons", and with standing words ("always", "from now on", "every time") "give
+buttons", "turn off/on" the "follow up buttons", "try again buttons", "edit and
+reply buttons" or "side chats", and with standing words ("always", "from now on", "every time") "give
 me 3 options", "give me choices more often", "options less often", "pros and
 cons for each option", "just the option names", "short options", "recommend an
 option", "don't recommend an option"; plain "give me 3 options" stays a request
 for the current answer. The
-settings registry has the same eight rows (`answer_buttons_<key>`), so
+settings registry has the same twelve rows (`answer_buttons_<key>`), so
 `change_setting` and "what is the answer button arrangement?" work too.
 
 **Asking before a big task** (2026-12-16, `jarvis_big_ask.py`, the owner's pick

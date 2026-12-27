@@ -14,6 +14,24 @@
     ]
   },
   {
+    "id": "chat-tools",
+    "group": "Talking",
+    "title": "Ask again, reply, or start a side chat from an answer",
+    "what": "From an answer's menu: Try again, Shorter, Simpler, More detail, Reply, and Side chat from here, which copies the chat up to that answer into a new one and leaves the original as it was. An optional small row under the newest answer offers the same four ways of asking again.",
+    "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+    "asks": "Nothing. A button only types words or copies your own chat.",
+    "limit": "A side chat needs chat history on, because it is made from the kept chat. The Jarvis bar does not have these yet.",
+    "surface": "both",
+    "covers": [],
+    "aliases": [
+      "try again button",
+      "shorter and simpler buttons",
+      "follow up buttons",
+      "side chat",
+      "reply to a message"
+    ]
+  },
+  {
     "id": "prompt-coach",
     "group": "Talking",
     "title": "Check a prompt before you send it",

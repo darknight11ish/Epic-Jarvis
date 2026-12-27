@@ -11934,6 +11934,25 @@ _AB_NOPICK = re.compile(
     r"(?:an?\s+|any\s+|your\s+)?(?:option|choice|pick)s?")
 
 
+#: The quiet chat tools (2026-12-26): "turn off the follow up buttons".
+_AB_TOOLS = (
+    ("follow", r"(?:the\s+)?follow(?:\s*-?\s*)up\s+buttons"),
+    ("again", r"(?:the\s+)?(?:try\s+again|shorter\s+and\s+simpler|redo)\s+buttons"),
+    ("reply", r"(?:the\s+)?(?:edit\s+and\s+reply|reply\s+and\s+edit|edit)\s+buttons"),
+    ("side", r"(?:the\s+)?side\s+chats?(?:\s+buttons?)?"),
+)
+_AB_TOOL_RX = tuple(
+    (key, value, re.compile(rx))
+    for key, thing in _AB_TOOLS
+    for value, rx in (
+        ("off", r"(?:please\s+)?(?:turn\s+off|switch\s+off|disable|hide|stop\s+showing|remove)\s+"
+                + thing + r"|(?:please\s+)?turn\s+" + thing + r"\s+off"),
+        ("on", r"(?:please\s+)?(?:turn\s+on|switch\s+on|enable|show|bring\s+back)\s+"
+               + thing + r"|(?:please\s+)?turn\s+" + thing + r"\s+(?:back\s+)?on"),
+    )
+)
+
+
 def _answer_buttons_cmd(s: str, *, standing: bool = False) -> Optional[Intent]:
     """The everyday sentences for the answer buttons' choices, or None.
 
@@ -11953,6 +11972,9 @@ def _answer_buttons_cmd(s: str, *, standing: bool = False) -> Optional[Intent]:
         return pick("show", "off")
     if _AB_ON.fullmatch(text):
         return pick("show", "on")
+    for key, value, rx in _AB_TOOL_RX:
+        if rx.fullmatch(text):
+            return pick(key, value)
     if not standing:
         return None
     m = _AB_COUNT.fullmatch(text)

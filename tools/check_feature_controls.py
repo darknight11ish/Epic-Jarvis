@@ -836,13 +836,15 @@ def main(argv=None):
     # 2026-12-26: the two joined together (batched), 109 -> 110.
     # 2026-12-26 (reading only new or changed things): the Reading new things
     # row joined as Switchable/Adjustable - three named choices on a Settings
-    # card on both apps, changed by asking. 61 + 1 -> 62; 197 features.
+    # card on both apps, changed by asking. 61 + 1 -> 62.
     # Measured, not chosen.
     # Both together (batched with reading new things): 62 switchable, 110 command-only; 201 features.
     # 2026-12-26: reading texts joined as Command-Only (the switch is the phone's
     # own, because Android asks for the permission there), 106 -> 107.
+    # 2026-12-26: the quiet chat tools joined as Switchable (four typed
+    # switches with the answer buttons), 62 -> 63; 198 features.
     expected_label_counts = {
-        LAB_SWITCH: 62, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_SWITCH: 63, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 111, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

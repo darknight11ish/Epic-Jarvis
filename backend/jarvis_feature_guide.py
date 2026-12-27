@@ -3665,6 +3665,10 @@ PC_ONLY_FEATURES = {"calendar", "phone-notifications", "phone-watch",
 #: Used by control_matrix() and the checker: a phrase is this feature's words
 #: only when it resolves to one of its OWN settings, not to a section-mate's.
 OWN_CONTROLS = {
+    # The quiet chat tools (2026-12-26): four named choices of the answer
+    # buttons, which no section cover can name without their section-mates.
+    "chat-tools": (("answer_buttons_again", "answer_buttons_follow",
+                    "answer_buttons_reply", "answer_buttons_side"), ("settings_choice",), {}),
     "animal-options": ((), ("animal_switch", "animal_sky", "animal_weather"), {}),
     "approvals": ((), ("settings_card_mode",), {}),
     "attention-budget": ((), ("settings_budget",), {}),
@@ -3958,8 +3962,10 @@ def _build_matrix() -> list:
                         adjust.append({"place": sid, "phrase": phrase,
                                        "intent": intent, "kind": kind})
         if R is not None:
+            # A row with no section may still own named choices outright.
+            own_choices = () if places else OWN_CONTROLS.get(fid, ((), (), {}))[0]
             for choice in R.CHOICE_SETTINGS:
-                if choice.where not in places:
+                if choice.where not in places and choice.key not in own_choices:
                     continue
                 options = choice.options()
                 if not options:
@@ -4086,6 +4092,7 @@ EXAMPLE_PHRASES = {
     "typing": "what is the weather today",
     "talk-button": "start listening",
     "read-aloud": "read that out loud",
+    "chat-tools": "turn on the follow up buttons",
     "interrupt": "stop talking",
     "coming-up": "what is coming up",
     "today": "what is on today",

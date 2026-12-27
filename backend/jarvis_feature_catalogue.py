@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 197 rows from features/features.json.
+The owner's feature list, as data: 198 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7564a51199b36b0d7cf3fe2d6653240816e062ef4e1f4e8a8fe67948c3e0d9bf); the apps' Features pages read their own
+`features/features.json` (sha256 040b01c18afe7ccb4352c6fad3a4fe8ea52e5bf5e295c9c372ae4538c1f0a8ac); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7564a51199b36b0d7cf3fe2d6653240816e062ef4e1f4e8a8fe67948c3e0d9bf"
+SOURCE_SHA256 = "040b01c18afe7ccb4352c6fad3a4fe8ea52e5bf5e295c9c372ae4538c1f0a8ac"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -31,6 +31,18 @@ FEATURES = (
         "limit": "The answer comes from a model running on your own PC, so a long answer can take a while.",
         "surface": "both",
         "aliases": ["type a question and jarvis answers in the box"],
+        "covers": [],
+    },
+    {
+        "id": "chat-tools",
+        "group": "Talking",
+        "title": "Ask again, reply, or start a side chat from an answer",
+        "what": "From an answer's menu: Try again, Shorter, Simpler, More detail, Reply, and Side chat from here, which copies the chat up to that answer into a new one and leaves the original as it was. An optional small row under the newest answer offers the same four ways of asking again.",
+        "where": "On the PC's main window, the small arrow under an answer; on the phone, the arrow beside Atlas on an answer. The switches are in Settings, How Jarvis talks, Answer buttons, or say for example turn on the follow up buttons.",
+        "asks": "Nothing. A button only types words or copies your own chat.",
+        "limit": "A side chat needs chat history on, because it is made from the kept chat. The Jarvis bar does not have these yet.",
+        "surface": "both",
+        "aliases": ["try again button", "shorter and simpler buttons", "follow up buttons", "side chat", "reply to a message"],
         "covers": [],
     },
     {
@@ -602,6 +614,17 @@ FEATURES = (
         "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
         "surface": "both",
         "covers": ["settings.search-everywhere", "documents-and-search"],
+    },
+    {
+        "id": "reading-new",
+        "group": "Memory",
+        "title": "Read only new or changed things",
+        "what": "Atlas keeps one list of what it has already read on your PC, so a second look reads only new or changed things. Today that is photo search; other kinds of reading will join the same list.",
+        "where": "Settings, Reading new things: when it looks, what happens when it finds something, and for each kind pause it, leave a folder out, look now or forget. You can also say \"set reading new things to only when I ask\".",
+        "asks": "No card. Nothing here lets Atlas read more than each thing's own switch already allows.",
+        "limit": "Only what is already switched on is read. What was read and made from it stays sealed on your PC. Forget also drops any correction you made.",
+        "surface": "both",
+        "covers": ["settings.reading-new", "documents-and-search"],
     },
     {
         "id": "chat-tags",
@@ -1331,25 +1354,13 @@ FEATURES = (
         "covers": ["settings.devices", "phone-pairing", "home-overview"],
     },
     {
-        "id": "read-texts",
-        "group": "Phone",
-        "title": "Read your text messages",
-        "what": "Atlas reads your phone's text messages when you ask (\"read my texts\", \"what did Mom text me\"), and can reread them on a schedule you set (\"check my texts every 3 hours\"), telling you only who texted. Tell it to skip people (\"don't read texts from Alex\") and it leaves them out.",
-        "where": "Phone: Settings, Reading texts, to switch it on. Then ask in chat or Atlas Live from either app.",
-        "asks": "Off by default. Android asks you for the text permission when you switch it on, and a schedule raises one card. Stopping is instant.",
-        "limit": "Text messages only, not chat apps or picture messages. One-time codes are hidden. The model on your PC sees them, never a cloud one, and nothing in them is learned or acted on.",
-        "surface": "both",
-        "aliases": ["reads my texts", "text messages", "check my texts on a schedule"],
-        "covers": [],
-    },
-    {
         "id": "phone-notifications",
         "group": "Phone",
         "title": "Let Jarvis read phone notifications",
         "what": "Jarvis may read the notifications of the apps you choose, so you can ask what came in. A digest counts what came in over the last day, by app, without repeating what any notification said: ask \"what did I miss on my phone\" in chat, or turn on one quiet daily digest note, in the morning or the evening.",
         "where": "Settings, Phone notifications. The digest is in the same card, under Notification digest.",
         "asks": "Off by default. Turning it on raises one card; turning it off is instant.",
-        "limit": "Only the apps you choose, never banking. One-time codes are hidden before anything reaches the model, and it never makes Jarvis act. Never text messages (reading texts is its own switch), and Jarvis never replies or sends.",
+        "limit": "Only the apps you choose, never banking. One-time codes are hidden before anything reaches the model, and it never makes Jarvis act. Never text messages, and Jarvis never replies or sends.",
         "surface": "phone",
         "surface_reason": "A Windows desktop has no equivalent to \"which app posted a notification, and what did it say\": NotificationListenerService is an Android concept (docs/ARCHITECTURE.md section 8).",
         "aliases": ["reads the notifications of apps i choose on my phone", "notification digest", "what did i miss on my phone"],

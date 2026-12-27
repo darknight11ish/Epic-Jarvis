@@ -2484,6 +2484,22 @@ def set_answer_buttons_layout(value, *, peer=None, local=None) -> Outcome:
     return _set_answer_buttons("layout", value)
 
 
+def set_answer_buttons_again(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("again", value)
+
+
+def set_answer_buttons_follow(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("follow", value)
+
+
+def set_answer_buttons_reply(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("reply", value)
+
+
+def set_answer_buttons_side(value, *, peer=None, local=None) -> Outcome:
+    return _set_answer_buttons("side", value)
+
+
 # --------------------------------------------------------------------------
 #   The desktop Settings page's own switch rows (2026-10-09): every
 #   `<label class="toggle">` in jarvis-desktop/src/settings.html, in the
@@ -7312,6 +7328,29 @@ CHOICE_SETTINGS: tuple = (
         "notifications", dict(_CHECKIN_EVERY_CHOICES), set_checkin_every,
         "how often Atlas looks at your check-in list (every hour up to once a day)",
     ),
+    # THE QUIET CHAT TOOLS (2026-12-26): each one off or on by asking.
+    ChoiceSetting(
+        "answer_buttons_again",
+        ("the try again buttons", "try again buttons",
+         "the shorter and simpler buttons"),
+        "manner", _answer_buttons_choices("again"), set_answer_buttons_again,
+        "whether an answer's menu offers Try again, Shorter, Simpler and More detail"),
+    ChoiceSetting(
+        "answer_buttons_follow",
+        ("the follow up buttons", "follow up buttons", "follow-up buttons"),
+        "manner", _answer_buttons_choices("follow"), set_answer_buttons_follow,
+        "whether the newest answer also shows those follow-up buttons under it"),
+    ChoiceSetting(
+        "answer_buttons_reply",
+        ("the edit and reply buttons", "edit and reply buttons",
+         "the reply and edit buttons"),
+        "manner", _answer_buttons_choices("reply"), set_answer_buttons_reply,
+        "whether messages show Edit and Reply buttons"),
+    ChoiceSetting(
+        "answer_buttons_side",
+        ("the side chat button", "side chat button", "side chats from an answer"),
+        "manner", _answer_buttons_choices("side"), set_answer_buttons_side,
+        "whether an answer's menu offers Side chat from here"),
     # HOW MUCH OF A CHAT IS READ AGAIN (2026-12-13, the owner's "bigger chat
     # history"). The row lives in jarvis_limits (both apps' Limits screens draw
     # it); this gives chat and Atlas Live the same door. Every name keeps
@@ -9230,7 +9269,17 @@ def changeable_settings() -> dict:
 
     # The named-choice settings (2026-10-22): each row is ONE setting with a
     # list of values, so the count is one per row - never the number of choices.
+    # The buttons on answers are one family here (2026-12-26): named one by
+    # one, they made this answer too long to reach the owner whole.
+    buttons = [c for c in CHOICE_SETTINGS if c.key.startswith("answer_buttons_")]
+    if buttons:
+        rows.append((f"{len(buttons)} settings for the buttons on answers (tap-to-answer "
+                     "choices, Try again and follow-ups, Reply and side chats)",
+                     SECTION_PLAIN.get(buttons[0].where or "", "")))
+        total += len(buttons)
     for choice in CHOICE_SETTINGS:
+        if choice in buttons:
+            continue
         rows.append((choice.describe or choice.key,
                      SECTION_PLAIN.get(choice.where or "", "")))
         total += 1
