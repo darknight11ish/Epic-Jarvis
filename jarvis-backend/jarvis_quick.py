@@ -58309,6 +58309,14 @@ _PS_STATUS = re.compile(r"^\W*(?:how(?:'s|\s+is)\s+(?:the\s+|my\s+)?photo\s+inde
 _PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?photo\s+(?:index|search\s+index|descriptions)\s*[.!]*$", re.I)
 
 
+# Reading new things (2026-12-26, jarvis_reading_log): the few sentences the
+# generic "set <setting> to <value>" does not cover.
+_PS_REDO = re.compile(r"^\W*(?:please\s+)?(?:redo|re-do|update)\s+(?:my\s+|the\s+)?photo\s+descriptions\s*[.!]*$"
+                      r"|^\W*(?:please\s+)?describe\s+my\s+old\s+photos\s+again\s*[.!]*$", re.I)
+_PS_CORRECT = re.compile(r"^\W*(?:please\s+)?(?:change|correct|fix)\s+the\s+description\s+of\s+(?:the\s+)?"
+                         r"(?:photo\s+|picture\s+)?(.{1,120}?)\s+to\s*:?\s+(.{3,400}?)\s*$", re.I)
+
+
 def _photo_search_phrase(text) -> Optional[Intent]:
     try:
         head = str(text or "").strip()
@@ -58317,6 +58325,12 @@ def _photo_search_phrase(text) -> Optional[Intent]:
         for rx, do in ((_PS_INDEX, "index"), (_PS_STOP, "stop"), (_PS_STATUS, "status"), (_PS_FORGET, "forget")):
             if rx.match(head):
                 return Intent("photo_search", {"do": do})
+        if _PS_REDO.match(head):
+            return Intent("photo_search", {"do": "redo"})
+        m = _PS_CORRECT.match(head)
+        if m and "." in m.group(1):               # a file name, not "the description of my week"
+            return Intent("photo_search", {"do": "correct", "query": m.group(1),
+                                           "text": m.group(2).strip("\"'")})
         m = _PS_FIND.match(head)
         if m:
             q = next((g for g in m.groups() if g), "").strip()
@@ -58334,7 +58348,9 @@ def _run_photo_search(f: dict) -> Result:
     except Exception:                                        # noqa: BLE001 - older PC
         return Result("Photo search is not on this backend yet.", "photo_search", private=True)
     f = f or {}
-    return Result(PS.chat(f.get("do") or "status", f.get("query") or ""), "photo_search", private=True)
+    more = {"text": f["text"]} if f.get("text") else {}
+    return Result(PS.chat(f.get("do") or "status", f.get("query") or "", **more), "photo_search",
+                  private=True)
 
 
 # Deep research (2026-12-12): a report with sources, behind TWO approval cards (search words, then

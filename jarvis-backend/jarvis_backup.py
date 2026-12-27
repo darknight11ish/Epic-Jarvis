@@ -751,6 +751,8 @@ DB_BUSY_TIMEOUT_S = 10.0
 #: reversal and the reason are recorded in docs/DECISIONS.md; do not "restore"
 #: the exclusion without his word.
 NOT_BACKED_UP = {
+    # The reading log (2026-12-26, jarvis_reading_log.py).
+    "reading-log.db": "sealed with a key in this PC's Credential Manager that a backup does not carry, so a copy could not be opened; the next look reads again",
     "agents.db": "template tables the modules recreate; empty today (0 rows)",
     "audit.db": "a security trail, not memory; restoring a stale one misleads",
     "digest.db": "generated digests, re-made from data that is backed up",
