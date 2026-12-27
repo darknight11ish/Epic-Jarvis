@@ -226,7 +226,11 @@ def t_markup_matches():
               "coaching", "action-rules",
               # 2026-12-26: the phone's "Reading texts" switch - phone only and
               # always drawn, so it can never be hidden while it is on.
-              "read-texts"}
+              "read-texts",
+              # 2026-12-26: the welcome setup is step 2 of "Start here", so like
+              # "first-run" the desktop card is never hidden. The phone draws it
+              # inside the setup-questionnaire row, which is never hideable.
+              "welcome-setup"}
     for s in R.SECTIONS:
         check(f"registry section {s.id} has a menu", M.menu("settings." + s.id) is not None or s.id in inside)
 
