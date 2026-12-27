@@ -128,8 +128,9 @@ class PhoneFallback(
     suspend fun answer(
         question: String,
         system: String = PhoneFallbackWords.SYSTEM,
-        onTool: (PhoneSuggest.Tool) -> Unit = {},
         picture: ByteArray? = null,
+        // Last, so a caller can hand it as a trailing lambda.
+        onTool: (PhoneSuggest.Tool) -> Unit = {},
     ): String? = answerPlain(question, system, picture)?.let { reply ->
         // The tool line is for the app, never shown (offline/PhoneSuggest.kt).
         val (words, tool) = PhoneSuggest.split(reply)

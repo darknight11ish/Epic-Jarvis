@@ -13764,7 +13764,7 @@ object JarvisRuntime {
         } else {
             phoneSystem(app) + "\n" + com.jarvis.client.localai.PhonePhotos.SYSTEM_LINE
         }
-        return runCatching { phoneFallback(app).answer(question, system, onTool, photo) }.getOrNull()
+        return runCatching { phoneFallback(app).answer(question, system, photo, onTool) }.getOrNull()
             .also { if (_notice.value == com.jarvis.client.localai.PhoneFallbackWords.WORKING) _notice.value = null }
     }
 
