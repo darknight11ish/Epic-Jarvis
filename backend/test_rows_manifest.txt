@@ -70,6 +70,7 @@ bool search_everywhere_chats
 bool search_everywhere_facts
 bool search_everywhere_files
 bool search_everywhere_notes
+bool search_chats_by_meaning
 bool second_card_combined
 bool second_card_suggest_correction
 bool second_card_suggest_struggle
@@ -139,6 +140,7 @@ bool-no-toggle search_everywhere_chats
 bool-no-toggle search_everywhere_facts
 bool-no-toggle search_everywhere_files
 bool-no-toggle search_everywhere_notes
+bool-no-toggle search_chats_by_meaning
 bool-no-toggle second_card_combined
 bool-no-toggle second_card_suggest_correction
 bool-no-toggle second_card_suggest_struggle

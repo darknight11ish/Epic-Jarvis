@@ -826,6 +826,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     styles += _install_hands_off(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body)
+    styles += _install_unified_search(handler_cls, origin_ok, token_ok, read_body)
     styles += _install_reading(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_setting_preview(handler_cls, origin_ok, token_ok, read_body)
@@ -958,6 +959,18 @@ def _install_reading(handler_cls, origin_ok, token_ok, read_body) -> str:
     except Exception as exc:
         return (f"\n  reading    NOT ON ({type(exc).__name__}) - the reading settings are off until "
                 "jarvis_reading_log.py is back: run apply-patches.ps1 again")
+
+
+def _install_unified_search(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """One search box (jarvis_unified_search.py, 2026-12-27): GET and POST
+    /api/find and POST /api/find/settings. Never raises."""
+    try:
+        import jarvis_unified_search
+        return "\n" + jarvis_unified_search.install(handler_cls, origin_ok=origin_ok,
+                                                    token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  find       NOT ON ({type(exc).__name__}) - the search box is off until "
+                "jarvis_unified_search.py is back: run apply-patches.ps1 again")
 
 
 def _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body) -> str:

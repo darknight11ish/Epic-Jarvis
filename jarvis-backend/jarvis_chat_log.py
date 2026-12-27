@@ -1660,6 +1660,19 @@ class ChatLog:
                   " PRIMARY KEY (conversation_id, idx))")
         c.execute("CREATE INDEX IF NOT EXISTS conversations_updated"
                   " ON conversations (updated)")
+        # Meaning fingerprints for search (2026-12-27, jarvis_chat_meaning.py):
+        # sealed numbers, never words. The triggers drop them the moment their
+        # message is deleted, rewritten or replaced, whatever path does it.
+        c.execute("CREATE TABLE IF NOT EXISTS chat_vectors ("
+                  " conversation_id TEXT NOT NULL, idx INTEGER NOT NULL,"
+                  " part INTEGER NOT NULL, model TEXT NOT NULL, v BLOB,"
+                  " PRIMARY KEY (conversation_id, idx, part, model))")
+        for name, when, row in (("del", "DELETE", "OLD"), ("ins", "INSERT", "NEW"),
+                                ("upd_old", "UPDATE", "OLD"), ("upd_new", "UPDATE", "NEW")):
+            c.execute(f"CREATE TRIGGER IF NOT EXISTS chat_vectors_{name}"
+                      f" AFTER {when} ON turns BEGIN"
+                      f" DELETE FROM chat_vectors WHERE conversation_id = {row}.conversation_id"
+                      f" AND idx = {row}.idx; END")
         self._migrate(c)
 
     def _migrate(self, c) -> None:

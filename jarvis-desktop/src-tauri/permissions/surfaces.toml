@@ -435,6 +435,9 @@ permissions = [
 identifier = "quickbar-surface"
 description = "Everything the spotlight quickbar calls: streaming, its own window geometry, clipboard and external links."
 permissions = [
+  # One search (2026-12-27): the bar's "Search my stuff" button. A read whose
+  # answer is shown on screen only.
+  "allow-unified-search",
   # READ-ONLY. The spotlight's primer prints the global combinations, and they
   # are configurable now — so it has to read them rather than hardcode them, or
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
@@ -892,6 +895,9 @@ permissions = [
   # a switch only narrows or restores what a private, screen-only search reads.
   "allow-get-search-everywhere",
   "allow-set-search-everywhere",
+  # "Find old chats by meaning" (2026-12-27): a read and one switch, no card.
+  "allow-get-find-settings",
+  "allow-set-chats-by-meaning",
   # "Reading new things" (2026-12-26; backend jarvis_reading_log.py): what
   # Atlas reads in the background and when. No card and never held on a stale
   # link: nothing here lets it read more than each source's own switch allows.

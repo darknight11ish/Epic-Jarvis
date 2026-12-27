@@ -1834,6 +1834,11 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
+            // One search (2026-12-27, the same file): the bar's "Search my
+            // stuff" (a read, on screen only) and the chats-by-meaning switch.
+            search_everywhere::unified_search,
+            search_everywhere::get_find_settings,
+            search_everywhere::set_chats_by_meaning,
             // Settings' "Reading new things" (2026-12-26; backend
             // jarvis_reading_log.py): what Atlas reads in the background (a
             // read) and ONE change. No card, never held on a stale link.
