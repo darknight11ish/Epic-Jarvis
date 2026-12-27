@@ -2,8 +2,8 @@
  "schema": 1,
  "repo": "darknight11ish/Epic-Jarvis",
  "public": true,
- "ref": "18dc56000c043a19f84e303cb5f45e645ae55af2",
- "built_at": "2026-12-26T09:13:04-08:00",
+ "ref": "934931fae2cf0752e453703000af6d3ce6fddf60",
+ "built_at": "2026-12-26T19:12:23-08:00",
  "version": "0.2.0",
  "generated_by": "tools/gen_self_code_map.py",
  "about": "A map of Jarvis's own code as it stood at this commit: the major parts, the files each part owns, the module to start reading for each, and the suites and documents that go with it. It names code; it does not hold code and it runs nothing.",
@@ -1046,6 +1046,7 @@
     "backend/jarvis-android-gradlew.bat",
     "backend/jarvis_android_builder.py",
     "backend/jarvis_android_control.py",
+    "backend/jarvis_browser.py",
     "backend/jarvis_devices.py",
     "backend/jarvis_find_phone.py",
     "backend/jarvis_phone_apps.py",
@@ -2642,7 +2643,7 @@
     "server/jarvis_mobile_ws.py",
     "server/test_jarvis_mobile_ws.py"
    ],
-   "file_count": 1598,
+   "file_count": 1599,
    "key_modules": [
     {
      "path": "backend/jarvis_android_control.py",
@@ -2666,7 +2667,8 @@
     "backend/test_devices.py",
     "backend/test_find_phone.py",
     "backend/test_phone_app_allowlist.py",
-    "backend/test_token_store.py"
+    "backend/test_token_store.py",
+    "backend/test_browser.py"
    ],
    "docs": [
     "docs/ARCHITECTURE.md",
@@ -5133,6 +5135,7 @@
     "backend/test_briefing.py",
     "backend/test_briefing_gaps.py",
     "backend/test_broker_registry_pin.py",
+    "backend/test_browser.py",
     "backend/test_browser_control.py",
     "backend/test_browser_control_live.py",
     "backend/test_browser_engine.py",
@@ -6109,7 +6112,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 1127,
+   "file_count": 1128,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -6159,11 +6162,15 @@
     "changelog.d/2026-12-25-story-desk.md",
     "changelog.d/2026-12-26-chat-topic-notes.md",
     "changelog.d/2026-12-26-email-notes.md",
+    "changelog.d/2026-12-26-ipad-browser.md",
     "changelog.d/2026-12-26-phone-model-setup-button.md",
     "changelog.d/2026-12-26-reading-log-photos.md",
     "changelog.d/2026-12-26-reading-only-new-design.md",
+    "changelog.d/2026-12-26-screen-tidy.md",
+    "changelog.d/2026-12-26-story-chat-wording.md",
     "changelog.d/README.md",
     "decisions.d/2026-12-25-story-desk.md",
+    "decisions.d/2026-12-26-browser-access-and-voice.md",
     "decisions.d/2026-12-26-chat-topic-notes.md",
     "decisions.d/2026-12-26-email-notes.md",
     "decisions.d/2026-12-26-phone-model-setup-button.md",
@@ -6275,6 +6282,7 @@
     "docs/DEPLOY.md",
     "docs/DEPS-TESTS-CI-AUDIT-2026-09-26.md",
     "docs/DESIGN-5C-SIGNED-TYPED-PHONE-JOBS.md",
+    "docs/DESIGN-BROWSER-APPROVALS.md",
     "docs/DESIGN-ENCRYPT-REMAINING-PRIVATE-FILES-2026-12-10.md",
     "docs/DESIGN-PHONE-LIVE-STREAM.md",
     "docs/DESIGN-PRICE-RADAR.md",
@@ -6749,7 +6757,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 599,
+   "file_count": 604,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -7684,6 +7692,7 @@
     "jarvis-backend/jarvis_big_model.py",
     "jarvis-backend/jarvis_brain_reads.py",
     "jarvis-backend/jarvis_briefing.py",
+    "jarvis-backend/jarvis_browser.py",
     "jarvis-backend/jarvis_browser_control.py",
     "jarvis-backend/jarvis_browser_engine.py",
     "jarvis-backend/jarvis_calendar.py",
@@ -8100,7 +8109,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 497,
+   "file_count": 498,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -8130,111 +8139,111 @@
  ],
  "recent_commits": [
   {
+   "sha": "934931fae2cf0752e453703000af6d3ce6fddf60",
+   "date": "2026-12-26",
+   "subject": "Merge pull request #2525 from darknight11ish/claude/reading-log-photos"
+  },
+  {
+   "sha": "8afd6177c74efec41386a454a34a44a7691e9665",
+   "date": "2026-12-26",
+   "subject": "Merge pull request #2493 from darknight11ish/claude/loving-hawking-sq117d"
+  },
+  {
+   "sha": "10a5af027f6e7f726dab9189e2fc773c500870cb",
+   "date": "2026-12-26",
+   "subject": "Phone tests: position pins, menu count and search words for Reading new things"
+  },
+  {
+   "sha": "b235f277702a751c9f042ed4c3dd6021fc6a759b",
+   "date": "2026-12-26",
+   "subject": "List the reading log's scheduler kinds in the schedule contract"
+  },
+  {
+   "sha": "198ad1aa3381e55a5a05c0164e3b3e496ac41699",
+   "date": "2026-12-26",
+   "subject": "Keep the reading log out of backups: its key stays on this PC"
+  },
+  {
+   "sha": "b954f8455622eec741f687ba6ebe23fbb9e05c82",
+   "date": "2026-12-26",
+   "subject": "Merge pull request #2492 from darknight11ish/claude/story-desk"
+  },
+  {
+   "sha": "5fa03fcb059b5ae015b5b847763a4c6eb20e818c",
+   "date": "2026-12-26",
+   "subject": "Read only new or changed photos, with a Reading new things card in both apps"
+  },
+  {
+   "sha": "a6d1a882cd1c40b769dd6be916de4814713b2af1",
+   "date": "2026-12-26",
+   "subject": "Learn a browser's mesh name only for a request with a real device key, and cap the list"
+  },
+  {
+   "sha": "f8a796cdbaf93c8beadfab3edf165c56edec3cc6",
+   "date": "2026-12-26",
+   "subject": "Record the new browser module where the checks look for it"
+  },
+  {
+   "sha": "64fceae5511bf23e6ea81663c8e498ff889a5e7f",
+   "date": "2026-12-26",
+   "subject": "test_browser: use the published base when the staged folder has no server"
+  },
+  {
+   "sha": "b1e5b1c0b0d8b88c05852e615d455cf4aba978b3",
+   "date": "2026-12-26",
+   "subject": "Screen tidy-ups noted; phone pictures of Settings and the PC-off home screen"
+  },
+  {
+   "sha": "4eb0d4182f31442e00e7fa503ad4c037efed070f",
+   "date": "2026-12-26",
+   "subject": "Settings: put each jump-list heading above its links"
+  },
+  {
+   "sha": "addc01d7d832ba6c2779f6360f7743a6192bff73",
+   "date": "2026-12-26",
+   "subject": "Phone: the check-in tree no longer draws over the words around it"
+  },
+  {
+   "sha": "c277293efa650e7a3461476a63cf014612e9f9d3",
+   "date": "2026-12-26",
+   "subject": "Merge remote-tracking branch 'origin/main' into claude/loving-hawking-sq117d"
+  },
+  {
+   "sha": "2ba1d6614b1e64d08f2906e721cd43473b43529e",
+   "date": "2026-12-26",
+   "subject": "Let a browser with no app sign in to Atlas, and talk to it over https"
+  },
+  {
    "sha": "18dc56000c043a19f84e303cb5f45e645ae55af2",
    "date": "2026-12-26",
    "subject": "Merge pull request #2490 from darknight11ish/claude/serene-davinci-n0k1pm"
   },
   {
-   "sha": "0778b2137f175c5b20ba753365f2961b35840d15",
+   "sha": "89a49f6277fb84a24ed2d98ad52011367c193d93",
    "date": "2026-12-26",
-   "subject": "Stop a random folder name failing the Android build card test"
+   "subject": "Phone: photograph the deeper Story desk screens too"
   },
   {
-   "sha": "f6f5bdfec5ac5e665cff43e32ff74ed43dc25b80",
+   "sha": "03a2e88bf2274ecf9fb10fbf8cc250b44716a821",
    "date": "2026-12-26",
-   "subject": "Merge pull request #2476 from darknight11ish/claude/eager-hopper-htykl8"
+   "subject": "Story desk: ask what a story is still missing, one fixed question at a time"
   },
   {
-   "sha": "94b6ce02d4ccb8ecdbdca4ebaed44db2a6a9c9a4",
+   "sha": "ff2baa22f852793a8d0db762ed3182eb5c559329",
    "date": "2026-12-26",
-   "subject": "Merge pull request #2489 from darknight11ish/claude/serene-davinci-n0k1pm"
+   "subject": "Story desk: keep the board arrows together, clearer tree line, shorter ask box"
   },
   {
-   "sha": "81c23fd6f9412cc7bb599b423c2729576d049974",
+   "sha": "947ad1dbcd35a0660360a20f9bb2b953c3b16174",
    "date": "2026-12-26",
-   "subject": "Phone story pictures: re-read each node, the cached screen was stale"
-  },
-  {
-   "sha": "b03eb5072fcdfac61dbc5bd6b20ad717068ea76c",
-   "date": "2026-12-26",
-   "subject": "Refresh self-code map and docs map"
-  },
-  {
-   "sha": "975a863b445909f87f81361b1f825535ad7a47d0",
-   "date": "2026-12-25",
-   "subject": "Merge pull request #2488 from darknight11ish/claude/serene-davinci-n0k1pm"
-  },
-  {
-   "sha": "ab3683b25f8d3b5f7c0f8e5a3436f1fc545487ab",
-   "date": "2026-12-26",
-   "subject": "Phone story pictures: press the topmost Write button and record the requests"
-  },
-  {
-   "sha": "255183030cc40298ce5c1f15e8b976751dae47be",
-   "date": "2026-12-26",
-   "subject": "Leave the maps for a second pull request"
-  },
-  {
-   "sha": "94b9391aa6b24f2bf0a94ae7ab66288ade1e6c2a",
-   "date": "2026-12-26",
-   "subject": "Refresh self-code map and docs map"
-  },
-  {
-   "sha": "eb3a7a4ecbce79b09a78e4b29bb11d494d50fc8e",
-   "date": "2026-12-26",
-   "subject": "Refresh recent changes"
-  },
-  {
-   "sha": "daaa4f5b6e47c601b890154f46b9d9cf3e9dd7fb",
-   "date": "2026-12-26",
-   "subject": "Roll changelog and decisions"
-  },
-  {
-   "sha": "1b49e93e5b520950838574bf0251e4080b9b6c95",
-   "date": "2026-12-26",
-   "subject": "Story desk: clearer 'Say it' button and recording length; fix a test teardown crash"
-  },
-  {
-   "sha": "5e22fd1d4f252e421ed91cb2bb6af14677aff643",
-   "date": "2026-12-25",
-   "subject": "Merge pull request #2487 from darknight11ish/claude/serene-davinci-n0k1pm"
-  },
-  {
-   "sha": "3501eee83cc3af81496d2bdbfa67b52af501cc27",
-   "date": "2026-12-26",
-   "subject": "Phone story pictures: open the person by the name the card shows"
-  },
-  {
-   "sha": "86cd2a6ddee24dc2441348fe8cf86971b1a67c93",
-   "date": "2026-12-26",
-   "subject": "Understand \"bring back the christmas tree\""
-  },
-  {
-   "sha": "851820b3819088b2fdb33d05b5091cee08262fbc",
-   "date": "2026-12-26",
-   "subject": "Phone story pictures: give StoryShotTest its own run"
-  },
-  {
-   "sha": "d35efc4ac0be51bce9bc079e0fa12b69665a41f2",
-   "date": "2026-12-26",
-   "subject": "Merge remote-tracking branch 'origin/main' into claude/eager-hopper-htykl8"
-  },
-  {
-   "sha": "ef8990e353619f924658d46b7fec640c241e4c88",
-   "date": "2026-12-25",
-   "subject": "Merge pull request #2483 from darknight11ish/feat/settings-search-words"
-  },
-  {
-   "sha": "93efa6e8e5813890469dba8f563075db565a0f30",
-   "date": "2026-12-25",
-   "subject": "Merge pull request #2486 from darknight11ish/fix/quickbar-white-bar-at-boot"
+   "subject": "Story chat: never open a program for 'start a story', and hear more wordings"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 2056
+   "files": 2058
   },
   {
    "path": "jarvis-desktop/",
@@ -8249,12 +8258,12 @@
   {
    "path": "docs/",
    "line": "the documentation, the audits and the records",
-   "files": 572
+   "files": 573
   },
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 510
+   "files": 511
   },
   {
    "path": "tools/",
@@ -8297,23 +8306,23 @@
    "files": 20
   },
   {
+   "path": "changelog.d/",
+   "line": "one bullet per pull request, rolled into CHANGELOG.md",
+   "files": 10
+  },
+  {
    "path": ".github/",
    "line": "the GitHub Actions workflows that gate a merge",
    "files": 8
   },
   {
-   "path": "changelog.d/",
-   "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 7
+   "path": "decisions.d/",
+   "line": "one dated decision per pull request, rolled into DECISIONS.md",
+   "files": 8
   },
   {
    "path": "contract/",
    "line": "the cross-app fixtures both clients are compared against",
-   "files": 7
-  },
-  {
-   "path": "decisions.d/",
-   "line": "one dated decision per pull request, rolled into DECISIONS.md",
    "files": 7
   },
   {
@@ -8353,8 +8362,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 7453,
-  "covered": 6936,
+  "tracked_files": 7461,
+  "covered": 6944,
   "excluded": 517,
   "subsystems": 27
  },
