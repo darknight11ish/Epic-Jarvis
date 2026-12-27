@@ -13132,6 +13132,20 @@
       "in_phone_settings": true
     },
     {
+      "id": "welcome-setup",
+      "names": [
+        "welcome setup",
+        "the welcome setup",
+        "the hardware scan",
+        "scan this pc",
+        "presets as jobs"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "connection",
       "names": [
         "connection",
