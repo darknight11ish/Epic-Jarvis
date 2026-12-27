@@ -175,7 +175,8 @@ class AsksFirstTest {
         // The phone still shows them read-only.
         // web_archive (2026-12-21) is the 93rd; calendar_write (2026-12-26) the 94th.
         // show_visual (2026-12-26, picture cards in chat) is the 95th.
-        assertEquals("95 one-tool switches", 95, rawIds.size)
+        // The story desk's story_look and story_add are the 96th and 97th.
+        assertEquals("97 one-tool switches", 97, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",

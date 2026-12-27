@@ -25906,11 +25906,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Fifty-one of them (`jarvis_limits.LIMITS` holds these
-fifty-one written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Fifty-six of them (`jarvis_limits.LIMITS` holds these
+fifty-six written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-fifty-nine rows long. Only the fifty-one are listed here; the eight are built from
+sixty-four rows long. Only the fifty-six are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -25947,6 +25947,10 @@ no-second-copy reason as the numbers below):
 | `live_early_start` | whether the phone sends a `source=live_draft` draft while Live waits after an unfinished-sounding pause, so the PC can start speech-to-text early (`[live].early_start`, ON by default, 2026-12-14) | neither direction asks | both |
 | `live_smaller_model` | whether Live uses its own smaller model (`[live].own_model`, off by default) instead of the chat's big model | neither direction asks | both |
 | `gap_watch` | whether Atlas checks a few times a day for dated to-dos still open after their time and puts one quiet line in the daily list (`[initiative].gap_watch`, on by default; no sound, no pop-up, at most 3 a day, each said once) | neither direction asks - it reads only this PC's own to-do list | both |
+| `helpers_cloud_help` | whether a mini agent that did not finish may offer to send its piece to a cloud service (`[helpers].cloud_help`, off by default) | **on** asks; off is at once. Each send still asks its own card | both |
+| `helpers_max` | how many pieces one job may be split into among mini agents (`[helpers].max_helpers`, 3 by default, 2 to 5) | neither direction asks | both |
+| `helpers_minutes` | minutes each mini agent may work (`[helpers].helper_minutes`, 5 by default, 1 to 15) | neither direction asks | both |
+| `helpers_rounds` | how many times one mini agent may read something before it reports (`[helpers].helper_rounds`, 4 by default, 2 to 8) | neither direction asks | both |
 | `model_pick_mode` | how Atlas picks between the 9B (Everyday) and the 26B (General): 0 never ask or switch, 1 always ask ("This looks like a job for the 26B. Switch?" before every multi-step task), 2 suggest only (the same question at most once in 10 minutes; the default), 3 pick by itself (up for a multi-step task, back after the return time; never on a Live, crisis or picture turn) (`[model_pick].mode`; the switch itself is the ordinary `switch_model` card; section 123.5) | choosing 3, pick by itself (one `raise_a_limit` card, which approves the switches; each switch pauses the answer while the model loads); every other choice is at once | both |
 | `model_pick_every_time` | auto-pick's "switch every time" mode: a quick request on the 26B goes straight back to the 9B, whatever the return time says (`[model_pick].every_time`, off by default) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
