@@ -2998,8 +2998,11 @@ EGRESS_CHECKER_REL = Path("tools") / "check_egress_gate.py"
 #: start-up; selftest.py gives it 30 seconds, and this is generous without
 #: letting a truly wedged start-up sit inside the bounded proof.
 PROOF_HUD_START_SECONDS = 60.0
-#: One HTTP read against the live HUD, once it is up.
-PROOF_HUD_READ_TIMEOUT = 10.0
+#: One HTTP read against the live HUD, once it is up. 30 s, not 10 (2026-12-26):
+#: these are the FIRST reads of a brand-new process, so every cache is cold, and
+#: a busy PC can take longer than 10 s over `/api/presets`, which also asks the
+#: graphics cards. A wedged route still fails, it only takes longer to say so.
+PROOF_HUD_READ_TIMEOUT = 30.0
 #: How many times ONE instant route is read before "no answer" is the answer.
 #: MEASURED 2026-11-28, on TWO CONSECUTIVE DEPLOYS: the bounded proof reported
 #: `live_hud` failed with `/api/presets -> no answer` (deploy d 19:50 PT, main
@@ -3298,10 +3301,15 @@ def probe_live_hud(backend, *, say=print) -> dict:
         for path in routes:
             shown = "no answer" if answers[path] is None else answers[path]
             say(f"  {path} -> {shown}")
+        # NAMED, because the "Atlas update problem" report keeps only `why`:
+        # without this a failed update cannot say which question failed.
+        missed = ", ".join(
+            f"{path} -> {'no answer' if code is None else code}"
+            for path, code in answers.items() if code != 200)
         return {"ok": answered == len(routes), "answered": answered,
                 "total": len(routes), "routes": answers,
                 "why": "" if answered == len(routes) else
-                       "not every instant route answered 200"}
+                       f"not every instant route answered 200: {missed}"}
     finally:
         try:
             child.terminate()
