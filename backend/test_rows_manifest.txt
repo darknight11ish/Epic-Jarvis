@@ -27,6 +27,7 @@ bool gap_watch
 bool hands_off_enabled
 bool handsfree
 bool headless_browser
+bool helpers_cloud_help
 bool humor
 bool jarvis_calendar
 bool keep_next_model_ready
@@ -106,6 +107,7 @@ bool-no-toggle forms_after_search
 bool-no-toggle full_tool_list
 bool-no-toggle gap_watch
 bool-no-toggle hands_off_enabled
+bool-no-toggle helpers_cloud_help
 bool-no-toggle jarvis_calendar
 bool-no-toggle keep_next_model_ready
 bool-no-toggle lights_without_card
