@@ -310,7 +310,7 @@ def _install_own(sk, folder: Path, note: str = "") -> dict:
         return {"ok": False, "installed": False, "report": report, "asked": False,
                 "tier": tier,
                 "reason": ("adding a skill needs a person to answer for it, and "
-                           f"modify_own_code is tier {tier!r}.")}
+                           "this PC is not set to ask before that step.")}
     if not getattr(v, "allowed", False):
         return {"ok": False, "installed": False, "report": report, "asked": True,
                 "reason": getattr(v, "reason", "refused")}

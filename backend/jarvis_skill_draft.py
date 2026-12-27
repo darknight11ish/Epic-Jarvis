@@ -109,11 +109,15 @@ def draft(want: str, *, ask_model: Optional[Callable[[str], dict]] = None) -> di
         return {"ok": False, "words": "Say what the skill should do."}
     if len(want) > MAX_WANT:
         return {"ok": False, "words": f"Keep the request under {MAX_WANT} letters."}
-    sk, hub = _mod("jarvis_skills"), _mod("jarvis_skill_hub")
-    private, scrub = _mod("jarvis_private_addons"), _mod("jarvis_scrub")
-    if sk is None or hub is None or private is None:
+    try:
+        import jarvis_private_addons as private
+        import jarvis_skill_hub as hub
+        import jarvis_skills as sk
+    except Exception:                                   # noqa: BLE001
         return {"ok": False, "words": "Skill drafting is not set up on this PC."}
-    if scrub is None:
+    try:
+        import jarvis_scrub as scrub
+    except Exception:                                   # noqa: BLE001
         return {"ok": False, "words": "Nothing was written: the secret scrubber is "
                                       "missing from this PC."}
     try:
