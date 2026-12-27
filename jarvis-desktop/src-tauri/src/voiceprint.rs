@@ -322,7 +322,7 @@ fn body_problem(body: &serde_json::Value) -> Option<String> {
 #[tauri::command]
 pub async fn voiceprint_import_status(app: AppHandle) -> Result<serde_json::Value, String> {
     let Some(client) = client() else {
-        return Err("Could not build an HTTP client.".into());
+        return Err("Atlas could not start that request.".into());
     };
     let url = format!("{}{IMPORT}", commands::jarvis_base(&app));
     let response = client
@@ -361,7 +361,7 @@ pub async fn voiceprint_import_start(
         return Err(why.to_string());
     }
     let Some(client) = client() else {
-        return Err("Could not build an HTTP client.".into());
+        return Err("Atlas could not start that request.".into());
     };
     let url = format!("{}{IMPORT_SCAN}", commands::jarvis_base(&app));
     let response = client
