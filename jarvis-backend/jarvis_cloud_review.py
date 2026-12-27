@@ -82,6 +82,10 @@ WHAT THIS DOES, IN PLAIN WORDS
      key store, host pinning, redirect refusal, answer cap, egress gate and
      monthly money ledger (`jarvis_chatbot_api`). The driver may retry once
      on a 429 with the same approved payload; a review is never re-asked.
+     A REAL SEND NEEDS MORE THAN THE CARD (section 8, the owner's pick of
+     2026-12-20): only a pull request of this project's own repository, read
+     from GitHub by this module itself, and only while the owner's code review
+     setting says DeepSeek. Every other diff is refused before any card.
      The same change is reviewed at most once (`change_id`); a second plan
      for the same change is refused without a card or a send. `approved=True`
      (or a verdict-like object) is for a caller that has ALREADY shown this
@@ -1233,6 +1237,8 @@ def _reset_for_tests() -> None:
     with _LOCK:
         _PLANS.clear()
         _REVIEWED.clear()
+        _PR_ANSWERS.clear()
+        _PR_RUNNING.clear()
 
 
 def _plan_skeleton() -> dict:
@@ -1716,18 +1722,25 @@ def _run(plan, *, approved=False, gate=None, api=None, adapter=None,
                                 message="This exact change has already had its one bounded "
                                         "cloud review. Nothing was sent.")
 
-    # --- Mario's rule: code never goes to DeepSeek. This module can only send
-    #     to DeepSeek's service, so a real send stops here, before any card is
-    #     raised, until it learns the code route that jarvis_cloud_kinds keeps
-    #     (OpenRouter keeping nothing, or OpenAI's API). Only this file's own
-    #     test suite, which never reaches the network, turns the stop off. ---
-    if not _DEEPSEEK_SEND_FOR_TESTS:
+    # --- Mario's rule: code never goes to DeepSeek - except (his pick of
+    #     2026-12-20) a pull request of this project's own repository, read
+    #     from GitHub by plan_pr_review below, while his code review setting
+    #     says DeepSeek. `own_pr` is kept in the registry, not in the plan the
+    #     caller holds, so no caller can claim it. Anything else stops here,
+    #     before any card. This file's own test suite, which never reaches the
+    #     network, turns the stop off. ---
+    own_pr = entry.get("own_repo_pr")
+    if own_pr:
+        off = own_repo_route_on()
+        if off:
+            return _base_result(stored, state="refused", error="route_off", offered=True,
+                                message=off)
+    elif not _DEEPSEEK_SEND_FOR_TESTS:
         _audit("cloud_review.code_route", {"service": SERVICE})
         return _base_result(stored, state="refused", error="code_route", offered=True,
-                            message="Code never goes to DeepSeek, and this cloud review can "
-                                    "only send to DeepSeek until it learns the code route "
-                                    "(OpenRouter keeping nothing, or OpenAI's own service). No card "
-                                    "was raised and nothing was sent.")
+                            message="Code never goes to DeepSeek, except a pull request of "
+                                    "this project that you ask about by number. This was not "
+                                    "one, so no card was raised and nothing was sent.")
 
     # --- the one approval: a person's real yes, or an explicit already-got-it ---
     verdict = approved if approved is not True and approved not in (False, None) else None
@@ -1797,6 +1810,11 @@ def _run(plan, *, approved=False, gate=None, api=None, adapter=None,
             return _base_result(stored, state="refused", error="plan_changed",
                                 message="The review packet no longer matches its fingerprint, "
                                         "so nothing was sent.")
+        off = own_repo_route_on() if own_pr else ""
+        if off:                             # switched off while the card waited
+            entry["state"] = "failed"
+            return _base_result(stored, state="refused", error="route_off",
+                                offered=True, message=off)
         entry["state"] = "sending"
         _REVIEWED[stored["change_id"]] = {"at": time.time(),
                                           "fingerprint": stored["fingerprint"]}
@@ -1869,3 +1887,201 @@ def review_before_push(request: dict, *, gate: Optional[Callable] = None,
         return _base_result(None, state="failed", error="unexpected",
                             message=f"The cloud review could not run ({type(exc).__name__}); "
                                     "nothing was sent and the local model's work is unchanged.")
+
+
+# ---------------------------------------------------------------------------
+#   8. This project's own pull requests (the owner's pick A of 2026-12-20:
+#      "Allow DeepSeek to see code from the Atlas repo ... with secrets scanned
+#      out first"). Built 2026-12-27.
+# ---------------------------------------------------------------------------
+#
+# This is the only way a real send happens. The diff is read from GitHub by
+# THIS module, for ONE repository named in code (jarvis_github.OWN_REPO), and
+# only from a branch of that repository itself, never someone's copy (a fork).
+# A caller gives a number and nothing else, so it cannot hand in other code.
+# The redaction, the card showing every byte, the money limit, Lockdown and the
+# one-review-per-change rule all apply exactly as above.
+
+#: The last answer for each pull request asked about, newest last. Memory only:
+#: it is gone when Atlas restarts.
+_PR_ANSWERS: dict = {}
+_PR_ANSWERS_KEEP = 8
+_PR_RUNNING: set = set()
+
+PR_OFF_WORDS = ("Sending this project's code to DeepSeek is off. To turn it on, open "
+                "the Cloud menu under Presets and set \"Code review: where code goes\" "
+                "to DeepSeek.")
+
+
+def own_repo_route_on() -> str:
+    """"" when the owner's setting lets this project's pull requests go to
+    DeepSeek, else why not. Fails closed."""
+    try:
+        import jarvis_cloud_kinds as K
+        if K.code_route("code_review").get("route") != K.OWN_REPO_ROUTE:
+            return PR_OFF_WORDS
+        if K.level_for("code_review") == "never":
+            return ("Cloud help for code review is set to Never, so nothing goes to "
+                    "DeepSeek.")
+    except Exception as exc:                                    # noqa: BLE001
+        return (f"The code review setting could not be read ({type(exc).__name__}), "
+                "so nothing is sent.")
+    return ""
+
+
+def _pr_number(number) -> int:
+    """The pull request number, or 0."""
+    try:
+        return max(0, int(str(number).strip().lstrip("#")))
+    except ValueError:
+        return 0
+
+
+def _diff_from_files(files: list) -> tuple:
+    """(unified diff, names) from GitHub's changed-files list. A file GitHub
+    gives no diff for (binary, or too large) is left out."""
+    parts, names = [], []
+    for f in files:
+        if not isinstance(f, dict):
+            continue
+        name = str(f.get("filename") or "")
+        patch = f.get("patch")
+        if not name or not isinstance(patch, str) or not patch.strip():
+            continue
+        old = str(f.get("previous_filename") or name)
+        parts.append(f"diff --git a/{old} b/{name}\n--- a/{old}\n+++ b/{name}\n{patch}\n")
+        names.append(name)
+    return "".join(parts), names
+
+
+def plan_pr_review(number, *, fetch: Optional[Callable] = None, token: Optional[str] = None,
+                   api=None, egress=None) -> dict:
+    """A plan for one pull request of this project, read from GitHub here."""
+    try:
+        off = own_repo_route_on()
+        if off:
+            return _refused("route_off", off)
+        n = _pr_number(number)
+        if not n:
+            return _refused("bad_request", "Say which pull request, by its number.")
+        import jarvis_github as GH
+        repo = GH.OWN_REPO
+        token = GH._token() if token is None else token
+        if not token:
+            return _refused("not_connected", "GitHub is not connected on this PC, so there "
+                                             "is nothing to read. Nothing was sent.")
+        fetch = fetch or GH._default_fetch
+        headers = GH._headers(token)
+        doc, err = GH._read(fetch, f"{GH._repo_path(repo)}/pulls/{n}", headers, token)
+        if err or not isinstance(doc, dict):
+            return _refused("unreadable", f"GitHub did not show pull request #{n}, so "
+                                          "nothing was sent." + (f" {err}" if err else ""))
+        sides = []
+        for side in ("base", "head"):
+            r = (doc.get(side) or {}).get("repo") or {}
+            sides.append(str(r.get("full_name") or "").lower())
+        if sides != [repo.lower(), repo.lower()]:
+            return _refused("not_this_project",
+                            f"Pull request #{n} comes from someone else's copy of the "
+                            "project, so it does not go to DeepSeek. Nothing was sent.")
+        files, note = GH._pr_files(fetch, repo, str(n), headers, token)
+        diff, names = _diff_from_files(files)
+        if not diff:
+            return _refused("no_diff", note or f"GitHub gave no diff to read for #{n}. "
+                                               "Nothing was sent.")
+        task = f"Review pull request #{n}: {_clean(doc.get('title'), 120)}"
+        total = doc.get("changed_files")
+        if isinstance(total, int) and total > len(names):
+            task += f" (only {len(names)} of its {total} files were read)"
+        plan = plan_cloud_review({"diff": diff, "files": names, "repo": repo, "pr": str(n),
+                                  "task": task, "explicit": True}, api=api, egress=egress)
+        if plan.get("offer") and plan.get("id"):
+            with _LOCK:
+                entry = _PLANS.get(plan["id"])
+                if entry is not None:
+                    entry["own_repo_pr"] = n
+        return plan
+    except Exception as exc:                                    # noqa: BLE001
+        return _refused("unexpected", "The pull request could not be prepared for a "
+                                      f"review ({type(exc).__name__}). Nothing was sent.")
+
+
+def _answer_words(n: int, result: dict) -> str:
+    if result.get("state") != "reviewed":
+        return f"Pull request #{n}: {result.get('message') or 'nothing was sent.'}"
+    lines = [f"Pull request #{n}: {result.get('message')}"]
+    if result.get("summary"):
+        lines.append(str(result["summary"]))
+    for f in (result.get("findings") or [])[:MAX_FINDINGS]:
+        where = str(f.get("path") or "")
+        if f.get("line"):
+            where += f":{f['line']}"
+        lines.append(f"- {f.get('severity') or 'note'}, {where}: {f.get('title') or ''}. "
+                     f"{f.get('suggestion') or ''}".rstrip())
+    lines.append("DeepSeek saw only the part shown on the card, and nothing was changed.")
+    return "\n".join(lines)
+
+
+def request_pr_review(number, *, spawn: Optional[Callable] = None,
+                      gate: Optional[Callable] = None, fetch: Optional[Callable] = None,
+                      token: Optional[str] = None, api=None,
+                      adapter: Optional[Callable] = None, egress=None) -> str:
+    """The chat's door: start one review in the background (the card waits up
+    to the gate's own limit) and say so at once."""
+    off = own_repo_route_on()
+    if off:
+        return off
+    n = _pr_number(number)
+    if not n:
+        return "Say which pull request, by its number."
+    with _LOCK:
+        if _PR_RUNNING:
+            return (f"A DeepSeek review of pull request #{next(iter(_PR_RUNNING))} is still "
+                    "going. Answer its card, or wait for it to finish.")
+        _PR_RUNNING.add(n)
+        _PR_ANSWERS.pop(n, None)
+
+    def work():
+        words = f"Pull request #{n}: the review could not run. Nothing was changed."
+        try:
+            plan = plan_pr_review(n, fetch=fetch, token=token, api=api, egress=egress)
+            if plan.get("offer"):
+                words = _answer_words(n, run(plan, gate=gate, api=api, adapter=adapter))
+            else:
+                words = f"Pull request #{n}: {plan.get('why') or 'nothing was sent.'}"
+        finally:
+            with _LOCK:
+                _PR_RUNNING.discard(n)
+                _PR_ANSWERS[n] = words
+                while len(_PR_ANSWERS) > _PR_ANSWERS_KEEP:
+                    _PR_ANSWERS.pop(next(iter(_PR_ANSWERS)))
+
+    def start(fn):
+        threading.Thread(target=fn, name="jarvis-deepseek-review", daemon=True).start()
+
+    try:
+        (spawn or start)(work)
+    except Exception:                                           # noqa: BLE001
+        with _LOCK:
+            _PR_RUNNING.discard(n)
+        return "The review could not be started, so nothing was sent."
+    return (f"I'm reading pull request #{n}. A card will show every word that would go to "
+            "DeepSeek, and nothing goes unless you approve it. Then ask \"what did "
+            f"DeepSeek say about pull request {n}?\"")
+
+
+def pr_review_words(number=None) -> str:
+    """What DeepSeek said about one pull request (or the last one asked)."""
+    with _LOCK:
+        answers = dict(_PR_ANSWERS)
+        running = set(_PR_RUNNING)
+    n = _pr_number(number) if number not in (None, "") else 0
+    if not n:
+        n = next(iter(running), 0) or next(reversed(list(answers)), 0)
+    if n in running:
+        return (f"The review of pull request #{n} is still going. If there is a card "
+                "waiting, it needs your answer.")
+    if n in answers:
+        return answers[n]
+    return ("I have no DeepSeek review to show" + (f" for pull request #{n}" if n else "")
+            + ". Answers are kept only until Atlas restarts.")

@@ -781,7 +781,9 @@ export function cloudKindsOf(payload) {
   if (!payload || !Array.isArray(payload.kinds)) return null;
   const words = (list) => (Array.isArray(list) ? list : [])
     .filter((x) => x && typeof x.id === "string")
-    .map((x) => ({ id: x.id, words: String(x.words || x.id) }));
+    .map((x) => ({ id: x.id, words: String(x.words || x.id),
+      // A code route may fit only some kinds (DeepSeek: code review only).
+      kinds: Array.isArray(x.kinds) ? x.kinds : null }));
   return {
     kinds: payload.kinds.filter((k) => k && typeof k.id === "string"),
     levels: words(payload.levels),
@@ -1535,11 +1537,15 @@ export function mountHudPresets(options = {}) {
           (level) => { setCloudKind(kind.id, { level }, label.toLowerCase()); }));
         if (kind.code) {
           box.appendChild(pick(`hud-cloud-route-${kind.id}`, `${label}: where code goes`,
-            kinds.routes, kind.route,
+            kinds.routes.filter((r) => !r.kinds || r.kinds.includes(kind.id)), kind.route,
             (route) => { setCloudKind(kind.id, { route }, label.toLowerCase()); }));
-          box.appendChild(pick(`hud-cloud-amount-${kind.id}`, `${label}: how much code`,
-            kinds.amounts, kind.amount,
-            (amount) => { setCloudKind(kind.id, { amount }, label.toLowerCase()); }));
+          // A DeepSeek pull request review does not read "how much code": it
+          // sends what fits on its card, so the choice is not offered for it.
+          if (kind.route !== "deepseek_own_repo") {
+            box.appendChild(pick(`hud-cloud-amount-${kind.id}`, `${label}: how much code`,
+              kinds.amounts, kind.amount,
+              (amount) => { setCloudKind(kind.id, { amount }, label.toLowerCase()); }));
+          }
           if (kind.route_ready === false) {
             box.appendChild(el(doc, "p", "hud-presets-empty",
               `${label} stays on this PC until the cloud service chosen above is the one it goes to.`));

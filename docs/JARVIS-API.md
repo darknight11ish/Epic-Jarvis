@@ -45618,11 +45618,26 @@ applies every edit; the cloud is asked for **findings only**, once, after the
 owner approves a card that shows exactly what would be sent. There is no
 standing auto-send, no cloud tools, no memory and no chat history.
 
-**No HTTP route in this first version.** The module is the interface: the pull
-request worker and chat call it in Python. No desktop or phone screen, no
-route, and no change to `jarvis_pr_worker.py` or `jarvis_hud.py` lands here;
-the worker wiring is described below and is owned by the PR-worker work
-(#2196). `tools/check_parity.py` therefore has nothing new to check.
+**No HTTP route.** The module is the interface: chat calls it (below), and the
+pull request worker does not yet. `tools/check_parity.py` therefore has
+nothing new to check.
+
+**Reviewing one of this project's own pull requests** (added 2026-12-27, the
+owner's pick of 2026-12-20). This is the only path that really sends. Off by
+default: it needs the code review route `deepseek_own_repo` ("Cloud help by
+kind"), a saved DeepSeek key, the standing cloud switch on, Lockdown off and
+the monthly money limit set.
+
+- "have DeepSeek review pull request 123" reads that pull request from GitHub
+  in this module (`plan_pr_review`), for `darknight11ish/Epic-Jarvis` only and
+  only from a branch of that repository, never a fork. The caller gives a number
+  and nothing else. The usual redaction and the card with every byte follow.
+- "what did DeepSeek say about pull request 123?" reads the answer. Answers are
+  kept in memory only, until Atlas restarts, and count as outside text.
+- **The limit:** the whole packet must fit on the card (about 4,000
+  characters), so DeepSeek sees a small part of a large change. At most the
+  first 20 changed files are read. The route's `amount` is not used.
+- A diff handed in by any caller is still refused (`error: "code_route"`).
 
 ### When it is offered
 
@@ -46121,8 +46136,10 @@ mode do not count), `offer` (the rule before this section). Defaults:
 `research` and `writing` are `ask_me`; every other kind is `offer`. A file that
 cannot be read makes every kind `ask_me` until it is saved again.
 
-**Code.** `code_review`, `debugging` and `planning` carry code and never go to
-DeepSeek. Each has a `route` - `openrouter_zdr` (OpenRouter; every OpenRouter
+**Code.** `code_review`, `debugging` and `planning` carry code, and code in a
+chat never goes to DeepSeek. `code_review` alone has a third route,
+`deepseek_own_repo`, for pull requests of this project only (section 247).
+Each has a `route` - `openrouter_zdr` (OpenRouter; every OpenRouter
 request now carries `"provider": {"zdr": true}`) or `openai_direct` (OpenAI's
 own API) - and an `amount` - `slice` (only the failing test and the functions
 it touches) or `full` (the whole change, redacted). A code kind reaches the
@@ -46136,8 +46153,8 @@ the newest question.
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `GET /api/cloud/kinds` | - | `kinds` (id, label, level, level_words, default, session_ok, code, and for a code kind route, route_words, amount, amount_words, route_ready), `levels`, `routes`, `amounts`, `readable`, `why`, `file`, `session_minutes`, `service` |
-| `POST /api/cloud/kinds` | `{"kind", "level"?, "route"?, "amount"?}` | Tighter (toward `never`, or `amount: "slice"`) is instant. Looser (a level toward `offer`, any route change, `amount: "full"`) raises ONE `change_own_config` card and writes nothing before the yes. `{ok, changed, card, message, state}` |
+| `GET /api/cloud/kinds` | - | `kinds` (id, label, level, level_words, default, session_ok, code, and for a code kind route, route_words, amount, amount_words, route_ready), `levels`, `routes` (each with the `kinds` it fits), `amounts`, `readable`, `why`, `file`, `session_minutes`, `service` |
+| `POST /api/cloud/kinds` | `{"kind", "level"?, "route"?, "amount"?}` | Tighter (toward `never`, or `amount: "slice"`) is instant. Looser (a level toward `offer`, any route change except back from `deepseek_own_repo` to `openrouter_zdr`, `amount: "full"`) raises ONE `change_own_config` card and writes nothing before the yes. `{ok, changed, card, message, state}` |
 | `POST /api/cloud/session-yes` | `{"conversation_id", "kind"}` | "Yes for this session": only for `question` and `second_try` at level `offer`. Lasts 120 minutes for that conversation and kind. `{ok, kind, until, minutes, message}` |
 | `POST /api/cloud/session-end` | `{"conversation_id"}` | Ends every session yes for that conversation at once. `{ok, ended}` |
 
@@ -46156,8 +46173,9 @@ bar and the phone's answer gains "Send it, and yes for this session" when the
 route carries `session_ok` (`cloud_session_yes`; `JarvisApi.cloudSessionYes`).
 The per-kind list is PC-only on purpose (`docs/ARCHITECTURE.md` section 8).
 
-**Not built yet.** The code review card reading `route` and `amount` (after its
-card-size fix), and a button for `session-end`. Not field-tested.
+**Not built yet.** A sender for the `openrouter_zdr` and `openai_direct` review
+routes (only the DeepSeek pull request review sends, section 247), a reader of
+`amount`, and a button for `session-end`. Not field-tested.
 
 ---
 
