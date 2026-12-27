@@ -745,13 +745,15 @@ FAMILIES: Tuple[Family, ...] = (
         kind="settings",
         words=("cloud ai", "chatbot", "chatbot key", "api key"),
         # jarvis_chatbot_api.KEY_TARGETS, one per PRESETS entry:
-        # OpenAI, DeepSeek, Mistral AI, xAI, OpenRouter and Groq.
+        # OpenAI, DeepSeek, Mistral AI, xAI, OpenRouter, Groq and (since
+        # 2026-12-26) Anthropic, Claude's own API.
         store_entries=("Jarvis Backend/OpenAI API key",
                        "Jarvis Backend/DeepSeek API key",
                        "Jarvis Backend/Mistral AI API key",
                        "Jarvis Backend/xAI API key",
                        "Jarvis Backend/OpenRouter API key",
-                       "Jarvis Backend/Groq API key"),
+                       "Jarvis Backend/Groq API key",
+                       "Jarvis Backend/Anthropic API key"),
         address_keys=(),
         # No environment variable names a cloud key either: jarvis_chatbot_api.py
         # reads only OPENJARVIS_CONFIG_DIR / JARVIS_CONFIG_DIR from the
