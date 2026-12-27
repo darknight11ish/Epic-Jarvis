@@ -850,7 +850,7 @@ def main(argv=None):
     # 2026-12-27: the job helper joined as Switchable, 62 -> 63, and the stress test
     # (Decision lab) as Command-Only, 106 -> 107.
     expected_label_counts = {
-        LAB_SWITCH: 65, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_SWITCH: 66, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 113, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
