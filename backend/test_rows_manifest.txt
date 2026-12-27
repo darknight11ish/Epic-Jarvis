@@ -183,6 +183,9 @@ choice model_pick_move_up
 choice model_pick_pin
 choice nudges_per_day
 choice personality
+choice reading_how_often
+choice reading_on_find
+choice reading_redo
 choice small_approvals
 choice todo_carryover
 choice update_check_failure

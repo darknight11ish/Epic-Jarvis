@@ -207,6 +207,8 @@ object OpenPlace {
         // "Search everywhere" (2026-12-13): its own Settings row
         // (SettingsScreen.kt, item "search-everywhere").
         "search-everywhere" to Where.Go(Screen.SETTINGS, "search-everywhere"),
+        // "Reading new things" (2026-12-26): its own Settings row.
+        "reading-new" to Where.Go(Screen.SETTINGS, "reading-new"),
 
         // "Routines" (2026-12-13): its own Settings row (SettingsScreen.kt,
         // item "routines").
@@ -219,6 +221,8 @@ object OpenPlace {
         // lands on it rather than the top of Settings; the changes themselves
         // are made on the PC.
         "setup-questionnaire" to Where.Go(Screen.SETTINGS, "setup-questionnaire"),
+        // The welcome setup is drawn inside the same row (2026-12-26).
+        "welcome-setup" to Where.Go(Screen.SETTINGS, "setup-questionnaire"),
         // "All features and abilities" (2026-10-22, #749): the phone's own
         // directory row (SettingsScreen.kt, item "all-features"), so "open all
         // features and abilities" lands on it. A PHONE-ONLY registry Section:

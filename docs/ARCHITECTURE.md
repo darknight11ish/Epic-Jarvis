@@ -3358,16 +3358,19 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   the HUD's reactor and the Tasks panel; the phone on its face and its Task progress card. The
   visuals are the Face studio's `agents` option, changed there, by chat or in Atlas Live. On unless
   `[helpers] enabled` is "off".
-- **Photo search is a chat phrase, and has no screen in either app yet** (2026-12-12). "Find
+- **Photo search is a chat phrase, with no search screen in either app yet** (2026-12-12). "Find
   photos of <words>", "index my photos", "how is the photo index going?" and "forget the photo
   index" reach `jarvis_photo_search.py` the same way from the phone and the desktop. It is off
   until `[photo_search] enabled` is "on" and `folder` names one folder on this PC. Indexing
   shrinks each photo, sends it through `jarvis_screen.clean_picture` (the screen-safety door, so
   a picture model never sees an unchecked photo), and asks only the Pictures graphics-card lane
-  on this PC for a description of at most 60 words that names nobody. The descriptions live in
-  `photo-search-index.json` in the settings folder, which the memory lock does not cover yet;
-  the photos are never moved, copied or changed. Answers list file names and dates, so seeing
-  the photo itself in either app is the next step, for both apps together.
+  on this PC for a description of at most 60 words that names nobody. The descriptions live,
+  sealed, in the shared reading log (`jarvis_reading_log.py`, `reading-log.db`): a look reads only
+  new or changed photos, a renamed one is not read again and a deleted one is forgotten; the old
+  `photo-search-index.json` is imported once and removed. The photos are never moved, copied or
+  changed. Answers list file names and dates, so seeing the photo itself in either app is the next
+  step, for both apps together. Both apps' Settings have a Reading new things card
+  (`/api/reading`, JARVIS-API section 278) for when it looks, leaving folders out and forgetting.
 - **Audio episodes are a chat phrase, and are listened to on the PC for now** (2026-12-12).
   "Make an audio episode about <topic>", "make an episode from my research report", "how is my
   episode going?", "list my episodes" and "stop making my episode" reach

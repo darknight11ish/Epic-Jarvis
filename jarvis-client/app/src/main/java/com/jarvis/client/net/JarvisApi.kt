@@ -3081,6 +3081,20 @@ class JarvisApi(
         postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
 
     /**
+     * `GET /api/reading` - what Atlas reads in the background on the PC, and
+     * when ([ReadingNew.parse]). A read. A 404 is an older backend
+     * ([ReadingNew.missing]).
+     */
+    suspend fun reading(): ApiResult<JsonObject> = probe(ReadingNew.PATH)
+
+    /**
+     * `POST /api/reading` - ONE change, built by [ReadingNew]. No card on the
+     * PC. Held on a stale link by the runtime.
+     */
+    suspend fun changeReading(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ReadingNew.PATH, body)
+
+    /**
      * `GET /api/routines` - the saved routines and the "Run routines by name"
      * switch ([Routines.parse]). A read. A 404 is an older backend
      * ([Routines.missing]).

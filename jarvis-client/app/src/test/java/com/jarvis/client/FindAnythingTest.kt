@@ -316,7 +316,8 @@ class FindAnythingTest {
             // 144 -> 145 (2026-12-23): `brain.work.quiz.watch`, watching a video together.
             "the catalogue must still carry the names at all",
             // 145 -> 146 (2026-12-25): `brain.work.stories`, the Story desk, is a real menu on both apps.
-            146,
+            // 146 -> 147 (2026-12-26): `settings.reading-new`, a new settings place.
+            147,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

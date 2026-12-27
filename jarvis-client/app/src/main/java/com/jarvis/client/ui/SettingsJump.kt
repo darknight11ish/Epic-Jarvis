@@ -66,7 +66,7 @@ object SettingsJump {
         "Voice, hands-free, Atlas Live, how replies sound, what is learned.",
         listOf(
             "voice", "handsfree", "live", "manner", "prompt-coach", "idle-new", "learning",
-            "search-everywhere", "routines", "setup-questionnaire",
+            "search-everywhere", "reading-new", "routines", "setup-questionnaire",
         ),
     )
     val ALLOWED = Group(
@@ -112,7 +112,7 @@ object SettingsJump {
      * The desktop's matching list is `settings-more.js`'s `ADVANCED`.
      */
     val ADVANCED: Set<String> = setOf(
-        "handsfree", "prompt-coach", "idle-new", "search-everywhere", "routines",
+        "handsfree", "prompt-coach", "idle-new", "search-everywhere", "reading-new", "routines",
         "reach", "app-control", "docker", "browser-engine", "handoff", "handoff-front", "email-sending",
         "protection", "screen-look", "sandbox", "phone-backup",
         "approval-cards", "edit-hud", "menu-visibility", "pip-mode", "quick-tiles", "screen-rate",
@@ -146,6 +146,8 @@ object SettingsJump {
         Entry("Learning", "learning"),
         // Which places one "search everywhere for ..." looks in (2026-12-13).
         Entry("Search everywhere", "search-everywhere"),
+        // What Atlas reads in the background on the PC (2026-12-26).
+        Entry("Reading new things", "reading-new"),
         // The routines saved by chat or Atlas Live, and their switch (2026-12-13).
         Entry("Routines", "routines"),
         // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).

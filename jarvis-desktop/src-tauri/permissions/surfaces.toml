@@ -892,6 +892,11 @@ permissions = [
   # a switch only narrows or restores what a private, screen-only search reads.
   "allow-get-search-everywhere",
   "allow-set-search-everywhere",
+  # "Reading new things" (2026-12-26; backend jarvis_reading_log.py): what
+  # Atlas reads in the background and when. No card and never held on a stale
+  # link: nothing here lets it read more than each source's own switch allows.
+  "allow-get-reading",
+  "allow-set-reading",
   # The search box's "Change" row (setting_preview.rs), Settings window only.
   "allow-preview-setting",
   "allow-apply-setting",

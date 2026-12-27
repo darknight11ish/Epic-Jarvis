@@ -207,6 +207,7 @@
             <a href="#security">Security</a>
             <a href="#learning">Learning</a>
             <a href="#search-everywhere">Search everywhere</a>
+            <a href="#reading-new">Reading new things</a>
         <a href="#wifi-reconnect">Wi-Fi reconnect</a>
             <a href="#voicestudio">A second voice program (VoiceStudio)</a>
           </div>
@@ -2815,6 +2816,29 @@
         </div>
       </section>
 
+      <!-- ── Reading new things ─────────────────────────────────────────────
+           (2026-12-26; reading-new-settings.js, src-tauri/src/reading_new.rs
+           get_reading / set_reading; backend jarvis_reading_log.py, GET/POST
+           /api/reading; docs/READING-ONLY-NEW-DESIGN.md). What Atlas reads in
+           the background: when it looks, what happens when it finds
+           something, when it reads old items again, and per source pause,
+           leave folders out, look now and forget. The settings, their choices
+           and the sources are drawn by the JS from the PC's own lists, never
+           typed here. No card and never held on a stale link: nothing here
+           lets Atlas read more than each source's own switch allows. -->
+      <section class="card" id="reading-new">
+        <h2>Reading new things</h2>
+        <p class="note">Atlas keeps one list of what it has already read, so it only reads things that are new or changed. Choose when it looks and how you hear about it. You can also say "set reading new things to only when I ask" in chat or Atlas Live.</p>
+        <p class="state" id="rn-state" role="status">Asking Atlas…</p>
+        <div id="rn-body" hidden>
+          <div id="rn-settings"></div>
+          <div id="rn-sources"></div>
+          <div class="row">
+            <span class="status" id="rn-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
       <!-- The auto Wi-Fi reconnect (2026-11-08; the owner's words: "add a
            feature to jarvis that defaults on but can be changed in settings or
            chat with jarvis, that jarvis if its running on a desktop and the
@@ -5160,6 +5184,7 @@
     <script type="module" src="hands-off-settings.js"></script>
 
     <script type="module" src="search-everywhere-settings.js"></script>
+    <script type="module" src="reading-new-settings.js"></script>
 
     <script type="module" src="routines-settings.js"></script>
     <script type="module" src="show-where-settings.js"></script>

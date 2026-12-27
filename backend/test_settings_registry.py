@@ -554,7 +554,7 @@ def _check_settings_item_index(kt: str):
     # own note on this one intentional name mismatch) - checked against
     # "appearance" instead of expecting the wire id to appear verbatim.
     ALIAS = {"appearance-card": "appearance", "animal-options": "appearance",
-             "chat-fullness": "idle-new"}
+             "chat-fullness": "idle-new", "welcome-setup": "setup-questionnaire"}
     wrong = []
     for key, declared_i in declared.items():
         real_i = real_index.get(ALIAS.get(key, key))
