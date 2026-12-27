@@ -1,1 +1,1 @@
-- **"Add this to my preferences" now asks first:** Atlas quotes your previous message and keeps it as a standing rule only when you pick yes.
+- **Atlas asks instead of guessing in two places:** "add this to my preferences" quotes your previous message and keeps it only when you say yes, and "send it" or "save this" at the start of a chat asks what you mean.
