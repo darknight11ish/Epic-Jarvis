@@ -23,7 +23,6 @@ recorder calls, so nothing has to be installed.
 import argparse
 import datetime
 import os
-import shutil
 import sys
 import tempfile
 import time
@@ -148,7 +147,9 @@ def main(argv=None) -> int:
         print("Quit Atlas first (the icon by the clock), so it does not answer.")
 
     # Not %TEMP%: it refuses writes on the owner's PC.
-    scratch = None if args.folder else Path(tempfile.mkdtemp(prefix="wake-test-", dir=Path.home()))
+    held = None if args.folder else tempfile.TemporaryDirectory(
+        prefix="wake-test-", dir=Path.home(), ignore_cleanup_errors=True)
+    scratch = Path(held.name) if held else None
     problem, counts = "", {}
     try:
         for key, label in WHO:
@@ -168,8 +169,8 @@ def main(argv=None) -> int:
         print(f"Stopped: {exc}")
         return 1
     finally:
-        if scratch is not None:
-            shutil.rmtree(scratch, ignore_errors=True)
+        if held is not None:
+            held.cleanup()
     if problem:
         lines.append(f"The voice print could not be checked every time: {problem}")
     if not all(counts.values()):
