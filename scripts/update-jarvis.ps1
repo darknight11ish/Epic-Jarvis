@@ -1207,9 +1207,27 @@ if (-not $SkipPatches) {
         $want = ([string](Get-Content -LiteralPath $deployVersion -Raw)).Trim()
         $have = Get-InstalledDesktop
         if ($have -and $have.Version -eq $want) {
-            Ok "the desktop app is already $want, the same as the backend"
-            $script:DesktopState = 'done'
-            Finish-Run 'done'
+            # The same number is not proof. When the backend tool cannot read
+            # the published release it deploys the newest code and keeps the
+            # OLD number (measured 2026-12-27: HTTP 404, "ALL DONE", app never
+            # updated). So ask what is published before calling this done.
+            $newest = $null
+            if (-not $FromSource) { $newest = Get-DesktopRelease (Get-UpdateEndpoint $RepoRoot) }
+            if (-not $FromSource -and -not $newest) {
+                $script:DesktopState = 'failed'
+                Add-Problem "NOT CHECKED: the backend and the desktop app both say $want, but the published release could not be read, so there may be a newer one. Run this again in a few minutes."
+                Finish-Run 'done'
+            }
+            $older = $false
+            if ($newest) {
+                try { $older = [version]"$($newest.Version)" -gt [version]$want } catch { $older = $false }
+            }
+            if (-not $older) {
+                Ok "the desktop app is already $want, the same as the backend"
+                $script:DesktopState = 'done'
+                Finish-Run 'done'
+            }
+            Warn "version $($newest.Version) is published, newer than $want, so the desktop app is updated"
         }
         Step 5 $Total 'Updating the desktop app'
         # Only the published installer: this folder may be older than the

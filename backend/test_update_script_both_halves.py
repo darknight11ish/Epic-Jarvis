@@ -65,7 +65,7 @@ function Find-Python { return @{ Exe = '__PYTHON__'; Via = 'the test' } }
 
 
 def run(*, app="1.0.0", installer="works", tool_exit=0, tool_says="",
-        running=True, extra=(), offline=False):
+        running=True, extra=(), offline=False, live_version="2.0.0"):
     root = Path(tempfile.mkdtemp(prefix="jarvis-both-halves-"))
     try:
         for name in ("scripts", "tools", "backend", "fake"):
@@ -74,7 +74,7 @@ def run(*, app="1.0.0", installer="works", tool_exit=0, tool_says="",
         live.mkdir()
         (live / "jarvis_hud.py").write_text("# hud\n", encoding="utf-8")
         (live / "DEPLOY-MANIFEST").write_text("{}", encoding="utf-8")
-        (live / "VERSION").write_text("2.0.0", encoding="utf-8")
+        (live / "VERSION").write_text(live_version, encoding="utf-8")
         (root / "scripts" / "apply-patches.ps1").write_text("# not used\n",
                                                             encoding="utf-8")
         text = (Path(REPO) / "scripts" / "update-jarvis.ps1").read_text(
@@ -147,7 +147,18 @@ def main() -> int:
     check("an app already on the same version is left running, and that is done",
           code == 0 and calls == [] and "already 2.0.0" in out, (code, calls, out[-600:]))
 
-    last = "UNDO: Update undone: Atlas is back on 1.0.0. Your data was not touched."
+    code, out, calls, _ = run(app="2.0.0", offline=True)
+    check("same number but no release to read is not called done",
+          code == 1 and calls == [] and "NOT CHECKED" in out
+          and "ALL DONE" not in out, (code, calls, out[-900:]))
+
+    code, out, calls, _ = run(app="1.0.0", live_version="1.0.0")
+    check("a newer published release is installed even when the numbers match",
+          code == 1 and calls == ["stop 4242", "install", "start app"]
+          and "HALF DONE: the desktop app is on the newer 2.0.0" in out,
+          (code, calls, out[-900:]))
+
+    last = "UNDO:Update undone: Atlas is back on 1.0.0. Your data was not touched."
     code, out, calls, lines = run(tool_exit=1, tool_says=last)
     check("a failed backend half never touches the app",
           code == 1 and calls == [], (code, calls, out[-600:]))
