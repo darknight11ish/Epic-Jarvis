@@ -24864,6 +24864,7 @@ CHANGE_BY_ASKING = frozenset({
     "price_radar",  # 2026-11-27: its switch exists; OFF instant, ON its one card
     "product_check",  # 2026-12-03: its switch exists; OFF instant, ON its one card
     "job_helper",  # 2026-12-27: OFF instant, ON one card from the registry; reads back
+    "story_backup",  # 2026-12-27: the same shape; reads back
     "pr_worker",  # 2026-12-15: OFF instant, ON its one pr_worker_enable card; reads back
     # 2026-12-11 (settings-by-chat audit): the same shape, each reads back.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",

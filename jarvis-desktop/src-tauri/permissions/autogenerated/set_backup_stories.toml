@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-backup-stories"
+description = "Enables the set_backup_stories command without any pre-configured scope."
+commands.allow = ["set_backup_stories"]
+
+[[permission]]
+identifier = "deny-set-backup-stories"
+description = "Denies the set_backup_stories command without any pre-configured scope."
+commands.deny = ["set_backup_stories"]

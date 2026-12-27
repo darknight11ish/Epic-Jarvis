@@ -11801,6 +11801,18 @@
      "reason": "typed switch works but neither app draws a job helper Settings card yet, so asking is the switch's only control"
     },
     {
+     "key": "story_backup",
+     "names": ["story backup", "story folder backup", "story folders backup", "back up my story folders", "backup of my stories"],
+     "section": null,
+     "desktop_row": null,
+     "turn_on": "turn on story backup",
+     "turn_off": "turn off story backup",
+     "resolved": true,
+     "status": "switch",
+     "owner": "none-needed",
+     "reason": ""
+    },
+    {
       "key": "product_check",
       "names": [
         "product check",

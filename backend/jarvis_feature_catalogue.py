@@ -3,7 +3,7 @@
 The owner's feature list, as data: 198 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 a6b2f3e5cc38c28366d5a21b1cf3f22c71ed2734bddd299d6c6dae34ad58182c); the apps' Features pages read their own
+`features/features.json` (sha256 d72c20af5451f8b985222a96007c7c3864808b83a435a869085548754cd43e00); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "a6b2f3e5cc38c28366d5a21b1cf3f22c71ed2734bddd299d6c6dae34ad58182c"
+SOURCE_SHA256 = "d72c20af5451f8b985222a96007c7c3864808b83a435a869085548754cd43e00"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1831,12 +1831,12 @@ FEATURES = (
         "id": "backup",
         "group": "The PC itself",
         "title": "Backups",
-        "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one.",
+        "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one. If you switch it on, your Story desk folder goes along in a second locked file (on the PC: Settings, Backups, or say \"turn on story backup\").",
         "where": "Settings, Backups. On the phone too, in Settings.",
         "asks": "Setting the folder raises one card. Restoring is one card that always needs Windows Hello. Asking for a backup from the phone raises nothing: the file is written only once you say you have saved the recovery code the phone shows you.",
-        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out.",
+        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out. The story copy is made only from the PC, is kept for the newest two backups, and comes back into a new folder.",
         "surface": "both",
-        "aliases": ["backups", "makes one locked backup file into a folder i pick"],
+        "aliases": ["backups", "makes one locked backup file into a folder i pick", "back up my family stories"],
         "covers": ["settings.backup", "backups"],
     },
     {

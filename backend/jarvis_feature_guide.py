@@ -679,6 +679,11 @@ def _read_job_helper():
     return M.enabled() is True
 
 
+def _read_story_backup():
+    import jarvis_backup as M
+    return M.stories_on() is True
+
+
 def _read_watch_notify():
     import jarvis_watch_notify as M
     return M.settings().get("enabled") is True
@@ -877,6 +882,7 @@ STATE_READERS = {
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
     "job_helper": _read_job_helper,
+    "story_backup": _read_story_backup,
     "pr_worker": _read_pr_worker,
     "vault_organizer": _read_vault_organizer,
     "timeline_chats": lambda: _read_timeline("chats"),
@@ -4225,6 +4231,7 @@ CARD_ON_LOOSENING = frozenset({
     # immediate - the same shape exactly.
     "learn_paraphrase",      # jarvis_auto_learn.py PARAPHRASE_ACTION
     "job_helper",            # jarvis_settings_registry.py: ON gets the registry's one card
+    "story_backup",          # the same shape (jarvis_backup.py's switch)
     "briefing_senders",      # "ON through ONE approval card" jarvis_briefing.py:2116
     "chat_history",          # "OFF at once, ON is its own card" registry:967
     "talk_to_type",          # "ON is ONE card, OFF is at once" jarvis_voice_enroll.py ("talk_to_type", "on")

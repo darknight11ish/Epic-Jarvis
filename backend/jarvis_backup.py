@@ -4,7 +4,7 @@ docs/CUTTING-EDGE-2026-09-26-round2-trust.md, "2. Encrypted backup and plain
 restore"). docs/JARVIS-API.md section 45.
 
 NEW MODULE, shipped whole. backup.patch adds one call at start-up,
-`install(Handler, ...)`, which answers the ten routes below (the same shape
+`install(Handler, ...)`, which answers the twelve routes below (the same shape
 as jarvis_documents.py). The tenth is `DISMISS_ROUTE` (2026-10-20): the last
 restore's outcome is now PERSISTED in `last-restore.json` so a poll can never
 swallow it, and dismissing it is an explicit POST rather than a side effect of
@@ -533,6 +533,9 @@ SAFETY_UNVERIFIED = "safety_unverified"
 #: The PC's own "Back up now" (`NOW_ROUTE`) is untouched: still one call, still
 #: no card, still this PC only.
 STATUS_ROUTE = "/api/backup/status"
+#: The Story desk copy (2026-12-27). Both are PC only.
+STORIES_ROUTE = "/api/backup/stories"
+STORIES_RESTORE_ROUTE = "/api/backup/restore/stories"
 PREPARE_ROUTE = "/api/backup/prepare"
 COMMIT_ROUTE = "/api/backup/commit"
 
@@ -1131,7 +1134,10 @@ def _load_settings() -> dict:
     if not isinstance(raw, dict):
         return {"folder": None}
     folder = raw.get("folder")
-    return {"folder": folder if isinstance(folder, str) and folder else None}
+    out = {"folder": folder if isinstance(folder, str) and folder else None}
+    if raw.get("stories") is True:
+        out["stories"] = True
+    return out
 
 
 def _save_settings(data: dict) -> None:
@@ -2002,6 +2008,18 @@ def build_archive() -> tuple:
 # ---------------------------------------------------------------------------
 
 
+def _with_manifest(zip_bytes: bytes, manifest: dict) -> bytes:
+    """The same archive with `manifest` as its manifest.json."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as src, \
+            zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in src.infolist():
+            if info.filename != "manifest.json":
+                out.writestr(info, src.read(info.filename))
+        out.writestr("manifest.json", json.dumps(manifest))
+    return buf.getvalue()
+
+
 def _file_name(at: float) -> str:
     return time.strftime("jarvis-backup-%Y%m%d-%H%M%S", time.gmtime(at)) + FILE_SUFFIX
 
@@ -2196,23 +2214,489 @@ def _retain(folder, keep_name: Optional[str] = None) -> None:
     rows = [r for r in list_backups(folder) if r["complete"]]
     others = [r for r in rows if r["name"] != keep_name]
     room = KEEP - (1 if keep_name and any(r["name"] == keep_name for r in rows) else 0)
+    # The newest backup with a story copy stays until a newer one has its own (2026-12-27):
+    # a run of backups that could not copy the stories must not push out the last copy.
+    last_copy = next((r["name"] for r in rows
+                      if _stories_beside(folder, r["name"]).is_file()), None)
     for row in others[max(room, 0):]:
+        if row["name"] != last_copy:
+            _unlink_backup(folder, row["name"])
+
+
+# ---------------------------------------------------------------------------
+#   The Story desk's folder (2026-12-27, the owner's choice after the review of
+#   Atlas's own tools)
+#
+#   Family recordings and pages are ordinary files in a folder the owner listed,
+#   so the archive above never held them. With "also back up my story folders"
+#   on, each backup gets a SECOND file beside it, same name, ending ".stories",
+#   locked with the SAME recovery code.
+#
+#   It is a separate file because recordings can be gigabytes: the main archive
+#   is built and locked in memory, and AES-GCM refuses more than 2 GiB in one
+#   go. This file is written and read in 4 MiB pieces instead. Each piece is
+#   locked on its own, numbered, and the last one is marked, so a piece that was
+#   changed, moved, dropped or cut off is refused.
+#
+#   Getting them back never overwrites anything: the files are unpacked into a
+#   NEW folder.
+# ---------------------------------------------------------------------------
+
+STORIES_SUFFIX = ".stories"
+STORIES_MAGIC = b"JSTR1"
+STORIES_CHUNK = 4 * 1024 * 1024
+#: Story copies are kept beside the newest two backups only: recordings are large.
+STORIES_KEEP = 2
+STORIES_PHONE = ("this backup was finished from your phone. Press Back up now on your "
+                 "PC to copy it")
+_S_HEAD = len(STORIES_MAGIC) + _HEADER_STRUCT.size + SALT_LEN + 8
+
+
+class StoriesUnavailable(Exception):
+    """The story copy could not be made or read; the words are for the owner."""
+
+
+def _story_root() -> Optional[Path]:
+    """The Story desk's folder, or None. jarvis_story_desk checks it is still listed."""
+    try:
+        import jarvis_story_desk
+        return jarvis_story_desk.root(must=False)
+    except Exception:
+        return None
+
+
+def _story_files(root: Path) -> list:
+    """(path, name inside the copy) for every real file on the desk. Links are not
+    followed, and a backup file kept inside the folder is not copied into itself."""
+    out = []
+    for base, dirs, names in os.walk(root, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if not os.path.islink(os.path.join(base, d)))
+        for name in sorted(names):
+            path = Path(base) / name
+            if name.endswith((FILE_SUFFIX, STORIES_SUFFIX)) or os.path.islink(path) \
+                    or not path.is_file():
+                continue
+            out.append((path, path.relative_to(root).as_posix()))
+    return out
+
+
+def _size_words(n: float) -> str:
+    if n >= 1024 ** 3:
+        return f"{n / 1024 ** 3:.1f} GB"
+    return f"{max(n / 1024 ** 2, 0.1):.1f} MB"
+
+
+def story_size() -> Optional[tuple]:
+    """(files, bytes) on the desk now, or None with no desk folder."""
+    root = _story_root()
+    if root is None:
+        return None
+    total = count = 0
+    for path, _rel in _story_files(root):
         try:
-            (Path(folder) / row["name"]).unlink()
+            total += path.stat().st_size
+        except OSError:
+            continue
+        count += 1
+    return count, total
+
+
+def _piece_aad(head: bytes, number: int, last: bool) -> bytes:
+    return head + number.to_bytes(4, "big") + (b"\x01" if last else b"\x00")
+
+
+class _PieceWriter:
+    """Bytes in, locked pieces out."""
+
+    def __init__(self, fh, key: bytes, head: bytes, prefix: bytes):
+        self._fh, self._aes, self._head, self._prefix = fh, AESGCM(key), head, prefix
+        self._buf, self._n = bytearray(), 0
+
+    def write(self, data: bytes) -> None:
+        self._buf += data
+        # Strictly greater, so there is always something left for the marked last piece.
+        while len(self._buf) > STORIES_CHUNK:
+            self._piece(bytes(self._buf[:STORIES_CHUNK]), False)
+            del self._buf[:STORIES_CHUNK]
+
+    def close(self) -> None:
+        self._piece(bytes(self._buf), True)
+        self._buf = bytearray()
+
+    def _piece(self, data: bytes, last: bool) -> None:
+        sealed = self._aes.encrypt(self._prefix + self._n.to_bytes(4, "big"), data,
+                                   _piece_aad(self._head, self._n, last))
+        self._fh.write((b"\x01" if last else b"\x00") + len(sealed).to_bytes(4, "big"))
+        self._fh.write(sealed)
+        self._n += 1
+
+
+class _PieceReader:
+    """Locked pieces in, bytes out. read(n) returns exactly n bytes or refuses."""
+
+    def __init__(self, fh, code: str):
+        _require_crypto()
+        head = fh.read(_S_HEAD)
+        if len(head) != _S_HEAD or head[:len(STORIES_MAGIC)] != STORIES_MAGIC:
+            raise StoriesUnavailable("That is not a story copy made by Atlas.")
+        at = len(STORIES_MAGIC)
+        lanes, memory_kib, iterations = _HEADER_STRUCT.unpack(head[at:at + _HEADER_STRUCT.size])
+        at += _HEADER_STRUCT.size
+        salt, prefix = head[at:at + SALT_LEN], head[at + SALT_LEN:]
+        key = Argon2id(salt=salt, length=KEY_LEN, iterations=iterations, lanes=lanes,
+                       memory_cost=memory_kib).derive(_clean_code(code).encode("utf-8"))
+        self._fh, self._aes, self._head, self._prefix = fh, AESGCM(key), head, prefix
+        self._buf, self._n, self._done = bytearray(), 0, False
+
+    def _more(self) -> None:
+        if self._done:
+            raise StoriesUnavailable("The story copy ends in the middle of a file.")
+        frame = self._fh.read(5)
+        length = int.from_bytes(frame[1:], "big") if len(frame) == 5 else 0
+        sealed = self._fh.read(length) if 0 < length <= STORIES_CHUNK + TAG_LEN else b""
+        if not sealed or len(sealed) != length:
+            raise StoriesUnavailable("The story copy is cut short or damaged (a copy or a "
+                                     "sync that did not finish?).")
+        last = frame[:1] == b"\x01"
+        try:
+            data = self._aes.decrypt(self._prefix + self._n.to_bytes(4, "big"), sealed,
+                                     _piece_aad(self._head, self._n, last))
+        except InvalidTag:
+            raise StoriesUnavailable("That recovery code does not open this story copy, or "
+                                     "the file is damaged.") from None
+        self._buf += data
+        self._n += 1
+        self._done = last
+
+    def read(self, n: int) -> bytes:
+        while len(self._buf) < n:
+            self._more()
+        out = bytes(self._buf[:n])
+        del self._buf[:n]
+        return out
+
+
+def _write_stories(dest: Path, code: str, root: Path) -> dict:
+    """The locked copy of the desk at `dest`. {"files", "bytes", "unreadable"}."""
+    _require_crypto()
+    files = _story_files(root)
+    need = 0
+    for path, _rel in files:
+        try:
+            need += path.stat().st_size
+        except OSError:
+            pass
+    free = shutil.disk_usage(dest.parent).free
+    if need * 1.01 + 64 * 1024 * 1024 > free:
+        raise StoriesUnavailable(f"the story folder is {_size_words(need)} and the backup "
+                                 f"drive has {_size_words(free)} free")
+    salt, prefix = secrets.token_bytes(SALT_LEN), secrets.token_bytes(8)
+    head = (STORIES_MAGIC + _HEADER_STRUCT.pack(ARGON_LANES, ARGON_MEMORY_KIB,
+                                                ARGON_ITERATIONS) + salt + prefix)
+    count, total, unreadable = 0, 0, []
+    with dest.open("wb") as fh:
+        fh.write(head)
+        out = _PieceWriter(fh, _derive_key(salt, code), head, prefix)
+        for path, rel in files:
+            name = rel.encode("utf-8", "surrogateescape")
+            try:
+                src = path.open("rb")
+            except OSError:
+                unreadable.append(rel)
+                continue
+            with src:
+                out.write(len(name).to_bytes(2, "big") + name)
+                try:
+                    while True:
+                        data = src.read(STORIES_CHUNK)
+                        if not data:
+                            break
+                        out.write(len(data).to_bytes(4, "big") + data)
+                        total += len(data)
+                except OSError:
+                    unreadable.append(rel)
+                else:
+                    count += 1
+                out.write((0).to_bytes(4, "big"))
+        out.write((0).to_bytes(2, "big"))
+        out.close()
+        fh.flush()
+        try:
+            os.fsync(fh.fileno())
+        except OSError:
+            pass
+    return {"files": count, "bytes": total, "unreadable": len(unreadable)}
+
+
+def _safe_name(name: str) -> Optional[list]:
+    """The parts of a name from inside a copy, or None if it could land elsewhere."""
+    parts = name.split("/")
+    if any(p in ("", ".", "..") or "\\" in p or ":" in p or "\x00" in p for p in parts):
+        return None
+    return parts
+
+
+def _unpack_stories(copy: Path, code: str, dest: Path) -> int:
+    """Every file in `copy`, into the empty folder `dest`. Returns how many."""
+    count = 0
+    with copy.open("rb") as fh:
+        source = _PieceReader(fh, code)
+        while True:
+            size = int.from_bytes(source.read(2), "big")
+            if not size:
+                return count
+            parts = _safe_name(source.read(size).decode("utf-8", "surrogateescape"))
+            if parts is None:
+                raise StoriesUnavailable("The story copy names a file outside its own folder, "
+                                         "so nothing was unpacked.")
+            target = dest.joinpath(*parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as out:
+                while True:
+                    block = int.from_bytes(source.read(4), "big")
+                    if not block:
+                        break
+                    if block > STORIES_CHUNK:
+                        raise StoriesUnavailable("The story copy is damaged.")
+                    out.write(source.read(block))
+            count += 1
+
+
+def _stories_beside(folder, name: str) -> Path:
+    return Path(folder) / (name[:-len(FILE_SUFFIX)] + STORIES_SUFFIX)
+
+
+def _unlink_backup(folder, name: str) -> bool:
+    """One backup file and the story copy beside it."""
+    try:
+        (Path(folder) / name).unlink()
+    except OSError:
+        return False
+    try:
+        _stories_beside(folder, name).unlink()
+    except OSError:
+        pass
+    return True
+
+
+def _retain_stories(folder) -> None:
+    """Story copies stay beside the newest STORIES_KEEP backups that have one."""
+    have = [r["name"] for r in list_backups(folder)
+            if r["complete"] and _stories_beside(folder, r["name"]).is_file()]
+    for name in have[STORIES_KEEP:]:
+        try:
+            _stories_beside(folder, name).unlink()
         except OSError:
             pass
 
 
-def backup_now(folder, *, code: Optional[str] = None) -> dict:
+def _restored_folder() -> Path:
+    """A new, empty folder for the unpacked stories: beside the desk's folder, or in
+    Documents on a PC with no desk yet. Never inside the backup folder, which may be
+    synced to a cloud."""
+    root = _story_root()
+    base = root.parent if root is not None else Path(os.path.expanduser("~")) / "Documents"
+    if not base.is_dir():
+        base = Path(os.path.expanduser("~"))
+    stem = "Family stories (from backup " + time.strftime("%Y-%m-%d") + ")"
+    for n in range(1, 1000):
+        dest = base / (stem if n == 1 else f"{stem} {n}")
+        try:
+            dest.mkdir()
+            return dest
+        except FileExistsError:
+            continue
+    raise StoriesUnavailable("There are too many unpacked story folders already.")
+
+
+def request_restore_stories(body, *, peer=None, local=None,
+                            here: Optional[bool] = None) -> tuple:
+    """POST /api/backup/restore/stories {"name","code"}. PC only, no card: it only
+    makes new files in a new folder, from a backup whose code the owner typed."""
+    is_here = bool(here) if here is not None else _from_this_pc(peer, local)
+    if not is_here:
+        return 403, {"ok": False, "error": RESTORE_PC_ONLY, "pc_only": True}
+    if not isinstance(body, dict) or not isinstance(body.get("name"), str) or \
+            not isinstance(body.get("code"), str):
+        return 400, {"ok": False, "error": 'need {"name": "<backup file>", "code": '
+                                           '"<recovery code>"}'}
+    st = _load_settings()
+    if not st["folder"]:
+        return 409, {"ok": False, "error": NO_FOLDER}
+    name = body["name"]
+    if ".." in name or "/" in name or "\\" in name or _stamp_of(name) is None:
+        return 404, {"ok": False, "error": "That backup file could not be found."}
+    copy = _stories_beside(st["folder"], name)
+    if not copy.is_file():
+        return 404, {"ok": False, "error": "There is no story copy beside that backup. Only "
+                                           f"the newest {STORIES_KEEP} backups keep one."}
+    dest = None
+    try:
+        dest = _restored_folder()
+        count = _unpack_stories(copy, body["code"], dest)
+    except (StoriesUnavailable, BackupUnavailable, OSError, ValueError) as exc:
+        if dest is not None:
+            shutil.rmtree(dest, ignore_errors=True)    # only the folder made just now
+        words = (str(exc) if isinstance(exc, (StoriesUnavailable, BackupUnavailable))
+                 else f"The stories could not be unpacked ({type(exc).__name__}).")
+        return 400, {"ok": False, "error": words}
+    _audit("backup.stories.unpacked", {"files": count})
+    return 200, {"ok": True, "files": count, "folder": str(dest),
+                 "message": f"Unpacked {count} file{'' if count == 1 else 's'} into {dest}. "
+                            "Nothing that was already there was changed."}
+
+
+def stories_on() -> bool:
+    return _load_settings().get("stories") is True
+
+
+def set_stories(on: bool) -> None:
+    """The raw writer. Turning it on goes through a card (the route below, or the
+    settings registry's in chat)."""
+    st = _load_settings()
+    st["stories"] = bool(on)
+    _save_settings(st)
+
+
+def stories_view() -> dict:
+    """What the PC's Backups panel shows: the switch, and how big a copy would be."""
+    size = story_size()
+    folder = _load_settings()["folder"]
+    newest = None
+    if folder:
+        newest = next((r["name"] for r in list_backups(folder)
+                       if r["complete"] and _stories_beside(folder, r["name"]).is_file()), None)
+    with _S_LOCK:
+        waiting = bool(_S_STATE["pending"])
+    return {"on": stories_on(), "waiting": waiting, "keep": STORIES_KEEP,
+            "desk": size is not None, "files": size[0] if size else 0,
+            "bytes": size[1] if size else 0,
+            "words": _size_words(size[1]) if size else "",
+            "newest_with_copy": newest}
+
+
+_S_LOCK = threading.Lock()
+_S_STATE: dict = {"pending": {}}
+
+
+def stories_card() -> str:
+    size = story_size()
+    how_big = (f"{size[0]} files, {_size_words(size[1])}" if size
+               else "no Story desk folder yet")
+    return "\n".join([
+        "Also back up your Story desk folder?",
+        "",
+        f"Now: {how_big}.",
+        "",
+        "Each backup gets a second locked file beside it, with your family's recordings, "
+        "pages and photos, opened by the same recovery code. It is kept for the newest "
+        f"{STORIES_KEEP} backups.",
+        "",
+        "If the backup folder is synced by NordLocker, OneDrive or a similar program, "
+        "that program uploads the locked file too.",
+        "",
+        "If you say no: nothing changes.",
+    ])
+
+
+def _decide_stories(pid: str, gate: Callable, tier_of: Callable) -> None:
+    text = stories_card()
+    detail = {"text": text, "what": "also back up the Story desk folder",
+              "setting": "back up story folders", "to": "on", "leaves_this_pc": False}
+    try:
+        v = gate(CARD_ACTION, detail, text)
+        if _person_said_yes(v) and tier_of(CARD_ACTION) == "ask":
+            with _S_LOCK:
+                if _S_STATE["pending"].get("id") == pid:
+                    set_stories(True)
+                    _audit("backup.stories.on", {})
+    finally:
+        with _S_LOCK:
+            if _S_STATE["pending"].get("id") == pid:
+                _S_STATE["pending"].clear()
+
+
+def request_set_stories(body, *, peer=None, local=None, here: Optional[bool] = None,
+                        gate: Optional[Callable] = None, tier_of: Optional[Callable] = None,
+                        spawn: Optional[Callable] = None) -> tuple:
+    """POST /api/backup/stories {"on": true|false}. PC only. Off is instant and
+    withdraws a waiting card; on is ONE approval card."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    is_here = bool(here) if here is not None else _from_this_pc(peer, local)
+    if not is_here:
+        return 403, {"ok": False, "error": PC_ONLY, "pc_only": True}
+    if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+        return 400, {"ok": False, "error": 'need {"on": true|false}'}
+    if not body["on"]:
+        with _S_LOCK:
+            _S_STATE["pending"].clear()
+            set_stories(False)
+        return 200, {"ok": True, "on": False,
+                     "message": "Story folders are no longer backed up. Copies already made "
+                                "stay where they are."}
+    if stories_on():
+        return 200, {"ok": True, "on": True, "message": "Story folders are already backed up."}
+    if tier_of(CARD_ACTION) != "ask":
+        return 503, {"ok": False, "error": f"{CARD_ACTION} must be 'ask' in "
+                                           "jarvis-framework.toml to turn this on."}
+    with _S_LOCK:
+        if _S_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card for this is already waiting."}
+        pid = uuid.uuid4().hex
+        _S_STATE["pending"].update(id=pid)
+    try:
+        spawn(lambda: _decide_stories(pid, gate, tier_of))
+    except Exception:
+        with _S_LOCK:
+            _S_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True,
+                 "message": "Waiting for your approval. Nothing changes unless you approve "
+                            "the card."}
+
+
+def backup_now(folder, *, code: Optional[str] = None, stories: Optional[bool] = None,
+               leave_stories: str = "") -> dict:
     """Makes one encrypted backup file in `folder`. `code` lets a caller
     (the restore flow's safety backup) supply its own fresh code; a plain
     "Back up now" leaves it None and gets one made here. Returns
     {"name", "at", "counts", "recovery_code"} - the code is in the return
-    value ONLY, never written anywhere by this function."""
+    value ONLY, never written anywhere by this function. `leave_stories` is a
+    reason not to copy the story folder this time, said in the result."""
     real = check_folder(folder)
     made_code = code or generate_code()
-    zip_bytes, manifest = build_archive()
-    blob = encrypt_blob(zip_bytes, made_code)
+    wanted = stories_on() if stories is None else stories
+    story_tmp, story_note = None, None
+    if wanted:
+        root = _story_root()
+        if leave_stories:
+            story_note = {"left_out": leave_stories}
+        elif root is None:
+            story_note = {"left_out": "there is no Story desk folder to copy"}
+        else:
+            story_tmp = Path(real) / f".stories.{uuid.uuid4().hex[:8]}.tmp"
+            try:
+                story_note = _write_stories(story_tmp, made_code, root)
+            except (StoriesUnavailable, OSError) as exc:
+                story_tmp.unlink(missing_ok=True)
+                story_tmp = None
+                story_note = {"left_out": str(exc) if isinstance(exc, StoriesUnavailable)
+                              else f"it could not be copied ({type(exc).__name__})"}
+            except BaseException:
+                story_tmp.unlink(missing_ok=True)
+                raise
+    try:
+        zip_bytes, manifest = build_archive()
+        if story_note is not None:
+            manifest = dict(manifest, stories=story_note)
+            zip_bytes = _with_manifest(zip_bytes, manifest)
+        blob = encrypt_blob(zip_bytes, made_code)
+    except BaseException:
+        if story_tmp is not None:
+            story_tmp.unlink(missing_ok=True)
+        raise
     at = time.time()
     base = _file_name(at)
     name, dest, n = base, Path(real) / base, 1
@@ -2249,7 +2733,17 @@ def backup_now(folder, *, code: Optional[str] = None) -> dict:
             tmp.unlink()
         except OSError:
             pass
+        if story_tmp is not None:
+            story_tmp.unlink(missing_ok=True)
         raise
+    if story_tmp is not None:
+        try:
+            os.replace(story_tmp, _stories_beside(real, name))
+        except OSError as exc:
+            story_tmp.unlink(missing_ok=True)
+            manifest["stories"] = {"left_out": f"it could not be saved ({type(exc).__name__})"}
+        else:
+            _retain_stories(real)
     if not manifest.get("excluded_dbs"):
         # A backup with a database left out never pushes out an older one: that
         # older file may hold the only copy of what is missing (2026-12-22).
@@ -2355,7 +2849,7 @@ def _decide_folder(pid: str, path: str, gate: Callable, tier_of: Callable,
 
 
 def _set_folder_now(path: str) -> None:
-    _save_settings({"folder": path})
+    _save_settings(dict(_load_settings(), folder=path))
 
 
 def request_set_folder(body, *, peer=None, local=None, here: Optional[bool] = None,
@@ -2426,6 +2920,21 @@ def _name_list(names) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def _stories_words(manifest) -> str:
+    """One sentence on the story copy, or "" when it is switched off."""
+    note = manifest.get("stories") if isinstance(manifest, dict) else None
+    if not isinstance(note, dict):
+        return ""
+    if "left_out" in note:
+        return f" Your story folder is NOT backed up: {note['left_out']}."
+    n, missed = note.get("files", 0), note.get("unreadable", 0)
+    said = (f" Your story folder is copied too ({n} file{'' if n == 1 else 's'}, "
+            f"{_size_words(note.get('bytes', 0))}).")
+    if missed:
+        said += f" {missed} of its files could not be read and are NOT in the copy."
+    return said
+
+
 def manifest_warnings(manifest) -> list:
     """Plain sentences for what an archive does NOT have, or [] when it has
     everything this module meant to put in it.
@@ -2466,6 +2975,7 @@ def backup_message(manifest) -> str:
     addons = [str(n) for n in (manifest.get("excluded_addons") or []) if n]
     # Add-on files cut for size (2026-12-15) are said too, never dropped quietly.
     cut = (f" Not carried: {_name_list(addons)}." if addons else "")
+    cut += _stories_words(manifest)
     if not excluded:
         return f"Backed up.{cut} {LOST_CODE}"
     kept = manifest.get("databases")
@@ -2663,7 +3173,10 @@ def request_commit(body=None, *, peer=None, local=None, here: Optional[bool] = N
     (`backup_now(code=...)`), so the code the owner kept is the code that opens
     what lands. Returns the same shape the PC's own "Back up now" does, plus
     the file's byte size, which is what the phone shows him next to the code."""
-    run = run or (lambda folder, code: backup_now(folder, code=code))
+    # A run the phone finishes leaves the story folder out: copying recordings
+    # can take far longer than the phone waits for an answer.
+    run = run or (lambda folder, code: backup_now(
+        folder, code=code, leave_stories="" if is_here else STORIES_PHONE))
     # `peer`, `local` and `here` are read for ONE thing now: is this caller
     # this PC? (`is_here` below - the fallback, `finish_phone_backup`.) The
     # body is read only for the code, and the id `prepare` minted is not
@@ -2835,18 +3348,15 @@ def _delete_older_now(folder: str) -> dict:
     deleted. {"fresh": backup_now's answer, "deleted": n}."""
     fresh = backup_now(folder)
     deleted = 0
-    if (fresh.get("counts") or {}).get("excluded_dbs"):
+    counts = fresh.get("counts") or {}
+    if counts.get("excluded_dbs") or "left_out" in (counts.get("stories") or {}):
         # The fresh one is not whole, so an older file may be the only copy of
         # what it lacks. Deleting cannot be undone; the owner is told instead.
         return {"fresh": fresh, "deleted": 0, "kept_older": True}
     for row in list_backups(folder):
         if row["name"] == fresh["name"]:
             continue
-        try:
-            (Path(folder) / row["name"]).unlink()
-            deleted += 1
-        except OSError:
-            pass
+        deleted += _unlink_backup(folder, row["name"])
     return {"fresh": fresh, "deleted": deleted}
 
 
@@ -3097,6 +3607,9 @@ def restore_card(name: str, manifest: dict) -> str:
         # the claim this change exists to stop.
         *([NO_HISTORY_IN_BACKUP_CARD] if _excludes_chat_history(manifest) else []),
         "",
+        # The story copy is a separate file a restore never reads (2026-12-27).
+        *(["Your Story desk folder is not changed by this restore. Use \"Get stories back\" "
+           "for those files.", ""] if (manifest.get("stories") or {}).get("files") else []),
         ERASE_LIMIT,
         "",
         "If you did not just do this, say no.",
@@ -4232,7 +4745,8 @@ def request_restore(body, *, peer=None, local=None, here: Optional[bool] = None,
         return 503, {"ok": False, "error": (
             f"{RESTORE_ACTION} is tier {t!r} in jarvis-framework.toml; restoring needs a "
             f"person to say yes, so it must be 'ask'")}
-    safety_fn = safety_fn or (lambda: backup_now(st["folder"]))
+    # The safety backup skips the story folder: a restore never touches it.
+    safety_fn = safety_fn or (lambda: backup_now(st["folder"], stories=False))
     with _R_LOCK:
         if _R_STATE["pending"]:
             return 409, {"ok": False, "error": "A restore card is already waiting - answer "
@@ -4322,7 +4836,7 @@ def view(*, here: bool = False) -> dict:
            "last_backup": last_backup, "pending_folder_card": pending,
            "last_folder_card": last_folder_card, "pending_restore_card": restore_pending,
            "last_restore": last_restore, "recovery_code_pending": recovery_code_pending(),
-           "erase_limit": ERASE_LIMIT,
+           "erase_limit": ERASE_LIMIT, "stories": stories_view(),
            # A run the PHONE started and the PC has not written yet, so the
            # PC's Backups panel can offer to finish it (2026-10-24). The same
            # two fields the phone reads out of `status_view`, built by the same
@@ -4386,11 +4900,15 @@ def handle_post(route: str, body, *, peer=None, local=None, device=None) -> tupl
         return request_dismiss_restore(body, peer=peer, local=local, here=here)
     if route == DELETE_ROUTE:
         return request_delete_older(body, peer=peer, local=local, here=here)
+    if route == STORIES_ROUTE:
+        return request_set_stories(body, peer=peer, local=local, here=here)
+    if route == STORIES_RESTORE_ROUTE:
+        return request_restore_stories(body, peer=peer, local=local, here=here)
     return 404, {"ok": False, "error": "not found"}
 
 
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
-    """Wrap `handler_cls.do_GET`/`do_POST` so the ten routes above are
+    """Wrap `handler_cls.do_GET`/`do_POST` so the twelve routes above are
     answered here, after the server's own origin and token checks; every
     other request goes straight to the original - the same shape as
     jarvis_documents.py's `install`."""
@@ -4432,7 +4950,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     def do_POST(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
         if route not in (FOLDER_ROUTE, NOW_ROUTE, PREPARE_ROUTE, COMMIT_ROUTE,
-                         PREVIEW_ROUTE, RESTORE_ROUTE, DISMISS_ROUTE, DELETE_ROUTE):
+                         PREVIEW_ROUTE, RESTORE_ROUTE, DISMISS_ROUTE, DELETE_ROUTE,
+                         STORIES_ROUTE, STORIES_RESTORE_ROUTE):
             return post0(self)
         if not _allowed(self):
             return None

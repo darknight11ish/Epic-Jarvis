@@ -1946,6 +1946,8 @@ pub fn run() {
             backup::preview_restore,
             backup::restore_backup,
             backup::delete_older_backups,
+            backup::set_backup_stories,
+            backup::restore_stories,
             devices::pair_phone_address,
             devices::pair_start,
             devices::pair_session,
