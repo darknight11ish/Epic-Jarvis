@@ -1095,7 +1095,7 @@ html[data-state="error"] .pulse {
 /* The thread's own scrollbar is easy to see: the app's usual one is a faint
    sliver (desktop worst-three #3). */
 .previous-answer .thread::-webkit-scrollbar { width: 12px; }
-.previous-answer .thread::-webkit-scrollbar-track { background: var(--surface-sunken); border-radius: 999px; }
+.previous-answer .thread::-webkit-scrollbar-track { background: var(--surface-sunken); border-radius: var(--radius-chip); }
 .previous-answer .thread::-webkit-scrollbar-thumb {
   background-color: var(--text-faint);
   border: 3px solid transparent;
@@ -2062,7 +2062,7 @@ html[data-state="error"] .pulse {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--hairline-strong);
   background: transparent;
   color: var(--text);
@@ -2202,7 +2202,7 @@ html[data-state="approval"] .pulse {
 
 ::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background-clip: padding-box;
   background-color: rgb(var(--sheen-rgb) / 0.13);
 }
@@ -2563,7 +2563,7 @@ html[data-state="approval"] .pulse {
   gap: 6px;
   padding: 3px 9px;
   border: 1px solid rgb(var(--bad-rgb) / 0.4);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: rgb(var(--bad-rgb) / 0.08);
   color: var(--bad);
   font-size: var(--text-sm);
@@ -3741,13 +3741,13 @@ thead .st-cell {
                 border-radius: 8px; }
 .guardian-row-body { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .guardian-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guardian-meta, .guardian-reason { color: var(--text-muted); font-size: 12px;
+.guardian-meta, .guardian-reason { color: var(--text-muted); font-size: var(--text-sm);
                                    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guardian-actions { display: flex; gap: 6px; flex: 0 0 auto; }
 .guardian-diff-card { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
 .guardian-diff-text { max-height: 360px; overflow: auto; white-space: pre-wrap;
-                      word-break: break-word; font-size: 12px; margin: 8px 0; }
-.guardian-diff-cut, .guardian-said { color: var(--text-muted); font-size: 12px; }
+                      word-break: break-word; font-size: var(--text-sm); margin: 8px 0; }
+.guardian-diff-cut, .guardian-said { color: var(--text-muted); font-size: var(--text-sm); }
 .guardian-hidden .empty { margin: 0; }
 
 /* --------------------------------------------------------------------------
@@ -3937,7 +3937,7 @@ thead .st-cell {
 .preset-current {
   padding: 1px 6px;
   border: 1px solid var(--accent-dim);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -4166,7 +4166,7 @@ thead .st-cell {
   padding: 0 9px;
   border: 1px solid var(--border-accent);
   border-bottom-width: 2px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--accent-faint);
   color: var(--accent-bright);
   font-size: 15px;
@@ -4314,7 +4314,7 @@ thead .st-cell {
   align-items: center;
   gap: 6px;
   margin-left: 8px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 .meeting-sign[hidden] { display: none; }
@@ -4332,7 +4332,7 @@ thead .st-cell {
 }
 .meeting-stop {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-sm);
   padding: 1px 8px;
   border-radius: 6px;
   border: 1px solid currentColor;
@@ -4426,7 +4426,7 @@ thead .st-cell {
 }
 .task-steps .steps-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .task-steps .steps-count,
 .task-steps .steps-earlier,
@@ -4473,7 +4473,7 @@ thead .st-cell {
   align-self: flex-start;
   gap: 5px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: var(--warn);
   color: var(--surface-1);
   font-size: var(--text-2xs);

@@ -455,12 +455,12 @@
 
 .pg-label {
   fill: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .pg-value {
   fill: var(--text);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .pg-list {
@@ -604,7 +604,7 @@
   height: 10px;
   margin: 4px 0 4px;
   border: var(--stroke-hair) solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -621,7 +621,7 @@
   height: 6px;
   margin-left: 8px;
   border: var(--stroke-hair) solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: var(--surface-2);
   overflow: hidden;
   vertical-align: middle;

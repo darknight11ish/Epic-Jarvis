@@ -347,7 +347,7 @@ details.sw-card[open] > summary { margin-bottom: 8px; }
 .sw-check { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
 
 /* the editor column */
-.sw-stage { margin: 0; font-size: 17px; font-weight: 600; }
+.sw-stage { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .sw-help { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .sw-results { display: flex; flex-direction: column; gap: 8px; }
 .sw-results p { margin: 4px 0; line-height: 1.45; }

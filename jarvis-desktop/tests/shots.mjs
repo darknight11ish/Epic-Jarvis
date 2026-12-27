@@ -89,6 +89,18 @@ const SCENES = [
 
   { id: "11-settings", file: "settings.html", vp: { width: 680, height: 900 },
     data: { pending: [] } },
+
+  // The rest of the windows (2026-12-27): "picture every screen". Each is the
+  // page as it opens, with the mock PC's defaults.
+  { id: "12-settings-wide", file: "settings.html", vp: { width: 920, height: 900 },
+    data: { pending: [] } },
+  { id: "13-settings-all", file: "settings.html", vp: { width: 680, height: 900 },
+    data: { pending: [] },
+    async drive(page) { await page.click("#settings-more"); } },
+  { id: "14-brain", file: "brain.html", vp: { width: 1100, height: 800 }, data: { pending: [] } },
+  { id: "15-onboarding", file: "onboarding.html", vp: { width: 720, height: 720 }, data: { pending: [] } },
+  { id: "16-features", file: "features.html", vp: { width: 760, height: 900 }, data: { pending: [] } },
+  { id: "17-stories", file: "stories.html", vp: { width: 1000, height: 800 }, data: { pending: [] } },
 ];
 
 const { base, close } = await K.serve();

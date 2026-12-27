@@ -129,8 +129,13 @@ def blocks(src):
         out.append((m.start(), j + 1))
     return out
 
+# 2026-12-27, one design style (docs/DESIGN-STYLE.md): a text size or corner
+# that has a shared name is written with the name, so a change to it reaches
+# every screen. Other sizes are left alone.
+NAMED = re.compile(r"\b(?:font-size:\s*(?:10|11|12|14|17)px|border-radius:\s*(?:9|14|18|999)px)\s*[;}]")
 total = 0
 missing = 0
+typed = 0
 for name in FILES:
     path = SRC / name
     if not path.exists():
@@ -149,10 +154,16 @@ for name in FILES:
         if any(a <= at < b for a, b in spans): continue
         hits.append((src[:at].count("\n") + 1, text))
     total += len(hits)
+    if name.endswith(".css") and name != "theme.css":
+        for m in NAMED.finditer(src):
+            typed += 1
+            print(f"{name}:{src[:m.start()].count(chr(10)) + 1}  {m.group(0).rstrip(';}').strip()}"
+                  "  - use the shared name from theme.css")
     print(f"{name:<14} {len(hits):>3} unreachable  ({len(spans)} defining block(s))")
     if "-v" in sys.argv:
         for line, colour in hits: print(f"     {name}:{line}  {colour}")
 print(f"{'TOTAL':<14} {total:>3}")
 if missing:
     print(f"{missing} file(s) could not be read, so this check did not run on them.")
-sys.exit(1 if total or missing else 0)
+print(f"{'HAND-TYPED':<14} {typed:>3}")
+sys.exit(1 if total or missing or typed else 0)

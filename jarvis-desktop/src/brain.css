@@ -2216,12 +2216,12 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 3px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1;
   color: var(--mood-ink);
   border: 1px dotted var(--text-faint);
 }
-.mood-grid[data-range="week"] .mood-cell, .mood-grid[data-range="month"] .mood-cell { font-size: 12px; }
+.mood-grid[data-range="week"] .mood-cell, .mood-grid[data-range="month"] .mood-cell { font-size: var(--text-sm); }
 .mood-cell.pad { border-color: transparent; }
 .mood-cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mood-cell:not([data-value="none"]):not(.pad) { border: 0; }
@@ -4096,7 +4096,7 @@ mark.find-current {
   font-size: 0.8em;
   padding: 0 8px;
   border: 1px solid var(--border-accent);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
 }
 
 .tutorial-again {
@@ -4343,9 +4343,9 @@ mark.find-current {
   background:var(--surface-sunken);}
 .schedule-editor-grid{display:flex; flex-wrap:wrap; gap:6px;}
 .schedule-editor-field{display:flex; align-items:center; gap:6px; min-width:0;}
-.schedule-editor-field label{font-size:12px; opacity:.75;}
+.schedule-editor-field label{font-size:var(--text-sm); opacity:.75;}
 .schedule-editor-field input{min-width:120px;}
-.schedule-editor-note{margin:6px 0; font-size:12px; opacity:.75;}
+.schedule-editor-note{margin:6px 0; font-size:var(--text-sm); opacity:.75;}
 .schedule-editor-buttons{display:flex; gap:6px; margin-top:6px;}
 
 /* ── The model filter row, foldable (owner, 2026-11-08) ───────────────────
@@ -4428,7 +4428,7 @@ mark.find-current {
 
 /* The task board (task-board.js, 2026-12-19): lanes over Work's jobs. */
 .board-lanes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
-.board-lane { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text); font-size: var(--text-xs); }
+.board-lane { padding: 4px 10px; border-radius: var(--radius-chip); border: 1px solid var(--border); background: var(--surface-1); color: var(--text); font-size: var(--text-xs); }
 .board-lane[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .board-lane-needs { color: var(--warn); }
 

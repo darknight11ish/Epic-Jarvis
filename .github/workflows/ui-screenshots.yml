@@ -1,0 +1,47 @@
+# Pictures of the desktop windows (2026-12-27, the owner: "picture every
+# screen"). NOT a required check and never blocks a merge: it draws each window
+# with stand-in data and keeps the pictures as a download on the run, so a
+# change to how a screen looks can be seen before it reaches his PC.
+# Linux fonts, so spacing differs a little from Windows.
+name: ui-screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "jarvis-desktop/src/**"
+      - "jarvis-desktop/tests/shots.mjs"
+      - ".github/workflows/ui-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install Playwright's Chromium (the version CI's page tests use)
+        working-directory: jarvis-desktop
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.64.1
+          npx playwright install --with-deps chromium
+      - name: Draw every window
+        working-directory: jarvis-desktop
+        # A page error fails this step after the pictures are written, so the
+        # download below still happens.
+        run: node tests/shots.mjs default paper
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-screenshots
+          path: jarvis-desktop/tests/shots
+          retention-days: 14

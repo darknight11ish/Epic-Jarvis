@@ -62,11 +62,11 @@
 .vc-hit { fill: transparent; }
 .vc-mark { cursor: pointer; }
 .vc-mark.is-picked .vc-bar, .vc-mark.is-picked .vc-dot { stroke: var(--text); stroke-width: 2; }
-.vc-label, .vc-arrow-label { fill: var(--text-muted); font-size: 11px; }
+.vc-label, .vc-arrow-label { fill: var(--text-muted); font-size: var(--text-xs); }
 
 .vc-box { fill: var(--surface-1); stroke: var(--border); stroke-width: 1.5; }
 .vc-node.is-current .vc-box { stroke: var(--accent); stroke-width: 3; }
-.vc-box-text { fill: var(--text); font-size: 12px; }
+.vc-box-text { fill: var(--text); font-size: var(--text-sm); }
 .vc-arrow-line { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
 .vc-arrow-tip { fill: var(--text-muted); }
 
