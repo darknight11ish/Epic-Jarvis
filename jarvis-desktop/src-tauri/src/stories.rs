@@ -109,6 +109,7 @@ const DOS: &[(&str, &[&str])] = &[
     ("prepare", &["person", "topic", "tender"]),
     ("spark", &["person", "cards"]),
     ("notice", &["person", "keep", "remove"]),
+    ("skip_question", &["person", "id"]),
     ("page_new", &["person", "title"]),
     ("page_save", &["person", "page", "text", "was"]),
     ("page_state", &["person", "page", "state"]),
@@ -506,6 +507,7 @@ mod tests {
             "book_pdf",
             "type_start",
             "typed_save",
+            "skip_question",
         ] {
             assert!(body_of(&json!({ "do": verb })).is_ok(), "{verb}");
         }

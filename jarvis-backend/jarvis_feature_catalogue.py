@@ -3,7 +3,7 @@
 The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 3c7c89834061302628aadf5941a32ad902e2d23f67e0986b58e65f213d257c50); the apps' Features pages read their own
+`features/features.json` (sha256 8e6382fd7e3d37142e035b141859c6a396d90348f3f9b0f22522b13cee6ca29d); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "3c7c89834061302628aadf5941a32ad902e2d23f67e0986b58e65f213d257c50"
+SOURCE_SHA256 = "8e6382fd7e3d37142e035b141859c6a396d90348f3f9b0f22522b13cee6ca29d"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -880,7 +880,7 @@ FEATURES = (
         "id": "story-desk",
         "group": "Notes and files",
         "title": "Story desk",
-        "what": "Record your family's stories, listen back with Atlas beside you, and write them in your own words. Each person has a page with a board of ideas, what to go gently with, notes, files and recordings. Atlas asks questions and points things out. It never writes the story. It can also help you describe a book cover, as words you copy into a picture tool. It can show a person's story as a real book, page by page, and save it as a PDF.",
+        "what": "Record your family's stories, listen back with Atlas beside you, and write them in your own words. Each person has a page with a board of ideas, what to go gently with, notes, files and recordings. You can also start from recordings: add the sound files and Atlas asks what it cannot tell, such as who each voice is. Atlas asks questions and points things out. It never writes the story. It can also help you describe a book cover, as words you copy into a picture tool. It can show a person's story as a real book, page by page, and save it as a PDF.",
         "where": "PC: the tray menu, the HUD menu or Brain, Work, Story desk. Phone: Brain, Story desk.",
         "asks": "One approval card for each transcript, clean copy, speaker names or draft book. Ask the person before recording them; the desk will not record until you say they said yes.",
         "limit": "Everything stays on this PC, in a folder you listed. Anyone who can open that folder can read it. \"Family is here\" is a tidy view, not a lock. No family voice is ever copied. It has not been tried on your PC or phone yet.",
@@ -1363,10 +1363,10 @@ FEATURES = (
         "id": "jarvis-calendar",
         "group": "Home",
         "title": "Atlas Calendar",
-        "what": "Your own calendar, kept by Jarvis on this PC: the events you add are shown beside Google Calendar and iCal, never sent to either, and never synced out.",
+        "what": "Your own calendar, kept by Jarvis on this PC: the events you add are shown beside Google Calendar and iCal, never sent to either, and never synced out. Ask \"when am I free Thursday?\" in chat or Live for your free time. When Atlas reads an email or picture with a date in it, it offers to add it, and you approve it on a card. With the calendar write tool on, you can ask Atlas to add, change or remove one event on the Atlas or your Google calendar, each on its own card.",
         "where": "Settings, Atlas Calendar - the one switch. The calendar itself is the Calendar card in the HUD (month, week and day views), and the phone's Calendar screen. Adding, changing or deleting an event is that card, not Settings.",
         "asks": "Adding, changing or deleting ONE of your own events raises no card: it writes one row on your own PC and has no bulk form. Turning the whole calendar off is instant and keeps every event.",
-        "limit": "Local only: no Google sync, no invitations, no sharing, and no reminder ringing yet (the reminder time is stored for later). Editing a repeating event changes the whole series, not one occurrence.",
+        "limit": "Local only: no Google sync, no invitations, no sharing, and no reminder ringing yet (the reminder time is stored for later). The Calendar screen changes a repeating event as a whole series; to skip or move just one date, say it in chat or Live (\"skip gym on Friday\").",
         "surface": "both",
         "covers": ["settings.calendar"],
     },
@@ -1466,7 +1466,7 @@ FEATURES = (
         "id": "read-texts",
         "group": "Phone",
         "title": "Read your text messages",
-        "what": "Atlas reads your phone's text messages when you ask (\"read my texts\", \"what did Mom text me\"), and can reread them on a schedule you set (\"check my texts every 3 hours\"), telling you only who texted. Tell it to skip people (\"don't read texts from Alex\") and it leaves them out.",
+        "what": "Atlas reads your phone's text messages when you ask (\"read my texts\", \"what did Mom text me\"), finds them by topic (\"find texts about the dentist\"), and can reread them on a schedule you set (\"check my texts every 3 hours\"), telling you only who texted. Tell it to skip people (\"don't read texts from Alex\") and it leaves them out.",
         "where": "Phone: Settings, Reading texts, to switch it on. Then ask in chat or Atlas Live from either app.",
         "asks": "Off by default. Android asks you for the text permission when you switch it on, and a schedule raises one card. Stopping is instant.",
         "limit": "Text messages only, not chat apps or picture messages. One-time codes are hidden. The model on your PC sees them, never a cloud one, and nothing in them is learned or acted on.",

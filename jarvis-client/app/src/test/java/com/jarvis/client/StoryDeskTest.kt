@@ -41,6 +41,17 @@ class StoryDeskTest {
         assertNull(StoryDesk.desk(null))
     }
 
+    @Test fun readsWhatAtlasAsksInsteadOfGuessing() {
+        val p = StoryDesk.person(
+            obj("""{"ok":true,"id":"p_1","unsure":[{"id":"speaker:r_1:Speaker 1","kind":"speaker",
+                "question":"Who is Speaker 1?","choices":["Rosa"],"rec":"r_1","speaker":"Speaker 1",
+                "sample":"We lived by the river.","at":9}]}"""),
+        )!!
+        assertEquals("Speaker 1", p.unsure.single().speaker)
+        assertEquals("Rosa", p.unsure[0].choices[0])
+        assertTrue(StoryDesk.person(obj("""{"ok":true,"id":"p_1"}"""))!!.unsure.isEmpty())
+    }
+
     @Test fun readsTypedWordsAndWhichPhotoHasThem() {
         val p = StoryDesk.person(
             obj("""{"ok":true,"id":"p_1","files":[{"id":"x_1","name":"a.jpg","picture":true,"typed":true},

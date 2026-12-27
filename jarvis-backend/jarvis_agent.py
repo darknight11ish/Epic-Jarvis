@@ -2157,6 +2157,8 @@ SEND_FILE_ACTION = "send_file_to_phone"
 #: CALENDAR_WRITE_TOOLS, so the after-outside-text rule covers it too.
 CALENDAR_WRITE_TOOL = "calendar_write"
 CALENDAR_WRITE_ACTION = "calendar_write"
+#: ... and for an event in Google Calendar (jarvis_google_calendar.ACTION_WRITE).
+GOOGLE_CALENDAR_WRITE_ACTION = "google_calendar_write"
 
 #: The Story desk from chat (2026-12-26; the owner chose "ask each time" for
 #: additions). story_look reads one short sheet (no card, on this PC only);
@@ -3359,7 +3361,7 @@ def _prepare_calendar_write(args: dict):
     return plan(args or {})
 
 
-def _run_calendar_write(args: dict, state, **_) -> dict:
+def _run_calendar_write(args: dict, state, verdict=None, **_) -> dict:
     """execute() for `calendar_write`: the card said yes, so do what it showed."""
     try:
         import jarvis_quick as QUICK
@@ -3367,6 +3369,8 @@ def _run_calendar_write(args: dict, state, **_) -> dict:
     except (Exception, AttributeError) as exc:              # noqa: BLE001
         return {"ok": False, "error": "changing the calendar is not available here "
                                       f"({type(exc).__name__})"}
+    if isinstance(state, dict) and state.get("calendar") == "google":
+        return run(state, verdict=verdict)
     return run(state)
 
 
@@ -8825,19 +8829,18 @@ TOOLS: dict = {
         instead={"email_check": "For messages, use email_check."}),
     CALENDAR_WRITE_TOOL: Tool(
         CALENDAR_WRITE_TOOL,
-        "Add, change or remove ONE event on the owner's Atlas calendar. The owner "
-        "approves it on a card first. Not Google Calendar.",
+        "Add, change or remove ONE event (Atlas or Google calendar). The owner "
+        "approves a card first.",
         {"type": "object", "properties": {
             "do": {"type": "string", "enum": ["add", "change", "remove"]},
+            "calendar": {"type": "string", "enum": ["atlas", "google"],
+                         "description": "only if they say which"},
             "title": {"type": "string",
-                      "description": "add: the event's name. change/remove: words from "
-                                     "the name of the event meant"},
+                      "description": "add: the name. Else words from the event's name"},
             "date": {"type": "string", "description": "YYYY-MM-DD (the new day)"},
-            "time": {"type": "string", "description": "HH:MM, 24-hour (the new start); "
-                                                      "leave out for all day"},
+            "time": {"type": "string", "description": "new start, HH:MM; none = all day"},
             "when": {"type": "string",
-                     "description": "instead of date and time: their words, e.g. "
-                                    "\"Friday at 3pm\""},
+                     "description": "their words instead of date/time: \"Friday 3pm\""},
             "end_time": {"type": "string", "description": "HH:MM"},
             "minutes": {"type": "integer", "description": "length, instead of end_time"},
             "end_date": {"type": "string", "description": "YYYY-MM-DD, several days"},
@@ -8847,10 +8850,10 @@ TOOLS: dict = {
             "notes": {"type": "string"},
             "remind_minutes": {"type": "integer", "description": "remind this long before"},
             "repeat": {"type": "string", "enum": ["none", "daily", "weekly", "monthly"]},
-            "on": {"type": "string", "description": "change/remove: the day the event is "
-                                                    "on now, when several share a name"},
-            "at": {"type": "string", "description": "change/remove: its start time now, "
-                                                    "HH:MM, likewise"}},
+            "on": {"type": "string", "description": "day it is on now, if names clash"},
+            "at": {"type": "string", "description": "its start now, HH:MM, likewise"},
+            "just_date": {"type": "string",
+                          "description": "one date of a repeat, YYYY-MM-DD"}},
          "required": ["do", "title"]},
         _prepare_calendar_write, _run_calendar_write,
         instead={"set_reminder": "For a reminder or alarm, use set_reminder."}),
@@ -15914,6 +15917,9 @@ class _TurnWatch:
         self.spending_table = None
         self.spending_id = ""
         self.spending_done = False
+        # Dates code saw in an email or picture read this turn, to OFFER for
+        # the calendar after the answer (_appointment_line).
+        self.spotted: list = []
         # my_spending was CALLED this turn (it ran, failed or was refused): the
         # model's words are then held and checked whether or not a table was
         # made, and the conversation is marked money-sensitive
@@ -16147,6 +16153,7 @@ class _TurnWatch:
             # The card's id is for the app (`: jarvis-visual <id>`), not the model.
             self.visual_id = self.visual_id or str(result["_visual_id"])
             result = {k: v for k, v in result.items() if k != "_visual_id"}
+        _spot_appointments(self, name, result)
         if "_table" in result:
             # A spending table is for the apps' screen only, never the model
             # (jarvis_spending.py). _one_call takes it out first; this is the
@@ -27973,6 +27980,32 @@ def _memory_forget_line(owner_words: str) -> str:
     return ""
 
 
+def _spot_appointments(watch, name: str, result: dict) -> None:
+    """Note any date in an email or picture that could go on the calendar, to
+    offer after the answer (jarvis_spotted.py: plain code, nothing written)."""
+    found = getattr(watch, "spotted", None)
+    if found is None:
+        return
+    try:
+        import jarvis_spotted as SPOTTED
+        SPOTTED.note(found, name, result)
+    except Exception:                                        # noqa: BLE001 - an offer only
+        return
+
+
+def _appointment_line(watch, steps, enabled=None) -> str:
+    """The offer under the answer, or "". Nothing once a calendar card was
+    raised in this answer."""
+    if not getattr(watch, "spotted", None) or _ran_any(steps, (CALENDAR_WRITE_TOOL,)):
+        return ""
+    try:
+        import jarvis_spotted as SPOTTED
+        return SPOTTED.offer(watch.spotted, can_add=CALENDAR_WRITE_TOOL in set(enabled or ()),
+                             clean=strip_chat_markers)
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
 def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
     """Every plain correction line this answer needs, in the order they are said.
 
@@ -28200,6 +28233,10 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             kinds.append(("claim", line))
     except Exception:
         pass
+    if not crisis:
+        line = _appointment_line(watch, steps, enabled_tools)
+        if line:
+            kinds.append(("offer", line))
     if crisis:
         line = ""
         try:
@@ -29855,6 +29892,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "outcome": "no card needed" if ran else "refused"})
         return
 
+    if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) \
+            and state.get("calendar") == "google":
+        # A Google event is asked under Google's own action name, so its own
+        # setting ("never" included) is the one that counts.
+        action_name = GOOGLE_CALENDAR_WRITE_ACTION
     if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) and state.get("problem"):
         # NOTHING TO APPROVE, so no card: the calendar is off, the time could
         # not be read or has passed, or no one event (or several) fits. Event
@@ -30272,6 +30314,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     shaped = watch.shaped_by(args)
     if note_why:
         plan_text = f"{plan_text}\n\n{note_why}"
+        if name == CALENDAR_WRITE_TOOL:
+            # The rule is the notes' rule, but this card changes a calendar.
+            plan_text += " This card changes your calendar, not your notes."
     if project_ask_why:
         plan_text = f"{plan_text}\n\n{project_ask_why}"
     if sandbox_why:
@@ -30653,6 +30698,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # running tasks - this answer's own mark, read at every step.
             kwargs["checkpoint"] = (lambda tid=task_id, w=watch:
                                     "stop" if w.stopped() else tc.checkpoint(tid))
+        if name == CALENDAR_WRITE_TOOL and isinstance(state, dict) \
+                and state.get("calendar") == "google":
+            kwargs["verdict"] = verdict     # the yes this card just got
         step["ran"] = True
         if phone_ok:
             # The audit line for a phone plan run without a card, written only

@@ -2551,6 +2551,7 @@ $SHIPPED = @(
     # --- Today cards (2026-09-28) ---
     'jarvis_today.py'            # the owner's own words on the Today part of both apps, at a time on chosen days; a kind on jarvis_schedule.py, no card, no patch
     'jarvis_photo_remind.py'     # "Photo to reminder": the dates in a picture, read on this PC and PROPOSED, never set by itself (photo-reminder.patch)
+    'jarvis_spotted.py'          # a date seen in an email or picture, offered for the calendar (2026-12-26); jarvis_agent.py calls it, no patch
     # --- "PC help" (2026-09-28, no patch of its own) ---
     'jarvis_pc_help.py'          # "why is my PC slow?", "how full is my disk?" and three more, read-only, no model; GET /api/pc/help through jarvis_brain_reads.py
     # --- Read-only PC facts (2026-10-31, no patch of its own) ---

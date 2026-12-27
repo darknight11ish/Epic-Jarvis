@@ -59,6 +59,20 @@ page, and points it out if the words turn up in one.
 
 If words about wanting to die are typed, the crisis help line is shown and nothing else.
 
+## Starting from recordings (2026-12-27)
+
+The owner's ask: build a story by importing sound recordings, without Atlas assuming anything.
+
+1. **Start from recordings** (both apps): type whose story it is, say whether they agreed to be recorded, choose the files.
+2. Atlas makes their page, saves the recordings and raises **one card** to type them up into words.
+3. Their page then has **Atlas needs to know**: questions for whatever would otherwise be a guess. Who is each
+   unnamed voice (with a line that voice said, to recognise it by), who the person is to you, what you want at the
+   end, when they were born. Voices are asked about separately for each recording.
+4. **Not sure** sets a question aside for good. Naming a voice raises the usual card, because it changes the file.
+
+The sample line is never one marked "Keep out" or one that touches a "Go gently" note. The questions are made by
+code; no model is asked, and nothing is filled in.
+
 ## What Atlas picks up about a person
 
 While a profile is open, Atlas reads each new transcript once and keeps short pieces of **what they said**: people,

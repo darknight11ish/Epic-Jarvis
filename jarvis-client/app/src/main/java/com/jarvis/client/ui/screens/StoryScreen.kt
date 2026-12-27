@@ -1,6 +1,7 @@
 package com.jarvis.client.ui.screens
 
 import android.Manifest
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -128,6 +129,7 @@ private fun DeskBody(story: StoryController, desk: StoryDesk.Desk?, onOpen: (Str
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
+    var starting by remember { mutableStateOf(false) }
     when {
         desk == null -> {
             Text("Reading…", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
@@ -145,7 +147,14 @@ private fun DeskBody(story: StoryController, desk: StoryDesk.Desk?, onOpen: (Str
             Text(desk.intro, style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
             desk.people.forEach { p -> GardenRow(p, onOpen) }
             Primary("Add a person", modifier = Modifier.fillMaxWidth()) { adding = true }
+            Secondary("Start from recordings", modifier = Modifier.fillMaxWidth()) { starting = true }
         }
+    }
+    if (starting && desk != null) {
+        StartFromRecordingsSheet(story, desk, onClose = { starting = false }, onStarted = {
+            starting = false
+            onOpen(it)
+        })
     }
     if (adding && desk != null) {
         AddPersonSheet(story, desk, onClose = { adding = false }, onAdded = {
@@ -204,6 +213,55 @@ private fun AddPersonSheet(
                 val a = story.addPerson(name.trim(), form, consent = consent)
                 val id = StoryDesk.madeId(a.body, "person")
                 if (a.ok && id.isNotEmpty()) onAdded(id)
+            }
+        }
+    }
+}
+
+/**
+ * Name, consent and the sound files. Nothing about the person is guessed from them: what
+ * Atlas cannot know it asks afterwards, under "Atlas needs to know".
+ */
+@Composable
+private fun StartFromRecordingsSheet(
+    story: StoryController,
+    desk: StoryDesk.Desk,
+    onClose: () -> Unit,
+    onStarted: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var name by rememberSaveable { mutableStateOf("") }
+    var consent by rememberSaveable { mutableStateOf("unasked") }
+    var chosen by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        chosen = uris
+    }
+    StorySheet("Start from recordings", onClose) {
+        StoryMessage(story)
+        StoryBox(story, "start-person", name, { name = it }, label = "Whose story is it?")
+        Text("Are they happy to be recorded?", style = MaterialTheme.typography.labelLarge)
+        StoryChips(desk.consents, consent) { consent = it }
+        Secondary("Choose recordings", modifier = Modifier.fillMaxWidth()) {
+            pick.launch(arrayOf("audio/*", "video/*"))
+        }
+        if (chosen.isNotEmpty()) {
+            Text(
+                if (chosen.size == 1) "1 recording chosen" else "${chosen.size} recordings chosen",
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalChrome.current.textMid,
+            )
+        }
+        Primary(
+            if (busy) "Sending…" else "Start",
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy && name.isNotBlank() && chosen.isNotEmpty(),
+        ) {
+            busy = true
+            scope.launch {
+                val id = story.startFromRecordings(name.trim(), consent, chosen)
+                busy = false
+                if (id.isNotEmpty()) onStarted(id)
             }
         }
     }

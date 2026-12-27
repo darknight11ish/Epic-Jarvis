@@ -1360,7 +1360,7 @@
   "type": "function",
   "function": {
    "name": "calendar_write",
-   "description": "Add, change or remove ONE event on the owner's Atlas calendar. The owner approves it on a card first. Not Google Calendar. For a reminder or alarm, use set_reminder.",
+   "description": "Add, change or remove ONE event (Atlas or Google calendar). The owner approves a card first. For a reminder or alarm, use set_reminder.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1372,9 +1372,17 @@
        "remove"
       ]
      },
+     "calendar": {
+      "type": "string",
+      "enum": [
+       "atlas",
+       "google"
+      ],
+      "description": "only if they say which"
+     },
      "title": {
       "type": "string",
-      "description": "add: the event's name. change/remove: words from the name of the event meant"
+      "description": "add: the name. Else words from the event's name"
      },
      "date": {
       "type": "string",
@@ -1382,11 +1390,11 @@
      },
      "time": {
       "type": "string",
-      "description": "HH:MM, 24-hour (the new start); leave out for all day"
+      "description": "new start, HH:MM; none = all day"
      },
      "when": {
       "type": "string",
-      "description": "instead of date and time: their words, e.g. \"Friday at 3pm\""
+      "description": "their words instead of date/time: \"Friday 3pm\""
      },
      "end_time": {
       "type": "string",
@@ -1428,11 +1436,15 @@
      },
      "on": {
       "type": "string",
-      "description": "change/remove: the day the event is on now, when several share a name"
+      "description": "day it is on now, if names clash"
      },
      "at": {
       "type": "string",
-      "description": "change/remove: its start time now, HH:MM, likewise"
+      "description": "its start now, HH:MM, likewise"
+     },
+     "just_date": {
+      "type": "string",
+      "description": "one date of a repeat, YYYY-MM-DD"
      }
     },
     "required": [
