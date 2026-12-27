@@ -104,6 +104,7 @@ those programs.
 from __future__ import annotations
 
 import ast
+import difflib
 import hashlib
 import http.client
 import json
@@ -10157,7 +10158,7 @@ def expand_combined_call(call: dict, names) -> tuple:
         args = raw
     if not isinstance(args, dict):
         return None, (f"The arguments for {name} must be one JSON object. Nothing ran.")
-    do = str(args.get("do") or "").strip().lower()
+    do = _choice_key(str(args.get("do") or ""))
     if do not in spec:
         return None, (f"{name} needs `do` set to one of: {', '.join(spec)}. "
                       f"Nothing ran.")
@@ -15077,7 +15078,7 @@ def check_call(name, raw_args, names, tools=None) -> tuple:
     if not isinstance(name, str) or name not in names or name not in tools:
         real = ", ".join(names) if names else "none - no tools are on"
         return None, (f"no such tool: {name!r}. The tools you can use here are: "
-                      f"{real}.")
+                      f"{real}.{_close_tool_name(name, names)}")
     # THE ONE SCHEMA, BOTH SIDES (2026-10-18): the parameters checked here are
     # the ones the request was built with, by the same sanitiser call. A tool
     # whose shape cannot be sent becomes a PLAIN refusal that names it - never a
@@ -15140,15 +15141,46 @@ def _same_value_other_spelling(schema: dict, args: dict) -> dict:
     - number text where it wants a number: "2.5" -> 2.5;
     - "true"/"false" (any case) where it wants true or false.
 
-    Anything else is left exactly as it came, so "thirty", a list or a missing
-    field still gets the same plain refusal from `_schema_problems`. Nested
-    values (a plan's steps, a list of requests) are not touched."""
+    Three more slips of the same kind (the tool review of 2026-12-27):
+
+    - a choice in other capitals or with spaces or hyphens for "_" ("Daily",
+      "read page") becomes the listed choice, nested ones too;
+    - a list or an object sent as JSON text ("[\\"a\\"]") is read;
+    - an OPTIONAL choice, number, true/false, list or object sent as "" or
+      "null" is left out, which is what not giving it means.
+
+    (A tool's own name is never repaired - see `_close_tool_name`.)
+
+    Anything else is left exactly as it came, so "thirty", a lone word where a
+    list is wanted or a missing field still gets the same plain refusal from
+    `_schema_problems`. Apart from the choices, nested values (a plan's steps,
+    a list of requests) are not touched."""
     props = schema.get("properties") if isinstance(schema, dict) else None
     if not isinstance(props, dict) or not isinstance(args, dict):
         return args
+    required = schema.get("required") or []
     out = dict(args)
     for key, val in args.items():
-        want = (props.get(key) or {}).get("type") if isinstance(props.get(key), dict) else None
+        spec = props.get(key)
+        if not isinstance(spec, dict):
+            continue
+        want = spec.get("type")
+        val = _listed_choice(spec, val)
+        out[key] = val
+        if (key not in required and isinstance(val, str)
+                and val.strip().lower() in ("", "null")
+                and (want in ("integer", "number", "boolean", "array", "object")
+                     or ("enum" in spec and val not in spec["enum"]))):
+            del out[key]
+            continue
+        if want in ("array", "object") and isinstance(val, str):
+            try:
+                parsed = json.loads(val)
+            except ValueError:
+                parsed = None
+            if _type_ok(want, parsed):
+                out[key] = _listed_choice(spec, parsed)
+            continue
         if want == "string" and not isinstance(val, bool):
             if isinstance(val, int) or (isinstance(val, float) and val.is_integer()):
                 out[key] = str(int(val))
@@ -15162,6 +15194,40 @@ def _same_value_other_spelling(schema: dict, args: dict) -> dict:
             elif want == "boolean" and text.lower() in ("true", "false"):
                 out[key] = text.lower() == "true"
     return out
+
+
+def _choice_key(text: str) -> str:
+    return re.sub(r"[\s_-]+", "_", text.strip().lower())
+
+
+def _listed_choice(spec: dict, value, depth: int = 0):
+    """`value` with every choice written another way put the way the schema
+    lists it: "Daily" -> "daily", "read page" -> "read_page". Only when exactly
+    one listed choice matches; anything else is returned unchanged."""
+    if not isinstance(spec, dict) or depth > 4:
+        return value
+    listed = spec.get("enum")
+    if listed and isinstance(value, str) and value not in listed:
+        hits = [c for c in listed
+                if isinstance(c, str) and _choice_key(c) == _choice_key(value)]
+        return hits[0] if len(hits) == 1 else value
+    if isinstance(value, dict) and isinstance(spec.get("properties"), dict):
+        props = spec["properties"]
+        return {k: _listed_choice(props.get(k), v, depth + 1) for k, v in value.items()}
+    if isinstance(value, list) and isinstance(spec.get("items"), dict):
+        return [_listed_choice(spec["items"], v, depth + 1) for v in value]
+    return value
+
+
+def _close_tool_name(name, names) -> str:
+    """" Did you mean X?" for a tool name the model got slightly wrong, or "".
+    A hint only: the call is never run under another name."""
+    if not isinstance(name, str):
+        return ""
+    keys = {re.sub(r"[^a-z0-9]", "", n.lower()): n for n in names}
+    hit = difflib.get_close_matches(re.sub(r"[^a-z0-9]", "", name.lower()),
+                                    list(keys), n=1, cutoff=0.8)
+    return f" Did you mean {keys[hit[0]]}?" if hit else ""
 
 
 def _json_type(val) -> str:
