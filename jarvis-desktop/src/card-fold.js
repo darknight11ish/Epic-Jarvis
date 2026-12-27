@@ -20,7 +20,14 @@ export const LESS_LABEL = "Show less";
 /** What the app assumes before the PC has answered: the owner's default. */
 export const DEFAULT_PREFS = Object.freeze({
   mode: START_SHORT, moreLabel: MORE_LABEL, lessLabel: LESS_LABEL,
+  ratingPlace: "top", reasons: "card", textSize: "normal", aiNote: "on",
 });
+
+/** One of the PC's `options` rows' value, else `or`. */
+function optionValue(body, id, or) {
+  const row = Array.isArray(body.options) ? body.options.find((o) => o && o.id === id) : null;
+  return row && typeof row.value === "string" ? row.value : or;
+}
 
 /** The PC's `GET /api/card-prefs` answer, read. An older PC (`available:
  *  false`) draws whole cards, as before. */
@@ -32,7 +39,18 @@ export function readPrefs(body) {
     mode: body.mode === ALWAYS_FULL ? ALWAYS_FULL : START_SHORT,
     moreLabel: words(body.more_label, MORE_LABEL),
     lessLabel: words(body.less_label, LESS_LABEL),
+    ratingPlace: optionValue(body, "rating_place", "top") === "bottom" ? "bottom" : "top",
+    reasons: optionValue(body, "reasons", "card") === "tap" ? "tap" : "card",
+    textSize: optionValue(body, "text_size", "normal") === "large" ? "large" : "normal",
+    aiNote: optionValue(body, "ai_note", "on") === "off" ? "off" : "on",
   };
+}
+
+/** A card that is slow to approve, or rated High, is always open: nothing
+ *  essential (who it goes to, the amount, attachments) may be folded away. */
+export function mustStayOpen(approval) {
+  return Boolean(approval && ((approval.notice && approval.notice.weight === "heavy")
+    || (approval.rating && approval.rating.level === "high")));
 }
 
 /**

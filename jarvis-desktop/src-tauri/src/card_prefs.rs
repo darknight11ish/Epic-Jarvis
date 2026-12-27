@@ -2,10 +2,10 @@
 //! request of 2026-10-09; backend/jarvis_card_summary.py, card-prefs.patch;
 //! JARVIS-API.md section 127). The phone has had this; this is the desktop half.
 //!
-//! * [`get_card_prefs`] - `GET /api/card-prefs`: the mode, the two choices and
-//!   the PC's own words. A read.
-//! * [`set_card_prefs`] - `POST /api/card-prefs` with `{"mode": ...}`, checked
-//!   here first. Cosmetic in BOTH directions (it changes which words a card
+//! * [`get_card_prefs`] - `GET /api/card-prefs`: the mode, the choices, the
+//!   other card settings and the PC's own words. A read.
+//! * [`set_card_prefs`] - `POST /api/card-prefs` with ONE of `{"mode": ...}`,
+//!   one other card setting or `{"reset": true}`, checked here first. Cosmetic in BOTH directions (it changes which words a card
 //!   draws and nothing about the decision), so no card and no stale-link hold.
 //!
 //! An older PC with no such route (404) draws every card in full, as before.
@@ -50,12 +50,32 @@ pub(crate) fn prefs_answer(status: u16, body: &str) -> Result<serde_json::Value,
     Err(backend_refusal(status, body))
 }
 
-/// The one change [`set_card_prefs`] may send.
-pub(crate) fn mode_body(mode: &str) -> Result<serde_json::Value, String> {
-    if !MODES.contains(&mode) {
-        return Err("That is not one of the two card choices.".to_string());
+/// The other card settings (`jarvis_card_summary.OPTIONS`) and their values.
+/// None of them can hide anything essential; there is no value that would.
+pub(crate) const OPTIONS: [(&str, [&str; 2]); 4] = [
+    ("rating_place", ["top", "bottom"]),
+    ("reasons", ["card", "tap"]),
+    ("text_size", ["normal", "large"]),
+    ("ai_note", ["on", "off"]),
+];
+
+/// The one change [`set_card_prefs`] may send: `key` with `value`, where key
+/// is "mode", one of [`OPTIONS`], or "reset" (value "true").
+pub(crate) fn change_body(key: &str, value: &str) -> Result<serde_json::Value, String> {
+    if key == "reset" && value == "true" {
+        return Ok(serde_json::json!({ "reset": true }));
     }
-    Ok(serde_json::json!({ "mode": mode }))
+    let known = if key == "mode" {
+        MODES.contains(&value)
+    } else {
+        OPTIONS
+            .iter()
+            .any(|(id, values)| *id == key && values.contains(&value))
+    };
+    if !known {
+        return Err("That is not one of the card settings.".to_string());
+    }
+    Ok(serde_json::json!({ key: value }))
 }
 
 #[tauri::command]
@@ -73,8 +93,12 @@ pub async fn get_card_prefs(app: AppHandle) -> Result<serde_json::Value, String>
 }
 
 #[tauri::command]
-pub async fn set_card_prefs(app: AppHandle, mode: String) -> Result<serde_json::Value, String> {
-    let body = mode_body(&mode)?;
+pub async fn set_card_prefs(
+    app: AppHandle,
+    key: String,
+    value: String,
+) -> Result<serde_json::Value, String> {
+    let body = change_body(&key, &value)?;
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(TIMEOUT))?
         .post(format!("{base}{CARD_PREFS_PATH}"))
@@ -99,7 +123,7 @@ pub async fn set_card_prefs(app: AppHandle, mode: String) -> Result<serde_json::
 
 #[cfg(test)]
 mod tests {
-    use super::{mode_body, prefs_answer, CARD_PREFS_MISSING};
+    use super::{change_body, prefs_answer, CARD_PREFS_MISSING};
 
     #[test]
     fn a_known_mode_is_read_and_anything_else_is_not() {
@@ -112,8 +136,18 @@ mod tests {
     }
 
     #[test]
-    fn only_the_two_choices_can_be_sent() {
-        assert_eq!(mode_body("always_full").unwrap()["mode"], "always_full");
-        assert!(mode_body("everything").is_err());
+    fn only_known_settings_can_be_sent() {
+        assert_eq!(
+            change_body("mode", "always_full").unwrap()["mode"],
+            "always_full"
+        );
+        assert_eq!(
+            change_body("text_size", "large").unwrap()["text_size"],
+            "large"
+        );
+        assert_eq!(change_body("reset", "true").unwrap()["reset"], true);
+        assert!(change_body("mode", "everything").is_err());
+        assert!(change_body("text_size", "small").is_err());
+        assert!(change_body("risk_rating", "off").is_err());
     }
 }

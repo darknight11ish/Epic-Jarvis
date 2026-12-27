@@ -2463,6 +2463,7 @@ $SHIPPED = @(
     'jarvis_local_calendar.py'   # the Jarvis-owned local calendar (2026-10-29): the owner's own events in calendar.db, ON when no settings file says otherwise, OFF keeps every row. GET /api/calendar and the three writes come from its own install(), called by plugins/ready/jarvis-calendar, so it needs no patch. The writes are cardless by the owner's 2026-10-29 ruling (one event, no bulk, ids-only audit)
     'jarvis_card_words.py'       # approval-notice.patch: every approval card's plain title, and what Jarvis says aloud about a card
     'jarvis_card_summary.py'     # card-prefs.patch (the owner's request of 2026-10-09): the "Start short" / "Always show everything" choice for approval cards - GET/POST /api/card-prefs, kept in card-prefs.json so BOTH apps read the one setting. Cosmetic, so no card either way. The summary's words are jarvis_card_words.py's; this owns the preference and the "what one card shows" rule both apps follow
+    'jarvis_card_risk.py'        # the Low/Medium/High rating on every approval card, and the local AI note that can only raise it (2026-12-27); installed by jarvis_card_summary.py
     # --- the tools jarvis_agent.py offers the model ---
     # Each is imported inside a try, so a missing one never stops anything:
     # the tool just answers "unavailable". Copying one in does not switch it

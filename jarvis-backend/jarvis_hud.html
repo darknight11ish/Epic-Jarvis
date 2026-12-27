@@ -1346,6 +1346,14 @@ html.hud-window-hidden *::after{
 .appr .left.soon{ color:var(--warn); font-weight:600; }
 .appr .yes:disabled{ opacity:.45; cursor:not-allowed; }
 .appr .sum, .appr .full{ margin:0 0 6px; }
+/* The risk rating (apprRatingHtml). A word and a shape, never colour alone. */
+.appr .rating{ font-size:12px; color:var(--text-muted); margin:0 0 6px; }
+.appr .rating summary{ cursor:pointer; }
+.appr .rating .chip{ display:inline-block; padding:0 8px; margin-right:6px; border:1px solid var(--ok); border-radius:999px; color:var(--ok); font-weight:600; }
+.appr .rating[data-level="medium"] .chip{ border-color:var(--warn); color:var(--warn); }
+.appr .rating[data-level="high"] .chip{ border-color:var(--bad); color:var(--bad); }
+.appr .rating ul{ margin:6px 0 0; padding-left:18px; }
+.appr[data-text="large"] :is(.sum,.full,.det,.rating){ font-size:15px; }
 .appr .full{ font-size:12px; color:var(--text-muted); }
 .appr .det[hidden]{ display:none; }
 .appr button.more{ flex:0 0 auto; padding:0; border:0; background:none; text-decoration:underline; margin:0 0 6px; }
@@ -11443,7 +11451,28 @@ async function apprPoll(){
   }
 
   for(const p of list){
-    if(box.querySelector(`[data-id="${CSS.escape(String(p.id))}"]`)) continue;
+    const had = box.querySelector(`[data-id="${CSS.escape(String(p.id))}"]`);
+    // The AI note arrives after the card: swap only the rating block, so an
+    // opened card or an armed "Confirm replace" stays as the owner left it.
+    if(had && p.rating){
+      const key = String(p.rating.level) + String(p.rating.note && p.rating.note.state);
+      const block = had.querySelector(".rating");
+      if(block && had.dataset.rating !== key){
+        const tmp = document.createElement("div");
+        tmp.innerHTML = apprRatingHtml(p.rating, APPR.prefs || {});
+        const next = tmp.firstElementChild;
+        next.open = block.open;
+        block.replaceWith(next);
+        had.dataset.rating = key;
+      }
+      // Raised to High by the AI note: nothing may stay folded away.
+      const fold = had.querySelector(".more");
+      if(fold && apprStaysOpen(p)){
+        had.querySelectorAll(".det,.full").forEach(n => { n.hidden = false; });
+        fold.remove();
+      }
+    }
+    if(had) continue;
     // Seconds left becomes a deadline NOW, at the read. Since 2026-10-30 that
     // number is the REQUEST's remaining wait (show-card-timer.patch), sent only
     // while it is still true; the card itself still has no deadline of its own.
@@ -11453,6 +11482,8 @@ async function apprPoll(){
     el.className = "appr"; el.dataset.id = p.id;
     if(deadline !== null) el.dataset.deadline = String(deadline);
     el.innerHTML = apprCardHtml(p, Date.now(), APPR.prefs || {mode:"start_short"});
+    el.dataset.text = apprOption(APPR.prefs, "text_size") || "normal";
+    el.dataset.rating = p.rating ? String(p.rating.level) + String(p.rating.note && p.rating.note.state) : "";
     const yes = el.querySelector(".yes");
     // A folded card opens on its button (a heavy one is drawn open).
     const more = el.querySelector(".more");
@@ -11544,9 +11575,11 @@ function apprCardHtml(p, now, prefs){
   const risk = p.risk && typeof p.risk === "object" ? p.risk : null;
   // One card on every screen (card-words.js): the label, then the PC's own
   // title for it - never the code name, and no tier word ("ask") to decode.
+  // `raisedMarker` marks where a top-placed rating goes; it is removed below.
+  const raisedMarker = "<!--rating-->";
   let html =
     `<div class="hdr"><span class="tier"><svg class="needs-yes-hand" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V3.5M7.5 8V2.5M10 8V3M12.5 9V4.5M3 7l2 2M12.5 9c0 3-1.8 5-4.3 5S5 12.2 3 7"/></svg>Needs your yes</span></div>`
-    + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
+    + `<div class="who">${apprEscape(apprTitle(p))}</div>` + raisedMarker;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
               || "Tier raised - something Atlas read tried to rush you")}</b>`
@@ -11561,21 +11594,23 @@ function apprCardHtml(p, now, prefs){
   if(short){
     const moreWords = String(prefs.more_label || "Explain more");
     const lessWords = String(prefs.less_label || "Show less");
-    // A heavy card starts open (the owner's pick of 2026-12-27).
-    const open = notice.weight === "heavy";
+    // A heavy or High card starts open and cannot be folded: nothing
+    // essential may be hidden (the owner's pick of 2026-12-27).
+    const open = apprStaysOpen(p);
     html += `<div class="sum">${apprEscape(short)}</div>`
-      + `<button type="button" class="more" aria-expanded="${open}" data-more="${apprEscape(moreWords)}" `
-      + `data-less="${apprEscape(lessWords)}">${apprEscape(open ? lessWords : moreWords)}</button>`
+      + (open ? "" : `<button type="button" class="more" aria-expanded="false" data-more="${apprEscape(moreWords)}" `
+        + `data-less="${apprEscape(lessWords)}">${apprEscape(moreWords)}</button>`)
       + `<div class="full"${open ? "" : " hidden"}>${apprEscape(String(notice.full || ""))}</div>`;
   }
   if(described){
-    html += `<div class="det"${short && notice.weight !== "heavy" ? " hidden" : ""}>${apprEscape(apprDescribe(p, detail))}</div>`;
+    html += `<div class="det"${short && !apprStaysOpen(p) ? " hidden" : ""}>${apprEscape(apprDescribe(p, detail))}</div>`;
   }else{
     // The blank cheque, said out loud: no body is invented and no yes is
     // offered - the only ways forward are a re-read or a refusal.
     html += `<div class="det">${apprEscape(APPR_NO_DETAIL)}</div>`;
   }
-  html += `<div class="risk">${apprEscape(apprRiskLine(risk))}</div>`;
+  const rating = apprRatingHtml(p.rating, prefs);
+  html += rating ? "" : `<div class="risk">${apprEscape(apprRiskLine(risk))}</div>`;
   if(apprReplace(p)){
     // Plain words, never colour alone - and the same words the quickbar and
     // the phone show (replace-confirm.js / the Kotlin ReplaceConfirm).
@@ -11585,6 +11620,11 @@ function apprCardHtml(p, now, prefs){
   if(apprCutOff(p)){
     html += `<div class="risk">This request was cut off before it reached this card, `
       + `so it cannot be approved here. Deny it and ask Atlas for a shorter plan.</div>`;
+  }
+  if(rating){
+    // Where the person put it (Settings, Approval cards): the top, or here.
+    if(apprOption(prefs, "rating_place") === "bottom") html += rating;
+    else html = html.replace(raisedMarker, () => rating);
   }
   // Deny on the left, Approve on the right: the same order on every screen.
   // A card with no readable detail has NO Approve to press (2026-11-18) - it
@@ -11598,7 +11638,48 @@ function apprCardHtml(p, now, prefs){
     html += `<button class="refresh">${apprEscape(APPR_REFRESH)}</button>`;
   }
   html += `</div>`;
-  return html;
+  return html.replace(raisedMarker, "");
+}
+
+/* A heavy card, or one rated High, is drawn open (card-fold.js mustStayOpen). */
+function apprStaysOpen(p){
+  const n = p && p.notice && typeof p.notice === "object" ? p.notice : {};
+  return n.weight === "heavy" || Boolean(p && p.rating && p.rating.level === "high");
+}
+
+/* One of the PC's card choices (GET /api/card-prefs `options`). */
+function apprOption(prefs, id){
+  const row = prefs && Array.isArray(prefs.options) ? prefs.options.find(o => o && o.id === id) : null;
+  return row ? String(row.value) : "";
+}
+
+/* The risk rating (card-risk.js, the same rules): a word with a shape, the
+ * reasons, the AI note, and every reason behind a tap. "" from an older PC. */
+function apprRatingHtml(raw, prefs){
+  if(!raw || typeof raw !== "object") return "";
+  const level = ["low","medium","high"].includes(raw.level) ? raw.level : "high";
+  const shape = {low:"\u25cf", medium:"\u25c6", high:"\u25b2"}[level];
+  const clean = r => r && typeof r.words === "string" && r.words.trim() ? r : null;
+  const reasons = (Array.isArray(raw.reasons) ? raw.reasons : []).map(clean).filter(Boolean);
+  const note = raw.note && typeof raw.note === "object" ? raw.note : {};
+  const found = (Array.isArray(note.found) ? note.found : []).map(clean).filter(Boolean);
+  const kept = reasons.filter(r => r.keep === true);
+  let short = kept;
+  if(apprOption(prefs, "reasons") !== "tap"){
+    const rest = reasons.filter(r => r.keep !== true && (level === "low" || r.level !== "low"));
+    const chosen = new Set([...kept, ...rest.slice(0, Math.max(0, 3 - kept.length))]);
+    short = reasons.filter(r => chosen.has(r));
+  }
+  const aiLine = found.length ? `AI note: ${found.map(r => r.words).join(", ").toLowerCase()}`
+    : note.state === "checking" ? "AI note: checking the content\u2026" : "";
+  const label = String(raw.label || (level[0].toUpperCase() + level.slice(1) + " risk"));
+  return `<details class="rating" data-level="${level}"><summary>`
+    + `<span class="chip"><span aria-hidden="true">${shape}</span> ${apprEscape(label)}</span> `
+    + apprEscape(short.map(r => r.words).join(" \u00b7 "))
+    + (aiLine ? `<div class="src">${apprEscape(aiLine)}</div>` : "")
+    + `</summary><ul>`
+    + [...reasons, ...found].map(r => `<li><b>${apprEscape(r.words)}${String(r.code||"").startsWith("ai_") ? " (AI note)" : ""}:</b> ${apprEscape(String(r.more||""))}</li>`).join("")
+    + `</ul></details>`;
 }
 
 /* The card's title: the PC's own words (notice.title, from

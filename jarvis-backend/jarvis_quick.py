@@ -15820,6 +15820,15 @@ def _card_mode_intent(s: str) -> Optional[Intent]:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    # The rest of card customizing (2026-12-27): text size, risk rating place,
+    # risk reasons, AI note, reset. Closed whole sentences (CS.spoken_option).
+    try:
+        import jarvis_card_summary as CS
+        option = CS.spoken_option(s)
+    except Exception:
+        option = None
+    if option is not None:
+        return Intent("settings_card_mode", {"option": option})
     mode = R.find_card_mode(s)
     if mode is None:
         # "Make the approval cards shorter" / "make my approval cards longer"
@@ -52388,6 +52397,11 @@ def _run_settings_card_mode(f: dict, peer, local,
     if f.get("ask"):
         import jarvis_card_summary as CS
         return Result(CS.told(), "settings_card_mode")
+    if f.get("option"):
+        import jarvis_card_summary as CS
+        code, out = CS.apply(*f["option"])
+        said = str(out.get("said") or out.get("error") or "Nothing was changed.")
+        return Result(said, "settings_card_mode")
     mode = str(f.get("mode") or "")
     before = R.card_mode_now()
     since = _newest_receipt_id()

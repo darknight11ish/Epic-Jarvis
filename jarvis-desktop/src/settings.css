@@ -2053,3 +2053,7 @@ select:focus-visible {
 #atlas-offers {
   margin-top: 16px;
 }
+
+/* "Approval cards": the other card settings (card-prefs-settings.js). */
+.cp-options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; align-items: flex-start; }
+.cp-option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

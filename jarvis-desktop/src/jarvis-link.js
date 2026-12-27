@@ -15,6 +15,7 @@
  * @module jarvis-link
  */
 
+import { readRating } from "./card-risk.js";
 import { fallbackTitle, CARD_TIMED_OUT, countdownWords } from "./card-words.js";
 import { isReplaceCard } from "./replace-confirm.js";
 import { markMigrated, migrated, storeAnimal } from "./animal-shared.js";
@@ -224,6 +225,8 @@ export function normaliseApproval(row) {
     // a missing field is `false` and the card is ordinary; replace-confirm.js
     // owns the older-PC fallback for the three real action names.
     replaces: row.replaces === true,
+    // The PC's risk rating (jarvis_card_risk.py), or null from an older PC.
+    rating: readRating(row.rating),
     // Review ruling 8.1: the PC's own category and words, passed through
     // unchanged so every desktop surface draws the same accurate label.
     replacesKind: typeof row.replaces_kind === "string" ? row.replaces_kind : "",

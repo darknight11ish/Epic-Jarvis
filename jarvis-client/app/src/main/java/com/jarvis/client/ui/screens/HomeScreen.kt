@@ -2132,6 +2132,7 @@ private fun ConversationList(
     // which words a card draws.
     val cardMode by com.jarvis.client.JarvisRuntime.cardMode.collectAsState()
     val cardMoreLabel by com.jarvis.client.JarvisRuntime.cardMoreLabel.collectAsState()
+    val cardLook by com.jarvis.client.JarvisRuntime.cardLook.collectAsState()
     LazyColumn(
         state = listState,
         modifier = modifier,
@@ -2174,6 +2175,7 @@ private fun ConversationList(
                     // cosmetic only - it changes which words are drawn.
                     cardMode = cardMode,
                     moreLabel = cardMoreLabel,
+                    cardLook = cardLook,
                     onApprove = { onReset ->
                         val handler = actions.onApproveWithReset
                         if (handler != null) handler(item, onReset) else actions.onApprove(item)

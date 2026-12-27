@@ -3,10 +3,11 @@
  * backend/jarvis_card_summary.py, GET/POST /api/card-prefs). The phone's same
  * row is ui/screens/ApprovalCardsPlate.kt.
  *
- * Two choices, the PC's own words for them: start short (an "Explain more"
- * button opens the card) or always show everything. Cosmetic either way, so no
- * card and no stale-link hold. TWO Rust commands (src-tauri/src/card_prefs.rs):
- * get_card_prefs and set_card_prefs {mode}. The page paints the PC's answer,
+ * The PC's own words for each: start short or always show everything, then
+ * where the risk rating sits, the risk reasons, text size and the AI note, and
+ * a reset. Nothing here can hide anything essential. Cosmetic, so no card and
+ * no stale-link hold. TWO Rust commands (src-tauri/src/card_prefs.rs):
+ * get_card_prefs and set_card_prefs {key, value}. The page paints the PC's answer,
  * never its own click.
  *
  * @module card-prefs-settings
@@ -54,7 +55,7 @@ function paint(state, message, mood) {
         radio.disabled = busy;
         radio.dataset.live = "true";
         radio.addEventListener("change", () => {
-          if (radio.checked) save(c.id);
+          if (radio.checked) save("mode", c.id);
         });
         const text = node("span", "theme-text");
         text.append(node("span", "theme-name", c.label), node("span", "note", c.detail));
@@ -65,6 +66,7 @@ function paint(state, message, mood) {
       }
     }
   }
+  paintOptions(state);
   if (!line) return;
   if (state.available === false) {
     line.textContent = state.why || "This setting is not available on this PC.";
@@ -73,6 +75,37 @@ function paint(state, message, mood) {
   }
   line.textContent = message || "";
   line.dataset.mood = mood || "ok";
+}
+
+/** The other card settings, one labelled list each, then the reset. */
+function paintOptions(state) {
+  const box = $("cp-options");
+  if (!box) return;
+  box.replaceChildren();
+  if (state.available === false || !Array.isArray(state.options)) return;
+  for (const o of state.options) {
+    const label = node("label", "cp-option", `${o.title} `);
+    const pick = document.createElement("select");
+    pick.disabled = busy;
+    pick.dataset.live = "true";
+    pick.dataset.option = o.id;
+    for (const c of o.choices || []) {
+      const opt = node("option", "", c.label);
+      opt.value = c.id;
+      opt.selected = c.id === o.value;
+      pick.append(opt);
+    }
+    pick.addEventListener("change", () => save(o.id, pick.value));
+    label.append(pick);
+    box.append(label);
+  }
+  if (state.essentials) box.append(node("p", "note", state.essentials));
+  const reset = node("button", "btn ghost", state.reset_label || "Reset card settings");
+  reset.type = "button";
+  reset.disabled = busy;
+  reset.dataset.live = "true";
+  reset.addEventListener("click", () => save("reset", "true"));
+  box.append(reset);
 }
 
 async function load() {
@@ -84,12 +117,12 @@ async function load() {
   }
 }
 
-async function save(mode) {
+async function save(key, value) {
   if (busy) return;
   busy = true;
   paint(view || { available: true, choices: [] }, "Sending\u2026");
   try {
-    const out = await TAURI.core.invoke("set_card_prefs", { mode });
+    const out = await TAURI.core.invoke("set_card_prefs", { key, value });
     const next = (out && out.view) || (await TAURI.core.invoke("get_card_prefs"));
     busy = false;
     paint(next, String((out && out.said) || "Done."), "ok");

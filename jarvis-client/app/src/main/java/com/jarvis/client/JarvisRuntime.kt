@@ -2264,6 +2264,10 @@ object JarvisRuntime {
     private val _cardModeStored = MutableStateFlow(false)
     val cardModeStored: StateFlow<Boolean> = _cardModeStored.asStateFlow()
 
+    /** Where the risk rating sits, its reasons and the text size (2026-12-27). */
+    private val _cardLook = MutableStateFlow(com.jarvis.client.net.CardSummary.Look())
+    val cardLook: StateFlow<com.jarvis.client.net.CardSummary.Look> = _cardLook.asStateFlow()
+
     /**
      * Reads the PC's card setting. A failure leaves the last value alone and is
      * never fatal: this only decides which words a card draws, so a PC that
@@ -2276,6 +2280,7 @@ object JarvisRuntime {
                 _cardMode.value = view.mode
                 _cardMoreLabel.value = view.moreLabel
                 _cardModeStored.value = view.stored
+                _cardLook.value = com.jarvis.client.net.CardSummary.look(view)
             }
             is ApiResult.Failed -> Log.w(TAG, "could not read the card setting: ${r.error}")
         }
@@ -2301,6 +2306,13 @@ object JarvisRuntime {
         val said = com.jarvis.client.net.CardSummary.said(api.cardPrefsPost(body))
         // Read back rather than assume: the lines on the screen then say what
         // the PC really holds, and a refusal changes nothing here.
+        refreshCardPrefs()
+        return said
+    }
+
+    /** One other card setting, or a reset ([json] from [CardSummary]). Cosmetic, at once. */
+    suspend fun setCardSetting(json: String): String {
+        val said = com.jarvis.client.net.CardSummary.said(api.cardPrefsPost(json))
         refreshCardPrefs()
         return said
     }

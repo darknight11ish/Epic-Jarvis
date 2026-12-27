@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
@@ -53,6 +55,7 @@ import com.jarvis.client.data.Security
 import com.jarvis.client.data.SecurityRules
 import com.jarvis.client.net.CardDetail
 import com.jarvis.client.net.CardBodyWords
+import com.jarvis.client.net.CardRisk
 import com.jarvis.client.net.CardSummary
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.FormReview
@@ -123,6 +126,7 @@ fun ApprovalCard(
     cardMode: String = CardSummary.DEFAULT,
     moreLabel: String = CardSummary.MORE_LABEL,
     lessLabel: String = CardSummary.LESS_LABEL,
+    cardLook: CardSummary.Look = CardSummary.Look(),
 ) = ApprovalCard(
     item = item,
     blocker = blocker,
@@ -141,6 +145,7 @@ fun ApprovalCard(
     cardMode = cardMode,
     moreLabel = moreLabel,
     lessLabel = lessLabel,
+    cardLook = cardLook,
 )
 
 @Composable
@@ -243,6 +248,8 @@ fun ApprovalCard(
     /** The control's own words, as the PC last sent them. */
     moreLabel: String = CardSummary.MORE_LABEL,
     lessLabel: String = CardSummary.LESS_LABEL,
+    /** Where the risk rating sits, its reasons and the text size (2026-12-27). */
+    cardLook: CardSummary.Look = CardSummary.Look(),
 ) {
     // Nothing may sit over a card while it can be seen (2026-12-24).
     ShieldApprovalCard()
@@ -262,8 +269,12 @@ fun ApprovalCard(
     // A card that cannot be undone, leaves the PC or was rushed starts open
     // (the owner's pick of 2026-12-27): it is read without a tap.
     var showMore by rememberSaveable(item.id) { mutableStateOf(item.isHeavy) }
+    val rating = remember(item.rating) { CardRisk.read(item.rating) }
+    // A heavy or High card is always open: nothing essential (who it goes to,
+    // the amount, attachments) may be folded away.
+    val mustStayOpen = item.isHeavy || rating?.level == CardRisk.HIGH
     val shown = CardSummary.shown(
-        mode = cardMode,
+        mode = if (mustStayOpen) CardSummary.ALWAYS_FULL else cardMode,
         summary = item.notice?.summary,
         full = item.notice?.full,
         detail = item.detail,
@@ -518,6 +529,14 @@ fun ApprovalCard(
         else -> null
     }
 
+    // "Card text: larger" (Settings, Approval cards) scales this card only.
+    val density = LocalDensity.current
+    val cardDensity = if (cardLook.largeText) {
+        Density(density.density, density.fontScale * 1.2f)
+    } else {
+        density
+    }
+    CompositionLocalProvider(LocalDensity provides cardDensity) {
     // The shared card shape and tokens, not a literal 14dp and the old `T`
     // shim. `clip` before `background` so the fill follows the shape exactly;
     // the border is drawn on the same shape.
@@ -572,7 +591,13 @@ fun ApprovalCard(
             )
         }
         Spacer(Modifier.height(6.dp))
-        ReachBadge(item)
+        // The rating says where it goes and whether it can be undone, so the
+        // old badges are only for a PC that sends none.
+        if (rating == null) {
+            ReachBadge(item)
+        } else if (!cardLook.ratingAtBottom) {
+            RiskBlock(rating, item.id, cardLook.reasonsOnCard, item.risk.why)
+        }
 
         // HIDDEN BYTES (2026-11-06, the owner's ruling, Hermes borrow #1). One
         // warning pill per entry the PC found in this card's own text: a
@@ -740,7 +765,8 @@ fun ApprovalCard(
         // meant), so this line drops the approve half rather than repeat it.
         // Left-to-deny is never dropped: it works whenever `item.swipeable`
         // does, `needsChoice` or not.
-        if (item.risk.why.isNotBlank()) {
+        // With a rating, why is inside its details; only the swipe help is left.
+        if (item.risk.why.isNotBlank() && (rating == null || swipeOn)) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Drawn marks, not "↔" and "✋". The hand was a full-colour
@@ -755,7 +781,7 @@ fun ApprovalCard(
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = when {
+                    text = (when {
                         swipeOn && canApprove && !replace ->
                             "Swipe right to approve, left to deny — ${item.risk.why}"
                         swipeOn && canApprove ->
@@ -765,6 +791,8 @@ fun ApprovalCard(
                             "Swipe left to deny — this card replaces what is there, so approve it with its button, twice — ${item.risk.why}"
                         swipeOn -> "Swipe left to deny — ${item.risk.why}"
                         else -> item.risk.why
+                    }).let { words ->
+                        if (rating == null) words else words.removeSuffix(" — ${item.risk.why}")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid,
@@ -793,6 +821,11 @@ fun ApprovalCard(
             } else {
                 FormPicture(pictureId)
             }
+        }
+
+        if (rating != null && cardLook.ratingAtBottom) {
+            Spacer(Modifier.height(10.dp))
+            RiskBlock(rating, item.id, cardLook.reasonsOnCard, item.risk.why)
         }
 
         if (why != null) {
@@ -980,6 +1013,7 @@ fun ApprovalCard(
                 color = chrome.textMid,
             )
         }
+    }
     }
 }
 

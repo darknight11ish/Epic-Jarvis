@@ -48,6 +48,7 @@ import { EMAIL_APPROVE, emailDetail, isEmailCard } from "./email-sending.js";
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle } from "./card-words.js";
 import { detailWords } from "./card-body-words.js";
 import { needsFullCard } from "./heavy-approve.js";
+import { SHAPES, ratingLine } from "./card-risk.js";
 import { faceWords } from "./face-words.js";
 // The PC answering while its own model is not: one rule, two windows
 // (`laneWarning`'s sentences, `paintLaneWarning`'s DOM half). The HUD window
@@ -1388,7 +1389,7 @@ function openApproval(approval) {
   const locked = state.appLock;
   if (!state.approval || state.approval.id !== approval.id) {
     announce(
-      `${CARD_KICKER}: ${locked ? lockedTitle(approval) : cardTitle(approval)}. ${riskLine(approval.risk)}.`,
+      `${CARD_KICKER}: ${locked ? lockedTitle(approval) : cardTitle(approval)}. ${widgetRiskWords(approval, locked)}.`,
       "assertive"
     );
   }
@@ -1426,8 +1427,9 @@ function openApproval(approval) {
   // A note changes the plan, so it waits for the unlocked Jarvis bar too.
   const noteRow = dom.apprNoteInput.closest(".appr-note-row");
   if (noteRow) noteRow.hidden = locked;
-  dom.apprRisk.textContent = riskLine(approval.risk);
+  dom.apprRisk.textContent = widgetRiskWords(approval, locked);
   dom.apprRisk.dataset.reversible = approval.risk ? approval.risk.reversible : "no";
+  dom.apprRisk.dataset.level = approval.rating ? approval.rating.level : "";
 
   // Why this is being asked at all. `text` already carries its own "(4th time
   // today)" when the source has tripped this repeatedly; nothing here counts.
@@ -1591,6 +1593,15 @@ function syncApprovalButtons() {
   nudgeApprovalClock();
 }
 
+/** The widget's one risk line: the PC's rating, else the risk sentence.
+ *  Under App lock only the level, since the reasons can tell what it says. */
+function widgetRiskWords(approval, locked) {
+  const rating = approval.rating;
+  if (!rating) return riskLine(approval.risk);
+  if (locked) return `${SHAPES[rating.level]} ${rating.label}`;
+  return `${SHAPES[rating.level]} ${ratingLine(rating, null)}`;
+}
+
 /**
  * The risk line, plus how long the card has left or why Approve is off for a
  * request that was cut off. Re-painted by the ticker below, and only this line.
@@ -1598,7 +1609,7 @@ function syncApprovalButtons() {
 function paintApprovalClock() {
   const approval = state.approval;
   if (!approval) return;
-  const parts = [riskLine(approval.risk)];
+  const parts = [widgetRiskWords(approval, state.appLock)];
   if (approval.cutOff) {
     parts.push("Cut off before it reached this card, so it cannot be approved here - deny it and ask Atlas for a shorter plan.");
   }
