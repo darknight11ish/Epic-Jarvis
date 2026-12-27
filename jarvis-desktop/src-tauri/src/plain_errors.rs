@@ -692,10 +692,14 @@ pub async fn open_fix_place(app: AppHandle, place: String) -> Result<(), String>
         // Brain, on "Tutorials and the FAQ" - the one Help place, and the same
         // destination the palette's Help row opens. Navigation only.
         "tutorials" => crate::windows::show_brain_at(&app, "tutorials"),
-        // The main screen's "Coming up" card (2026-12-01): when the layout
-        // hides the Reminders panel (Simple does), Open goes to the Brain's
-        // Work view, which carries the same Coming up list. Navigation only.
+        // The Brain's Work tab. Navigation only.
         "work" => crate::windows::show_brain_at(&app, "work"),
+        // "Open my tasks" said in chat (2026-12-27). Navigation only.
+        "tasks" => crate::windows::show_brain_at(&app, "tasks"),
+        // The main screen's "Coming up" card: when the layout hides the
+        // Reminders panel (Simple does), Open goes to the Tasks page's
+        // Scheduled part, which carries the same list. Navigation only.
+        "coming-up" => crate::windows::show_brain_at(&app, "coming-up"),
         // "Open my projects" said in chat (2026-12-11): the Brain, on its
         // Projects tab. Navigation only.
         "projects" => crate::windows::show_brain_at(&app, "projects"),
@@ -1038,9 +1042,10 @@ mod tests {
             // Updates card. A navigation only, like the rest.
             "updates",
             "personalize-jarvis",
-            // 2026-12-01: the main screen's Coming up card, when the layout
-            // hides the Reminders panel.
             "work",
+            // 2026-12-27: the Tasks page, and the main screen's Coming up card.
+            "tasks",
+            "coming-up",
             "projects",
         ] {
             assert!(

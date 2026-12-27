@@ -40,5 +40,6 @@ fun Screen.reach(): Reach = when (this) {
     Screen.CALENDAR,
     Screen.REMINDERS,
     Screen.STORY,
+    Screen.TASKS,
     -> Reach.NEEDS_PC
 }

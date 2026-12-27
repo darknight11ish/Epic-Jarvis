@@ -1336,7 +1336,7 @@
       "name": "Timers, alarms, reminders and lists",
       "group": "Talking",
       "surface": "both",
-      "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Work, Coming up and the HUD's Reminders panel (#rail-reminders).",
+      "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Tasks, Coming up and the HUD's Reminders panel (#rail-reminders).",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1347,7 +1347,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Just ask (\"remind me at six\"), or see them in Brain, Work, Coming up.",
+        "location": "Just ask (\"remind me at six\"), or see them in Brain, Tasks, Coming up.",
         "search": [
           "Timers, alarms, reminders and lists"
         ],
@@ -1355,7 +1355,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Just ask (\"remind me at six\"), or see them in Brain, Work, Coming up.",
+        "location": "Just ask (\"remind me at six\"), or see them in Brain, Tasks, Coming up.",
         "search": [
           "timers, alarms, reminders and lists"
         ],
@@ -1387,7 +1387,7 @@
       "name": "A reminder that asks you a question",
       "group": "Talking",
       "surface": "both",
-      "where": "HUD, Reminders (or Brain, Work, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
+      "where": "HUD, Reminders (or Brain, Tasks, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1595,7 +1595,7 @@
       "name": "Background jobs",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
+      "where": "PC: Brain, Tasks, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1606,7 +1606,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Background jobs.",
+        "location": "Brain, Tasks, Background jobs.",
         "search": [
           "Background jobs"
         ],
@@ -1614,7 +1614,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Background jobs.",
+        "location": "Brain, Tasks, Background jobs.",
         "search": [
           "background jobs"
         ],
@@ -6412,7 +6412,7 @@
       "name": "News headlines, and pages that change",
       "group": "Home",
       "surface": "both",
-      "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Work, Coming up, and tells you on the PC and the phone.",
+      "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Tasks, Coming up, and tells you on the PC and the phone.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8187,7 +8187,7 @@
       "name": "Jobs that keep going after the chat ends",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, under \"Background jobs\" - on the PC and on the phone. Each job has Pause, Resume, Cancel or Retry, and a job that stopped to ask something gets a box to answer it in.",
+      "where": "PC: Brain, Tasks, under \"Background jobs\". Phone: Brain, What Atlas is doing, Background jobs, or Tasks from Jobs and approvals, which also shows what is scheduled, finished and approved. Each job has Pause, Resume, Cancel or Retry, and a job that stopped to ask something gets a box to answer it in.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8198,7 +8198,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, under \"Background jobs\" - on the PC and on the phone.",
+        "location": "Brain, Tasks, under \"Background jobs\" - on the PC and on the phone.",
         "search": [
           "Jobs that keep going after the chat ends"
         ],
@@ -8206,7 +8206,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, under \"Background jobs\" - on the PC and on the phone.",
+        "location": "Brain, Tasks, under \"Background jobs\" - on the PC and on the phone.",
         "search": [
           "jobs that keep going after the chat ends"
         ],
@@ -9067,7 +9067,7 @@
       "name": "Activity: cards you already decided",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
+      "where": "Brain, Tasks, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9078,7 +9078,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "Brain, Work, Activity.",
+        "location": "Brain, Tasks, Activity.",
         "search": [
           "Activity: cards you already decided"
         ],
@@ -9086,7 +9086,7 @@
       },
       "phone": {
         "section": null,
-        "location": "Brain, Work, Activity.",
+        "location": "Brain, Tasks, Activity.",
         "search": [
           "activity: cards you already decided"
         ],

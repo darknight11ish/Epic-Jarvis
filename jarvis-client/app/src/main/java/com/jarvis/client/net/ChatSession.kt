@@ -1198,6 +1198,7 @@ class ChatSession(
                         _topicsLeftOut.value = if (asTemporary) 0 else Topics.leftOutFromRoute(routeHeader)
                         _openSettings.value = Schedule.openSettingsFromRoute(routeHeader)
                             ?: ForgetRange.openFromRoute(routeHeader)
+                            ?: TaskProgress.openFromRoute(routeHeader)
                             ?: topicOpen?.let { Topics.PLACE }
                         // "Label my chat about the boiler as Home": History,
                         // the search filled in, a banner (ChatTags).

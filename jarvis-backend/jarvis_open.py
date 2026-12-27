@@ -543,6 +543,15 @@ _BRAIN_PLACES = {
     "stories": "stories",
     "family stories": "stories",
     "my family stories": "stories",
+    # The Tasks page (2026-12-27): what runs, what is scheduled, what
+    # finished and what was approved. "Task manager" is left out on purpose:
+    # that is Windows' own program.
+    "tasks": "tasks",
+    "my tasks": "tasks",
+    "tasks page": "tasks",
+    "tasks tab": "tasks",
+    "task history": "tasks",
+    "my task history": "tasks",
 }
 
 #: The words for the notes the Brain shows. There is no separate "notes"
@@ -557,7 +566,7 @@ _NOTES_NOTE = "Your notes are in the Brain window, under Notes."
 #: nothing opened (2026-12-25). Same shape as the notes words: the Brain opens
 #: and the answer says where the list is inside it.
 _REMINDERS_WORDS = frozenset({"reminders", "my reminders", "coming up"})
-_REMINDERS_NOTE = "Your reminders are in the Brain window, under Work, in Coming up."
+_REMINDERS_NOTE = "Your reminders are in the Brain window, under Tasks, in Scheduled."
 
 
 def _settings_section_words(key: str) -> Optional[str]:
@@ -805,12 +814,14 @@ def words(opened: Opened, *, this_pc: bool = True, can_open: bool = True) -> str
         return opened.said
     if opened.kind == "brain":
         if not this_pc:
-            return ON_PC
+            # The phone has its own Tasks screen and opens it (open_brain).
+            return "Opening your tasks." if opened.target == "tasks" else ON_PC
         what = {"brain": "the Brain",
                 "history": "your earlier chats",
                 "tutorials": "the tutorials and the FAQ",
                 "projects": "your projects",
-                "stories": "the Story desk"}.get(opened.target,
+                "stories": "the Story desk",
+                "tasks": "your tasks"}.get(opened.target,
                                                                "the Brain")
         line = f"Opening {what} on this PC."
         return f"{line} {opened.note}" if opened.note else line

@@ -427,7 +427,7 @@ def t_jobs_and_spending_give_the_true_app_door():
     check("a job is not started from chat, and says so",
           "not started from chat" in jreply, jreply)
     check("... the real door is named from the feature list",
-          "Brain, Work, Background jobs" in jreply, jreply)
+          "Brain, Tasks, Background jobs" in jreply, jreply)
     spend = ask("how much did I spend last month")
     sreply = spend.reply if spend is not None else ""
     check("spending summaries are not started from chat, and it says so",

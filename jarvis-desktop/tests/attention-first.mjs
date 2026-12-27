@@ -318,7 +318,7 @@ if (playwright) {
   const page = await K.open(browser, base, "brain.html",
     { brain: { ...K.BRAIN, jobs: MIXED, tasks: TASKS } },
     { width: 900, height: 1400 });
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-tasks").click();
   await page.locator(".quiet-bar").waitFor({ timeout: 10000 });
 
   await check("a job that waits for a person is drawn first, under Needs you", async () => {
@@ -383,7 +383,7 @@ if (playwright) {
   const quietPage = await K.open(browser, base, "brain.html",
     { brain: { ...K.BRAIN, jobs: QUIET_ONLY, tasks: TASKS } },
     { width: 900, height: 1400 });
-  await quietPage.locator("#tab-work").click();
+  await quietPage.locator("#tab-tasks").click();
   await quietPage.locator(".quiet-bar").waitFor({ timeout: 10000 });
 
   await check("with nothing waiting, Needs you is ZERO pixels (not one)", async () => {
@@ -423,7 +423,7 @@ if (playwright) {
   const oldPage = await K.open(browser, base, "brain.html",
     { brain: { ...K.BRAIN, jobs: OLD, tasks: TASKS } },
     { width: 900, height: 1400 });
-  await oldPage.locator("#tab-work").click();
+  await oldPage.locator("#tab-tasks").click();
   await oldPage.locator(".attention-head").waitFor({ timeout: 10000 });
 
   await check("a body with no waits_for_person still lands in Needs you", async () => {

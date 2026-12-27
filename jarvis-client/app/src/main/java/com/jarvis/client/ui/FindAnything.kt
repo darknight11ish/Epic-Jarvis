@@ -204,6 +204,12 @@ object FindAnything {
             kind = "screen",
         ),
         Row(
+            id = "place.tasks", title = "Tasks",
+            about = "What is running, scheduled, finished and approved.",
+            screen = Screen.TASKS, section = null, words = "tasks history scheduled running",
+            menu = false, kind = "screen",
+        ),
+        Row(
             id = "place.live", title = "Atlas Live",
             about = "Talk back and forth, with no \"Hey Atlas\" needed.",
             screen = Screen.LIVE, section = null, words = "", menu = false,

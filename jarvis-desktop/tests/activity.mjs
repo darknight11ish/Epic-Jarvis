@@ -41,7 +41,8 @@ const check = async (name, fn) => {
 async function workTab(brainOverrides = {}, data = {}) {
   const page = await K.open(browser, base, "brain.html",
     { ...data, brain: { ...K.BRAIN, ...brainOverrides } }, SIZE);
-  await page.locator("#tab-work").click();
+  await page.locator("#tab-tasks").click();
+  await page.locator('[data-part-pick="approvals"]').click();
   await page.waitForTimeout(300);
   return page;
 }

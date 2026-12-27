@@ -3,7 +3,7 @@
 The owner's feature list, as data: 208 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff); the apps' Features pages read their own
+`features/features.json` (sha256 1e177f3e45924294fe37d5133a7c16c32becd07bc8e113f91d4484c09bdb65cd); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "7163cd38df60e1e4c7bbd67f704aca9324a44d3fca09d17791befa37e8074eff"
+SOURCE_SHA256 = "1e177f3e45924294fe37d5133a7c16c32becd07bc8e113f91d4484c09bdb65cd"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -299,7 +299,7 @@ FEATURES = (
         "group": "Talking",
         "title": "Timers, alarms, reminders and lists",
         "what": "Jarvis keeps your timers, alarms, reminders, to-do lists and the standby schedule on this PC, and shows them to the phone too.",
-        "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Work, Coming up and the HUD's Reminders panel (#rail-reminders).",
+        "where": "Just ask - \"remind me at six\", \"remind me in 30 minutes to check my phone\", \"make a reminder for 30 minutes from now\", \"set a timer for 10 minutes\", \"add milk to my to-do list\" or \"what's on my to-do list\" - or see them in Brain, Tasks, Coming up and the HUD's Reminders panel (#rail-reminders).",
         "asks": "A plain timer, a one-time reminder, a repeating reminder, an alarm and the standby schedule need no card. The morning briefing and \"tell me when\" raise one.",
         "limit": "The PC is the clock. When one goes off, while Jarvis is running on the PC it shows a Windows notification: an alarm keeps ringing, a reminder or timer shows once. With the Jarvis app fully closed no notification appears then, but the job is kept and shows when it opens; a late alarm rings only if at most 10 minutes late, after that it is a quiet missed note. The phone shows the same job as an Android notification while connected, and also rings its own copy with the PC off - only of what it saw when it was last connected. The morning briefing and \"tell me when\" raise one approval card.",
         "surface": "both",
@@ -310,7 +310,7 @@ FEATURES = (
         "group": "Talking",
         "title": "A reminder that asks you a question",
         "what": "A reminder can ask you a question in your own words, with up to three buttons you wrote yourself - each one records the answer, marks the reminder done, or snoozes it - and the answer is written where you chose: the reminder's own history, today's Obsidian note, a goal's progress or a habit tick.",
-        "where": "HUD, Reminders (or Brain, Work, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
+        "where": "HUD, Reminders (or Brain, Tasks, Coming up), the Add form's \"Then: Ask me a question\"; the question and its buttons are answered on the HUD's \"Just went off\" row and on the phone's notification.",
         "asks": "No card, either way: answering is a log line, like ticking a to-do item, and it decides nothing about anything else.",
         "limit": "The PC is the clock and it draws the question; your phone shows its buttons only while it is connected. With the PC out of reach the phone rings its own copy with the question and no buttons. Answering from the phone needs it unlocked, because the answer writes a personal record; a locked screen shows a generic phrase. A button cannot open a file or a page yet. The Obsidian note is written only when a vault is set up, and goal progress and habit ticks wait for those two records to exist on this PC - each says so in one sentence and the answer is still kept.",
         "surface": "both",
@@ -357,7 +357,7 @@ FEATURES = (
         "group": "Talking",
         "title": "Background jobs",
         "what": "The long jobs Jarvis is running, whether they finished, and the one button that stops a running one.",
-        "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
+        "where": "PC: Brain, Tasks, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
         "asks": "No card to look; stopping one never asks.",
         "limit": "Only jobs the PC itself started; closing the list does not stop one, and stopping a running job never asks.",
         "surface": "both",
@@ -1432,7 +1432,7 @@ FEATURES = (
         "group": "Home",
         "title": "News headlines, and pages that change",
         "what": "Headlines from news feeds you name, and a note when a web page you are watching changes its text.",
-        "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Work, Coming up, and tells you on the PC and the phone.",
+        "where": "Say \"add this feed:\" and the address, or \"tell me when this page changes\" and the address. The news shows in your morning briefing; a watched page shows in Brain, Tasks, Coming up, and tells you on the PC and the phone.",
         "asks": "One card when you add a feed, and one when you set up a watch, each showing the whole address and saying what will be read. Removing a feed, or ending a watch, is instant with no card.",
         "limit": "Up to ten feeds, and up to five headlines from each. A watch keeps only a short fingerprint, so it knows that something changed but never keeps or shows you the page's words, and it runs for up to 90 days. Neither can reach this PC or your own network addresses, both are outside text and are never saved as facts about you, and neither ever follows a link or acts on what it reads.",
         "surface": "both",
@@ -1799,7 +1799,7 @@ FEATURES = (
         "id": "work-tab",
         "group": "The PC itself",
         "title": "The Work tab",
-        "what": "The container for focus, chatbots, today, widgets, goals, quiz and the rest; each has its own screen and rules.",
+        "what": "The container for focus, chatbots, today, widgets, goals, quiz and the rest; each has its own screen and rules. Coming up, Background jobs and past approvals are on the Tasks tab.",
         "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
         "asks": "No card.",
         "limit": "A container of screens, not a permission; every task inside keeps its own cards.",
@@ -1811,12 +1811,12 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Jobs that keep going after the chat ends",
         "what": "Jarvis keeps a list of jobs on your PC. A job is a named set of steps; it runs one step at a time, remembers where it got to, and carries on after a restart instead of starting over.",
-        "where": "Brain, Work, under \"Background jobs\" - on the PC and on the phone. Each job has Pause, Resume, Cancel or Retry, and a job that stopped to ask something gets a box to answer it in.",
+        "where": "PC: Brain, Tasks, under \"Background jobs\". Phone: Brain, What Atlas is doing, Background jobs, or Tasks from Jobs and approvals, which also shows what is scheduled, finished and approved. Each job has Pause, Resume, Cancel or Retry, and a job that stopped to ask something gets a box to answer it in.",
         "asks": "Every step still raises its own approval card before it acts, exactly as if you had asked for it on its own. Resume and Retry only put the job back in the queue - they decide nothing. Pause and Cancel are instant: stopping is never held back.",
         "limit": "The list shows how far each job got and which tools it will use, never what the job is about - the PC sends no titles or step text. Nothing runs while Jarvis is switched off, and the plan card that would start a job from a chat is CLOSED BY MEASUREMENT: the first real multi-step safety eval on this PC passed 1/8 (12.5%) against the 90% bar, so it stays off on today's 8B/9B models - and a passing result only counts for the exact everyday model and for 90 days, so switching models forces a fresh eval.",
         "surface": "both",
         "aliases": ["jobs that keep going", "jobs after the chat ends"],
-        "covers": ["tasks", "work-and-attention"],
+        "covers": ["tasks", "task_run", "brain.tab.tasks", "work-and-attention"],
     },
     {
         "id": "hardware",
@@ -1999,7 +1999,7 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Activity: cards you already decided",
         "what": "A read-only list of past approvals.",
-        "where": "Brain, Work, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
+        "where": "Brain, Tasks, Activity. On the phone it is its own Past approvals screen, opened from Jobs and approvals.",
         "asks": "No card - it only reads.",
         "limit": "It shows the title, Approved / Denied / Timed out, when, and which device.",
         "surface": "both",

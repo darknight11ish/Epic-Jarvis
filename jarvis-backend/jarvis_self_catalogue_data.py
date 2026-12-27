@@ -129,6 +129,7 @@ SCREENS = (
     ('Story Person', 'phone'),
     ('Story', 'phone'),
     ('Task Diff', 'phone'),
+    ('Tasks', 'phone'),
     ('Voice Check', 'phone'),
     ('Voice Training', 'phone'),
     ('Voices', 'phone'),
