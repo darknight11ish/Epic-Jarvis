@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 199 rows from features/features.json.
+The owner's feature list, as data: 196 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 46fcd3f4881a3a745743ab885a2f3ffd33bd2f6ec8472571f4c9b02bfbce329d); the apps' Features pages read their own
+`features/features.json` (sha256 25e6e8056bcf2b95aebff9b59903f5f25af1b327a13891cbae64619c8da7f2d2); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "46fcd3f4881a3a745743ab885a2f3ffd33bd2f6ec8472571f4c9b02bfbce329d"
+SOURCE_SHA256 = "25e6e8056bcf2b95aebff9b59903f5f25af1b327a13891cbae64619c8da7f2d2"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -604,17 +604,6 @@ FEATURES = (
         "covers": ["settings.search-everywhere", "documents-and-search"],
     },
     {
-        "id": "reading-new",
-        "group": "Memory",
-        "title": "Read only new or changed things",
-        "what": "Atlas keeps one list of what it has already read on your PC, so a second look reads only new or changed things. Today that is photo search; other kinds of reading will join the same list.",
-        "where": "Settings, Reading new things: when it looks, what happens when it finds something, and for each kind pause it, leave a folder out, look now or forget. You can also say \"set reading new things to only when I ask\".",
-        "asks": "No card. Nothing here lets Atlas read more than each thing's own switch already allows.",
-        "limit": "Only what is already switched on is read. What was read and made from it stays sealed on your PC. Forget also drops any correction you made.",
-        "surface": "both",
-        "covers": ["settings.reading-new", "documents-and-search"],
-    },
-    {
         "id": "chat-tags",
         "group": "Memory",
         "title": "Chat tags",
@@ -1013,30 +1002,6 @@ FEATURES = (
         "covers": [],
     },
     {
-        "id": "file-cleaner",
-        "group": "Notes and files",
-        "title": "File cleaner",
-        "what": "Atlas reads the words in old pictures in a folder you name, shows the dates, amounts and order numbers it found, saves the words to a note, and moves the pictures you pick to the Recycle Bin.",
-        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"clean up my Screenshots folder\", and \"clean up all of them\" or \"clean up 1 and 3\". The folder must be on the Folders list on the PC, or directly inside one that is.",
-        "asks": "One card naming every file before anything moves. Turning the cleaner on also asks once.",
-        "limit": "Off until you turn it on. Pictures only, 20 at a time, older than 30 days (you can change that). A picture it cannot read, or with no words, is left alone. It only uses the Recycle Bin and refuses where there is none. Windows only.",
-        "surface": "both",
-        "aliases": ["clean up my screenshots folder", "file cleaner", "screenshot cleaner", "clean up old screenshots", "delete old screenshots and keep the details"],
-        "covers": [],
-    },
-    {
-        "id": "screenshot-search",
-        "group": "Notes and files",
-        "title": "Screenshot search",
-        "what": "Atlas reads the words in the pictures in your Screenshots folder and keeps them on your PC, so you can find a screenshot by what is written in it.",
-        "where": "Turn it on under Settings, Limits, on either app. Then, in chat or Atlas Live, say \"read my screenshots\", and \"search my screenshots for the parking code\". The folder is one called Screenshots that is on the Folders list on the PC, or directly inside one that is. The Reading new things card can pause it or leave a folder out.",
-        "asks": "One card when you turn it on. Searching asks nothing.",
-        "limit": "Off until you turn it on. Passwords and card numbers are hidden before anything is kept. A letter or number can be misread. \"Forget my screenshot words\" deletes what was read. Windows only.",
-        "surface": "both",
-        "aliases": ["search my screenshots", "screenshot search", "find a screenshot", "find the screenshot that says", "read my screenshots"],
-        "covers": [],
-    },
-    {
         "id": "notion-import",
         "group": "Notes and files",
         "title": "Import a Notion export into an Obsidian vault",
@@ -1358,7 +1323,7 @@ FEATURES = (
         "group": "Phone",
         "title": "Devices",
         "what": "Every device paired with Jarvis - a phone, a laptop, a tablet or a browser - each with its own key, and a read-only list you can ask for in chat.",
-        "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". A laptop, tablet, iPad or browser gets its key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
+        "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". An iPad or other browser can sign in by scanning: on this PC, Settings, Devices, then \"Sign in a browser\", and approve the card here. A laptop, tablet, iPad or browser can also get a key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
         "asks": "Removing a lost phone is instant, and so is retiring the old shared key. Bringing a retired key back raises one card. Pairing a phone raises its own card on the PC that approves it. Making a laptop's, tablet's or browser's key at this PC's own terminal raises no card, because it can only be done there.",
         "limit": "This one can never be hidden, so a lost phone can always be removed. Chat and voice only read the list: they never add, remove, rename or retire a device - a key is made at this PC's own terminal, and Remove is on this Settings, Devices card. A second PC running the Jarvis desktop app is not supported yet.",
         "surface": "both",

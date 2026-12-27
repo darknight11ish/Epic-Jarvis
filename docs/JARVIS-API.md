@@ -22088,6 +22088,31 @@ note - `devices: 2 (phone, tablet)` instead of `phone: connected` - and
 `unknown` when the store cannot be read. The field was renamed from `phone` to
 `devices` with every reference, including `backend/test_runtime_identity.py`.
 
+### 90.8 Signing a browser in by scanning (added 2026-12-26)
+
+`docs/DESIGN-BROWSER-SIGN-IN.md`. The same session and card as 90.2-90.4.
+
+- `POST /api/pair/start` takes `"for": "browser"` (PC only). `qr` is then
+  `http://<host>:<port>/sign-in#1.<pair_id>.<secret>`. **403**
+  `{"reason": "scan_off"}` when the switch is off; an older PC ignores `for`
+  and answers a `jarvis-pair:` code, which the desktop refuses in words.
+- `GET /api/pair/session` adds `"browser": true|false`.
+- `GET /sign-in` (this PC or a mesh peer, no key): the page. Script and style
+  by nonce only; `connect-src 'self'`.
+- `POST /api/pair/claim` from that page adds `"client": "browser"` and
+  `"kind"` (`tablet`, `laptop` or `phone`). The two kinds of session do not
+  cross: **410** `gone`, not a try. Its `Origin` is accepted when it is exactly
+  the mesh name the request was sent to, from a mesh peer.
+- `POST /api/pair/collect`, approved: **200** `{"state": "approved",
+  "device_id"}` with `Set-Cookie: jarvis_token=...` (HttpOnly,
+  SameSite=Strict, 30 days). **No `token` in the body.**
+- `POST /api/devices/mint-methods` takes `"scan"` too, and `GET /api/devices`
+  carries `mint.scan`. Making a key (`button` or `terminal`) must stay on;
+  `scan` is free.
+
+Proven by `backend/test_devices.py` and, against the real server with the
+page's own script, `backend/test_browser.py`.
+
 Proven by `backend/test_quick_wins.py` (each pairing shape, the second PC, the
 list from a stub `jarvis_devices`, the unreadable store, and the phrases that
 must NOT be a device add/remove path), `backend/test_chat_honesty.py`,

@@ -59,8 +59,9 @@ const check = async (name, fn) => {
 const NOW = Math.floor(Date.now() / 1000);
 
 /** GET /api/devices as the design (6.4) gives it. */
-function list({ shared = {}, pairing = {}, extra = [] } = {}) {
+function list({ shared = {}, pairing = {}, extra = [], mint } = {}) {
   return {
+    ...(mint ? { mint } : {}),
     you: "pc",
     devices: [
       { id: "pc", name: "This PC", shown: "This PC", label: null, kind: "pc", removable: false },
@@ -598,6 +599,44 @@ await check("Pair a phone: the picture as drawn, the code, the countdown, then t
   assert.ok(reads.length >= 2, "the list was read again after connecting");
   assert.ok(!html.includes("jarvis-pair:"), "the QR text is never on the page");
   assert.deepEqual(errors || [], []);
+});
+
+await check("Sign in a browser: asked for as a browser, the camera words and the address", async () => {
+  const page = await open({ devices: {
+    list: list({ mint: { button: true, terminal: true, scan: true } }),
+    address: { address: "jarvis-pc.tail1234.ts.net", source: "remembered" },
+    start: { ...START, page: "http://jarvis-pc.tail1234.ts.net:4719/sign-in" },
+    sessions: [{ state: "waiting_for_phone", browser: true, expires_in: 598, tries_left: 3,
+                 device_name: null, words: null, wrong_tries_from: [],
+                 message: "Waiting for the browser to open the link..." }],
+  } });
+  await page.waitForTimeout(400);
+  await page.locator("#dv-browser").click();
+  await page.waitForTimeout(300);
+  const sent = await calls(page, "pair_start");
+  const say = await page.locator("#dv-code-say").innerText();
+  const alt = await page.locator("#dv-qr").getAttribute("alt");
+  await page.close();
+  assert.deepEqual(sent, [{ address: "jarvis-pc.tail1234.ts.net", browser: true }]);
+  assert.match(say, /Point the iPad's camera at it/);
+  assert.match(say, /http:\/\/jarvis-pc\.tail1234\.ts\.net:4719\/sign-in/);
+  assert.match(alt, /sign-in code/);
+});
+
+await check("Sign in a browser: off when switched off, and not shown by a PC without it", async () => {
+  const off = await open({ devices: {
+    list: list({ mint: { button: true, terminal: true, scan: false } }),
+    address: { address: "jarvis-pc.tail1234.ts.net", source: "remembered" }, start: START } });
+  await off.waitForTimeout(400);
+  const disabled = await off.locator("#dv-browser").isDisabled();
+  await off.close();
+  const old = await open({ devices: {
+    list: list(), address: { address: "jarvis-pc.tail1234.ts.net", source: "remembered" },
+    start: START } });
+  await old.waitForTimeout(400);
+  const hidden = await old.locator("#dv-browser").isHidden();
+  await old.close();
+  assert.ok(disabled && hidden);
 });
 
 await check("a burnt code: the PC's sentence, and where the wrong tries came from", async () => {

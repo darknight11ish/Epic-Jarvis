@@ -3254,6 +3254,9 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   which ways are allowed (`/api/devices/mint-methods`, the button and PowerShell) works the same way.
   The phone pairs by QR code and has no such button, because a key that skips the pairing card is right
   for a person at the PC and never over the network.
+- **"Sign in a browser" is desktop-only** (2026-12-26, `DESIGN-BROWSER-SIGN-IN.md`). It is the
+  PC's own button, beside **Pair a phone**: the PC shows the code and the card is approved there.
+  The phone only pairs itself, so it has no such button.
 - **Keeping the PC awake is desktop-only** (2026-12-12). Settings, Connection's **When nobody is using
   this PC** (`keep_awake.rs`) asks Windows not to sleep the PC when idle while Atlas Desktop runs, so the
   owner's laptop and phone can still reach Atlas. Only the computer that runs Atlas can be kept awake,

@@ -31,6 +31,18 @@ export const SESSION_WORDS = {
 export const CODE_GONE = "A pairing is still waiting, but its code is no longer shown " +
   "here. Cancel it, or press Pair a phone for a new code.";
 
+/** The same, for "Sign in a browser". */
+export const BROWSER_CODE_GONE = "A browser sign-in is still waiting, but its code is no " +
+  "longer shown here. Cancel it, or press Sign in a browser for a new code.";
+
+/** Under the QR code: what to do with it, by kind of session. `page` is the
+ * browser's sign-in address, without the secret. */
+export function codeSay(browser, page) {
+  if (!browser) return "Can't scan? Type this code on the phone:";
+  return `Point the iPad's camera at it and tap the link. Can't scan? Open ${page} on it ` +
+    "and type this code:";
+}
+
 export const NEEDS_ADDRESS = "Type the name your phone reaches this PC at first - it ends " +
   "in .ts.net (Tailscale) or .nord (NordVPN Meshnet).";
 
