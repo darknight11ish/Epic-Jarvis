@@ -5908,6 +5908,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _pr_worker_status_intent(s)
     if got is not None:
         return got
+    # His three GitHub settings, before the "can you merge?" answers below,
+    # which would otherwise take "merge owner/name by itself".
+    got = _github_loosen(s)
+    if got is not None:
+        return got
     got = _self_github(s)
     if got is not None:
         return got
@@ -9920,6 +9925,80 @@ _TRUSTED_OFF = re.compile(
 _TRUSTED_ASK = re.compile(r"is\s+trusted\s+mode\s+(?:still\s+)?on|are\s+we\s+in\s+trusted\s+mode")
 _TRUSTED_LEFT = re.compile(r"how\s+long\s+(?:has\s+trusted\s+mode\s+got|is\s+left\s+(?:on|of)\s+"
                            r"trusted\s+mode|does\s+trusted\s+mode\s+have(?:\s+left)?)")
+
+
+# GitHub's three optional loosenings (the owner, 2026-12-26: "All three, off to
+# start"; jarvis_trusted.request_loosen). Whole sentences only.
+_GH_ON = r"(?:turn|switch)\s+on|enable|use|start"
+_GH_OFF = r"(?:turn|switch)\s+off|disable|stop\s+using"
+_GH_JOB = (r"(?:(?:the\s+)?one[\s-]+card\s+(?:per|for\s+(?:a|each|every|the))"
+           r"(?:\s+whole)?(?:\s+github)?\s+job(?:\s+setting)?)")
+_GH_SKIP = (r"(?:(?:the\s+)?(?:no|skip(?:ping)?)\s+cards?\s+(?:for\s+)?"
+            r"low[\s-]risk(?:\s+github)?(?:\s+steps?)?(?:\s+setting)?)")
+_GH_REPO = r"(?P<repo>[\w.-]+/[\w.-]+)"
+_GH_JOB_SWITCH = re.compile(rf"(?:(?P<on>{_GH_ON})|(?P<off>{_GH_OFF}))\s+{_GH_JOB}"
+                            rf"|{_GH_JOB}\s+(?P<way>on|off)")
+_GH_SKIP_SWITCH = re.compile(rf"(?:(?P<on>{_GH_ON})|(?P<off>{_GH_OFF}))\s+{_GH_SKIP}"
+                             rf"|{_GH_SKIP}\s+(?P<way>on|off)"
+                             r"|(?P<skipit>skip\s+(?:the\s+)?cards?\s+for\s+low[\s-]risk"
+                             r"(?:\s+github)?\s+steps?)")
+_GH_MERGE_ON = re.compile(
+    rf"(?:let\s+)?(?:(?:auto[\s-]?)?merge\s+{_GH_REPO}\s+(?:by\s+itself|automatically|on\s+its\s+own)"
+    rf"|{_GH_REPO.replace('repo', 'repo2')}\s+merge\s+(?:by\s+itself|automatically|on\s+its\s+own))"
+    r"(?:\s+(?:when|once|if)\s+(?:all\s+)?(?:the\s+|its\s+)?tests?\s+(?:all\s+)?pass(?:es)?)?"
+    rf"|(?:turn|switch)\s+on\s+auto[\s-]?merge\s+(?:for|on|in)\s+{_GH_REPO.replace('repo', 'repo3')}")
+_GH_MERGE_OFF = re.compile(
+    rf"(?:stop|don'?t|do\s+not)\s+(?:auto[\s-]?)?merg(?:e|ing)\s+{_GH_REPO}"
+    r"(?:\s+(?:by\s+itself|automatically|on\s+its\s+own))?"
+    rf"|(?:turn|switch)\s+off\s+auto[\s-]?merge\s+(?:for|on|in)\s+{_GH_REPO.replace('repo', 'repo2')}")
+_GH_LOOSEN_ASK = re.compile(
+    r"(?:which|what)\s+github\s+(?:shortcuts|settings|loosenings)\s+are\s+on"
+    r"|(?:is|are)\s+(?:github\s+)?auto[\s-]?merg(?:e|ing)\s+(?:on|set\s+up)"
+    r"|which\s+(?:projects|repos|repositories)\s+merge\s+(?:by\s+themselves|automatically)")
+_GH_JOB_STOP = re.compile(r"(?:stop|end|cancel)\s+(?:the\s+)?github\s+job")
+
+
+def _github_loosen(s: str) -> Optional[Intent]:
+    if _GH_JOB_STOP.fullmatch(s):
+        return Intent("github_job_stop")
+    if _GH_LOOSEN_ASK.fullmatch(s):
+        return Intent("github_loosen_status")
+    for key, pattern in (("job_card", _GH_JOB_SWITCH), ("skip_low_risk", _GH_SKIP_SWITCH)):
+        m = pattern.fullmatch(s)
+        if m:
+            d = m.groupdict()
+            on = bool(d.get("on") or d.get("skipit") or d.get("way") == "on")
+            return Intent("github_loosen", {"key": key, "on": on, "repo": ""})
+    m = _GH_MERGE_OFF.fullmatch(s)
+    if m:
+        return Intent("github_loosen", {"key": "auto_merge", "on": False,
+                                        "repo": m.group("repo") or m.group("repo2")})
+    m = _GH_MERGE_ON.fullmatch(s)
+    if m:
+        return Intent("github_loosen", {
+            "key": "auto_merge", "on": True,
+            "repo": m.group("repo") or m.group("repo2") or m.group("repo3")})
+    return None
+
+
+def _run_github_loosen(intent: Intent, peer, local) -> Result:
+    n = intent.name
+    try:
+        import jarvis_trusted as JT
+    except Exception:
+        return Result("GitHub tools are not installed on this PC.", n)
+    if n == "github_job_stop":
+        return Result(JT.stop_job(), n)
+    if n == "github_loosen_status":
+        return Result(JT.loosen_status(), n)
+    try:
+        import jarvis_owner_check as OC
+        here = OC.from_this_pc(peer, local, None) if peer is not None else True
+    except Exception:
+        here = False
+    f = intent.f
+    return Result(JT.request_loosen(f["key"], f["on"], f.get("repo") or "",
+                                    here=here), n)
 
 
 def _trusted(s: str) -> Optional[Intent]:
@@ -45643,7 +45722,8 @@ def _run_github_self(f: dict, peer=None, local=None) -> Result:
             "undo-merge tool or chat action. Undoing one means a new revert "
             "change on GitHub, which is not something Atlas can do in one step "
             "(a person can revert the pull request on GitHub). This is true for "
-            "a merge you approved and for one the pull request worker made. "
+            "a merge you approved, one the pull request worker made, and one "
+            "made by itself because you turned that on for the project. "
             "What chat can do: turn the pull request worker on or off, show what "
             "it is doing, what it merged and what needs you, show which pull "
             "requests are ready to merge, read CI, and ask for a merge on its "
@@ -45679,8 +45759,11 @@ def _run_github_self(f: dict, peer=None, local=None) -> Result:
             "is refused with nothing sent if that commit has moved, the pull "
             "request is a draft, it does not merge cleanly, a check is still "
             "running, or a required check did not pass. I can never squash, "
-            "rebase, force, use an admin bypass or turn on auto-merge, and a "
-            "merge cannot be undone afterwards. " + never + " " + state,
+            "rebase, force, use an admin bypass or turn on GitHub's auto-merge, "
+            "and a merge cannot be undone afterwards. If you want your own pull "
+            "requests in a project merged with no card once every check passes, "
+            "say \"merge owner/name by itself\" (off unless you turn it on). "
+            + never + " " + state,
             "github_self")
     if shape == "code":
         # "Can you commit / push / edit code?" (2026-11-30): these used to get
@@ -52983,6 +53066,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_lockdown(intent, peer, local)
     if n.startswith("trusted_"):
         return _run_trusted(intent, peer, local, messages)
+    if n.startswith("github_loosen") or n == "github_job_stop":
+        return _run_github_loosen(intent, peer, local)
     if n.startswith("screen_"):
         return _run_screen(intent, peer, local)
     if n.startswith("price_watch"):
@@ -53945,7 +54030,7 @@ READ_ONLY_INTENTS = frozenset({
     # change nothing, so they must not take away what "cancel that" would undo.
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
-    "lists_which", "lockdown_status", "trusted_status", "trusted_left", "media_next", "media_now", "media_pause",
+    "lists_which", "lockdown_status", "trusted_status", "trusted_left", "github_loosen_status", "media_next", "media_now", "media_pause",
     "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what

@@ -263,6 +263,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -1698,14 +1699,42 @@ def prefs_path() -> str:
     return os.path.join(os.path.expanduser(folder), PREFS_NAME)
 
 
+#: The three optional loosenings (the owner, 2026-12-26: "All three, off to
+#: start"). Each is off unless this file says exactly `true`, so a missing or
+#: damaged file means off. Turning one on is one card (jarvis_trusted.py);
+#: turning one off is instant.
+LOOSEN_SWITCHES = ("job_card", "skip_low_risk")
+_PREFS_LOCK = threading.Lock()
+
+
+def _read_prefs() -> dict:
+    try:
+        with open(prefs_path(), encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except Exception:                        # noqa: BLE001 - nothing saved
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _write_prefs(changes: dict) -> str:
+    """Merge `changes` into the file. "" when saved, else a plain sentence."""
+    path = prefs_path()
+    with _PREFS_LOCK:
+        doc = dict(_read_prefs(), **changes)
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(doc, fh)
+            os.replace(path + ".tmp", path)
+        except OSError as exc:
+            return f"could not save ({type(exc).__name__})"
+    return ""
+
+
 def explain_level() -> str:
     """"beginner" (the default, also for a missing or damaged file) or
     "experienced"."""
-    try:
-        with open(prefs_path(), encoding="utf-8") as fh:
-            value = json.load(fh).get("explain")
-    except Exception:                        # noqa: BLE001 - nothing saved
-        return EXPLAIN_DEFAULT
+    value = _read_prefs().get("explain")
     return value if value in EXPLAIN_LEVELS else EXPLAIN_DEFAULT
 
 
@@ -1718,15 +1747,44 @@ def set_explain_level(value: str) -> tuple:
             if value == EXPLAIN_BEGINNER else
             "GitHub cards will leave out the plain explanation. Everything else "
             "on them stays, and you are still asked the same way.")
-    path = prefs_path()
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path + ".tmp", "w", encoding="utf-8") as fh:
-            json.dump({"explain": value}, fh)
-        os.replace(path + ".tmp", path)
-    except OSError as exc:
-        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    problem = _write_prefs({"explain": value})
+    if problem:
+        return 500, {"ok": False, "error": problem}
     return 200, {"ok": True, "said": said, "explain": value}
+
+
+def switch_on(name: str) -> bool:
+    """Whether one of LOOSEN_SWITCHES is on."""
+    return name in LOOSEN_SWITCHES and _read_prefs().get(name) is True
+
+
+def auto_merge_repos() -> tuple:
+    """The projects whose pull requests may merge by themselves."""
+    got = _read_prefs().get("auto_merge")
+    if not isinstance(got, list):
+        return ()
+    out, seen = [], set()
+    for item in got:
+        name = str(item or "").strip()
+        if name.count("/") == 1 and name.casefold() not in seen:
+            seen.add(name.casefold())
+            out.append(name)
+    return tuple(out)
+
+
+def save_switch(name: str, on: bool) -> str:
+    """Write one switch. "" when saved. Does no asking - jarvis_trusted does."""
+    if name not in LOOSEN_SWITCHES:
+        return "there is no such setting"
+    return _write_prefs({name: bool(on)})
+
+
+def save_auto_merge(repo: str, on: bool) -> str:
+    """Add or remove one project. "" when saved. Does no asking."""
+    keep = [r for r in auto_merge_repos() if r.casefold() != repo.casefold()]
+    if on:
+        keep.append(repo)
+    return _write_prefs({"auto_merge": keep})
 
 
 def _plain_parts(r: Request) -> tuple:

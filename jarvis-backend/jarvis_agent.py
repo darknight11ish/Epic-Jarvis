@@ -6876,9 +6876,31 @@ def _github_window(watch, name: str, args: dict, state, action_name: str) -> dic
                                        getattr(watch, "conversation_id", ""),
                                        # The card warns about it, so there is
                                        # a card (SECRET_READ_LINE).
-                                       secret=bool(getattr(watch, "secrets", None)))
+                                       secret=bool(getattr(watch, "secrets", None)),
+                                       private=_github_private_turn(watch))
     except Exception:                                   # noqa: BLE001 - ask as usual
         return none
+
+
+def _github_private_turn(watch) -> bool:
+    """Whether something of the owner's that is not GitHub could be in this
+    turn's words: words going out (a draft pull request, a job's push) then
+    ask again. Cannot tell: yes."""
+    try:
+        return bool(watch.memory or watch.tainted or watch.money
+                    or watch.app_context or watch.provenance
+                    or any(not str(n).startswith("github_") for n in watch.read))
+    except Exception:                                   # noqa: BLE001
+        return True
+
+
+def _github_job_lines(name: str, state) -> str:
+    """What a job's first card says when one card may cover the rest of it."""
+    try:
+        import jarvis_trusted
+        return jarvis_trusted.job_lines(name, state)
+    except Exception:                                   # noqa: BLE001
+        return ""
 
 
 def _prepare_stop_web_search(args: dict, watch: Optional["_TurnWatch"]):
@@ -30276,6 +30298,13 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
              else _github_window(watch, name, args, state, action_name))
     if cover.get("new"):
         plan_text = f"{cover['new']}\n\n{plan_text}"
+    # "One card for a whole GitHub job" (the owner's setting, off to start):
+    # the job's first card says what else its yes covers.
+    job_lines = (_github_job_lines(name, state)
+                 if str(name).startswith("github_") and not cover.get("run")
+                 else "")
+    if job_lines:
+        plan_text = f"{job_lines}\n\n{plan_text}"
     if (pre_approved is None and github_fix_grant is None and not cover.get("run")
             and _card_would_be_cut(name, action_name, plan_text)):
         # Refused BEFORE a card is raised - see _card_would_be_cut.
@@ -30338,6 +30367,8 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                  else _gate_prompt(name, args))
         if cover.get("new"):
             words = f"{cover['new']}\n\n{words}"
+        if job_lines:
+            words = f"{job_lines}\n\n{words}"
         if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
             words = plan_text
         if on_pc:
@@ -30712,6 +30743,13 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         if task_id is not None and isinstance(result, dict):
             result = _after_task(tc, task_id, name, action_name, state, result)
         step["ok"] = isinstance(result, dict) and result.get("ok") is True
+        if job_lines and step["ok"] and _a_person_said_yes(verdict):
+            try:
+                import jarvis_trusted
+                jarvis_trusted.open_job(getattr(watch, "conversation_id", ""),
+                                        name, args, state)
+            except Exception:                           # noqa: BLE001 - asks
+                pass
         if cover.get("run"):
             try:
                 import jarvis_trusted

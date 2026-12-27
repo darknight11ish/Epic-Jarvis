@@ -3330,15 +3330,169 @@ def _brief(line: str) -> str:
                   flags=re.IGNORECASE)
 
 
+# --------------------------------------------------------------------------
+#   Merging by itself, for the projects the owner chose (2026-12-26)
+# --------------------------------------------------------------------------
+#
+# Off until the owner turns it on for one project at a time ("merge owner/name
+# by itself"), with one card each (jarvis_trusted.request_loosen). Separate
+# from the worker switch above and narrower: it only merges, never fixes, and
+# only a pull request the owner opened from a branch of that same project.
+
+AUTO_MERGE_SECONDS = 600
+_AUTO_LOCK = threading.Lock()
+_AUTO_NEXT = [0.0]
+_AUTO_SAID: set = set()          # (repo, sha, why) already told
+
+
+def auto_merge_repos() -> tuple:
+    try:
+        return _gh().auto_merge_repos()
+    except Exception:                                    # noqa: BLE001
+        return ()
+
+
+def _everything_passed(repo: str, sha: str, fetch: Callable,
+                       token: str) -> bool:
+    """Every check run, status and workflow run on this commit finished and
+    passed, and at least one really passed (not only skipped). Stricter than
+    the branch's required checks. Cannot tell: False."""
+    GH = _gh()
+    headers = GH._headers(token)
+    runs, err = GH._check_runs(fetch, headers, token, repo, sha)
+    if err:
+        return False
+    statuses, err = GH._commit_statuses(fetch, headers, token, repo, sha)
+    if err:
+        return False
+    # A job that waits for another is not a check run yet, so the whole
+    # workflow run must be over too.
+    flows, _status, err = GH._workflow_runs_for_sha(fetch, headers, token,
+                                                    repo, sha)
+    if err:
+        return False
+    if len(runs or ()) >= PER_PAGE:
+        return False                              # there may be more, unread
+    done = all(str(r.get("status") or "") == "completed"
+               and str(r.get("conclusion") or "").lower() in PASSED
+               for r in list(runs or ()) + list(flows or ()))
+    good = all(str(st.get("state") or "").lower() == "success"
+               for st in statuses or ())
+    passed = (any(str(r.get("conclusion") or "").lower() == "success"
+                  for r in runs or ())
+              or bool(statuses))
+    return done and good and passed
+
+
+def auto_merge_look(repo: str, *, fetch: Callable, token: str,
+                    merger: Optional[Callable] = None) -> list:
+    """One project. Merges what qualifies; -> the news lines."""
+    GH = _gh()
+    merger = merger or merge
+    headers = GH._headers(token)
+    me, err = GH._read(fetch, "/user", headers, token)
+    login = str((me or {}).get("login") or "") if not err else ""
+    info, err2 = GH._read(fetch, GH._repo_path(repo), headers, token)
+    main = str((info or {}).get("default_branch") or "") if not err2 else ""
+    if not login or not main:
+        return []                                        # cannot tell: do nothing
+    prs, err = list_open_prs(repo, fetch=fetch, token=token)
+    if err:
+        return []
+    lines = []
+    for pr in prs:
+        head = pr.get("head") or {}
+        sha = str(head.get("sha") or "")
+        if (pr.get("draft") is True
+                or any(label in HOLD_LABELS for label in _labels(pr))
+                or str((pr.get("base") or {}).get("ref") or "") != main
+                or str((pr.get("user") or {}).get("login") or "") != login
+                or str((head.get("repo") or {}).get("full_name") or "").casefold()
+                != repo.casefold()
+                or not _everything_passed(repo, sha, fetch, token)):
+            continue
+        # The setting may have been turned off, or Lockdown on, since the look
+        # started.
+        if _auto_merge_blocked(repo):
+            break
+        got = merger(repo, pr, fetch=fetch)
+        title = " ".join(str(pr.get("title") or "").split())[:70]
+        if got.get("ok"):
+            _audit("pr_worker.auto_merge", {"repo": repo,
+                                            "number": pr.get("number"), "sha": sha})
+            lines.append(f"Merged #{pr.get('number')} in {repo} by itself "
+                         f"(your setting): {title}".rstrip(": "))
+        else:
+            why = str(got.get("error") or "")[:200]
+            if (repo, sha, why) not in _AUTO_SAID:
+                _AUTO_SAID.add((repo, sha, why))
+                lines.append(f"Did not merge #{pr.get('number')} in {repo}: {why}")
+    return lines
+
+
+def _auto_merge_blocked(repo: str) -> bool:
+    if repo.casefold() not in {r.casefold() for r in auto_merge_repos()}:
+        return True
+    try:
+        import jarvis_asks_first
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:                                    # noqa: BLE001
+        return True
+
+
+def auto_merge_sweep(*, fetch: Optional[Callable] = None,
+                     token: Optional[str] = None,
+                     merger: Optional[Callable] = None) -> list:
+    """Every chosen project, once. Lines also go to the worker's news."""
+    repos = auto_merge_repos()
+    if not repos or not _AUTO_LOCK.acquire(blocking=False):
+        return []
+    try:
+        GH = _gh()
+        fetch = fetch or GH._default_fetch
+        token = token if token is not None else GH._token()
+        if not token:
+            return []
+        lines = []
+        for repo in repos:
+            if not _auto_merge_blocked(repo):
+                lines += auto_merge_look(repo, fetch=fetch, token=token,
+                                         merger=merger)
+        for line in lines:
+            _news(line)
+        return lines
+    finally:
+        _AUTO_LOCK.release()
+
+
+def _auto_merge_tick(now: Callable[[], float],
+                     start: Optional[Callable[[], None]]) -> bool:
+    """Start a look when one is due. False when no project is chosen."""
+    if not auto_merge_repos():
+        return False
+    if now() >= _AUTO_NEXT[0] and not _AUTO_LOCK.locked():
+        _AUTO_NEXT[0] = now() + AUTO_MERGE_SECONDS
+        (start or (lambda: threading.Thread(
+            target=auto_merge_sweep, name="jarvis-auto-merge",
+            daemon=True).start()))()
+    return True
+
+
 def tick(*, start: Optional[Callable[[], None]] = None,
          now: Callable[[], float] = time.time,
-         start_watch: Optional[Callable[[], object]] = None) -> Optional[dict]:
+         start_watch: Optional[Callable[[], object]] = None,
+         start_auto: Optional[Callable[[], None]] = None) -> Optional[dict]:
     """The heartbeat's check. OFF: nothing. ON: start a sweep in its own
     thread when one is due (so the heartbeat never waits on a fix), otherwise
     make sure the fast watch is running while any row is still being waited
     on, and file the news since the last beat as ONE inbox note."""
+    auto = _auto_merge_tick(now, start_auto)
     if not enabled():
-        return None
+        if not auto:
+            return None
+        news = take_news()
+        return ({"level": "note", "message": _headline(news, []),
+                 "detail": [_brief(line) for line in news]} if news else None)
     data = _load()
     due = data.get("next_at")
     if (not _RUN_LOCK.locked() and not _FIX_LOCK.locked()
