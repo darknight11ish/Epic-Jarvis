@@ -114,6 +114,18 @@ def human_checks():
     check("a page that is only a tick box is a check",
           kind(text="One moment", widgets=["box"]) == "captcha")
 
+    for role, name in (("button", "Select all images"), ("button", "Press and hold to record"),
+                       ("checkbox", "Enable captcha"), ("button", "Slide to complete order"),
+                       ("textbox", "Captcha site key")):
+        look = [{"role": role, "name": name}]
+        check(f"an ordinary {role} called {name!r} is not a check",
+              kind(text=long, elements=look) == "" and kind(text=name, elements=look) == "",
+              (kind(text=long, elements=look), kind(text=name, elements=look)))
+    check("a box to type a captcha into is",
+          kind(text=long, elements=[{"role": "textbox", "name": "Enter captcha"}]) == "captcha")
+    check("a press-and-hold that says why is",
+          kind(text="Press and hold to confirm you are a human") == "captcha")
+
     anchor = "https://www.google.com/recaptcha/api2/anchor?k=1&size=normal"
     popup = "https://www.google.com/recaptcha/api2/bframe?k=1"
     seen = B._challenge_widgets
@@ -169,6 +181,15 @@ def solved_in_place():
 def alert_picture():
     """The one picture for the phone's alert: captcha only, not too often."""
     class Shot(Checked):
+        private = False
+
+        @property
+        def frames(self):
+            return [self]
+
+        def evaluate(self, script):
+            return self.private if "password" in script else self.text
+
         def screenshot(self, **how):
             return b"\xff\xd8\xff\xd9"
 
@@ -182,6 +203,15 @@ def alert_picture():
     check("a waiting captcha gives one picture", code == 200 and out["jpeg"], (code, out))
     check("and starts no hand-off", HO.offer()["active"] == "")
     check("asked again at once, it says too soon", HO.preview("browser", bid)[0] == 429)
+    now[0] += HO.PREVIEW_EVERY_S + 1
+    page.private = True
+    check("a page with a password box or typed details gives nothing",
+          HO.preview("browser", bid)[0] == 409)
+    page.private = False
+    now[0] += HO.PREVIEW_EVERY_S + 1
+    page.url = "https://shop.example/signin"
+    check("a captcha on a sign-in address gives nothing", HO.preview("browser", bid)[0] == 409)
+    page.url = "https://shop.example/x"
     now[0] += HO.PREVIEW_EVERY_S + 1
     check("a window that is not waiting gives nothing",
           HO.preview("browser", "br_00000000")[0] == 409)

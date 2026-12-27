@@ -263,8 +263,9 @@ _CHALLENGE_WORDS = re.compile(
     r"(?:robot|bot) check|please (?:wait|stand by) while (?:we|your browser) (?:verif|check)\w*|"
     r"complete the security check|"
     r"press (?:and|&) hold|not a robot|access denied|request blocked|"
-    r"slide (?:right )?to (?:verify|complete|finish)|drag the (?:slider|puzzle)|"
-    r"select all (?:images|squares|pictures))\b", re.I)
+    r"slide (?:right )?to verify|slide to complete the puzzle|"
+    r"drag the (?:slider|puzzle piece) to (?:verify|complete|fit|fill)|"
+    r"select all (?:images|squares|pictures) (?:with|containing))\b", re.I)
 #: Weaker phrases, counted only in the title or the very first words of a page (an
 #: article about airport security is not a challenge page).
 _CHALLENGE_WEAK = re.compile(r"\b(security check|one more step)\b", re.I)

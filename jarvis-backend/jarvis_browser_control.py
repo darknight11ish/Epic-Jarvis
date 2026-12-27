@@ -3128,21 +3128,31 @@ _SENSITIVE_TABS = (
                 "kaiser", "webmd.com", "goodrx.com")),
 )
 
-# Phrases that mean the page is asking a person to prove they are one. Looked
-# for in the tab's title, the page's own text and its elements' names (see
-# _is_human_check, which also says when each of those counts).
+# Phrases that mean the page is asking a person to prove they are one. Each
+# says so itself: "press and hold to record" or "select all images" on an
+# ordinary page must not count. Looked for in the tab's title and the page's own
+# text (see _is_human_check, which also says when each of those counts).
+_HUMAN = (r"\bnot a (?:ro)?bot\b|are you (?:a )?(?:human|robot|bot)\b|"
+          r"(?:verify|confirm|prove)(?:ing)?\s+(?:that\s+)?you(?:['’]re|\s+are)\s+"
+          r"(?:a\s+)?human\b")
 _CHECK_PHRASES = re.compile(
-    r"\bnot a (?:ro)?bot\b|are you (?:a )?(?:human|robot|bot)\b|"
-    r"(?:verify|confirm|prove)(?:ing)?\s+(?:that\s+)?you(?:['’]re|\s+are)\s+"
-    r"(?:a\s+)?human\b|human verification|press\s+(?:and|&)\s+hold|"
-    r"slide\s+(?:right\s+)?to\s+(?:verify|complete|finish)|drag the (?:slider|puzzle)|"
-    r"select all (?:images|squares|pictures)|"
-    r"complete the (?:security check|challenge)|"
+    _HUMAN + r"|human verification|press\s+(?:and|&)\s+hold\s+to\s+(?:confirm|verify)|"
+    r"slide\s+(?:right\s+)?to\s+verify|slide to complete the puzzle|"
+    r"drag the (?:slider|puzzle piece) to (?:verify|complete|fit|fill)|"
+    r"select all (?:images|squares|pictures) (?:with|containing)|"
+    r"complete the security check|"
+    r"(?:complete|solve|enter|type|pass) (?:the |this |a )?(?:re|h)?captcha|"
     r"(?:enter|type) the (?:characters|letters) (?:you see|shown|in the (?:image|picture))|"
     r"checking (?:your browser|if the site connection is secure)|"
     r"unusual traffic|pardon our interruption", re.IGNORECASE)
-#: The bare word. It counts only on a short page or in a box, button or tick box
-#: you can act on: an article about captchas is not a captcha.
+#: The only control names that are a check on their own: a tick box or button
+#: that asks you to say you are a person ...
+_CHECK_CONTROL = re.compile(_HUMAN, re.IGNORECASE)
+#: ... and a box to type a captcha's letters into.
+_CHECK_FIELD = re.compile(
+    r"^\W*(?:(?:enter|type) (?:the )?)?(?:re|h)?captcha(?: code| text| characters)?\W*$",
+    re.IGNORECASE)
+#: The bare word in a title, on a short page only.
 _CAPTCHA_RE = re.compile(r"captcha", re.IGNORECASE)
 #: Titles a check page uses (Cloudflare's "Just a moment..." and the like).
 #: Only counted on a short page.
@@ -3796,8 +3806,8 @@ def _token_problem(step: Step, look: dict) -> Optional[dict]:
 
 def _is_human_check(url: str, title: str, text: str, elements: list, widgets) -> bool:
     """Is this page asking for proof that a person is there? Words alone count
-    only where a check would put them: a short page, or a control you can act on
-    (never a link). A check box drawn by another company inside its own frame
+    only where a check would put them: a short page, or a control that is itself
+    the check (never a link). A check box drawn by another company inside its own frame
     has no words here; _challenge_widgets finds those."""
     widgets = set(widgets or ())
     if widgets & {"popup", "block"}:
@@ -3808,18 +3818,20 @@ def _is_human_check(url: str, title: str, text: str, elements: list, widgets) ->
             or "/cdn-cgi/challenge" in parts.path \
             or (host.startswith(("google.", "www.google.")) and parts.path.startswith("/sorry")):
         return True
-    names = " \n ".join(str(e.get("name") or "") for e in elements
-                        if str(e.get("role") or "").lower() != "link")
-    names = _CHECK_BOILERPLATE.sub(" ", names)
-    if _CHECK_PHRASES.search(names) or _CAPTCHA_RE.search(names):
-        return True
+    for e in elements:
+        role, name = str(e.get("role") or "").lower(), str(e.get("name") or "")
+        if role != "link" and _CHECK_CONTROL.search(name):
+            return True
+        if role in ("textbox", "searchbox") and (
+                _CHECK_FIELD.search(name) or _CHECK_PHRASES.search(name)):
+            return True
     text = str(text or "")
     if len(text) >= _SHORT_PAGE:
         return False
     body = _CHECK_BOILERPLATE.sub(" ", text)
-    for hay in (str(title or ""), body):
-        if _CHECK_PHRASES.search(hay) or _CAPTCHA_RE.search(hay):
-            return True
+    if _CHECK_PHRASES.search(str(title or "")) or _CHECK_PHRASES.search(body) \
+            or _CAPTCHA_RE.search(str(title or "")):
+        return True
     if _CHECK_TITLES.search(str(title or "")) or _CHECK_PATH.search(parts.path):
         return True
     if "box" in widgets and len(body.strip()) < _GATE_PAGE:

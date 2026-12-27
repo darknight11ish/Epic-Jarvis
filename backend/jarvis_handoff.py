@@ -116,6 +116,15 @@ STOP_AFTER_FALLBACK_S = 60.0
 CEILING_FALLBACK_S = 15 * 60.0
 #: At most one picture for the phone's alert in this many seconds.
 PREVIEW_EVERY_S = 5.0
+#: An address with one of these may be a sign-in page: no picture for the alert.
+_SIGNIN_ADDRESS = ("login", "signin", "sign-in", "sign_in", "log-in", "logon", "/auth",
+                   "/sso", "oauth", "accounts.", "password")
+#: Does a frame hold a password box, or anything typed into it?
+_PRIVATE_JS = """() => !!document.querySelector('input[type=password]') ||
+  Array.from(document.querySelectorAll('input,textarea')).some(e =>
+    !['hidden','submit','button','reset','image','checkbox','radio','range','color']
+      .includes((e.type || '').toLowerCase())
+    && !/captcha|turnstile/i.test(e.name || '') && !!e.value)"""
 #: Typed characters in one input.
 TEXT_MOST = 200
 #: One scroll, in page pixels, either way.
@@ -669,6 +678,22 @@ def frame(hid) -> tuple:
                  "width": w, "height": ht, "seq": seq, "site": h.site, "reason": h.reason}
 
 
+def _private_page(page, adapter) -> bool:
+    """Could a picture of this page show a sign-in or typed details? A captcha
+    often sits ON a sign-in page, so "captcha" alone does not rule it out. Any
+    doubt, or a frame that cannot be looked at, counts as yes."""
+    url = str(page.url or "").lower()
+    if any(w in url for w in _SIGNIN_ADDRESS):
+        return True
+    host = _host_of(url) if tuple(getattr(adapter, "sign_in_hosts", ()) or ()) else ""
+    if host and host in adapter.sign_in_hosts:
+        return True
+    try:
+        return any(frame.evaluate(_PRIVATE_JS) is not False for frame in list(page.frames))
+    except Exception:
+        return True
+
+
 def preview(kind, target) -> tuple:
     """ONE picture of a window waiting at a captcha, for the phone's alert
     (the owner's ask of 2026-12-27). Only a captcha: a sign-in or code page may
@@ -691,13 +716,18 @@ def preview(kind, target) -> tuple:
     def shot():
         if not adapter._page_alive():
             raise _Left("closed")
+        if _private_page(adapter._page, adapter):
+            return None
         return adapter._page.screenshot(type="jpeg", quality=JPEG_QUALITY, scale="css",
                                         timeout=8000)
     try:
-        data = bytes(adapter._call(shot, 20.0) or b"")
+        data = adapter._call(shot, 20.0)
     except Exception as exc:
         return 503, {"ok": False, "error": f"The picture could not be taken "
                                            f"({type(exc).__name__})."}
+    if data is None:
+        return 409, {"ok": False, "error": "No picture: that page may show sign-in details."}
+    data = bytes(data)
     w, ht = jpeg_size(data)
     _audit("preview", {"kind": str(kind)})
     return 200, {"ok": True, "jpeg": base64.b64encode(data).decode("ascii"),
