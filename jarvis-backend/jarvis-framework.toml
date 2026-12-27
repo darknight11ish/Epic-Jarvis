@@ -179,6 +179,10 @@ overnight_research         = "ask"
 # helpers_read lists every web page before any is read. All must stay "ask".
 # The switch and the numbers are `[helpers]` below.
 helpers_start              = "ask"
+# CLOUD HELP FOR ONE MINI AGENT (jarvis_helpers.py, 2026-12-26): ONE card each
+# time, printing every word sent and the service. Must stay "ask". Off until
+# `[helpers] cloud_help` is "on".
+helpers_cloud_help         = "ask"
 helpers_start_web          = "ask"
 helpers_read               = "ask"
 # BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning
@@ -3134,6 +3138,11 @@ enabled = "on"
 max_helpers = 3
 helper_minutes = 5
 helper_rounds = 4
+# Cloud help (2026-12-26): a mini agent that did not finish may ask the cloud
+# service chosen in the Presets menu, on ONE card each time that prints every
+# word sent. Files never go; code goes only by your code route. OFF by
+# default; turning it on asks one card. Limits row "helpers_cloud_help".
+cloud_help = "off"
 # PHOTO SEARCH (jarvis_photo_search.py, 2026-12-12)
 #
 # "Find photos of the dog at the lake." Name ONE folder of photos on this PC

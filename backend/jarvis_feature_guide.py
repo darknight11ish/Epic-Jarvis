@@ -940,6 +940,7 @@ STATE_READERS = {
     # A dropped file send carries on (2026-12-26), read through its limits row.
     "upload_resume": lambda: _read_notify("upload_resume"),
     "forms_after_search": lambda: _read_notify("web_book_after_search"),
+    "helpers_cloud_help": lambda: _read_notify("helpers_cloud_help"),
     "website_logins": lambda: _read_notify("web_site_logins"),
     "auto_tools": lambda: _read_notify("web_auto_tools"),
     "live_view": lambda: _read_notify("web_live_view"),

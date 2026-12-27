@@ -3683,6 +3683,25 @@ def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
                                   if on else "Done - no checks between briefings."))
 
 
+# --- cloud help for mini agents (jarvis_helpers.py, 2026-12-26) -------------
+
+def set_helpers_cloud_help(on: bool, *, peer=None, local=None) -> Outcome:
+    """Cloud help for mini agents: `[helpers] cloud_help`, through
+    `jarvis_limits.change` - the same route the Limits row on both apps calls.
+    ON is a loosening and raises its one card there; OFF is at once. Every send
+    still asks its own `helpers_cloud_help` card."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("cloud help for mini agents")
+    code, out = LIM.change({"key": "helpers_cloud_help", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A mini agent that did not finish may now offer to ask "
+                                  "the cloud, on one card each time that shows every word sent."
+                                  if on else
+                                  "Done. Mini agents no longer offer cloud help."))
+
+
 # --- fewer stray chats (jarvis_chat_tidy.py, 2026-12-15) ---------------------
 
 def _set_chat_tidy(which: str, on: bool) -> Outcome:
@@ -4156,6 +4175,13 @@ BOOL_SETTINGS: tuple = (
                 "fill in a form after a web search", "booking after a web search",
                 "search then book", "search and book"),
                None, set_forms_after_search),
+    # Cloud help for mini agents (jarvis_helpers.py, 2026-12-26): a Limits row on
+    # both apps. ON asks one card (a loosening), OFF is at once.
+    BoolSetting("helpers_cloud_help",
+               ("cloud help for mini agents", "cloud help for the mini agents",
+                "mini agents cloud help", "cloud help for helpers",
+                "cloud help for my helpers", "mini agent cloud help"),
+               None, set_helpers_cloud_help),
     # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20).
     BoolSetting("website_logins",
                ("website logins", "web site logins", "logins for websites",
@@ -9754,7 +9780,7 @@ _OFF_AT_ONCE = frozenset("""
     call_recording call_recording_keep_audio checkin_list search_everywhere_chats
     search_everywhere_facts search_everywhere_files search_everywhere_notes chat_fullness_line
     voice_on_graphics_card voice_graphics_card_auto live_early_start live_say_failures
-    memory_people upload_resume
+    memory_people upload_resume helpers_cloud_help
 """.split())
 
 

@@ -4945,3 +4945,18 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "move_model": ("yes", "local", "moves one local model's files to another drive on this PC, or back; each file is copied and checked before the original is replaced with a link to it, and saying \"move it back\" undoes it"),
 })
+
+# --------------------------------------------------------------------------
+#   Cloud help for one mini agent (jarvis_helpers.py, 2026-12-26)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling). ONE card each time a
+# mini agent asks the cloud: it prints every word sent, the service, its
+# address and its model. "no"/"outbound": what is sent cannot be taken back.
+# A denial answers that one request, never a standing rule. Not a model tool,
+# so `_TOOL_ACTIONS` has no row.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_cloud_help",  # jarvis_helpers.py: a denial answers that one cloud request (2026-12-26)
+}
+_RISK.update({
+    "helpers_cloud_help": ("no", "outbound", "sends the exact words printed on the card - a fixed instruction, one mini agent's piece and what it found, after the secret check - to the cloud service named on the card, once; nothing else of yours goes (no chats, memory, email, files or the rest of the job), it counts against that service's money limit, and what is sent cannot be taken back"),
+})

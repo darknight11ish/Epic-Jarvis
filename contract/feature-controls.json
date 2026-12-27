@@ -12429,6 +12429,25 @@
       "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
     },
     {
+      "key": "helpers_cloud_help",
+      "names": [
+        "cloud help for mini agents",
+        "cloud help for the mini agents",
+        "mini agents cloud help",
+        "cloud help for helpers",
+        "cloud help for my helpers",
+        "mini agent cloud help"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on cloud help for mini agents",
+      "turn_off": "turn off cloud help for mini agents",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
       "key": "website_logins",
       "names": [
         "website logins",

@@ -1741,6 +1741,24 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
+       "windows_hello": false
+      },
+      {
        "action": "payments_enable",
        "confirmations": 1,
        "fixed": false,
@@ -6934,6 +6952,24 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
+       "windows_hello": false
+      },
+      {
        "action": "payments_enable",
        "confirmations": 1,
        "fixed": false,
@@ -12120,6 +12156,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -17320,6 +17374,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -22525,6 +22597,24 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
+       "windows_hello": false
+      },
+      {
        "action": "payments_enable",
        "confirmations": 1,
        "fixed": false,
@@ -27721,6 +27811,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -32923,6 +33031,24 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
+       "windows_hello": false
+      },
+      {
        "action": "payments_enable",
        "confirmations": 1,
        "fixed": false,
@@ -38117,6 +38243,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -43328,6 +43472,24 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
+       "windows_hello": false
+      },
+      {
        "action": "payments_enable",
        "confirmations": 1,
        "fixed": false,
@@ -48530,6 +48692,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
@@ -53737,6 +53917,24 @@
        "windows_hello": false
       },
       {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
+       "windows_hello": false
+      },
+      {
        "action": "payments_enable",
        "confirmations": 1,
        "fixed": false,
@@ -58933,6 +59131,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Read web pages for your mini agents",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_cloud_help",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_cloud_help",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Ask the cloud to help one mini agent",
        "windows_hello": false
       },
       {
