@@ -4401,7 +4401,7 @@ def _execute_change_setting(args: dict, state):
 
 
 # --------------------------------------------------------------------------
-#   The standing cloud escalation switch, asked for in chat (2026-11-06)
+#   Cloud help on or off, asked for in chat (2026-11-06)
 # --------------------------------------------------------------------------
 #
 # THE FINDING THIS ANSWERS. The 2026-11-06 self-awareness test asked six
@@ -4421,6 +4421,9 @@ def _execute_change_setting(args: dict, state):
 # the Presets one. A tool costs one entry here, one branch in `_one_call`, and
 # no new gate action: `change_own_config` already exists, already has its card
 # words, and already sits at tier "ask".
+#
+# SINCE 2026-12-27 there is no standing switch: ON means "Ask every time" and
+# the history above is about the switch Cloud help replaced.
 #
 # WHY IT IS NOT PUT TO THE GENERIC GATE. The card IS the ask, and it is raised
 # inside `cloud_escalate` with the owner's own risk words and the save after
@@ -4454,6 +4457,9 @@ ESCALATION_TOOL = "cloud_escalation"
 # answer handed back to the model. The Settings row calls the same function
 # through `POST /api/asks_first/tools`, so the two doors cannot disagree about
 # what the mode is or what it writes.
+#
+# SINCE 2026-12-27 there is no standing switch: ON means "Ask every time" and
+# the history above is about the switch Cloud help replaced.
 #
 # WHY IT IS NOT PUT TO THE GENERIC GATE. The card IS the ask, and it is raised
 # inside `set_github_mode` with the mode's own risk words and the write after it -
@@ -4532,16 +4538,16 @@ def _cloud_tool_text() -> str:
     class of request in words unless the tool text itself says to call it.
     Nothing here promises a result: `cloud_escalate`'s own message is what the
     answer must repeat."""
-    return ("Turn the standing cloud escalation switch on or off. It never sends "
+    return ("Turn Cloud help on (Ask every time) or Off. It never sends "
             "this question to the cloud. Call this tool "
-            "when the owner asks to turn cloud escalation on or off, in any words - "
-            "\"let hard questions go to the cloud\", \"escalate to the cloud when "
-            "it is too complex\" - do not ask first, just call it. \"on\" raises ONE "
-            "approval card and nothing is sent before that yes; \"off\" is instant "
-            "and needs no card. With no cloud service chosen it refuses in words "
-            "and raises nothing, naming the Cloud row in the Presets menu. Its own "
-            "result is what happened: never say cloud escalation is on before a "
-            "tool result says so.")
+            "when the owner asks to turn cloud help or cloud escalation on or "
+            "off, in any words - \"let hard questions go to the cloud\" - do "
+            "not ask first, just call it. \"on\" raises ONE approval card and "
+            "nothing is sent before that yes; \"off\" is instant and needs no "
+            "card. With no cloud service chosen it refuses in words and raises "
+            "nothing, naming the Cloud row in the Presets menu. Its own result "
+            "is what happened: never say cloud help is on before a tool result "
+            "says so.")
 
 
 def _prepare_cloud_escalation(args: dict):
@@ -4551,7 +4557,7 @@ def _prepare_cloud_escalation(args: dict):
     prepare()/gate/execute() path, exactly like SETTINGS_TOOL, and
     `_PLAN_EXCLUDED_STEPS` keeps a plan step from naming it. It does not refuse
     here: what makes the closure safe is `_execute_cloud_escalation` below."""
-    return None, "Turn the standing cloud escalation switch on or off."
+    return None, "Turn Cloud help on or off."
 
 
 def _execute_cloud_escalation(args: dict, state):
@@ -26721,7 +26727,7 @@ def answer_here(messages: list, model: str, *, ollama_url: str,
     """One local answer, as TEXT, for a caller with no socket to stream to.
 
     WHY THIS EXISTS (2026-10-27). A turn the PC escalated to the cloud with no
-    click - the standing switch in the Presets menu, or "send this to the
+    click - "Ask once per chat", or "send this to the
     cloud" typed in the message - can come back with no usable answer at all:
     DeepSeek's thinking is billed inside the answer cap, and the measured
     behaviour on exactly the questions that escalate is `finish_reason:

@@ -7,6 +7,7 @@ import com.jarvis.client.data.AppearanceStore
 import com.jarvis.client.data.ClientSettings
 import com.jarvis.client.data.ModelsCacheStore
 import com.jarvis.client.data.TokenStore
+import com.jarvis.client.net.CloudHelp
 import com.jarvis.client.net.ShareCopy
 import com.jarvis.client.net.ActivityEvent
 import com.jarvis.client.net.AnswerMark
@@ -1638,6 +1639,15 @@ object JarvisRuntime {
      */
     private val _focusPresets = MutableStateFlow<FocusPresets.Read>(FocusPresets.Read.NotAsked)
     val focusPresets: StateFlow<FocusPresets.Read> = _focusPresets.asStateFlow()
+
+    // Cloud help (2026-12-27): the PC's answer, the one change in flight and
+    // what it answered. Held here so leaving the screen loses none of them.
+    private val _cloudHelp = MutableStateFlow<CloudHelp.Read>(CloudHelp.Read.NotAsked)
+    val cloudHelp: StateFlow<CloudHelp.Read> = _cloudHelp.asStateFlow()
+    private val _cloudHelpBusy = MutableStateFlow(false)
+    val cloudHelpBusy: StateFlow<Boolean> = _cloudHelpBusy.asStateFlow()
+    private val _cloudHelpNotice = MutableStateFlow<String?>(null)
+    val cloudHelpNotice: StateFlow<String?> = _cloudHelpNotice.asStateFlow()
 
     /**
      * The preset whose load is in flight on the PC, or null when none is.
@@ -4777,6 +4787,38 @@ object JarvisRuntime {
     val startupPresetBusy: StateFlow<Boolean> = _startupPresetBusy.asStateFlow()
     private val _startupPresetNotice = MutableStateFlow<String?>(null)
     val startupPresetNotice: StateFlow<String?> = _startupPresetNotice.asStateFlow()
+
+    suspend fun refreshCloudHelp() {
+        _cloudHelp.value = CloudHelp.readOf(api.cloudHelp())
+    }
+
+    /**
+     * ONE Cloud help change on [scope], so leaving the screen does not cancel
+     * it. Held on a stale link unless it can only send less (rule 4); the screen
+     * redraws from the PC's answer, never from the tap.
+     */
+    fun changeCloudHelpNow(kind: String, level: String? = null, route: String? = null) {
+        if (_cloudHelpBusy.value) return
+        if (!CloudHelp.onlyLess(level, route)) {
+            actionBlocker()?.let { _cloudHelpNotice.value = it; return }
+        }
+        _cloudHelpBusy.value = true
+        _cloudHelpNotice.value = CloudHelp.ASKED
+        scope.launch {
+            try {
+                val (code, body) = api.setCloudHelp(CloudHelp.body(kind, level, route))
+                _cloudHelpNotice.value = if (code == 401 || code == 403) {
+                    noticeFor(com.jarvis.client.net.ApiError.BadToken)
+                } else {
+                    CloudHelp.said(code, body)
+                }
+                runCatching { refreshCloudHelp() }
+                runCatching { readPresetsNow() }
+            } finally {
+                _cloudHelpBusy.value = false
+            }
+        }
+    }
 
     /** [setStartupPreset] on [scope], so leaving the screen does not cancel it. */
     fun setStartupPresetNow(id: String?) {

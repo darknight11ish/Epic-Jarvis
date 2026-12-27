@@ -16,15 +16,15 @@ THE OWNER'S ASK, verbatim (2026-11-25):
 WHAT THIS SUITE PINS, each one a separate way the feature can regress:
 
   1. THE MODE HAS ONE STATE AND IT FAILS CLOSED: `<settings>/github-mode.json`
-     is the mode AND the second standing yes gate 6 reads. Absent, corrupt,
+     is the mode. (Until 2026-12-27 it was also a cloud yes; it is not now.) Absent, corrupt,
      wrong-shaped or holding anything but `"on": true` reads as OFF.
   2. ON IS ONE CARD and NOTHING is written before a person says yes: a denied,
      timed-out or nobody-asked verdict writes no file, no tool line and no
      per-file approval.
-  3. THE CARD SAYS WHAT THE OWNER MUST KNOW: the twenty tools, the cloud
-     forwarding, the per-file approval and exactly how it ends, the ten writes
-     that keep their own cards, what still never leaves the PC, that OFF is
-     instant, and what a no costs.
+  3. THE CARD SAYS WHAT THE OWNER MUST KNOW: the twenty tools, the per-file
+     approval and exactly how it ends, the ten writes that keep their own
+     cards, what still never leaves the PC, that OFF is instant, and what a no
+     costs.
   4. THE TIER MUST BE "ask": a looser line switches the mode off rather than
      making it cardless, and the card is never raised when the line is not ask.
   5. AN APPROVED CARD WRITES BOTH HALVES - the twenty names and the mode file -
@@ -202,8 +202,6 @@ def _on(verdict=APPROVED, *, cid="chat-1", tier="ask", write=None):
 def t_the_mode_file_is_the_only_state_and_it_fails_closed():
     fresh()
     check("absent file: off", P.github_mode_on() is False)
-    check("... and the router's reader agrees",
-          RT.github_mode_escalation() is False)
     check("... and the page says why, in words",
           P.github_mode_why() == "not turned on for this PC", P.github_mode_why())
     P._github_mode_path().write_text("not json at all", encoding="utf-8")
@@ -218,8 +216,8 @@ def t_the_mode_file_is_the_only_state_and_it_fails_closed():
           P.github_mode_why())
     P._github_mode_path().write_text('{"on": true}', encoding="utf-8")
     check("the boolean true, and only that, is on", P.github_mode_on() is True)
-    check("... and the router's reader reads the same file",
-          RT.github_mode_escalation() is True)
+    check("... and the router has no reader of this file any more",
+          not hasattr(RT, "github_mode_escalation"))
     check("... and the page has nothing to explain",
           P.github_mode_why() == "", P.github_mode_why())
     fresh()
@@ -268,9 +266,6 @@ CARD_FACTS = (
      "the twenty tools are offered"),
     ("the eighteen GitHub tools and both local review gates",
      "the twenty are named, not just counted"),
-    ("may then go to the cloud service you chose in the Presets menu",
-     "the cloud forwarding is said"),
-    ("Only a GitHub-shaped one", "the forwarding is limited to GitHub work"),
     ("stops asking you for each file", "the per-file card is replaced"),
     ("this chat ends, 8 hours pass, or Jarvis restarts",
      "the per-file approval's four endings are said"),
@@ -290,6 +285,8 @@ def t_the_card_says_every_fact_in_plain_words():
     words = AF._github_mode_card(True)
     for needle, why in CARD_FACTS:
         check(f"the card's words: {why}", needle in words, needle)
+    check("the card no longer promises to send anything to a cloud AI",
+          "cloud service" not in words, words)
     check("the chat card promises the per-file approval for THIS chat",
           "In THIS chat" in words)
     settings = AF._github_mode_card(False)
@@ -297,8 +294,8 @@ def t_the_card_says_every_fact_in_plain_words():
           "NOT part of this" in settings
           and "In THIS chat" not in settings, settings[:300])
     check("... and it still says every other fact",
-          all(needle in settings for needle, _why in CARD_FACTS[:5] + CARD_FACTS[7:]),
-          [needle for needle, _w in CARD_FACTS[:5] + CARD_FACTS[7:]
+          all(needle in settings for needle, _why in CARD_FACTS[:3] + CARD_FACTS[5:]),
+          [needle for needle, _w in CARD_FACTS[:3] + CARD_FACTS[5:]
            if needle not in settings])
 
 
@@ -469,8 +466,8 @@ def t_the_settings_route_is_one_card_for_on_and_instant_for_off():
 #: sentences (the lead's contract, 2026-11-25). A change here is a cross-lane
 #: change, which is why the suite pins the words.
 CONTRACT_EFFECT = (
-    "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud "
-    "without asking again. Asked in chat, turning it on also makes the fix loop ask "
+    "Offers all twenty GitHub tools. "
+    "Asked in chat, turning it on also makes the fix loop ask "
     "once for that chat, not once per file. Merge, push, open PR, comment, re-run, "
     "create a repo, labels, edit and review each keep their own card.")
 CONTRACT_WHERE = ("Settings, What asks first, on this PC - turning it on needs "

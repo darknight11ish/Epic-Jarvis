@@ -175,7 +175,8 @@ def fresh():
             pass
     # The two files a cloud choice is remembered in, and the standing switch's
     # own file: every test starts with NO cloud service chosen.
-    for name in ("cloud-choice.json", "presets-choice.json", "escalate-cloud.json"):
+    for name in ("cloud-choice.json", "presets-choice.json", "escalate-cloud.json",
+                 "cloud-help.json"):
         try:
             (TMP / "config" / name).unlink()
         except FileNotFoundError:
@@ -754,6 +755,8 @@ def t_the_cloud_provider_can_be_seen_and_changed_from_chat():
 
         # ---- the standing switch's OWN card names the chosen provider too ---
         cards.clear()
+        (TMP / "config" / "cloud-help.json").write_text('{"mode": "off"}',
+                                                        encoding="utf-8")
         code, body = P.cloud_escalate(on=True)
         check("turning the standing switch ON raises its own change_own_config card",
               len(cards) == 1 and cards[0][0] == "change_own_config", cards)
@@ -772,41 +775,47 @@ def t_the_cloud_provider_can_be_seen_and_changed_from_chat():
 # ==========================================================================
 
 def t_auto_escalation_needs_the_switch_and_still_respects_every_gate():
-    """The owner's Q7 ruling, on the real router.
+    """The owner's Q7 ruling, on the real router, with the one "Cloud help"
+    choice (2026-12-27) in place of the standing switch.
 
-    OFF (default): a hard question is only OFFERED - detect-and-ask, one card,
-    `auto` False. ON (turned on through the standing switch's own
-    `change_own_config` card, see the Q1 test): a clean hard prompt may escalate
-    with no click, `auto` True - and EVERY gate above the yes still refuses
-    exactly as before, because the switch may only waive the per-question yes.
+    "Ask every time": a hard question is only OFFERED - one card, `auto`
+    False. "Ask once per chat": after one tap, the next one in that chat goes,
+    and EVERY gate above the yes still refuses exactly as before, because a
+    remembered yes may only waive the per-question tap.
     """
     import time
     import jarvis_router as RT
     lanes = [RT.CLOUD_LANE]
     local = "jarvis-primary"
     base = dict(local_model=local, lanes=list(lanes), budget=RT.Budget(path=None),
+                conversation="q7",
                 words_shown=True)  # 2026-12-11: this suite tests the gates, not the words card (test_cloud_check.py does)
-    real_standing, real_lockdown = RT.standing_escalation, RT.lockdown_on
+    help_file = TMP / "config" / "cloud-help.json"
+    real_lockdown = RT.lockdown_on
     refused_autos = []
     try:
+        fresh()
         RT.lockdown_on = lambda: False
-        RT.standing_escalation = lambda: False
+        help_file.write_text('{"mode": "each_time"}', encoding="utf-8")
         d = RT.choose(HARD_QUESTION, **base)
-        check("switch OFF: the hard question is only OFFERED (detect-and-ask)",
+        check("Ask every time: the hard question is only OFFERED (detect-and-ask)",
               d.gate == "offer" and d.offer == RT.CLOUD_LANE and d.lane == local,
               d.as_dict())
         check("... with auto False, so a blank cloud answer is never dressed up",
               d.auto is False, d.as_dict())
-        RT.standing_escalation = lambda: True
+        help_file.write_text('{"mode": "once_per_chat"}', encoding="utf-8")
+        d = RT.choose(HARD_QUESTION, owner_said_yes=True, **base)
+        check("Ask once per chat: his tap sends it",
+              d.gate == "escalate" and d.lane == RT.CLOUD_LANE, d.as_dict())
         d = RT.choose(HARD_QUESTION, **base)
-        check("switch ON: a clean hard question auto-escalates through the ONE lane",
-              d.gate == "escalate" and d.lane == RT.CLOUD_LANE and d.auto is True,
+        check("... and the next one in that chat goes through the ONE lane",
+              d.gate == "escalate" and d.lane == RT.CLOUD_LANE and d.auto is False,
               d.as_dict())
 
         RT.lockdown_on = lambda: True
         d = RT.choose(HARD_QUESTION, **base)
         refused_autos.append(d.auto)
-        check("switch ON: Lockdown still refuses (gate 'lockdown')",
+        check("remembered yes: Lockdown still refuses (gate 'lockdown')",
               d.lane == local and d.gate == "lockdown" and not d.offer, d.as_dict())
         RT.lockdown_on = lambda: False
         for label, extra, gate in (
@@ -816,41 +825,47 @@ def t_auto_escalation_needs_the_switch_and_still_respects_every_gate():
                 ("the screen's words", dict(has_screen=True), "screen")):
             d = RT.choose(HARD_QUESTION, **{**base, **extra})
             refused_autos.append(d.auto)
-            check(f"switch ON: {label} still stays local (gate '{gate}')",
+            check(f"remembered yes: {label} still stays local (gate '{gate}')",
                   d.lane == local and d.gate == gate and d.auto is False
                   and not d.offer, d.as_dict())
         d = RT.choose(HARD_QUESTION + " my password is hunter2", **base)
         refused_autos.append(d.auto)
-        check("switch ON: a private word still stays local (gate 'private')",
+        check("remembered yes: a private word still stays local (gate 'private')",
               d.lane == local and d.gate == "private" and not d.offer, d.as_dict())
         d = RT.choose(HARD_QUESTION + " ghp_" + "a" * 36, **base)
         refused_autos.append(d.auto)
-        check("switch ON: a pasted secret still stays local (gate 'secret')",
+        check("remembered yes: a pasted secret still stays local (gate 'secret')",
               d.lane == local and d.gate == "secret" and not d.offer, d.as_dict())
         spent = RT.Budget(per_minute=1, per_day=1, minute_hits=[time.time()],
                           day_hits=[time.time()], path=None)
         d = RT.choose(HARD_QUESTION, **{**base, "budget": spent})
         refused_autos.append(d.auto)
-        check("switch ON: a spent cloud budget still refuses (gate 'budget')",
+        check("remembered yes: a spent cloud budget still refuses (gate 'budget')",
               d.lane == local and d.gate == "budget" and not d.offer, d.as_dict())
         d = RT.choose("what is 2 + 2", **base)
         refused_autos.append(d.auto)
-        check("switch ON: an easy question never escalates (gate 'complexity')",
+        check("remembered yes: an easy question never escalates (gate 'complexity')",
               d.lane == local and d.gate == "complexity", d.as_dict())
         d = RT.choose(HARD_QUESTION, **{**base, "lanes": []})
         refused_autos.append(d.auto)
-        check("switch ON: no cloud lane offered still refuses (gate 'unavailable')",
+        check("remembered yes: no cloud lane offered still refuses (gate 'unavailable')",
               d.lane == local and d.gate == "unavailable", d.as_dict())
         d = RT.choose(HARD_QUESTION, local_model="glm-4.6:cloud", lanes=list(lanes),
                       budget=RT.Budget(path=None))
         refused_autos.append(d.auto)
-        check("switch ON: an Ollama cloud model as the 'local' lane still refuses first",
+        check("an Ollama cloud model as the 'local' lane still refuses first",
               d.gate == "cloud_model" and d.lane == "glm-4.6:cloud", d.as_dict())
+        help_file.write_text('{"mode": "off"}', encoding="utf-8")
+        d = RT.choose(HARD_QUESTION, owner_said_yes=True, **base)
+        refused_autos.append(d.auto)
+        check("Cloud help Off: not even a tap sends it (gate 'cloud_off')",
+              d.lane == local and d.gate == "cloud_off" and not d.offer, d.as_dict())
         check("every refused gate kept auto False, so none can look automatic",
               bool(refused_autos) and all(a is False for a in refused_autos),
               refused_autos)
     finally:
-        RT.standing_escalation, RT.lockdown_on = real_standing, real_lockdown
+        RT.lockdown_on = real_lockdown
+        fresh()
 
 
 # ==========================================================================

@@ -125,7 +125,7 @@ class _Stub:
 def choose(query, **kw):
     """`choose()` with this suite's defaults: one offered cloud lane and a
     budget that allows it, so a local answer can only come from a gate this
-    suite is testing. The standing switch is passed by each test."""
+    suite is testing. A cloud yes is passed by each test."""
     args = dict(local_model=LOCAL, lanes=[CLOUD], conversation="",
                 budget=RT.Budget(path=None))
     args.update(kw)
@@ -195,9 +195,9 @@ def t_the_gate_sits_above_complexity():
 
 
 def t_a_self_repo_question_stays_local_with_the_switch_on():
-    with _Stub("standing_escalation", lambda: True):
-        d = choose(SELF_HARD, conversation=fresh("self-repo-switch-on"))
-    check("with the standing switch ON, the self-repo question is LOCAL",
+    d = choose(SELF_HARD, conversation=fresh("self-repo-switch-on"),
+               owner_said_yes=True)
+    check("even with a cloud yes, the self-repo question is LOCAL",
           d.lane == LOCAL, d.lane)
     check('... with the new gate name "self_repo"', d.gate == "self_repo", d.gate)
     check("... and memory is attached, because the local lane is where it is answered",
@@ -211,9 +211,8 @@ def t_a_self_repo_question_stays_local_with_the_switch_on():
 
 
 def t_an_ordinary_hard_question_still_escalates():
-    with _Stub("standing_escalation", lambda: True):
-        d = choose(HARD, conversation=fresh("self-repo-control"))
-    check("an ordinary hard question still ESCALATES with the switch on",
+    d = choose(HARD, conversation=fresh("self-repo-control"), owner_said_yes=True)
+    check("an ordinary hard question still ESCALATES with a cloud yes",
           d.gate == "escalate" and d.lane == CLOUD, (d.gate, d.lane))
 
 
@@ -223,8 +222,8 @@ def t_github_but_ordinary_still_escalates():
     score = RT.complexity(GITHUB_BUT_ORDINARY)
     check(f"the GitHub-mentioning coding question scores ABOVE {THRESHOLD}",
           score >= THRESHOLD, score)
-    with _Stub("standing_escalation", lambda: True):
-        d = choose(GITHUB_BUT_ORDINARY, conversation=fresh("self-repo-negative"))
+    d = choose(GITHUB_BUT_ORDINARY, conversation=fresh("self-repo-negative"),
+               owner_said_yes=True)
     check("... and it is NOT held local by the new gate",
           d.gate != "self_repo", d.gate)
     check("... it escalates like any other complex coding question",
@@ -236,12 +235,10 @@ def t_the_switch_is_not_what_caught_it():
     # switch being OFF changes nothing: this is a capability refusal, not an
     # auto-escalation one. That is what makes the fix hold whatever the PC's
     # setting is.
-    with _Stub("standing_escalation", lambda: False):
-        d = choose(SELF_HARD, conversation=fresh("self-repo-switch-off"))
-    check("with the switch OFF the same question is still gate self_repo",
+    d = choose(SELF_HARD, conversation=fresh("self-repo-switch-off"))
+    check("with no cloud yes the same question is still gate self_repo",
           d.gate == "self_repo" and d.lane == LOCAL, (d.gate, d.lane))
-    with _Stub("standing_escalation", lambda: False):
-        d = choose(SELF_PLAIN, conversation=fresh("self-repo-plain"))
+    d = choose(SELF_PLAIN, conversation=fresh("self-repo-plain"))
     check("the owner's own measured words are caught by the gate too",
           d.gate == "self_repo", d.gate)
 
@@ -255,17 +252,15 @@ def t_a_click_cannot_lift_it():
     # "Try the cloud model" is the owner's yes for ONE question, but there is
     # no version of a cloud lane that has this PC's tools: sending it there
     # would answer with a guess, which is the defect. So the gate holds.
-    with _Stub("standing_escalation", lambda: True):
-        d = choose(SELF_HARD, conversation=fresh("self-repo-click"),
-                   owner_said_yes=True)
+    d = choose(SELF_HARD, conversation=fresh("self-repo-click"),
+               owner_said_yes=True)
     check("an explicit yes for the cloud does not lift gate 3b",
           d.gate == "self_repo", d.gate)
 
 
 def t_the_gates_above_it_still_win():
-    with _Stub("standing_escalation", lambda: True):
-        d = choose(PRIVATE, conversation=fresh("self-repo-private"))
-        e = choose(SECRET, conversation=fresh("self-repo-secret"))
+    d = choose(PRIVATE, conversation=fresh("self-repo-private"), owner_said_yes=True)
+    e = choose(SECRET, conversation=fresh("self-repo-secret"), owner_said_yes=True)
     check("a private self-repo question answers gate private, not self_repo",
           d.gate == "private", d.gate)
     check("a pasted secret in it answers gate secret, not self_repo",

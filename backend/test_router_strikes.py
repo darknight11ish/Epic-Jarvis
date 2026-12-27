@@ -195,9 +195,8 @@ def t_the_fallback_still_needs_the_owners_yes():
     conv = fresh("strike-yes")
     RT.note_local_failure(conv)
     RT.note_local_failure(conv)
-    with _Stub("standing_escalation", lambda: False):
-        d = RT.choose(CODING, local_model=LOCAL, lanes=[CLOUD],
-                      conversation=conv, coding=True)
+    d = RT.choose(CODING, local_model=LOCAL, lanes=[CLOUD],
+                  conversation=conv, coding=True)
     check("two failures are not a standing permission: without a yes the turn "
           "is answered locally, with the cloud lane OFFERED",
           d.gate == "offer" and d.lane == LOCAL and d.offer == CLOUD,

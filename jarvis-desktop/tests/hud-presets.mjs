@@ -33,9 +33,10 @@
  *     submenu (no POST), picking a ready provider posts ONE apply with the
  *     provider id, a provider with no key is words and its PC command and posts
  *     nothing, and the mark comes from the refetched `cloud.provider`;
- *   - the escalate checkbox is drawn from the PC's `cloud.escalate.on`, never
- *     from the click; a click posts ONE boolean, a refused card leaves it
- *     unticked after the refetch, and the rest of the menu stays usable;
+ *   - Cloud help (the one choice, its rows, where code goes) is drawn from the
+ *     PC's `GET /api/cloud/kinds`, never from the click; each change posts ONE
+ *     field, a refused card leaves the old choice after the refetch, and the
+ *     rest of the menu stays usable;
  *   - #lanes still exists and the three vendored copies of the page stay
  *     byte-identical.
  *   - the card decision really flows: while the apply waits, the PC's card
@@ -71,6 +72,8 @@ const FIXTURE = JSON.parse(
 // The ONE lane name the PC keeps (2026-10-27): escalate / critic / bulk are no
 // longer modes, and only jarvis-escalate still exists for the Cloud button.
 const CLOUD_LANES = ["jarvis-escalate"];
+const CLOUD_HELP = JSON.parse(
+  readFileSync(join(HERE, "fixtures", "cloud-help-cases.json"), "utf8")).cases;
 const PERSONALITIES = JSON.parse(
   readFileSync(join(HERE, "..", "..", "contract", "personalities.json"), "utf8"));
 
@@ -194,6 +197,11 @@ async function openHud(browser, options = {}) {
     // PC answers, never what the page may assume.
     escalateMode: options.escalateMode || "ok", // ok | refuse | waiting
     escalatePosts: [],
+    // Cloud help (2026-12-27): the PC's REAL `/api/cloud/kinds` answer, written
+    // by backend/test_cloud_help.py, and how the synthetic PC answers a change.
+    cloud: structuredClone(CLOUD_HELP.off),
+    cloudMode: options.cloudMode || "ok",       // ok | refuse
+    cloudPosts: [],
     pending: [],
     decisions: [],
     chats: [],
@@ -342,6 +350,25 @@ async function openHud(browser, options = {}) {
         state.payload.cloud.escalate.on = body.on === true;
         return json(route, 200, { ok: true, changed: true, on: body.on === true,
           said: body.on === true ? "Escalating when the work is complex is on." : "Escalating is off." });
+      }
+      if (url.pathname === "/api/cloud/kinds" && req.method() === "GET") {
+        return json(route, 200, state.cloud);
+      }
+      if (url.pathname === "/api/cloud/kinds" && req.method() === "POST") {
+        const body = JSON.parse(req.postData() || "{}");
+        state.cloudPosts.push(body);
+        if (state.cloudMode === "refuse") {
+          return json(route, 200, { ok: false, changed: false, card: true,
+            message: "Not changed.", state: state.cloud });
+        }
+        const help = state.cloud.help;
+        if (body.kind === "cloud_help") help.mode = body.level;
+        for (const row of help.rows) {
+          if (row.id === body.kind && body.level) row.level = body.level;
+        }
+        if (body.route) help.code_route = body.route;
+        return json(route, 200, { ok: true, changed: true,
+          message: "Cloud help saved.", state: state.cloud });
       }
       if ((url.pathname === "/api/approve" || url.pathname === "/api/deny") && req.method() === "POST") {
         state.decisions.push({ path: url.pathname, body: JSON.parse(req.postData() || "{}") });
@@ -992,7 +1019,7 @@ async function menuReport(page) {
     const line = menu.querySelector(".hud-presets-line");
     const cloudBox = document.getElementById("hud-presets-cloud-menu");
     const cloudRow = menu.querySelector('[data-cloud-action="open"]');
-    const checkbox = document.getElementById("hud-escalate-cloud");
+    const radios = [...document.querySelectorAll('input[name="hud-cloud-help"]')];
     return {
       title: (menu.querySelector(".hud-presets-title") || {}).textContent || "",
       aria: menu.getAttribute("aria-label"),
@@ -1019,12 +1046,12 @@ async function menuReport(page) {
       providerNotes: cloudBox ? [...cloudBox.querySelectorAll(".hud-presets-empty")].map((p) => p.textContent) : [],
       keyLines: cloudBox ? [...cloudBox.querySelectorAll(".hud-presets-key")].map((p) => p.textContent) : [],
       submenuOpen: Boolean(cloudBox && !cloudBox.hidden),
-      checkbox: checkbox ? {
-        checked: checkbox.checked, disabled: checkbox.disabled,
-        label: (checkbox.closest("label") || {}).textContent || "",
-        describedBy: checkbox.getAttribute("aria-describedby"),
-      } : null,
-      why: (document.getElementById("hud-escalate-cloud-why") || {}).textContent || "",
+      modes: radios.map((r) => ({ id: r.value, checked: r.checked, disabled: r.disabled,
+        label: (r.closest("label") || {}).textContent || "",
+        detail: (document.getElementById(r.getAttribute("aria-describedby")) || {})
+          .textContent || "" })),
+      selects: Object.fromEntries([...document.querySelectorAll(".hud-cloud-help select")]
+        .map((x) => [x.id, x.value])),
       people: rows("Personality"),
       mine: rows("My personalities"),
       line: line ? line.textContent : "",
@@ -1209,6 +1236,7 @@ await check("the Cloud row sits after the presets and opens the PC's providers w
   // Drawing the submenu is a READ: no write of any kind.
   assert.deepEqual(state.applyPosts, [], "opening the Cloud section posted an apply");
   assert.deepEqual(state.escalatePosts, [], "opening the Cloud section posted the escalate switch");
+  assert.deepEqual(state.cloudPosts, [], "opening the Cloud section changed a setting");
   assert.deepEqual(open.providers.map((p) => p.id), ["deepseek_api", "groq_api"],
     `the submenu does not list the PC's providers: ${JSON.stringify(open.providers)}`);
   assert.deepEqual(open.providers.filter((p) => p.chosen).map((p) => p.id), [],
@@ -1276,58 +1304,55 @@ await check("a provider with no key is not a button: the PC's command and no pos
   assert.deepEqual(problems, []);
 });
 
-await check("the escalate checkbox is drawn from the PC, and a click posts ONE boolean", async () => {
+await check("Cloud help is drawn from the PC, and each change posts ONE thing", async () => {
   const { page, state, problems } = await openHud(browser);
   await openPresetMenu(page);
   await page.click('[data-cloud-action="open"]');
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(300);
   const before = await menuReport(page);
-  await page.click("#hud-escalate-cloud");
+  await page.click("#hud-cloud-help-each_time");
   await page.waitForTimeout(900);
   const after = await menuReport(page);
+  await page.selectOption("#hud-cloud-row-code", "never");
+  await page.waitForTimeout(600);
+  await page.selectOption("#hud-cloud-route", "openai_direct");
+  await page.waitForTimeout(600);
+  const rows = await menuReport(page);
   await sendChat(page, "a hard one");
   const body = state.chats[state.chats.length - 1] || {};
   await page.close();
-  assert.ok(before.checkbox, "the Cloud section has no escalate checkbox");
-  assert.equal(before.checkbox.checked, false, "the box was ticked while the PC said off");
-  assert.match(before.checkbox.label, /Escalate to the cloud when the work is too complex/,
-    before.checkbox.label);
-  assert.equal(before.checkbox.describedBy, "hud-escalate-cloud-why",
-    "the checkbox does not point at its own explanation");
-  assert.match(before.why, /When off, every question is answered on this PC first/,
-    `the off state is not explained: ${before.why}`);
-  assert.deepEqual(state.escalatePosts, [{ on: true }],
-    `the click did not post exactly one boolean: ${JSON.stringify(state.escalatePosts)}`);
-  assert.equal(after.checkbox.checked, true, "the refetched PC answer did not tick the box");
-  assert.equal(after.checkbox.disabled, false, "the box is still disabled after the answer");
-  assert.match(after.line, /Escalating when the work is complex is on/, after.line);
-  // 2026-12-11: the switch is on, and the page STILL sends no automatic yes -
-  // the PC holds the send until the owner has seen the words and tapped "Send it".
+  assert.deepEqual(before.modes.map((m) => m.label),
+    ["Off", "Ask every time", "Ask once per chat"], "the three choices are not drawn");
+  assert.equal(before.modes[0].checked, true, "Off is not marked while the PC says Off");
+  assert.match(before.modes[1].detail, /until you see the exact words and tap/);
+  assert.deepEqual(state.cloudPosts, [
+    { kind: "cloud_help", level: "each_time" },
+    { kind: "code", level: "never" },
+    { kind: "code", route: "openai_direct" },
+  ], `the changes were not one field each: ${JSON.stringify(state.cloudPosts)}`);
+  assert.equal(after.modes[1].checked, true, "the refetched PC answer did not mark it");
+  assert.equal(after.modes[1].disabled, false);
+  assert.equal(rows.selects["hud-cloud-row-code"], "never");
+  assert.equal(rows.selects["hud-cloud-route"], "openai_direct");
   assert.equal(body.cloud_yes, undefined, "the page sent an automatic cloud yes");
   assert.deepEqual(problems, []);
 });
 
-await check("a refused escalate card leaves the box UNTICKED, says so, and keeps the menu usable", async () => {
-  const { page, state, problems } = await openHud(browser, { escalateMode: "refuse" });
+await check("a refused Cloud help card leaves the old choice marked and says so", async () => {
+  const { page, state, problems } = await openHud(browser, { cloudMode: "refuse" });
   await openPresetMenu(page);
   await page.click('[data-cloud-action="open"]');
-  await page.waitForTimeout(200);
-  await page.click("#hud-escalate-cloud");
+  await page.waitForTimeout(300);
+  await page.click("#hud-cloud-help-once_per_chat");
   await page.waitForTimeout(900);
   const menu = await menuReport(page);
-  await sendChat(page, "a hard one");
-  const body = state.chats[state.chats.length - 1] || {};
   await page.close();
-  assert.deepEqual(state.escalatePosts, [{ on: true }], "the click never reached the PC");
-  assert.equal(menu.checkbox.checked, false,
-    "a refused card left the box ticked - the tick must come from the PC");
-  assert.equal(menu.checkbox.disabled, false, "a refused card left the box dead");
-  assert.match(menu.line, /did not work|refused|nothing was changed/i,
-    `the refusal is not said in plain words: ${menu.line}`);
+  assert.deepEqual(state.cloudPosts, [{ kind: "cloud_help", level: "once_per_chat" }]);
+  assert.equal(menu.modes[0].checked, true,
+    "a refused card left the new choice marked - the mark must come from the PC");
+  assert.match(menu.line, /Not changed/i, `the refusal is not said: ${menu.line}`);
   assert.deepEqual(menu.model.filter((r) => r.disabled), [],
-    "a refused escalate card disabled the preset rows");
-  assert.equal(body.cloud_yes, undefined,
-    "the page sent a cloud yes although the PC's setting is still off");
+    "a refused card disabled the preset rows");
   assert.deepEqual(problems, []);
 });
 

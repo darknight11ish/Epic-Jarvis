@@ -399,25 +399,13 @@ permission model rather than a hole in it:
   a way to link chats together. A backend whose gate is too old to write those
   lines refuses to create a grant at all.
 
-**The second one, and why it is GitHub-shaped only** (2026-11-25). Full GitHub
-mode is ONE PC setting, `<settings>/github-mode.json`, and that one file is both
-the mode's state and a second standing yes of the same kind the Presets menu's
-Cloud switch is: `jarvis_router.choose()` reads it at gate 6, through
-`github_mode_escalation()`, and nowhere else. It differs from the Cloud switch in
-scope, deliberately. It is consulted only when `github_shaped_turn()` says the
-newest message is about GitHub work (a repository, a branch, a pull request, CI,
-a workflow, a merge or a push), so a tax question, a private one, or anything a
-gate above refused still stays exactly where it was; it never lifts a gate, since
-gates 0b-3 run first and can only answer local; and the per-file approval it
-grants is the second standing permission above, one action, one chat, eight
-hours, ended by an off, a new chat, a restart or Lockdown. A second WHOLE-cloud
-switch is wider than the owner asked for and would make its card's words false,
-which is why the Presets switch stays the one that covers every hard question.
-Nothing else is loosened: merge, push, open a pull request, comment, re-run a
-workflow, create a repository, use a workflow, change labels, edit a pull request
-and post a review each keep their own card and their own `ask` tier, email,
-files, credentials and stored memory still never leave this PC, and the mode adds
-no `auto` line to any action. `backend/test_github_mode.py`,
+**GitHub mode is not a cloud yes** (changed 2026-12-27). From 2026-11-25 to
+2026-12-27 Full GitHub mode was also a standing yes at the router's cloud gate.
+The owner's one "Cloud help" choice replaced every standing cloud yes: the mode
+keeps its tools and fewer cards, and its per-file approval is the second
+standing permission above (one action, one chat, eight hours, ended by an off, a
+new chat, a restart or Lockdown). Nothing else is loosened.
+`backend/test_github_mode.py`,
 `backend/test_github_mode_chat.py` and `backend/test_github_mode_router.py` hold
 the whole of it.
 
@@ -692,7 +680,8 @@ follows from it, and the one the next change must keep:
   (§8, one-sided on purpose), so this PC cannot change it and no card exists for
   it; and a skill pack or plugin is a file or folder ON THIS PC - there is no
   URL download anywhere, so a link is refused in words and never fetched.
-- **The standing cloud escalation switch gained the door chat never had.**
+- **The cloud escalation switch gained the door chat never had** (since
+  2026-12-27 a door to Cloud help's Off / Ask every time).
   `jarvis_agent`'s `cloud_escalation` tool calls `jarvis_presets.cloud_escalate`,
   the same call the Presets menu's Cloud row makes: ON is the same ONE
   `change_own_config` card, OFF is instant, and no service chosen refuses BEFORE
@@ -3147,7 +3136,7 @@ and in this paragraph.
 
 **Offline mode (2026-12-22, JARVIS-API §262): both apps switch it; two parts are the PC's.** The optional firewall script is Windows-only. The guard covers the PC's backend; the phone only holds its own update check while the PC's offline mode is on (as last heard). The phone's own on-phone model download, which you start by hand, is not held.
 
-**Cloud answer check and "what leaves" card (2026-12-11), on both sides.** The owner chose "local self-check first" and "always show the exact words". The router (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`) holds an automatic yes (standing switch, "send this to the cloud", GitHub mode) as an offer with `show_words: true`; the desktop bar (`cloud-check.js`, `main.js`), the HUD page (`offerCloud`) and the phone (`CloudCheck.kt`, `HomeScreen.kt`) show the card with the question word for word and the "Not sent" list, and only "Send it" sets `cloud_yes`. The check itself is ported three times and held to one set of cases (`backend/cloud_check_cases.json`). Two things are one-sided on purpose: the HUD page shows the strip only for a held send (it has never had the per-question strip, and it cannot import `cloud-check.js` from the backend folder), and neither app runs the check on a turn the PC did not mark as an offer, because a short question that failed locally is not offered at all. `[routing] show_words_first = false` on the PC turns the hold off.
+**Cloud answer check and "what leaves" card (2026-12-11), on both sides.** The owner chose "local self-check first" and "always show the exact words". The router (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`) holds an asked-for send ("send this to the cloud") as an offer with `show_words: true`; the desktop bar (`cloud-check.js`, `main.js`), the HUD page (`offerCloud`) and the phone (`CloudCheck.kt`, `HomeScreen.kt`) show the card with the question word for word and the "Not sent" list, and only "Send it" sets `cloud_yes`. The check itself is ported three times and held to one set of cases (`backend/cloud_check_cases.json`). Two things are one-sided on purpose: the HUD page shows the strip only for a held send (it has never had the per-question strip, and it cannot import `cloud-check.js` from the backend folder), and neither app runs the check on a turn the PC did not mark as an offer, because a short question that failed locally is not offered at all. No setting turns the hold off.
 
 The two apps are meant to do the same things. These are the exceptions, each
 with its reason, so a gap is never mistaken for an oversight (or an
@@ -3192,13 +3181,11 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   you saved") and forgetting ("forget my login for example.com") work by
   asking, in chat or Atlas Live, from either. The first-use card is an ordinary
   approval card, answered on either app.
-- **Cloud help by kind is set on the PC only** (2026-12-19; `docs/JARVIS-API.md`,
-  "Cloud help by kind"). The per-kind list (level, and for code its route and
-  amount) is drawn in the desktop HUD's Presets menu, beside the standing cloud
-  switch it refines: making a kind reach the cloud more raises the PC's ONE
-  `change_own_config` card, which is answered on the PC, and the phone has no
-  cloud settings to put it beside. The "yes for this session" button on a cloud
-  offer is on both apps (`/api/cloud/session-yes`).
+- **Cloud help is on both apps** (2026-12-27; `docs/JARVIS-API.md`, "Cloud
+  help: the one choice"). The one choice, its three rows and where code goes
+  are in the desktop HUD's Presets menu under Cloud and on the phone under
+  Settings, Hardware. Choosing the cloud SERVICE stays on the PC (its key is
+  saved there). The old per-kind list is gone from both.
 - **Dots on tabs are the phone's** (2026-12-19, one of the Claude Duet ideas
   the owner chose). They mark Home's tabs row (`TabDots.kt`), and the desktop
   has no tabs row to mark: its waiting cards already show in the bar, the HUD,
@@ -5599,34 +5586,16 @@ install nothing would do. No route is added, so `tools/check_parity.py` has
 nothing new to classify; the phone's own check-and-install screen already
 exists and is unchanged.
 
-**The standing cloud-escalation switch and the cloud provider choice are the
-PC's, on purpose** (2026-10-27; the owner's decision, `docs/DECISIONS.md` that
-date; `backend/jarvis_presets.py`, `backend/cloud-escalate.patch`). Turning
-"escalate to the cloud when the work is too complex" ON is a loosening - from
-then on Jarvis may send a hard question to the chosen service with no
-per-question yes - so it follows every loosening in this program: ONE
-`change_own_config` card, answered by a physical click on the machine the
-setting belongs to, and nothing written before that answer. Choosing WHICH
-service is an apply for the same reason plus rule 3: the key lives in this PC's
-Credential Manager and is added on the PC only, so a service chosen from the
-phone could be one the phone cannot see the state of. The phone therefore
-**reads** both and never writes either: `GET /api/work` (its `FocusPresets`
-reader already gets the whole answer and reads named keys, so the two new ones
-`cloud_preset` and `cloud` are ignored by a phone that has not been taught
-them) carries `cloud.provider`, `cloud.providers` and `cloud.escalate`. There
-is **no** phone route for either write, and adding one would need its own
-scoped decision - turning it OFF from the phone would be safe (it is instant)
-and is still left out, because a second write path to a privacy switch is a
-second thing to prove. `tools/check_parity.py` records
-`POST /api/work/cloud-escalate` as `deliberate` (its row at `:125`, from
-2026-10-27), and the desktop half of it exists: `focus_presets.rs`'s
-`hud_cloud_escalate` command. `POST /api/work/apply` carries its own
-`deliberate` row too. What the phone says is one line on the chat: "Cloud
-escalation is off - set on your PC.", or that the cloud may answer hard
-questions through the chosen provider, read from `cloud.escalate.on`
-(`FocusPresets.kt`). The **off** line was driven on the owner's phone on
-2026-10-27 (`changelog.d/2026-10-27-phone-cloud-line-driven.md`); the **on**
-wording has not been, and says so. What it must NOT offer is the switch itself.
+**Choosing the cloud SERVICE is the PC's, on purpose** (2026-10-27;
+`docs/DECISIONS.md` that date). The key lives in this PC's Credential Manager
+and is added on the PC only, so a service chosen from the phone could be one
+the phone cannot see the state of. Cloud help itself - Off, Ask every time, Ask
+once per chat - is on both apps since 2026-12-27 (it replaced the standing
+escalate switch the phone could only read), with the same one card when turned
+up. The old `POST /api/work/cloud-escalate` stays for older apps, the chat
+sentences and the model's tool; the desktop's `hud_cloud_escalate` command for
+it stays registered, unused by the menu (`tools/check_parity.py`, row
+`deliberate`).
 
 
 **The HUD's Live button and its per-answer read-aloud speakers are the big
@@ -7464,7 +7433,7 @@ Do not relitigate these without new evidence.
 | Reachability | Tailscale or NordVPN Meshnet, properly. Never a public tunnel. |
 | Face / appearance | Rendered locally on each device; the server is a sync channel only. |
 | Voice | sherpa-onnx for STT (Parakeet TDT 0.6B v2), speaker verification, Kokoro TTS, Silero VAD. 0 GB VRAM. First audio is slow: from the owner finishing to Jarvis's first sound is roughly **2.5–4 s** today, with the voice on the processor. That is an estimate - the model's part (first word, first sentence) has not been measured; making the first sentence's sound alone takes about 1.3–1.6 s (measured in the dev container, not the owner's PC). The real figure is in `flow.timings` and `flow.summary` of `/api/voice/status` on the owner's PC (`backend/README.md`, "The voice flow"). Design a "thinking" state that survives several seconds of silence. Both apps make the next sentence's sound while the current one plays (one ahead), so there is no silence *between* sentences as long as making the next one takes less time than saying the current one (a simulation in the dev container: 3.5 s of mid-answer silence became 0 s; a short sentence followed by a long one can still leave a pause). Both apps also start speaking at the **first comma** of an answer once the phrase is long enough - the first piece only, the same rule on both (`jarvis-desktop/src/speech-pieces.js`, `SpeechText.kt`, one shared list of cases); in the dev container that moved the first sound from 2.04 s to 1.23 s, at the cost of one short pause after that first phrase. And a question **said** out loud is answered in a spoken style - a short first sentence, one to three sentences, no lists or markdown - by one line the PC adds for this PC's own model only (`jarvis_agent.SPOKEN_NOTE`, `JARVIS-API.md` section 17); typed questions are unchanged. The "One moment." clip's suggested 1000 ms (`JARVIS-API.md` section 17) would therefore fire on most spoken turns at today's speeds. **The wake word is the exception**: openWakeWord's `hey_jarvis` model on ONNX Runtime, on the phone and the PC alike - sherpa-onnx has no Android library on Maven Central/Google, and the TOML and `WAKE-WORD.md` had already chosen openWakeWord. Measured side by side in `backend/README.md`. **Custom voices** (2026-09-24, the owner's decision): ZipVoice via sherpa-onnx on the processor, and F5-TTS as an optional second-card "better voice" in its own process (on demand, stopped when idle and in standby); Kokoro stays the fallback. Adding a voice and switching to one are each a card; a voice that sounds like the owner's is refused (`backend/jarvis_voices.py`, `JARVIS-API.md` section 15). **Voice upgrades** (2026-09-26, the owner's choice, "each measured before it replaces anything"): a newer "hey Jarvis" detector (livekit-wakeword, trained once on the owner's PC) and Pocket TTS (a faster voice-copying engine on the processor) are built but **switched off**, with no switch in either app (the feasibility audit's "invisible upgrades get no switch"). `backend/jarvis_bakeoff.py` measures each against today's on the owner's PC and says "replace" or "keep what we have" by rules fixed beforehand (`backend/README.md`, "Voice upgrades: the bake-off"). A winner replaces the old part - never two detectors or three voice engines side by side. Every Pocket TTS file is hash-pinned and refused if it changed; the candidate detector is refused unless it matches the hash its training wrote down; the wake-word files the phone ships are pinned to the same hashes as the PC's (`test_voice_upgrades.py`). **How fast Jarvis speaks** (Slower / Normal / Faster) is in both apps: one number for every voice made on the PC, no card either way. **Which of Kokoro's own voices the built-in one uses** (2026-09-27, ease-of-use audit row 13) is the same shape, right next to it in both apps: no card either way, `[voice] tts_speaker_id` in the toml until a choice is made. **Kokoro v1.0, voices by name, "Hear it"** (2026-09-29, the owner's decision of 2026-09-28): the choice is saved as the voice's NAME (`bm_george`), not a number - a number means another voice in another pack - and the list is the voices the installed pack really has (`backend/jarvis_kokoro.py`: Kokoro v0.19's nine, or v1.0's eleven, best rated first, British ones asked for British English on v1.0). The old saved number is carried over once, unchanged. A **Hear it** button on every voice in both apps plays one fixed line in that voice and changes nothing (`POST /api/voice/voices/sample`, no card, never a recorded voice, `JARVIS-API.md` section 94). v1.0 is a 350 MB one-line install, checksum-pinned in one constant; nothing in the backend downloads it. **Ashby and Clara** (2026-09-29, the owner's decision): two blended Kokoro voices at the top of the built-in voice list in both apps - a butler-like British voice (70% George, 30% Michael, a little slower) and a warm woman's voice leaning British (60% Emma, 40% Heart) - made on the PC by one owner-run line (`py -3 jarvis_kokoro.py --make-blends`) into a checksum-pinned COPY of the pack's `voices.bin` beside it (sherpa-onnx refuses a voices file of any other size); the pack itself is never written, the copy is loaded only when it is exactly the pinned file, both get the same "not the owner's voice" check as a recorded voice (when chosen, heard and when the voice prints change), and no animal may use them (`JARVIS-API.md` section 94.7). **Voice follows the face** (2026-09-27, the owner's choice): with an animal face showing (red panda, pygmy owl, sea otter, monkey), the built-in voice becomes that animal's - one of the Kokoro voices already installed, its own pace and a small pitch rise (`jarvis_voices.FACE_VOICES`, not listened to yet). An on/off switch, off by default (the owner's 2026-09-28 decision; the sea otter no longer starts on Kokoro's "Sky" voice), under the built-in voice choice in both apps: no card either way (it changes how Jarvis sounds, never what it does), held on a stale link; a recorded custom voice still wins. **Each animal's voice** (2026-09-28, the owner's choice): under that switch in both apps, any of the built-in voices the pack offers (by name), a pitch from 3 steps deeper to 4 higher and a pace per animal, with Try it (one fixed line, changes nothing) and Reset - no card either way, held on a stale link; the mouth timing follows the chosen pitch and pace (`docs/LIPSYNC.md`). |
-| Cloud / API keys | Allowed, **with permission - and since 2026-10-27 that permission has three forms**. Jarvis works out what it genuinely needs the internet for, explains it, and asks; without the owner's yes for that one question it answers locally and only names the cloud lane in `offer`; a yes never carries a private, tainted or picture turn out. The three forms: **per use** (the original, `jarvis_router.choose()` since 2026-09-24, the owner's "ask each time"); **one standing grant** - the owner's "escalate to the cloud when the work is too complex" switch (`jarvis_presets.cloud_escalate`, `POST /api/work/cloud-escalate`), OFF by default, ON only through one `change_own_config` card, OFF instant, and read by `jarvis_router.standing_escalation()` at gate 6 **and from nowhere else** - no request body, header or client flag can stand in for it; and **"escalate this", typed** - a yes for that turn only, from a fixed phrase list evaluated at gate 6, with nothing stored. Every gate still runs first and can only push a turn back to local: lockdown, a tainted conversation, a picture, the words off the screen, a private topic, a pasted secret, the monthly money limit (`backend/test_cloud_escalate_setting.py` drives each of them with the switch ON). **This row carried the words "No standing grant" from 2026-09-24 until 2026-10-27, when the owner replaced that rule himself (`docs/DECISIONS.md`, the 2026-10-27 entry). Do not "restore" it.** Before that, the router escalated long questions by itself. **One exception, decided 2026-09-27**: a conversation with an AI chatbot website (`jarvis_chatbot.py`, section 4's "chatbot conversation (website)" row) follows up on its own within limits approved on one card; the core, its routes, both apps' screens and nine website adapters (Gemini first) are built; not yet tried against the real sites. The same exception covers the API adapters (section 4's "chatbot conversation (API, with a key)" row, `jarvis_chatbot_api.py`) and "a second AI on this PC" (`jarvis_chatbot_local.py`, which leaves nothing on the PC and so adds no row). |
+| Cloud / API keys | Allowed, **with permission, and since 2026-12-27 through one choice, "Cloud help"** (`docs/JARVIS-API.md`): "Off" (nothing is sent by anything), "Ask every time" (the exact words are shown and tapped), or "Ask once per chat" (the first tap covers that kind of help in that chat for up to 2 hours; turned on only by one `change_own_config` card). **There is no standing yes**: the 2026-10-27 escalate switch and GitHub mode's cloud forwarding were removed by the owner's approved design. Every privacy gate still runs first and can only push a turn back to local: lockdown, a tainted conversation, a picture, the words off the screen, a private topic, a pasted secret, the monthly money limit (`backend/test_cloud_escalate_setting.py`, `test_cloud_help.py`). **One exception, decided 2026-09-27**: a conversation with an AI chatbot website (`jarvis_chatbot.py`, section 4's "chatbot conversation (website)" row) follows up on its own within limits approved on one card; the core, its routes, both apps' screens and nine website adapters (Gemini first) are built; not yet tried against the real sites. The same exception covers the API adapters (section 4's "chatbot conversation (API, with a key)" row, `jarvis_chatbot_api.py`) and "a second AI on this PC" (`jarvis_chatbot_local.py`, which leaves nothing on the PC and so adds no row). |
 | Structured output | Ollama's native `format: <schema>` — GBNF at the sampler. **Not** `outlines`, which cannot constrain Ollama. |
 | Sandbox | Git worktrees, not Docker - for keeping the app builder's changes apart until a card approves them (`jarvis_app_workspace.py`, 2026-09-28; and since 2026-09-29 the merge card reaches it from Projects, `jarvis_apps.py`). A worktree is NOT a sandbox for running programs: `shell_exec` and any build command run with the owner's full permissions, which is why each one asks with the exact command (`docs/APP-BUILDER-DESIGN.md`). |
 | Extraction | `ast-grep` — measured 54,490 → 1,088 bytes, 0 VRAM. |

@@ -434,12 +434,15 @@ def t_4_the_phone_switch_is_answered_in_words_and_raises_nothing():
 
 
 def _write_cloud_choice():
+    """A cloud service chosen, with "Cloud help" saved as Off."""
     (CFG / "cloud-choice.json").write_text(
         json.dumps({"provider": "deepseek_api"}), encoding="utf-8")
+    (CFG / "cloud-help.json").write_text(
+        json.dumps({"mode": "off"}), encoding="utf-8")
 
 
 def _forget_cloud_choice():
-    for name in ("cloud-choice.json", "escalate-cloud.json"):
+    for name in ("cloud-choice.json", "escalate-cloud.json", "cloud-help.json"):
         try:
             (CFG / name).unlink()
         except OSError:
@@ -693,8 +696,8 @@ def t_7_the_card_limit_and_the_cloud_no_ops_do_not_lie():
                 for n in range(AG.CARDS_PER_TURN)]}}]}
 
     def set_escalate(on):
-        (CFG / "escalate-cloud.json").write_text(
-            json.dumps({"on": bool(on)}), encoding="utf-8")
+        (CFG / "cloud-help.json").write_text(
+            json.dumps({"mode": "each_time" if on else "off"}), encoding="utf-8")
 
     _forget_cloud_choice()
     _write_cloud_choice()
@@ -871,7 +874,7 @@ def t_the_rules_tell_the_model_to_call_the_tool():
 
     text = AG.TOOLS[AG.ESCALATION_TOOL].schema()["function"]["description"]
     check("the cloud tool's text says to call it, in any words",
-          text.startswith("Turn the standing cloud escalation switch on or off")
+          text.startswith("Turn Cloud help on (Ask every time) or Off")
           and "do not ask first, just call it" in text, text[:160])
     check("...and that ON is ONE card and OFF is instant",
           "raises ONE approval card" in text and "off\" is instant" in text, text)

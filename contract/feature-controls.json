@@ -8355,7 +8355,7 @@
       "name": "Cloud (an API service you choose)",
       "group": "The PC itself",
       "surface": "both",
-      "where": "HUD, the Presets button in the left column, then the Cloud row: pick a provider whose key is saved, and the standing \"Escalate to the cloud when the work is too complex\" switch is in that same row. The per-question Try the cloud model button is under an offered answer in either app. On the phone the Cloud state is readable, but choosing and switching are the PC's.",
+      "where": "HUD, the Presets button in the left column, then the Cloud row, for Cloud help and the choice of service. On the phone: Settings, Hardware, under Focus presets. Or say it in chat, for example \"turn the cloud off\". The per-question Try the cloud model button is under an offered answer in either app.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8366,7 +8366,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "PC: Settings, Presets, the Cloud row, then pick a provider whose key is saved. The per-question Try the cloud model button is under an offered answer in either app; the standing switch is in the same Cloud row. On the phone the Cloud state is readable but choosing and switching are the PC's.",
+        "location": "PC: Settings, Presets, the Cloud row: pick a provider whose key is saved, with Cloud help in the same row. Phone: Cloud help under Focus presets; choosing the provider is the PC's.",
         "search": [
           "Cloud (an API service you choose)"
         ],
@@ -8374,7 +8374,7 @@
       },
       "phone": {
         "section": null,
-        "location": "PC: Settings, Presets, the Cloud row, then pick a provider whose key is saved. The per-question Try the cloud model button is under an offered answer in either app; the standing switch is in the same Cloud row. On the phone the Cloud state is readable but choosing and switching are the PC's.",
+        "location": "PC: Settings, Presets, the Cloud row: pick a provider whose key is saved, with Cloud help in the same row. Phone: Cloud help under Focus presets; choosing the provider is the PC's.",
         "search": [
           "cloud (an api service you choose)"
         ],
@@ -8382,7 +8382,7 @@
       },
       "status": "not-a-setting",
       "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: the Cloud row is a preset choice and the standing switch is on its own card; the cards and the fixed chat answers carry the rule, so there is no separate stored setting.",
+      "reason": "An action, a read or a behaviour rather than a stored setting here: the Cloud row is a preset choice, and Cloud help (its own routes, cards and chat sentences) carries the rule.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
         "example_phrase": "what is the cloud",
@@ -8392,7 +8392,7 @@
         "status": "not-a-setting",
         "reason_code": "not-a-setting",
         "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: the Cloud row is a preset choice and the standing switch is on its own card; the cards and the fixed chat answers carry the rule, so there is no separate stored setting.",
+        "reason": "An action, a read or a behaviour rather than a stored setting here: the Cloud row is a preset choice, and Cloud help (its own routes, cards and chat sentences) carries the rule.",
         "settings_gap": null,
         "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
       },
@@ -16081,13 +16081,6 @@
     },
     {
       "kind": "choice-setting",
-      "id": "live_cloud_approval",
-      "status": "planned",
-      "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
-    },
-    {
-      "kind": "choice-setting",
       "id": "live_speak_up",
       "status": "planned",
       "owner": "setup-ui",
@@ -18545,33 +18538,6 @@
       "desktop_found": true,
       "phone_found": true,
       "handler": "jarvis_settings_registry.set_live_cloud_voice",
-      "status": "planned",
-      "owner": "setup-ui",
-      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
-    },
-    {
-      "key": "live_cloud_approval",
-      "names": [
-        "the live cloud approval",
-        "approving cloud help in live",
-        "how live asks before the cloud",
-        "the live cloud taps"
-      ],
-      "section": null,
-      "options": {
-        "each time": "each_time",
-        "every time": "each_time",
-        "a tap every time": "each_time",
-        "once per session": "once_per_session",
-        "one tap per session": "once_per_session",
-        "once a session": "once_per_session",
-        "standing": "standing",
-        "no tap": "standing",
-        "never ask": "standing"
-      },
-      "desktop_found": true,
-      "phone_found": true,
-      "handler": "jarvis_settings_registry.set_live_cloud_approval",
       "status": "planned",
       "owner": "setup-ui",
       "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"

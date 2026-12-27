@@ -841,7 +841,7 @@ def _missing(name: str) -> Outcome:
 # --- Atlas Live's cloud and speak-up options (jarvis_live_cloud.py, 2026-12-19)
 #: ChoiceSetting key -> the jarvis_live_cloud setting it changes.
 _LIVE_CLOUD_KEYS = {"live_cloud_brain": "brain", "live_cloud_voice": "voice",
-                    "live_cloud_approval": "approval", "live_speak_up": "speak_up",
+                    "live_speak_up": "speak_up",
                     "live_cloud_tools": "tools", "live_cloud_results": "results"}
 
 
@@ -865,7 +865,6 @@ def _live_cloud_setter(name: str, plain: str) -> Callable[..., Outcome]:
 
 set_live_cloud_brain = _live_cloud_setter("brain", "Live's cloud brain")
 set_live_cloud_voice = _live_cloud_setter("voice", "Live's voice choice")
-set_live_cloud_approval = _live_cloud_setter("approval", "the Live cloud approval setting")
 set_live_speak_up = _live_cloud_setter("speak_up", "the Live speak-up setting")
 set_live_cloud_tools = _live_cloud_setter("tools", "where Live's tools run")
 set_live_cloud_results = _live_cloud_setter("results", "which tool results may go to Live's cloud brain")
@@ -7350,18 +7349,6 @@ CHOICE_SETTINGS: tuple = (
         set_live_cloud_voice,
         "who hears and answers in Atlas Live: this PC's voice, or Gemini's free "
         "Live voice, where Google may use and read what you say"),
-    ChoiceSetting(
-        "live_cloud_approval",
-        ("the live cloud approval", "approving cloud help in live",
-         "how live asks before the cloud", "the live cloud taps"),
-        None, {"each time": "each_time", "every time": "each_time",
-               "a tap every time": "each_time",
-               "once per session": "once_per_session", "one tap per session": "once_per_session",
-               "once a session": "once_per_session",
-               "standing": "standing", "no tap": "standing", "never ask": "standing"},
-        set_live_cloud_approval,
-        "how a Live question is approved before it goes to the cloud: a tap every "
-        "time, one tap per Live session, or a standing setting with no tap"),
     ChoiceSetting(
         "live_speak_up",
         ("when atlas may speak up in live", "the live speak up setting",

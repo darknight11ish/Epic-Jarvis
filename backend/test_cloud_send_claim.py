@@ -155,7 +155,7 @@ def the_switch_says_what_it_did_not_do():
     check("the description says it never sends the question",
           "never sends this question to the cloud" in text, text[:220])
     check("...and still opens the way the existing pin needs",
-          text.startswith("Turn the standing cloud escalation switch on or off")
+          text.startswith("Turn Cloud help on (Ask every time) or Off")
           and "do not ask first, just call it" in text)
     for why, module_said in (
             ("already on (today's call)", {"ok": True, "changed": False, "card": False,

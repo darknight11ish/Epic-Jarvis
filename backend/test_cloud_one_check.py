@@ -165,9 +165,21 @@ def test_router_writes_it():
     d = _choose(owner_said_yes=True, conversation_tainted=True)
     check("3. outside text: kept, nothing recorded", not sendable(), vars(d))
     switch(True)
+    G.clear_router_yes()
     d = _choose(words_shown=True)
-    check("3. standing switch, words shown: go and recorded",
-          d.gate == "escalate" and sendable(), vars(d))
+    check("3. the old standing switch left on: only offered, nothing recorded",
+          d.gate == "offer" and not sendable(), vars(d))
+    helpfile = SCRATCH / "cloud-help.json"
+    helpfile.write_text(json.dumps({"mode": "once_per_chat"}), encoding="utf-8")
+    _choose(owner_said_yes=True, conversation="chat-1")
+    G.clear_router_yes()
+    d = _choose(conversation="chat-1")
+    check("3. Ask once per chat: the next one goes and is recorded",
+          d.gate == "escalate" and d.auto is False and sendable(), vars(d))
+    G.clear_router_yes()
+    d = _choose(conversation="chat-2")
+    check("3. ... but not in another chat", d.gate == "offer" and not sendable(), vars(d))
+    helpfile.unlink()
     switch(False)
     G.clear_router_yes()
     with G.keep_router_yes():

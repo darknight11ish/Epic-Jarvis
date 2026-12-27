@@ -7,7 +7,7 @@ PROVES (the owner's pick of 2026-12-19, and the five rules):
      the free tier has not run out and a key is saved; each refusal keeps
      the PC's own voice and says why in plain words;
   2. the card: "each_time" asks every start, "once_per_session" asks once and
-     then not again that session, "standing" does not ask; a refused card
+     then not again that session, an old "standing" value asks; a refused card
      opens no connection at all;
   3. the key goes only to the pinned host, in the x-goog-api-key header,
      never in the address;
@@ -72,8 +72,10 @@ def clean(**settings):
     rows = dict(LC.DEFAULTS)
     rows.update(settings)
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(rows), encoding="utf-8")
-    # The egress gate (2026-12-25) needs the standing cloud switch on.
-    (SCRATCH / "escalate-cloud.json").write_text('{"on": true}', encoding="utf-8")
+    # The egress gate (2026-12-25) needs Cloud help on, and Live follows its
+    # way of asking: "once per chat" is one card per Live session.
+    mode = "once_per_chat" if rows.get("approval") == "once_per_session" else "each_time"
+    (SCRATCH / "cloud-help.json").write_text(json.dumps({"mode": mode}), encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -245,7 +247,7 @@ def test_card():
     clean(voice="gemini_free", approval="standing")
     gate = Gate(True)
     r = voice(FakeGoogle(), gate=gate).start(SESSION)
-    check("2. standing does not ask", r["ok"] and not gate.calls and not r["card"])
+    check("2. an old 'standing' value still asks", r["ok"] and len(gate.calls) == 1 and r["card"])
 
 
 def test_key_and_handshake():

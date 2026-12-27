@@ -88,7 +88,7 @@ def t_what_leaves():
 
 
 def t_router_self_check():
-    with Stub(lockdown_on=lambda: False, standing_escalation=lambda: False):
+    with Stub(lockdown_on=lambda: False):
         d = choose(HARD)
         check("no local_answer: old behaviour (offer)", d.gate == "offer", d.gate)
         d = choose(HARD, local_answer=GOOD, local_finish="stop")
@@ -107,29 +107,29 @@ def t_router_self_check():
 
 
 def t_words_first():
-    with Stub(lockdown_on=lambda: False, standing_escalation=lambda: True):
+    with Stub(lockdown_on=lambda: False):
         d = choose(HARD)
-        check("standing switch, caller silent (None): held too, the owner's ruling is 'always'",
-              d.gate == "offer" and d.show_words, d.gate)
-        d = choose(HARD, words_shown=False)
-        check("standing switch, words NOT yet shown: held as an offer", d.gate == "offer" and d.show_words and d.lane == LOCAL, d.gate)
+        check("no tap: offered, nothing sent", d.gate == "offer" and d.lane == LOCAL, d.gate)
+        d = choose("send this to the cloud: " + EASY, words_shown=False)
+        check("typing 'send this to the cloud' waits for the words",
+              d.gate == "offer" and d.show_words and d.lane == LOCAL, d.gate)
         check("route detail carries show_words only then", d.as_dict().get("show_words") is True
               and "show_words" not in choose(EASY).as_dict())
-        d = choose(HARD, words_shown=True)
-        check("words shown: the standing yes sends", d.gate == "escalate", d.gate)
+        d = choose("send this to the cloud: " + EASY, words_shown=True)
+        check("words shown: the ask sends", d.gate == "escalate", d.gate)
         d = choose(HARD, words_shown=False, owner_said_yes=True)
-        check("a tap (cloud_yes) is the owner's own click and sends", d.gate == "escalate" and not d.auto, d.gate)
-        d = choose("send this to the cloud: " + EASY, words_shown=False)
-        check("typing 'send this to the cloud' also waits for the words", d.gate == "offer" and d.show_words, d.gate)
+        check("a tap (cloud_yes) is the owner's own click and sends",
+              d.gate == "escalate" and not d.auto, d.gate)
 
 
 def t_no_config_line_turns_the_hold_off():
     real = RT._cfg
     RT._cfg = lambda sec, key, default=None: False if (sec, key) == ("routing", "show_words_first") else real(sec, key, default)
     try:
-        with Stub(lockdown_on=lambda: False, standing_escalation=lambda: True):
-            d = choose(HARD)
-            check("[routing] show_words_first = false is ignored: still held", d.gate == "offer" and d.show_words, d.gate)
+        with Stub(lockdown_on=lambda: False):
+            d = choose("send this to the cloud: " + HARD)
+            check("[routing] show_words_first = false is ignored: still held",
+                  d.gate == "offer" and d.show_words, d.gate)
     finally:
         RT._cfg = real
 

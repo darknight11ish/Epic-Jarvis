@@ -75,11 +75,18 @@ def settings(**rows):
             (SCRATCH / f).unlink()
         except FileNotFoundError:
             pass
-    # "The cloud asks" also needs the standing cloud switch on.
-    (SCRATCH / "escalate-cloud.json").write_text('{"on": true}', encoding="utf-8")
+    # "The cloud asks" also needs Cloud help on; Live follows its way of asking.
+    mode = "once_per_chat" if rows.get("approval") == "once_per_session" else "each_time"
+    (SCRATCH / "cloud-help.json").write_text(json.dumps({"mode": mode}), encoding="utf-8")
     doc = dict(LC.DEFAULTS)
     doc.update(rows)
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(doc), encoding="utf-8")
+
+
+def said_yes(**rows):
+    """"Ask once per chat", with this Live session's yes already given."""
+    settings(approval="once_per_session", **rows)
+    assert LC.grant_session("c-1")[0] == 200
 
 
 def live(text):
@@ -125,7 +132,7 @@ def payload(results=(("web_search", "Tokyo is the capital."),), extra_tools=("fi
 
 
 def test_router():
-    settings(brain="free", approval="standing", tools="cloud_asks")
+    said_yes(brain="free", tools="cloud_asks")
     live("search the web for Japan's capital")
     d = choose("search the web for Japan's capital")
     check("1. cloud asks: kept here with gate live_cloud_tools, and marked",
@@ -135,11 +142,11 @@ def test_router():
     d = choose("what is the capital of Japan")
     check("1. a question that needs no tool still goes to Live's lane",
           d.lane == LC.LIVE_LANE and not LC.cloud_tools_turn(), vars(d))
-    settings(brain="free", approval="standing", tools="on_pc")
+    said_yes(brain="free", tools="on_pc")
     live("search the web for Japan's capital")
     d = choose("search the web for Japan's capital")
     check("1. tools on the PC: live_tools, not marked", d.gate == "live_tools" and not LC.cloud_tools_turn(), vars(d))
-    settings(brain="free", approval="standing", tools="cloud_asks")
+    said_yes(brain="free", tools="cloud_asks")
     live("search the web for my password hunter2")
     d = choose("search the web for my password hunter2", has_screen=True)
     check("1. every privacy gate still runs first", d.gate == "screen" and not LC.cloud_tools_turn(), vars(d))
@@ -308,7 +315,7 @@ def test_stays_local():
 
 
 def test_held_ask():
-    settings(brain="free", approval="standing", tools="cloud_asks")
+    said_yes(brain="free", tools="cloud_asks")
     text = "search the web for Japan's capital, use the cloud"
     live(text)
     d = choose(text)
@@ -366,7 +373,7 @@ def test_round():
 
 
 def test_for_turn():
-    settings(brain="free", approval="standing", tools="cloud_asks")
+    said_yes(brain="free", tools="cloud_asks")
     live("what is the capital of Japan")
     check("6. an unmarked turn changes nothing", T.for_turn({"web_search"}, lambda u, p: None) is None)
     choose("search the web for Japan's capital")

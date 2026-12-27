@@ -9,7 +9,9 @@
 //! * [`hud_cloud_kind`] - `POST /api/cloud/kinds {"kind", "level"?, "route"?,
 //!   "amount"?}`: change ONE kind. The PC decides: toward less cloud is
 //!   instant, toward more raises its ONE `change_own_config` card and writes
-//!   nothing before the yes. Held on a stale link (rule 4).
+//!   nothing before the yes. Held on a stale link (rule 4), except "off" and
+//!   "never", which can only send less. The "kind" may also be the main
+//!   choice (`cloud_help`) or a row of it (2026-12-27).
 //! * [`cloud_session_yes`] - `POST /api/cloud/session-yes {"conversation_id",
 //!   "kind"}`: the owner's "yes for this session" on a cloud offer, for hard
 //!   questions and second tries only. The PC keeps it for 120 minutes for that
@@ -83,6 +85,12 @@ pub(crate) fn kind_body(
     Ok(serde_json::Value::Object(body))
 }
 
+/// Is this a change that can only send less? "off" (the main choice) and
+/// "never" (a row or kind), with nothing else in it.
+pub(crate) fn only_less(level: Option<&str>, route: Option<&str>, amount: Option<&str>) -> bool {
+    route.is_none() && amount.is_none() && matches!(level, Some("off") | Some("never"))
+}
+
 /// The body of one session yes: a conversation id this app made (at most 80
 /// visible characters, no control characters) and one of [`SESSION_KINDS`].
 pub(crate) fn session_body(conversation_id: &str, kind: &str) -> Result<serde_json::Value, String> {
@@ -139,7 +147,9 @@ pub async fn hud_cloud_kind(
     amount: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let body = kind_body(&kind, level.as_deref(), route.as_deref(), amount.as_deref())?;
-    if app.state::<crate::stream::StreamState>().link().stale {
+    // Turning cloud help down can only send less, so it is not held back.
+    let less = only_less(level.as_deref(), route.as_deref(), amount.as_deref());
+    if !less && app.state::<crate::stream::StreamState>().link().stale {
         return Err(STALE.to_string());
     }
     let base = jarvis_base(&app);
@@ -191,6 +201,15 @@ mod tests {
         assert_eq!(plain_id("Offer"), None);
         assert_eq!(plain_id("deep-seek"), None);
         assert_eq!(plain_id(&"a".repeat(41)), None);
+    }
+
+    #[test]
+    fn only_turning_it_down_skips_the_stale_hold() {
+        assert!(only_less(Some("off"), None, None));
+        assert!(only_less(Some("never"), None, None));
+        assert!(!only_less(Some("each_time"), None, None));
+        assert!(!only_less(Some("never"), Some("openai_direct"), None));
+        assert!(!only_less(None, None, Some("full")));
     }
 
     #[test]

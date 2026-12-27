@@ -1616,7 +1616,6 @@ class _Owners:
             # through jarvis_live_cloud.set_option and read through setting().
             "live_cloud_brain": "local",
             "live_cloud_voice": "local",
-            "live_cloud_approval": "each_time",
             "live_speak_up": "never",
             "live_cloud_tools": "on_pc",
             "live_cloud_results": "private_safe",
@@ -1820,7 +1819,6 @@ class _Owners:
         return 200, {"ok": True, "message": f"Every {n} hours now."}
     LIVE_CLOUD = {"brain": ("live_cloud_brain", ("local", "free", "free_plus_paid")),
                   "voice": ("live_cloud_voice", ("local", "gemini_free")),
-                  "approval": ("live_cloud_approval", ("each_time", "once_per_session", "standing")),
                   "speak_up": ("live_speak_up", ("never", "pauses", "urgent")),
                   "tools": ("live_cloud_tools", ("on_pc", "cloud_asks")),
                   "results": ("live_cloud_results", ("private_safe", "any_with_card"))}

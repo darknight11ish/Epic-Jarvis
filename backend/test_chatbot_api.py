@@ -2045,7 +2045,7 @@ def t_the_one_egress_gate_decides_every_case():
 
     The order of the questions is the order a person would ask: is this PC
     talking to itself, has the caller said the words stay here, is Lockdown
-    on, is the standing cloud switch on, does this month's cap pay for it.
+    on, is Cloud help on, does this month's cap pay for it.
     The money file read here is the chatbot driver's own
     (`<settings>/chatbot/api-money.json`), which is what makes the gate and
     the driver agree about the same numbers.
@@ -2084,13 +2084,13 @@ def t_the_one_egress_gate_decides_every_case():
                   got.allowed is True and got.reason == G.LOOPBACK and got.words == ""
                   and got.token == "", got)
 
-        # 2. Nothing on disk: the standing cloud switch is off, and off is a no.
+        # 2. Nothing on disk and no service chosen: Cloud help is Off, and off is a no.
         got = ask()
         check("no cloud switch on this PC: refused as escalate_off, in plain words",
               got.allowed is False and got.reason == G.ESCALATE_OFF
               and got.token == "EGRESS_BLOCKED:escalate_off"
               and got.words.startswith("Nothing was sent")
-              and "cloud switch" in got.words, got)
+              and "Cloud help" in got.words, got)
 
         # 3. The caller's own "this stays here" (rule 1) beats a switch that is
         #    on: nothing private is sent just because cloud use was enabled.
@@ -2209,7 +2209,7 @@ def t_the_gate_is_asked_before_the_socket_opens():
           err and (err.code, err.owner_words))
     check("... in the gate's own words", err is not None
           and "Nothing was sent" in err.owner_words
-          and "cloud switch" in err.owner_words, err and err.owner_words)
+          and "Cloud help" in err.owner_words, err and err.owner_words)
     check("... and the request was never made", not SRV.requests, len(SRV.requests))
 
     # A loopback endpoint is this PC talking to itself: always allowed.
@@ -2311,7 +2311,7 @@ def t_the_browser_exception_is_one_named_caller_and_nothing_more():
         switch.unlink()
         why = W._egress_refusal(page, "hello there")
         check("... and with the switch off the gate's own words are what stop it",
-              why.startswith("Nothing was sent") and "cloud switch" in why, why)
+              why.startswith("Nothing was sent") and "Cloud help" in why, why)
     finally:
         clean()
 

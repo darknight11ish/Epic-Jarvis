@@ -96,9 +96,18 @@ def choose(q, **kw):
     return RT.choose(q, **a)
 
 
-def open_router(standing=False):
-    return Stub(RT, lockdown_on=lambda: False, standing_escalation=lambda: standing,
-                github_mode_escalation=lambda: False)
+def open_router():
+    return Stub(RT, lockdown_on=lambda: False)
+
+
+def main_choice(mode):
+    """The one main choice, written straight to its file (None: removed)."""
+    path = SCRATCH / CK.HELP_FILE
+    if mode is None:
+        if path.exists():
+            path.unlink()
+        return
+    path.write_text(json.dumps({"mode": mode}), encoding="utf-8")
 
 
 class Yes:
@@ -152,7 +161,7 @@ def t_levels_read():
 def t_router_never():
     clean()
     write_levels({"question": "never"})
-    with open_router(standing=True):
+    with open_router():
         d = choose(HARD)
         check("never: answered here", d.gate == "kind_never" and d.lane == LOCAL, d.gate)
         check("never: no offer", d.offer == "")
@@ -166,23 +175,23 @@ def t_router_never():
 
 def t_router_ask_me():
     clean()
-    with open_router(standing=True):
+    with open_router():
         d = choose(WRITING)
-        check("ask_me: the standing switch does not send it", d.gate == "offer" and d.offer == CLOUD, d.gate)
+        check("ask_me: nothing sends it without the owner", d.gate == "offer" and d.offer == CLOUD, d.gate)
         d = choose(WRITING, owner_said_yes=True)
         check("ask_me: the owner's click sends it", d.gate == "escalate" and not d.auto, d.gate)
         d = choose("send this to the cloud: " + WRITING)
         check("ask_me: the owner's ask in the message sends it", d.gate == "escalate", d.gate)
         d = choose(HARD)
-        check("offer (default): the standing switch still sends a hard question",
-              d.gate == "escalate" and d.auto, d.gate)
-        check("the escalation carries its kind", d.kind == "question")
+        check("offer (default): a hard question is offered, never sent by itself",
+              d.gate == "offer" and d.offer == CLOUD, d.gate)
+        check("the offer carries its kind", d.kind == "question")
 
 
 def t_router_gates_win():
     clean()
     write_levels({k: "offer" for k in CK.KINDS})
-    with open_router(standing=True):
+    with open_router():
         d = choose(HARD, conversation_tainted=True)
         check("taint still wins", d.gate == "taint" and not d.kind, d.gate)
         d = choose("what's my bank password and my api key " + HARD)
@@ -194,7 +203,11 @@ def t_router_gates_win():
 
 def t_session_yes():
     clean()
+    main_choice(None)
     t0 = 1_000_000.0
+    code, _ = CK.grant_session(CONV, "question", now=t0)
+    check("no session yes without Ask once per chat", code == 409)
+    main_choice("once_per_chat")
     code, out = CK.grant_session(CONV, "question", now=t0)
     check("a session yes for hard questions is saved", code == 200 and out["ok"], str(out))
     check("it covers this conversation", CK.session_yes(CONV, "question", now=t0 + 60))
@@ -203,10 +216,8 @@ def t_session_yes():
     check("it ends by itself", not CK.session_yes(CONV, "question", now=t0 + CK.SESSION_MINUTES * 60 + 1))
     saved = (SCRATCH / CK.GRANTS_FILE).read_text(encoding="utf-8")
     check("the file holds no conversation id in clear", CONV not in saved)
-    code, out = CK.grant_session(CONV, "code_review", now=t0)
-    check("no session yes for code review", code == 400 and not out["ok"])
     code, out = CK.grant_session(CONV, "writing", now=t0)
-    check("no session yes for long writing", code == 400)
+    check("no session yes for long writing while its row is Only when I ask", code == 409)
     code, out = CK.grant_session("", "question", now=t0)
     check("no session yes without a conversation", code == 400)
     write_levels({"question": "ask_me"})
@@ -219,25 +230,33 @@ def t_session_yes():
     check("session-end ends it at once", code == 200 and out["ended"] == 1
           and not CK.session_yes(CONV, "question", now=t0 + 2))
     clean()
+    main_choice(None)
 
 
 def t_router_session():
     clean()
-    with open_router(standing=False):
+    main_choice("once_per_chat")
+    with open_router():
         d = choose(HARD, conversation=CONV)
-        check("before a session yes: the offer, and it may be answered for the session",
-              d.gate == "offer" and d.session_ok and d.as_dict().get("session_ok") is True, str(d.as_dict()))
-        CK.grant_session(CONV, "question")
+        check("before a yes: the offer, with no separate session button",
+              d.gate == "offer" and not d.session_ok, str(d.as_dict()))
+        d = choose(HARD, conversation=CONV, owner_said_yes=True)
+        check("the owner's tap sends it", d.gate == "escalate", d.gate)
         d = choose(HARD, conversation=CONV)
-        check("after a session yes: sent, and not called automatic",
-              d.gate == "escalate" and not d.auto and "session" in d.reason, d.reason)
+        check("after the tap: later questions of that kind go, not called automatic",
+              d.gate == "escalate" and not d.auto and "once per chat" in d.reason.lower(), d.reason)
         d = choose(HARD, conversation="another")
         check("another conversation still gets the offer", d.gate == "offer", d.gate)
         d = choose(HARD, conversation=CONV, conversation_tainted=True)
         check("the session yes never lifts taint", d.gate == "taint", d.gate)
         d = choose(WRITING, conversation=CONV)
-        check("long writing is not offered for the session", d.gate == "offer" and not d.session_ok, str(d.as_dict()))
+        check("a yes for questions does not cover long writing", d.gate == "offer", d.gate)
+    main_choice("each_time")
+    with open_router():
+        d = choose(HARD, conversation=CONV)
+        check("under Ask every time an earlier tap covers nothing", d.gate == "offer", d.gate)
     clean()
+    main_choice(None)
 
 
 def choose_service(pid):
@@ -248,7 +267,7 @@ def t_code_routes():
     clean()
     q = ("Please review this diff for bugs in detail, and explain why each change "
          "to the settings module could break saving, loading or the undo step.")
-    with open_router(standing=False):
+    with open_router():
         choose_service("deepseek_api")
         d = choose(q, coding=True)
         check("code with DeepSeek chosen stays here, no offer",
@@ -366,12 +385,16 @@ def t_routes():
     check("a cross-origin request is refused", h.sent[0] == 403)
     h = H("/api/cloud/session-yes", json.dumps({"conversation_id": CONV, "kind": "question"}).encode())
     H.do_POST(h)
-    check("POST session-yes saves the yes", h.sent[0] == 200 and CK.session_yes(CONV, "question"))
+    check("POST session-yes is refused: the main choice replaced it",
+          h.sent[0] == 409 and not CK.session_yes(CONV, "question"), str(h.sent))
+    main_choice("once_per_chat")
+    CK.grant_session(CONV, "question")
     h = H("/api/cloud/session-end", json.dumps({"conversation_id": CONV}).encode()); H.do_POST(h)
     check("POST session-end ends it", h.sent[0] == 200 and not CK.session_yes(CONV, "question"))
     h = H("/api/other"); H.do_POST(h)
     check("other paths pass through", h.sent == (404, {"error": "fallthrough"}))
     clean()
+    main_choice(None)
 
 
 def t_no_module_reads_as_before():
@@ -383,10 +406,10 @@ def t_no_module_reads_as_before():
     blocker.rule = boom
     sys.modules["jarvis_cloud_kinds"] = blocker
     try:
-        with open_router(standing=True):
+        with open_router():
             d = choose(HARD)
-            check("a module that raises reads as only-when-I-ask (offer, not an automatic send)",
-                  d.gate == "offer", d.gate)
+            check("a module that raises keeps the turn here",
+                  d.lane == LOCAL and not d.offer, d.gate)
     finally:
         sys.modules["jarvis_cloud_kinds"] = real
 

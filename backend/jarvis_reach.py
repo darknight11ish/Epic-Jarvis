@@ -183,7 +183,7 @@ TOOL_NAMES = {
     # "What asks" for this one is decided per setting, by the setting's own
     # rule - the row says so in words rather than claiming the tool's own
     # action name (SETTINGS_GATE_ACTION) is the whole truth.
-    "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+    "cloud_escalation": "Cloud help (turning it up raises one card)",
     # Full GitHub mode (2026-11-25): the mode switch, whose ONE card is the
     # Settings, "What asks first" row's own switch - the same shape as the Cloud
     # row above. Listed because test_reach.py requires every tool to have plain
@@ -844,9 +844,10 @@ def _cloud_model(ctx: Ctx) -> dict:
         where = ", ".join(provs) if provs else "the cloud service named in its settings"
         return _row("cloud_model", name, "on", where, "Yes, every question",
                     f"Jarvis may offer to send one question to a cloud model ({', '.join(lanes)}). "
-                    f"It goes only after you allow it - a yes for that one question, or the "
-                    f"standing escalation switch if it is on - and never with your memory, a "
-                    f"picture, or a conversation that has read private or outside text.")
+                    f"It goes only after you allow it - a yes for that one question, or under "
+                    f"'Ask once per chat' your earlier yes in that chat - and never with your "
+                    f"memory, a picture, or a conversation that has read private or outside "
+                    f"text.")
     st = _cloud_lane_status()
     lanes = st.get("lanes") or []
     ready = [r for r in lanes if r.get("ready")]
@@ -872,8 +873,8 @@ def _cloud_model(ctx: Ctx) -> dict:
                 f"that service's own official API with the key saved on this PC, with the "
                 f"same monthly money limit as any other chatbot conversation. A lane whose "
                 f"limit is reached is not offered at all. It goes only after you allow it - a "
-                f"yes for that one question, or the standing escalation switch if it is on - "
-                f"and never with your memory, a picture, or a conversation that has read "
+                f"yes for that one question, or under 'Ask once per chat' your earlier yes "
+                f"in that chat - and never with your memory, a picture, or a conversation that has read "
                 f"private or outside text." + note)
 
 

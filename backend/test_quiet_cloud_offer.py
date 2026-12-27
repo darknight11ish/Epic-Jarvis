@@ -66,7 +66,7 @@ class Stub:
         for k, v in self.old.items(): setattr(RT, k, v)
 
 
-QUIET = dict(lockdown_on=lambda: False, standing_escalation=lambda: False)
+QUIET = dict(lockdown_on=lambda: False)
 
 
 class NoRoom:

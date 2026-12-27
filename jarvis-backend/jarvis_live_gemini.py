@@ -26,10 +26,10 @@ WHAT LEAVES THE PC, AND WHAT NEVER DOES.
 
 THE CARD. Raised under `ACTION` (`live_cloud_voice`, tier "ask", a risky
 approval: what is said cannot be unsaid). `jarvis_live_cloud`'s `approval`
-setting decides how often: `each_time` = one card every time Gemini's voice is
-opened; `once_per_session` = one card per Live session (the "yes for this
-session" grant); `standing` = the owner's own standing yes, no card. Lockdown
-always refuses. A free tier that has run out is skipped until its retry time
+setting decides how often, and since 2026-12-27 it follows Cloud help's main
+choice: `each_time` = one card every time Gemini's voice is opened;
+`once_per_session` = one card per Live session (the "yes for this session"
+grant). Off keeps the PC's own voice. Lockdown always refuses. A free tier that has run out is skipped until its retry time
 or the owner's next midnight, and Live stays on the PC's own voice.
 
 WHY A HAND-ROLLED CLIENT. The backend is stdlib-only (the same reason
@@ -512,7 +512,8 @@ class GeminiVoice:
     def start(self, session: str) -> dict:
         LC = _lc()
         if LC.setting("voice") != "gemini_free":
-            return self._no(WORDS["not_chosen"])
+            return self._no(LC.CLOUD_OFF_WORDS if LC._main_choice() == "off"
+                            else WORDS["not_chosen"])
         lock = self._lockdown_on()
         if lock is None:
             return self._no(WORDS["no_check"])
@@ -531,7 +532,7 @@ class GeminiVoice:
             return self._no(no)
         card = False
         rule = LC.setting("approval")
-        if rule == "each_time" or (rule == "once_per_session" and not LC.session_yes(session)):
+        if not (rule == "once_per_session" and LC.session_yes(session)):
             card = True
             verdict = self._gate_check({"text": _card_text(), "host": HOST},
                                        "use Gemini's free Live voice for this session")

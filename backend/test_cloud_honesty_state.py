@@ -6,7 +6,7 @@ WHAT THIS PROVES, with the real modules and a temporary config folder:
 
 1. THE SYSTEM LINE. Every local prompt carries ONE redacted line describing the
    real cloud state: the chosen Cloud provider, whether its key is saved (a
-   bool, never a value), whether it can be used and the standing switch. It
+   bool, never a value), whether it can be used and Cloud help. It
    appears in the prompt a model would receive (`dress_messages`), after the
    rules and before the question, and contains no key or fragment.
 2. THE QUICK ANSWERS. Ten sentence shapes ("are you connected to my deepseek
@@ -65,6 +65,9 @@ def state(*, provider="deepseek_api", key=True, ready="", escalate=False,
     P.cloud_chosen = lambda: provider
     P.escalate_on = lambda: bool(escalate)
     P.escalate_why = lambda: "" if escalate else "not turned on"
+    # The one "Cloud help" choice the answers read (2026-12-27).
+    import jarvis_cloud_kinds as CK
+    CK.mode = lambda: "each_time" if escalate else "off"
 
 
 def reply(sentence):
@@ -128,11 +131,11 @@ def main():
           and "does not send by itself" in replies[sentences[2]], replies[sentences[2]])
     check("origin: says this answer is local and a cloud turn needs a door",
           "written on this PC" in replies[sentences[3]]
-          and "Try the cloud model" in replies[sentences[3]], replies[sentences[3]])
-    check("how: names all three real doors",
+          and "after your yes" in replies[sentences[3]], replies[sentences[3]])
+    check("how: names both real doors, and the setting",
           "Try the cloud model" in replies[sentences[4]]
-          and "escalate to the cloud" in replies[sentences[4]]
-          and "send this to the cloud" in replies[sentences[4]], replies[sentences[4]])
+          and "send this to the cloud" in replies[sentences[4]]
+          and "Cloud help" in replies[sentences[4]], replies[sentences[4]])
     check("sent: the newest words only, and the never-sent list",
           "newest" in replies[sentences[5]] and "Never sent" in replies[sentences[5]]
           and "email" in replies[sentences[5]], replies[sentences[5]])
@@ -142,9 +145,9 @@ def main():
     check("call: allowed only through an allowed cloud turn",
           "only through a cloud turn" in replies[sentences[7]]
           and "never call its API silently" in replies[sentences[7]], replies[sentences[7]])
-    check("on/off: reports the preset and the standing switch",
+    check("on/off: reports the preset and Cloud help",
           "Cloud preset is chosen" in replies[sentences[8]]
-          and "standing escalation switch is OFF" in replies[sentences[8]], replies[sentences[8]])
+          and "Cloud help is Off" in replies[sentences[8]], replies[sentences[8]])
     check("provider: names DeepSeek (API)",
           "DeepSeek" in replies[sentences[9]] and "deepseek" in replies[sentences[9]].lower(),
           replies[sentences[9]])
@@ -170,8 +173,8 @@ def main():
           "No." in r and KEY not in r, r)
     state(provider="deepseek_api", key=True, ready="", escalate=True)
     r = reply("are you using the cloud right now?")
-    check("standing switch on is reported as on",
-          "standing escalation switch is ON" in r, r)
+    check("Cloud help on is reported as on",
+          'Cloud help is "Ask every time"' in r, r)
 
     # ---- 4. no over-capture and no model call -----------------------------
     state(provider="deepseek_api", key=True, ready="", escalate=False)

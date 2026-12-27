@@ -107,13 +107,13 @@
  * key on the PC, because a key is never typed, pasted or sent from an app
  * (rule 3).
  *
- * THE ESCALATE CHECKBOX is the owner's switch: "Escalate to the cloud when the
- * work is too complex". Its tick comes from `cloud.escalate.on` and NEVER from
- * the click; a click posts ONCE (`POST /api/work/cloud-escalate {"on":…}`,
- * through the HUD's own `hud_cloud_escalate` command in the shell) and the
- * refetched answer decides. ON is a loosening and the PC raises its ONE card;
- * OFF is instant. A refused card, an expired one or a failed read always clears
- * this menu's busy state, so the owner is never left with dead rows.
+ * CLOUD HELP (2026-12-27) is the owner's one main choice - "Off", "Ask every
+ * time" or "Ask once per chat" - with the three rows and where code goes. All of
+ * it is drawn from the `help` block of the PC's own `GET /api/cloud/kinds`, and
+ * a click posts ONCE (`POST /api/cloud/kinds`, the HUD's `hud_cloud_kind`
+ * command) and then draws from a refetched answer, never from the click. More
+ * cloud raises the PC's ONE card; less is instant. It replaced the old
+ * "Escalate to the cloud" checkbox and the per-kind list.
  *
  * @module hud-presets
  */
@@ -791,6 +791,34 @@ export function cloudKindsOf(payload) {
   };
 }
 
+/** The `help` block of `/api/cloud/kinds` - the one main choice, the three
+ *  rows and where code goes - or null. Anything unreadable in it is left out,
+ *  and no mode reads as chosen unless the PC named one of the offered ones. */
+export function cloudHelpOf(payload) {
+  const help = payload && typeof payload === "object" ? payload.help : null;
+  if (!help || typeof help !== "object" || !Array.isArray(help.modes)) return null;
+  const list = (items) => (Array.isArray(items) ? items : [])
+    .filter((x) => x && typeof x.id === "string")
+    .map((x) => ({ id: x.id, words: cloudText(x.words) || x.id, detail: cloudText(x.detail) }));
+  const modes = list(help.modes);
+  if (!modes.length) return null;
+  const rows = (Array.isArray(help.rows) ? help.rows : [])
+    .filter((r) => r && typeof r.id === "string")
+    .map((r) => ({ id: r.id, label: cloudText(r.label) || r.id, level: cloudText(r.level),
+                   choices: list(r.choices) }));
+  return {
+    mode: modes.some((m) => m.id === help.mode) ? help.mode : "",
+    modes,
+    rows,
+    codeRoute: cloudText(help.code_route),
+    routes: list(help.routes),
+    why: cloudText(help.why),
+    moved: cloudText(help.moved),
+    money: cloudText(help.money),
+    lockdown: help.lockdown === true,
+  };
+}
+
 /** `POST /api/manner {"personality": id}` - ONE field, no card. */
 export async function switchPersonalityOnPc(win, id) {
   const core = shellCoreOf(win);
@@ -989,8 +1017,9 @@ export function mountHudPresets(options = {}) {
   let pcManner = null;    // GET /api/manner answer (or {available:false, why})
   let pcReading = false;
   let pcError = "";
-  let pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0, kind: "" };
+  let pcBusy = { preset: "", personality: "", provider: "", context: 0, kind: "" };
   let pcKinds = null;     // GET /api/cloud/kinds answer, read when the Cloud menu opens
+  let pcKindsFailed = false;
   // Is the Cloud section's provider submenu open? ONE at a time, and Escape
   // closes it before the menu (2026-10-27).
   let cloudOpen = false;
@@ -1122,49 +1151,14 @@ export function mountHudPresets(options = {}) {
     await pickModelPreset("cloud", row.name, row.id);
   }
 
-  /** ONE escalate click: post ONCE, then let the PC's own answer draw the box.
-   *  ON raises the PC's ONE card; OFF is instant. The tick is NEVER set from
-   *  this click - it is re-read from the refetched `cloud.escalate.on`, so a
-   *  refused or expired card leaves it off and the owner can try again. */
-  async function setCloudEscalate(next) {
-    if (pcBusy.escalate) return;
-    pcBusy.escalate = true;
-    renderMenu();
-    announce(next
-      ? "Asked the PC to escalate hard questions to the cloud. Nothing changes until you answer its approval card."
-      : "Asked the PC to stop escalating to the cloud.");
-    try {
-      const answer = await setCloudEscalateOnPc(win, next === true);
-      pcPresets = await readFocusPresetsOnPc(win).catch(() => pcPresets);
-      const state = sayCloudState();
-      const said = answer && typeof answer.said === "string" ? answer.said : "";
-      if (state.on === (next === true)) {
-        announce(said || (state.on
-          ? "Escalating is on: a hard question may go to the cloud. Your monthly limit still applies."
-          : "Escalating is off. Every question stays on this PC."));
-      } else if (answer && answer.waiting === true) {
-        announce(said || "The PC is waiting for you to answer its card - nothing has changed yet.");
-      } else {
-        announce(said || `The PC did not switch it ${next ? "on" : "off"} - nothing is marked here.`);
-      }
-    } catch (error) {
-      announce(`That did not work: ${errorTextOf(error)}`);
-      pcPresets = await readFocusPresetsOnPc(win).catch(() => pcPresets);
-      sayCloudState();
-    } finally {
-      pcBusy.escalate = false;
-      renderMenu();
-    }
-  }
-
-  /** ONE kind change (2026-12-19): post ONCE, then draw from the PC's
-   *  refetched answer, never from the click. More cloud raises the PC's ONE
-   *  card; less is instant. */
+  /** ONE Cloud help change: the main choice, a row or where code goes. Post
+   *  ONCE, then draw from the PC's refetched answer, never from the click. More
+   *  cloud raises the PC's ONE card; less is instant. */
   async function setCloudKind(kind, change, label) {
     if (pcBusy.kind) return;
     pcBusy.kind = kind;
     renderMenu();
-    announce(`Asked the PC to change cloud help for ${label}. If that means more cloud, nothing changes until you answer its approval card.`);
+    announce(`Asked the PC to change ${label}. If that means more cloud, nothing changes until you answer its approval card.`);
     try {
       const answer = await setCloudKindOnPc(win, kind, change);
       const said = answer && typeof answer.message === "string" ? answer.message : "";
@@ -1480,73 +1474,7 @@ export function mountHudPresets(options = {}) {
       box.appendChild(line);
     }
 
-    // The owner's own switch: "Escalate to the cloud when the work is too
-    // complex". DRAWN FROM THE PC (`cloud.escalate.on`), never from the click.
-    const escalate = cloud.escalate;
-    const label = el(doc, "label", "hud-presets-check");
-    const boxInput = doc.createElement("input");
-    boxInput.type = "checkbox";
-    boxInput.id = "hud-escalate-cloud";
-    boxInput.checked = escalate.on;
-    // Never disabled: `setCloudEscalate` has its own in-flight guard, and a
-    // disabled checkbox would lose the keyboard focus on the re-render that
-    // follows the click (P2-2/P2-3 in one place).
-    boxInput.setAttribute("aria-describedby", "hud-escalate-cloud-why");
-    boxInput.addEventListener("change", () => { setCloudEscalate(boxInput.checked); });
-    label.htmlFor = boxInput.id;
-    label.appendChild(boxInput);
-    label.appendChild(el(doc, "span", "", "Escalate to the cloud when the work is too complex"));
-    box.appendChild(label);
-    const why = el(doc, "p", "hud-presets-empty",
-      escalate.why || (escalate.on
-        ? "On: Atlas may offer the cloud on its own for a hard question. You see the exact words and tap before anything goes. Private words, a picture or your screen still never leave this PC, and your monthly limit still applies."
-        : "When off, every question is answered on this PC first. Turning it on asks the PC for ONE approval card."));
-    why.id = "hud-escalate-cloud-why";
-    box.appendChild(why);
-
-    // CLOUD HELP BY KIND (2026-12-19): one row per kind, each drawn from the
-    // PC's own `/api/cloud/kinds` answer. A select changes ONE kind; the PC
-    // decides whether that needs its card.
-    const kinds = cloudKindsOf(pcKinds);
-    if (kinds) {
-      box.appendChild(el(doc, "p", "hud-presets-empty",
-        "Cloud help by kind. More cloud asks you with one approval card; less is instant."));
-      if (kinds.why) box.appendChild(el(doc, "p", "hud-presets-empty", kinds.why));
-      const pick = (id, labelText, list, value, onPick) => {
-        const wrap = el(doc, "label", "hud-presets-check");
-        const select = doc.createElement("select");
-        select.id = id;
-        for (const opt of list) {
-          const o = doc.createElement("option");
-          o.value = opt.id;
-          o.textContent = opt.words;
-          if (opt.id === value) o.selected = true;
-          select.appendChild(o);
-        }
-        select.addEventListener("change", () => { onPick(select.value); });
-        wrap.htmlFor = id;
-        wrap.appendChild(el(doc, "span", "", labelText));
-        wrap.appendChild(select);
-        return wrap;
-      };
-      for (const kind of kinds.kinds) {
-        const label = String(kind.label || kind.id);
-        box.appendChild(pick(`hud-cloud-kind-${kind.id}`, label, kinds.levels, kind.level,
-          (level) => { setCloudKind(kind.id, { level }, label.toLowerCase()); }));
-        if (kind.code) {
-          box.appendChild(pick(`hud-cloud-route-${kind.id}`, `${label}: where code goes`,
-            kinds.routes, kind.route,
-            (route) => { setCloudKind(kind.id, { route }, label.toLowerCase()); }));
-          box.appendChild(pick(`hud-cloud-amount-${kind.id}`, `${label}: how much code`,
-            kinds.amounts, kind.amount,
-            (amount) => { setCloudKind(kind.id, { amount }, label.toLowerCase()); }));
-          if (kind.route_ready === false) {
-            box.appendChild(el(doc, "p", "hud-presets-empty",
-              `${label} stays on this PC until the cloud service chosen above is the one it goes to.`));
-          }
-        }
-      }
-    }
+    box.appendChild(renderCloudHelp());
 
     const back = menuItem("Back", "Close the cloud providers",
       () => { toggleCloud(false); });
@@ -1556,20 +1484,92 @@ export function mountHudPresets(options = {}) {
     return box;
   }
 
+  /** CLOUD HELP (2026-12-27): the one main choice, its three rows and where
+   *  code goes, drawn from the PC's own `/api/cloud/kinds` answer. */
+  function renderCloudHelp() {
+    const part = el(doc, "div", "hud-cloud-help");
+    part.appendChild(el(doc, "p", "hud-presets-head", "Cloud help"));
+    const help = cloudHelpOf(pcKinds);
+    if (!help) {
+      part.appendChild(el(doc, "p", "hud-presets-empty", pcKindsFailed
+        ? "Cloud help could not be read from the PC."
+        : "Reading Cloud help from the PC..."));
+      return part;
+    }
+    for (const mode of help.modes) {
+      const id = `hud-cloud-help-${mode.id}`;
+      const label = el(doc, "label", "hud-presets-check");
+      const radio = doc.createElement("input");
+      radio.type = "radio";
+      radio.name = "hud-cloud-help";
+      radio.id = id;
+      radio.value = mode.id;
+      radio.checked = help.mode === mode.id;
+      radio.setAttribute("aria-describedby", `${id}-detail`);
+      // The tick is never taken from the click: `setCloudKind` redraws from
+      // the PC's refetched answer, so a refused card leaves the old choice.
+      radio.addEventListener("change", () => {
+        setCloudKind("cloud_help", { level: mode.id }, "Cloud help");
+      });
+      label.htmlFor = id;
+      label.appendChild(radio);
+      label.appendChild(el(doc, "span", "", mode.words));
+      part.appendChild(label);
+      const detail = el(doc, "p", "hud-presets-empty", mode.detail);
+      detail.id = `${id}-detail`;
+      part.appendChild(detail);
+    }
+    for (const words of [help.moved, help.why, help.money,
+      help.lockdown ? "Lockdown is on, so nothing is sent." : ""]) {
+      if (words) part.appendChild(el(doc, "p", "hud-presets-empty", words));
+    }
+    if (!help.rows.length) return part;
+    part.appendChild(el(doc, "p", "hud-presets-head", "Advanced"));
+    part.appendChild(el(doc, "p", "hud-presets-empty",
+      "Turning one up asks you with one approval card; turning it down is at once."));
+    const pick = (id, labelText, list, value, onPick) => {
+      const wrap = el(doc, "label", "hud-presets-check");
+      const select = doc.createElement("select");
+      select.id = id;
+      for (const opt of list) {
+        const o = doc.createElement("option");
+        o.value = opt.id;
+        o.textContent = opt.words;
+        if (opt.id === value) o.selected = true;
+        select.appendChild(o);
+      }
+      select.addEventListener("change", () => { onPick(select.value); });
+      wrap.htmlFor = id;
+      wrap.appendChild(el(doc, "span", "", labelText));
+      wrap.appendChild(select);
+      return wrap;
+    };
+    for (const row of help.rows) {
+      part.appendChild(pick(`hud-cloud-row-${row.id}`, row.label, row.choices, row.level,
+        (level) => { setCloudKind(row.id, { level }, row.label.toLowerCase()); }));
+    }
+    if (help.routes.length) {
+      part.appendChild(pick("hud-cloud-route", "Code goes to", help.routes, help.codeRoute,
+        (route) => { setCloudKind("code", { route }, "where code goes"); }));
+    }
+    return part;
+  }
+
   /** Open or close the ONE provider submenu, and put focus where the state
    *  says it goes: into the submenu when it opens, back on the Cloud row when
    *  it closes (so a keyboard user is never dropped on <body>). */
   function toggleCloud(open) {
     cloudOpen = Boolean(open);
     if (cloudOpen) {
+      pcKindsFailed = false;
       readCloudKindsOnPc(win)
         .then((answer) => { pcKinds = answer; renderMenu(); })
-        .catch(() => { pcKinds = null; });
+        .catch(() => { pcKinds = null; pcKindsFailed = true; renderMenu(); });
     }
     renderMenu();
     if (!menu) return;
     const target = cloudOpen
-      ? menu.querySelector("#hud-presets-cloud-menu .hud-presets-item:not([disabled]), #hud-escalate-cloud, #hud-presets-cloud-back")
+      ? menu.querySelector("#hud-presets-cloud-menu .hud-presets-item:not([disabled]), #hud-presets-cloud-back")
       : menu.querySelector('[data-cloud-action="open"]');
     if (target && typeof target.focus === "function") target.focus();
   }
@@ -1816,7 +1816,7 @@ export function mountHudPresets(options = {}) {
     ensureMenu();
     // A reopen is a new intent: whatever was in flight last time does not get
     // to leave the rows disabled (P2-3).
-    pcBusy = { preset: "", personality: "", escalate: false, provider: "", context: 0, kind: "" };
+    pcBusy = { preset: "", personality: "", provider: "", context: 0, kind: "" };
     cloudOpen = false;
     renderMenu();
     // Read the PC's two lists each time the menu opens: the chosen preset and

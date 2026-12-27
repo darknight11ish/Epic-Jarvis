@@ -1,6 +1,6 @@
 # Simpler cloud settings: the approved design
 
-**Status: APPROVED by the owner on 2026-12-22. Not built yet.** Written 2026-12-22 from the code on
+**Status: APPROVED by the owner on 2026-12-22. Built on 2026-12-27** (not yet tried on the PC or the phone; the card for a hand-picked cloud model, step 1, is not built). Written 2026-12-22 from the code on
 `main`. The owner asked to approve a design before any settings code changes, and
 answered its first two questions the same day (see "What you decided").
 

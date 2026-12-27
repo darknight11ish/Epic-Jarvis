@@ -235,12 +235,10 @@ CLASSIFICATION = {
     # PC-only. The desktop half is the `hud_cloud_escalate` command, which raises
     # the one change_own_config card; the phone reads `cloud.escalate` from
     # /api/presets and never writes it.
-    # Cloud help by kind (2026-12-19, backend/jarvis_cloud_kinds.py): the
-    # per-kind list is PC-only like the standing switch above; the session yes
-    # on a cloud offer is on both apps.
-    "/api/cloud/kinds": ("deliberate", "Cloud help by kind is set on the PC only, like the standing cloud-escalation switch: making a kind reach the cloud more is a loosening that needs the PC's one change_own_config card, answered on the PC it belongs to. The desktop's HUD Presets menu draws and changes it (hud_cloud_kinds, hud_cloud_kind); the phone has no cloud settings to put it beside (ARCHITECTURE section 8, JARVIS-API 'Cloud help by kind')."),
+    # Cloud help (2026-12-27, backend/jarvis_cloud_kinds.py).
+    "/api/cloud/kinds": ("ported", "The one Cloud help choice, its rows and where code goes: the desktop HUD's Presets menu (hud_cloud_kinds, hud_cloud_kind) and the phone's Cloud help card (CloudHelp.kt), same card when turned up, instant when turned down."),
     "/api/cloud/session-yes": ("ported", "The owner's yes for this session on a cloud offer: the HUD and the quickbar (cloud_session_yes) and the phone's answer card (JarvisApi.cloudSessionYes) send the same ONE conversation id and ONE of two kinds."),
-    "/api/work/cloud-escalate": ("deliberate", "The standing cloud-escalation switch is PC-only: turning it ON is a loosening that needs the one change_own_config card, answered on the PC it belongs to. The phone reads `cloud.escalate` from /api/presets and never writes it (ARCHITECTURE section 8, JARVIS-API section 145)."),
+    "/api/work/cloud-escalate": ("deliberate", "Kept for older apps, the chat sentences and the model's tool; both apps change Cloud help through /api/cloud/kinds instead (ARCHITECTURE section 8, JARVIS-API section 145)."),
     # The start-up preset (2026-11-22; on both apps since 2026-12-12). `GET
     # /api/work` carries it read-only as `startup_preset: {preset, why}`, and
     # the ONE writer is `POST /api/work/startup-preset`: the desktop reaches it

@@ -22269,6 +22269,23 @@ def _cloud_readiness(st: dict) -> str:
             else "It cannot be used right now: " + str(st.get("ready")).rstrip(".") + ".")
 
 
+def _cloud_help_sentence() -> str:
+    """What the one main choice (jarvis_cloud_kinds) says now, for the answers."""
+    try:
+        import jarvis_cloud_kinds as CK
+        mode = CK.mode()
+    except Exception:                                       # noqa: BLE001
+        return "I cannot read the Cloud help setting just now."
+    if mode == "off":
+        return "Cloud help is Off, so nothing is sent to any cloud AI."
+    if mode == "once_per_chat":
+        return ("Cloud help is \"Ask once per chat\": you see the words and tap for "
+                "the first one, and later questions of that kind in the same chat go "
+                "without showing them, for up to 2 hours.")
+    return ("Cloud help is \"Ask every time\", so each cloud turn needs your yes "
+            "after you see the words.")
+
+
 def _cloud_honesty_prompt(s: str) -> Optional[Intent]:
     """One fixed, state-read answer for a cloud/API question - no model."""
     shape = ""
@@ -22339,18 +22356,12 @@ def _run_cloud_honesty(f: dict) -> Result:
                 f"Partly, no. {who} is the chosen cloud service and its key is saved, "
                 f"but it cannot be used right now: {str(st['ready']).rstrip('.')}. "
                 "Nothing is sent to it until that is fixed.", "cloud_honesty")
-        escalate = (st.get("escalate") and
-                    " The standing escalation switch is ON, so a hard question may go "
-                    "there without asking you first after every privacy gate." or
-                    " The standing escalation switch is OFF, so each cloud turn needs "
-                    "your yes.")
         return Result(
             f"Yes. {who} is the chosen cloud service, its key is saved in Windows "
             f"Credential Manager, and it can be used now. Nothing is sent to it until "
-            f"a question is allowed: the Try the cloud model button, a standing "
-            f"switch, or your explicit request. Email, files, credentials, stored "
-            f"memory, pictures, your screen and a tainted conversation never go.{escalate}",
-            "cloud_honesty")
+            f"a question is allowed by your yes. Email, files, credentials, stored "
+            f"memory, pictures, your screen and a tainted conversation never go. "
+            + _cloud_help_sentence(), "cloud_honesty")
     if shape == "key":
         # WHICH SERVICE THIS ANSWER IS ABOUT (2026-11-07, the
         # options-understanding audit's B1/B6): the CHOSEN provider's key, never
@@ -22395,9 +22406,7 @@ def _run_cloud_honesty(f: dict) -> Result:
     if shape == "using":
         preset = (f"The Cloud preset is set to {who}." if provider else
                   "No cloud service is chosen on this PC.")
-        switch = ("The standing escalation switch is ON, so a hard question can go "
-                  "without a per-question yes after every privacy gate." if st.get("escalate")
-                  else "The standing escalation switch is OFF, so each cloud turn needs a yes.")
+        switch = _cloud_help_sentence()
         if provider and key is True and not st.get("ready"):
             line = f"{preset} Its key is saved and {_cloud_readiness(st).lower()} {switch}"
         elif provider:
@@ -22412,10 +22421,9 @@ def _run_cloud_honesty(f: dict) -> Result:
     if shape == "which_answer":
         return Result(
             "This answer is written on this PC. I cannot read a label on an earlier "
-            "answer to say which model wrote it; a cloud turn is used only when you "
-            "press Try the cloud model, the standing switch is on, or you explicitly "
-            "ask to send that question to the cloud. The preset alone never switches "
-            "the answer to DeepSeek.", "cloud_honesty")
+            "answer to say which model wrote it; a cloud turn is used only after "
+            "your yes. The preset alone never switches the answer to DeepSeek.",
+            "cloud_honesty")
     if shape == "how":
         if not provider:
             first = ("First choose the Cloud row in the Presets menu and pick a provider "
@@ -22425,10 +22433,9 @@ def _run_cloud_honesty(f: dict) -> Result:
         return Result(
             first +
             "then either press Try the cloud model under an answer that offers it, or "
-            "turn on \"escalate to the cloud when the work is too complex\" (ONE card; "
-            "off is instant), or say \"send this to the cloud\" for one question. Every "
-            "privacy gate, the monthly money limit and the one cloud lane still run "
-            "first; I never send a cloud turn without one of those doors.",
+            "say \"send this to the cloud\" with your question. Cloud help must not be "
+            "Off (Settings, Cloud help). Every privacy gate and the monthly money "
+            "limit still run first. " + _cloud_help_sentence(),
             "cloud_honesty")
     if shape == "sent":
         return Result(
@@ -22453,8 +22460,8 @@ def _run_cloud_honesty(f: dict) -> Result:
             return Result(
                 "Not this way, no: no cloud service is chosen on this PC, so there is "
                 "no DeepSeek API call I can make. Choose the Cloud row and a provider "
-                "first; then a cloud turn still needs your yes or the standing switch, "
-                "and every privacy gate runs first.", "cloud_honesty")
+                "first; then a cloud turn still needs your yes, and every privacy gate "
+                "runs first.", "cloud_honesty")
         if not chosen_is_deepseek:
             return Result(
                 f"Not DeepSeek: the chosen cloud service is {who}. "
@@ -22472,8 +22479,8 @@ def _run_cloud_honesty(f: dict) -> Result:
                 ". Nothing is sent anywhere without your yes.", "cloud_honesty")
         return Result(
             f"I can, but only through a cloud turn you allow: press Try the cloud model "
-            f"under a hard answer, say \"send this to the cloud\", or turn on the "
-            f"standing switch. {who} is ready and its key is saved in Windows Credential "
+            f"under a hard answer, or say \"send this to the cloud\" with your "
+            f"question. {_cloud_help_sentence()} {who} is ready and its key is saved in Windows Credential "
             f"Manager; I never call its API silently and never send email, files, "
             f"credentials, stored memory, pictures or your screen.", "cloud_honesty")
     if shape == "on_off":
@@ -22487,8 +22494,7 @@ def _run_cloud_honesty(f: dict) -> Result:
                                   else "cannot be used right now: " + str(st.get("ready")).rstrip(".") + "."))
         else:
             bits.append("No cloud service is chosen on this PC.")
-        bits.append("The standing escalation switch is " +
-                    ("ON." if st.get("escalate") else "OFF."))
+        bits.append(_cloud_help_sentence())
         bits.append("The Cloud preset is a service choice, not a live connection; "
                     "nothing is sent until a cloud turn is allowed.")
         return Result(" ".join(bits), "cloud_honesty")
@@ -22682,6 +22688,11 @@ def _run_cloud_settings_change(f: dict, *, peer=None, local=None) -> Result:
         status, body = CS.set_provider(provider)
     elif kind == "escalation":
         status, body = CS.set_escalation(f.get("on") is True)
+    elif kind == "mode":
+        status, body = CS.set_mode(str(f.get("mode") or ""))
+    elif kind in ("row", "route"):
+        status, body = CS.set_row(str(f.get("row") or "code"), level=f.get("level"),
+                                  route=f.get("route"))
     elif kind == "cap":
         status, body = CS.set_cap(f.get("dollars"), provider=provider,
                                   peer=peer, local=local)
@@ -41420,13 +41431,11 @@ def _pair_cloud_privacy_say(v: dict) -> str:
     if provider:
         head = (f"A cloud service is chosen on this PC ({provider})")
         if escalate is True:
-            head += (", and the standing escalation switch is ON - so a hard question "
-                     "may go there without a per-question yes")
+            head += (", and Cloud help is on - each cloud turn still needs your yes")
         elif escalate is False:
-            head += (", but the standing escalation switch is OFF - so every cloud turn "
-                     "still needs your yes")
+            head += (", but Cloud help is Off - so nothing is sent there")
         else:
-            head += ", and I cannot read its escalation switch just now"
+            head += ", and I cannot read the Cloud help setting just now"
     head += "."
     if v.get("key_saved") is False:
         head += " No API key is saved for it, so nothing could be sent anyway."
@@ -41436,13 +41445,13 @@ def _pair_cloud_privacy_say(v: dict) -> str:
         return (head + " I cannot read the local-only block on this PC, so I will not "
                 "claim what may leave.")
     if taint:
-        return (head + " Cloud escalation never overrides the local-only block, and "
+        return (head + " Cloud help never overrides the local-only block, and "
                 "right now that block is ON"
                 + (f" ({why})" if why else "") +
                 ": nothing can be sent to a cloud service - private or not - until it "
                 "clears. Email, files, credentials and stored memory stay on the local "
                 "model regardless.")
-    return (head + " Cloud escalation never overrides the local-only block: right now "
+    return (head + " Cloud help never overrides the local-only block: right now "
             "no taint is latched, so an ordinary question may go there, but a turn "
             "with email, files, credentials, stored memory, a picture, a screen or a "
             "tainted conversation stays on this PC - that is the project's rule 1, and "
@@ -41453,8 +41462,8 @@ def _pair_cloud_privacy_conflict(v: dict) -> str:
     if v.get("taint") is True:
         why = str(v.get("taint_why") or "").strip()
         return ("The local-only block is ON" + (f" ({why})" if why else "") +
-                ", so nothing can leave this PC even with cloud escalation on.")
-    return ("Cloud escalation only decides whether a hard question MAY go to a cloud "
+                ", so nothing can leave this PC even with Cloud help on.")
+    return ("Cloud help only decides whether a hard question MAY go to a cloud "
             "service; email, files, credentials, stored memory, a picture, a screen or "
             "a tainted conversation stay on this PC whatever it says.")
 

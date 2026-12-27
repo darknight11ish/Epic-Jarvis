@@ -3077,9 +3077,9 @@ PROFILES: dict = {
             "With no cloud service chosen it refuses in words BEFORE any card, and "
             "names the Cloud row in the Presets menu - a card for a switch that "
             "could not work would be a lie",
-            "It never sends anything to a cloud service by itself - it only moves the "
-            "standing switch, and every privacy gate still runs in front of a cloud "
-            "turn - and a turn shaped by outside text changes nothing here",
+            "It never sends anything to a cloud service by itself - it only turns Cloud "
+            "help on (Ask every time) or Off, and every privacy gate still runs in front "
+            "of a cloud turn - and a turn shaped by outside text changes nothing here",
             "It rides along with \"Change one of Jarvis's own settings\" rather "
             "than being a switch of its own, because it is the only door in chat to "
             "this PRESETS row (see jarvis_agent.RIDES_WITH_SETTINGS)",

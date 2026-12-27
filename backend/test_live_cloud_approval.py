@@ -38,15 +38,18 @@ def check(name, cond, detail=""):
 
 
 def settings(**rows):
-    for f in (LC.SETTINGS_FILE, LC.SESSIONS_FILE, LC.USED_UP_FILE, "escalate-cloud.json"):
+    for f in (LC.SETTINGS_FILE, LC.SESSIONS_FILE, LC.USED_UP_FILE, "cloud-help.json"):
         (SCRATCH / f).unlink(missing_ok=True)
     doc = dict(LC.DEFAULTS)
     doc.update(rows)
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(doc), encoding="utf-8")
+    cloud_help("once_per_chat" if doc.get("approval") == "once_per_session"
+               else "each_time")
 
 
-def switch_on():
-    (SCRATCH / "escalate-cloud.json").write_text('{"on": true}', encoding="utf-8")
+def cloud_help(mode):
+    """The one main choice Live follows."""
+    (SCRATCH / "cloud-help.json").write_text(json.dumps({"mode": mode}), encoding="utf-8")
 
 
 def live(text=EASY, convo="c-1"):
@@ -69,7 +72,6 @@ LC._money_why = FINE
 def test_offer_has_a_button():
     for tools, text in (("on_pc", EASY), ("cloud_asks", "search the web for news")):
         settings(brain="free", approval="each_time", tools=tools)
-        switch_on()
         live(text)
         d = choose(text)
         check(f"1. {tools}: a Live offer is shown whatever the PC answered",
@@ -111,27 +113,28 @@ def test_money_limit():
           LC.missing(dict(LC.DEFAULTS), key_saved=NO_KEY) == [])
 
 
-def test_standing_switch():
+def test_cloud_help_off():
     settings(brain="free", approval="each_time", tools="cloud_asks")
+    cloud_help("off")
     said = LC.state()["wired_words"]
-    check("4. the settings text says the standing switch is needed",
-          "Escalate to the cloud when the work is too complex" in said, said)
-    code, out = LC.set_option("tools", "cloud_asks")
-    check("4. ... and so does the chat answer", code == 200
-          and "Escalate to the cloud" in out["said"], out.get("said"))
+    check("4. the settings text says Cloud help is Off", "Cloud help is Off" in said, said)
+    check("4. ... and Live's brain reads as this PC",
+          LC.setting("brain") == "local" and LC.setting("voice") == "local")
+    code, out = LC.set_option("brain", "free")
+    check("4. ... and picking a cloud brain is refused in words",
+          code == 409 and "Cloud help is Off" in out["error"], out)
     live("search the web for news")
     d = choose("search the web for news")
-    check("4. switch off: no tap is offered that could send nothing",
-          d.gate == "live_tools" and "Escalate to the cloud" in d.reason
-          and not LC.cloud_tools_turn(), vars(d))
-    check("4. ... and nothing was turned on", not (SCRATCH / "escalate-cloud.json").exists())
-    switch_on()
-    check("4. switch on: the sentence goes",
-          "Escalate to the cloud" not in LC.state()["wired_words"])
+    check("4. Off: no tap is offered and nothing goes",
+          d.gate != "offer" and d.lane != LC.LIVE_LANE and not LC.cloud_tools_turn(),
+          vars(d))
+    cloud_help("each_time")
+    check("4. on again: the saved cloud brain is back",
+          LC.setting("brain") == "free"
+          and "Cloud help is Off" not in LC.state()["wired_words"])
     settings()
     check("4. everything off: the settings text is as before",
           LC.state()["wired_words"] == LC.WIRED_WORDS)
-
 
 def test_apps_mark_the_tap():
     root = HERE.parent

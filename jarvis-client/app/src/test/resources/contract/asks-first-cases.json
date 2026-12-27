@@ -4221,7 +4221,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -5338,7 +5338,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -9588,7 +9588,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -10701,7 +10701,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -14951,7 +14951,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -16072,7 +16072,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -20327,7 +20327,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -21448,7 +21448,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -25703,7 +25703,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -26824,7 +26824,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -31074,7 +31074,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -32195,7 +32195,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -36447,7 +36447,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -37568,7 +37568,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -41833,7 +41833,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -42950,7 +42950,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -47210,7 +47210,7 @@
     },
     "github_mode": {
      "can_enable": true,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -48327,7 +48327,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -52579,7 +52579,7 @@
     },
     "github_mode": {
      "can_enable": false,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -53700,7 +53700,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -57959,7 +57959,7 @@
     },
     "github_mode": {
      "can_enable": false,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -59080,7 +59080,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
@@ -63330,7 +63330,7 @@
     },
     "github_mode": {
      "can_enable": false,
-     "effect": "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud without asking again. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
+     "effect": "Offers all twenty GitHub tools. Asked in chat, turning it on also makes the fix loop ask once for that chat, not once per file. Merge, push, open PR, comment, re-run, create a repo, labels, edit and review each keep their own card.",
      "on": false,
      "where": "Settings, What asks first, on this PC - turning it on needs Windows Hello. Either app can turn it off."
     },
@@ -64451,7 +64451,7 @@
      ],
      "labels": {
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
-      "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
+      "cloud_escalation": "Cloud help (turning it up raises one card)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
       "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",

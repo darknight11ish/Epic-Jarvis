@@ -186,16 +186,9 @@ internal fun FocusPresetsSection(canAct: Boolean) {
         noticeId = noticeId,
         onUse = { id, size -> JarvisRuntime.useFocusPresetNow(id, size) },
     )
-    // The PC's cloud setting, said once and read-only: the phone has no switch
-    // for it (turning escalation on is a loosening that needs the PC's card).
-    view.cloud?.let { cloud ->
-        Gap(6)
-        Text(
-            FocusPresets.cloudLine(cloud),
-            style = MaterialTheme.typography.labelSmall,
-            color = chrome.textMid,
-        )
-    }
+    // Cloud help, the same setting as on the PC. Only where the PC offers the
+    // Cloud row at all.
+    if (view.cloud != null) CloudHelpSection(canAct)
     view.startup?.let { saved -> StartupPresetRows(view, saved, canAct) }
 }
 

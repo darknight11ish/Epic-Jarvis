@@ -20,8 +20,8 @@ NEW MODULE, shipped whole (2026-12-19). The owner's picks, from the doc
          "free_plus_paid": the hard questions use the per-question cloud route
          of `jarvis_cloud_kinds` (PR #2199, the no-storage OpenRouter route or
          OpenAI's own API), each still behind its own card.
-  * how a cloud send is approved: a tap every time, one tap per Live session,
-    or a standing setting;
+  * how a cloud send is approved: since 2026-12-27 Cloud help's main choice
+    decides it (Off keeps Live here; "Ask every time" or "Ask once per chat");
   * when Atlas may speak up on its own: only at your pauses, mid-sentence for
     something urgent, or never.
 
@@ -93,7 +93,6 @@ SETTINGS = {
     "approval": (
         ("each_time", "A tap every time"),
         ("once_per_session", "One tap per Live session"),
-        ("standing", "No tap: a standing setting"),
     ),
     "speak_up": (
         ("never", "Never: only when I finish"),
@@ -174,7 +173,7 @@ NOT_WIRED = ("Saved. Live turns don't use this yet: the next Atlas update "
 #: are saved and shown but not used yet, and each one's sentence says so.
 WIRED_NOW = frozenset({("brain", "local"), ("brain", "free"),
                        ("approval", "each_time"),
-                       ("approval", "once_per_session"), ("approval", "standing"),
+                       ("approval", "once_per_session"),
                        ("tools", "on_pc"), ("tools", "cloud_asks"),
                        ("results", "private_safe"), ("results", "any_with_card"),
                        ("voice", "local"), ("speak_up", "never")})
@@ -186,8 +185,8 @@ WIRED_NOW = frozenset({("brain", "local"), ("brain", "free"),
 #: next ready free service here, never to the owner's paid provider.
 LIVE_LANE = "jarvis-live-free"
 
-WIRED_WORDS = ("Live questions use the cloud brain, approval and tools settings "
-               "now. Gemini's voice and speaking up on its own are saved but "
+WIRED_WORDS = ("Live questions use the cloud brain and tools settings, and "
+               "Cloud help's way of asking, now. Gemini's voice and speaking up on its own are saved but "
                "not used yet: the next Atlas updates connect them.")
 
 
@@ -251,6 +250,25 @@ def _read_json(path: Path):
         return None
 
 
+def _main_choice() -> str:
+    """Cloud help's main choice (jarvis_cloud_kinds); "off" when unreadable."""
+    try:
+        import jarvis_cloud_kinds as CK                         # noqa: PLC0415
+        return CK.mode()
+    except Exception:                                           # noqa: BLE001
+        return "off"
+
+
+def _follow_main_choice(rows: dict) -> dict:
+    """Live follows the one main choice (2026-12-27): "Off" keeps Live on this
+    PC, and its approval is the main one - the old "standing" (no tap) is gone."""
+    choice = _main_choice()
+    if choice == "off":
+        rows["brain"], rows["voice"] = "local", "local"
+    rows["approval"] = "once_per_session" if choice == "once_per_chat" else "each_time"
+    return rows
+
+
 def read_settings() -> tuple:
     """({setting: choice}, readable, why). Never raises.
 
@@ -259,7 +277,7 @@ def read_settings() -> tuple:
     choice this module does not know reads as that setting's default."""
     path = _path(SETTINGS_FILE)
     if not path.exists():
-        return dict(DEFAULTS), True, ""
+        return _follow_main_choice(dict(DEFAULTS)), True, ""
     doc = _read_json(path)
     if not isinstance(doc, dict):
         return (dict(DEFAULTS), False,
@@ -269,7 +287,7 @@ def read_settings() -> tuple:
     for name, choices in SETTINGS.items():
         got = doc.get(name)
         out[name] = got if got in dict(choices) else DEFAULTS[name]
-    return out, True, ""
+    return _follow_main_choice(out), True, ""
 
 
 def setting(name: str) -> str:
@@ -331,6 +349,10 @@ def _card_words(name: str, now: str, want: str) -> str:
 
 def set_option(name, choice, *, gate_check=None) -> tuple:
     """Change one setting. Tighter is at once; looser raises ONE card first."""
+    if name == "approval":
+        return 409, {"ok": False, "changed": False, "card": False,
+                     "error": ("Live now follows Cloud help: choose \"Ask every time\" "
+                               "or \"Ask once per chat\" there")}
     if name not in SETTINGS:
         return 400, {"ok": False, "error": "unknown setting; expected one of "
                                            + ", ".join(SETTINGS)}
@@ -338,6 +360,10 @@ def set_option(name, choice, *, gate_check=None) -> tuple:
         return 400, {"ok": False, "error": "unknown choice; expected one of "
                                            + ", ".join(c for c, _ in SETTINGS[name])}
     with _LOCK:
+        if name in ("brain", "voice") and choice != "local" and _main_choice() == "off":
+            return 409, {"ok": False, "changed": False, "card": False,
+                         "error": ("Cloud help is Off, so Live stays on this PC. "
+                                   "Change Cloud help first.")}
         rows, readable, _why = read_settings()
         now = rows[name]
         if now == choice and readable:
@@ -356,6 +382,11 @@ def set_option(name, choice, *, gate_check=None) -> tuple:
                              "outcome": str(getattr(verdict, "outcome", "refused")),
                              "said": "Not changed.", "state": state()}
             rows, readable, _why = read_settings()
+        # Saved as chosen; "Off" is applied when read, so turning cloud help
+        # back on restores what was picked here.
+        saved = _read_json(_path(SETTINGS_FILE)) if _path(SETTINGS_FILE).exists() else {}
+        rows = {k: ((saved or {}).get(k) if (saved or {}).get(k) in dict(SETTINGS[k])
+                    else DEFAULTS[k]) for k in SETTINGS}
         rows[name] = choice
         if not _write_json(_path(SETTINGS_FILE), {k: rows[k] for k in SETTINGS}):
             return 503, {"ok": False, "changed": False, "card": looser,
@@ -541,10 +572,13 @@ NEEDS_KEY_AND_LIMIT = (
     "both on the PC: Settings, Chatbot API keys.")
 
 NEEDS_SWITCH = (
-    "\"The cloud asks, this PC runs the tool\" also needs the standing cloud "
-    "switch, \"Escalate to the cloud when the work is too complex\". It is off, "
-    "so questions that need a tool are answered on this PC. Turn it on on the "
-    "PC: the main window, Presets, Cloud.")
+    "\"The cloud asks, this PC runs the tool\" also needs Cloud help. It is Off, "
+    "so questions that need a tool are answered on this PC. Change it in "
+    "Settings, under Cloud help.")
+
+#: Said when Cloud help is Off and Live's own choices would use the cloud.
+CLOUD_OFF_WORDS = ("Cloud help is Off, so Live stays on this PC whatever is picked "
+                   "here. Change it in Settings, under Cloud help.")
 
 NEEDS_FREE_BRAIN = (
     "\"The cloud asks, this PC runs the tool\" does nothing while Live's cloud "
@@ -552,7 +586,8 @@ NEEDS_FREE_BRAIN = (
 
 
 def standing_cloud_on() -> bool:
-    """The PC's own "Escalate to the cloud" switch. Anything unreadable is off."""
+    """Is Cloud help on (jarvis_presets.escalate_on)? Anything unreadable is
+    off. The name is from the old standing switch it replaced."""
     try:
         import jarvis_presets as P                              # noqa: PLC0415
         return bool(P.escalate_on())
@@ -564,6 +599,13 @@ def missing(rows: dict, *, now: Optional[float] = None, key_saved=None,
             money_why=None) -> list:
     """[(setting, sentence)] for every chosen option that cannot work yet, in
     plain words. Turns nothing on."""
+    if _main_choice() == "off":
+        saved = _read_json(_path(SETTINGS_FILE)) if _path(SETTINGS_FILE).exists() else {}
+        saved = saved if isinstance(saved, dict) else {}
+        wants = (saved.get("brain", "local") != "local"
+                 or saved.get("voice", "local") != "local"
+                 or rows.get("tools") == "cloud_asks")
+        return [("brain", CLOUD_OFF_WORDS)] if wants else []
     out = []
     brain = rows.get("brain", "local") != "local"
     if brain:
@@ -672,9 +714,9 @@ def plan_turn(question, *, session="", tainted: bool = False,
         whys = [r["why"] for r in free_services(now, key_saved)]
         out["why"] = "no free cloud service is ready (" + "; ".join(whys) + ")"
         return out
-    approval = s.get("approval", "each_time")
-    needs = (approval == "each_time"
-             or (approval == "once_per_session" and not session_yes(session, now)))
+    # Only an earlier tap in this Live session skips the tap (2026-12-27: the
+    # old "no tap" choice is gone, and an old value of it asks).
+    needs = not (s.get("approval") == "once_per_session" and session_yes(session, now))
     out.update({"route": "free", "service": svc, "needs_card": needs,
                 "leaves": "the words of this one question"})
     return out
@@ -846,8 +888,8 @@ def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
                            why=f"this Live question stays here: {tools_why}")
             return out
         name = (plan.get("service") or {}).get("name") or "a free cloud service"
-        # The tool rounds go through the egress gate, which needs the standing
-        # switch: without it a tap would send nothing, so none is offered.
+        # The tool rounds go through the egress gate, which needs Cloud help
+        # on: without it a tap would send nothing, so none is offered.
         if cloud_asks and not standing_cloud_on():
             out.update(gate="live_tools",
                        why=(f"this Live question stays here: {tools_why.split(', and')[0]}. "
@@ -924,7 +966,7 @@ def state(now: Optional[float] = None, key_saved=None) -> dict:
         "settings": [{"id": name, "label": LABELS[name], "choice": rows[name],
                       "words": words_for(name, rows[name]), "default": DEFAULTS[name],
                       "choices": [{"id": c, "words": w} for c, w in SETTINGS[name]]}
-                     for name in SETTINGS],
+                     for name in SETTINGS if name != "approval"],
         "free_services": [dict(r) for r in free_services(now, key_saved)],
         "gemini_voice": gemini_voice_status(),
         "speak_up": speak_up_status(),

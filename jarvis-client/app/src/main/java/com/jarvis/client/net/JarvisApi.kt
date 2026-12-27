@@ -4396,6 +4396,29 @@ class JarvisApi(
      */
     suspend fun focusPresets(): ApiResult<JsonObject> = probe(FocusPresets.PATH)
 
+    /** `GET /api/cloud/kinds`: Cloud help ([CloudHelp]); 404 on an older PC. */
+    suspend fun cloudHelp(): ApiResult<JsonObject> = probe(CloudHelp.PATH)
+
+    /**
+     * `POST /api/cloud/kinds`: ONE Cloud help change ([CloudHelp.body]). More
+     * cloud waits on the PC's approval card, so it rides [cardCall]. Returns
+     * (status, body); 0 when the PC could not be reached.
+     */
+    suspend fun setCloudHelp(json: String): Pair<Int, JsonObject?> = withContext(Dispatchers.IO) {
+        val target = url(CloudHelp.PATH) ?: return@withContext 0 to null
+        val req = Request.Builder()
+            .post(json.toRequestBody("application/json".toMediaType()))
+            .url(target)
+            .authed()
+            .build()
+        runCatching {
+            cardCall.newCall(req).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                resp.code to runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            }
+        }.getOrElse { 0 to null }
+    }
+
     /**
      * What the PC is working on right now (`GET /api/task`'s `now` list) and,
      * since 2026-12-15, what it finished lately (`history`). One read feeds

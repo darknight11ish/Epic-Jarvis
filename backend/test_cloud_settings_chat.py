@@ -22,9 +22,9 @@ over a TEMPORARY settings folder (never the owner's real files):
    switch), and unrelated sentences are not captured.
 3. THE CHANGES go through the doors that already exist, and nothing is
    written before a card's yes:
-      * the standing switch ON raises exactly ONE `change_own_config` card and
-        writes nothing when it is denied; OFF is instant and cardless (the
-        existing rule); a question is never read as a change.
+      * turning Cloud help on ("turn escalation on") raises exactly ONE
+        `change_own_config` card and writes nothing when it is denied; Off is
+        instant and cardless; a question is never read as a change.
       * an unknown provider name is refused with the list read from
         `jarvis_chatbot_api.PRESETS`, raises no card and writes nothing.
       * a chosen provider goes through `jarvis_presets.apply_cloud`: ONE card,
@@ -77,7 +77,8 @@ def check(name, cond, detail=""):
 # ---------------------------------------------------------------------------
 
 CHOICE = TMP / P.CLOUD_CHOICE_FILE
-SWITCH = TMP / P.CLOUD_ESCALATE_FILE
+SWITCH = TMP / "cloud-help.json"
+ON, OFF = {"mode": "each_time"}, {"mode": "off"}
 MONEY = TMP / "chatbot" / "api-money.json"
 
 P._config_dir = lambda: TMP
@@ -165,7 +166,7 @@ def t_provider_set_is_read_from_the_file_and_says_so():
               and "cloud-choice.json" in r and "saved " in r, r)
     r = words("which cloud provider am i using?") or ""
     check("... and it says a choice is not a connection",
-          "nothing is sent by itself" in r.lower(), r)
+          "Nothing goes until you see the exact words and tap" in r, r)
     check("... no key or fragment appears",
           "sk-" not in r and "api key" not in r.lower(), r)
 
@@ -184,50 +185,43 @@ def t_provider_absent_says_not_set_up_and_what_that_means():
 def t_am_i_on_cloud_answers_from_the_reality():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
+    write_json(SWITCH, OFF)
     r = words("am i on cloud?") or ""
-    check("'am I on cloud?' -> this answer is local, the chosen service sends nothing "
-          "by itself while the switch is off",
-          "written on this PC" in r and "nothing is sent by itself" in r.lower()
-          and "every cloud turn waits for your yes" in r
+    check("'am I on cloud?' with Cloud help Off -> this answer is local, and nothing "
+          "is sent",
+          "written on this PC" in r and 'Cloud help is "Off"' in r
+          and "Nothing is sent to a cloud AI" in r
           and "cloud-choice.json" in r, r)
-    write_json(SWITCH, {"on": True})
+    write_json(SWITCH, ON)
     r = words("am i on cloud?") or ""
-    check("... with the standing switch on, it says the cloud is offered and you still "
-          "tap, and never says the switch is off",
-          "standing switch is ON" in r and "tap Send it" in r
-          and "nothing is sent by itself" not in r.lower(), r)
+    check("... with 'Ask every time', it says the cloud is suggested and you still tap",
+          'Cloud help is "Ask every time"' in r and "exact words and tap" in r, r)
 
 
-def t_escalation_state_off_is_plain():
+def t_cloud_help_off_is_plain():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
+    write_json(SWITCH, OFF)
     r = words("is escalation on?") or ""
-    check("'is escalation on?' with no switch file -> off, and the file is named",
-          "escalation is off" in r and "escalate-cloud.json is not there" in r, r)
-    check("... and it says I never send to the cloud by myself",
-          "never send anything to the cloud by myself" in r, r)
-    check("... and names what never goes even with the switch on",
-          "email" in r and "files" in r and "notes" in r and "stored memory" in r, r)
-    write_json(SWITCH, {"on": False})
-    r = words("is escalation on?") or ""
-    check("... a file saying off is reported as off, with the file named",
-          "escalation is off" in r and "says off" in r, r)
+    check("'is escalation on?' with Cloud help Off -> no, and how to change it",
+          "cloud help is Off" in r and 'turn the cloud on' in r, r)
 
 
-def t_escalation_state_on_is_plain():
+def t_cloud_help_on_is_plain():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
-    write_json(SWITCH, {"on": True})
+    write_json(SWITCH, ON)
     r = words("is escalation on?") or ""
-    check("'is escalation on?' with the file on -> on, and the file is named",
-          "Escalation is ON" in r and "escalate-cloud.json" in r, r)
-    check("... it says words go, and money is spent, only on your tap",
-          "money is spent" in r and "only when you tap Send it" in r, r)
+    check("'is escalation on?' with Cloud help on -> yes, naming the choice",
+          'Yes - cloud help is "Ask every time"' in r, r)
+    check("... words go only on your tap", "see the exact words and tap" in r, r)
     check("... and it names the provider the messages would go to", "DeepSeek" in r, r)
-    check("... and how to stop it", "turn escalation off" in r, r)
+    check("... and names what never goes",
+          "Email" in r and "files" in r and "notes" in r and "stored memory" in r, r)
+    check("... and how to stop it", "turn the cloud off" in r, r)
     r = words("will you send things to the cloud by yourself?") or ""
     check("'will you send things to the cloud by yourself?' -> the same real state, "
-          "never read as the command to start", "Escalation is ON" in r, r)
+          "never read as the command to start", "Yes - cloud help" in r, r)
     got = Q.match("will you send things to the cloud by yourself?", now=0)
     check("... and it is a QUESTION intent, never a change",
           got is not None and got.name == "cloud_settings"
@@ -279,15 +273,15 @@ def t_cap_absent_says_not_set_up_and_means_not_allowed():
 
 def t_what_escalation_does_names_the_refusals():
     clean()
-    write_json(SWITCH, {"on": False})
+    write_json(SWITCH, OFF)
     r = words("what does escalation actually do?") or ""
     low = r.lower()
-    check("'what does escalation actually do?' -> what it does, and the switch file",
-          "standing switch" in r and "escalate-cloud.json" in r, r)
+    check("'what does escalation actually do?' -> what cloud help does",
+          "Cloud help is how" in r and "Ask once per chat" in r, r)
     for subject in ("email", "files", "notes", "credentials", "stored memory",
                     "private question", "pasted secret", "picture", "your screen"):
         check(f"... it still refuses {subject}", subject in low, r)
-    check("... and says it is off right now", "OFF right now" in r, r)
+    check("... and says it is off right now", 'Right now it is "Off"' in r, r)
     r = words("what can go to the cloud?") or ""
     check("'what can go to the cloud?' -> the same refusal list",
           "never go to the cloud" in r and "email" in r.lower(), r)
@@ -360,6 +354,8 @@ def t_the_questions_are_marked_read_only():
 def t_escalation_on_is_one_card_and_writes_nothing_before_yes():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
+    write_json(SWITCH, OFF)
+    before = SWITCH.read_bytes()
     P._gate = card_no
     got = Q.match("turn escalation on", now=0)
     check("'turn escalation on' (no 'cloud' word) reaches the cloud-settings change",
@@ -369,29 +365,29 @@ def t_escalation_on_is_one_card_and_writes_nothing_before_yes():
     out = Q.run(got, None, 0, peer="127.0.0.1", local="127.0.0.1") if got else None
     check("... denied: the answer says it was NOT turned on, in the door's own words",
           out is not None and "Not turned on" in out.reply, None if out is None else out.reply)
-    check("... and escalate-cloud.json was NOT written before the yes",
-          not SWITCH.exists(), sorted(p.name for p in TMP.iterdir()))
+    check("... and nothing was written before the yes",
+          SWITCH.read_bytes() == before, sorted(p.name for p in TMP.iterdir()))
     check("... and the switch still reads off in the PC's state", not P.escalate_on())
 
     P._gate = card_yes
     out = Q.run(got, None, 0, peer="127.0.0.1", local="127.0.0.1") if got else None
     check("... approved: the switch is ON, and the answer is the door's own sentence",
-          out is not None and "tap Send it" in out.reply
+          out is not None and "exact words and tap" in out.reply
           and P.escalate_on() is True, None if out is None else out.reply)
 
 
 def t_escalation_off_is_instant_and_cardless():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
-    write_json(SWITCH, {"on": True})
+    write_json(SWITCH, ON)
     cards = []
     P._gate = lambda *a, **k: cards.append(a) or Verdict(True, "approved")
     got = Q.match("turn escalation off", now=0)
     out = Q.run(got, None, 0, peer="127.0.0.1", local="127.0.0.1") if got else None
     check("'turn escalation off' -> OFF at once with NO card (the existing rule)",
           cards == [] and P.escalate_on() is False, cards)
-    check("... and the answer says every cloud turn asks again",
-          out is not None and "asks before every cloud turn" in out.reply,
+    check("... and the answer says nothing is sent now",
+          out is not None and "nothing is sent to a cloud AI" in out.reply,
           None if out is None else out.reply)
 
 
@@ -533,13 +529,13 @@ def t_no_single_service_asks_which_and_raises_nothing():
 def t_a_private_chat_answers_the_reads_and_refuses_the_change():
     clean()
     write_json(CHOICE, {"provider": "deepseek_api"})
-    write_json(SWITCH, {"on": True})
+    write_json(SWITCH, ON)
     write_json(MONEY, money_doc(cap=10.0))
     out = Q.answer("is escalation on?", now=0, private=True,
                    peer="127.0.0.1", local="127.0.0.1")
     check("a PRIVATE chat still answers the cloud-settings read from this PC",
           out is not None and out.intent == "cloud_settings"
-          and "Escalation is ON" in out.reply,
+          and "Yes - cloud help" in out.reply,
           None if out is None else (out.intent, out.reply[:120]))
     out = Q.answer("turn escalation off", now=0, private=True,
                    peer="127.0.0.1", local="127.0.0.1")
@@ -559,7 +555,7 @@ def t_no_key_store_and_no_key_words():
     try:
         clean()
         write_json(CHOICE, {"provider": "deepseek_api"})
-        write_json(SWITCH, {"on": True})
+        write_json(SWITCH, ON)
         write_json(MONEY, money_doc(cap=10.0))
         replies = []
         for sentence in ("which cloud provider am i using?", "am i on cloud?",
@@ -581,8 +577,8 @@ def main():
     for fn in (t_provider_set_is_read_from_the_file_and_says_so,
                t_provider_absent_says_not_set_up_and_what_that_means,
                t_am_i_on_cloud_answers_from_the_reality,
-               t_escalation_state_off_is_plain,
-               t_escalation_state_on_is_plain,
+               t_cloud_help_off_is_plain,
+               t_cloud_help_on_is_plain,
                t_cap_and_spend_are_read_from_the_ledger,
                t_cap_absent_says_not_set_up_and_means_not_allowed,
                t_what_escalation_does_names_the_refusals,

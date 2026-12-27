@@ -916,8 +916,8 @@ GITHUB_MODE_TITLE = "Full GitHub mode"
 #: card says so in its own words, and a row sentence that promised it on the
 #: Settings page would be a promise that page cannot keep.
 GITHUB_MODE_EFFECT = (
-    "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud "
-    "without asking again. Asked in chat, turning it on also makes the fix loop ask "
+    "Offers all twenty GitHub tools. "
+    "Asked in chat, turning it on also makes the fix loop ask "
     "once for that chat, not once per file. Merge, push, open PR, comment, re-run, "
     "create a repo, labels, edit and review each keep their own card.")
 #: Where the owner changes it, in plain words - also the lead's contract.
@@ -941,22 +941,21 @@ GITHUB_MODE_CARD_TITLE = "Turn on full GitHub mode?"
 #: because only a chat has a conversation id to scope it to.
 GITHUB_MODE_ON = (
     "Full GitHub mode is on: the AI model is offered all twenty GitHub and review "
-    "tools, and a hard GitHub question is offered to the cloud, going only when you "
-    "tap Send it.")
+    "tools.")
 GITHUB_MODE_ON_CHAT = (
     " In THIS chat, the fix loop's file writes now ask once - this approval - "
     "instead of per file. It ends when you turn full GitHub mode off, when this "
     "chat ends, after 8 hours, or when Jarvis restarts.")
 GITHUB_MODE_ON_NO_CHAT = (
     " The per-file approval was NOT given: turning the mode on from Settings offers "
-    "the tools and the cloud offer only, and the fix loop still asks you for "
+    "the tools only, and the fix loop still asks you for "
     "each file. Turn it on from a chat to give that per-file approval there.")
 GITHUB_MODE_ON_NO_GRANT = (
     " The per-file approval could NOT be recorded by this backend, so the fix loop "
     "still asks you for each file; the mode itself is on.")
 GITHUB_MODE_OFF_WORDS = (
-    "Full GitHub mode is off: the standing cloud offer is gone, the per-file approval "
-    "is gone, and a GitHub question stays on this PC until you say yes for it. The "
+    "Full GitHub mode is off: the per-file approval "
+    "is gone. The "
     "twenty tools may still be offered by the group's own switch - switch that off "
     "too if you want them hidden - and every card is back either way.")
 GITHUB_MODE_PC_ONLY = (
@@ -1007,9 +1006,6 @@ def _github_mode_card(with_chat: bool) -> str:
         "If you approve, the AI model is offered all twenty GitHub and review tools - "
         "the eighteen GitHub tools and both local review gates. Every use is still "
         "decided by its own card, as each row of \"What asks first\" says.",
-        "A hard GitHub question may then go to the cloud service you chose in the "
-        "Presets menu, after you are shown the exact words and tap Send it. Only a "
-        "GitHub-shaped one: every privacy rule still answers here.",
         per_file,
         "Merge, push, open a pull request, comment, re-run a workflow, create a "
         "repository, use a workflow, change labels, edit a pull request and post a "
@@ -1017,8 +1013,8 @@ def _github_mode_card(with_chat: bool) -> str:
         "Email, your files, credentials and stored memory still never leave this PC.",
         "Turning full GitHub mode off is instant, from either app, with no card - "
         "every card comes back at once.",
-        "If you say no: nothing changes - the twenty tools stay off, a GitHub question "
-        "stays on this PC, and every file still asks.",
+        "If you say no: nothing changes - the twenty tools stay off and every file "
+        "still asks.",
     ])
 
 

@@ -1,8 +1,8 @@
 package com.jarvis.client
 
+import com.jarvis.client.net.CloudHelp
 import com.jarvis.client.net.FocusPresets
 import com.jarvis.client.net.JarvisJson
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,18 +13,19 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The phone's READ-ONLY half of the cloud preset work (owner's asks of 2026-10-27):
+ * The phone's half of the cloud preset work (owner's asks of 2026-10-27) and,
+ * since 2026-12-27, of Cloud help:
  *
  *  - the additive `cloud` block on the same `/api/presets` answer must not disturb
- *    the five-preset list, and must be readable for one read-only sentence;
- *  - the phone must never offer the "escalate to the cloud" switch (turning it on
- *    is a loosening that needs the PC's approval card);
+ *    the five-preset list;
+ *  - Cloud help is the same one setting as the PC's, read from the PC's real
+ *    answers, and its one write is `POST /api/cloud/kinds`;
  *  - the two existing cloud indications - the per-answer sentence and the
  *    `LaneChip` - are pinned here because nothing pinned them before.
  *
  * Off-device, like [PresetsLandingTest]: data rules are exercised for real, the
- * Compose wiring and the no-write rule are held by reading the shipped source.
- * The on-phone look is a field-test row, not a pass.
+ * Compose wiring is held by reading the shipped source. The on-phone look is a
+ * field-test row, not a pass.
  */
 class CloudParityTest {
 
@@ -46,11 +47,6 @@ class CloudParityTest {
         {"provider":"deepseek-flash","providers":["deepseek-flash","claude"],
          "escalate":{"on":true,"why":"set from the Presets menu"}}
     """.trimIndent()
-
-    private fun cloudBlock(on: Boolean, provider: String = "deepseek-flash"): JsonObject =
-        JarvisJson.parseToJsonElement(
-            """{"provider":"$provider","providers":["$provider"],"escalate":{"on":$on,"why":""}}""",
-        ) as JsonObject
 
     // --- the additive shape ---------------------------------------------------
 
@@ -108,45 +104,61 @@ class CloudParityTest {
         assertEquals("deepseek-flash", cloud.provider)
         assertFalse(cloud.escalateOn)
         assertEquals("a missing why must not be invented", "", cloud.why)
-        assertTrue(FocusPresets.cloudLine(cloud).contains("set on your PC"))
+    }
+
+    // --- Cloud help: the same one setting as the PC (2026-12-27) --------------
+
+    private fun case(name: String): JsonObject {
+        val doc = JarvisJson.parseToJsonElement(
+            repoFile("jarvis-client/app/src/test/resources/contract/cloud-help-cases.json").readText(),
+        ) as JsonObject
+        return (doc["cases"] as JsonObject)[name] as JsonObject
     }
 
     @Test
-    fun `the cloud sentence says what the PC decided, and that it was set there`() {
-        val on = FocusPresets.Cloud(provider = "deepseek-flash", escalateOn = true, why = "")
-        val line = FocusPresets.cloudLine(on)
-        assertTrue(line, line.contains("deepseek-flash"))
-        assertTrue(line, line.contains("set on your PC"))
-        assertFalse("the phone must never claim it sets this", line.contains("Turn on"))
-        assertFalse("no switch words belong here", line.contains("tap to"))
-
-        val off = FocusPresets.Cloud(provider = "deepseek-flash", escalateOn = false, why = "")
-        val offLine = FocusPresets.cloudLine(off)
-        assertTrue(offLine, offLine.contains("off"))
-        assertTrue(offLine, offLine.contains("set on your PC"))
-
-        // The provider name is the PC's; a blank one must not leave a dangling "through".
-        val blank = FocusPresets.Cloud(provider = "", escalateOn = true, why = "")
-        assertFalse(FocusPresets.cloudLine(blank).contains("through"))
+    fun `the PC's real answers are read, choice by choice`() {
+        val off = requireNotNull(CloudHelp.parse(case("off")))
+        assertEquals("off", off.mode)
+        assertEquals(listOf("Off", "Ask every time", "Ask once per chat"), off.modes.map { it.words })
+        assertEquals(listOf("questions", "code", "writing"), off.rows.map { it.id })
+        assertTrue(off.routes.map { it.id }.contains("openrouter_zdr"))
+        val once = requireNotNull(CloudHelp.parse(case("once_per_chat")))
+        assertEquals("once_per_chat", once.mode)
+        assertEquals("never", once.rows.single { it.id == "code" }.level)
+        assertNull("an older PC's answer has no help block", CloudHelp.parse(JsonObject(emptyMap())))
     }
 
     @Test
-    fun `the plate draws the sentence from the view and no control`() {
+    fun `one change posts one field, and only sending less skips the stale hold`() {
+        assertEquals("""{"kind":"cloud_help","level":"off"}""", CloudHelp.body(CloudHelp.MAIN, level = "off"))
+        assertEquals("""{"kind":"code","route":"openai_direct"}""", CloudHelp.body("code", route = "openai_direct"))
+        assertTrue(CloudHelp.onlyLess("off", null))
+        assertTrue(CloudHelp.onlyLess("never", null))
+        assertFalse(CloudHelp.onlyLess("each_time", null))
+        assertFalse(CloudHelp.onlyLess(null, "openai_direct"))
+        assertEquals(CloudHelp.UPDATE, CloudHelp.said(404, null))
+        assertEquals(
+            "Not changed.",
+            CloudHelp.said(200, JarvisJson.parseToJsonElement("""{"ok":false,"message":"Not changed."}""") as JsonObject),
+        )
+    }
+
+    @Test
+    fun `the plate draws Cloud help where the PC offers the cloud`() {
         val plate = source("ui/screens/FocusPresetsPlate.kt")
         assertTrue(
-            "the plate never draws the PC's cloud state",
-            plate.contains("view.cloud?.let") && plate.contains("FocusPresets.cloudLine("),
+            "the plate never draws Cloud help",
+            plate.contains("if (view.cloud != null) CloudHelpSection(canAct)"),
         )
-        assertFalse(
-            "the phone must not draw a cloud switch",
-            plate.contains("Switch(") || plate.contains("Checkbox("),
-        )
+        val section = source("ui/screens/CloudHelpPlate.kt")
+        assertTrue("a pick must go through the runtime", section.contains("changeCloudHelpNow("))
+        assertTrue("a stale link must hold a looser pick", section.contains("canAct || CloudHelp.onlyLess"))
     }
 
-    // --- the phone holds no cloud write at all -------------------------------
+    // --- the phone's only cloud write is Cloud help ----------------------------
 
     @Test
-    fun `no phone source can turn cloud escalation on or off`() {
+    fun `no phone source uses the old escalate switch`() {
         val root = repoFile(main + "net/FocusPresets.kt").parentFile!!.parentFile!! // .../jarvis/client
         val offenders = root.walkTopDown()
             .filter { it.isFile && it.name.endsWith(".kt") }
@@ -158,7 +170,7 @@ class CloudParityTest {
             }
             .map { it.name }
             .toList()
-        assertTrue("a phone file holds a cloud write: $offenders", offenders.isEmpty())
+        assertTrue("a phone file holds the old cloud write: $offenders", offenders.isEmpty())
         // And the presets contract's ONE write stays the preset apply.
         assertEquals(
             "FocusPresets gained a second write route",

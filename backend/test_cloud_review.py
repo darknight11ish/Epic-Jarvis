@@ -248,12 +248,12 @@ def fresh(*, verdict=YES, on_gate=None, escalate=True, key=KEY, limit=5.0, http=
     for f in list(chatbot.glob("*")):
         if f.is_file():
             f.unlink()
-    for name in ("escalate-cloud.json", "lockdown.json"):
+    for name in ("escalate-cloud.json", "cloud-help.json", "lockdown.json"):
         p = _TMP / name
         if p.exists():
             p.unlink()
-    if escalate:
-        (_TMP / "escalate-cloud.json").write_text('{"on": true}', encoding="utf-8")
+    (_TMP / "cloud-help.json").write_text(
+        '{"mode": "%s"}' % ("each_time" if escalate else "off"), encoding="utf-8")
     API._HTTP = None
     API._reset_models_for_tests()
     if key:
@@ -892,9 +892,9 @@ def t_failures():
     # Standing cloud switch off / Lockdown: the existing egress gate refuses.
     r = fresh(escalate=False)
     p = CR.plan_cloud_review(make_request())
-    check("the standing cloud switch being off refuses the plan with the egress gate's words",
+    check("Cloud help Off refuses the plan with the egress gate's words",
           p["state"] == "refused" and p["error"] == "egress_blocked"
-          and "standing cloud switch" in p["why"] and not p["card"]
+          and "Cloud help is Off" in p["why"] and not p["card"]
           and r.cards == [] and r.reqs == [], str(p)[:260])
     r = fresh(escalate=True)
     (_TMP / "lockdown.json").write_text('{"on": true}', encoding="utf-8")
@@ -906,11 +906,11 @@ def t_failures():
     # A yes, then the egress gate refuses at send time: nothing leaves.
     r = fresh(verdict=YES)
     p = CR.plan_cloud_review(make_request())
-    (_TMP / "escalate-cloud.json").unlink()
+    (_TMP / "cloud-help.json").write_text('{"mode": "off"}', encoding="utf-8")
     out = CR.run(p, gate=r.gate)
     check("if the egress gate refuses after a yes, nothing is posted and the failure is plain",
           out["sent"] is False and out["state"] == "failed" and out["error"] == "egress_blocked"
-          and "standing cloud switch" in out["message"] and r.reqs == [], str(out)[:300])
+          and "Cloud help is Off" in out["message"] and r.reqs == [], str(out)[:300])
 
     # Provider HTTP errors: plain words, never the provider's body or the key.
     for status, word in ((500, "problem on its side"), (401, "did not accept the key"),

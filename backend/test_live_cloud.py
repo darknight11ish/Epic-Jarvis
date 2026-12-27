@@ -55,12 +55,18 @@ def check(name, cond, detail=""):
     print(f"{'ok   ' if cond else 'FAIL '} {name}" + (f"\n        {detail}" if detail and not cond else ""))
 
 
-def clean():
+def clean(mode="each_time"):
+    """A fresh Live, with Cloud help (the one main choice) saved as `mode`."""
     for f in (LC.SETTINGS_FILE, LC.SESSIONS_FILE, LC.USED_UP_FILE):
         try:
             (SCRATCH / f).unlink()
         except FileNotFoundError:
             pass
+    cloud_help(mode)
+
+
+def cloud_help(mode):
+    (SCRATCH / "cloud-help.json").write_text(json.dumps({"mode": mode}), encoding="utf-8")
 
 
 class Verdict:
@@ -170,7 +176,7 @@ def t_plan_turn_free():
     check("the free brain picks the first ready free service",
           out["route"] == "free" and out["service"]["pid"] == LC.FREE_BRAIN[0]["pid"], out)
     check("only the question's words leave", out["leaves"] == "the words of this one question", out)
-    check("standing approval does not ask", out["needs_card"] is False, out)
+    check("an old 'standing' value still asks", out["needs_card"] is True, out)
     out = LC.plan_turn(QUESTION, settings=s, key_saved=keys(False))
     check("with no keys saved it stays here and names the missing keys",
           out["route"] == "local" and "no Groq key" in out["why"], out)
@@ -203,7 +209,13 @@ def t_approval():
     out = LC.plan_turn(QUESTION, settings={"brain": "free", "approval": "each_time"}, key_saved=keys())
     check("'each_time' always asks", out["needs_card"] is True, out)
     LC.set_option("brain", "free", gate_check=Gate(True))
-    LC.set_option("approval", "once_per_session", gate_check=Gate(True))
+    code, got = LC.set_option("approval", "once_per_session", gate_check=Gate(True))
+    check("Live's own approval choice is gone: it points to Cloud help",
+          code == 409 and "Cloud help" in got["error"], got)
+    check("'Ask every time' reads as a tap each time", LC.setting("approval") == "each_time")
+    cloud_help("once_per_chat")
+    check("'Ask once per chat' reads as one tap per Live session",
+          LC.setting("approval") == "once_per_session")
     s = {"brain": "free", "approval": "once_per_session"}
     out = LC.plan_turn(QUESTION, settings=s, session=SESSION, key_saved=keys())
     check("'once_per_session' asks before the session's yes", out["needs_card"] is True, out)
@@ -217,7 +229,7 @@ def t_approval():
     check("the grant file holds no session id in plain text", SESSION not in raw)
     LC.end_session(SESSION)
     check("ending the session ends its yes", not LC.session_yes(SESSION))
-    LC.set_option("approval", "each_time")
+    cloud_help("each_time")
     code, got = LC.grant_session(SESSION)
     check("a session yes is refused when the setting asks each time", code == 409, got)
     clean()
@@ -250,12 +262,10 @@ def t_paid():
 def t_chat_rows():
     import jarvis_settings_registry as SR
     keys_ = {c.key: c for c in SR.CHOICE_SETTINGS}
-    for key in ("live_cloud_brain", "live_cloud_voice", "live_cloud_approval", "live_speak_up"):
+    for key in ("live_cloud_brain", "live_cloud_voice", "live_speak_up"):
         check(f"{key} is a named choice in the registry", key in keys_)
-    row = keys_.get("live_cloud_approval")
-    opts = row.options() if row else {}
-    check("approval can be said three ways",
-          {"each_time", "once_per_session", "standing"} <= set(opts.values()), opts)
+    check("Live has no approval choice of its own: Cloud help decides it",
+          "live_cloud_approval" not in keys_)
     clean()
     out = SR.set_live_cloud_brain("free") if hasattr(SR, "set_live_cloud_brain") else None
     check("the chat setter goes through the same door (a refused card changes nothing)",

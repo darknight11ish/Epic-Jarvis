@@ -11,8 +11,8 @@ TWO JOBS, AND THEY ARE DELIBERATELY DIFFERENT.
 
      <settings>/cloud-choice.json      which cloud service is chosen
                                        (jarvis_presets.CLOUD_CHOICE_FILE)
-     <settings>/escalate-cloud.json    the standing "offer hard questions
-                                       to the cloud" switch
+     <settings>/cloud-help.json        the main choice (Off, Ask every time,
+                                       Ask once per chat; jarvis_cloud_kinds)
      <settings>/chatbot/api-money.json the monthly money caps and the
                                        ledger of what has been spent
 
@@ -28,9 +28,9 @@ TWO JOBS, AND THEY ARE DELIBERATELY DIFFERENT.
      the service     jarvis_presets.apply_cloud  - the ONE `change_own_config`
                      card the Presets menu's Cloud row raises; the choice is
                      written only after that yes.
-     the switch      jarvis_presets.cloud_escalate - ON raises the same ONE
-                     card, OFF is instant (the existing rule), and ON with no
-                     service chosen is refused BEFORE a card.
+     the main choice jarvis_cloud_kinds.set_mode / set_row - up raises ONE
+                     card, down is instant. The old "escalation" sentences go
+                     through jarvis_presets.cloud_escalate (Ask every time / Off).
      the money cap   jarvis_chatbot_limits.change - the SAME door behind
                      `POST /api/chatbot/money`: raising the cap raises ONE card
                      at tier "ask" (Windows Hello on this PC or the asking
@@ -68,7 +68,6 @@ CHANGE = "cloud_settings_change"
 #: The settings files, spelled with their owners' own names when those modules
 #: are here (they are in every install) and with the same literals otherwise.
 CLOUD_CHOICE_FILE = "cloud-choice.json"
-CLOUD_ESCALATE_FILE = "escalate-cloud.json"
 MONEY_FILE = "api-money.json"
 
 #: The file words used in an answer: a bare file name, not a full path (a path
@@ -119,15 +118,6 @@ def _choice_path() -> Path:
         return Path(P._config_dir()) / str(name)
     except Exception:                                       # noqa: BLE001
         return _config_dir() / CLOUD_CHOICE_FILE
-
-
-def _switch_path() -> Path:
-    try:
-        import jarvis_presets as P
-        name = getattr(P, "CLOUD_ESCALATE_FILE", CLOUD_ESCALATE_FILE)
-        return Path(P._config_dir()) / str(name)
-    except Exception:                                       # noqa: BLE001
-        return _config_dir() / CLOUD_ESCALATE_FILE
 
 
 def _read_json(path: Path) -> tuple:
@@ -283,19 +273,63 @@ def provider_state() -> dict:
     return out
 
 
-def escalation_state() -> dict:
-    """The standing switch, from escalate-cloud.json. ON only when the file
-    says `"on": true`; absent, unreadable or corrupt all read as OFF, the same
-    fail-closed rule `jarvis_presets.escalate_on` keeps."""
-    path = _switch_path()
-    doc, why = _read_json(path)
-    return {"path": path, "exists": path.is_file(),
-            "on": isinstance(doc, dict) and doc.get("on") is True,
-            "error": why, "saved": _saved_words(path)}
-
-
 def _money_api():
     return _api()
+
+
+def _kinds():
+    try:
+        import jarvis_cloud_kinds as CK
+        return CK
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def money_line() -> str:
+    """"This month: $0.42 of $5.00." for the chosen service, or why not. ""
+    when the money record cannot be read."""
+    API = _money_api()
+    money = money_state()
+    if API is None or money.get("error"):
+        return ""
+    pid = _cap_service(money, provider_state().get("provider") or "")
+    if not pid:
+        return ("No monthly limit is set, so no paid cloud service is used."
+                if not money.get("limits") else "")
+    spent = (money.get("month_rows", {}).get(pid) or {}).get("dollars", 0.0)
+    return (f"This month: {_money_words(API, spent)} of "
+            f"{_money_words(API, money['limits'][pid])}.")
+
+
+def settings_words() -> str:
+    """Everything about cloud help in one reply."""
+    CK = _kinds()
+    if CK is None:
+        return "Cloud help is not set up on this PC."
+    st = CK.help_state()
+    mode = st["mode"]
+    bits = [f"Cloud help is \"{CK.MODE_WORDS[mode]}\". {CK.MODE_DETAIL[mode]}"]
+    if st["why"]:
+        bits.append(st["why"][0].upper() + st["why"][1:] + ".")
+    if st.get("moved"):
+        bits.append(st["moved"])
+    if mode != "off":
+        if st["service_name"]:
+            code_co = {"openrouter_zdr": "OpenRouter", "openai_direct": "OpenAI",
+                       "anthropic_direct": "Claude (Anthropic)"}.get(st["code_route"],
+                                                                    "no service")
+            bits.append(f"Questions go to {st['service_name']}, and code goes to "
+                        f"{code_co}.")
+        else:
+            bits.append("No cloud service is chosen yet (the Presets menu's Cloud row).")
+        for row in st["rows"]:
+            if row["level"] != "offer":
+                bits.append(f"{row['label']}: {row['level_words']}.")
+    if st["money"]:
+        bits.append(st["money"])
+    bits.append("Lockdown is on, so nothing is sent." if st["lockdown"]
+                else "Lockdown is off.")
+    return " ".join(bits)
 
 
 def money_state() -> dict:
@@ -403,21 +437,13 @@ def _default_cap_service() -> str:
     return _cap_service(money_state(), provider_state().get("provider") or "")
 
 
-def _sending_sentence(esc: dict) -> str:
-    """One honest sentence about what the standing switch does, from the file
-    read. ON means the cloud is offered; the owner still taps to send."""
-    if esc.get("on"):
-        return ("The standing switch is ON, so a hard question is offered to the cloud "
-                "without you asking, after every privacy check and the monthly cap. The "
-                "switch by itself sends nothing: you see the exact words and tap Send it.")
-    if esc.get("error"):
-        return ("Nothing is sent by itself: the switch file cannot be read, so it counts "
-                "as off and every cloud turn waits for your yes.")
-    if not esc.get("exists"):
-        return ("Nothing is sent by itself: no switch has been saved, so every cloud "
-                "turn waits for your yes.")
-    return ("Nothing is sent by itself: the switch is off, so every cloud turn waits "
-            "for your yes.")
+def _sending_sentence() -> str:
+    """One honest sentence about what cloud help does now."""
+    CK = _kinds()
+    if CK is None:
+        return "Nothing is sent by itself."
+    mode = CK.mode()
+    return f"Cloud help is \"{CK.MODE_WORDS[mode]}\": {CK.MODE_DETAIL[mode]}"
 
 
 # ---------------------------------------------------------------------------
@@ -448,12 +474,11 @@ def _provider_words() -> str:
                 f"\"switch to DeepSeek as my cloud provider\".")
     return (f"Your cloud service is {_who(pid)}. I read that from cloud-choice.json "
             f"({st['saved'] or 'no saved time readable'}). That is only a choice. "
-            f"{_sending_sentence(escalation_state())}")
+            f"{_sending_sentence()}")
 
 
 def _on_cloud_words() -> str:
     st = provider_state()
-    esc = escalation_state()
     if not st["provider"]:
         return ("No - this answer is written on this PC, and the cloud service is not "
                 "set up: cloud-choice.json " + ("is not there" if not st["exists"]
@@ -462,34 +487,22 @@ def _on_cloud_words() -> str:
     return (f"This answer is written on this PC, not by a cloud service. "
             f"{_who(st['provider'])} is chosen for hard questions (cloud-choice.json, "
             f"{st['saved'] or 'no saved time readable'}). "
-            f"{_sending_sentence(esc)}")
+            f"{_sending_sentence()}")
 
 
 def _escalation_words() -> str:
-    esc = escalation_state()
-    st = provider_state()
-    saved = esc.get("saved") or "no saved time readable"
-    if esc.get("on"):
-        who = (_company(st["provider"]) if st["provider"] else "the cloud service you chose")
-        tail = (f" For a hard question I offer {who} on my own and show you the exact "
-                f"words. They go, and money is spent, only when you tap Send it."
-                if st["provider"] else
-                " No cloud service is chosen, so there is nothing for it to send to "
-                "until one is picked in the Presets menu.")
-        return (f"Escalation is ON: escalate-cloud.json ({saved}) says on.{tail} "
-                f"{_NEVER_SENT} Every privacy check and the monthly cap still run "
-                f"first. Say \"turn escalation off\" to stop it.")
-    if not esc["exists"]:
-        head = ("No - escalation is off: escalate-cloud.json is not there, so no switch "
-                "has been saved.")
-    elif esc.get("error"):
-        head = (f"No - escalation is off: escalate-cloud.json is there but {esc['error']}, "
-                f"so it counts as off.")
-    else:
-        head = (f"No - escalation is off: escalate-cloud.json says off ({saved}).")
-    return (head + " Every cloud turn waits for your yes, and I never send anything to "
-            "the cloud by myself. (Even with the switch on, "
-            f"{_NEVER_SENT[0].lower() + _NEVER_SENT[1:]})")
+    CK = _kinds()
+    if CK is None:
+        return "No - cloud help is not set up on this PC."
+    mode = CK.mode()
+    if mode == "off":
+        return ("No - cloud help is Off, so nothing is sent to a cloud AI. Say \"turn "
+                "the cloud on\" to have it suggested again (one approval card).")
+    who = provider_state().get("provider")
+    who = _company(who) if who else "a cloud service once one is chosen"
+    return (f"Yes - cloud help is \"{CK.MODE_WORDS[mode]}\", for {who}. "
+            f"{CK.MODE_DETAIL[mode]} {_NEVER_SENT} Say \"turn the cloud off\" to "
+            "stop it at once.")
 
 
 def _cap_words() -> str:
@@ -567,24 +580,12 @@ def _spend_words() -> str:
 
 
 def _what_it_does_words() -> str:
-    esc = escalation_state()
-    st = provider_state()
-    saved = esc.get("saved") or "no saved time readable"
-    if not esc["exists"]:
-        source = "escalate-cloud.json is not there"
-    elif esc.get("error"):
-        source = f"escalate-cloud.json cannot be read ({esc['error']})"
-    else:
-        source = f"escalate-cloud.json, {saved}"
-    state = ("It is ON right now." if esc.get("on") else
-             "It is OFF right now." if not esc.get("error") else
-             "It cannot be read right now, so it counts as OFF.")
-    who = (_company(st["provider"]) if st["provider"] else "a cloud service once one is chosen")
-    return (f"The standing switch ({source}) is how you let a hard question go "
-            f"to {who} without a card for each one: I may then spend money and send "
-            f"that message's own words by myself. {_NEVER_SENT} Lockdown, every privacy "
-            "check and the monthly cap still run first, and turning it off makes every "
-            f"cloud turn wait for your yes again. {state}")
+    CK = _kinds()
+    if CK is None:
+        return "Cloud help is not set up on this PC."
+    modes = " ".join(f"\"{CK.MODE_WORDS[m]}\": {CK.MODE_DETAIL[m]}" for m in CK.MODES)
+    return (f"Cloud help is how a hard question may go to another company's AI. {modes} "
+            f"{_NEVER_SENT} Right now it is \"{CK.MODE_WORDS[CK.mode()]}\".")
 
 
 def answer(shape: str) -> str:
@@ -598,6 +599,8 @@ def answer(shape: str) -> str:
         return _escalation_words()
     if shape == "cap":
         return _cap_words()
+    if shape == "settings":
+        return settings_words()
     if shape == "spend":
         return _spend_words()
     if shape == "what_it_does":
@@ -651,6 +654,24 @@ def set_escalation(on: bool) -> tuple:
     except Exception as exc:                                # noqa: BLE001
         return 503, {"ok": False, "changed": False,
                      "error": f"the cloud switch could not be changed ({type(exc).__name__})"}
+
+
+def set_mode(mode: str) -> tuple:
+    """The main choice. Down at once; up raises ONE card."""
+    CK = _kinds()
+    if CK is None:
+        return 503, {"ok": False, "changed": False,
+                     "error": "the cloud settings are not set up on this PC"}
+    return CK.set_mode(mode)
+
+
+def set_row(row: str, level: str = None, route: str = None) -> tuple:
+    """One row's level, or where code goes. Down at once; up raises ONE card."""
+    CK = _kinds()
+    if CK is None:
+        return 503, {"ok": False, "changed": False,
+                     "error": "the cloud settings are not set up on this PC"}
+    return CK.set_row(row, level=level, route=route)
 
 
 def set_cap(dollars, *, provider: str = "", peer=None, local=None) -> tuple:
@@ -727,6 +748,11 @@ def change_words(kind: str, status, body, *, provider: str = "") -> str:
     provider and the standing switch runners in jarvis_quick.py already keep.
     """
     body = body if isinstance(body, dict) else {}
+    if kind in ("mode", "row", "route"):
+        said = str(body.get("message") or body.get("error") or "").strip()
+        if body.get("outcome") and body.get("changed") is not True:
+            return f"Not changed - the approval card was not approved ({body['outcome']})."
+        return said or "Nothing was changed."
     if kind == "provider":
         if status in (200, 202) and body.get("changed") is True:
             name = _company(str(body.get("provider") or provider))
@@ -860,7 +886,13 @@ _Q_SPEND = re.compile(
     r"|(?:what(?:'s|\s+is)|show\s+(?:me\s+)?)\s+(?:my\s+)?spending\s+"
     r"(?:this\s+month|so\s+far|summary|total|report)\b.*")
 
+_Q_SETTINGS = re.compile(
+    r"(?:what\s+(?:are|is)\s+|show\s+(?:me\s+)?|list\s+)?(?:my|the)\s+cloud\s+"
+    r"(?:help\s+)?settings?\b.*"
+    r"|what\s+is\s+(?:my\s+)?cloud\s+help\b(?:\s+set\s+to)?\s*\??")
+
 _Q_QUESTION_SHAPES = (
+    ("settings", _Q_SETTINGS),
     ("what_it_does", _Q_WHAT_IT_DOES),
     ("escalation", _Q_ESCALATION),
     ("on_cloud", _Q_ON_CLOUD),
@@ -924,6 +956,55 @@ _PROVIDER_CHANGE_NAMED = re.compile(
     r"|(?:switch|change|move|use|choose|pick|set)\s+(?:me\s+)?(?:over\s+)?"
     r"(?:to\s+)?(?P<name2>[a-z0-9][a-z0-9 .'-]{1,40}?)\s+(?:as|for)\s+"
     r"(?:my\s+|the\s+|our\s+)?(?:cloud\s+)?(?:provider|service|api)\s*\??$")
+
+
+_LEAD = r"(?:(?:please|hey atlas|atlas|can you|could you|from now on)[,\s]+)*"
+_END = r"(?:\s+(?:please|from now on|for me))?\s*[.!?]?"
+_CLOUD = r"(?:(?:the\s+)?cloud(?:\s+help)?)"
+_ROW_WORDS = {"questions": "questions", "hard questions": "questions",
+              "second tries": "questions", "code": "code", "coding": "code",
+              "research": "writing", "writing": "writing", "long writing": "writing",
+              "research and writing": "writing"}
+_ROW = "(?P<row>" + "|".join(sorted(map(re.escape, _ROW_WORDS), key=len, reverse=True)) + ")"
+_MODE_SHAPES = (
+    ("off", re.compile(_LEAD + r"(?:(?:turn|switch)\s+(?:off\s+" + _CLOUD + r"|" + _CLOUD
+                       + r"\s+off)|(?:set\s+)?" + _CLOUD + r"\s+(?:to\s+)?off|"
+                       r"never use the cloud)" + _END)),
+    ("each_time", re.compile(_LEAD + r"(?:(?:turn|switch)\s+(?:on\s+" + _CLOUD + r"|"
+                             + _CLOUD + r"\s+on)|(?:set\s+)?" + _CLOUD
+                             + r"\s+(?:to\s+)?ask (?:me )?every time|"
+                             r"ask (?:me )?every time (?:before using|about) the cloud)"
+                             + _END)),
+    ("once_per_chat", re.compile(_LEAD + r"(?:(?:set\s+)?" + _CLOUD + r"\s+(?:to\s+)?)?"
+                                 r"ask (?:me )?once per (?:chat|conversation)"
+                                 r"(?:\s+(?:before using|about|for) the cloud)?" + _END)),
+)
+_ROW_SHAPES = (
+    ("never", re.compile(_LEAD + r"(?:never|don'?t ever|stop using) (?:use )?the cloud for "
+                         + _ROW + _END)),
+    ("ask_me", re.compile(_LEAD + r"only use the cloud for " + _ROW
+                          + r" (?:when|if) i ask(?: you)?(?: for it)?" + _END)),
+    ("offer", re.compile(_LEAD + r"(?:suggest|offer) the cloud for " + _ROW
+                         + r"(?: again)?" + _END)),
+)
+_ROUTE_SHAPE = re.compile(_LEAD + r"send (?:my )?code to (?P<to>open\s?router|open\s?ai)"
+                          + _END)
+
+
+def _change_choice(form: str) -> Optional[dict]:
+    """A sentence that changes the main choice, a row or where code goes."""
+    for mode, shape in _MODE_SHAPES:
+        if shape.fullmatch(form):
+            return {"kind": "mode", "mode": mode}
+    for level, shape in _ROW_SHAPES:
+        m = shape.fullmatch(form)
+        if m:
+            return {"kind": "row", "row": _ROW_WORDS[m.group("row")], "level": level}
+    m = _ROUTE_SHAPE.fullmatch(form)
+    if m:
+        route = "openrouter_zdr" if "router" in m.group("to") else "openai_direct"
+        return {"kind": "route", "route": route}
+    return None
 
 
 def _change_escalation(form: str) -> Optional[dict]:
@@ -1020,7 +1101,7 @@ def prompt(normalized: str, raw: str = "") -> Optional[dict]:
     for form in forms:
         if len(form) > 400:
             continue
-        got = (_change_escalation(form) or _change_cap(form)
+        got = (_change_choice(form) or _change_escalation(form) or _change_cap(form)
                or _change_provider(form))
         if got is not None:
             got["intent"] = CHANGE

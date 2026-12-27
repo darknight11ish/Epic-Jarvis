@@ -1261,34 +1261,38 @@ def _private_turn() -> bool:
 
 
 def escalate_on() -> bool:
-    """Is the PC's own standing escalation switch ON?
-
-    ON only when the file says so, literally: absent, unreadable, corrupt or
-    holding anything but `"on": true` reads as OFF. That is the same
-    fail-closed shape `jarvis_auto_router`'s own switch keeps, and it is the
-    direction a privacy switch has to fail in. Never raises. A PRIVATE chat
-    always reads OFF (see `_private_turn`).
+    """Is cloud help ON at all? Since 2026-12-27 the old "escalate" switch is
+    the owner's one main choice (jarvis_cloud_kinds: "Off", "Ask every time",
+    "Ask once per chat"), and this answers "anything but Off". Every sender
+    that asked the old switch - the egress gate, chatbots, quiz grading, Live -
+    follows that choice through here. Anything unreadable reads as off, and a
+    PRIVATE chat always reads OFF (see `_private_turn`). Never raises.
     """
     if _private_turn():
         return False
     try:
-        import json
-        doc = json.loads(_escalate_path().read_text(encoding="utf-8"))
+        import jarvis_cloud_kinds as CK
+        return CK.mode() != "off"
     except Exception:
         return False
-    return isinstance(doc, dict) and doc.get("on") is True
 
 
 def escalate_why() -> str:
     """The plain sentence for `cloud.escalate.why` - "" when it is ON."""
     if escalate_on():
         return ""
-    return ("not turned on for this PC" if not _escalate_path().exists()
-            else "the setting on this PC cannot be read, so it stays off")
+    try:
+        import jarvis_cloud_kinds as CK
+        why = CK.mode_read()[2]
+    except Exception:
+        why = "the setting on this PC cannot be read, so it stays off"
+    return why or "Cloud help is Off"
 
 
 def _write_cloud_escalate(on: bool) -> bool:
-    """Save the switch. Atomic; False (and nothing changed) on any error."""
+    """Write the OLD switch file. Nothing in Atlas calls this any more: the one
+    main choice replaced it, and jarvis_cloud_kinds only reads the old file to
+    carry an older PC over. Kept so the suites can lay that file down."""
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
@@ -1321,18 +1325,12 @@ def _write_cloud_escalate(on: bool) -> bool:
 # in jarvis_agent.py, and the grant READS this file on every use, so a stale
 # in-memory grant cannot outlive an off.
 #
-# READ WHERE. `jarvis_router.github_mode_escalation()` is the ONLY reader that
-# decides anything, and it is consulted at gate 6 and nowhere else - so no
-# request body, header or client flag can reach it, and every privacy gate in
-# choose() has already had its chance to answer local. `jarvis_asks_first` and
-# `jarvis_agent` read it for the status/payload and for the fix-write grant;
-# neither can *set* it.
-#
-# WHY IT IS SEPARATE FROM `escalate-cloud.json` (an owner decision for the lead,
-# recorded in the design): reusing the cloud switch would make GitHub mode cover
-# every cloud-escalatable turn, which is wider than the owner asked for. This
-# one is consulted only for a GitHub-shaped turn (`github_shaped_turn`) and it
-# does not choose the service - the Presets menu's own Cloud row does.
+# NOTHING ABOUT THE CLOUD (2026-12-27). Until then this file was also a second
+# standing yes at the router's cloud gate. The owner's one "Cloud help" choice
+# replaced that: GitHub mode keeps its tools and its fewer cards, and a cloud
+# suggestion for a GitHub question follows Cloud help like any other question.
+# `jarvis_asks_first` and `jarvis_agent` read this file for the status payload
+# and the fix-write grant; neither can *set* it.
 GITHUB_MODE_FILE = "github-mode.json"
 
 
@@ -1533,14 +1531,14 @@ def cloud_state_line() -> str:
     if st["ready"]:
         return (f"The Cloud preset is set to {who}; its key is saved on this PC, but it "
                 f"cannot be used right now: {st['ready']} Nothing is sent to it.")
-    escalate = (" The standing escalation switch is ON, so a hard question may go there "
-                "without a per-question yes after every privacy gate; it is off at once."
+    escalate = (" Cloud help is on, so a hard question may be offered there; nothing "
+                "goes before the owner taps (under 'Ask once per chat', one tap covers "
+                "that kind for the rest of the chat)."
                 if st["escalate"] else
-                " The standing escalation switch is OFF, so each cloud turn needs the "
-                "owner's yes.")
+                " Cloud help is Off, so nothing is sent there.")
     return (f"The Cloud preset is set to {who}; its key is saved on this PC and it can be "
             f"used now. A question is sent there only when the owner allows it (the Try "
-            f"the cloud model button, a standing switch, or an explicit request), never "
+            f"the cloud model button, or an explicit request and their tap), never "
             f"with email, files, credentials, stored memory, a picture, a screen or a "
             f"tainted conversation. Choosing the preset alone sends nothing.{escalate} "
             f"The owner can ask in the chat itself, for example 'send this to the "
@@ -1640,30 +1638,6 @@ def _cloud_card_text(API, provider: str) -> str:
     return said
 
 
-def _escalate_card_text(API=None) -> str:
-    """The ONE card turning the standing switch ON raises.
-
-    Names the provider when one is chosen. The switch lets the cloud be
-    OFFERED without the owner asking; nothing goes before the exact words are
-    shown and tapped (2026-12-11), so the card says that, and what never goes.
-    """
-    provider = cloud_chosen()
-    who = "the cloud service you chose"
-    if provider:
-        try:
-            import jarvis_chatbot_api as _API
-            who = _API.PRESETS[provider].company
-        except Exception:
-            who = "the cloud service you chose"
-    return (f"Atlas may offer to send a hard question to {who} on its own. You see "
-            f"the exact words and tap Send it before anything goes. "
-            f"A file, a picture, your screen, a conversation that read outside text and "
-            f"a question using a listed private word still never leave this PC, and "
-            f"the monthly money limit still applies. A personal question written in "
-            f"ordinary words can still be offered, because the private check only knows "
-            f"a list of words, so read them before you tap.")
-
-
 def apply_cloud(*, provider="", gate_check=None) -> tuple:
     """Use ONE cloud provider after the owner's single `change_own_config` card.
 
@@ -1729,61 +1703,45 @@ def apply_cloud(*, provider="", gate_check=None) -> tuple:
 
 
 def cloud_escalate(*, on, gate_check=None) -> tuple:
-    """Turn the standing escalation switch on (ONE card) or off (at once).
-
-    ON is a LOOSENING - Jarvis may then spend money and send the owner's words
-    with no per-question yes - so it raises ONE `change_own_config` card and
-    writes nothing before that yes. OFF is a tightening and is instant, the
-    same asymmetry every other switch in this program keeps
-    (`set_web_search`: "OFF at once; ON raises the one approval card").
-
-    It refuses ON with no provider chosen, BEFORE a card: a standing yes to a
-    service that is not chosen cannot do anything, and a card for a setting
-    that cannot work would be a lie.
+    """The old "escalate" switch, now a door to the one main choice: ON means
+    "Ask every time" (ONE card when it was Off), OFF means "Off" (at once).
+    Kept for older apps, the chat sentences and the model's tool.
 
     Returns (http status, body). `card` says whether a card was raised, so an
     app can say "waiting for your click" instead of guessing.
     """
     want = bool(on)
-    now = escalate_on()
+    try:
+        import jarvis_cloud_kinds as CK
+    except Exception:
+        return 503, {"ok": False, "on": False, "changed": False, "card": False,
+                     "error": "the cloud settings are not set up on this PC",
+                     "escalate": {"on": False, "why": escalate_why()}}
+    now = CK.mode() != "off"
     if want == now:
         return 200, {"ok": True, "on": now, "changed": False, "card": False,
-                     "message": f"Escalation is already {'on' if want else 'off'}.",
+                     "message": f"Cloud help is already {'on' if want else 'off'}.",
                      "escalate": {"on": now, "why": escalate_why()}}
-    if want:
-        if not cloud_chosen():
-            return 409, {"ok": False, "on": False, "changed": False, "card": False,
-                         "error": ("no cloud service has been chosen on this PC yet - "
-                                   "pick one in the Presets menu first"),
-                         "escalate": {"on": False, "why": escalate_why()}}
-        words = _escalate_card_text()
-        verdict = (gate_check or _gate)(
-            # The card's detail carries the two keys the gate's card payload
-            # reads for the "what it costs" line (2026-11-06, Hermes borrow
-            # #7): this card can spend money on the chosen cloud service, and
-            # the service is named so the line can find its ledger. `text` stays
-            # the card's own words, unchanged.
-            CLOUD_ACTION, {"text": words, "costs_money": "cloud",
-                           "pid": cloud_chosen()},
-            "let Atlas offer hard questions to the cloud on its own")
-        if not getattr(verdict, "allowed", False):
-            return 200, {"ok": False, "on": now, "changed": False, "card": True,
-                         "outcome": str(getattr(verdict, "outcome", "refused")),
-                         "message": "Not turned on - Jarvis still asks before every cloud turn.",
-                         "escalate": {"on": now, "why": escalate_why()}}
-    if not _write_cloud_escalate(want):
-        return 503, {"ok": False, "on": now, "changed": False, "card": want,
-                     "error": ("the switch could not be saved on this PC; nothing was "
-                               "changed"),
-                     "escalate": {"on": now, "why": escalate_why()}}
-    return 200, {"ok": True, "on": want, "changed": True, "card": want,
-                 "message": ("Atlas may now offer a hard question to the cloud on its own. "
-                             "Nothing goes until you see the exact words and tap Send it. "
-                             "Files, pictures, your screen and questions with a listed "
-                             "private word still stay here."
-                             if want else
-                             "Jarvis asks before every cloud turn again."),
-                 "escalate": {"on": want, "why": escalate_why()}}
+    if want and not cloud_chosen():
+        return 409, {"ok": False, "on": False, "changed": False, "card": False,
+                     "error": ("no cloud service has been chosen on this PC yet - "
+                               "pick one in the Presets menu first"),
+                     "escalate": {"on": False, "why": escalate_why()}}
+    status, body = CK.set_mode("each_time" if want else "off",
+                               gate_check=gate_check or _gate)
+    body = dict(body)
+    body.pop("state", None)
+    on_now = CK.mode() != "off"
+    body.update({"on": on_now, "escalate": {"on": on_now, "why": escalate_why()}})
+    if body.get("changed"):
+        body["message"] = (
+            "Cloud help is now \"Ask every time\". Nothing goes until you see the "
+            "exact words and tap. Files, pictures, your screen and private "
+            "questions stay here." if want else
+            "Cloud help is Off: nothing is sent to a cloud AI.")
+    elif body.get("card"):
+        body["message"] = "Not turned on - cloud help stays Off."
+    return status, body
 
 
 def escalate_from_body(body) -> tuple:

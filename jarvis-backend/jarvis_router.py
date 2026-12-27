@@ -1072,103 +1072,19 @@ def cloud_lanes(lanes) -> list:
 LIVE_LANE = "jarvis-live-free"
 
 
-def standing_escalation() -> bool:
-    """Is the PC's own standing cloud switch ON? (`escalate-cloud.json`)
-
-    ONE OF THE TWO SOURCES OF A STANDING YES - and the point of both being here
-    is that no request body, no header and no client flag can reach either. The
-    owner turns this one on in the Presets menu, which raises ONE
-    `change_own_config` card (jarvis_presets.cloud_escalate); turning it off is
-    immediate. Absent, unreadable, corrupt, or a `jarvis_presets.py` that is not
-    there all read as OFF - a privacy switch fails closed.
-
-    THE SECOND SOURCE is `github_mode_escalation()` below (2026-11-25): full
-    GitHub mode's own `<settings>/github-mode.json`, written only after ITS one
-    PC-only `github_mode` card. It is deliberately a SEPARATE file rather than a
-    second flag in this one, because its scope is narrower: it is consulted at
-    gate 6 only for a GitHub-shaped turn (`github_shaped_turn`), while this
-    switch governs every cloud-escalatable turn. Reusing one file would have
-    made "full GitHub mode" a second whole-cloud switch, which is wider than
-    the owner asked for and would make its card's words false. Architecture:
-    docs/ARCHITECTURE.md's standing-permission paragraph names both grants and
-    says why the second one is GitHub-shaped only.
-
-    docs/DECISIONS.md's 2026-10-27 entry records that this reverses the
-    "no standing grant" rule of 2026-09-24; `choose()`'s own docstring still
-    describes the rule the gates follow, which has not changed.
-    """
+def _cloud_help_off() -> bool:
+    """Has the owner turned the one main choice "Off" (jarvis_cloud_kinds)?
+    Only a saved Off, or a saved choice that cannot be read: before any choice
+    is saved, a PC with no cloud service has no lane to offer anyway. False on
+    a PC without that module."""
     try:
-        import jarvis_presets
-    except Exception:
+        import jarvis_cloud_kinds as _ck
+    except ImportError:
         return False
     try:
-        return bool(jarvis_presets.escalate_on())
+        return bool(_ck.saved_off())
     except Exception:
-        return False
-
-
-def github_mode_escalation() -> bool:
-    """Is full GitHub mode ON for this PC? (`github-mode.json`, 2026-11-25)
-
-    THE SECOND SOURCE OF A STANDING YES, read from a file on THIS machine and
-    from nowhere else - the same shape as `standing_escalation()` above, and
-    the same fail-closed reading: absent, unreadable, corrupt, or a
-    `jarvis_presets.py` that is not there all read as OFF.
-
-    IT IS CONSULTED AT GATE 6 AND NOWHERE ELSE, after every privacy gate has
-    had its chance to answer local, and `choose()` pairs it with
-    `github_shaped_turn(query)` so it can only ever move a GitHub-shaped
-    question - never a tax question, a private one, or anything a gate above
-    refused. It is written only by `jarvis_asks_first.set_github_mode` after a
-    person approved ONE PC-only `github_mode` card; this function cannot write
-    it, and no request body, header or client flag reaches it.
-    """
-    try:
-        import jarvis_presets
-    except Exception:
-        return False
-    try:
-        return bool(jarvis_presets.github_mode_on())
-    except Exception:
-        return False
-
-
-#: What makes a turn "GitHub-shaped" for the second standing yes above.
-#:
-#: DELIBERATELY NARROW, and a false NEGATIVE is the safe direction: the turn
-#: then keeps the ordinary gate-6 rule (local, with the cloud offered) and
-#: costs the owner one click. A false POSITIVE would send a question nobody
-#: called a GitHub question to the cloud with no per-turn yes, so every word
-#: here names GitHub or a git/GitHub act, and nothing generic ("code", "fix",
-#: "review", "my project") is in the list. The `self_repo` gate above already
-#: sends questions about THIS PC's own repository local before gate 6, so what
-#: is left here is work on a repository the owner named.
-GITHUB_SHAPED = re.compile(
-    r"\bgithub\b"
-    r"|\bpull\s+requests?\b"
-    r"|\bprs?\b"
-    r"|\brepos?(?:itory|itories)?\b"
-    r"|\bbranch(?:es)?\b"
-    r"|\bcommits?\b"
-    r"|\bworkflows?\b"
-    r"|\brebase\b"
-    r"|\bmerge[ds]?\b"
-    r"|\bpush(?:ed|es)?\b"
-    r"|\bchecks?\b"
-    r"|\bcis?\b"
-    r"|\bissues?\b"
-    r"|\bfork(?:ed|s)?\b",
-    re.IGNORECASE)
-
-
-def github_shaped_turn(query) -> bool:
-    """Does this NEWEST message read as work on a GitHub repository?
-
-    Read only at gate 6, after every privacy gate. It never stores anything,
-    never lifts a refusal (it is only consulted once the turn has already
-    passed every gate above), and an empty message is not GitHub-shaped.
-    """
-    return bool(GITHUB_SHAPED.search(str(query or "")))
+        return True
 
 
 #: The phrases that count as the owner asking for the cloud IN THE MESSAGE.
@@ -1712,13 +1628,11 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
                                         fallback below applies to a coding turn
      4b. the kind's own setting      -> local with no offer when the kind
          (jarvis_cloud_kinds,            is set to "never"; a kind at "ask_me"
-          2026-12-19)                    ignores the two standing switches
+          2026-12-19)                    ignores an earlier chat's yes
       5. budget spent                -> local
       6. the owner has not said yes  -> local, with the cloud lane OFFERED
-         (a yes is the per-question click, the owner's "yes for this
-          session" for this kind in this conversation, the Presets standing
-          switch, full GitHub mode for a GitHub-shaped turn, or the phrase in
-          the message)
+         (a yes is the per-question tap, or under "Ask once per chat" an
+          earlier tap of the same kind in this conversation)
       otherwise                      -> the first cloud lane
 
     STAGE 1 AND THE 2-STRIKE PAIRING (2026-11-19, external review ruling 6.1).
@@ -1732,7 +1646,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     (`is_coding_turn`: the caller's tool-in-play answer, a coder model's name,
     or the Coding preset's own trigger words). It replaces NOTHING: every gate
     above gate 4 and both gates after it still run, the order is unchanged, and
-    gate 6 still demands the owner's yes / this PC's standing switch. So a
+    gate 6 still demands the owner's yes. So a
     private coding turn with two failures still answers here, and a turn with
     one failure keeps the stage-1 gate. The count is keyed by `conversation`,
     so a new conversation starts at zero; it holds counts only, never words.
@@ -1744,36 +1658,21 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     file's words can be anything - and because `cloud-one-turn.patch` keeps
     exactly the NEWEST user turn, which is where those words ride.
 
-     GATE 6, AND WHY THE DEFAULT IS "NO" (the owner's decision, 2026-09-24).
-     docs/ARCHITECTURE.md says cloud use is "per use, with permission ...
-     and asks. No standing grant." This function used to decide on its own:
-     any long, non-private question went to the first cloud lane, and the
-     owner saw a Cloud badge afterwards. Now a turn reaches a cloud lane only
-     when one of FOUR things says so, and even then gates 0-5 still apply, so
+     GATE 6, AND WHY THE DEFAULT IS "NO" (the owner's decisions, 2026-09-24 and
+     2026-12-22). This function used to decide on its own: any long,
+     non-private question went to the first cloud lane. Now a turn reaches a
+     cloud lane only on the owner's own yes, and even then gates 0-5 apply, so
      a yes can never carry a private or tainted turn out:
-       * `owner_said_yes=True` - the owner's own yes for this one question;
-       * the PC's own standing switch (`standing_escalation()`, the checkbox in
-         the Presets menu). The owner CHANGED the "no standing grant" rule on
-         2026-10-27 - docs/DECISIONS.md records it - and the switch is a file on
-         this PC raised by one `change_own_config` card. No request body, no
-         header and no client flag is consulted for it, so a stale page or a
-         phone cannot make a standing decision this PC has not made;
-       * the SECOND standing switch, full GitHub mode
-         (`github_mode_escalation()`, 2026-11-25): its own file on this PC,
-         raised by its own PC-only `github_mode` card, and consulted only for a
-         GitHub-shaped turn (`github_shaped_turn`). It never lifts a gate above
-         and never covers anything but GitHub-shaped work, so the card's words
-         stay true;
-       * the owner asking for the cloud in the message itself
-         (`explicit_escalation`), for THAT TURN only - nothing is stored.
-         This one also passes gate 4: an easy question the owner asked to be
-         sent is sent.
-     Without any of them the turn is answered here and `offer` names the lane
-     that could have answered, so an app can ask. Nothing learned, remembered
-     or configured sets the per-question yes.
-     The last three are "automatic" - no click - and the decision says so
-    (`Decision.auto`), so a cloud answer with no usable text in it is never
-    dressed up as an answer. See jarvis_chatbot_api.CloudAnswer.
+       * `owner_said_yes=True` - the owner's tap on the card that shows the
+         words; or
+       * under the main choice "Ask once per chat" (jarvis_cloud_kinds), an
+         earlier tap of the same kind of question in this conversation.
+     The old standing switches (the Presets "escalate" box and full GitHub
+     mode's cloud part) are gone (2026-12-27, docs/CLOUD-SETTINGS-DESIGN.md).
+     With "Cloud help: Off" nothing is offered at all (gate "cloud_off"). The
+     owner asking for the cloud in the message itself (`explicit_escalation`)
+     passes gate 4 and is offered with its words shown. Without a yes the turn
+     is answered here and `offer` names the lane that could have answered.
 
     Gate 2 (`is_private`) catches the WORD for a secret ("what's my api
     key"); gate 3 (`looks_like_a_secret`) catches the secret ITSELF pasted
@@ -1980,6 +1879,12 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         return local_decision(
             "needs_question",
             "you asked for the cloud without a question, so there is nothing to send")
+    # "Cloud help: Off" (2026-12-27, the owner's one main choice): nothing is
+    # offered and nothing is sent, Atlas Live included. Below the privacy gates,
+    # so their own reason is the one said.
+    if _cloud_help_off():
+        return local_decision("cloud_off", "Cloud help is Off on this PC, so nothing "
+                                           "goes to a cloud AI")
     # GATE 3c - ATLAS LIVE'S FREE CLOUD BRAIN (2026-12-19, the owner's picks).
     # `jarvis_presets.cloud_lanes()` offers Live's own lane, and only it, during
     # a spoken Live turn whose brain setting is not "local". Every gate above
@@ -2105,43 +2010,23 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
                 f"failed on this PC {strikes} times in this conversation")
     else:
         lead = f"complexity {c}"
-    # WHO SAID YES, and it can only ever be one of three (2026-10-27):
-    #   * `owner_said_yes` - the per-question click both apps already had
-    #     ("Try the cloud model"), unchanged;
-    #   * the PC's own standing switch (`standing_escalation()`, read from the
-    #     file on THIS machine and from nowhere else); or
-    #   * the owner asking for the cloud in the message itself
-    #     (`explicit_escalation`), for that one turn.
-    # All of them take effect only after every privacy gate has had its chance
-    # to return local, so none of them can lift a refusal: the order is still
-    # the policy (`asked` is read at gate 4, below those gates). The last two
-    # are auto-escalation - the owner did not click -
-    # so the decision says so (`auto`), and a cloud answer with nothing usable
-    # in it is never dressed up as one (jarvis_chatbot_api.CloudAnswer).
+    # WHO SAID YES, and since 2026-12-27 it is one of two:
+    #   * `owner_said_yes` - the per-question tap on the card that shows the
+    #     words; or
+    #   * under "Ask once per chat", an earlier tap of the same row in this
+    #     conversation (`kind_rule["session"]`), which ends after two hours, at
+    #     a restart or when a cloud setting changes.
+    # The old standing switch and GitHub mode no longer count as a yes. Asking
+    # for the cloud in the message (`explicit_escalation`) still passes gate 4
+    # and is offered with its words shown, unless the caller already showed them.
     clicked = owner_said_yes is True
-    # THE SESSION YES (2026-12-19, pick 2A): the owner answered an earlier
-    # offer of THIS kind in THIS conversation with "yes for this session", and
-    # it has not ended. It is his own yes, recorded, so it reads like the
-    # click: not automatic, and the words he typed are the words that go.
     session = False if clicked else bool(kind_rule.get("session"))
-    # A kind at "ask_me" goes only on the owner's own ask - the click, the
-    # session yes cannot apply to it, or the phrase in the message - so the
-    # two standing switches are not consulted for it.
+    # A kind at "ask_me" goes only on the owner's own ask.
     own_ask_only = kind_rule.get("level") == "ask_me"
-    # A click for THIS question is already the owner's yes, and calling a turn
-    # he chose "automatic" would change how a blank cloud answer is shown for
-    # it. So the standing switch is consulted only when he did not click.
-    standing = False if (clicked or session or own_ask_only) else standing_escalation()
-    # THE SECOND STANDING YES (2026-11-25, full GitHub mode). Consulted only
-    # when the first switch did not already say yes (one yes is enough), only
-    # when the owner did not click (see above), and only for a GitHub-shaped
-    # message: the mode's card says "a hard GitHub question may go to the
-    # cloud", so a tax question must keep the ordinary offer. `github_shaped_
-    # turn` is checked FIRST so the file is not even read on a non-GitHub turn.
-    github_standing = False if (clicked or session or standing or own_ask_only) else (
-        github_shaped_turn(query) and github_mode_escalation())
+    if own_ask_only:
+        session = False
     kind = str(kind_rule.get("kind") or "")
-    if not (clicked or session or standing or github_standing or asked):
+    if not (clicked or session or asked):
         d = local_decision(
             "offer", f"{lead}: {lane} could answer this, but the cloud is used "
                      f"only when you say yes for this question")
@@ -2153,7 +2038,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # "automatic" and never held again - even when the words say "send this to
     # the cloud" (2026-12-22: the tap was held a second time and nothing could
     # be sent).
-    auto = not clicked and bool(asked or standing or github_standing)
+    auto = not clicked and not session and bool(asked)
     # THE WORDS ARE SHOWN FIRST (2026-12-11 ruling: always, even with the
     # standing switch on). Only a caller that says `words_shown=True` has shown
     # the owner the exact words; anything else is held as an offer with
@@ -2179,19 +2064,24 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         why = f"{lead}, budget available, and you asked for the cloud in this message"
     elif clicked:
         why = f"{lead}, budget available, and you said yes for this question"
-    elif session:
-        why = (f"{lead}, budget available, and you said yes for this kind of "
-               f"question for this session")
-    elif github_standing:
-        why = (f"{lead}, budget available, and GitHub mode is on for this PC, so a "
-               f"GitHub question may go to the cloud once you have seen the words")
     else:
-        why = (f"{lead}, budget available, and cloud escalation is on for this PC "
-               f"in the Presets menu")
+        why = (f"{lead}, budget available, and you said yes for this kind of "
+               f"question in this chat (Ask once per chat)")
+    if clicked:
+        _note_tap(conversation, kind)
     _router_yes(lane)
     return Decision(lane, why, "escalate", c,
                     inject_memory=False, tainted=conversation_tainted, auto=auto,
                     kind=kind)
+
+
+def _note_tap(conversation, kind) -> None:
+    """Under "Ask once per chat" a tap covers the kind's row in this chat."""
+    try:
+        import jarvis_cloud_kinds as _ck
+        _ck.note_tap(conversation, kind)
+    except Exception:
+        pass
 
 
 def _router_yes(lane) -> None:

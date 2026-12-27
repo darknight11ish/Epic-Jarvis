@@ -118,8 +118,8 @@ object AsksFirst {
     const val GITHUB_MODE = "github_mode"
     const val GITHUB_MODE_TITLE = "GitHub mode"
     const val GITHUB_MODE_EFFECT =
-        "Offers all twenty GitHub tools, and lets a GitHub question go to the cloud " +
-            "without asking again. Asked in chat, turning it on also makes the fix loop ask " +
+        "Offers all twenty GitHub tools. " +
+            "Asked in chat, turning it on also makes the fix loop ask " +
             "once for that chat, not once per file. Merge, push, open PR, comment, re-run, " +
             "create a repo, labels, edit and review each keep their own card."
     const val GITHUB_MODE_WHERE =

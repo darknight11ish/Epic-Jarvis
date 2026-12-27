@@ -1069,7 +1069,7 @@ def t_the_egress_gate_decides_before_the_socket():
               "egress_blocked, in the gate's own words",
               out["ok"] is False and out["state"] == "egress_blocked"
               and out["error"].startswith("Nothing was sent")
-              and "cloud switch" in out["error"], out)
+              and "Cloud help" in out["error"], out)
         check("... the socket hook was never called, so nothing was sent",
               calls == [], calls)
         check("... the refusal carries no key", FAKE_TAVILY not in json.dumps(out))

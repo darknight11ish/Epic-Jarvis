@@ -17,9 +17,10 @@ WHAT IT DECIDES
   * A LOOPBACK address (127.0.0.1, anything in 127.0.0.0/8, localhost, ::1) is
     this PC talking to itself. It is ALWAYS allowed and needs no file read.
   * Any other address needs ALL THREE of these to say yes:
-      1. The standing cloud switch is ON: escalate-cloud.json in the Jarvis
-         settings folder says {"on": true}. Absent, unreadable or corrupt is
-         OFF. Read by jarvis_presets.escalate_on(), not read again here.
+      1. Cloud help is not "Off" (the owner's one main choice, 2026-12-27,
+         jarvis_cloud_kinds; it replaced the old "escalate" switch).
+         Unreadable or corrupt is Off. Read through
+         jarvis_presets.escalate_on(), not read again here.
       2. Lockdown is OFF. Read by jarvis_asks_first.lockdown_on(), whose own
          reading already fails closed (a damaged file reads as ON).
       3. The monthly money cap in chatbot/api-money.json is readable, set for
@@ -199,6 +200,16 @@ def keep_router_yes():
         _ROUTER_YES.set(before)
 
 
+def _cloud_help_saved_off() -> bool:
+    """A saved "Off" (or a saved choice that cannot be read). The main chat
+    already has the router's yes, so only that stops it here."""
+    try:
+        import jarvis_cloud_kinds as CK
+        return CK.saved_off()
+    except Exception:
+        return True
+
+
 def _refuse(reason: str, words: str, **where) -> Decision:
     return Decision(False, reason, words, **where)
 
@@ -284,7 +295,7 @@ def check_egress(caller, target_url, payload, surface,
       1. Is this PC itself (loopback)? Then yes, always.
       2. Has the caller declared that this stays on the PC? Then no.
       3. Is Lockdown on? Then no.
-      4. Is the standing cloud switch on? If not, no.
+      4. Is Cloud help anything but Off (the owner's one main choice)? If not, no.
       5. Does the monthly cap for the service allow it? If not, no.
     Every step after the first must say yes; the first no is the answer.
     """
@@ -346,18 +357,23 @@ def check_egress(caller, target_url, payload, surface,
             on = True
         else:
             on = None
-        # 4. The standing cloud switch. Absent, unreadable or corrupt is OFF.
+        # 4. "Cloud help" (the owner's one main choice, 2026-12-27): Off, or
+        # unreadable, stops every send, the main chat's included.
+        # The main chat already has the router's yes for this turn (on), so
+        # only "Off" can stop it here; every other sender asks the switch.
         try:
-            import jarvis_presets as presets
-            on = on or bool(presets.escalate_on())
+            if on:
+                help_on = not _cloud_help_saved_off()
+            else:
+                import jarvis_presets as presets
+                help_on = bool(presets.escalate_on())
         except Exception:
             return _refuse(CONFIG_UNREADABLE, _CANNOT_READ, **where)
-        if not on:
+        if not help_on:
             return _refuse(ESCALATE_OFF,
-                           "Nothing was sent: Jarvis only uses a cloud service when the "
-                           "standing cloud switch is on, and this PC's switch is off or "
-                           "cannot be read. You can turn it on in the Presets menu, under "
-                           "Cloud.", **where)
+                           "Nothing was sent: Cloud help is Off, or cannot be read, on "
+                           "this PC. You can change it in Settings, under Cloud help.",
+                           **where)
 
         # The owner's own ChatGPT plan: no money per message (see
         # PLAN_USAGE_CALLERS), over https only.

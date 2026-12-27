@@ -1,36 +1,15 @@
 #!/usr/bin/env python3
-"""test_github_mode_router.py - full GitHub mode's second standing yes, read at
-gate 6 and nowhere else, for a GitHub-shaped turn and nothing else.
+"""test_github_mode_router.py - full GitHub mode changes nothing about what may
+go to a cloud AI.
 
     py -3 -B backend/test_github_mode_router.py
 
-THE OWNER'S ASK, verbatim (2026-11-25): full GitHub mode "can be enabled in chat
-or settings and forwards anything necessary to the cloud api"; "activating
-github mode needs a card"; "in github mode i still want the local ai model to do
-as much work as possible though".
-
-WHAT THIS SUITE PINS, each one a separate way it can regress:
-
-  1. THE READER IS THE FILE AND ONLY THE FILE: `github-mode.json` on this PC.
-     A request body, an extra keyword or a client flag cannot set it.
-  2. IT IS CONSULTED AT GATE 6 AND NOWHERE ELSE: with the mode ON, a short
-     GitHub question still answers local at the complexity gate, a GitHub
-     question whose budget is spent still answers local at the budget gate, and
-     the reason on an escalated turn names GitHub mode.
-  3. IT IS GITHUB-SHAPED ONLY: a hard question that is not about GitHub keeps
-     the ordinary offer, even with the mode on.
-  4. EVERY PRIVACY GATE STILL WINS: Lockdown, a tainted chat, a picture, an
-     attached file, the screen's words, a private topic and a pasted secret each
-     answer local BEFORE gate 6, with the mode on.
-  5. IT DOES NOT TURN ON THE CLOUD SWITCH: the two standing yeses are separate
-     files, and this one changes nothing about `escalate-cloud.json`.
-  6. THE LOCAL MODEL STILL DOES THE WORK: the mode changes no gate above gate 6 -
-     a GitHub-shaped question under the threshold, and a coding turn with fewer
-     than two local failures, both stay local.
-
-No network and no model: `jarvis_router.choose()` is the real shipped module,
-and the settings folder is a temporary one. The budget is the one thing stood
-in, because a spent day's ledger would otherwise have to be written.
+From 2026-11-25 to 2026-12-27 GitHub mode was also a second standing yes at the
+router's cloud gate. The owner's one "Cloud help" setting removed that: GitHub
+mode keeps its tools and its fewer cards, and a GitHub question is offered to
+the cloud (or kept here) exactly like any other question. No network and no
+model: `jarvis_router.choose()` is the real shipped module, and the settings
+folder is a temporary one.
 """
 from __future__ import annotations
 
@@ -114,101 +93,42 @@ class SpentBudget:
 
 
 def fresh():
-    for p in (P._github_mode_path(), P._escalate_path()):
+    for p in (P._github_mode_path(), _TMP / "cloud-help.json"):
         try:
             p.unlink()
         except OSError:
             pass
 
 
-# --------------------------------------------------------------------------
-#   1. The reader is the file, and only the file
-# --------------------------------------------------------------------------
-
-def t_the_reader_is_the_file_and_only_the_file():
+def t_the_mode_changes_no_answer_at_all():
     fresh()
-    check("absent file: off", RT.github_mode_escalation() is False)
-    P._github_mode_path().write_text("not json", encoding="utf-8")
-    check("unreadable file: off", RT.github_mode_escalation() is False)
-    P._github_mode_path().write_text('{"on": 1}', encoding="utf-8")
-    check("anything but the boolean true: off",
-          RT.github_mode_escalation() is False)
-    P._github_mode_path().write_text('{"on": true}', encoding="utf-8")
-    check("the boolean true, and only that, is on",
-          RT.github_mode_escalation() is True)
-    # A stale body or an extra keyword cannot turn it on or off.
-    fresh()
-    d = choose(GH, github_mode=True, github_mode_file=True, requested_cloud=True)
-    check("a request body/keyword cannot turn it on: the ordinary offer stands",
-          d.gate == "offer" and d.auto is False, (d.gate, d.auto))
+    off = [choose(q) for q in (GH, HARD, SHORT_GH)]
     P.write_github_mode(True)
-    d = choose(GH, github_mode=False, cloud_mode_off=True)
-    check("... and cannot turn it off either: the file still decides",
-          d.gate == "escalate" and d.auto is True, (d.gate, d.auto))
-    fresh()
+    try:
+        on = [choose(q) for q in (GH, HARD, SHORT_GH)]
+        for q, x, y in zip((GH, HARD, SHORT_GH), off, on):
+            check(f"mode on or off, the same decision: {q[:30]!r}",
+                  (x.gate, x.lane, x.offer, x.auto) == (y.gate, y.lane, y.offer, y.auto),
+                  (x.as_dict(), y.as_dict()))
+        check("... a hard GitHub question is only offered",
+              on[0].gate == "offer" and on[0].auto is False, on[0].as_dict())
+        check("... and no reason names GitHub mode",
+              all("GitHub mode" not in d.reason for d in on), [d.reason for d in on])
+        check("the router has no reader of the mode file",
+              not hasattr(RT, "github_mode_escalation")
+              and not hasattr(RT, "github_shaped_turn"))
+        helpfile = _TMP / "cloud-help.json"
+        helpfile.write_text('{"mode": "off"}', encoding="utf-8")
+        d = choose(GH, owner_said_yes=True)
+        check("with Cloud help Off, the mode sends nothing",
+              P.escalate_on() is False and d.gate == "cloud_off", d.as_dict())
+        helpfile.unlink()
+        d = choose(GH, owner_said_yes=True)
+        check("his own tap still sends it", d.gate == "escalate" and d.auto is False,
+              d.as_dict())
+    finally:
+        fresh()
 
-
-# --------------------------------------------------------------------------
-#   2. Gate 6, and nowhere else
-# --------------------------------------------------------------------------
-
-def t_it_moves_gate_six_and_only_gate_six():
-    fresh()
-    d = choose(GH)
-    check("mode off: a GitHub question gets the ordinary offer",
-          d.gate == "offer" and d.auto is False, (d.gate, d.auto))
-    P.write_github_mode(True)
-    d = choose(GH)
-    check("mode on: the SAME question escalates, and says why",
-          d.gate == "escalate" and d.auto is True
-          and "GitHub mode is on" in d.reason, (d.gate, d.auto, d.reason))
-    check("... and it names the one lane", d.lane == "jarvis-escalate", d.lane)
-    d = choose(SHORT_GH)
-    check("a SHORT GitHub question still answers local at the complexity gate",
-          d.gate == "complexity" and d.auto is False, (d.gate, d.reason))
-    d = choose(GH, budget=SpentBudget())
-    check("a spent budget still answers local before gate 6",
-          d.gate == "budget" and d.auto is False, (d.gate, d.reason))
-    d = choose(HARD)
-    check("a hard question that is NOT about GitHub keeps the ordinary offer",
-          d.gate == "offer" and d.auto is False, (d.gate, d.auto))
-    fresh()
-
-
-# --------------------------------------------------------------------------
-#   3. GitHub-shaped only
-# --------------------------------------------------------------------------
-
-SHAPED = (
-    "why did the merge of pull request 44 fail",
-    "rebasing this branch onto main, what are the trade-offs",
-    "explain the CI checks on owner/repo in detail",
-    "which workflow runs failed on that repository",
-    "review the diff in this pull request",
-    "what does the issue say",
-    "push the commits to that branch",
-    "why is github slow today",
-)
-NOT_SHAPED = (
-    "what is the weather like in Paris today",
-    "explain in detail how compound interest works",
-    "book me a flight to Rome",
-    "what is the capital of Australia",
-    "",
-)
-
-
-def t_github_shaped_is_narrow():
-    for text in SHAPED:
-        check(f"GitHub-shaped: {text[:38]!r}", RT.github_shaped_turn(text) is True)
-    for text in NOT_SHAPED:
-        check(f"not GitHub-shaped: {text[:38]!r}",
-              RT.github_shaped_turn(text) is False)
-
-
-# --------------------------------------------------------------------------
-#   4. Every privacy gate still wins, with the mode on
-# --------------------------------------------------------------------------
 
 def t_every_privacy_gate_still_answers_local_with_the_mode_on():
     fresh()
@@ -217,7 +137,7 @@ def t_every_privacy_gate_still_answers_local_with_the_mode_on():
         real_lockdown = RT.lockdown_on
         RT.lockdown_on = lambda: True
         try:
-            d = choose(GH)
+            d = choose(GH, owner_said_yes=True)
             check("Lockdown: local, unconditionally", d.gate == "lockdown", d.gate)
         finally:
             RT.lockdown_on = real_lockdown
@@ -228,71 +148,16 @@ def t_every_privacy_gate_still_answers_local_with_the_mode_on():
             ("screen", dict(has_screen=True)),
         )
         for gate, kw in cases:
-            d = choose(GH, **kw)
+            d = choose(GH, owner_said_yes=True, **kw)
             check(f"{gate}: local, before gate 6", d.gate == gate, d.gate)
-        d = choose("What is my bank password? " + GH)
+        d = choose("What is my bank password? " + GH, owner_said_yes=True)
         check("private topic: local", d.gate == "private", d.gate)
-        d = choose("merge PR 44 with sk-live-0123456789abcdef0123456789abcdef")
+        d = choose("merge PR 44 with sk-live-0123456789abcdef0123456789abcdef",
+                   owner_said_yes=True)
         check("a pasted secret: local", d.gate == "secret", d.gate)
-        d = choose("merge the pull request in my own repository")
+        d = choose("merge the pull request in my own repository", owner_said_yes=True)
         check("a question about this PC's own repository: local at self_repo",
               d.gate == "self_repo", d.gate)
-    finally:
-        fresh()
-
-
-# --------------------------------------------------------------------------
-#   5. The two standing yeses are separate
-# --------------------------------------------------------------------------
-
-def t_it_does_not_turn_on_the_cloud_switch():
-    fresh()
-    P.write_github_mode(True)
-    check("GitHub mode on does NOT turn on the Presets cloud switch",
-          P.escalate_on() is False and RT.standing_escalation() is False)
-    check("... and the two files are different files",
-          P._github_mode_path() != P._escalate_path())
-    check("... the cloud switch alone does not make a non-GitHub question escape "
-          "either", choose(HARD).gate == "offer")
-    P.write_github_mode(False)
-    P._write_cloud_escalate(True)
-    try:
-        d = choose(HARD)
-        check("the cloud switch, by contrast, covers every hard question",
-              d.gate == "escalate" and "cloud escalation is on" in d.reason,
-              (d.gate, d.reason))
-        d = choose(SHORT_GH)
-        check("... and still only at gate 6", d.gate == "complexity", d.gate)
-    finally:
-        fresh()
-
-
-# --------------------------------------------------------------------------
-#   6. The local model still does the work
-# --------------------------------------------------------------------------
-
-def t_the_local_model_still_does_as_much_as_it_can():
-    fresh()
-    P.write_github_mode(True)
-    try:
-        threshold = float(RT._cfg("routing", "complexity_threshold", 0.40) or 0.40)
-        check("CONTROL: the threshold was not lowered by the mode",
-              threshold == 0.40, threshold)
-        d = choose("merge this pull request", coding=True)
-        check("a coding GitHub turn with no local failures stays local",
-              d.gate == "complexity", (d.gate, d.reason))
-        RT.note_local_failure("gh-chat")
-        d = choose("merge this pull request", coding=True, conversation="gh-chat")
-        check("... with ONE local failure it still stays local",
-              d.gate == "complexity", (d.gate, d.reason))
-        RT.note_local_failure("gh-chat")
-        d = choose("merge this pull request", coding=True, conversation="gh-chat")
-        check("... and only with TWO does the existing fallback pass it on",
-              d.gate == "escalate" and "failed on this PC 2 times" in d.reason,
-              (d.gate, d.reason))
-        check("... the fallback's own reason is still on the decision, and it is "
-              "marked automatic (the mode's yes and the fallback can both apply)",
-              d.auto is True and "failed on this PC 2 times" in d.reason, d.reason)
     finally:
         fresh()
 

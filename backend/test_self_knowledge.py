@@ -479,7 +479,7 @@ def the_two_new_pairs_follow_their_real_reads():
             False, "")
         on = said("does cloud escalation send my private stuff")
         check("with the cloud switch ON and no taint, the answer says a question may go",
-              "standing escalation switch is ON" in on
+              "Cloud help is on" in on
               and "no taint is latched" in on, on[:500])
         check("... and still says private material stays on this PC",
               "stays on this PC" in on or "stay on the local model" in on, on[:500])
@@ -493,9 +493,12 @@ def the_two_new_pairs_follow_their_real_reads():
         check("... which is a different answer from the untainted one",
               latched != on, f"{latched[:120]!r} / {on[:120]!r}")
         escalate.write_text(json.dumps({"on": False}), encoding="utf-8")
+        cloud_help = escalate.parent / "cloud-help.json"
+        cloud_help.write_text(json.dumps({"mode": "off"}), encoding="utf-8")
         off = said("does cloud escalation send my private stuff")
-        check("with the cloud switch OFF the answer says every cloud turn needs a yes",
-              "switch is OFF" in off or "No cloud service is chosen" in off, off[:400])
+        cloud_help.unlink()
+        check("with Cloud help Off the answer says nothing is sent",
+              "Cloud help is Off" in off or "No cloud service is chosen" in off, off[:400])
         check("... and the row's own one-line interaction protects the same block",
               "local-only" in Q._pair_cloud_privacy_conflict(
                   Q._pair_cloud_privacy_read()),

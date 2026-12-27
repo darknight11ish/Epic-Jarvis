@@ -2103,6 +2103,14 @@ def start(s: Session, *, deps: Optional[Deps] = None, wait: bool = False) -> tup
     d = deps or DEPS
     if s.problem:
         return 400, {"ok": False, "error": s.problem, "session": s.id}
+    if goes_out(s.chatbot):
+        try:
+            import jarvis_cloud_kinds as CK
+            off = CK.blocked_words()
+        except Exception:                                     # noqa: BLE001
+            off = ""
+        if off:
+            return 409, {"ok": False, "error": off, "session": s.id}
     with _LOCK:
         if any(_live(x) for x in _SESSIONS.values() if x is not s) or _other_busy():
             return 409, {"ok": False, "error": "another chatbot conversation is still "

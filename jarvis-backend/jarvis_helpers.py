@@ -968,6 +968,8 @@ def cloud_offer(helper_kind: str) -> dict:
         return no("files stay on this PC, so this mini agent never asks the cloud")
     try:
         import jarvis_cloud_kinds as CK
+        if CK.blocked_words():
+            return no("Cloud help is Off on this PC; you can change it under Cloud help")
         if CK.level_for(kind) == "never":
             return no(f"cloud help for {CK.LABELS[kind].lower()} is set to Never on this PC")
         problem = CK.route_problem(kind)

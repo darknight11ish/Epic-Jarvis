@@ -1,0 +1,1 @@
+- **2026-12-27 — One cloud help setting, built:** the owner pressed "Build all of it" on the question of which cloud settings work to do next, so the design approved on 2026-12-22 (`docs/CLOUD-SETTINGS-DESIGN.md`) is built. There is no standing yes to the cloud any more: the escalate switch, GitHub mode's cloud forwarding and Live's "standing" choice are removed. Rules: none.

@@ -1,0 +1,700 @@
+{
+  "cases": {
+    "each_time": {
+      "amounts": [
+        {
+          "id": "slice",
+          "words": "Only the failing test and the functions it touches"
+        },
+        {
+          "id": "full",
+          "words": "The whole change, redacted"
+        }
+      ],
+      "file": "cloud-kinds.json",
+      "help": {
+        "code_route": "openrouter_zdr",
+        "lockdown": false,
+        "mode": "each_time",
+        "modes": [
+          {
+            "detail": "Nothing is sent to a cloud AI, by anything.",
+            "id": "off",
+            "words": "Off"
+          },
+          {
+            "detail": "Atlas may suggest the cloud. Nothing goes until you see the exact words and tap.",
+            "id": "each_time",
+            "words": "Ask every time"
+          },
+          {
+            "detail": "You see the words and tap for the first one. Later questions of that kind in the same chat go without showing you the words first, for up to 2 hours.",
+            "id": "once_per_chat",
+            "words": "Ask once per chat"
+          }
+        ],
+        "money": "No monthly limit is set, so no paid cloud service is used.",
+        "moved": "",
+        "readable": true,
+        "routes": [
+          {
+            "id": "openrouter_zdr",
+            "words": "OpenRouter, keeping nothing (zero data retention)"
+          },
+          {
+            "id": "openai_direct",
+            "words": "OpenAI's own API (no training; kept up to 30 days for abuse checks)"
+          },
+          {
+            "id": "anthropic_direct",
+            "words": "Claude's own API (no training; deleted within 30 days)"
+          }
+        ],
+        "rows": [
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "questions",
+            "label": "Questions (and second tries)",
+            "level": "offer",
+            "level_words": "Suggest it"
+          },
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "code",
+            "label": "Code (review, debugging, planning)",
+            "level": "offer",
+            "level_words": "Suggest it"
+          },
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "writing",
+            "label": "Research and long writing",
+            "level": "ask_me",
+            "level_words": "Only when I ask"
+          }
+        ],
+        "service": "deepseek_api",
+        "service_name": "DeepSeek",
+        "why": ""
+      },
+      "kinds": [
+        {
+          "code": false,
+          "default": "offer",
+          "id": "question",
+          "label": "Hard questions",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "offer",
+          "id": "second_try",
+          "label": "Second try after a failed answer",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "code_review",
+          "label": "Code review",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "route": "openrouter_zdr",
+          "route_ready": false,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "debugging",
+          "label": "Debugging",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "route": "openrouter_zdr",
+          "route_ready": false,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "planning",
+          "label": "Planning a code change",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "route": "openrouter_zdr",
+          "route_ready": false,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "ask_me",
+          "id": "research",
+          "label": "Research",
+          "level": "ask_me",
+          "level_words": "Only when I ask",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "ask_me",
+          "id": "writing",
+          "label": "Long writing",
+          "level": "ask_me",
+          "level_words": "Only when I ask",
+          "session_ok": false
+        }
+      ],
+      "levels": [
+        {
+          "id": "never",
+          "words": "Never"
+        },
+        {
+          "id": "ask_me",
+          "words": "Only when I ask"
+        },
+        {
+          "id": "offer",
+          "words": "Offer with a card"
+        }
+      ],
+      "readable": true,
+      "routes": [
+        {
+          "id": "openrouter_zdr",
+          "service": "openrouter_api",
+          "words": "OpenRouter, keeping nothing (zero data retention)"
+        },
+        {
+          "id": "openai_direct",
+          "service": "openai_api",
+          "words": "OpenAI's own API (no training; kept up to 30 days for abuse checks)"
+        },
+        {
+          "id": "anthropic_direct",
+          "service": "anthropic_api",
+          "words": "Claude's own API (no training; deleted within 30 days)"
+        }
+      ],
+      "service": "deepseek_api",
+      "session_minutes": 120,
+      "why": ""
+    },
+    "off": {
+      "amounts": [
+        {
+          "id": "slice",
+          "words": "Only the failing test and the functions it touches"
+        },
+        {
+          "id": "full",
+          "words": "The whole change, redacted"
+        }
+      ],
+      "file": "cloud-kinds.json",
+      "help": {
+        "code_route": "openrouter_zdr",
+        "lockdown": false,
+        "mode": "off",
+        "modes": [
+          {
+            "detail": "Nothing is sent to a cloud AI, by anything.",
+            "id": "off",
+            "words": "Off"
+          },
+          {
+            "detail": "Atlas may suggest the cloud. Nothing goes until you see the exact words and tap.",
+            "id": "each_time",
+            "words": "Ask every time"
+          },
+          {
+            "detail": "You see the words and tap for the first one. Later questions of that kind in the same chat go without showing you the words first, for up to 2 hours.",
+            "id": "once_per_chat",
+            "words": "Ask once per chat"
+          }
+        ],
+        "money": "No monthly limit is set, so no paid cloud service is used.",
+        "moved": "",
+        "readable": true,
+        "routes": [
+          {
+            "id": "openrouter_zdr",
+            "words": "OpenRouter, keeping nothing (zero data retention)"
+          },
+          {
+            "id": "openai_direct",
+            "words": "OpenAI's own API (no training; kept up to 30 days for abuse checks)"
+          },
+          {
+            "id": "anthropic_direct",
+            "words": "Claude's own API (no training; deleted within 30 days)"
+          }
+        ],
+        "rows": [
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "questions",
+            "label": "Questions (and second tries)",
+            "level": "offer",
+            "level_words": "Suggest it"
+          },
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "code",
+            "label": "Code (review, debugging, planning)",
+            "level": "offer",
+            "level_words": "Suggest it"
+          },
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "writing",
+            "label": "Research and long writing",
+            "level": "ask_me",
+            "level_words": "Only when I ask"
+          }
+        ],
+        "service": "",
+        "service_name": "",
+        "why": ""
+      },
+      "kinds": [
+        {
+          "code": false,
+          "default": "offer",
+          "id": "question",
+          "label": "Hard questions",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "offer",
+          "id": "second_try",
+          "label": "Second try after a failed answer",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "code_review",
+          "label": "Code review",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "route": "openrouter_zdr",
+          "route_ready": false,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "debugging",
+          "label": "Debugging",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "route": "openrouter_zdr",
+          "route_ready": false,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "planning",
+          "label": "Planning a code change",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "route": "openrouter_zdr",
+          "route_ready": false,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "ask_me",
+          "id": "research",
+          "label": "Research",
+          "level": "ask_me",
+          "level_words": "Only when I ask",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "ask_me",
+          "id": "writing",
+          "label": "Long writing",
+          "level": "ask_me",
+          "level_words": "Only when I ask",
+          "session_ok": false
+        }
+      ],
+      "levels": [
+        {
+          "id": "never",
+          "words": "Never"
+        },
+        {
+          "id": "ask_me",
+          "words": "Only when I ask"
+        },
+        {
+          "id": "offer",
+          "words": "Offer with a card"
+        }
+      ],
+      "readable": true,
+      "routes": [
+        {
+          "id": "openrouter_zdr",
+          "service": "openrouter_api",
+          "words": "OpenRouter, keeping nothing (zero data retention)"
+        },
+        {
+          "id": "openai_direct",
+          "service": "openai_api",
+          "words": "OpenAI's own API (no training; kept up to 30 days for abuse checks)"
+        },
+        {
+          "id": "anthropic_direct",
+          "service": "anthropic_api",
+          "words": "Claude's own API (no training; deleted within 30 days)"
+        }
+      ],
+      "service": "",
+      "session_minutes": 120,
+      "why": ""
+    },
+    "once_per_chat": {
+      "amounts": [
+        {
+          "id": "slice",
+          "words": "Only the failing test and the functions it touches"
+        },
+        {
+          "id": "full",
+          "words": "The whole change, redacted"
+        }
+      ],
+      "file": "cloud-kinds.json",
+      "help": {
+        "code_route": "openrouter_zdr",
+        "lockdown": false,
+        "mode": "once_per_chat",
+        "modes": [
+          {
+            "detail": "Nothing is sent to a cloud AI, by anything.",
+            "id": "off",
+            "words": "Off"
+          },
+          {
+            "detail": "Atlas may suggest the cloud. Nothing goes until you see the exact words and tap.",
+            "id": "each_time",
+            "words": "Ask every time"
+          },
+          {
+            "detail": "You see the words and tap for the first one. Later questions of that kind in the same chat go without showing you the words first, for up to 2 hours.",
+            "id": "once_per_chat",
+            "words": "Ask once per chat"
+          }
+        ],
+        "money": "No monthly limit is set, so no paid cloud service is used.",
+        "moved": "",
+        "readable": true,
+        "routes": [
+          {
+            "id": "openrouter_zdr",
+            "words": "OpenRouter, keeping nothing (zero data retention)"
+          },
+          {
+            "id": "openai_direct",
+            "words": "OpenAI's own API (no training; kept up to 30 days for abuse checks)"
+          },
+          {
+            "id": "anthropic_direct",
+            "words": "Claude's own API (no training; deleted within 30 days)"
+          }
+        ],
+        "rows": [
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "questions",
+            "label": "Questions (and second tries)",
+            "level": "offer",
+            "level_words": "Suggest it"
+          },
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "code",
+            "label": "Code (review, debugging, planning)",
+            "level": "never",
+            "level_words": "Never"
+          },
+          {
+            "choices": [
+              {
+                "id": "offer",
+                "words": "Suggest it"
+              },
+              {
+                "id": "ask_me",
+                "words": "Only when I ask"
+              },
+              {
+                "id": "never",
+                "words": "Never"
+              }
+            ],
+            "id": "writing",
+            "label": "Research and long writing",
+            "level": "ask_me",
+            "level_words": "Only when I ask"
+          }
+        ],
+        "service": "openrouter_api",
+        "service_name": "OpenRouter",
+        "why": ""
+      },
+      "kinds": [
+        {
+          "code": false,
+          "default": "offer",
+          "id": "question",
+          "label": "Hard questions",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "offer",
+          "id": "second_try",
+          "label": "Second try after a failed answer",
+          "level": "offer",
+          "level_words": "Offer with a card",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "code_review",
+          "label": "Code review",
+          "level": "never",
+          "level_words": "Never",
+          "route": "openrouter_zdr",
+          "route_ready": true,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "debugging",
+          "label": "Debugging",
+          "level": "never",
+          "level_words": "Never",
+          "route": "openrouter_zdr",
+          "route_ready": true,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "amount": "slice",
+          "amount_words": "Only the failing test and the functions it touches",
+          "code": true,
+          "default": "offer",
+          "id": "planning",
+          "label": "Planning a code change",
+          "level": "never",
+          "level_words": "Never",
+          "route": "openrouter_zdr",
+          "route_ready": true,
+          "route_words": "OpenRouter, keeping nothing (zero data retention)",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "ask_me",
+          "id": "research",
+          "label": "Research",
+          "level": "ask_me",
+          "level_words": "Only when I ask",
+          "session_ok": false
+        },
+        {
+          "code": false,
+          "default": "ask_me",
+          "id": "writing",
+          "label": "Long writing",
+          "level": "ask_me",
+          "level_words": "Only when I ask",
+          "session_ok": false
+        }
+      ],
+      "levels": [
+        {
+          "id": "never",
+          "words": "Never"
+        },
+        {
+          "id": "ask_me",
+          "words": "Only when I ask"
+        },
+        {
+          "id": "offer",
+          "words": "Offer with a card"
+        }
+      ],
+      "readable": true,
+      "routes": [
+        {
+          "id": "openrouter_zdr",
+          "service": "openrouter_api",
+          "words": "OpenRouter, keeping nothing (zero data retention)"
+        },
+        {
+          "id": "openai_direct",
+          "service": "openai_api",
+          "words": "OpenAI's own API (no training; kept up to 30 days for abuse checks)"
+        },
+        {
+          "id": "anthropic_direct",
+          "service": "anthropic_api",
+          "words": "Claude's own API (no training; deleted within 30 days)"
+        }
+      ],
+      "service": "openrouter_api",
+      "session_minutes": 120,
+      "why": ""
+    }
+  }
+}

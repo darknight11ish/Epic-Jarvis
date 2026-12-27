@@ -1115,11 +1115,13 @@ quickbar used to guess from each chunk's `model` name and the HUD page tested
 `gate == "privacy"`, a gate the router never returns - so every answer there
 was painted as cloud.
 
-**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. No setting turns the hold off (the old `[routing] show_words_first` line was removed on 2026-12-22 and is now ignored). `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
+**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud ("send this to the cloud") and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. No setting turns the hold off (the old `[routing] show_words_first` line was removed on 2026-12-22 and is now ignored). `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
 
 **Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time.
 
 **Asking to stay on the PC** (2026-12-27). "keep this local", "don't use the cloud", "no cloud please", "answer on my PC only" and similar, said in the message, is `gate: "kept_local"`: the turn is answered on the PC, nothing is offered (no `offer`, no `offer_if_failed`) and nothing is sent, Atlas Live's cloud brain included, and any "yes for this session" for that conversation ends. Said about "this chat", "this conversation", "anything" or "from now on", it holds for the rest of that conversation (in memory; a restart forgets it) until the owner asks for the cloud again. A question ABOUT working without the cloud is not read as one.
+
+**Cloud help Off** (2026-12-27). While the one main choice is "Off" (see "Cloud help: the one choice"), a turn that passed the privacy gates is `gate: "cloud_off"`: answered on the PC, nothing offered and nothing sent, the owner's own tap included.
 
 **`gate: "cloud_model"` in `X-Jarvis-Route`** (security audit H1, 2026-09-25):
 the everyday model is one of Ollama's cloud models (`-cloud` / `:cloud`,
@@ -1160,7 +1162,7 @@ privacy, availability and budget gate still runs first, in the same order
 PC is the router's answer, never the pick). A pick the router would not have
 escalated is answered on the LOCAL model, and the header carries the router's
 own `gate` (`"taint"`, `"image"`, `"screen"`, `"private"`, `"secret"`,
-`"self_repo"`, `"kept_local"`, `"budget"`, `"complexity"`, `"lockdown"`, `"unavailable"`, `"cloud_model"`) with
+`"self_repo"`, `"kept_local"`, `"cloud_off"`, `"budget"`, `"complexity"`, `"lockdown"`, `"unavailable"`, `"cloud_model"`) with
 `reason` in one plain sentence: `you chose <lane>, but this turn stays local:
 <why>`. No field was added - a refused pick looks exactly like a refused
 automatic turn, `where` is `"local"`, and both apps already draw every `gate`
@@ -29793,10 +29795,9 @@ Two new top-level keys on `GET /api/work` / `GET /api/presets`:
   (`py -3 jarvis_chatbot_api.py key <service>`), because keys are added on the
   PC only and **no route accepts one** (rule 3). No key, no fragment of one and
   no message is ever in this answer.
-* `cloud.escalate` is the PC's own standing switch. `on` is true only when
-  `escalate-cloud.json` says `{"on": true}` literally; absent, unreadable,
-  corrupt or any other value reads as OFF. `why` is `""` when it is on, else
-  the plain reason it is not.
+* `cloud.escalate` keeps its shape for older apps, and since 2026-12-27 reads
+  the one main choice: `on` is true when Cloud help is not "Off"; `why` is `""`
+  when on, else the plain reason.
 
 **`POST /api/work/apply` gains ONE optional field.** `{"preset": "cloud",
 "provider": "deepseek_api"}` uses that service. `provider` is read only for the
@@ -29820,41 +29821,22 @@ the same request it always was, byte for byte**. The cloud apply:
 A refused card changes nothing and marks nothing. One provider is in use at a
 time; `cloud.provider` is the truth and a click is never what marks a row.
 
-**`POST /api/work/cloud-escalate` - NEW, the standing switch.**
-
-    {"on": true}  -> ONE change_own_config card, then escalate-cloud.json
-    {"on": false} -> immediate, no card, nothing asked
-
-ON is a **loosening** - Atlas may then offer a hard question to that service
-without being asked (the owner still sees the exact words and taps) - so it follows every loosening in this program: ONE
-card, and nothing written before the answer. Its text says what changes in the
-owner's words ("Atlas may offer to send a hard question to <Company> on its own.
-You see the exact words and tap Send it before anything goes"), and what still does NOT go (anything private, a tainted conversation,
-a picture, your screen) and that the monthly money limit still applies. OFF is
-a tightening and is instant. ON with no provider chosen refuses `409` **before**
-a card, because a standing yes to a service nobody picked cannot do anything.
-The body is checked exactly: a missing or non-boolean `on` is a `400` - there
-is no truthiness shortcut on a privacy switch. The answer is
-`{ok, on, changed, card, escalate{on, why}, message|error}`; `card: true` means
-one was raised and the app should say it is waiting.
-
-**Where the standing yes is read, and what cannot forge it.** The switch is a
-FILE on the PC, read by `jarvis_router.standing_escalation()` at gate 6 of
-`choose()` and from **nowhere else** - no request body, no header and no client
-flag is consulted for it, so a stale page or a phone cannot make a standing
-decision the PC has not made. The HUD page keeps sending `cloud_yes` while its
-box is on, and `cloud-escalate.patch` makes that flag count **only while the
-PC's own file still says on**, so turning the box off cannot be defeated by a
-page that has not refreshed. Another client's `cloud_yes` - the phone's "Try
-the cloud model", the desktop window's strip - is the per-question tap it
-always was, and is unchanged.
+**`POST /api/work/cloud-escalate`** (kept for older apps, the model's
+`cloud_escalation` tool and the chat sentences). `{"on": true}` now means "Ask
+every time" (ONE `change_own_config` card when Cloud help was Off; `409` before
+any card with no service chosen); `{"on": false}` means "Off", at once. A
+missing or non-boolean `on` is `400`. Answer:
+`{ok, on, changed, card, escalate{on, why}, message|error}`. **There is no
+standing yes any more** (2026-12-27): no setting sends a question without a
+tap, apart from "Ask once per chat" after its first tap. A client's
+`cloud_yes` is the tap on the card that showed the words.
 
 **Asking in the message.** On the newest message only, a fixed phrase list
 (`jarvis_router.ESCALATE_PHRASES`: "escalate this", "escalate it", "use the
 cloud", "use the cloud for this", "send this to the cloud", "send it to the
 cloud", "ask the cloud", "use the bigger model", "the bigger model for this")
-counts as the owner's yes **for that turn only**. Nothing is stored and the
-next message has to ask again. **Changed 2026-11-30:** asking also passes the
+passes the complexity gate **for that turn only** (since 2026-12-27 it is
+offered with its words shown; it never sends unseen words). Nothing is stored. **Changed 2026-11-30:** asking also passes the
 complexity gate, so an easy question that was asked to be sent is sent. It
 still comes after every privacy gate, so a Lockdown, a tainted conversation, a
 picture, the words off the screen, a private question, a question about this
@@ -40591,7 +40573,7 @@ The owner's own words of 2026-11-24: *"also add a full github mode that gives fu
 
 **What "less cards" does NOT remove, which is the whole of the safety case.** Merge, push, open a pull request, comment, re-run a workflow, create a repository, labels, edit a pull request, review a pull request and cancel or re-run a workflow **each keep their own approval card, unchanged, in both apps, whether the mode is on or off**. Nothing becomes `auto`; no `[autonomy.tiers]` row moves; every GitHub write stays in `jarvis_agent.NEEDS_A_PERSON`, so a loosened tier still cannot run one with nobody asked. **And CLAUDE.md's first rule is untouched:** email, files, credentials, pictures and stored memory still never leave this PC, in GitHub mode or out of it - the mode's cloud door cannot carry any of them, because the gates that refuse those turns run before it (§190.4).
 
-**It is a SECOND standing yes, and deliberately a narrow one.** The first is `escalate-cloud.json`, written by the Presets menu's Cloud row after its own `change_own_config` card and read by `jarvis_router.standing_escalation()`. GitHub mode writes its own file and is read by its own reader, and it is **GitHub-shaped only**: it can lift a turn toward the cloud only for the GitHub work the mode is about - never for an email, a file, a credential or a stored memory, and never for a private topic, a picture, an attached file, a pasted secret or words read off the screen, each of which still answers local first. `docs/ARCHITECTURE.md` §356-§385 allows a standing permission for exactly ONE action; this is the second, for one action, and it is written down here for that reason. **The money gate still bites:** gate 5's `Budget` check runs BEFORE a cloud lane is chosen, so a lane that has spent its allowance is stopped before any cloud call, mode or no mode. The mode gets no spending cap of its own in slice 1; the card names the service and the existing budget is the roof.
+**No cloud yes** (changed 2026-12-27). GitHub mode was also a second standing yes at the router's cloud gate until the owner's one "Cloud help" choice replaced it. The mode keeps its tools and fewer cards; a GitHub question is offered to the cloud, or kept here, like any other (`backend/test_github_mode_router.py`).
 
 **The local model still answers first, and the mode does not lower the bar.** Nothing here touches `[routing] complexity_threshold` (`0.40` in `jarvis-framework.toml`) or the order of the router's gates. The one thing that lets a turn past it is the pairing already built: the local model answers, and a **coding** turn may reach the cloud only after the local model has failed **twice in the same conversation** (`STRIKES_FOR_FALLBACK = 2`). GitHub mode therefore buys fewer cards, not a shorter path to the cloud.
 
@@ -44480,10 +44462,10 @@ claims these shapes before the model and answers them with fixed local words:
 | What the owner asks | What is read |
 |---|---|
 | "which cloud provider am I using?" / "what cloud provider am I using?" / "am I on cloud?" / "am I using the cloud?" | `<settings>/cloud-choice.json` (`jarvis_presets.CLOUD_CHOICE_FILE`, written by the Presets Cloud row's own apply) |
-| "is escalation on?" / "will you send things to the cloud by yourself?" / "is cloud escalation on?" | `<settings>/escalate-cloud.json` (`jarvis_presets.CLOUD_ESCALATE_FILE`; absent, unreadable or corrupt reads as OFF) |
+| "is escalation on?" / "will you send things to the cloud by yourself?" / "is cloud escalation on?" | Cloud help's main choice (`cloud-help.json`; see "Cloud help: the one choice") |
 | "what's my cap?" / "what is my spending limit?" | `<settings>/chatbot/api-money.json` - the `limits` table through `jarvis_chatbot_api.limit_of` |
 | "how much have I spent this month?" / "how much have I spent?" | the same file's `months` ledger through `jarvis_chatbot_api.spent_of`/`month_key`; this month's total and answer count, plus any earlier month the ledger holds |
-| "what does escalation actually do?" / "what can go to the cloud?" / "what is the standing switch?" | the switch file, plus the fixed refusal rule the router enforces |
+| "what does escalation actually do?" / "what can go to the cloud?" | Cloud help's three choices, plus the fixed refusal rule the router enforces |
 
 Every answer NAMES the file it read and when that file was last saved (for
 example "Read from chatbot\api-money.json (saved 31 Oct 2026)"), so a sentence
@@ -44498,8 +44480,8 @@ that means**, never an empty or confident sentence:
 
 - no `cloud-choice.json`: the cloud service is not set up, there is no cloud
   path at all, and every answer is written by the model on this PC;
-- no `escalate-cloud.json`: escalation is off - no switch has been saved - so
-  every cloud turn waits for the owner's yes;
+- no `cloud-help.json`: "Ask every time" with a chosen service, else "Off"
+  (2026-12-27);
 - no `chatbot\api-money.json`: no cap is set up and no paid cloud service can
   be used; a chosen service with no cap is said to be NOT used at all, because a
   missing cap is not "unlimited".
@@ -44514,7 +44496,7 @@ privacy check and the monthly cap still run first.
 
 | What the owner asks | The door it calls | The card |
 |---|---|---|
-| "turn escalation on" / "start escalating" / "switch the cloud switch on" (and the new OFF spellings) | `jarvis_presets.cloud_escalate(on=...)` - the exact function the Presets Cloud row's switch calls | ON: ONE `change_own_config` card, tier `ask`, and nothing written before the yes. OFF: instant and cardless - the existing rule. ON with no cloud service chosen is refused BEFORE a card. |
+| "turn escalation on" / "start escalating" / "switch the cloud switch on" (and the new OFF spellings) | `jarvis_presets.cloud_escalate(on=...)` - the exact function the Presets Cloud row's switch calls | ON means "Ask every time": ONE `change_own_config` card when it was Off, and nothing written before the yes. OFF means "Off": instant and cardless. ON with no cloud service chosen is refused BEFORE a card. |
 | "set my cap to $5" / "raise my cap to $50" / "lower my cap to $5" / "set my DeepSeek cap to $5" | `jarvis_chatbot_limits.change({"action": "raise_limit", "service": <short>, "dollars": N})` - the exact function behind `POST /api/chatbot/money` | The cap module decides the direction from the amount against the cap it already holds: an amount ABOVE today's cap raises ONE `raise_api_limit` card (tier `ask`; Windows Hello on the PC or the asking phone's own fingerprint) and writes nothing before the yes; an amount at or below it only spends less, so it applies at once with no card. No cap is ever approved here. |
 | "change my cloud provider to <a name this PC does not know>" | the module refuses it with the list read from `jarvis_chatbot_api.PRESETS` | no card, no write |
 | provider changes for a KNOWN service ("switch to openrouter", "use mistral as my cloud provider") | the existing cloud-provider door in `jarvis_quick.py`, which calls `jarvis_presets.apply_cloud` - the Presets Cloud row's ONE card | unchanged; the new module deliberately leaves those sentences to it, so two doors never compete for one sentence |
@@ -46328,8 +46310,7 @@ see `docs/ARCHITECTURE.md` §8.
 `debugging`, `planning` (planning a code change), `research` and `writing`
 (long writing). `jarvis_router.choose()` reads the kind's setting at gate 4b,
 below every privacy gate and the complexity gate, so a setting can only keep a
-turn local or take the standing switches away from a kind; it cannot lift a
-gate.
+turn local; it cannot lift a gate.
 
 **Levels.** `never` (answered on the PC, no offer, even when asked in the
 message), `ask_me` (only the owner's own ask: the "Try the cloud model" yes or
@@ -46366,7 +46347,7 @@ reads the bytes it always did. A turn sent on a session yes has `gate:
 question for this session". The grants file keeps a hash of the conversation
 id, the kind and the end time - never a word of any message.
 
-**In the apps.** The desktop HUD's Presets menu, under Cloud, lists every
+**In the apps (until 2026-12-27; replaced by "Cloud help" below).** The desktop HUD's Presets menu, under Cloud, listed every
 kind with its level, and for a code kind where code goes and how much
 (`hud_cloud_kinds`, `hud_cloud_kind`). The cloud card on the HUD, the Jarvis
 bar and the phone's answer gains "Send it, and yes for this session" when the
@@ -46377,6 +46358,50 @@ The per-kind list is PC-only on purpose (`docs/ARCHITECTURE.md` section 8).
 card-size fix), and a button for `session-end`. Not field-tested.
 
 ---
+
+## Cloud help: the one choice (added 2026-12-27)
+
+The owner's approved design (`docs/CLOUD-SETTINGS-DESIGN.md`). One setting on
+the PC, the phone and in chat, saved in `cloud-help.json`:
+
+| `mode` | Words | What it does |
+| --- | --- | --- |
+| `off` | Off | Nothing is sent to a cloud AI, by anything: chat, Live, chatbots, quiz grading, cloud review. Each says Cloud help is Off and where to change it. |
+| `each_time` | Ask every time | Atlas may suggest the cloud. Nothing goes until the owner sees the exact words and taps. |
+| `once_per_chat` | Ask once per chat | The first tap covers that row in that chat for up to 2 hours; a restart or any cloud setting change forgets it. |
+
+Before anything is saved, a chosen service (or the old switch) reads as
+`each_time` and nothing else as `off`, never more open than before. A file that
+cannot be read is `off` and says so.
+
+**Rows** (each shows the strictest of its kinds): `questions` (question,
+second_try), `code` (code_review, debugging, planning), `writing` (research,
+writing; default `ask_me`). Levels as above: `offer` "Suggest it", `ask_me`
+"Only when I ask", `never` "Never". The code row also has `route`.
+
+**Routes.** `GET /api/cloud/kinds` gains `help`: `{mode, modes[{id, words,
+detail}], rows[{id, label, level, level_words, choices}], code_route,
+routes[{id, words}], readable, why, moved, service, service_name, money,
+lockdown}`. `moved` is one plain sentence while an older PC's settings have
+moved here and nothing is saved yet. Every kind's `session_ok` is now `false`.
+`POST /api/cloud/kinds` also takes `{"kind": "cloud_help", "level": <mode>}`
+and `{"kind": "questions"|"code"|"writing", "level"?, "route"?}`. Turning up
+raises ONE `change_own_config` card; turning down is instant and, in both apps,
+is not held on a stale link ("off" and "never"). `POST /api/cloud/session-yes`
+answers `409` with `"replaced"`: "Ask once per chat" took its place.
+
+**What it replaced:** the "Escalate to the cloud" switch, GitHub mode's cloud
+forwarding (the mode keeps its tools), Live's own approval choice and its
+"standing" (no tap) value, and the per-kind list in the desktop menu.
+
+**In chat:** "what are my cloud settings?" (one reply), "turn the cloud off",
+"set the cloud to ask every time" / "ask once per chat", "never use the cloud
+for code", "only use the cloud for writing when I ask", "send code to OpenAI".
+"Turn on cloud escalation" means "Ask every time".
+
+**In the apps.** Desktop: the Presets menu, under Cloud. Phone: Settings,
+Hardware, under Focus presets. Real answers both apps test against:
+`cloud-help-cases.json`, written by `backend/test_cloud_help.py --write`.
 
 ## Phone quiet hours (added 2026-12-13)
 
@@ -46956,17 +46981,20 @@ same origin and token checks as `/api/voice/live`.
 | Route | Body | Answer |
 |---|---|---|
 | `GET /api/live/cloud` | none | `{"settings": [...], "free_services": [...], "gemini_voice", "speak_up", "wired": false, "readable", "why", "file", "session_minutes"}` |
-| `POST /api/live/cloud` | `{"setting": "brain" \| "voice" \| "approval" \| "speak_up" \| "tools" \| "results", "choice": "..."}` | `{"ok", "changed", "card", "said", "state"}`. Toward more cloud (or letting Atlas speak up unasked) raises ONE `change_own_config` card first; toward less is instant. |
+| `POST /api/live/cloud` | `{"setting": "brain" \| "voice" \| "speak_up" \| "tools" \| "results", "choice": "..."}` | `{"ok", "changed", "card", "said", "state"}`. Toward more cloud (or letting Atlas speak up unasked) raises ONE `change_own_config` card first; toward less is instant. |
 | `POST /api/live/cloud/session-yes` | `{"session": "<Live session id>"}` | The owner's "yes for this Live session", 120 minutes, only while `approval` is `once_per_session`; 409 otherwise. Kept as a hash, never the id. |
 
 The choices: `brain` local / free / free_plus_paid; `voice` local /
-gemini_free; `approval` each_time / once_per_session / standing; `speak_up`
+gemini_free; `speak_up`
 never / pauses / urgent; `tools` on_pc / cloud_asks; `results` private_safe /
 any_with_card. Defaults are the first of each, so everything online is off.
-The same six are named choices in chat (`live_cloud_brain`,
-`live_cloud_voice`, `live_cloud_approval`, `live_speak_up`,
-`live_cloud_tools`, `live_cloud_results`). `approval` covers the question's
-words and Gemini's voice only, never a private tool result.
+The same five are named choices in chat (`live_cloud_brain`,
+`live_cloud_voice`, `live_speak_up`, `live_cloud_tools`,
+`live_cloud_results`). Since 2026-12-27 Live's way of asking follows Cloud
+help (`each_time` or `once_per_session` for "Ask once per chat"); with Cloud
+help Off, Live stays on the PC and `POST` of `approval` is `409`. The approval
+covers the question's words and Gemini's voice only, never a private tool
+result.
 
 `plan_turn(question, ...)` is the decision a Live turn asks: the route
 (local, free or paid), which free service is next (Groq, then OpenRouter's

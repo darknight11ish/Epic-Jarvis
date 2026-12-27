@@ -12,7 +12,7 @@ tools staying on this PC to start, never DeepSeek):
   3. jarvis_router.choose(): every privacy gate still runs first (private
      words, a secret, a picture, the screen, a file, taint, Lockdown); a
      question that needs Atlas's tools stays here; "a tap every time" offers
-     the lane and a yes sends it; "standing" sends with no tap; "once per Live
+     the lane and a yes sends it; "once per Live
      session" asks once and then not again in that conversation; an easy
      question is not held back by the complexity gate or the budget;
   4. jarvis_chatbot_api: Live's lane resolves to the next ready FREE service
@@ -67,6 +67,9 @@ def settings(**rows):
     doc = dict(LC.DEFAULTS)
     doc.update(rows)
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(doc), encoding="utf-8")
+    # Live follows Cloud help's main choice.
+    mode = "once_per_chat" if doc.get("approval") == "once_per_session" else "each_time"
+    (SCRATCH / "cloud-help.json").write_text(json.dumps({"mode": mode}), encoding="utf-8")
 
 
 def body(text=EASY, live=True, private=False, convo="c-1"):
@@ -118,7 +121,10 @@ def test_router():
     settings(brain="free", approval="standing")
     PC.is_private(body())
     d = choose()
-    check("3. standing: an easy Live question goes to Live's lane with no tap",
+    check("3. an old 'standing' value only offers: there is no tap-less choice",
+          d.lane != LC.LIVE_LANE and d.gate == "offer", vars(d))
+    d = choose(owner_said_yes=True)
+    check("3. the tap sends it to Live's lane, without memory",
           d.lane == LC.LIVE_LANE and d.gate == "escalate" and not d.inject_memory, vars(d))
     for text, gate in (("What is my password hunter2 for?", None),
                        ("open spotify and play jazz", "live_tools"),

@@ -75,7 +75,6 @@ def t_reading():
 
 
 def t_chat():
-    RT.standing_escalation = lambda: True
     for q in ASKS:
         d = choose(q + HARD)
         check(f"2. stays here with no offer: {q!r}",
@@ -101,6 +100,7 @@ def t_live():
     doc = dict(LC.DEFAULTS)
     doc.update(brain="free", approval="standing")
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(doc), encoding="utf-8")
+    (SCRATCH / CK.HELP_FILE).write_text(json.dumps({"mode": "each_time"}), encoding="utf-8")
 
     def live(text, convo="live-1"):
         msg = {"role": "user", "content": text, "live": True, "provenance": "voice"}
@@ -108,8 +108,8 @@ def t_live():
         return RT.choose(text, local_model=LOCAL, lanes=P.cloud_lanes(), conversation=convo)
 
     d = live("What is the capital of Japan?")
-    check("3. Live, standing setting: an ordinary question goes to the cloud brain",
-          d.lane == RT.LIVE_LANE, f"{d.gate} {d.lane}")
+    check("3. Live: an ordinary question is offered to the cloud brain",
+          d.gate == "offer" and d.offer == RT.LIVE_LANE, f"{d.gate} {d.offer}")
     d = live("Don't use the cloud. What is the capital of Japan?")
     check("3. Live: 'don't use the cloud' sends nothing",
           d.gate == "kept_local" and d.lane != RT.LIVE_LANE, f"{d.gate} {d.lane}")
@@ -117,7 +117,6 @@ def t_live():
 
 
 def t_whole_chat():
-    RT.standing_escalation = lambda: True
     d = choose("Keep this chat local." + HARD, conversation="a")
     check("4. 'this chat' keeps this turn", d.gate == "kept_local", d.gate)
     d = choose(HARD, conversation="a")
@@ -135,7 +134,8 @@ def t_whole_chat():
 
 
 def t_session_yes():
-    RT.standing_escalation = lambda: False
+    (SCRATCH / CK.HELP_FILE).write_text(json.dumps({"mode": "once_per_chat"}),
+                                        encoding="utf-8")
     ok, _ = CK.grant_session("s-1", "question")
     check("5. a session yes is recorded", ok == 200 and CK.session_yes("s-1", "question"))
     choose("Keep this local." + HARD, conversation="s-1")

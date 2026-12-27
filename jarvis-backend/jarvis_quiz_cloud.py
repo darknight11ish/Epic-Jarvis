@@ -158,6 +158,8 @@ CLASSES = {
     "request_waiting": (409, "A grading card is already waiting. Answer it first."),
     "tier_not_ask": (503, "This needs your yes every time, but the settings file says "
                           "otherwise, so it is switched off."),
+    "cloud_off": (409, "Cloud help is Off on this PC, so the quiz was not sent. You can change "
+                       "it under Cloud help."),
     "card_unavailable": (503, "Jarvis could not raise the approval card. Nothing was sent."),
     "request_not_found": (404, "That grading request is not open any more. Start a new one."),
     "already_started": (409, "It is already being sent and can no longer be cancelled."),
@@ -247,6 +249,17 @@ def _egress_refusal(url: str, payload, surface: str) -> str:
         return ("Nothing was sent: Jarvis could not check whether this quiz may leave "
                 "this PC, so it kept it here.")
     return "" if decision.allowed else decision.words
+
+
+def _cloud_off() -> bool:
+    """Has the owner turned Cloud help Off? Asked before any card."""
+    try:
+        import jarvis_cloud_kinds as CK
+        return bool(CK.blocked_words())
+    except ImportError:
+        return False
+    except Exception:                                       # noqa: BLE001
+        return True
 
 
 def default_private_reason(texts: list) -> str:
@@ -701,6 +714,8 @@ def start(body, *, tainted: bool = False) -> tuple:
     try:
         if _dep("tier_of", _tier)(ACTION) != "ask":
             raise CloudError("tier_not_ask")
+        if _cloud_off():
+            raise CloudError("cloud_off")
         exp = check_quiz(body.get("quiz_id"), tainted=tainted)
         message = build_message(exp["answered"])
         if len(message) > PAYLOAD_MAX:
