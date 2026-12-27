@@ -300,9 +300,17 @@ def t_a_real_question_starts_the_same_way():
         check("... and the real question shows the diet for its own words",
               real_tools == AG.tool_diet("what is on my calendar tomorrow", allowed_now),
               (real_tools, AG.tool_diet("what is on my calendar tomorrow", allowed_now)))
-        check("... every other field but messages, max_tokens and tools is the same",
-              {k: v for k, v in real.items() if k not in ("messages", "max_tokens", "tools")}
-              == {k: v for k, v in w.items() if k not in ("messages", "max_tokens", "tools")})
+        # 2026-12-27: a tool-picking round runs cooler (`_steady_for_picking`).
+        # Temperature is sampling only - it does not change the cached prefix -
+        # so it may differ, and only to that one value on the real question.
+        check("... every other field but messages, max_tokens, tools and temperature is the same",
+              {k: v for k, v in real.items()
+               if k not in ("messages", "max_tokens", "tools", "temperature")}
+              == {k: v for k, v in w.items()
+                  if k not in ("messages", "max_tokens", "tools", "temperature")})
+        check("... temperature differs only by the steadier tool-picking value",
+              real.get("temperature") in (w.get("temperature"), AG.STEADY_TEMPERATURE),
+              (real.get("temperature"), w.get("temperature")))
         check("the warm-up's only words from anyone are the one word",
               w["messages"][-1] == {"role": "user", "content": AG.WARM_WORD}
               and [m["role"] for m in w["messages"][:-1]] == ["system"] * (len(w["messages"]) - 1))
