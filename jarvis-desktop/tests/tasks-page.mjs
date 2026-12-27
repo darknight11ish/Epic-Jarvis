@@ -80,7 +80,7 @@ check("every card on the tab belongs to one of the four parts", () => {
 });
 
 check("the tab reads its sections and the Brain may stop and pause", () => {
-  assert.match(JS, /tasks:\s*\["jobs",\s*"tasks",\s*"gate_history",\s*"task_run"\]/);
+  assert.match(JS, /tasks:\s*\["jobs",\s*"tasks",\s*"gate_history",\s*"task_run",\s*"tool_history"\]/);
   assert.match(read("src-tauri/src/brain/routes.rs"), /\("task_run",\s*"\/api\/task"\)/);
   assert.ok(read("src-tauri/capabilities/brain.json").includes('"brain-task-control"'));
   const set = read("src-tauri/permissions/surfaces.toml");

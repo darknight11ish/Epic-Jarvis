@@ -392,8 +392,13 @@ await check("CONTROL: both commands sit with Settings only, read GET / write POS
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const perm of ['"allow-get-limits"', '"allow-set-limit"']) {
     assert.ok(settingsSet.includes(perm), perm);
-    assert.equal(sets.filter((s) => s.includes(perm)).length, 1, `${perm} is granted once`);
   }
+  assert.equal(sets.filter((s) => s.includes('"allow-set-limit"')).length, 1,
+    "the write is granted once");
+  // The widget may also READ (its quiet-hours moon, 2026-12-27), and nothing else may.
+  const readers = sets.filter((s) => s.includes('"allow-get-limits"'));
+  assert.equal(readers.length, 2);
+  assert.ok(readers.some((s) => s.includes('identifier = "widget-quiet"')));
   const build = read("src-tauri/build.rs");
   assert.ok(build.includes('"get_limits"') && build.includes('"set_limit"'));
   const rs = read("src-tauri/src/limits.rs");

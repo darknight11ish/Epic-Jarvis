@@ -363,7 +363,7 @@ await check("see it as a book: pages turn, saving asks the PC once, Escape close
   await page.waitForSelector("#st-toast:has-text('Saved')");
   assert.equal(verbs(back).filter((v) => v.do === "book_pdf").length, 1);
   await page.keyboard.press("Escape");
-  assert.equal(await page.$(".st-book"), null);
+  assert.equal((await page.$(".st-book")) === null, true, "Escape did not close the book");
   await done();
 });
 

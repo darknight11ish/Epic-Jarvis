@@ -153,6 +153,7 @@ function keys(e) {
 export function close() {
   if (!root) return;
   window.removeEventListener("resize", draw);
+  document.removeEventListener("keydown", keys, true);
   root.remove();
   root = null;
   book = null;
@@ -173,8 +174,7 @@ export async function open() {
   const button = (k, label, onclick, cls = "st-btn", extra = {}) =>
     el("button", { type: "button", class: cls, "data-k": k, onclick, ...extra }, label);
   const shut = button("book-close", "Close", close);
-  root = el("div", { class: "st-book", role: "dialog", "aria-modal": "true", "aria-label": "See it as a book",
-    onkeydown: keys },
+  root = el("div", { class: "st-book", role: "dialog", "aria-modal": "true", "aria-label": "See it as a book" },
   el("header", { class: "st-book-head" }, el("h2", {}, "See it as a book"),
     el("span", { class: "st-book-about st-quiet-text" }, "Laying out the pages…"), el("span", { class: "st-spacer" }),
     size, button("book-save", "Save as PDF", (e) => save(e.currentTarget), "st-btn st-primary", { disabled: true }),
@@ -186,6 +186,8 @@ export async function open() {
     button("book-next", "Turn the page", () => turn(1), "st-btn", { disabled: true })));
   document.body.append(root);
   window.addEventListener("resize", draw);
+  // On the document: Save greys out its own button, so focus can leave the book.
+  document.addEventListener("keydown", keys, true);
   shut.focus();
   await load();
 }
