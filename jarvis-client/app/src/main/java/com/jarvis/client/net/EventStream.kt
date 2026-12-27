@@ -34,6 +34,10 @@ class EventStream(
     private val api: JarvisApi,
     /** The keepalive seconds to ask for on the next connection ([LinkPace]). */
     private val pace: () -> Int = { LinkPace.USUAL },
+    /** The longest wait between tries right now ([BatteryRules.retryCapMs]). */
+    private val retryCap: () -> Long = { 30_000L },
+    /** Waits before the next try; the app cuts a long wait short when it is opened. */
+    private val waitFor: suspend (Long) -> Unit = { delay(it) },
 ) {
 
     /** What the current connection asked for, and what the PC agreed to. */
@@ -186,7 +190,7 @@ class EventStream(
                     attempt += 1
                     trySend(Signal.Down(reason, attempt))
                     response.close()
-                    delay(backoff(attempt, retryMs))
+                    waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
                     continue
                 }
 
@@ -194,7 +198,7 @@ class EventStream(
                     attempt += 1
                     trySend(Signal.Down("Empty response", attempt))
                     response.close()
-                    delay(backoff(attempt, retryMs))
+                    waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
                     continue
                 }
 
@@ -284,7 +288,7 @@ class EventStream(
                 if (lived < MIN_HEALTHY_STREAM_MS) {
                     attempt += 1
                     trySend(Signal.Down("Stream ended after ${lived}ms", attempt))
-                    delay(backoff(attempt, retryMs))
+                    waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
                 } else {
                     trySend(Signal.Down("Stream ended", 0))
                 }
@@ -301,7 +305,7 @@ class EventStream(
                 // 2026-10-10). The exception itself is in the log line above,
                 // where a bug report can still find it.
                 trySend(Signal.Down(PlainErrors.networkSays(t), attempt))
-                delay(backoff(attempt, retryMs))
+                waitFor(BatteryRules.offlineWaitMs(backoff(attempt, retryMs), attempt, retryCap()))
             } finally {
                 runCatching { response?.close() }
                 live.set(null)

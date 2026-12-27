@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.BuildConfig
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
+import com.jarvis.client.net.BatteryRules
 import com.jarvis.client.net.ReleaseNotes
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.VoiceStatus
@@ -291,6 +292,7 @@ fun ReadinessScreen(
             items(others, key = { it.title }) { ReadinessCard(it, fixFor(it)) }
             item(key = "frame-rate") { FrameRateCard() }
             item(key = "idle-ping") { IdlePingCard() }
+            item(key = "battery-saving") { BatteryCard() }
             if (update != null) {
                 item(key = "this-app") {
                     ThisAppCard(
@@ -775,6 +777,111 @@ private fun IdlePingCard() {
                 "later. Ask Atlas for 45 seconds, 60 seconds or 2 minutes.",
             checked = choice != "off",
             onChange = { on -> JarvisRuntime.settings.setIdlePing(if (on) "60s" else "off") },
+        )
+    }
+}
+
+/**
+ * Battery saving (net/BatteryRules): the steps only the owner can take, then
+ * one switch for each thing Atlas does about it.
+ */
+@Composable
+private fun BatteryCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val chrome = LocalChrome.current
+    val st = JarvisRuntime.settings
+    val notice by st.batteryNotice.collectAsState()
+    val updateCheck by st.batteryUpdateCheck.collectAsState()
+    val mode by st.batteryMode.collectAsState()
+    val pauseWake by st.batteryPauseWake.collectAsState()
+    val retry by st.offlineRetry.collectAsState()
+    val freeMemory by st.freeAiMemory.collectAsState()
+    val resume by st.downloadResume.collectAsState()
+    var done by remember { mutableStateOf(st.batterySetupDone) }
+    Plate {
+        Text("Keeping Atlas running", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+        Gap(4)
+        Text(
+            "Only you can change these phone settings. Their names differ a little between versions.",
+            style = MaterialTheme.typography.bodySmall,
+            color = chrome.textMid,
+        )
+        BatteryRules.steps(android.os.Build.MANUFACTURER.orEmpty()).forEachIndexed { i, step ->
+            Gap(4)
+            Text("${i + 1}. $step", style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        }
+        Gap(6)
+        Secondary(
+            "Open Atlas's app settings",
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null),
+                        ),
+                    )
+                }
+            },
+        )
+        Gap(4)
+        if (done) {
+            Text("You marked these as done.", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+        } else {
+            Quiet("I did these", onClick = { st.batterySetupDone = true; done = true })
+        }
+        Gap(8)
+        SwitchRow(
+            title = "Tell me when Battery Saver affects Atlas",
+            detail = "One quiet note when it comes on and something you use is affected.",
+            checked = notice,
+            onChange = { st.setBatteryNotice(it) },
+        )
+        SwitchRow(
+            title = "Remind me after an update",
+            detail = "A phone update can reset the settings above. One quiet note if it may have.",
+            checked = updateCheck,
+            onChange = { st.setBatteryUpdateCheck(it) },
+        )
+        SwitchRow(
+            title = "Battery saving mode",
+            detail = "While Battery Saver is on, an idle phone checks in with your PC less often.",
+            checked = mode != "off",
+            onChange = { st.setBatteryMode(if (it) "saver" else "off") },
+        )
+        if (mode != "off") {
+            SwitchRow(
+                title = "Also under ${BatteryRules.LOW_PERCENT}% battery",
+                detail = "The same saving when the battery is low and not charging.",
+                checked = mode == "low",
+                onChange = { st.setBatteryMode(if (it) "low" else "saver") },
+            )
+            SwitchRow(
+                title = "Pause \"Hey Atlas\" while saving",
+                detail = "Saves the most. You lose hands-free until saving ends; it starts again by itself.",
+                checked = pauseWake,
+                onChange = { st.setBatteryPauseWake(it) },
+            )
+        }
+        SwitchRow(
+            title = "Try less often when your PC is off",
+            detail = "With Atlas out of sight and on battery, waits up to " +
+                (if (retry == "2m") "2 minutes" else "5 minutes") +
+                " between tries instead of 30 seconds. It may reconnect later; opening Atlas tries at once.",
+            checked = retry != "30s",
+            onChange = { st.setOfflineRetry(if (it) "5m" else "30s") },
+        )
+        SwitchRow(
+            title = "Free the phone's model when memory is low",
+            detail = "So Android is less likely to close Atlas. The model loads again when needed.",
+            checked = freeMemory,
+            onChange = { st.setFreeAiMemory(it) },
+        )
+        SwitchRow(
+            title = "Resume model downloads",
+            detail = "After a dropped connection, carry on instead of starting over. Closing Atlas still starts over.",
+            checked = resume,
+            onChange = { st.setDownloadResume(it) },
         )
     }
 }

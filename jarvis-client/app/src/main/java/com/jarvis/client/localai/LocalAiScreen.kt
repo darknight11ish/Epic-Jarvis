@@ -115,6 +115,10 @@ fun LocalAiScreen(
             memory = BenchmarkAndroid.memory(),
             persona = { SharedPrefsLocalPersona(context).read() },
             onModelDeleted = { LiteRtEngine.clearCache(context.cacheDir.path, it) },
+            lowMemory = {
+                com.jarvis.client.JarvisRuntime.settings.freeAiMemory.value &&
+                    DeviceTiersAndroid.lowOnMemory(context)
+            },
         )
     }
     val state by controller.state.collectAsState()
