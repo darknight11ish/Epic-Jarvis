@@ -685,6 +685,16 @@ def _read_wifi_auto_reconnect():
     return M.enabled() is True
 
 
+def _read_job_helper():
+    import jarvis_job_hunt as M
+    return M.enabled() is True
+
+
+def _read_story_backup():
+    import jarvis_backup as M
+    return M.stories_on() is True
+
+
 def _read_watch_notify():
     import jarvis_watch_notify as M
     return M.settings().get("enabled") is True
@@ -882,6 +892,8 @@ STATE_READERS = {
     "handsfree": _read_handsfree,
     "price_radar": _read_price_radar,
     "product_check": _read_product_check,
+    "job_helper": _read_job_helper,
+    "story_backup": _read_story_backup,
     "pr_worker": _read_pr_worker,
     "vault_organizer": _read_vault_organizer,
     "timeline_chats": lambda: _read_timeline("chats"),
@@ -3336,6 +3348,7 @@ NO_COMMAND_REASON = {
     "view-copy": ("not-a-setting", "A place you open and work in, not a stored setting: there is nothing to turn on or off. Each copy raises its own approval card.", "none-needed"),
     "facebook-drafts": ("not-a-setting", "Sentences in a chat: a post kept ready and an ordinary reminder. There is nothing to turn on or off, and Atlas posts nothing.", "none-needed"),
     "subscription-list": ("not-a-setting", "Sentences in a chat about your own list: there is nothing to turn on or off. Adding one sets an ordinary reminder, which needs no card.", "none-needed"),
+    "decision-lab": ("not-a-setting", "A sentence in a chat: one decision, one answer. There is nothing to turn on or off.", "none-needed"),
     "watch-together": ("not-a-setting", "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.", "none-needed"),
     "quiz": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "decks": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
@@ -3535,6 +3548,7 @@ EXTRA_CONTROLS = {
     # The product check's switch (2026-12-03): the row names the one chat phrase
     # in its `where`, not a Settings card, so the link cannot come from `covers`.
     "product-check": ("product_check",),
+    "job-helper": ("job_helper",),
     # The vault organizer's switch (2026-12-11, settings-by-chat audit): ON is ONE
     # card, OFF is instant; the row names the sentence in its `where`.
     "vault-organizer": ("vault_organizer",),
@@ -3588,6 +3602,11 @@ SETTINGS_GAPS = {
                     "reason": ("The typed switch is real, but neither app draws a "
                                "price-radar control yet - the next slice adds it to "
                                "Settings on both apps.")},
+    # The job helper (2026-12-27): the same state as the radar above.
+    "job-helper": {"controls": ("job_helper",),
+                   "desktop": "setup-ui", "phone": "setup-ui",
+                   "reason": ("The typed switch is real, but neither app draws a "
+                              "job helper control yet.")},
     # The product check (2026-12-03): the same state as the radar above.
     "product-check": {"controls": ("product_check",),
                       "desktop": "setup-ui", "phone": "setup-ui",
@@ -4132,6 +4151,8 @@ EXAMPLE_PHRASES = {
     "view-copy": "how do I share a chat with someone",
     "facebook-drafts": "what facebook posts do I have",
     "subscription-list": "what subscriptions do I have",
+    "job-helper": "turn on the job helper",
+    "decision-lab": "stress-test this decision: buy a van",
     "watch-together": "watch a video with me",
     "decks": "my study decks",
     "notes-write": "write a note for me",
@@ -4259,6 +4280,8 @@ CARD_ON_LOOSENING = frozenset({
     # 2026-11-02: ON is one card (learning_paraphrase_enable), OFF is
     # immediate - the same shape exactly.
     "learn_paraphrase",      # jarvis_auto_learn.py PARAPHRASE_ACTION
+    "job_helper",            # jarvis_settings_registry.py: ON gets the registry's one card
+    "story_backup",          # the same shape (jarvis_backup.py's switch)
     "briefing_senders",      # "ON through ONE approval card" jarvis_briefing.py:2116
     "chat_history",          # "OFF at once, ON is its own card" registry:967
     "talk_to_type",          # "ON is ONE card, OFF is at once" jarvis_voice_enroll.py ("talk_to_type", "on")

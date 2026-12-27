@@ -1954,6 +1954,43 @@
     ]
   },
   {
+    "id": "job-helper",
+    "group": "Notes and files",
+    "title": "Job helper",
+    "what": "Keeps your resume and a list of jobs you applied to on this PC, checks a tailored resume against your own for anything made up, and reminds you which applications are due a follow-up.",
+    "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+    "asks": "Turning it on raises one approval card. Turning it off is instant and keeps what you saved.",
+    "limit": "Off until you turn it on. It never applies, sends or signs anything, and a tailored resume is only ever a draft you check yourself.",
+    "surface": "both",
+    "gate": [
+      "change_own_config"
+    ],
+    "aliases": [
+      "resume helper",
+      "job hunt",
+      "job search helper",
+      "tailor my resume"
+    ],
+    "covers": []
+  },
+  {
+    "id": "decision-lab",
+    "group": "Notes and files",
+    "title": "Stress-test a decision",
+    "what": "Give it one decision and it answers with three options, the case against, ways it could go wrong, and a plan.",
+    "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+    "asks": "No card: it only reads your open goals and asks the model on your PC.",
+    "limit": "Advice from the small model on your PC, so it can be wrong. With no model it gives a plain checklist and says so. Nothing is saved or sent.",
+    "surface": "both",
+    "aliases": [
+      "decision lab",
+      "pre-mortem",
+      "red team a decision",
+      "stress test a decision"
+    ],
+    "covers": []
+  },
+  {
     "id": "spending",
     "group": "Money and health",
     "title": "Spending summaries",
@@ -3359,14 +3396,15 @@
     "id": "backup",
     "group": "The PC itself",
     "title": "Backups",
-    "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one.",
+    "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one. If you switch it on, your Story desk folder goes along in a second locked file (on the PC: Settings, Backups, or say \"turn on story backup\").",
     "where": "Settings, Backups. On the phone too, in Settings.",
     "asks": "Setting the folder raises one card. Restoring is one card that always needs Windows Hello. Asking for a backup from the phone raises nothing: the file is written only once you say you have saved the recovery code the phone shows you.",
-    "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out.",
+    "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out. The story copy is made only from the PC, is kept for the newest two backups, and comes back into a new folder.",
     "surface": "both",
     "aliases": [
       "backups",
-      "makes one locked backup file into a folder i pick"
+      "makes one locked backup file into a folder i pick",
+        "back up my family stories"
     ],
     "covers": [
       "settings.backup",

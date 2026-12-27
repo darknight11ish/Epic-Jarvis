@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 197 rows from features/features.json.
+The owner's feature list, as data: 199 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 4c2049ea30f7a057b7dc5289ff091310be116abed70b5226d2ea1a3695525f53); the apps' Features pages read their own
+`features/features.json` (sha256 7f399458d697737a043bac90aeee3debd2367d78ca27acc95a901a3c05745612); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "4c2049ea30f7a057b7dc5289ff091310be116abed70b5226d2ea1a3695525f53"
+SOURCE_SHA256 = "7f399458d697737a043bac90aeee3debd2367d78ca27acc95a901a3c05745612"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -593,18 +593,6 @@ FEATURES = (
         "covers": ["brain.tab.history", "brain.history.conversations", "entry.history", "records", "settings.security"],
     },
     {
-        "id": "share-copy",
-        "group": "Memory",
-        "title": "Share a copy and paste the reply",
-        "what": "Make a copy of one chat, note, project summary or story page to send someone yourself. You see the exact words first, private-looking lines are marked, and you can paste their reply back.",
-        "where": "PC: Share a copy on an open chat, note or project in Brain, or on a Story desk page. Phone: the same button on the same four.",
-        "asks": "No card. Atlas sends nothing: you save a file or copy, and send it yourself.",
-        "limit": "Once you send it, it cannot be taken back. Atlas cannot catch every private detail. Not in a web browser.",
-        "surface": "both",
-        "aliases": ["share a copy of a chat or note with someone", "paste a reply someone sent me"],
-        "covers": [],
-    },
-    {
         "id": "search-everywhere",
         "group": "Memory",
         "title": "Search everywhere at once",
@@ -614,6 +602,17 @@ FEATURES = (
         "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
         "surface": "both",
         "covers": ["settings.search-everywhere", "documents-and-search"],
+    },
+    {
+        "id": "reading-new",
+        "group": "Memory",
+        "title": "Read only new or changed things",
+        "what": "Atlas keeps one list of what it has already read on your PC, so a second look reads only new or changed things. Today that is photo search; other kinds of reading will join the same list.",
+        "where": "Settings, Reading new things: when it looks, what happens when it finds something, and for each kind pause it, leave a folder out, look now or forget. You can also say \"set reading new things to only when I ask\".",
+        "asks": "No card. Nothing here lets Atlas read more than each thing's own switch already allows.",
+        "limit": "Only what is already switched on is read. What was read and made from it stays sealed on your PC. Forget also drops any correction you made.",
+        "surface": "both",
+        "covers": ["settings.reading-new", "documents-and-search"],
     },
     {
         "id": "chat-tags",
@@ -1051,6 +1050,30 @@ FEATURES = (
         "covers": [],
     },
     {
+        "id": "job-helper",
+        "group": "Notes and files",
+        "title": "Job helper",
+        "what": "Keeps your resume and a list of jobs you applied to on this PC, checks a tailored resume against your own for anything made up, and reminds you which applications are due a follow-up.",
+        "where": "Ask in chat. Say \"turn on the job helper\" first and approve the card. Then, for example, \"save my resume: ...\" or \"tailor my resume to this job: ...\".",
+        "asks": "Turning it on raises one approval card. Turning it off is instant and keeps what you saved.",
+        "limit": "Off until you turn it on. It never applies, sends or signs anything, and a tailored resume is only ever a draft you check yourself.",
+        "surface": "both",
+        "aliases": ["resume helper", "job hunt", "job search helper", "tailor my resume"],
+        "covers": [],
+    },
+    {
+        "id": "decision-lab",
+        "group": "Notes and files",
+        "title": "Stress-test a decision",
+        "what": "Give it one decision and it answers with three options, the case against, ways it could go wrong, and a plan.",
+        "where": "Ask in chat, for example \"stress-test this decision: buy the new monitor now\" or \"do a pre-mortem on adopting a dog\".",
+        "asks": "No card: it only reads your open goals and asks the model on your PC.",
+        "limit": "Advice from the small model on your PC, so it can be wrong. With no model it gives a plain checklist and says so. Nothing is saved or sent.",
+        "surface": "both",
+        "aliases": ["decision lab", "pre-mortem", "red team a decision", "stress test a decision"],
+        "covers": [],
+    },
+    {
         "id": "spending",
         "group": "Money and health",
         "title": "Spending summaries",
@@ -1335,7 +1358,7 @@ FEATURES = (
         "group": "Phone",
         "title": "Devices",
         "what": "Every device paired with Jarvis - a phone, a laptop, a tablet or a browser - each with its own key, and a read-only list you can ask for in chat.",
-        "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". An iPad or other browser can sign in by scanning: on this PC, Settings, Devices, then \"Sign in a browser\", and approve the card here. A laptop, tablet, iPad or browser can also get a key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
+        "where": "Settings, Devices. A phone pairs from both screens: on this PC, Settings, Devices, then \"Pair a phone\" shows a QR code; on the phone, Settings, Devices, then \"Pair with your PC\". A laptop, tablet, iPad or browser gets its key at this PC's own terminal: run py -3 jarvis_devices.py --add-device \"<name>\" --kind laptop (or tablet) in the backend folder, and paste the jdk1... key it prints once into the pairing sheet of this PC's own page in that browser, at http://<this PC's mesh address>:4719/.",
         "asks": "Removing a lost phone is instant, and so is retiring the old shared key. Bringing a retired key back raises one card. Pairing a phone raises its own card on the PC that approves it. Making a laptop's, tablet's or browser's key at this PC's own terminal raises no card, because it can only be done there.",
         "limit": "This one can never be hidden, so a lost phone can always be removed. Chat and voice only read the list: they never add, remove, rename or retire a device - a key is made at this PC's own terminal, and Remove is on this Settings, Devices card. A second PC running the Jarvis desktop app is not supported yet.",
         "surface": "both",
@@ -1819,12 +1842,12 @@ FEATURES = (
         "id": "backup",
         "group": "The PC itself",
         "title": "Backups",
-        "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one.",
+        "what": "One locked backup file, into a folder you pick. Your phone reads what is in that folder and can ask the PC to make a new one. If you switch it on, your Story desk folder goes along in a second locked file (on the PC: Settings, Backups, or say \"turn on story backup\").",
         "where": "Settings, Backups. On the phone too, in Settings.",
         "asks": "Setting the folder raises one card. Restoring is one card that always needs Windows Hello. Asking for a backup from the phone raises nothing: the file is written only once you say you have saved the recovery code the phone shows you.",
-        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out.",
+        "limit": "Locked with a recovery code only you have, shown once - lose the code and the backup is useless, and Jarvis cannot recover it. The phone shows the code and will not write the file until you tick that you have saved it, so an unfinished run leaves your PC untouched. Jarvis cannot prove from the phone that a backup opens: only the code opens one, and codes are only typed on the PC. Each new backup deletes the oldest of the last few kept, so making many pushes older copies out. Erased facts stay in older backups until they age out. The story copy is made only from the PC, is kept for the newest two backups, and comes back into a new folder.",
         "surface": "both",
-        "aliases": ["backups", "makes one locked backup file into a folder i pick"],
+        "aliases": ["backups", "makes one locked backup file into a folder i pick", "back up my family stories"],
         "covers": ["settings.backup", "backups"],
     },
     {

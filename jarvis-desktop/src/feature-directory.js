@@ -1286,6 +1286,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "decision-lab",
+      "title": "Stress-test a decision",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "not-a-setting",
+      "label_note": "",
+      "example": "turn on Stress-test a decision",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "github-watchlist",
       "title": "What's new on GitHub",
       "group": "Notes and files",
@@ -3235,6 +3251,22 @@ export const FEATURE_DIRECTORY = {
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
       "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "job-helper",
+      "title": "Job helper",
+      "group": "Notes and files",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "planned",
+      "label_note": "Settings control still to come: the switch works in chat today (ONE card to turn it on).",
+      "example": "turn on the job helper",
+      "example_ok": true,
+      "where": "desktop Settings: All features and abilities; phone: All features and abilities",
+      "where_desktop": "All features and abilities",
+      "where_phone": "All features and abilities",
+      "note": "Settings control still to come: the switch works in chat today (ONE card to turn it on).",
       "not_a_control": true
     },
     {

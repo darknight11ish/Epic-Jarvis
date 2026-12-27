@@ -115,7 +115,7 @@ check("set my job roles is ours", Q._job_hunt_phrase("set my job roles to Suppor
 check("roles are saved", "Support Analyst, Helpdesk" in run("set my job roles to Support Analyst, Helpdesk").reply)
 run("set my job avoid to night shift")
 BLOCK = "rank these jobs: Support Analyst at Acme\nUse Excel daily.\n---\nWarehouse Operative\nNight shift, lifting.\n---\nGift card packer\nBuy gift cards and send the codes."
-check("rank while off says off, with the setting named", "[jobs] shortlist" in run(BLOCK).reply)
+check("rank while off says off, with the setting named", "shortlist = \"paste\"" in run(BLOCK).reply)
 SM["m"] = "paste"
 r = run(BLOCK).reply
 check("paste mode ranks, skips the avoided and the scam", r.index("Support Analyst at Acme") < r.index("SKIP") and r.count("SKIP") == 2, r)
