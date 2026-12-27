@@ -315,6 +315,12 @@ check("a longer story makes a fuller tree", longer["words"] > 1500 and longer["f
 do("checkin", person=P, done=True)
 put(g2, "# Two\n\nThe bread was warm.")
 check("once noted, the tree's size never shrinks", me()["tree"]["fullness"] == longer["fullness"], me()["tree"])
+check("Atlas chooses the tree unless someone picks one", me()["tree"]["kind"] == "atlas")
+do("person_set", person=P, tree_kind="willow")
+check("a chosen tree is kept and sent with the drawing", me()["tree"]["kind"] == "willow"
+      and [k["id"] for k in W.choices()["tree_kinds"]] == ["atlas", "oak", "willow", "maple", "blossom"], me()["tree"])
+check("a tree that is not on the list is refused", do("person_set", person=P, tree_kind="pine")[0] != 200
+      and me()["tree"]["kind"] == "willow")
 check("a full book is full size and no more", W.fullness(12000) == W.fullness(10 ** 7) == 1.0 and W.fullness(0) == 0)
 check("the editor's advice follows the page's stage", D.view({"what": "page", "person": P, "page": G})[1]
       ["editor"]["stage"] == "Done")

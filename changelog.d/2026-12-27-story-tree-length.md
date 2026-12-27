@@ -1,1 +1,1 @@
-- **Longer stories grow fuller story trees.** A short story now makes a small tree, and each chapter makes it taller and leafier, on the PC and the phone. A tree is full size at about 12,000 words.\n
+- **Longer stories grow fuller story trees.** A short story now makes a small tree, and each chapter makes it taller and leafier, on the PC and the phone. A tree is full size at about 12,000 words. You can also pick an oak, willow, maple or blossom tree, or let Atlas choose.\n

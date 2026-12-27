@@ -8874,7 +8874,9 @@ TOOLS: dict = {
             "words": {"type": "string", "description": "the new person's name, or the idea or "
                                                       "note in the owner's words"},
             "relation": {"type": "string", "description": "person: who they are to the owner"},
-            "theirs": {"type": "boolean", "description": "idea: it was their idea, not the owner's"}},
+            "theirs": {"type": "boolean", "description": "idea: it was their idea, not the owner's"},
+            "tree": {"type": "string", "enum": ["atlas", "oak", "willow", "maple", "blossom"],
+                     "description": "person: story tree, only if the owner named one"}},
          "required": ["add", "words"]},
         _prepare_story_add, _run_story_add),
     "email_check": Tool(

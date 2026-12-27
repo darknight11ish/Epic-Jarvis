@@ -51,7 +51,8 @@ import kotlin.math.sqrt
  * The story tree: a seed that grows into a tree as a person's story does. The picture is made of
  * their own story (roots, a limb for each recording, leaves for words, blossom for pages read to
  * them, fruit for agreed pages) and is the same for the same tree and seed every time. The stage says
- * which parts the tree has; its fullness (from how long the story is) says how big they are.
+ * which parts the tree has; its fullness (from how long the story is) says how big they are. Its
+ * kind is the tree the person chose; "atlas" or nothing is a tree of its own from the seed.
  *
  * It is the recipe of the desktop's story-tree.js, line for line - change both. A new stage grows
  * into place once, then the crown sways a little. With Android's "Remove animations", the Motion
@@ -271,6 +272,32 @@ object StoryTreeShape {
         Fruit(0xe0b12e, 0xffe27a, 0xa8781a, "pear"),
     )
 
+    /* The trees a person can choose. Each keeps a little of the person's own habit from the seed. */
+    private class Kind(
+        val leaf: Int, val wide: Double, val climb: Double, val girth: Double, val bloom: LongArray,
+        val thick: Double, val fruit: Fruit, val light: LongArray, val dark: LongArray, val hangs: Boolean = false,
+    )
+    private val KINDS = mapOf(
+        "oak" to Kind( // broad and sturdy: lobed leaves, acorns
+            5, 1.08, -0.12, 1.65, BLOSSOMS[1], 0.98, Fruit(0xb9833f, 0xe4b877, 0x6f4a22, "acorn"),
+            longArrayOf(0x2f5e33, 0x44793a, 0x66963f, 0x93b653), longArrayOf(0x23503a, 0x356d43, 0x52914f, 0x83b566),
+        ),
+        "willow" to Kind( // long hanging strands of narrow leaves, catkins
+            2, 1.04, 0.16, 1.05, longArrayOf(0xf2df6b, 0xfbf0b0, 0xcfae38), 0.62,
+            Fruit(0xd9cf5a, 0xf7f0a8, 0x9a8f2e, "catkin"),
+            longArrayOf(0x6c8a3c, 0x8cab47, 0xb0c95e, 0xd6e48c), longArrayOf(0x4a6436, 0x678841, 0x8aa957, 0xb5cc7c),
+            hangs = true,
+        ),
+        "maple" to Kind( // pointed leaves in autumn colours, winged seeds
+            6, 1.06, 0.04, 1.05, BLOSSOMS[1], 0.92, Fruit(0xc08a4a, 0xecc68a, 0x7f5427, "key"),
+            longArrayOf(0x9d3522, 0xc75224, 0xe47f2a, 0xf4ae44), longArrayOf(0x7c2c20, 0xa54424, 0xcb6a2b, 0xe59743),
+        ),
+        "blossom" to Kind( // a pink flowering cherry
+            1, 1.14, -0.03, 0.9, BLOSSOMS[1], 0.86, Fruit(0xc22a4a, 0xf36b7f, 0x861632, "cherry"),
+            longArrayOf(0xc4668a, 0xe288a7, 0xf4b0c8, 0xfcd9e4), longArrayOf(0x8d4766, 0xb16389, 0xd587a8, 0xeeb2c8),
+        ),
+    )
+
     private class Rand(seed: Int) {
         private var a = if (seed == 0) 1 else seed
         fun next(): Double {
@@ -391,13 +418,32 @@ object StoryTreeShape {
         return cmds
     }
 
-    /* One leaf from its stalk (x, y) pointing along [a]. Five shapes. */
+    /* One leaf from its stalk (x, y) pointing along [a]. Seven shapes. */
     private fun leaf(x: Double, y: Double, a: Double, len: Double, kind: Int): List<Cmd> {
-        val wide = doubleArrayOf(0.62, 0.86, 0.36, 0.72, 0.56)[kind]
+        val wide = doubleArrayOf(0.62, 0.86, 0.36, 0.72, 0.56, 0.68, 1.0)[kind]
         val ux = cos(a)
         val uy = sin(a)
         fun p(u: Double, v: Double) = Pt(x + ux * u * len - uy * v * len, y + uy * u * len + ux * v * len)
         val h = wide / 2
+        if (kind == 5) { // oak, three lobes a side
+            fun lobe(a1: Pt, b1: Pt) = q(a1.x, a1.y, b1.x, b1.y)
+            return listOf(
+                m(x, y),
+                lobe(p(0.08, h * 1.4), p(0.3, h * 0.55)),
+                lobe(p(0.42, h * 2.1), p(0.62, h * 0.8)),
+                lobe(p(1.02, h * 1.9), p(1.04, 0.0)),
+                lobe(p(1.02, -h * 1.9), p(0.62, -h * 0.8)),
+                lobe(p(0.42, -h * 2.1), p(0.3, -h * 0.55)),
+                lobe(p(0.08, -h * 1.4), Pt(x, y)),
+                Z,
+            )
+        }
+        if (kind == 6) { // maple, five points
+            val half = listOf(0.3 to 0.55, 0.4 to 0.22, 0.7 to 0.48, 0.68 to 0.17, 1.08 to 0.0)
+            val all = half + half.take(4).reversed().map { it.first to -it.second }
+            val points = all.map { p(it.first, it.second * h * 2) }
+            return listOf(m(x, y)) + points.map { Cmd('L', listOf(it.x, it.y)) } + Z
+        }
         var tip = p(1.0, 0.0)
         val left: Pair<Pt, Pt>
         val right: Pair<Pt, Pt>
@@ -468,16 +514,26 @@ object StoryTreeShape {
         val seed = tree.seed.toInt().let { if (it == 0) 1 else it }
         fun stream(salt: Int) = Rand(seed xor (salt * 0x9E3779B1.toInt()))
         val look = stream(1)
-        val greens = (if (dark) FOLIAGE_DARK else FOLIAGE_LIGHT)[(look.next() * 4).toInt()]
-        val bloom = BLOSSOMS[(look.next() * 4).toInt()]
-        val fruit = FRUIT[(look.next() * 5).toInt()]
-        val mainLeaf = (look.next() * 5).toInt()
+        var greens = (if (dark) FOLIAGE_DARK else FOLIAGE_LIGHT)[(look.next() * 4).toInt()]
+        var bloom = BLOSSOMS[(look.next() * 4).toInt()]
+        var fruit = FRUIT[(look.next() * 5).toInt()]
+        var mainLeaf = (look.next() * 5).toInt()
         val lean = (look.next() - 0.5) * 30
         val sway = if (look.next() < 0.5) -1 else 1
         // the tree's habit: how wide it spreads, how steeply its limbs climb, how much its trunk turns
-        val wideK = 0.8 + look.next() * 0.42
-        val climb = (look.next() - 0.4) * 0.46
+        var wideK = 0.8 + look.next() * 0.42
+        var climb = (look.next() - 0.4) * 0.46
         val crook = if (look.next() < 0.5) -1 else 1
+        // a chosen tree takes its own shape and colours; "atlas" keeps what the seed gave
+        val chosen = KINDS[tree.kind]
+        if (chosen != null) {
+            greens = if (dark) chosen.dark else chosen.light
+            bloom = chosen.bloom
+            fruit = chosen.fruit
+            mainLeaf = chosen.leaf
+            wideK = chosen.wide + (wideK - 1.01) * 0.3
+            climb = chosen.climb + (climb - 0.046) * 0.3
+        }
 
         val groups = ArrayList<Group>()
         var shapes: MutableList<Shape> = ArrayList()
@@ -592,7 +648,7 @@ object StoryTreeShape {
         val nRoots = (3 + (known + 1) / 2).coerceIn(3, 9)
         val part = share(tree.fullness)
         val reach = grown(ROOTS, g, part)
-        val baseW = grown(WIDTH, g, part)
+        val baseW = grown(WIDTH, g, part) * (if (chosen != null) lerp(1.0, chosen.girth, smooth((g - 2) / 2)) else 1.0)
         val start = lerp(345.0, GROUND - 3, smooth(g))
         for (i in 0 until nRoots) {
             val side = if (i % 2 == 0) -1 else 1
@@ -900,7 +956,8 @@ object StoryTreeShape {
         // the canopy: soft masses behind, then every leaf, blossom and fruit
         val radius = grown(CLUMP, g, part)
         val written = tree.leaves.coerceIn(0, 400)
-        val total = floor((at(LEAVES, g) + written * 0.3 * smooth((g - 2.5) / 2.5)) * part + 0.5)
+        val total = floor((at(LEAVES, g) + written * 0.3 * smooth((g - 2.5) / 2.5)) * part *
+            (if (chosen == null) 1.0 else chosen.thick * (if (small) 0.85 else 1.0)) + 0.5)
         val owners = nMain + 1
         val thin = if (small) 0.34 else 1.0
         val nLeaf = floor(total * thin + 0.5).toInt()
@@ -941,8 +998,9 @@ object StoryTreeShape {
             val high = (y - cl.y) / by + (x - cl.x) * sway * 0.35 / by
             var tone = if (high < -0.45) 3 else if (high < 0) 2 else if (high < 0.55) 1 else 0
             if (z > 0.86) tone = min(3, tone + 1) else if (z < 0.14) tone = max(0, tone - 1)
-            val kind = if (qq < 0.72) mainLeaf else (mainLeaf + 1 + floor(qq * 50).toInt() % 2) % 5
-            val size = (7.5 + w * 5) * (if (small) 1.75 else 1.0) * lerp(0.75, 1.0, smooth((g - 3) / 2)) *
+            val kind = if (chosen != null || qq < 0.72) mainLeaf else (mainLeaf + 1 + floor(qq * 50).toInt() % 2) % 5
+            val leafBase = (7.5 + w * 5) * (if (small) 1.75 else 1.0) * (if (kind >= 5) 1.25 else 1.0)
+            val size = leafBase * lerp(0.75, 1.0, smooth((g - 3) / 2)) *
                 smooth((total * thin - i) / 14 + 0.35) * clamp(cl.s * 1.6, 0.0, 1.0)
             made += Leaf(cl.g, tone, x, y, out, size, kind, !small && i % 6 == 0 && tone > 1)
         }
@@ -1054,6 +1112,40 @@ object StoryTreeShape {
                     )
                 }
             }
+            // a willow: strands that hang from its bigger masses, narrow leaves down each
+            if (chosen?.hangs == true && soft > 0) {
+                // about the same number of strands however many masses there are
+                val masses = clumps.count { it.r >= 0.8 }.coerceAtLeast(1)
+                val each = floor((if (small) 8.0 else 24.0) / masses + 0.5).toInt().coerceIn(1, 4)
+                for (i in mine) {
+                    val cl = clumps[i]
+                    if (cl.r < 0.8) continue
+                    val hang = stream(2000 + i)
+                    val r = radius * cl.r * cl.s
+                    for (k in 0 until each) {
+                        val x = cl.x + (k - (each - 1) / 2.0) * r * 0.55 + (hang.next() - 0.5) * 5
+                        val y = cl.y + r * (0.1 + hang.next() * 0.3)
+                        val endX = clamp(x + (if (x < MID) -1 else 1) * (2 + hang.next() * 8), 30.0, 370.0)
+                        val endY = min(GROUND - 6, y + r * (2 + hang.next() * 1.8) * soft)
+                        val cv = listOf(
+                            Pt(x, y), Pt(x + (endX - x) * 0.7, y + (endY - y) * 0.15),
+                            Pt(endX, y + (endY - y) * 0.55), Pt(endX, endY),
+                        )
+                        line(
+                            listOf(m(cv[0]), c(cv[1].x, cv[1].y, cv[2].x, cv[2].y, cv[3].x, cv[3].y)),
+                            greens[1], 1.1, 0.9 * soft,
+                        )
+                        val n = if (small) 2 else 5
+                        for (j in 1..n) {
+                            val p = bez(cv, j.toDouble() / n)
+                            fill(
+                                leaf(p.x, p.y, PI / 2 + (if (j % 2 == 1) 0.45 else -0.45), (if (small) 14 else 11) * soft, 2),
+                                greens[1 + ((j + k) % 3)],
+                            )
+                        }
+                    }
+                }
+            }
             for (f in flowers.filter { it.g == o }) {
                 if (small) {
                     oval(f.x, f.y, f.s, f.s, bloom[f.tone], 1.0)
@@ -1103,6 +1195,28 @@ object StoryTreeShape {
                         line(listOf(fork, q(x + r, y - r * 0.6, x + r * 0.75, y + r * 0.4)), pal.woodD, 1.0)
                         ball(x - r * 0.7, y + r * 0.1, r * 0.66)
                         ball(x + r * 0.75, y + r * 0.45, r * 0.66)
+                    }
+                    "acorn" -> {
+                        oval(x, y + r * 0.2, r * 0.74, r * 0.98, rim, 1.0)
+                        oval(x - r * 0.06, y + r * 0.16, r * 0.6, r * 0.84, skin, 1.0)
+                        oval(x, y - r * 0.5, r * 0.86, r * 0.46, rim, 1.0)
+                        oval(x - r * 0.3, y + r * 0.1, r * 0.16, r * 0.34, glint, 0.9, 0.3)
+                    }
+                    "catkin" -> {
+                        for ((dx, dy, turn) in listOf(Triple(-0.55, 0.25, 0.3), Triple(0.45, 0.55, -0.2))) {
+                            val cx = x + dx * r
+                            val cy = y + dy * r
+                            oval(cx, cy, r * 0.42, r * 1.2, rim, 1.0, turn)
+                            oval(cx - r * 0.06, cy - r * 0.06, r * 0.3, r * 1.04, skin, 1.0, turn)
+                            oval(cx - r * 0.12, cy - r * 0.45, r * 0.12, r * 0.3, glint, 0.95, turn)
+                        }
+                    }
+                    "key" -> {
+                        for (side in intArrayOf(-1, 1)) {
+                            fill(leaf(x, y - r * 0.5, PI / 2 - side * 0.7, r * 2.1, 4), rim)
+                            fill(leaf(x, y - r * 0.5, PI / 2 - side * 0.7, r * 1.85, 4), skin)
+                            oval(x + side * r * 0.2, y - r * 0.32, r * 0.3, r * 0.3, rim, 1.0)
+                        }
                     }
                     "pear" -> {
                         oval(x, y - r * 0.28, r * 0.68, r * 0.86, rim, 1.0)

@@ -6,8 +6,9 @@
  * `tree` is what the PC sends (jarvis_story_people.tree): stage 0-7, name, say, seed and the
  * counts roots (things known), branches (recordings), leaves (words), blossoms (pages read to
  * them), fruit (pages agreed), and fullness (0 to 1, from how long the story is). The stage says
- * which parts the tree has; fullness says how big and full they are. The drawing is the same for
- * the same tree and seed every time.
+ * which parts the tree has; fullness says how big and full they are. `kind` is the tree the person
+ * chose (oak, willow, maple, blossom); "atlas" or nothing is a tree of its own from the seed. The
+ * drawing is the same for the same tree and seed every time.
  *
  * Plain SVG built with createElementNS: no innerHTML, no style attributes, no libraries.
  * `animate` grows it from the stage last seen (or `from`) and then lets it sway a little.
@@ -84,6 +85,30 @@
     { body: "#e0b12e", light: "#ffe27a", dark: "#a8781a", shape: "pear" },
   ];
 
+  /* The trees a person can choose. Each keeps a little of the person's own habit from the seed. */
+  const KINDS = {
+    oak: {                        // broad and sturdy: lobed leaves, acorns
+      leaf: 5, wide: 1.08, climb: -0.12, girth: 1.65, bloom: 1, thick: 0.98,
+      fruit: { body: "#b9833f", light: "#e4b877", dark: "#6f4a22", shape: "acorn" },
+      light: ["#2f5e33", "#44793a", "#66963f", "#93b653"], dark: ["#23503a", "#356d43", "#52914f", "#83b566"],
+    },
+    willow: {                     // long hanging strands of narrow leaves, catkins
+      leaf: 2, wide: 1.04, climb: 0.16, girth: 1.05, bloom: ["#f2df6b", "#fbf0b0", "#cfae38"], hangs: true, thick: 0.62,
+      fruit: { body: "#d9cf5a", light: "#f7f0a8", dark: "#9a8f2e", shape: "catkin" },
+      light: ["#6c8a3c", "#8cab47", "#b0c95e", "#d6e48c"], dark: ["#4a6436", "#678841", "#8aa957", "#b5cc7c"],
+    },
+    maple: {                      // pointed leaves in autumn colours, winged seeds
+      leaf: 6, wide: 1.06, climb: 0.04, girth: 1.05, bloom: 1, thick: 0.92,
+      fruit: { body: "#c08a4a", light: "#ecc68a", dark: "#7f5427", shape: "key" },
+      light: ["#9d3522", "#c75224", "#e47f2a", "#f4ae44"], dark: ["#7c2c20", "#a54424", "#cb6a2b", "#e59743"],
+    },
+    blossom: {                    // a pink flowering cherry
+      leaf: 1, wide: 1.14, climb: -0.03, girth: 0.9, bloom: 1, thick: 0.86,
+      fruit: { body: "#c22a4a", light: "#f36b7f", dark: "#861632", shape: "cherry" },
+      light: ["#c4668a", "#e288a7", "#f4b0c8", "#fcd9e4"], dark: ["#8d4766", "#b16389", "#d587a8", "#eeb2c8"],
+    },
+  };
+
   /* ---- small maths ---- */
   function random(seed) {
     let a = (Number(seed) >>> 0) || 1;
@@ -157,13 +182,30 @@
     return cmds;
   }
 
-  /* One leaf from its stalk (x, y) pointing along `a`. Five shapes. */
+  /* One leaf from its stalk (x, y) pointing along `a`. Seven shapes. */
   function leaf(x, y, a, len, kind) {
-    const wide = [0.62, 0.86, 0.36, 0.72, 0.56][kind];
+    const wide = [0.62, 0.86, 0.36, 0.72, 0.56, 0.68, 1][kind];
     const ux = Math.cos(a), uy = Math.sin(a);
     const P = (u, v) => [x + ux * u * len - uy * v * len, y + uy * u * len + ux * v * len];
     const h = wide / 2;
     let left, right, tip = P(1, 0);
+    if (kind === 5) {                       // oak, three lobes a side
+      const out = [["M", x, y]];
+      const Q = (a1, b1) => out.push(["Q", a1[0], a1[1], b1[0], b1[1]]);
+      Q(P(0.08, h * 1.4), P(0.3, h * 0.55));
+      Q(P(0.42, h * 2.1), P(0.62, h * 0.8));
+      Q(P(1.02, h * 1.9), P(1.04, 0));
+      Q(P(1.02, -h * 1.9), P(0.62, -h * 0.8));
+      Q(P(0.42, -h * 2.1), P(0.3, -h * 0.55));
+      Q(P(0.08, -h * 1.4), [x, y]);
+      out.push(["Z"]);
+      return out;
+    }
+    if (kind === 6) {                       // maple, five points
+      const half = [[0.3, 0.55], [0.4, 0.22], [0.7, 0.48], [0.68, 0.17], [1.08, 0]];
+      const all = half.concat(half.slice(0, 4).reverse().map((q) => [q[0], -q[1]]));
+      return [["M", x, y]].concat(all.map((q) => ["L", ...P(q[0], q[1] * h * 2)]), [["Z"]]);
+    }
     if (kind === 1) {                       // round
       left = [P(0.05, h * 1.25), P(0.85, h * 1.2)]; right = [P(0.85, -h * 1.2), P(0.05, -h * 1.25)];
     } else if (kind === 2) {                // willow, a little curled
@@ -207,16 +249,27 @@
     const seed = (Number(tree && tree.seed) >>> 0) || 1;
     const stream = (salt) => random((seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0);
     const look = stream(1);
-    const greens = FOLIAGE[theme][Math.floor(look() * 4)];
-    const bloom = BLOSSOMS[Math.floor(look() * 4)];
-    const fruit = FRUIT[Math.floor(look() * 5)];
-    const mainLeaf = Math.floor(look() * 5);
+    let greens = FOLIAGE[theme][Math.floor(look() * 4)];
+    let bloom = BLOSSOMS[Math.floor(look() * 4)];
+    let fruit = FRUIT[Math.floor(look() * 5)];
+    let mainLeaf = Math.floor(look() * 5);
     const lean = (look() - 0.5) * 30;
     const sway = look() < 0.5 ? -1 : 1;
     // the tree's habit: how wide it spreads, how steeply its limbs climb, how much its trunk turns
-    const wideK = 0.8 + look() * 0.42;
-    const climb = (look() - 0.4) * 0.46;
+    let wideK = 0.8 + look() * 0.42;
+    let climb = (look() - 0.4) * 0.46;
     const crook = look() < 0.5 ? -1 : 1;
+    // a chosen tree takes its own shape and colours; "atlas" keeps what the seed gave
+    const name = String((tree && tree.kind) || "");
+    const chosen = Object.prototype.hasOwnProperty.call(KINDS, name) ? KINDS[name] : null;
+    if (chosen) {
+      greens = chosen[theme];
+      bloom = Array.isArray(chosen.bloom) ? chosen.bloom : BLOSSOMS[chosen.bloom];
+      fruit = chosen.fruit;
+      mainLeaf = chosen.leaf;
+      wideK = chosen.wide + (wideK - 1.01) * 0.3;
+      climb = chosen.climb + (climb - 0.046) * 0.3;
+    }
 
     const groups = [];
     let shapes = null;
@@ -292,7 +345,7 @@
     const nRoots = clamp(3 + Math.ceil(known / 2), 3, 9);
     const part = share(tree && tree.fullness);
     const reach = grown(ROOTS, g, part);
-    const baseW = grown(WIDTH, g, part);
+    const baseW = grown(WIDTH, g, part) * (chosen ? lerp(1, chosen.girth, smooth((g - 2) / 2)) : 1);
     const start = lerp(345, GROUND - 3, smooth(g));
     for (let i = 0; i < nRoots; i += 1) {
       const side = i % 2 === 0 ? -1 : 1;
@@ -524,7 +577,8 @@
     /* -- the canopy: soft masses behind, then every leaf, blossom and fruit -- */
     const radius = grown(CLUMP, g, part);
     const words = count(tree && tree.leaves, 400);
-    const total = Math.round((at(LEAVES, g) + Math.min(words, 400) * 0.3 * smooth((g - 2.5) / 2.5)) * part);
+    const total = Math.round((at(LEAVES, g) + Math.min(words, 400) * 0.3 * smooth((g - 2.5) / 2.5)) * part
+      * (chosen ? chosen.thick * (small ? 0.85 : 1) : 1));
     const owners = nMain + 1;
     const fill = small ? 0.34 : 1;
     const nLeaf = Math.round(total * fill);
@@ -557,8 +611,8 @@
       let tone = height < -0.45 ? 3 : height < 0 ? 2 : height < 0.55 ? 1 : 0;
       if (z > 0.86) tone = Math.min(3, tone + 1);
       else if (z < 0.14) tone = Math.max(0, tone - 1);
-      const kind = q < 0.72 ? mainLeaf : (mainLeaf + 1 + Math.floor(q * 50) % 2) % 5;
-      const size = (7.5 + w * 5) * (small ? 1.75 : 1) * lerp(0.75, 1, smooth((g - 3) / 2))
+      const kind = chosen || q < 0.72 ? mainLeaf : (mainLeaf + 1 + Math.floor(q * 50) % 2) % 5;
+      const size = (7.5 + w * 5) * (small ? 1.75 : 1) * (kind >= 5 ? 1.25 : 1) * lerp(0.75, 1, smooth((g - 3) / 2))
         * smooth((total * fill - i) / 14 + 0.35) * clamp(c.s * 1.6, 0, 1);
       made.push({ g: c.g, tone, x, y, a: out, size, kind, vein: !small && i % 6 === 0 && tone > 1 });
     }
@@ -642,6 +696,31 @@
             greens[l.tone - 2], 0.7, 0.75);
         }
       });
+      // a willow: strands that hang from its bigger masses, narrow leaves down each
+      if (chosen && chosen.hangs && soft > 0) {
+        // about the same number of strands however many masses there are
+        const each = clamp(Math.round((small ? 8 : 24) / clumps.filter((c) => c.r >= 0.8).length), 1, 4);
+        mine.filter((e) => e.c.r >= 0.8).forEach((e) => {
+          const hang = stream(2000 + e.i);
+          const r = radius * e.c.r * e.c.s;
+          for (let k = 0; k < each; k += 1) {
+            const x = e.c.x + (k - (each - 1) / 2) * r * 0.55 + (hang() - 0.5) * 5;
+            const y = e.c.y + r * (0.1 + hang() * 0.3);
+            const endX = clamp(x + (x < MID ? -1 : 1) * (2 + hang() * 8), 30, 370);
+            const endY = Math.min(GROUND - 6, y + r * (2 + hang() * 1.8) * soft);
+            const c = [[x, y], [x + (endX - x) * 0.7, y + (endY - y) * 0.15],
+              [endX, y + (endY - y) * 0.55], [endX, endY]];
+            line([["M", c[0][0], c[0][1]], ["C", c[1][0], c[1][1], c[2][0], c[2][1], c[3][0], c[3][1]]],
+              greens[1], 1.1, 0.9 * soft);
+            const n = small ? 2 : 5;
+            for (let j = 1; j <= n; j += 1) {
+              const p = bez(c, j / n);
+              path(leaf(p[0], p[1], Math.PI / 2 + (j % 2 ? 0.45 : -0.45), (small ? 14 : 11) * soft, 2),
+                greens[1 + ((j + k) % 3)], 1);
+            }
+          }
+        });
+      }
       flowers.filter((f) => f.g === owner).forEach((f) => {
         if (small) {
           oval(f.x, f.y, f.s, f.s, bloom[f.tone], 1);
@@ -676,7 +755,25 @@
           oval(cx - rr0 * 0.36, cy - rr0 * 0.4, rr0 * 0.26, rr0 * 0.34, glint, 0.95, 0.6);
         };
         line([["M", x, y - r * 0.7], ["Q", x + 1, y - r * 1.5, x + 3 * fruitS, y - r * 1.8]], P.woodD, 1.3, 1);
-        if (fruit.shape === "cherry") {
+        if (fruit.shape === "acorn") {
+          oval(x, y + r * 0.2, r * 0.74, r * 0.98, rim, 1);
+          oval(x - r * 0.06, y + r * 0.16, r * 0.6, r * 0.84, skin, 1);
+          oval(x, y - r * 0.5, r * 0.86, r * 0.46, rim, 1);
+          oval(x - r * 0.3, y + r * 0.1, r * 0.16, r * 0.34, glint, 0.9, 0.3);
+        } else if (fruit.shape === "catkin") {
+          [[-0.55, 0.25, 0.3], [0.45, 0.55, -0.2]].forEach((o) => {
+            const cx = x + o[0] * r, cy = y + o[1] * r;
+            oval(cx, cy, r * 0.42, r * 1.2, rim, 1, o[2]);
+            oval(cx - r * 0.06, cy - r * 0.06, r * 0.3, r * 1.04, skin, 1, o[2]);
+            oval(cx - r * 0.12, cy - r * 0.45, r * 0.12, r * 0.3, glint, 0.95, o[2]);
+          });
+        } else if (fruit.shape === "key") {
+          [-1, 1].forEach((side) => {
+            path(leaf(x, y - r * 0.5, Math.PI / 2 - side * 0.7, r * 2.1, 4), rim, 1);
+            path(leaf(x, y - r * 0.5, Math.PI / 2 - side * 0.7, r * 1.85, 4), skin, 1);
+            oval(x + side * r * 0.2, y - r * 0.32, r * 0.3, r * 0.3, rim, 1);
+          });
+        } else if (fruit.shape === "cherry") {
           line([["M", x + 3 * fruitS, y - r * 1.8], ["Q", x - r, y - r * 0.8, x - r * 0.7, y]], P.woodD, 1, 1);
           line([["M", x + 3 * fruitS, y - r * 1.8], ["Q", x + r, y - r * 0.6, x + r * 0.75, y + r * 0.4]],
             P.woodD, 1, 1);

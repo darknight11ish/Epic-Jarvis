@@ -510,6 +510,10 @@ private fun ProfileSection(story: StoryController, desk: StoryDesk.Desk, p: Stor
         desk.forms.firstOrNull { it.id == p.form }?.let {
             Text(it.about, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
         }
+        if (desk.treeKinds.isNotEmpty()) {
+            Text("Story tree", style = MaterialTheme.typography.labelLarge)
+            StoryChips(desk.treeKinds, p.tree.kind) { scope.launch { story.setPerson(p.id, treeKind = it) } }
+        }
     }
     if (editing) {
         var called by rememberSaveable { mutableStateOf(prof.called) }

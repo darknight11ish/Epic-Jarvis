@@ -90,7 +90,7 @@ person felt or remembers: code drops any note that does not start with "They mig
 ## The story tree and checking in
 
 Each person has a tree that grows from a seed to a grown tree as the story does: a card on the board, a recording, a page,
-a page heard by them, every page agreed, a finished copy. Those say which parts the tree has; how long the story is
+a page heard by them, every page agreed, a finished copy. You can pick an oak, willow, maple or blossom tree when adding a person (or on their profile), or let Atlas choose. Those say which parts the tree has; how long the story is
 says how big and full it is (full size at about 12,000 words). It is counted from your real files and never shrinks. Ask
 "how is Nana's story coming along?" any time, or choose how often Atlas may ask you.
 

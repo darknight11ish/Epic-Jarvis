@@ -125,6 +125,39 @@ check("a short story only ever grows from stage to stage", () => {
 check("a tree from an older PC, with no fullness, is drawn full size", () => {
   assert.deepEqual(shapes(tree(6), 6), shapes(tree(6, { fullness: 1 }), 6));
 });
+const KINDS = ["oak", "willow", "maple", "blossom"];
+check("a chosen tree looks like what was chosen, and Atlas's choice is as it was", () => {
+  const drawn = KINDS.map((kind) => JSON.stringify(shapes(tree(7, { kind }), 7)));
+  assert.equal(new Set(drawn).size, 4);
+  for (const other of ["atlas", "", "pine", "constructor", undefined]) {
+    assert.deepEqual(shapes(tree(7, { kind: other }), 7), shapes(tree(7), 7), `${other}`);
+  }
+});
+check("every chosen tree stays in the picture, stays cheap and still grows with length", () => {
+  for (const kind of KINDS) {
+    for (const seed of SEEDS) {
+      for (let g = 0; g <= 7; g += 0.5) {
+        for (const s of [1, 0].flatMap((fullness) => shapes(tree(7, { seed, kind, fullness, ...FULL }), g))) {
+          for (const [x, y] of points(s)) {
+            assert.ok(x >= 0 && x <= 400 && y >= 0 && y <= 400, `${kind} ${s.part} at ${x},${y} seed ${seed} g ${g}`);
+          }
+        }
+      }
+      for (let stage = 0; stage <= 7; stage += 1) {
+        const p = page();
+        const big = p.svg();
+        p.T.draw(big, tree(stage, { seed, kind, ...FULL }), { animate: true });
+        assert.ok(all(big).length < 1500, `${kind} stage ${stage} seed ${seed}: ${all(big).length}`);
+        const little = p.svg();
+        p.T.draw(little, tree(stage, { seed, kind, ...FULL }), { small: true });
+        assert.ok(all(little).length < 750, `small ${kind} stage ${stage}: ${all(little).length}`);
+      }
+      const top = (fullness) => Math.min(...shapes(tree(7, { seed, kind, fullness }), 7)
+        .filter((x) => x.part === "wood").flatMap(points).map((q) => q[1]));
+      assert.ok(top(1) < top(0.1) - 10, `${kind} seed ${seed}`);
+    }
+  }
+});
 check("one main branch for each recording, and fruit only for agreed pages", () => {
   const crowns = (n) => plain(T.build(tree(7, { branches: n }), 7, {})).groups
     .filter((x) => x.name.startsWith("crown"));

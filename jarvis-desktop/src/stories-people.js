@@ -186,11 +186,14 @@ function garden(people) {
 
 function addPersonForm(key) {
   const name = line(`${key}-name`, "", 60, { autocomplete: "off" });
+  const kinds = desk().tree_kinds || [];
+  const tree = kinds.length ? input(`${key}-tree`, "atlas", {}, kinds) : null;
   const save_ = async () => {
-    const res = await S.do({ do: "person_add", name: name.value });
+    const res = await S.do({ do: "person_add", name: name.value, ...(tree ? { tree_kind: tree.value } : {}) });
     S.say(res);
     if (res.ok) {
       drafts.delete(`${key}-name`);
+      drafts.delete(`${key}-tree`);
       opened.delete("add");
       await S.refresh();
       await S.openPerson(res.person);
@@ -198,6 +201,7 @@ function addPersonForm(key) {
   };
   name.addEventListener("keydown", (e) => e.key === "Enter" && save_());
   return el("div", { class: "st-stack" }, S.box("Their name", name),
+    tree ? S.box("Their story tree", tree) : null,
     btn("Add this person", save_, "st-btn st-primary"));
 }
 
@@ -315,6 +319,7 @@ function settingsCard(p) {
     p.consent_on && p.consent !== "unasked" ? quiet(`Set on ${when(p.consent_on)}.`) : null,
     pick("share", "Who may see the stories", d.shares, p.share),
     pick("form", "What shape the story takes", d.forms, p.form),
+    d.tree_kinds ? pick("tree_kind", "Story tree", d.tree_kinds, (p.tree && p.tree.kind) || "atlas") : null,
     tip ? el("p", { class: "st-tip" }, tip) : null);
 }
 

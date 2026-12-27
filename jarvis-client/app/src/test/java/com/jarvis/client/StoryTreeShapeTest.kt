@@ -92,6 +92,32 @@ class StoryTreeShapeTest {
     }
 
     @Test
+    fun aChosenTreeLooksLikeWhatWasChosen() {
+        val kinds = listOf("oak", "willow", "maple", "blossom")
+        assertEquals(4, kinds.map { StoryTreeShape.build(tree().copy(kind = it), 7.0) }.distinct().size)
+        for (other in listOf("atlas", "", "pine")) {
+            assertEquals(StoryTreeShape.build(tree(), 7.0), StoryTreeShape.build(tree().copy(kind = other), 7.0))
+        }
+        for (kind in kinds) {
+            for (seed in seeds) {
+                for (stage in 0..7) {
+                    val t = full(seed).copy(kind = kind)
+                    val scene = StoryTreeShape.build(t, stage.toDouble())
+                    for (s in scene.groups.flatMap { it.shapes }) {
+                        for ((x, y) in points(s)) {
+                            assertTrue("$kind seed $seed stage $stage at $x,$y", x in 0.0..400.0 && y in 0.0..400.0)
+                        }
+                    }
+                    val big = scene.groups.sumOf { it.shapes.size }
+                    val little = StoryTreeShape.build(t, stage.toDouble(), small = true).groups.sumOf { it.shapes.size }
+                    assertTrue("$kind stage $stage: $big", big < 1500)
+                    assertTrue("small $kind stage $stage: $little", little < 750)
+                }
+            }
+        }
+    }
+
+    @Test
     fun oneLimbForEachRecordingAndFruitOnlyForAgreedPages() {
         fun crowns(n: Int) = StoryTreeShape.build(tree(branches = n), 7.0).groups.count { it.name.startsWith("crown") }
         assertEquals(6, crowns(5)) // five limbs and the top

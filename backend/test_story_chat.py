@@ -84,6 +84,13 @@ def through_the_agent(base):
     check("a no saves nothing", files(base) == before and not sent.get("ok"))
     cards, sent, _w = drive("story_add", args)
     check("a yes saves it", sent.get("ok") is True and "radio" in json.dumps(P.chat_sheet("Nana")["board"]))
+    plan, words = P.chat_plan({"add": "person", "words": "Ola Brandt", "tree": "maple"})
+    check("a tree named in chat is on the card",
+              "Their story tree: Maple" in words and plan["tree"] == "maple")
+    check("a tree that is not on the list raises no card",
+          "problem" in P.chat_plan({"add": "person", "words": "Ola Brandt", "tree": "pine"})[0])
+    P.chat_run(plan)
+    check("and the tree is saved with the person", D._notes(D.root() / "Ola Brandt")["tree_kind"] == "maple")
     cards, sent, _w = drive("story_add", {"add": "idea", "name": "Nobody", "words": "x"})
     check("nothing to approve: no card", cards == [] and not sent.get("ok"))
     cards, sent, watch = drive("story_look", {"name": "Nana"})

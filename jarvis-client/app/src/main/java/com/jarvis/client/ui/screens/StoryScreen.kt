@@ -183,6 +183,7 @@ private fun AddPersonSheet(
     var name by rememberSaveable { mutableStateOf("") }
     var form by rememberSaveable { mutableStateOf("other") }
     var consent by rememberSaveable { mutableStateOf("unasked") }
+    var treeKind by rememberSaveable { mutableStateOf("atlas") }
     StorySheet("Add a person", onClose) {
         StoryMessage(story)
         StoryBox(story, "new-person", name, { name = it }, label = "Their name")
@@ -193,9 +194,13 @@ private fun AddPersonSheet(
         }
         Text("Are they happy to be recorded?", style = MaterialTheme.typography.labelLarge)
         StoryChips(desk.consents, consent) { consent = it }
+        if (desk.treeKinds.isNotEmpty()) {
+            Text("Their story tree", style = MaterialTheme.typography.labelLarge)
+            StoryChips(desk.treeKinds, treeKind) { treeKind = it }
+        }
         Primary("Add", modifier = Modifier.fillMaxWidth(), enabled = name.isNotBlank()) {
             scope.launch {
-                val a = story.addPerson(name.trim(), form, consent = consent)
+                val a = story.addPerson(name.trim(), form, consent = consent, treeKind = treeKind)
                 val id = StoryDesk.madeId(a.body, "person")
                 if (a.ok && id.isNotEmpty()) onAdded(id)
             }
