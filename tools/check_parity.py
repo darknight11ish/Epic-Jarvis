@@ -647,6 +647,11 @@ CLASSIFICATION = {
     # conflict, vault path sandbox (JARVIS-API section 170).
     "/api/notes/list": ("ported", ""),
     "/api/notes/read": ("ported", ""),
+    # Share a copy (docs/DESIGN-SEND-A-COPY.md, 2026-12-26). Atlas sends nothing;
+    # a browser's cookie is refused - the two apps only.
+    "/api/share/preview": ("ported", "The exact words of one chat, note, project summary or story page that would leave, line by line, with what looks private marked. Desktop: Share a copy in Brain (History, Notes, Projects) and on the Story desk (src-tauri/src/share_copy.rs, share-copy.js). Phone: the same button on the same four (net/ShareCopy.kt, ui/screens/ShareCopySheet.kt)."),
+    "/api/share/replies": ("ported", "The replies the owner pasted back onto one thing, encrypted on the PC and shown as From: <name>. GET lists, POST keeps one (held on a stale link, both apps)."),
+    "/api/share/replies/delete": ("ported", "Deletes one pasted reply, after a second press. Held on a stale link in both apps."),
     "/api/notes/save": ("ported", ""),
     # Wave 4: rename and move ONE note (2026-10-31). The desktop plate has the
     # two controls now (Jack - Brain, Notes editor's "Rename..." / "Move...",

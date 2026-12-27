@@ -845,9 +845,10 @@ def main(argv=None):
     # switches with the answer buttons), 62 -> 63; 198 features.
     # 2026-12-26: the file cleaner joined as Switchable, 62 -> 63.
     # 2026-12-26: screenshot search joined as Switchable, 63 -> 64.
+    # 2026-12-26: Share a copy joined as Command-Only, 106 -> 107.
     expected_label_counts = {
         LAB_SWITCH: 64, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 111, LAB_ALWAYS: 12,
+        LAB_COMMAND: 112, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

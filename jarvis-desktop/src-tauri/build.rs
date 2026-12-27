@@ -434,6 +434,14 @@ fn main() {
             "open_features",
             // The Story desk (stories.rs): a read, one allow-listed verb, and
             // "Family is here" for its own window; open_stories opens it.
+            // Share a copy (share_copy.rs): preview, the pasted replies,
+            // save as a file, and hand a reply to the bar as a file.
+            "share_copy_preview",
+            "share_copy_replies",
+            "share_copy_reply_add",
+            "share_copy_reply_delete",
+            "share_copy_save",
+            "share_copy_attach",
             "stories_get",
             "stories_do",
             "stories_family",

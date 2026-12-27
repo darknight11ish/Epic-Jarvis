@@ -1,0 +1,67 @@
+/* Share a copy (share-copy.js): the preview of exactly what would leave, and
+   the replies pasted back. Loaded by brain.html and stories.html, so it uses
+   only theme.css variables. */
+.share-copy {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 16px 18px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+}
+.share-copy::backdrop { background: rgb(0 0 0 / 0.45); }
+.share-copy h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.share-copy h4 { margin: 18px 0 6px; }
+.share-copy p { margin: 6px 0; }
+.share-copy-lines {
+  margin: 8px 0;
+  padding: 8px 10px;
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  list-style: none;
+}
+.share-copy-line label { display: flex; gap: 8px; align-items: flex-start; }
+.share-copy-line span.share-copy-text {
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.share-copy-line.off span.share-copy-text { text-decoration: line-through; color: var(--text-faint); }
+.share-copy-gap { height: 0.6em; }
+.share-copy-mark {
+  font-size: 0.85em;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-chip);
+  white-space: nowrap;
+}
+.share-copy-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.share-copy button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.share-copy button:disabled { color: var(--text-faint); cursor: default; }
+.share-copy input[type="text"], .share-copy textarea {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 4px 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.share-copy-reply { border-top: 1px solid var(--border); padding-top: 8px; }
+.share-copy-reply-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.share-copy-error { color: var(--bad-text); }
+.share-copy label { display: block; margin: 6px 0; }
+.share-copy .share-copy-line label { display: flex; margin: 0; }

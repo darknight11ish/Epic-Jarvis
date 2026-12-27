@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 53,
-  "ready_count": 82,
+  "folder_count": 52,
+  "ready_count": 81,
   "folders": [
     {
       "name": "skill-hub",
@@ -407,7 +407,7 @@
       "module": "jarvis_loose_ends",
       "install": "handler",
       "stack_order": 207,
-      "summary": "one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, things from your chats). Nothing on it runs or approves anything.",
+      "summary": "one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything.",
       "why": "born as a folder: it replaces no patch"
     },
     {
@@ -419,19 +419,11 @@
       "why": "born as a folder: it replaces no patch"
     },
     {
-      "name": "view-copy",
-      "module": "jarvis_view_copy",
+      "name": "send-copy",
+      "module": "jarvis_send_copy",
       "install": "handler",
       "stack_order": 209,
-      "summary": "locked view copies: one passphrase-locked file of the chat messages or story pages you tick, made after one approval card, on this PC only: GET/POST /api/view_copy. Atlas sends nothing.",
-      "why": "born as a folder: it replaces no patch"
-    },
-    {
-      "name": "my-lists",
-      "module": "jarvis_my_lists",
-      "install": "handler",
-      "stack_order": 210,
-      "summary": "the PC card for your subscription list and Facebook drafts: see and change them with buttons, the same way as by saying it: GET/POST /api/my_lists. No card, and nothing is sent anywhere.",
+      "summary": "Share a copy of one chat, note, project summary or story page: you see every line first, then save or copy it and send it yourself. Atlas sends nothing. Replies you paste back are kept apart and encrypted.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
