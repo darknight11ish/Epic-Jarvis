@@ -165,13 +165,14 @@ def t_the_core_is_a_subset_of_the_full_sweep():
     # 5,890 -> 5,970 (2026-12-26): the file cleaner and reading new things. Measured.
     # 5,890 -> 6,035 (2026-12-26): the file cleaner, reading new things and screenshot search. Measured.
     # 5,890 -> 5,925 (2026-12-26): Share a copy. Measured.
+    # 6,635 after combining the 2026-12-27 changes. Measured.
     # 6,460 -> 6,480 (2026-12-26): checklists and day plans add two aliases to
     # the charts row. Measured.
     # 6,460 -> 6,505 (2026-12-27): Make your own. Measured.
     # 6,460 -> 6,535 (2026-12-27): screenshots on this phone. Measured.
-    check("the full sweep really is the 0 questions the suite measures",
-          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 0,
-          "not 0")
+    check("the full sweep really is the 6,635 questions the suite measures",
+          sum(len(CAP._ordinary_shapes(row)) for row in CAP.C.FEATURES) == 6635,
+          "not 6635")
     missing = []
     for sentence, row_id in (list(CAP.CORE_OWNER_WORDED)
                              + list(CAP.CORE_REGRESSION)):
