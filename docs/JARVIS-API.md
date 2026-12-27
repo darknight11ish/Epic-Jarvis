@@ -47670,3 +47670,7 @@ yet tried on the owner's PC or phone.**
 A level never rewrites the settings file and never makes a line looser. A choice on one item (What asks first, the
 lights switch, app notes) wins over the level until the level changes. Kept in `security_level.json`; a file that
 cannot be read counts as Maximum. Chat and Atlas Live ("set security level to maximum") raise it and never lower it.
+
+**The gate (fixed 2026-12-27).** `jarvis_gate.check()` reads the settings file's tiers itself, so Lockdown reached only
+the modules that ask `jarvis_framework.action_tier()`, not a chat's own tool call.
+`jarvis_security_level.cover_gate()` now lays Lockdown and the level over the gate's table. Only ever stricter.

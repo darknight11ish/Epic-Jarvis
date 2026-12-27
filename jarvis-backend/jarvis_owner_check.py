@@ -2352,6 +2352,13 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     `approve_check` first. Every other request, POST /api/deny included,
     goes straight to the original. Returns the banner line."""
     global _ARMED
+    # At start-up, so every module's own gate check also sees Lockdown and the
+    # security level (jarvis_security_level.cover_gate).
+    try:
+        import jarvis_security_level
+        jarvis_security_level.cover_gate()
+    except Exception:                                   # noqa: BLE001
+        pass
     original = handler_cls.do_POST
     if getattr(original, "_jarvis_owner_check", False):
         _ARMED = True

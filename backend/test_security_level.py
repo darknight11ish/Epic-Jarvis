@@ -220,6 +220,27 @@ def t_maximum_elsewhere():
           all(AP.has_written_title(a) for a in SL.TWO_YES_ACTIONS))
 
 
+def t_the_gate_sees_it():
+    class Gate:
+        @staticmethod
+        def _tiers(framework=None):
+            return {"email_read": "auto", "create_joplin_note": "notify",
+                    "send_email": "ask", "open_public_tunnel": "never", "set_timer": "auto"}
+
+    fresh()
+    check("the gate is covered", SL.cover_gate(Gate) and SL.cover_gate(Gate))
+    check("Moderate: the gate's table is unchanged", Gate._tiers()["email_read"] == "auto")
+    SL.set_level("maximum")
+    got = Gate._tiers()
+    check("Maximum: the gate asks before reading email", got["email_read"] == "ask")
+    check("Maximum: never stays never, and a timer stays free",
+          got["open_public_tunnel"] == "never" and got["set_timer"] == "auto")
+    fresh()
+    AF.set_lockdown(True)
+    check("Lockdown reaches the gate too", Gate._tiers()["email_read"] == "ask")
+    fresh()
+
+
 def t_chat():
     fresh()
     got = Q._security_level("set security level to maximum")

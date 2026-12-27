@@ -16376,6 +16376,14 @@ def _gate_check(action: str, detail: dict, prompt: str):
     except Exception as exc:
         return _Refused(f"the approval gate is not available here ({exc}); refusing")
     try:
+        # Lockdown and the security level, laid over the gate's own reading of
+        # the settings file (jarvis_security_level.cover_gate).
+        import jarvis_security_level
+    except ImportError:
+        jarvis_security_level = None
+    try:
+        if jarvis_security_level is not None:
+            jarvis_security_level.cover_gate(jarvis_gate)
         return jarvis_gate.check(action, detail, prompt=prompt)
     except Exception as exc:
         return _Refused(f"the approval gate raised {type(exc).__name__}: {exc}; refusing")

@@ -285,6 +285,50 @@ def level_tier(action: str, tier: str) -> str:
     return tier
 
 
+def overlay(action: str, tier: str) -> str:
+    """`tier` as the level and then Lockdown leave it: what
+    jarvis_framework.action_tier() does, for a tier already read."""
+    tier = level_tier(action, tier)
+    try:
+        import jarvis_asks_first
+    except ImportError:
+        return tier
+    try:
+        return str(jarvis_asks_first.lockdown_tier(action, tier))
+    except Exception:
+        return "ask" if tier in ("auto", "notify") else tier
+
+
+def cover_gate(gate=None) -> bool:
+    """Make the approval gate read the same tiers everything else reads.
+
+    THE GAP THIS CLOSES (found 2026-12-27). jarvis_gate.check() reads the
+    settings file's tier table itself (`_tiers`), not
+    jarvis_framework.action_tier(). So a chat's own tool call whose line said
+    "auto" went through with no card even under Lockdown (and would have under
+    Maximum): only things that run by themselves stopped. This lays both over
+    the gate's table. Only ever stricter; safe to call twice. True when the
+    gate is covered."""
+    if gate is None:
+        try:
+            import jarvis_gate as gate          # type: ignore
+        except Exception:
+            return False
+    real = getattr(gate, "_tiers", None)
+    if not callable(real):
+        return False
+    if getattr(real, "_jarvis_overlay", False):
+        return True
+
+    def tiers(framework=None):
+        got = real(framework)
+        return {a: overlay(a, t) for a, t in got.items()} if got else got
+
+    tiers._jarvis_overlay = True
+    gate._tiers = tiers
+    return True
+
+
 def lights(file_on: bool) -> bool:
     """Lights, plugs and fans without a card, given the owner's own switch."""
     try:
