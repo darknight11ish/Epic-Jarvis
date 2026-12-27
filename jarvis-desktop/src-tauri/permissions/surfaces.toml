@@ -224,6 +224,16 @@ permissions = [
   "allow-stop-everything",
 ]
 
+# The Brain's Tasks tab (2026-12-27): Pause, Stop and Continue for the running
+# task, the same three the bar and the widget have. No notes, no screen-work
+# line and no Stop everything: those stay where they were. Stop and Pause only
+# ever make Atlas do less; Continue raises one approval card and is held on a
+# stale link in `resume_task` itself.
+[[set]]
+identifier = "brain-task-control"
+description = "Pause, resume or stop the task Atlas is running, from the Brain's Tasks tab."
+permissions = ["allow-pause-task", "allow-resume-task", "allow-stop-task"]
+
 # Real microphone capture and the spoken reply - see src-tauri/src/voice.rs's
 # own module docstring for why this is granted to the quickbar and NOT to the
 # hud window, which loads a vendored page. (The HUD does hold ONE command from

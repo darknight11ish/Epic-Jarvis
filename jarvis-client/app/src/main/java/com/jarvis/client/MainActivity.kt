@@ -4241,6 +4241,7 @@ class MainActivity : FragmentActivity() {
                             // lists and chat history" like the other history
                             // surfaces.
                             onOpenApprovals = { nav.go(Screen.APPROVALS) },
+                            onOpenTasks = { nav.go(Screen.TASKS) },
                             onOpenApproval = { id ->
                                 // Carries the id now. It used to be dropped, so a
                                 // digest row with three approvals waiting took you
@@ -4260,6 +4261,22 @@ class MainActivity : FragmentActivity() {
                             onDismissNotice = { JarvisRuntime.clearNotice() },
                             onRetry = { scope.launch { JarvisRuntime.refreshInbox() } },
                             board = look.taskBoard,
+                        )
+                    }
+
+                    Screen.TASKS -> {
+                        com.jarvis.client.ui.screens.TasksScreen(
+                            link = link,
+                            stale = stale,
+                            activity = activity,
+                            notice = notice,
+                            onDismissNotice = { JarvisRuntime.clearNotice() },
+                            onOpenApprovals = { nav.go(Screen.APPROVALS) },
+                            onBack = { nav.back() },
+                            modifier = root,
+                            privateHidden = privateHidden,
+                            onShowPrivate = ::showPrivateLists,
+                            showPrivateBusy = ownerCheckBusy.value,
                         )
                     }
 

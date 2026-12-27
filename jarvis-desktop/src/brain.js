@@ -55,6 +55,7 @@ import { mountViewCopy } from "./view-copy.js";
 import { mountMyLists } from "./my-lists.js";
 import { mountOutsideLog } from "./outside-log.js";
 import { boardOn, inLane, laneCounts, renderBoard } from "./task-board.js";
+import { renderHistory as renderTaskHistory, renderRunning } from "./task-page.js";
 import { createMenuManager, WORDS } from "./menu-visibility.js";
 import {
   buildConstellation,
@@ -813,7 +814,8 @@ const VIEWS = {
   memory: { title: "Memory", sub: "what Atlas has learned about you" },
   history: { title: "History", sub: "your conversations, kept on this PC" },
   faculties: { title: "Model", sub: "models, compute, skills, memory" },
-  work: { title: "Work", sub: "coming up, jobs in flight and what can be put back" },
+  tasks: { title: "Tasks", sub: "running, scheduled, finished and approved" },
+  work: { title: "Work", sub: "focus, habits, quizzes and your day" },
   projects: { title: "Projects", sub: "what you are working on, your goals, and the numbers you track" },
   // The owner's own request (2026-10-05): a skippable intro and a tutorial for
   // each major part, the same ones the phone shows, with reading progress kept
@@ -858,11 +860,14 @@ const VIEW_SECTIONS = {
   memory: ["memory_facts", "memory_pending", "memory_entities", "memory_fault"],
   // Read through its own commands (brain/history.rs), not brain_read.
   history: [],
+  // The Tasks page (2026-12-27): "task_run" is `/api/task`, what runs and what
+  // finished; the schedule is read by its own command (brain/schedule.rs).
+  tasks: ["jobs", "tasks", "gate_history", "task_run", "tool_history"],
   // "Activity" (past approvals, read-only): the same `/api/pending` the
   // stream already polls for the live queue, read again here for its
   // `history` half - see brain/routes.rs's own comment on why one more GET
   // to that route is the right way to reach it.
-  work: ["jobs", "tasks", "gate_history", "tool_history"],
+  work: [],
   // Read through its own command (brain/projects.rs), by projects-panel.js.
   projects: [],
   trust: ["content_risk", "ledger"],
@@ -960,6 +965,8 @@ const dom = {
   personDossierTitle: $("person-dossier-title"),
   personDossierBody: $("person-dossier"),
   jobs: $("jobs"),
+  running: $("running"),
+  taskHistory: $("task-history"),
   activity: $("activity"),
   activityFilters: $("activity-filters"),
   toolHistory: $("tool-history"),
@@ -1575,21 +1582,26 @@ function render(name) {
       renderHistory();
       showForgetRange();
       break;
+    case "tasks":
+      renderTaskPage();
+      renderComingUp();
+      void looseEnds.load();
+      renderJobs();
+      renderActivity();
+      renderToolHistory();
+      break;
     case "work":
       renderFocus();
       renderChatbot();
       renderSupport();
+      // Today and Widgets draw from the schedule read Coming up makes.
       renderComingUp();
-      void looseEnds.load();
       renderLifeLog();
       renderWorkout();
       renderQuiz();
       renderDecks();
       retirementCard.enter();
       renderBriefing();
-      renderJobs();
-      renderActivity();
-      renderToolHistory();
       break;
     case "projects":
       // Its own read; the status line is painted again once it is in.
@@ -11081,6 +11093,85 @@ if (dom.supportStart) {
 }
 
 /* ==========================================================================
+   The Tasks page (2026-12-27; task-page.js): "Running now" and "History".
+   The other two parts are the cards Work had: Coming up, Background jobs and
+   past approvals. One part shows at a time.
+   ========================================================================== */
+
+function showsSchedule() {
+  return state.view === "work" || state.view === "tasks";
+}
+
+function renderTaskPage() {
+  if (!dom.running || !dom.taskHistory) return;
+  const why = unavailable("task_run");
+  if (why) {
+    dom.running.replaceChildren(whyNode("task_run"));
+    dom.taskHistory.replaceChildren(whyNode("task_run"));
+    return;
+  }
+  const task = state.data.task_run || {};
+  renderRunning(dom.running, task, { button, act: taskControl });
+  renderTaskHistory(dom.taskHistory, task, {
+    schedule: upL.view,
+    jobs: (state.data.jobs || {}).jobs,
+    nowSeconds: Date.now() / 1000,
+  });
+}
+
+/** Stop, Pause or Continue: the Atlas bar's own commands, nothing new. */
+async function taskControl(name) {
+  try {
+    const out = await invoke(name);
+    toast(String((out && out.message) || "Done."), "ok");
+  } catch (error) {
+    toast(errorText(error), "bad");
+  }
+  await refreshTaskRun();
+}
+
+/**
+ * `/api/task` again, on its own. Not `load()`: that repaints the window's
+ * one failure banner from the sections it was asked for, so a read of this
+ * alone would hide another card's failure.
+ */
+async function refreshTaskRun() {
+  try {
+    const body = await invoke("brain_read", { sections: ["task_run"] });
+    const value = body && body.task_run;
+    if (!value || (value.available === false && value.read === "failed")) return;
+    state.data.task_run = value;
+    state.readAt.task_run = Date.now();
+    delete state.failed.task_run;
+  } catch {
+    return; // the last good answer stays on screen
+  }
+  if (state.view === "tasks") renderTaskPage();
+}
+
+/** Which of the four parts shows. */
+function showTaskPart(part) {
+  const view = $("view-tasks");
+  if (!view) return;
+  view.dataset.part = part;
+  for (const b of view.querySelectorAll("[data-part-pick]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.partPick === part));
+  }
+}
+
+for (const b of document.querySelectorAll("#view-tasks [data-part-pick]")) {
+  b.addEventListener("click", () => showTaskPart(b.dataset.partPick));
+}
+
+// While the page is up, what runs is read again every few seconds: a step
+// count moves without any event the window is told about.
+const TASK_READ_MS = 5000;
+setInterval(async () => {
+  if (!IS_TAURI || state.view !== "tasks" || document.hidden || state.loading) return;
+  await refreshTaskRun();
+}, TASK_READ_MS);
+
+/* ==========================================================================
    Coming up - timers, alarms, reminders and the to-do list (the owner's
    decisions of 2026-09-25; JARVIS-API.md section 21; coming-up.js).
 
@@ -11130,7 +11221,8 @@ async function loadComingUp() {
     await loadComingUp();
     return;
   }
-  if (state.view === "work") paintComingUp();
+  if (showsSchedule()) paintComingUp();
+  if (state.view === "tasks") renderTaskPage();
   // A goal's weekly check-in lives on this very list (goals.js's own module
   // doc says why) - repaint Goals too, so its "waiting"/"paused"/next note
   // stays in step with Coming up rather than needing its own read. Goals is
@@ -11626,7 +11718,7 @@ function scheduleRow(job, groupJobs, carry = "") {
 }
 
 function tick() {
-  if (state.view !== "work" || !ticking.size) return;
+  if (!showsSchedule() || !ticking.size) return;
   const since = Date.now() - upL.readAt;
   let finished = false;
   for (const [id, { span, job }] of ticking) {
@@ -15271,7 +15363,7 @@ if (IS_TAURI && TAURI.event && TAURI.event.listen) {
   const rereadSchedule = () => {
     upL.at = 0;
     wid.at = 0;
-    if (state.view === "work") {
+    if (showsSchedule()) {
       loadComingUp();
       loadWidgets();
     }
@@ -18877,7 +18969,7 @@ onEvent((frame) => {
     // Projects too: Goals' weekly check-in is read from this same Coming up
     // list, and Goals is drawn on Projects since 2026-11-09. loadComingUp()
     // repaints only the card whose tab is showing.
-    if (state.view === "work" || state.view === "projects") loadComingUp();
+    if (showsSchedule() || state.view === "projects") loadComingUp();
     // A briefing went off or is ready (`{id, kind: "briefing", state}`):
     // read the briefing again, its lines by the authenticated route only.
     if (frame && frame.data && frame.data.kind === "briefing") {
@@ -18966,6 +19058,13 @@ async function showPlace(place) {
     // named here so the one Help destination is greppable and cannot be
     // renamed out from under the palette by accident.
     await showView(place);
+  } else if (place === "coming-up") {
+    await showView("tasks");
+    showTaskPart("scheduled");
+  } else if (tasksPartOf(place)) {
+    // A card of the Tasks page, asked for by its menu id (the palette).
+    await showView("tasks");
+    showTaskPart(tasksPartOf(place));
   } else if (Object.prototype.hasOwnProperty.call(VIEWS, place)) {
     // One of the rail's own views. The HUD's "Galaxy" door lands on "galaxy",
     // the memory map (2026-11-09) - and that view is one of the four behind
@@ -18979,6 +19078,13 @@ async function showPlace(place) {
     return false;
   }
   return true;
+}
+
+/** The Tasks page part holding the card with this menu id, or "". */
+function tasksPartOf(place) {
+  if (!/^brain\.work\.[a-z-]+$/.test(String(place))) return "";
+  const card = document.querySelector(`#view-tasks [data-menu-id="${place}"]`);
+  return card ? card.dataset.tasksPart || "" : "";
 }
 
 /** The Brain was already open when the Jarvis bar asked for a place. */

@@ -82,7 +82,7 @@ object Reminders {
      * "Clear list", so this screen does not grow a second copy of that surface.
      */
     const val NAMED_LISTS_WHERE =
-        "Your other lists - \"shopping\" and the like - are in Brain, Work, Coming up."
+        "Your other lists - \"shopping\" and the like - are in Brain, Money and time, Coming up."
 
     /**
      * How the list is shown: the PC's own name for the setting

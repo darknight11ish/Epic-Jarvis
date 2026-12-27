@@ -1010,7 +1010,18 @@ pub fn show_brain(app: &AppHandle) -> Result<(), String> {
 /// `"projects"` is the fourth (2026-12-11): "open my projects" / "show the Atlas
 /// project" said in chat. It is `VIEWS.projects` in `brain.js`, so the page
 /// needs nothing new. Navigation only.
-pub(crate) const BRAIN_PLACES: [&str; 4] = ["history", "tutorials", "work", "projects"];
+///
+/// `"tasks"` and `"coming-up"` (2026-12-27) are the Tasks page: a finished
+/// job's toast opens `"tasks"`, and the HUD's "Coming up" card, when its panel
+/// is hidden, opens `"coming-up"` - the same page on its Scheduled part.
+pub(crate) const BRAIN_PLACES: [&str; 6] = [
+    "history",
+    "tutorials",
+    "work",
+    "projects",
+    "tasks",
+    "coming-up",
+];
 
 /// The event an open Brain hears a place by.
 pub(crate) const BRAIN_PLACE_EVENT: &str = "brain-place";

@@ -201,6 +201,14 @@ enum class Screen {
      * studio". Last, for the same reason as every entry above it.
      */
     FACE_STUDIO,
+
+    /**
+     * "Tasks" (ui/screens/TasksScreen.kt, 2026-12-27): what is running, what
+     * is scheduled, what finished and what was approved, in one place. Opened
+     * from Jobs and approvals, Find, and "open my tasks". Last, for the same
+     * reason as every entry above it.
+     */
+    TASKS,
 }
 
 /**

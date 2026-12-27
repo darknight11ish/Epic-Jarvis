@@ -699,6 +699,10 @@ MENUS: tuple = (
        area="brain", view="history", kind="tab", names=("history", "chat history")),
     _m("brain.tab.faculties", "Model", "The models, compute and skills.", (DESKTOP,),
        area="brain", view="faculties", kind="tab", names=("model",)),
+    _m("brain.tab.tasks", "Tasks", "Running, scheduled, finished and approved.", (DESKTOP,),
+       area="brain", view="tasks", kind="tab", hide=False,
+       why="A job or a reminder that needs you shows here; it must stay reachable.",
+       names=("tasks",)),
     _m("brain.tab.work", "Work", "Focus, chatbots, today, quiz and the rest.", (DESKTOP,),
        area="brain", view="work", kind="tab", names=("work",)),
     _m("brain.tab.projects", "Projects", "Projects, their notes, benchmarks and goals.",
@@ -849,7 +853,7 @@ MENUS: tuple = (
     _m("brain.work.widgets", "Widgets", "Widgets you described.", area="brain", view="work",
        names=("widgets",)),
     _m("brain.work.coming-up", "Coming up", "Reminders, alarms, timers and repeating jobs.",
-       area="brain", view="work", hide=False,
+       area="brain", view="tasks", hide=False,
        why="A reminder that is due shows here; it must stay reachable.",
        names=("coming up",)),
     _m("brain.work.goals", "Goals", "Plans you edit, with a weekly check-in.",
@@ -875,7 +879,7 @@ MENUS: tuple = (
     _m("brain.work.briefing", "Morning briefing", "What the morning briefing said.",
        area="brain", view="work", names=("morning briefing", "briefing")),
     _m("brain.work.jobs", "Background jobs", "Long jobs Jarvis is running.",
-       area="brain", view="work", names=("background jobs", "background work")),
+       area="brain", view="tasks", names=("background jobs", "background work")),
     # The Story desk (2026-12-25, jarvis_story_desk.py): a row that opens the desk -
     # its own window on the PC, its own screen on the phone.
     _m("brain.work.stories", "Story desk",
@@ -893,7 +897,7 @@ MENUS: tuple = (
     # never-hideable screen of its own and this is a row on it, the same shape
     # `settings.about` (above) and `brain.history.tags` (below) have.
     _m("brain.work.activity", "Activity", "What Jarvis did lately.", BOTH,
-       area="brain", view="work", hide=False, collapse=False,
+       area="brain", view="tasks", hide=False, collapse=False,
        why="On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
        names=("activity",)),
 
@@ -991,7 +995,7 @@ MENUS: tuple = (
 # A card inside a Brain view is contained by that view's tab (hidden with it); a
 # tab, a row and an entry cannot be folded (nothing to fold).
 _VIEW_TAB = {"memory": "brain.tab.memory", "history": "brain.tab.history",
-             "faculties": "brain.tab.faculties", "work": "brain.tab.work",
+             "faculties": "brain.tab.faculties", "work": "brain.tab.work", "tasks": "brain.tab.tasks",
              "projects": "brain.tab.projects", "galaxy": "brain.tab.galaxy",
              "now": "brain.tab.now", "trust": "brain.tab.trust", "watch": "brain.tab.watch"}
 

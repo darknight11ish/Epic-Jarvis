@@ -1823,6 +1823,25 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.tab.tasks",
+    "title": "Tasks",
+    "about": "Running, scheduled, finished and approved.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "brain",
+    "view": "tasks",
+    "kind": "tab",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "A job or a reminder that needs you shows here; it must stay reachable.",
+    "names": [
+      "tasks"
+    ]
+  },
+  {
     "id": "brain.tab.work",
     "title": "Work",
     "about": "Focus, chatbots, today, quiz and the rest.",
@@ -2552,10 +2571,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "tasks",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": "brain.tab.tasks",
     "hide": false,
     "collapse": true,
     "why": "A reminder that is due shows here; it must stay reachable.",
@@ -2784,10 +2803,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "tasks",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": "brain.tab.tasks",
     "hide": true,
     "collapse": true,
     "why": "",
@@ -2828,10 +2847,10 @@ export const MENUS = [
       "phone"
     ],
     "area": "brain",
-    "view": "work",
+    "view": "tasks",
     "kind": "card",
     "group": null,
-    "parent": "brain.tab.work",
+    "parent": "brain.tab.tasks",
     "hide": false,
     "collapse": false,
     "why": "On the phone it is one row on Jobs and approvals, which is never hideable; there is no separate row to hide.",
@@ -3268,6 +3287,7 @@ export const NEVER_HIDE = [
   "settings.about",
   "settings.notifications",
   "settings.menu-visibility",
+  "brain.tab.tasks",
   "brain.tab.trust",
   "brain.tab.watch",
   "brain.memory.waiting",
@@ -3588,6 +3608,7 @@ export const ALIASES = {
   "tags": "brain.history.tags",
   "talk to a chatbot": "brain.work.chatbot",
   "talk to a chatbot for me": "brain.work.chatbot",
+  "tasks": "brain.tab.tasks",
   "theme": "settings.appearance-card",
   "themes": "settings.appearance-card",
   "third card": "settings.second-card.third-card",

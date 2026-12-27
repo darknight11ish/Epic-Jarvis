@@ -85,6 +85,13 @@
             </button>
           </li>
           <li>
+            <button class="rail-item" role="tab" id="tab-tasks" data-goto="tasks"
+                    aria-selected="false" aria-controls="view-tasks" tabindex="-1">
+              <span class="rail-glyph" aria-hidden="true">☑</span>
+              <span class="rail-label">Tasks</span>
+            </button>
+          </li>
+          <li>
             <button class="rail-item" role="tab" id="tab-work" data-goto="work"
                     aria-selected="false" aria-controls="view-work" tabindex="-1">
               <span class="rail-glyph" aria-hidden="true">▤</span>
@@ -720,6 +727,108 @@
           </div>
         </section>
 
+        <!-- ── Tasks (2026-12-27): one page for what is running, what is
+             scheduled, what happened and what you approved. The cards are the
+             ones that used to sit on Work; `data-tasks-part` says which of the
+             four parts shows them (brain.css). ── -->
+        <section class="view view-panes" id="view-tasks" role="tabpanel"
+                 aria-labelledby="tab-tasks" data-part="now" hidden>
+          <div class="task-parts" role="group" aria-label="Show">
+            <button type="button" class="task-part" data-part-pick="now" aria-pressed="true">Now</button>
+            <button type="button" class="task-part" data-part-pick="scheduled" aria-pressed="false">Scheduled</button>
+            <button type="button" class="task-part" data-part-pick="history" aria-pressed="false">History</button>
+            <button type="button" class="task-part" data-part-pick="approvals" aria-pressed="false">Approvals</button>
+          </div>
+          <div class="panes">
+            <div class="card card-wide" data-tasks-part="now" id="running-card">
+              <h2>Running now</h2>
+              <div id="running"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="now" id="jobs-card" data-menu-id="brain.work.jobs">
+              <h2>Background jobs</h2>
+              <p class="note">
+                Each job's capability set was frozen when it was created and
+                cannot grow. A job started here begins with no permissions at
+                all: if it needs one it stops and waits for your answer under
+                the job, and an "Allow once" is spent by that one use. A
+                finished job never makes a sound — it adds a notch to the
+                digest.
+              </p>
+              <div id="jobs"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="scheduled" id="coming-up-card" data-menu-id="brain.work.coming-up">
+              <h2>Coming up</h2>
+              <p class="note">Timers, alarms and reminders, kept on your PC. They go off on both apps, and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no card; a repeating briefing or "tell me when" waits for your yes on an approval card.</p>
+              <div id="went-off-part" hidden>
+                <h3 class="subhead">Just went off</h3>
+                <p class="note">In the last 24 hours. Snooze sets it to go off again in 10 minutes - a repeating one keeps its usual times.</p>
+                <div id="went-off"></div>
+              </div>
+              <div id="coming-up"></div>
+              <h3 class="subhead">Tell me when</h3>
+              <p class="note" id="tellme-hint">Say "tell me when an email from Alex arrives" or "tell me when the price on https://example.com/kettle drops below 25". Add "urgently" to make it ring until you look. It asks once with an approval card, then only tells you.</p>
+              <h3 class="subhead">Reminder for next time</h3>
+              <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Atlas brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
+              <h3 class="subhead">Reminders for your promises</h3>
+              <label class="lbl" id="promise-toggle">
+                <input id="promise-on" class="switch" type="checkbox" disabled>
+                <span id="promise-label">Offer a reminder when I promise something in chat</span>
+              </label>
+              <p class="note" id="promise-hint"></p>
+              <p class="note" id="promise-state" aria-live="polite"></p>
+              <h3 class="subhead">Loose ends</h3>
+              <p class="note">Things that stopped half way. You look when you like; nothing here runs or approves anything.</p>
+              <div id="loose-ends"></div>
+              <h3 class="subhead">Photo to reminder</h3>
+              <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
+              <div>
+                <input id="photo-file" type="file" accept="image/jpeg,image/png,image/bmp,image/gif,image/webp,image/tiff" hidden>
+                <button id="photo-choose" class="btn small" type="button">Choose a picture…</button>
+              </div>
+              <div class="photo-box" id="photo-proposal" hidden></div>
+              <h3 class="subhead">To-do list</h3>
+              <div id="todo-list"></div>
+              <form id="todo-form" class="todo-form" autocomplete="off">
+                <input id="todo-text" class="field todo-text" type="text" maxlength="300"
+                       placeholder="Add to the to-do list" aria-label="Add to the to-do list">
+                <button id="todo-add" class="btn small" type="submit">Add</button>
+              </form>
+              <div id="named-lists"></div>
+              <p class="note" id="lists-note">To start another list, say or type "add milk to the shopping list".</p>
+              <h3 class="subhead">Standby schedule</h3>
+              <p class="note" id="standby-detail">Atlas goes on standby at night and wakes in the morning - but it wakes only if the schedule put it on standby: if you chose Standby yourself, it stays on until you choose Active. Standby unloads its models and frees the graphics card; waking loads the chat model again, so the first answer is quick. Timers and reminders still go off. Setting it up needs no approval card, and Delete turns it off at once.</p>
+              <p class="note" id="standby-is-set" hidden>Your standby schedule is in the list above. Pause skips it and Delete turns it off. Neither wakes Atlas - choose Active for that.</p>
+              <form id="standby-form" class="todo-form standby-form" autocomplete="off">
+                <label class="standby-time">Standby at
+                  <input id="standby-start" class="field" type="time" value="01:00" required>
+                </label>
+                <label class="standby-time">Wake at
+                  <input id="standby-end" class="field" type="time" value="07:00" required>
+                </label>
+                <button id="standby-add" class="btn small" type="submit">Set up</button>
+              </form>
+            </div>
+            <div class="card card-wide" data-tasks-part="history" id="task-history-card">
+              <h2>History</h2>
+              <p class="note">What Atlas finished, newest first. Open one for a plain report.</p>
+              <div id="task-history"></div>
+            </div>
+            <div class="card card-wide" data-tasks-part="approvals" id="activity-card" data-menu-id="brain.work.activity">
+              <h2>Activity</h2>
+              <p class="note">
+                Past approval cards, read-only: what each one was, whether it
+                was approved, denied or timed out, when, and which device
+                decided it. Nothing here can be undone or reopened from this
+                list.
+              </p>
+              <div id="activity-filters"></div>
+              <div id="activity"></div>
+              <h3 class="subhead">Tool history</h3>
+              <div id="tool-history"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ── Work ───────────────────────────────────────────────────── -->
         <section class="view view-panes" id="view-work" role="tabpanel"
                  aria-labelledby="tab-work" hidden>
@@ -946,58 +1055,6 @@
               <h2>Subscriptions and posts</h2>
               <div id="my-lists"></div>
             </div>
-            <div class="card card-wide" id="coming-up-card" data-menu-id="brain.work.coming-up">
-              <h2>Coming up</h2>
-              <p class="note">Timers, alarms and reminders, kept on your PC. They go off on both apps, and your phone rings its own copy when the PC is off. A repeating reminder or alarm is set up at once, with no card; a repeating briefing or "tell me when" waits for your yes on an approval card.</p>
-              <div id="went-off-part" hidden>
-                <h3 class="subhead">Just went off</h3>
-                <p class="note">In the last 24 hours. Snooze sets it to go off again in 10 minutes - a repeating one keeps its usual times.</p>
-                <div id="went-off"></div>
-              </div>
-              <div id="coming-up"></div>
-              <h3 class="subhead">Tell me when</h3>
-              <p class="note" id="tellme-hint">Say "tell me when an email from Alex arrives" or "tell me when the price on https://example.com/kettle drops below 25". Add "urgently" to make it ring until you look. It asks once with an approval card, then only tells you.</p>
-              <h3 class="subhead">Reminder for next time</h3>
-              <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Atlas brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
-              <h3 class="subhead">Reminders for your promises</h3>
-              <label class="lbl" id="promise-toggle">
-                <input id="promise-on" class="switch" type="checkbox" disabled>
-                <span id="promise-label">Offer a reminder when I promise something in chat</span>
-              </label>
-              <p class="note" id="promise-hint"></p>
-              <p class="note" id="promise-state" aria-live="polite"></p>
-              <h3 class="subhead">Loose ends</h3>
-              <p class="note">Things that stopped half way. You look when you like; nothing here runs or approves anything.</p>
-              <div id="loose-ends"></div>
-              <h3 class="subhead">Photo to reminder</h3>
-              <p class="note" id="photo-note">Choose a photo or screenshot of a flyer, a ticket or a message. Your PC reads the words in it and suggests a reminder; nothing is set up until you tap Add. In the Atlas bar, Alt+Shift+S then "Find a date in it" does the same for your screen.</p>
-              <div>
-                <input id="photo-file" type="file" accept="image/jpeg,image/png,image/bmp,image/gif,image/webp,image/tiff" hidden>
-                <button id="photo-choose" class="btn small" type="button">Choose a picture…</button>
-              </div>
-              <div class="photo-box" id="photo-proposal" hidden></div>
-              <h3 class="subhead">To-do list</h3>
-              <div id="todo-list"></div>
-              <form id="todo-form" class="todo-form" autocomplete="off">
-                <input id="todo-text" class="field todo-text" type="text" maxlength="300"
-                       placeholder="Add to the to-do list" aria-label="Add to the to-do list">
-                <button id="todo-add" class="btn small" type="submit">Add</button>
-              </form>
-              <div id="named-lists"></div>
-              <p class="note" id="lists-note">To start another list, say or type "add milk to the shopping list".</p>
-              <h3 class="subhead">Standby schedule</h3>
-              <p class="note" id="standby-detail">Atlas goes on standby at night and wakes in the morning - but it wakes only if the schedule put it on standby: if you chose Standby yourself, it stays on until you choose Active. Standby unloads its models and frees the graphics card; waking loads the chat model again, so the first answer is quick. Timers and reminders still go off. Setting it up needs no approval card, and Delete turns it off at once.</p>
-              <p class="note" id="standby-is-set" hidden>Your standby schedule is in the list above. Pause skips it and Delete turns it off. Neither wakes Atlas - choose Active for that.</p>
-              <form id="standby-form" class="todo-form standby-form" autocomplete="off">
-                <label class="standby-time">Standby at
-                  <input id="standby-start" class="field" type="time" value="01:00" required>
-                </label>
-                <label class="standby-time">Wake at
-                  <input id="standby-end" class="field" type="time" value="07:00" required>
-                </label>
-                <button id="standby-add" class="btn small" type="submit">Set up</button>
-              </form>
-            </div>
             <div class="card card-wide" id="quiz-card" data-menu-id="brain.work.quiz" data-menu-group="study">
               <h2>Quiz me on a text</h2>
               <p class="note" id="quiz-intro">Paste some text and Atlas writes a few questions about it. Your answers are marked by the model on this PC. Nothing is saved unless you choose Keep, nothing is learned, and nothing leaves this PC.</p>
@@ -1049,31 +1106,6 @@
                 <button id="briefing-missed" class="btn small" type="button">What did I miss?</button>
               </div>
               <p class="note">When it arrives each morning is in Settings, under Morning briefing.</p>
-            </div>
-            <div class="card card-wide" id="jobs-card" data-menu-id="brain.work.jobs">
-              <h2>Background jobs</h2>
-              <p class="note">
-                Each job's capability set was frozen when it was created and
-                cannot grow. A job started here begins with no permissions at
-                all: if it needs one it stops and waits for your answer under
-                the job, and an "Allow once" is spent by that one use. A
-                finished job never makes a sound — it adds a notch to the
-                digest.
-              </p>
-              <div id="jobs"></div>
-            </div>
-            <div class="card card-wide" id="activity-card" data-menu-id="brain.work.activity">
-              <h2>Activity</h2>
-              <p class="note">
-                Past approval cards, read-only: what each one was, whether it
-                was approved, denied or timed out, when, and which device
-                decided it. Nothing here can be undone or reopened from this
-                list.
-              </p>
-              <div id="activity-filters"></div>
-              <div id="activity"></div>
-              <h3 class="subhead">Tool history</h3>
-              <div id="tool-history"></div>
             </div>
           </div>
         </section>

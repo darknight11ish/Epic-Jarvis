@@ -82,6 +82,8 @@ object TaskProgress {
         val of: Int?,
         val stepsDone: Int?,
         val lines: List<StepLine>,
+        /** A scheduled run's job id ([KIND_SCHEDULED]); the words are read from the schedule. */
+        val job: String? = null,
     )
 
     /** Both lists from one reading. */
@@ -102,6 +104,7 @@ object TaskProgress {
     }
 
     const val KIND_TASK = "task"
+    const val KIND_SCHEDULED = "scheduled"
     const val TITLE_FALLBACK = "Working on something"
     const val PAST_TITLE_FALLBACK = "A task"
 
@@ -159,6 +162,7 @@ object TaskProgress {
                 seconds = l.num("seconds"),
             )
         },
+        job = row.str("job")?.ifEmpty { null },
     )
 
     // ------------------------------------------------------------- words --
@@ -201,6 +205,24 @@ object TaskProgress {
     fun line(item: Now): String =
         listOfNotNull(item.title, stepWords(item.step, item.of), leftWords(item.secondsLeft, item.estimated))
             .joinToString(SEP)
+
+    /** A scheduled run's row: named from the schedule's words, or plainly. */
+    fun scheduledTitle(words: String?): String =
+        words?.trim()?.takeIf { it.isNotEmpty() }?.let { "Scheduled: $it" } ?: "A scheduled job"
+
+    /** The newest answer under a scheduled run's report, or null when there is none. */
+    fun answerLine(note: String?): String? =
+        note?.trim()?.takeIf { it.isNotEmpty() }?.let { "Newest answer: $it" }
+
+    /** The `open_brain` value of "open my tasks", which opens the Tasks screen. */
+    const val PLACE = "tasks"
+
+    fun openFromRoute(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        val o = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }.getOrNull()
+            ?: return null
+        return (o["open_brain"] as? JsonPrimitive)?.contentOrNull?.takeIf { it == PLACE }
+    }
 
     /** What the time-left guess is based on, in words, or null. */
     fun basisWords(basis: String?): String? = when (basis) {

@@ -405,7 +405,7 @@ CATALOGUE = (
                      "one page, in time order, with the next time each one will "
                      "go off. \"Just went off\" shows the ones from the last "
                      "hour, with Snooze.",
-             "where": "Brain → Work → Coming up"},
+             "where": "Brain → Tasks → Coming up"},
             {"title": "Most of it needs no card",
              "body": "A plain timer, a one-off reminder, an alarm and the "
                      "standby schedule take effect at once - no approval card. "
@@ -417,7 +417,7 @@ CATALOGUE = (
                      "their one card: the morning briefing and \"tell me when\", "
                      "because both read your email or your calendar. The card "
                      "shows what will be read.",
-             "where": "Brain → Work → Coming up → Tell me when"},
+             "where": "Brain → Tasks → Coming up → Tell me when"},
             {"title": "A late alarm does not pretend",
              "body": "If the phone or this PC hears about an alarm more than ten "
                      "minutes late - it was out of reach, or restarted - it shows "
@@ -429,7 +429,7 @@ CATALOGUE = (
                      "wakes it in the morning - but only if the schedule was "
                      "what put it there. If you chose Standby yourself, it stays "
                      "on until you choose Active.",
-             "where": "Brain → Work → Coming up → Standby schedule"},
+             "where": "Brain → Tasks → Coming up → Standby schedule"},
             {"title": "A routine you say once",
              "body": "Say \"when I say movie night, turn on quiet hours, then "
                      "set a timer for 2 hours\" and Jarvis saves that routine. "
@@ -1144,9 +1144,12 @@ CATALOGUE = (
         "minutes": 3,
         "steps": (
             {"title": "The Work tab",
-             "body": "Work is what is happening rather than what has happened: "
-                     "what is coming up, the jobs in flight, and what can be put "
-                     "back. Today is the short version for the day ahead, and "
+             "body": "Work holds focus, habits, quizzes and today's cards. What "
+                     "is coming up, the jobs in flight and what you approved are "
+                     "on the Tasks tab (on your phone, in Jobs and approvals). "
+                     "A change can be put back with the Undo button under the "
+                     "answer that made it. "
+                     "Today is the short version for the day ahead, and "
                      "the morning briefing is the same news said to you once, at "
                      "the time you chose - read out, never a window that steals "
                      "the screen.",
@@ -1157,7 +1160,7 @@ CATALOGUE = (
                      "minutes. Each one shows what step it is on, and each one "
                      "can be stopped. A finished job stays listed until you clear "
                      "it.",
-             "where": "Brain \u2192 Work",
+             "where": "Brain \u2192 Tasks",
              "try": {"desktop": "open-work", "phone": "open-work"}},
             {"title": "What Atlas is doing right now",
              "body": "Now is the live view: the turn running, each tool it "
@@ -1440,7 +1443,7 @@ CATALOGUE = (
                      "sender's email, a device change. A match only ever "
                      "notifies. An urgent one is a notification that keeps "
                      "ringing until you have seen it.",
-             "where": "Brain → Work → Coming up → Tell me when",
+             "where": "Brain → Tasks → Coming up → Tell me when",
              "point": {"desktop": None, "phone": "notifications"}},
             {"title": "A late alarm does not pretend",
              "body": "If the phone hears about an alarm more than ten minutes "

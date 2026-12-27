@@ -2775,6 +2775,14 @@ are architectural rather than configuration:
 
 **Skipping or moving one date of a repeating event is chat and Atlas Live in both apps** (2026-12-26): "skip gym on Friday". Neither app's calendar screen has a "just this date" button yet; its edit and delete act on the whole series. The route is ready for one (JARVIS-API §164.3).
 
+**The Tasks page (2026-12-27): both apps, two small differences on purpose.**
+On the desktop it is a Brain tab and the Coming up, Background jobs and Activity
+cards moved onto it from Work. On the phone it is a screen (Jobs and approvals,
+then Tasks) that draws the same plates Brain already draws, and its Approvals
+part opens the Past approvals screen; Brain keeps its plates, because their deep
+links and hidden-menu settings belong to Brain. A finished background job's own
+result is in the desktop's history report; on the phone it is read under
+Background jobs on the same screen.
 **One-sided for now: the Settings box's "Change it" row** (2026-12-22) is on the desktop only. The owner chose desktop first; the phone's bar follows (`docs/designs/settings-ask-bar/`).
 
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
