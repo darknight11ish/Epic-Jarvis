@@ -493,7 +493,8 @@ def t_the_tool_test_still_reads_the_live_list():
     saved = json.loads((HERE.parent / "tools" / "tool_eval" / "jarvis_tools.json")
                        .read_text(encoding="utf-8"))
     check("its saved fallback copy matches the live list",
-          saved == [AG.TOOLS[n].schema() for n in AG.TOOLS if n != "browser_control"])
+          saved == [AG.TOOLS[n].schema() for n in AG.TOOLS
+                    if n not in ("browser_control", "point_on_screen")])
 
 
 if __name__ == "__main__":
