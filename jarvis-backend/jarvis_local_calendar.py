@@ -700,6 +700,21 @@ def _add_months(base: datetime.date, n: int) -> datetime.date:
     return datetime.date(y, m, min(base.day, last))
 
 
+def _moved_skips(skips: list, was: datetime.date, now: datetime.date, mode: str) -> list:
+    """Each skipped date as the same occurrence of a series that now starts on `now`."""
+    out = []
+    for text in skips:
+        day = _iso_date(text)
+        if mode == "daily":
+            n = (day - was).days
+        elif mode == "weekly":
+            n = (day - was).days // 7
+        else:
+            n = (day.year - was.year) * 12 + day.month - was.month
+        out.append(_nth(now, mode, n).isoformat() if n >= 0 and _nth(was, mode, n) == day else text)
+    return out
+
+
 def _nth(base: datetime.date, mode: str, n: int) -> datetime.date:
     if mode == "daily":
         return base + datetime.timedelta(days=n)
@@ -866,6 +881,10 @@ def _fields(body: dict, existing: Optional[dict]) -> dict:
     skips = body.get("skip_dates")
     if skips is None:
         skips = old.get("skip_dates") or []
+        # Moving a whole series moves its skipped dates with it, or they would
+        # come back: the third one skipped stays the third one.
+        if mode != "none" and old.get("recurrence") == mode and old.get("date") not in (None, date.isoformat()):
+            skips = _moved_skips(skips, _iso_date(old["date"]), date, mode)
     if not isinstance(skips, list) or len(skips) > MAX_SKIPS:
         raise ValueError(f"skip_dates is a list of at most {MAX_SKIPS} dates.")
     # A single event has no dates to skip.

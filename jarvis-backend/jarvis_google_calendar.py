@@ -1414,15 +1414,17 @@ def _start_field(value: Any) -> Optional[dict]:
     return {"dateTime": moment.isoformat()}
 
 
-def _event_body(fields: dict) -> Optional[dict]:
+def _event_body(fields: dict, *, partial: bool = False) -> Optional[dict]:
     """The JSON Google is sent, from the five values the card showed. Every
-    field is capped here; an unknown field is dropped, never forwarded."""
+    field is capped here; an unknown field is dropped, never forwarded.
+    `partial` (a change): a title that was not given is left as Google has it."""
     start = _start_field(fields.get("start"))
     end = _start_field(fields.get("end"))
     if start is None or end is None:
         return None
-    body = {"summary": str(fields.get("summary") or "(no title)")[:300],
-            "start": start, "end": end}
+    body = {"start": start, "end": end}
+    if not partial or "summary" in fields:
+        body["summary"] = str(fields.get("summary") or "(no title)")[:300]
     if fields.get("where"):
         body["location"] = str(fields["where"])[:300]
     if fields.get("description"):
@@ -1503,10 +1505,10 @@ def update_event(fields: dict, *, gate=None, tier_of=None, spawn=None,
     if not previous:
         return _refuse(409, "that event is not in the calendar I last read, so I will "
                             "not change it blind", "stale")
-    body = _event_body(fields)
+    body = _event_body(fields, partial=True)
     if body is None:
         return _refuse(400, "a change needs the start and the end as well as the title")
-    shown = {"id": event_id, "summary": body["summary"],
+    shown = {"id": event_id, "summary": body.get("summary", previous.get("summary") or ""),
              "start": str(fields.get("start") or ""),
              "end": str(fields.get("end") or ""),
              "where": str(fields.get("where") or ""),
